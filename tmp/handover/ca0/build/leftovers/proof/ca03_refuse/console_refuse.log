@@ -1,0 +1,2053 @@
+1796263043360 [log] 🔧 breakEscapeConfig initialized: {gameId: 15395, apiBasePath: /break_escape/games/15395, assetsPath: /break_escape/assets, assetsVersion: 1.0.30, csrfToken: QJN-DqwpB7WKHh6-foc2B-laD0YKdYW_xqmIFeKz2bt929AZrNVwg8KNOl_GXxopCxDPOr_q8UkY5hfZbKbUQA}
+1796263043360 [log] 🎨 Player sprite from server: female_office_worker_v2
+1796263044942 [log] ✅ Player module loaded - keyboard control functions exported to window: {createPlayer: function, pauseKeyboardInput: function, resumeKeyboardInput: function, updatePlayerSprite: function}
+1796263044975 [log] 🗂️ NPC Conversation State Manager initialized
+1796263044976 [log] 🔓 MIFAREAttackManager initialized
+1796263044976 [log] Registered minigame scene: capture-log
+1796263044977 [log] Registered minigame scene: rogue-ap
+1796263044977 [log] Registered minigame scene: wifi-panel
+1796263044977 [log] Registered minigame scene: lockpicking
+1796263044977 [log] Registered minigame scene: lockpicking-phaser
+1796263044977 [log] Registered minigame scene: dusting
+1796263044978 [log] Registered minigame scene: notes
+1796263044978 [log] Registered minigame scene: bluetooth-scanner
+1796263044978 [log] Registered minigame scene: ble-scanner
+1796263044978 [log] Registered minigame scene: biometrics
+1796263044978 [log] Registered minigame scene: fingerprint-reader
+1796263044978 [log] Registered minigame scene: container
+1796263044978 [log] Registered minigame scene: phone-chat
+1796263044978 [log] Registered minigame scene: person-chat
+1796263044978 [log] Registered minigame scene: mail-client
+1796263044978 [log] Registered minigame scene: intel-board
+1796263044978 [log] Registered minigame scene: osint-browser
+1796263044978 [log] Registered minigame scene: inbox-triage
+1796263044978 [log] Registered minigame scene: episode-runner
+1796263044978 [log] Registered minigame scene: consequence-sandbox
+1796263044978 [log] Registered minigame scene: pretext-prep
+1796263044980 [log] Registered minigame scene: landing-page-builder
+1796263044980 [log] Registered minigame scene: sort-drill
+1796263044980 [log] Registered minigame scene: concern-form
+1796263044980 [log] Registered minigame scene: helpdesk-request
+1796263044980 [log] Registered minigame scene: privacy-panel
+1796263044980 [log] Registered minigame scene: password-guesser
+1796263044980 [log] Registered minigame scene: play-stage-test
+1796263044980 [log] Registered minigame scene: sheet-marker
+1796263044980 [log] Registered minigame scene: reply-board
+1796263044980 [log] Registered minigame scene: shared-desk
+1796263044980 [log] Registered minigame scene: takeover-clock
+1796263044980 [log] Registered minigame scene: ops-cracker
+1796263044980 [log] Registered minigame scene: assistant-chat
+1796263044980 [log] Registered minigame scene: engagement-report
+1796263044980 [log] Registered minigame scene: authenticator
+1796263044980 [log] Registered minigame scene: authenticator-live
+1796263044980 [log] Registered minigame scene: code-device
+1796263044980 [log] Registered minigame scene: pin
+1796263044980 [log] Registered minigame scene: password
+1796263044980 [log] Registered minigame scene: text-file
+1796263044980 [log] Registered minigame scene: title-screen
+1796263044980 [log] Registered minigame scene: rfid
+1796263044980 [log] Registered minigame scene: vm-launcher
+1796263044980 [log] Registered minigame scene: flag-station
+1796263044980 [log] Registered minigame scene: ransomware-display
+1796263044980 [log] Registered minigame scene: siem-dashboard
+1796263044980 [log] Registered minigame scene: network-segmentation-map
+1796263044980 [log] Registered minigame scene: ehr-terminal
+1796263044980 [log] Registered minigame scene: backup-recovery
+1796263044980 [log] Registered minigame scene: command-board
+1796263044980 [log] Registered minigame scene: esd-pushbutton
+1796263044980 [log] Registered minigame scene: infusion-pump
+1796263044980 [log] Registered minigame scene: sis-config-threshold
+1796263044980 [log] Registered minigame scene: network-architecture
+1796263044980 [log] Registered minigame scene: alarm-panel
+1796263044980 [log] Registered minigame scene: claims-management-system
+1796263044980 [log] Registered minigame scene: forensic-data-platform
+1796263044980 [log] Registered minigame scene: ncsc-brief
+1796263044980 [log] Registered minigame scene: scada-historian
+1796263044980 [log] Registered minigame scene: log-filter
+1796263044980 [log] Registered minigame scene: ops-log
+1796263044980 [log] Registered minigame scene: drug-library-integrity
+1796263044980 [log] Registered minigame scene: coverage-decision-form
+1796263044980 [log] Registered minigame scene: warranty-checklist
+1796263044980 [log] Registered minigame scene: blockchain-explorer
+1796263044980 [log] Registered minigame scene: shredded-document
+1796263044980 [log] Registered minigame scene: cryptex
+1796263044980 [log] Registered minigame scene: combination
+1796263044980 [log] Registered minigame scene: examine
+1796263044980 [log] Registered minigame scene: network-view
+1796263044980 [log] Registered minigame scene: patch-panel
+1796263044980 [log] ✅ Character Registry system initialized
+1796263044980 [log] ✅ Room State Sync system loaded
+1796263044982 [log] [MusicController] Initialized
+1796263044984 [warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio
+1796263044993 [log] %c %c %c %c %c Phaser v3.60.0 (WebGL | Web Audio) %c https://phaser.io background: #ff0000 background: #ffff00 background: #00ff00 background: #00ffff color: #ffffff; background: #000000 background: transparent
+1796263044994 [log] Notification system initialized
+1796263044994 [log] 🎭 Initializing NPC systems...
+1796263044995 [log] 🎮 Starting minigame: title-screen requiresKeyboardInput: false
+1796263044995 [warning] Cannot disable main game input - no main game scene or input available {sceneType: title-screen, mainGameScene: null, hasInput: false}
+1796263044997 [log] Minigame started
+1796263045000 [log] 🎬 Title Screen started
+1796263045000 [log] Started minigame: title-screen
+1796263045000 [log] 🎬 Title screen started
+1796263045001 [log] ✅ NPC lazy loader initialized
+1796263045001 [log] [NPCManager] Started timed messages system
+1796263045001 [log] State sync started (every 30s, and on page hide or hidden)
+1796263045002 [log] ✅ NPC systems initialized
+1796263045002 [log] 📋 Initializing objectives manager...
+1796263045002 [log] 📋 ObjectivesManager event listeners registered
+1796263045002 [log] ✅ Objectives manager initialized
+1796263045002 [log] Debug system initialized (visual debug OFF — press ` to toggle)
+1796263045002 [log] UI panels system initialized
+1796263045002 [log] Modals initialized
+1796263045010 [log] Pixel scale 2x (dpr 1): game 640x400
+1796263045034 [log] [MusicController] Became leader
+1796263045124 [warning] [.WebGL-0xccc001bc400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+1796263045135 [log] Pixel scale 2x (dpr 1): game 640x400
+1796263045135 [log] Pixel scale 2x (dpr 1): game 640x400
+1796263045137 [warning] [.WebGL-0xccc001bc400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+1796263045144 [warning] [.WebGL-0xccc001bc400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+1796263045158 [warning] [.WebGL-0xccc001bc400]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+1796263045451 [log] %c🧪 window.__test bridge installed (dev only) — see docs/test-bridge.md color:#4fc3f7;font-weight:bold;
+1796263050752 [log] 🔍 Raw gameScenario loaded from cache: {music: Object, rooms: Object, player: Object, social: Object, timers: Array(1)}
+1796263050752 [log] 🌐 Initialized global variables from scenario: {kit_ep: ca03, kit_quiet: false, kit_caught: false, leila_wary: false, kit_ca03_out: false}
+1796263050753 [log] 📋 Initializing objectives from scenario...
+1796263050753 [log] 📋 Reconciling objectives with current game state...
+1796263050753 [log] 📋 Objectives initialized: 2 aims, 2 tasks
+1796263050754 [log] 🎮 Loaded gameScenario with rooms: [training_room]
+1796263050754 [log] Calculating world bounds
+1796263050754 [log] === NEW ROOM LAYOUT SYSTEM: Starting Room Position Calculations ===
+1796263050754 [log] 
+--- Phase 1: Extracting Room Dimensions ---
+1796263050754 [log] Room training_room (room_aw_quayholt): 10×10 tiles = 2×2 grid units
+1796263050754 [log] 
+--- Phase 2: Placing Starting Room ---
+1796263050754 [log] Starting room "training_room" positioned at (0, 0)
+1796263050754 [log] 
+--- Phase 3: Processing Rooms Breadth-First ---
+1796263050754 [log] 
+Processing room: training_room
+1796263050754 [log]   Position: (0, 0)
+1796263050754 [log] 
+--- Phase 4: Final Room Positions ---
+1796263050755 [log] training_room: world(0, 0) = grid(0, 0)
+1796263050755 [log] 
+=== Validating Room Layout ===
+1796263050755 [log] Validating room sizes...
+1796263050755 [log] Validating grid alignment...
+1796263050755 [log] Validating room overlaps...
+1796263050755 [log] Validation PASSED
+1796263050755 [log] 
+=== Room Position Calculations Complete ===
+
+1796263050755 [log] Creating player
+1796263050755 [log] 🎮 Loading player sprite: female_office_worker_v2
+1796263050755 [log] Player depth: 178.5 (Feet Y: 178, Padding: 6px)
+1796263050755 [log]   Player layers: feetY(178) + 0.5
+1796263050756 [log]   ✓ Created custom idle animation: idle-right (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-up-right (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-up-left (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-up (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-down-right (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-down-left (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-down (rotation + breath, 4 frames)
+1796263050756 [log]   ✓ Created custom idle animation: idle-left (rotation + breath, 4 frames)
+1796263050756 [log]   - Punch anim: cross-punch_east → type: cross-punch, direction: east, key: cross-punch_east, frames: 6
+1796263050756 [log]   - Creating cross-punch_east with 6 frames, frameRate: 12, repeat: 0
+1796263050757 [log]   ✓ Created attack animation: cross-punch_east (6 frames @ 12 fps, repeat: 0)
+1796263050757 [log]   - Punch anim: cross-punch_north-east → type: cross-punch, direction: north-east, key: cross-punch_north-east, frames: 6
+1796263050757 [log]   - Creating cross-punch_north-east with 6 frames, frameRate: 12, repeat: 0
+1796263050757 [log]   ✓ Created attack animation: cross-punch_north-east (6 frames @ 12 fps, repeat: 0)
+1796263050757 [log]   - Punch anim: cross-punch_north-west → type: cross-punch, direction: north-west, key: cross-punch_north-west, frames: 6
+1796263050757 [log]   - Creating cross-punch_north-west with 6 frames, frameRate: 12, repeat: 0
+1796263050757 [log]   ✓ Created attack animation: cross-punch_north-west (6 frames @ 12 fps, repeat: 0)
+1796263050757 [log]   - Punch anim: cross-punch_north → type: cross-punch, direction: north, key: cross-punch_north, frames: 6
+1796263050757 [log]   - Creating cross-punch_north with 6 frames, frameRate: 12, repeat: 0
+1796263050757 [log]   ✓ Created attack animation: cross-punch_north (6 frames @ 12 fps, repeat: 0)
+1796263050757 [log]   - Punch anim: cross-punch_south-east → type: cross-punch, direction: south-east, key: cross-punch_south-east, frames: 6
+1796263050757 [log]   - Creating cross-punch_south-east with 6 frames, frameRate: 12, repeat: 0
+1796263050757 [log]   ✓ Created attack animation: cross-punch_south-east (6 frames @ 12 fps, repeat: 0)
+1796263050757 [log]   - Punch anim: cross-punch_south-west → type: cross-punch, direction: south-west, key: cross-punch_south-west, frames: 6
+1796263050758 [log]   - Creating cross-punch_south-west with 6 frames, frameRate: 12, repeat: 0
+1796263050758 [log]   ✓ Created attack animation: cross-punch_south-west (6 frames @ 12 fps, repeat: 0)
+1796263050758 [log]   - Punch anim: cross-punch_south → type: cross-punch, direction: south, key: cross-punch_south, frames: 6
+1796263050758 [log]   - Creating cross-punch_south with 6 frames, frameRate: 12, repeat: 0
+1796263050758 [log]   ✓ Created attack animation: cross-punch_south (6 frames @ 12 fps, repeat: 0)
+1796263050758 [log]   - Punch anim: cross-punch_west → type: cross-punch, direction: west, key: cross-punch_west, frames: 6
+1796263050758 [log]   - Creating cross-punch_west with 6 frames, frameRate: 12, repeat: 0
+1796263050758 [log]   ✓ Created attack animation: cross-punch_west (6 frames @ 12 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_east with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_east (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_north-east with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_north-east (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_north-west with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_north-west (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_north with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_north (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_south-east with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_south-east (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_south-west with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_south-west (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_south with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_south (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Creating falling-back-death_west with 7 frames, frameRate: 10, repeat: 0
+1796263050758 [log]   ✓ Created death animation: falling-back-death_west (7 frames @ 10 fps, repeat: 0)
+1796263050758 [log]   - Punch anim: lead-jab_east → type: lead-jab, direction: east, key: lead-jab_east, frames: 3
+1796263050758 [log]   - Creating lead-jab_east with 3 frames, frameRate: 12, repeat: 0
+1796263050758 [log]   ✓ Created attack animation: lead-jab_east (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_north-east → type: lead-jab, direction: north-east, key: lead-jab_north-east, frames: 3
+1796263050759 [log]   - Creating lead-jab_north-east with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_north-east (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_north-west → type: lead-jab, direction: north-west, key: lead-jab_north-west, frames: 3
+1796263050759 [log]   - Creating lead-jab_north-west with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_north-west (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_north → type: lead-jab, direction: north, key: lead-jab_north, frames: 3
+1796263050759 [log]   - Creating lead-jab_north with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_north (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_south-east → type: lead-jab, direction: south-east, key: lead-jab_south-east, frames: 3
+1796263050759 [log]   - Creating lead-jab_south-east with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_south-east (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_south-west → type: lead-jab, direction: south-west, key: lead-jab_south-west, frames: 3
+1796263050759 [log]   - Creating lead-jab_south-west with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_south-west (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_south → type: lead-jab, direction: south, key: lead-jab_south, frames: 3
+1796263050759 [log]   - Creating lead-jab_south with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_south (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Punch anim: lead-jab_west → type: lead-jab, direction: west, key: lead-jab_west, frames: 3
+1796263050759 [log]   - Creating lead-jab_west with 3 frames, frameRate: 12, repeat: 0
+1796263050759 [log]   ✓ Created attack animation: lead-jab_west (3 frames @ 12 fps, repeat: 0)
+1796263050759 [log]   - Creating pose_drink_east with 1 frames, frameRate: 12, repeat: -1
+1796263050759 [log]   ✓ Created undefined animation: pose_drink_east (1 frames @ 12 fps, repeat: -1)
+1796263050759 [log]   - Creating pose_drink_north-east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_north-east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_north-west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_north-west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_north with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_north (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_south-east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_south-east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_south-west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_south-west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_south with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_south (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_drink_west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_drink_west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_north-east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_north-east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_north-west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_north-west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_north with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_north (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_south-east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_south-east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_south-west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_south-west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_south with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_south (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_phone_west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_phone_west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_use_east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_use_east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_use_north-east with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_use_north-east (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_use_north-west with 1 frames, frameRate: 12, repeat: -1
+1796263050761 [log]   ✓ Created undefined animation: pose_use_north-west (1 frames @ 12 fps, repeat: -1)
+1796263050761 [log]   - Creating pose_use_north with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: pose_use_north (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating pose_use_south-east with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: pose_use_south-east (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating pose_use_south-west with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: pose_use_south-west (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating pose_use_south with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: pose_use_south (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating pose_use_west with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: pose_use_west (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_east with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_east (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_north-east with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_north-east (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_north-west with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_north-west (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_north with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_north (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_south-east with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_south-east (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_south-west with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_south-west (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_south with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_south (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating sit_west with 1 frames, frameRate: 12, repeat: -1
+1796263050762 [log]   ✓ Created undefined animation: sit_west (1 frames @ 12 fps, repeat: -1)
+1796263050762 [log]   - Creating hit_east with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_east (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_north-east with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_north-east (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_north-west with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_north-west (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_north with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_north (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_south-east with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_south-east (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_south-west with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_south-west (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_south with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_south (6 frames @ 12 fps, repeat: 0)
+1796263050762 [log]   - Creating hit_west with 6 frames, frameRate: 12, repeat: 0
+1796263050762 [log]   ✓ Created hit animation: hit_west (6 frames @ 12 fps, repeat: 0)
+1796263050763 [log]   - Creating walk-right with 6 frames, frameRate: 12, repeat: -1
+1796263050763 [log]   ✓ Created walk animation: walk-right (6 frames @ 12 fps, repeat: -1)
+1796263050763 [log]   - Creating walk-up-right with 6 frames, frameRate: 12, repeat: -1
+1796263050763 [log]   ✓ Created walk animation: walk-up-right (6 frames @ 12 fps, repeat: -1)
+1796263050763 [log]   - Creating walk-up-left with 6 frames, frameRate: 12, repeat: -1
+1796263050763 [log]   ✓ Created walk animation: walk-up-left (6 frames @ 12 fps, repeat: -1)
+1796263050763 [log]   - Creating walk-up with 6 frames, frameRate: 12, repeat: -1
+1796263050763 [log]   ✓ Created walk animation: walk-up (6 frames @ 12 fps, repeat: -1)
+1796263050763 [log]   - Creating walk-down-right with 6 frames, frameRate: 12, repeat: -1
+1796263050763 [log]   ✓ Created walk animation: walk-down-right (6 frames @ 12 fps, repeat: -1)
+1796263050763 [log]   - Creating walk-down-left with 6 frames, frameRate: 12, repeat: -1
+1796263050764 [log]   ✓ Created walk animation: walk-down-left (6 frames @ 12 fps, repeat: -1)
+1796263050764 [log]   - Creating walk-down with 6 frames, frameRate: 12, repeat: -1
+1796263050764 [log]   ✓ Created walk animation: walk-down (6 frames @ 12 fps, repeat: -1)
+1796263050764 [log]   - Creating walk-left with 6 frames, frameRate: 12, repeat: -1
+1796263050764 [log]   ✓ Created walk animation: walk-left (6 frames @ 12 fps, repeat: -1)
+1796263050764 [log] ✅ Player atlas animations created for female_office_worker_v2 (idle: 6 fps, walk: 12 fps, punch: 12 fps)
+1796263050764 [log] 🥊 Punch animations available (16 total):
+1796263050764 [log]    - cross-punch_east: 6 frames
+1796263050764 [log]    - cross-punch_north-east: 6 frames
+1796263050764 [log]    - cross-punch_north-west: 6 frames
+1796263050764 [log]    - cross-punch_north: 6 frames
+1796263050764 [log]    - cross-punch_south-east: 6 frames
+1796263050764 [log]    - cross-punch_south-west: 6 frames
+1796263050764 [log]    - cross-punch_south: 6 frames
+1796263050764 [log]    - cross-punch_west: 6 frames
+1796263050764 [log]    - lead-jab_east: 3 frames
+1796263050764 [log]    - lead-jab_north-east: 3 frames
+1796263050764 [log]    - lead-jab_north-west: 3 frames
+1796263050764 [log]    - lead-jab_north: 3 frames
+1796263050764 [log]    - lead-jab_south-east: 3 frames
+1796263050764 [log]    - lead-jab_south-west: 3 frames
+1796263050764 [log]    - lead-jab_south: 3 frames
+1796263050764 [log]    - lead-jab_west: 3 frames
+1796263050764 [log] ✅ Character Registry: Added player (playtest)
+1796263050764 [log] Initializing rooms
+1796263050764 [log] === NEW ROOM LAYOUT SYSTEM: Starting Room Position Calculations ===
+1796263050764 [log] 
+--- Phase 1: Extracting Room Dimensions ---
+1796263050764 [log] Room training_room (room_aw_quayholt): 10×10 tiles = 2×2 grid units
+1796263050764 [log] 
+--- Phase 2: Placing Starting Room ---
+1796263050764 [log] Starting room "training_room" positioned at (0, 0)
+1796263050764 [log] 
+--- Phase 3: Processing Rooms Breadth-First ---
+1796263050764 [log] 
+Processing room: training_room
+1796263050764 [log]   Position: (0, 0)
+1796263050764 [log] 
+--- Phase 4: Final Room Positions ---
+1796263050764 [log] training_room: world(0, 0) = grid(0, 0)
+1796263050764 [log] 
+=== Validating Room Layout ===
+1796263050764 [log] Validating room sizes...
+1796263050764 [log] Validating grid alignment...
+1796263050764 [log] Validating room overlaps...
+1796263050764 [log] Validation PASSED
+1796263050764 [log] 
+=== Room Position Calculations Complete ===
+
+1796263050764 [log] Room positions calculated for lazy loading
+1796263050764 [log] ✅ NPCPathfindingManager initialized
+1796263050766 [log] ✅ Combat config loaded
+1796263050766 [log] ✅ Player health system initialized
+1796263050766 [log] ✅ NPC hostile system initialized
+1796263050766 [log] ✅ Player combat system initialized
+1796263050766 [log] ✅ NPC combat system initialized
+1796263050767 [log] ✅ Damage numbers system initialized
+1796263050768 [log] ✅ Screen effects system initialized
+1796263050768 [log] ✅ Sprite effects system initialized
+1796263050768 [log] ✅ Attack telegraph system initialized
+1796263050768 [log] ✅ Health UI initialized
+1796263050768 [log] 🏥 NPCHealthBars: Setting up event listeners for npc_hostile_state_changed
+1796263050768 [log] ✅ NPC health bars initialized
+1796263050769 [log] ✅ Game over screen initialized
+1796263050769 [log] ✅ Combat debug utilities loaded
+1796263050769 [log] Use window.CombatDebug.runAll() to run all tests
+1796263050769 [log] Use window.CombatDebug.status() to check system status
+1796263050769 [log] ✅ Combat systems ready
+1796263050769 [log] === NEW ROOM LAYOUT SYSTEM: Starting Room Position Calculations ===
+1796263050769 [log] 
+--- Phase 1: Extracting Room Dimensions ---
+1796263050769 [log] Room training_room (room_aw_quayholt): 10×10 tiles = 2×2 grid units
+1796263050769 [log] 
+--- Phase 2: Placing Starting Room ---
+1796263050769 [log] Starting room "training_room" positioned at (0, 0)
+1796263050769 [log] 
+--- Phase 3: Processing Rooms Breadth-First ---
+1796263050769 [log] 
+Processing room: training_room
+1796263050769 [log]   Position: (0, 0)
+1796263050769 [log] 
+--- Phase 4: Final Room Positions ---
+1796263050769 [log] training_room: world(0, 0) = grid(0, 0)
+1796263050769 [log] 
+=== Validating Room Layout ===
+1796263050769 [log] Validating room sizes...
+1796263050769 [log] Validating grid alignment...
+1796263050769 [log] Validating room overlaps...
+1796263050769 [log] Validation PASSED
+1796263050769 [log] 
+=== Room Position Calculations Complete ===
+
+1796263050769 [log] Loading starting room training_room from API...
+1796263050856 [log] ✅ Objectives panel created
+1796263050856 [log] ✅ Received starting room data from API
+1796263050857 [log] 📦 Loading 8 NPCs for room training_room
+1796263050857 [log] ⚠️  4 NPCs have no storyPath: ring_gordon, ring_caller, ring_supplier, ring_marcus
+1796263050857 [log] 📖 Loading 4 Ink stories for room training_room
+1796263050863 [log] ✅ NPCBehaviorManager initialized
+1796263050863 [log] ✅ NPC Behavior Manager initialized
+1796263050882 [log] ✅ Loaded story: scenarios/_office_kit/ink/niamh_doherty_ambient.json
+1796263050891 [log] ✅ Loaded story: scenarios/_office_kit/ink/anjali_rao_ambient.json
+1796263050899 [log] ✅ NPC needs system initialised
+1796263051152 [log] ✅ Loaded story: scenarios/ca03_helpdesk_reset/ink/darren_price.json
+1796263051159 [log] ✅ Left-card consequence installed
+1796263051166 [log] ✅ Loaded story: scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.json
+1796263051166 [log] ✅ Character Registry: Added NPC darren_price (displayName: Darren Price)
+1796263051167 [log] 📋 Setting up event mappings for darren_price: [Object, Object, Object, Object, Object, Object, Object, Object, Object, Object]
+1796263051167 [log]   📌 Registering listener for event: global_variable_changed:pretext_quayholt_helpdesk_reset_outcome → undefined
+1796263051167 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_defend_complete → undefined
+1796263051167 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_state → undefined
+1796263051167 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_state → undefined
+1796263051168 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_defend_complete → undefined
+1796263051168 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_defend_complete → undefined
+1796263051168 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_state → undefined
+1796263051168 [log]   📌 Registering listener for event: global_variable_changed:episode_e3_helpdesk_reset_state → undefined
+1796263051168 [log]   📌 Registering listener for event: episode_step_away → undefined
+1796263051168 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_there → undefined
+1796263051168 [log] ✅ Registered 10 event mappings for darren_price
+1796263051168 [log] ✅ Registered NPC: darren_price (person) in room training_room
+1796263051168 [log] ✅ Character Registry: Added NPC leila_servicedesk (displayName: Leila Nassar)
+1796263051168 [log] 📋 Setting up event mappings for leila_servicedesk: {}
+1796263051168 [log] ✅ Registered 0 event mappings for leila_servicedesk
+1796263051168 [log] ✅ Registered NPC: leila_servicedesk (phone) in room training_room
+1796263051169 [log] ✅ Character Registry: Added NPC kit_anjali_rao (displayName: Anjali Rao)
+1796263051169 [log] 📋 Setting up event mappings for kit_anjali_rao: [Object, Object, Object, Object, Object]
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_out → undefined
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_out → undefined
+1796263051169 [log]   📌 Registering listener for event: npc_arrived:kit_anjali_rao → undefined
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_there → undefined
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_done → undefined
+1796263051169 [log] ✅ Registered 5 event mappings for kit_anjali_rao
+1796263051169 [log] ✅ Registered NPC: kit_anjali_rao (person) in room training_room
+1796263051169 [log] ✅ Character Registry: Added NPC kit_niamh_doherty (displayName: Niamh Doherty)
+1796263051169 [log] 📋 Setting up event mappings for kit_niamh_doherty: [Object, Object]
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_out → undefined
+1796263051169 [log]   📌 Registering listener for event: global_variable_changed:kit_ca03_done → undefined
+1796263051169 [log] ✅ Registered 2 event mappings for kit_niamh_doherty
+1796263051170 [log] ✅ Registered NPC: kit_niamh_doherty (person) in room training_room
+1796263051170 [log] ✅ Character Registry: Added NPC ring_gordon (displayName: Gordon McLeish)
+1796263051170 [log] 📋 Setting up event mappings for ring_gordon: {}
+1796263051170 [log] ✅ Registered 0 event mappings for ring_gordon
+1796263051170 [log] ✅ Registered NPC: ring_gordon (person) in room training_room
+1796263051170 [log] ✅ Character Registry: Added NPC ring_caller (displayName: The caller)
+1796263051170 [log] 📋 Setting up event mappings for ring_caller: {}
+1796263051170 [log] ✅ Registered 0 event mappings for ring_caller
+1796263051170 [log] ✅ Registered NPC: ring_caller (person) in room training_room
+1796263051170 [log] ✅ Character Registry: Added NPC ring_supplier (displayName: Vanteq Systems switchboard)
+1796263051170 [log] 📋 Setting up event mappings for ring_supplier: {}
+1796263051170 [log] ✅ Registered 0 event mappings for ring_supplier
+1796263051170 [log] ✅ Registered NPC: ring_supplier (person) in room training_room
+1796263051170 [log] ✅ Character Registry: Added NPC ring_marcus (displayName: Marcus Hale)
+1796263051170 [log] 📋 Setting up event mappings for ring_marcus: {}
+1796263051170 [log] ✅ Registered 0 event mappings for ring_marcus
+1796263051170 [log] ✅ Registered NPC: ring_marcus (person) in room training_room
+1796263051170 [log] ✅ Loaded NPCs for starting room: training_room
+1796263051179 [log] Creating room training_room of type room_aw_quayholt
+1796263051183 [log] Available tilesets: [Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object, Object,
+1796263051183 [log] Filtered tilesets to process: [office-updated, door_sheet_32, door_side_sheet_32, room14, room18, room_aw_quayholt]
+1796263051183 [log] Attempting to add tileset: office-updated
+1796263051184 [log] Added regular tileset: office-updated
+1796263051184 [log] Attempting to add tileset: door_sheet_32
+1796263051184 [log] Added regular tileset: door_sheet_32
+1796263051184 [log] Attempting to add tileset: door_side_sheet_32
+1796263051184 [log] Added regular tileset: door_side_sheet_32
+1796263051184 [log] Attempting to add tileset: room14
+1796263051184 [log] Added regular tileset: room14
+1796263051184 [log] Attempting to add tileset: room18
+1796263051184 [log] Added regular tileset: room18
+1796263051184 [log] Attempting to add tileset: room_aw_quayholt
+1796263051184 [log] Added regular tileset: room_aw_quayholt
+1796263051184 [log] Creating doors for training_room at (0, 0), dimensions: 10×10 tiles
+1796263051184 [log] Calculated 0 door positions for training_room
+1796263051184 [log] Created 0 door sprites for room training_room
+1796263051184 [log] Stored 0 door sprites in room training_room
+1796263051185 [log] Removing wall tiles under doors in room training_room
+1796263051185 [log] Removing wall tiles for 0 doors in training_room
+1796263051185 [log] Wall layer depth: 64.2
+1796263051185 [log] Removing wall tiles under doors in room training_room
+1796263051185 [log] Removing wall tiles for 0 doors in training_room
+1796263051185 [log] Wall layer training_room_walls_1 - using custom collision boxes instead of tile collision
+1796263051185 [log] Added wall layer: training_room_walls_1
+1796263051185 [log] Creating wall collision boxes for room training_room
+1796263051185 [log] Room training_room dimensions: 320x320 at position (0, 0)
+1796263051188 [log] Created 38 wall collision boxes for room training_room
+1796263051188 [log] Added 38 wall collision boxes for room training_room with player collision
+1796263051188 [log] Removing wall tiles under doors in room training_room
+1796263051188 [log] Removing wall tiles for 0 doors in training_room
+1796263051188 [log] Other layer depth: 64.4
+1796263051188 [log] Skipping doors layer: doors in room training_room
+1796263051188 [log] Collected tables layer with 2 objects
+1796263051188 [log] Collected table_items layer with 5 objects
+1796263051188 [log] Collected items layer with 19 objects
+1796263051188 [log] Creating object from ImageCollection: hospital_conference_table at (36, 270)
+1796263051189 [log] Applied table properties to hospital_conference_table
+1796263051189 [log] Created Tiled object: training_room_hospital_conference_table_1 at (36, 215)
+1796263051189 [log] Creating object from ImageCollection: zds_desk1 at (206, 296)
+1796263051189 [log] Applied table properties to zds_desk1
+1796263051189 [log] Created Tiled object: training_room_zds_desk1_30 at (206, 257)
+1796263051191 [log] Processing 3 scenario objects for room training_room
+1796263051192 [log] Looking for scenario object type: kiosk
+1796263051192 [log] Available regular items for kiosk: 1
+1796263051192 [log] Available conditional items for kiosk: 0
+1796263051192 [log] Available conditional table items for kiosk: 0
+1796263051192 [log] Using kiosk from items (regular) layer
+1796263051192 [log] Applied scenario data to kiosk: {name: Training kiosk, type: kiosk, takeable: false, readable: undefined, text: undefined}
+1796263051192 [log] Created kiosk using kiosk
+1796263051192 [log] Looking for scenario object type: water_cooler
+1796263051192 [log] Available regular items for water_cooler: 0
+1796263051193 [log] Available conditional items for water_cooler: 0
+1796263051193 [log] Available conditional table items for water_cooler: 0
+1796263051193 [log] Created water_cooler at random position (sprite height: 47px) - no matching item found (attempts: 2)
+1796263051193 [log] Applied scenario data to water_cooler: {name: Water cooler, type: water_cooler, takeable: false, readable: undefined, text: undefined}
+1796263051193 [log] Looking for scenario object type: pc
+1796263051193 [log] Available regular items for pc: 0
+1796263051193 [log] Available conditional items for pc: 0
+1796263051193 [log] Available conditional table items for pc: 0
+1796263051193 [log] Created pc at random position (sprite height: 19px) - no matching item found (attempts: 1)
+1796263051193 [log] Applied scenario data to pc: {name: Spare workstation, type: pc, takeable: false, readable: undefined, text: undefined}
+1796263051194 [log] [spriteVariant] registering listener for kit_ca03_spare_pc [kit_ca03_out]
+1796263051194 [log] [spriteVariant] rooms entry at registration: initialize
+1796263051194 [log] Creating object from ImageCollection: window_blinds1 at (36, 50)
+1796263051194 [log] Applied default properties to item window_blinds1 -> window_blinds
+1796263051194 [log] Created Tiled object: training_room_window_blinds1_2 at (36, 18)
+1796263051194 [log] Added unreserved item window_blinds1 to room objects
+1796263051194 [log] Creating object from ImageCollection: info_screen1 at (90, 48)
+1796263051194 [log] Applied default properties to item info_screen1 -> info_screen
+1796263051194 [log] Created Tiled object: training_room_info_screen1_3 at (90, 20)
+1796263051194 [log] Added unreserved item info_screen1 to room objects
+1796263051194 [log] Creating object from ImageCollection: aw_quayholt_queue1 at (218, 50)
+1796263051195 [log] Applied default properties to item aw_quayholt_queue1 -> aw_quayholt_queue
+1796263051195 [log] Created Tiled object: training_room_aw_quayholt_queue1_4 at (218, 20)
+1796263051195 [log] Added unreserved item aw_quayholt_queue1 to room objects
+1796263051195 [log] Creating object from ImageCollection: aw_chair_south_charcoal1 at (52, 217)
+1796263051195 [log] Applied default properties to item aw_chair_south_charcoal1 -> aw_chair_south_charcoal
+1796263051195 [log] Created Tiled object: training_room_aw_chair_south_charcoal1_5 at (52, 182)
+1796263051195 [log] Added unreserved item aw_chair_south_charcoal1 to room objects
+1796263051195 [log] Creating object from ImageCollection: aw_chair_south_charcoal1 at (92, 217)
+1796263051195 [log] Applied default properties to item aw_chair_south_charcoal1 -> aw_chair_south_charcoal
+1796263051195 [log] Created Tiled object: training_room_aw_chair_south_charcoal1_7 at (92, 182)
+1796263051195 [log] Added unreserved item aw_chair_south_charcoal1 to room objects
+1796263051195 [log] Creating object from ImageCollection: aw_chair_south_charcoal1 at (132, 217)
+1796263051195 [log] Applied default properties to item aw_chair_south_charcoal1 -> aw_chair_south_charcoal
+1796263051195 [log] Created Tiled object: training_room_aw_chair_south_charcoal1_9 at (132, 182)
+1796263051195 [log] Added unreserved item aw_chair_south_charcoal1 to room objects
+1796263051195 [log] Creating object from ImageCollection: aw_chair_south_charcoal1 at (237, 265)
+1796263051195 [log] Applied default properties to item aw_chair_south_charcoal1 -> aw_chair_south_charcoal
+1796263051195 [log] Created Tiled object: training_room_aw_chair_south_charcoal1_33 at (237, 230)
+1796263051195 [log] Added unreserved item aw_chair_south_charcoal1 to room objects
+1796263051195 [log] Creating object from ImageCollection: aw_chair_north_charcoal1 at (52, 300)
+1796263051195 [log] Applied default properties to item aw_chair_north_charcoal1 -> aw_chair_north_charcoal
+1796263051195 [log] Created Tiled object: training_room_aw_chair_north_charcoal1_6 at (52, 270)
+1796263051195 [log] Added unreserved item aw_chair_north_charcoal1 to room objects
+1796263051196 [log] Creating object from ImageCollection: aw_chair_north_charcoal1 at (92, 300)
+1796263051196 [log] Applied default properties to item aw_chair_north_charcoal1 -> aw_chair_north_charcoal
+1796263051196 [log] Created Tiled object: training_room_aw_chair_north_charcoal1_8 at (92, 270)
+1796263051196 [log] Added unreserved item aw_chair_north_charcoal1 to room objects
+1796263051196 [log] Creating object from ImageCollection: aw_chair_north_charcoal1 at (132, 300)
+1796263051196 [log] Applied default properties to item aw_chair_north_charcoal1 -> aw_chair_north_charcoal
+1796263051196 [log] Created Tiled object: training_room_aw_chair_north_charcoal1_10 at (132, 270)
+1796263051196 [log] Added unreserved item aw_chair_north_charcoal1 to room objects
+1796263051196 [log] Creating object from ImageCollection: aw_chair_w_charcoal1 at (166, 262)
+1796263051196 [log] Applied default properties to item aw_chair_w_charcoal1 -> aw_chair_w_charcoal
+1796263051196 [log] Created Tiled object: training_room_aw_chair_w_charcoal1_12 at (166, 230)
+1796263051196 [log] Added unreserved item aw_chair_w_charcoal1 to room objects
+1796263051197 [log] Creating object from ImageCollection: uni_radiator1 at (43, 59)
+1796263051197 [log] Applied default properties to item uni_radiator1 -> uni_radiator
+1796263051197 [log] Created Tiled object: training_room_uni_radiator1_17 at (43, 49)
+1796263051197 [log] Added unreserved item uni_radiator1 to room objects
+1796263051197 [log] Creating object from ImageCollection: fire_alarm_point1 at (292, 132)
+1796263051197 [log] Applied default properties to item fire_alarm_point1 -> fire_alarm_point
+1796263051197 [log] Created Tiled object: training_room_fire_alarm_point1_20 at (292, 112)
+1796263051197 [log] Added unreserved item fire_alarm_point1 to room objects
+1796263051197 [log] Creating object from ImageCollection: aw_logo_quayholt1 at (146, 40)
+1796263051197 [log] Applied default properties to item aw_logo_quayholt1 -> aw_logo_quayholt
+1796263051198 [log] Created Tiled object: training_room_aw_logo_quayholt1_27 at (146, 21)
+1796263051198 [log] Added unreserved item aw_logo_quayholt1 to room objects
+1796263051198 [log] Creating object from ImageCollection: aw_poster_report_quayholt1 at (14, 120)
+1796263051198 [log] Applied default properties to item aw_poster_report_quayholt1 -> aw_poster_report_quayholt
+1796263051198 [log] Created Tiled object: training_room_aw_poster_report_quayholt1_28 at (14, 99)
+1796263051198 [log] Added unreserved item aw_poster_report_quayholt1 to room objects
+1796263051198 [log] Creating object from ImageCollection: fire_extinguisher1 at (292, 176)
+1796263051198 [log] Applied default properties to item fire_extinguisher1 -> fire_extinguisher
+1796263051198 [log] Created Tiled object: training_room_fire_extinguisher1_29 at (292, 148)
+1796263051198 [log] Added unreserved item fire_extinguisher1 to room objects
+1796263051198 [log] Creating object from ImageCollection: qdc_poster_secure1 at (14, 170)
+1796263051198 [log] Applied default properties to item qdc_poster_secure1 -> qdc_poster_secure
+1796263051198 [log] Created Tiled object: training_room_qdc_poster_secure1_34 at (14, 149)
+1796263051198 [log] Added unreserved item qdc_poster_secure1 to room objects
+1796263051198 [log] Creating object from ImageCollection: plant-large11 at (38, 150)
+1796263051198 [log] Applied default properties to item plant-large11 -> plant
+1796263051198 [log] Created Tiled object: training_room_plant-large11_35 at (38, 74)
+1796263051198 [log] Added unreserved item plant-large11 to room objects
+1796263051198 [log] Creating object from ImageCollection: office-misc-pens at (62, 236)
+1796263051198 [log] Applied default properties to table_item office-misc-pens -> office
+1796263051198 [log] Created Tiled object: training_room_office-misc-pens_23 at (62, 221)
+1796263051199 [log] Found overlapping table for item office-misc-pens (1 overlap(s), using southmost)
+1796263051199 [log] Added unreserved table item office-misc-pens to table group
+1796263051199 [log] Creating object from ImageCollection: binders1 at (114, 242)
+1796263051199 [log] Applied default properties to table_item binders1 -> binders
+1796263051199 [log] Created Tiled object: training_room_binders1_24 at (114, 220)
+1796263051199 [log] Found overlapping table for item binders1 (1 overlap(s), using southmost)
+1796263051199 [log] Added unreserved table item binders1 to table group
+1796263051199 [log] Creating object from ImageCollection: journal_stack1 at (82, 246)
+1796263051199 [log] Applied default properties to table_item journal_stack1 -> journal_stack
+1796263051199 [log] Created Tiled object: training_room_journal_stack1_25 at (82, 219)
+1796263051199 [log] Found overlapping table for item journal_stack1 (1 overlap(s), using southmost)
+1796263051199 [log] Added unreserved table item journal_stack1 to table group
+1796263051199 [log] Creating object from ImageCollection: aw_pc_off1 at (228, 271)
+1796263051199 [log] Applied default properties to table_item aw_pc_off1 -> aw_pc_off
+1796263051199 [log] Created Tiled object: training_room_aw_pc_off1_31 at (228, 249)
+1796263051199 [log] Found overlapping table for item aw_pc_off1 (1 overlap(s), using southmost)
+1796263051199 [log] Added unreserved table item aw_pc_off1 to table group
+1796263051199 [log] Creating object from ImageCollection: office-misc-headphones at (262, 276)
+1796263051199 [log] Applied default properties to table_item office-misc-headphones -> office
+1796263051199 [log] Created Tiled object: training_room_office-misc-headphones_32 at (262, 265)
+1796263051199 [log] Found overlapping table for item office-misc-headphones (1 overlap(s), using southmost)
+1796263051199 [log] Added unreserved table item office-misc-headphones to table group
+1796263051200 [log] Final depth: table item journal_stack1 to depth 270.51 (position 1 of 3)
+1796263051200 [log] Final depth: table item binders1 to depth 270.52 (position 2 of 3)
+1796263051200 [log] Final depth: table item office-misc-pens to depth 270.53 (position 3 of 3)
+1796263051200 [log] Final depth: table item aw_pc_off1 to depth 296.51 (position 1 of 2)
+1796263051200 [log] Final depth: table item office-misc-headphones to depth 296.52 (position 2 of 2)
+1796263051200 [log] === Item Usage Summary ===
+1796263051200 [log] Regular items for window_blinds: 1 available
+1796263051200 [log] Regular items for info_screen: 1 available
+1796263051200 [log] Regular items for aw_quayholt_queue: 1 available
+1796263051200 [log] Regular items for aw_chair_south_charcoal: 4 available
+1796263051200 [log] Regular items for aw_chair_north_charcoal: 3 available
+1796263051200 [log] Regular items for aw_chair_w_charcoal: 1 available
+1796263051200 [log] Regular items for uni_radiator: 1 available
+1796263051200 [log] Regular items for fire_alarm_point: 1 available
+1796263051200 [log] Regular items for kiosk: 1 available
+1796263051201 [log] Regular items for aw_logo_quayholt: 1 available
+1796263051201 [log] Regular items for aw_poster_report_quayholt: 1 available
+1796263051201 [log] Regular items for fire_extinguisher: 1 available
+1796263051201 [log] Regular items for qdc_poster_secure: 1 available
+1796263051201 [log] Regular items for plant-large: 1 available
+1796263051201 [log] Regular table items for office-misc-pens: 1 available
+1796263051201 [log] Regular table items for binders: 1 available
+1796263051201 [log] Regular table items for journal_stack: 1 available
+1796263051201 [log] Regular table items for aw_pc_off: 1 available
+1796263051201 [log] Regular table items for office-misc-headphones: 1 available
+1796263051201 [log] Skipping regular item kiosk (exact item used by scenario)
+1796263051201 [log] Object layer found for room training_room: 0 objects
+1796263051201 [log] 🔧 Initializing pathfinding for room training_room...
+1796263051201 [log] 📍 initializeRoomPathfinding called for room: training_room
+1796263051201 [log] 🔧 Initializing pathfinding for room training_room...
+1796263051201 [log]    Map dimensions: 10x10
+1796263051201 [log]    WallsLayers count: 1
+1796263051201 [log] ✅ Pathfinding initialized for room training_room
+1796263051201 [log]    Grid: 10x10 tiles | Patrol bounds: (2, 2) to (8, 8)
+1796263051201 [log] Creating 8 NPC sprites for room training_room
+1796263051201 [log] 🔍 NPC darren_price: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051202 [log] 🎭 NPC darren_price created with atlas sprite (darren_price), initial frame: breathing-idle_south_frame_000
+1796263051202 [log] 
+🎨 Setting up animations for NPC: darren_price (spriteSheet: darren_price)
+1796263051202 [log] 🔍 Animation setup for darren_price: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051202 [log] ✨ Using atlas-based animations for darren_price
+1796263051202 [log]   ✓ Created: npc-darren_price-idle-right (4 frames @ 6 fps)
+1796263051202 [log]   ✓ Created: npc-darren_price-idle-up (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-up-right (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-up-left (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-down (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-down-right (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-down-left (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-idle-left (4 frames @ 6 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-attack-right (6 frames @ 8 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-attack-up (6 frames @ 8 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-attack-up-right (6 frames @ 8 fps)
+1796263051203 [log]   ✓ Created: npc-darren_price-attack-up-left (6 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-attack-down (6 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-attack-down-right (6 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-attack-down-left (6 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-attack-left (6 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-right (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-up (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-up-right (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-up-left (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-down (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-down-right (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-down-left (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-death-left (7 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-right (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-up (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-up-right (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-up-left (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-down (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-down-right (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-down-left (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-jab-left (3 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-pose_drink-right (1 frames @ 8 fps)
+1796263051204 [log]   ✓ Created: npc-darren_price-pose_drink-up (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-up-right (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-up-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-down (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-down-right (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-down-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_drink-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-right (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-up (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-up-right (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-up-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-down (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-down-right (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-down-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_phone-left (1 frames @ 8 fps)
+1796263051205 [log]   ✓ Created: npc-darren_price-pose_use-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-up (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-up-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-up-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-down (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-down-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-down-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-pose_use-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-up (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-up-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-up-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-down (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-down-right (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-down-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-sit-left (1 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-hit-right (6 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-hit-up (6 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-hit-up-right (6 frames @ 8 fps)
+1796263051206 [log]   ✓ Created: npc-darren_price-hit-up-left (6 frames @ 8 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-hit-down (6 frames @ 8 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-hit-down-right (6 frames @ 8 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-hit-down-left (6 frames @ 8 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-hit-left (6 frames @ 8 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-right (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-up (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-up-right (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-up-left (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-down (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-down-right (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-down-left (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created: npc-darren_price-walk-left (6 frames @ 10 fps)
+1796263051207 [log]   ✓ Created legacy idle: npc-darren_price-idle (4 frames)
+1796263051207 [log] ✅ Atlas animations setup complete for darren_price
+1796263051207 [log] ▶️ [darren_price] Playing initial idle animation: npc-darren_price-idle
+1796263051207 [log] ✅ NPC sprite created: darren_price at (176, 121.6)
+1796263051207 [log] ✅ NPC collision created for darren_price (with wall-aware blocking)
+1796263051207 [log] ✅ NPC wall collisions set up for darren_price in room training_room
+1796263051207 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051207 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051207 [log] ✅ NPC table collisions set up for darren_price: added collisions with 2 tables
+1796263051207 [log] ✅ NPC chair collisions set up for darren_price: added 0 chairs with wall-blocking
+1796263051208 [log] ✅ Behavior initialized for darren_price in room training_room
+1796263051208 [log] 🤖 Behavior registered for darren_price
+1796263051209 [log] 🏠 Default behavior (home return) registered for darren_price
+1796263051209 [log] ✅ NPC sprite created: darren_price in room training_room
+1796263051209 [log] 🔍 NPC kit_anjali_rao: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051209 [log] 🎭 NPC kit_anjali_rao created with atlas sprite (anjali_rao), initial frame: breathing-idle_south_frame_000
+1796263051209 [log] 
+🎨 Setting up animations for NPC: kit_anjali_rao (spriteSheet: anjali_rao)
+1796263051209 [log] 🔍 Animation setup for kit_anjali_rao: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051209 [log] ✨ Using atlas-based animations for kit_anjali_rao
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-right (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-up (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-up-right (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-up-left (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-down (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-down-right (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-down-left (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-idle-left (4 frames @ 6 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-attack-right (6 frames @ 8 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-attack-up (6 frames @ 8 fps)
+1796263051209 [log]   ✓ Created: npc-kit_anjali_rao-attack-up-right (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-attack-up-left (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-attack-down (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-attack-down-right (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-attack-down-left (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-attack-left (6 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-right (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-up (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-up-right (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-up-left (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-down (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-down-right (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-down-left (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-death-left (7 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-right (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-up (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-up-right (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-up-left (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-down (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-down-right (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-down-left (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-jab-left (3 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-up (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-up-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-up-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-down (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-down-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-down-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_drink-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-up (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-up-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-up-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-down (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-down-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-down-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_phone-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-up (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-up-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-up-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-down (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-down-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-down-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-pose_use-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-up (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-up-right (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-up-left (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-down (1 frames @ 8 fps)
+1796263051210 [log]   ✓ Created: npc-kit_anjali_rao-sit-down-right (1 frames @ 8 fps)
+1796263051211 [log]   ✓ Created: npc-kit_anjali_rao-sit-down-left (1 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-sit-left (1 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-right (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-up (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-up-right (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-up-left (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-down (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-down-right (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-down-left (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-hit-left (6 frames @ 8 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-right (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-up (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-up-right (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-up-left (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-down (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-down-right (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-down-left (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created: npc-kit_anjali_rao-walk-left (6 frames @ 10 fps)
+1796263051213 [log]   ✓ Created legacy idle: npc-kit_anjali_rao-idle (4 frames)
+1796263051213 [log] ✅ Atlas animations setup complete for kit_anjali_rao
+1796263051213 [log] ▶️ [kit_anjali_rao] Playing initial idle animation: npc-kit_anjali_rao-idle
+1796263051213 [log] ✅ NPC sprite created: kit_anjali_rao at (236.8, 265.6)
+1796263051213 [log] ✅ NPC collision created for kit_anjali_rao (with wall-aware blocking)
+1796263051213 [log] ✅ NPC wall collisions set up for kit_anjali_rao in room training_room
+1796263051213 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051213 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051213 [log] ✅ NPC table collisions set up for kit_anjali_rao: added collisions with 2 tables
+1796263051213 [log] ✅ NPC chair collisions set up for kit_anjali_rao: added 0 chairs with wall-blocking
+1796263051213 [log] 👥 NPC kit_anjali_rao: 1 NPC-to-NPC collision(s) set up with avoidance
+1796263051213 [log] ✅ Behavior initialized for kit_anjali_rao in room training_room
+1796263051213 [log] 🤖 Behavior registered for kit_anjali_rao
+1796263051213 [log] 🏠 Default behavior (home return) registered for kit_anjali_rao
+1796263051213 [log] ✅ NPC sprite created: kit_anjali_rao in room training_room
+1796263051213 [log] 🔍 NPC kit_niamh_doherty: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051214 [log] 🎭 NPC kit_niamh_doherty created with atlas sprite (niamh_doherty), initial frame: breathing-idle_south_frame_000
+1796263051214 [log] 
+🎨 Setting up animations for NPC: kit_niamh_doherty (spriteSheet: niamh_doherty)
+1796263051214 [log] 🔍 Animation setup for kit_niamh_doherty: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051214 [log] ✨ Using atlas-based animations for kit_niamh_doherty
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-right (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-up (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-up-right (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-up-left (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-down (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-down-right (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-down-left (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-idle-left (4 frames @ 6 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-right (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-up (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-up-right (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-up-left (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-down (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-down-right (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-down-left (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-attack-left (6 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-right (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-up (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-up-right (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-up-left (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-down (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-down-right (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-down-left (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-death-left (7 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-right (3 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-up (3 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-up-right (3 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-up-left (3 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-down (3 frames @ 8 fps)
+1796263051214 [log]   ✓ Created: npc-kit_niamh_doherty-jab-down-right (3 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-jab-down-left (3 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-jab-left (3 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-up (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-up-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-up-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-down (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-down-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-down-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_drink-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-up (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-up-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-up-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-down (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-down-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-down-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_phone-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-up (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-up-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-up-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-down (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-down-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-down-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-pose_use-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-up (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-up-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-up-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-down (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-down-right (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-down-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-sit-left (1 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-hit-right (6 frames @ 8 fps)
+1796263051215 [log]   ✓ Created: npc-kit_niamh_doherty-hit-up (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-up-right (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-up-left (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-down (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-down-right (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-down-left (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-hit-left (6 frames @ 8 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-right (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-up (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-up-right (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-up-left (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-down (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-down-right (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-down-left (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created: npc-kit_niamh_doherty-walk-left (6 frames @ 10 fps)
+1796263051217 [log]   ✓ Created legacy idle: npc-kit_niamh_doherty-idle (4 frames)
+1796263051217 [log] ✅ Atlas animations setup complete for kit_niamh_doherty
+1796263051217 [log] ▶️ [kit_niamh_doherty] Playing initial idle animation: npc-kit_niamh_doherty-idle
+1796263051217 [log] ✅ NPC sprite created: kit_niamh_doherty at (128, 224)
+1796263051217 [log] ✅ NPC collision created for kit_niamh_doherty (with wall-aware blocking)
+1796263051217 [log] ✅ NPC wall collisions set up for kit_niamh_doherty in room training_room
+1796263051217 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051217 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051217 [log] ✅ NPC table collisions set up for kit_niamh_doherty: added collisions with 2 tables
+1796263051217 [log] ✅ NPC chair collisions set up for kit_niamh_doherty: added 0 chairs with wall-blocking
+1796263051217 [log] 👥 NPC kit_niamh_doherty: 2 NPC-to-NPC collision(s) set up with avoidance
+1796263051217 [log] ✅ Behavior initialized for kit_niamh_doherty in room training_room
+1796263051217 [log] 🤖 Behavior registered for kit_niamh_doherty
+1796263051217 [log] 🏠 Default behavior (home return) registered for kit_niamh_doherty
+1796263051217 [log] ✅ NPC sprite created: kit_niamh_doherty in room training_room
+1796263051217 [log] 🔍 NPC ring_gordon: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051217 [log] 🎭 NPC ring_gordon created with atlas sprite (derek_lawson), initial frame: breathing-idle_south_frame_000
+1796263051217 [log] 
+🎨 Setting up animations for NPC: ring_gordon (spriteSheet: derek_lawson)
+1796263051217 [log] 🔍 Animation setup for ring_gordon: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051217 [log] ✨ Using atlas-based animations for ring_gordon
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-right (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-up (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-up-right (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-up-left (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-down (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-down-right (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-down-left (4 frames @ 6 fps)
+1796263051217 [log]   ✓ Created: npc-ring_gordon-idle-left (4 frames @ 6 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-right (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-up (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-up-right (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-up-left (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-down (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-down-right (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-down-left (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-attack-left (6 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-right (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-up (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-up-right (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-up-left (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-down (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-down-right (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-down-left (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-death-left (7 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-right (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-up (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-up-right (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-up-left (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-down (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-down-right (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-down-left (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-jab-left (3 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-up (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-up-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-up-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-down (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-down-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-down-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_drink-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-up (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-up-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-up-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-down (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-down-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-down-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_phone-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-up (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-up-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-up-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-down (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-down-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-down-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-pose_use-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-sit-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-sit-up (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-sit-up-right (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-sit-up-left (1 frames @ 8 fps)
+1796263051218 [log]   ✓ Created: npc-ring_gordon-sit-down (1 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-sit-down-right (1 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-sit-down-left (1 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-sit-left (1 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-right (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-up (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-up-right (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-up-left (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-down (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-down-right (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-down-left (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-hit-left (6 frames @ 8 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-right (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-up (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-up-right (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-up-left (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-down (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-down-right (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-down-left (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created: npc-ring_gordon-walk-left (6 frames @ 10 fps)
+1796263051219 [log]   ✓ Created legacy idle: npc-ring_gordon-idle (4 frames)
+1796263051219 [log] ✅ Atlas animations setup complete for ring_gordon
+1796263051219 [log] ▶️ [ring_gordon] Playing initial idle animation: npc-ring_gordon-idle
+1796263051219 [log] 👻 NPC ring_gordon initially hidden (behavior.initiallyHidden: true)
+1796263051219 [log] ✅ NPC sprite created: ring_gordon at (48, 64)
+1796263051219 [log] ✅ NPC collision created for ring_gordon (with wall-aware blocking)
+1796263051220 [log] ✅ NPC wall collisions set up for ring_gordon in room training_room
+1796263051220 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051220 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051220 [log] ✅ NPC table collisions set up for ring_gordon: added collisions with 2 tables
+1796263051220 [log] ✅ NPC chair collisions set up for ring_gordon: added 0 chairs with wall-blocking
+1796263051220 [log] 👥 NPC ring_gordon: 3 NPC-to-NPC collision(s) set up with avoidance
+1796263051220 [log] ✅ Behavior initialized for ring_gordon in room training_room
+1796263051220 [log] 🤖 Behavior registered for ring_gordon
+1796263051220 [log] 🤖 Behavior registered for ring_gordon
+1796263051220 [log] ✅ NPC sprite created: ring_gordon in room training_room
+1796263051220 [log] 🔍 NPC ring_caller: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051220 [log] 🎭 NPC ring_caller created with atlas sprite (graham_reeves), initial frame: breathing-idle_south_frame_000
+1796263051220 [log] 
+🎨 Setting up animations for NPC: ring_caller (spriteSheet: graham_reeves)
+1796263051220 [log] 🔍 Animation setup for ring_caller: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051220 [log] ✨ Using atlas-based animations for ring_caller
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-right (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-up (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-up-right (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-up-left (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-down (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-down-right (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-down-left (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-idle-left (4 frames @ 6 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-right (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-up (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-up-right (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-up-left (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-down (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-down-right (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-down-left (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-attack-left (6 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-death-right (7 frames @ 8 fps)
+1796263051221 [log]   ✓ Created: npc-ring_caller-death-up (7 frames @ 8 fps)
+1796263051223 [log]   ✓ Created: npc-ring_caller-death-up-right (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-death-up-left (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-death-down (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-death-down-right (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-death-down-left (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-death-left (7 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-jab-right (3 frames @ 8 fps)
+1796263051224 [log]   ✓ Created: npc-ring_caller-jab-up (3 frames @ 8 fps)
+1796263051225 [log]   ✓ Created: npc-ring_caller-jab-up-right (3 frames @ 8 fps)
+1796263051225 [log]   ✓ Created: npc-ring_caller-jab-up-left (3 frames @ 8 fps)
+1796263051225 [log]   ✓ Created: npc-ring_caller-jab-down (3 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-jab-down-right (3 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-jab-down-left (3 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-jab-left (3 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-right (1 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-up (1 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-up-right (1 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-up-left (1 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-down (1 frames @ 8 fps)
+1796263051226 [log]   ✓ Created: npc-ring_caller-pose_drink-down-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_drink-down-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_drink-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-up (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-up-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-up-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-down (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-down-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-down-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_phone-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-up (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-up-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-up-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-down (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-down-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-down-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-pose_use-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-up (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-up-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-up-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-down (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-down-right (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-down-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-sit-left (1 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-right (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-up (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-up-right (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-up-left (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-down (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-down-right (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-down-left (6 frames @ 8 fps)
+1796263051227 [log]   ✓ Created: npc-ring_caller-hit-left (6 frames @ 8 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-right (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-up (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-up-right (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-up-left (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-down (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-down-right (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-down-left (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created: npc-ring_caller-walk-left (6 frames @ 10 fps)
+1796263051229 [log]   ✓ Created legacy idle: npc-ring_caller-idle (4 frames)
+1796263051229 [log] ✅ Atlas animations setup complete for ring_caller
+1796263051229 [log] ▶️ [ring_caller] Playing initial idle animation: npc-ring_caller-idle
+1796263051229 [log] 👻 NPC ring_caller initially hidden (behavior.initiallyHidden: true)
+1796263051229 [log] ✅ NPC sprite created: ring_caller at (64, 64)
+1796263051229 [log] ✅ NPC collision created for ring_caller (with wall-aware blocking)
+1796263051229 [log] ✅ NPC wall collisions set up for ring_caller in room training_room
+1796263051229 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051229 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051229 [log] ✅ NPC table collisions set up for ring_caller: added collisions with 2 tables
+1796263051229 [log] ✅ NPC chair collisions set up for ring_caller: added 0 chairs with wall-blocking
+1796263051229 [log] 👥 NPC ring_caller: 4 NPC-to-NPC collision(s) set up with avoidance
+1796263051229 [log] ✅ Behavior initialized for ring_caller in room training_room
+1796263051229 [log] 🤖 Behavior registered for ring_caller
+1796263051229 [log] 🤖 Behavior registered for ring_caller
+1796263051229 [log] ✅ NPC sprite created: ring_caller in room training_room
+1796263051231 [log] 🔍 NPC ring_supplier: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051231 [log] 🎭 NPC ring_supplier created with atlas sprite (hamza_iqbal), initial frame: breathing-idle_south_frame_000
+1796263051231 [log] 
+🎨 Setting up animations for NPC: ring_supplier (spriteSheet: hamza_iqbal)
+1796263051231 [log] 🔍 Animation setup for ring_supplier: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051231 [log] ✨ Using atlas-based animations for ring_supplier
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-right (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-up (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-up-right (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-up-left (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-down (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-down-right (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-down-left (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-idle-left (4 frames @ 6 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-right (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-up (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-up-right (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-up-left (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-down (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-down-right (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-down-left (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-attack-left (6 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-right (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-up (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-up-right (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-up-left (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-down (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-down-right (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-down-left (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-death-left (7 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-right (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-up (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-up-right (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-up-left (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-down (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-down-right (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-down-left (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-jab-left (3 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-right (1 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-up (1 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-up-right (1 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-up-left (1 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-down (1 frames @ 8 fps)
+1796263051231 [log]   ✓ Created: npc-ring_supplier-pose_drink-down-right (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_drink-down-left (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_drink-left (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-right (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-up (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-up-right (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-up-left (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-down (1 frames @ 8 fps)
+1796263051232 [log]   ✓ Created: npc-ring_supplier-pose_phone-down-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_phone-down-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_phone-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-up (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-up-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-up-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-down (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-down-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-down-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-pose_use-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-up (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-up-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-up-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-down (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-down-right (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-down-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-sit-left (1 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-right (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-up (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-up-right (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-up-left (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-down (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-down-right (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-down-left (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-hit-left (6 frames @ 8 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-right (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-up (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-up-right (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-up-left (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-down (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-down-right (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-down-left (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created: npc-ring_supplier-walk-left (6 frames @ 10 fps)
+1796263051233 [log]   ✓ Created legacy idle: npc-ring_supplier-idle (4 frames)
+1796263051233 [log] ✅ Atlas animations setup complete for ring_supplier
+1796263051233 [log] ▶️ [ring_supplier] Playing initial idle animation: npc-ring_supplier-idle
+1796263051233 [log] 👻 NPC ring_supplier initially hidden (behavior.initiallyHidden: true)
+1796263051234 [log] ✅ NPC sprite created: ring_supplier at (80, 64)
+1796263051234 [log] ✅ NPC collision created for ring_supplier (with wall-aware blocking)
+1796263051234 [log] ✅ NPC wall collisions set up for ring_supplier in room training_room
+1796263051234 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051234 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051234 [log] ✅ NPC table collisions set up for ring_supplier: added collisions with 2 tables
+1796263051234 [log] ✅ NPC chair collisions set up for ring_supplier: added 0 chairs with wall-blocking
+1796263051234 [log] 👥 NPC ring_supplier: 5 NPC-to-NPC collision(s) set up with avoidance
+1796263051234 [log] ✅ Behavior initialized for ring_supplier in room training_room
+1796263051234 [log] 🤖 Behavior registered for ring_supplier
+1796263051234 [log] 🤖 Behavior registered for ring_supplier
+1796263051234 [log] ✅ NPC sprite created: ring_supplier in room training_room
+1796263051234 [log] 🔍 NPC ring_marcus: 288 frames, first frame: "breathing-idle_east_frame_000", isAtlas: true
+1796263051234 [log] 🎭 NPC ring_marcus created with atlas sprite (kemal_aydin), initial frame: breathing-idle_south_frame_000
+1796263051234 [log] 
+🎨 Setting up animations for NPC: ring_marcus (spriteSheet: kemal_aydin)
+1796263051234 [log] 🔍 Animation setup for ring_marcus: 288 frames, first: "breathing-idle_east_frame_000", isAtlas: true
+1796263051234 [log] ✨ Using atlas-based animations for ring_marcus
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-right (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-up (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-up-right (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-up-left (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-down (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-down-right (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-down-left (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-idle-left (4 frames @ 6 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-right (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-up (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-up-right (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-up-left (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-down (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-down-right (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-down-left (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-attack-left (6 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-right (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-up (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-up-right (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-up-left (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-down (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-down-right (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-down-left (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-death-left (7 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-jab-right (3 frames @ 8 fps)
+1796263051234 [log]   ✓ Created: npc-ring_marcus-jab-up (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-up-right (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-up-left (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-down (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-down-right (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-down-left (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-jab-left (3 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-up (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-up-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-up-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-down (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-down-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-down-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_drink-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-up (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-up-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-up-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-down (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-down-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-down-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_phone-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-up (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-up-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-up-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-down (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-down-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-down-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-pose_use-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-up (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-up-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-up-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-down (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-down-right (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-down-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-sit-left (1 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-hit-right (6 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-hit-up (6 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-hit-up-right (6 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-hit-up-left (6 frames @ 8 fps)
+1796263051236 [log]   ✓ Created: npc-ring_marcus-hit-down (6 frames @ 8 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-hit-down-right (6 frames @ 8 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-hit-down-left (6 frames @ 8 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-hit-left (6 frames @ 8 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-right (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-up (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-up-right (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-up-left (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-down (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-down-right (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-down-left (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created: npc-ring_marcus-walk-left (6 frames @ 10 fps)
+1796263051237 [log]   ✓ Created legacy idle: npc-ring_marcus-idle (4 frames)
+1796263051237 [log] ✅ Atlas animations setup complete for ring_marcus
+1796263051237 [log] ▶️ [ring_marcus] Playing initial idle animation: npc-ring_marcus-idle
+1796263051237 [log] 👻 NPC ring_marcus initially hidden (behavior.initiallyHidden: true)
+1796263051237 [log] ✅ NPC sprite created: ring_marcus at (96, 64)
+1796263051237 [log] ✅ NPC collision created for ring_marcus (with wall-aware blocking)
+1796263051237 [log] ✅ NPC wall collisions set up for ring_marcus in room training_room
+1796263051237 [log] ✅ Added NPC collision with table: hospital_conference_table
+1796263051237 [log] ✅ Added NPC collision with table: zds_desk1
+1796263051237 [log] ✅ NPC table collisions set up for ring_marcus: added collisions with 2 tables
+1796263051237 [log] ✅ NPC chair collisions set up for ring_marcus: added 0 chairs with wall-blocking
+1796263051237 [log] 👥 NPC ring_marcus: 6 NPC-to-NPC collision(s) set up with avoidance
+1796263051237 [log] ✅ Behavior initialized for ring_marcus in room training_room
+1796263051238 [log] 🤖 Behavior registered for ring_marcus
+1796263051238 [log] 🤖 Behavior registered for ring_marcus
+1796263051238 [log] ✅ NPC sprite created: ring_marcus in room training_room
+1796263051238 [log] 👁️ Checking 8 NPCs for LOS visualization requests...
+1796263051238 [log]    NPC "darren_price": los=false, visualize=undefined
+1796263051238 [log]    NPC "leila_servicedesk": los=false, visualize=undefined
+1796263051238 [log]    NPC "kit_anjali_rao": los=false, visualize=undefined
+1796263051238 [log]    NPC "kit_niamh_doherty": los=false, visualize=undefined
+1796263051238 [log]    NPC "ring_gordon": los=false, visualize=undefined
+1796263051238 [log]    NPC "ring_caller": los=false, visualize=undefined
+1796263051238 [log]    NPC "ring_supplier": los=false, visualize=undefined
+1796263051238 [log]    NPC "ring_marcus": los=false, visualize=undefined
+1796263051238 [log] 👁️ hasVisualNPC: false
+1796263051238 [log] 👁️ No NPCs requesting LOS visualization in room training_room
+1796263051238 [log] Revealing 28 objects in room training_room
+1796263051238 [log] Made object visible: training_room_hospital_conference_table_1 at (36, 215)
+1796263051238 [log] Made object visible: training_room_zds_desk1_30 at (206, 257)
+1796263051238 [log] Made object visible: training_kiosk at (238, 98)
+1796263051238 [log] Made object visible: kit_cooler at (262, 179)
+1796263051238 [log] Made object visible: kit_ca03_spare_pc at (134, 227)
+1796263051238 [log] Made object visible: training_room_window_blinds1_2 at (36, 18)
+1796263051238 [log] Made object visible: training_room_info_screen1_3 at (90, 20)
+1796263051238 [log] Made object visible: training_room_aw_quayholt_queue1_4 at (218, 20)
+1796263051238 [log] Made object visible: training_room_aw_chair_south_charcoal1_5 at (52, 182)
+1796263051238 [log] Made object visible: training_room_aw_chair_south_charcoal1_7 at (92, 182)
+1796263051238 [log] Made object visible: training_room_aw_chair_south_charcoal1_9 at (132, 182)
+1796263051238 [log] Made object visible: training_room_aw_chair_south_charcoal1_33 at (237, 230)
+1796263051238 [log] Made object visible: training_room_aw_chair_north_charcoal1_6 at (52, 270)
+1796263051238 [log] Made object visible: training_room_aw_chair_north_charcoal1_8 at (92, 270)
+1796263051238 [log] Made object visible: training_room_aw_chair_north_charcoal1_10 at (132, 270)
+1796263051238 [log] Made object visible: training_room_aw_chair_w_charcoal1_12 at (166, 230)
+1796263051238 [log] Made object visible: training_room_uni_radiator1_17 at (43, 49)
+1796263051238 [log] Made object visible: training_room_fire_alarm_point1_20 at (292, 112)
+1796263051239 [log] Made object visible: training_room_aw_logo_quayholt1_27 at (146, 21)
+1796263051239 [log] Made object visible: training_room_aw_poster_report_quayholt1_28 at (14, 99)
+1796263051239 [log] Made object visible: training_room_fire_extinguisher1_29 at (292, 148)
+1796263051239 [log] Made object visible: training_room_qdc_poster_secure1_34 at (14, 149)
+1796263051239 [log] Made object visible: training_room_plant-large11_35 at (38, 74)
+1796263051239 [log] Made object visible: training_room_office-misc-pens_23 at (62, 221)
+1796263051239 [log] Made object visible: training_room_binders1_24 at (114, 220)
+1796263051239 [log] Made object visible: training_room_journal_stack1_25 at (82, 219)
+1796263051239 [log] Made object visible: training_room_aw_pc_off1_31 at (228, 249)
+1796263051239 [log] Made object visible: training_room_office-misc-headphones_32 at (262, 265)
+1796263051239 [log] Player positioned at (192, 198.4) in starting room training_room
+1796263051239 [log] MinigameFramework initialized with main game scene: initialize
+1796263051239 [log] Inventory system initialized
+1796263051239 [log] Adding to inventory: {objectId: notepad_inventory, name: notes5, type: notepad, currentRoom: null}
+1796263051239 [log] Global addNote called: {title: Notepad, important: false, textLength: 139}
+1796263051239 [log] Note created: {id: 1796263051237001, title: Notepad, text: Use this notepad to review your collected notes an…tepad for keeping track of important information., timestamp: Thu Dec 03 2026 01:57:31 GMT+0000 (GMT+00:00), read: false}
+1796263051239 [log] Notepad note with observations added to beginning of notes collection during inventory setup
+1796263051239 [log] INVENTORY INITIALIZED {items: Array(0), container: div#inventory-container.pixel-scroll}
+1796263051240 [log] Processing initial inventory items
+1796263051240 [log] No startItemsInInventory defined in scenario
+1796263051240 [log] ✅ Player HUD initialized
+1796263051240 [log] ✅ Inventory container found, adding HUD elements...
+1796263051240 [log] 👤 Avatar button set up with sprite: female_office_worker_v2
+1796263051241 [log] ✅ HUD created
+1796263051245 [log] 🔊 Sound Manager initialized
+1796263051245 [log] Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then y
+1796263051245 [log] Global addNote called: {title: Mission Brief, important: false, textLength: 411}
+1796263051245 [log] Note created: {id: 1796263051244002, title: Mission Brief, text: Awareness episode E3. One of Quayholt Insurance's … lands in. Only the service desk queue is scored., timestamp: Thu Dec 03 2026 01:57:31 GMT+0000 (GMT+00:00), read: false}
+1796263051245 [log] [ScenarioMusic] Initialising 1 music event(s) from scenario.
+1796263051245 [log] [ScenarioMusic] Registered 'game_loaded' → 'peacefolk'
+1796263051245 [log] 🎬 Title screen: game_loaded received
+1796263051246 [log] [ScenarioMusic] Trigger 'game_loaded' → playlist 'peacefolk' (fade=false)
+1796263051247 [log] 📢 Emitted game_loaded event
+1796263051247 [log] ⏱️ ScenarioTimerUI initialized with 1 timers
+1796263051247 [log] ⏱️ Scenario timer UI initialized with 1 timer(s)
+1796263051247 [log] ⏱️ ScenarioTimerDispatcher initialized with 1 timer(s)
+1796263051247 [log] ⏱️ Scenario timer dispatcher initialized
+1796263051251 [log] Set table hospital_conference_table collision box (legacy): 106x13.75 at offset (10, 41.25)
+1796263051251 [log] Added collision between player and table: hospital_conference_table
+1796263051251 [log] Set table zds_desk1 collision box (legacy): 58x9.75 at offset (10, 29.25)
+1796263051251 [log] Added collision between player and table: zds_desk1
+1796263051252 [log] Player depth: 232.9 (Feet Y: 232.4, Padding: 6px)
+1796263051252 [log]   Player layers: feetY(232.4) + 0.5
+1796263051252 [log] Revealing 28 objects in room training_room
+1796263051252 [log] Made object visible: training_room_hospital_conference_table_1 at (36, 215)
+1796263051252 [log] Made object visible: training_room_zds_desk1_30 at (206, 257)
+1796263051252 [log] Made object visible: training_kiosk at (238, 98)
+1796263051252 [log] Made object visible: kit_cooler at (262, 179)
+1796263051252 [log] Made object visible: kit_ca03_spare_pc at (134, 227)
+1796263051252 [log] Made object visible: training_room_window_blinds1_2 at (36, 18)
+1796263051252 [log] Made object visible: training_room_info_screen1_3 at (90, 20)
+1796263051252 [log] Made object visible: training_room_aw_quayholt_queue1_4 at (218, 20)
+1796263051252 [log] Made object visible: training_room_aw_chair_south_charcoal1_5 at (52, 182)
+1796263051252 [log] Made object visible: training_room_aw_chair_south_charcoal1_7 at (92, 182)
+1796263051252 [log] Made object visible: training_room_aw_chair_south_charcoal1_9 at (132, 182)
+1796263051252 [log] Made object visible: training_room_aw_chair_south_charcoal1_33 at (237, 230)
+1796263051252 [log] Made object visible: training_room_aw_chair_north_charcoal1_6 at (52, 270)
+1796263051253 [log] Made object visible: training_room_aw_chair_north_charcoal1_8 at (92, 270)
+1796263051253 [log] Made object visible: training_room_aw_chair_north_charcoal1_10 at (132, 270)
+1796263051253 [log] Made object visible: training_room_aw_chair_w_charcoal1_12 at (166, 230)
+1796263051253 [log] Made object visible: training_room_uni_radiator1_17 at (43, 49)
+1796263051253 [log] Made object visible: training_room_fire_alarm_point1_20 at (292, 112)
+1796263051253 [log] Made object visible: training_room_aw_logo_quayholt1_27 at (146, 21)
+1796263051253 [log] Made object visible: training_room_aw_poster_report_quayholt1_28 at (14, 99)
+1796263051253 [log] Made object visible: training_room_fire_extinguisher1_29 at (292, 148)
+1796263051253 [log] Made object visible: training_room_qdc_poster_secure1_34 at (14, 149)
+1796263051253 [log] Made object visible: training_room_plant-large11_35 at (38, 74)
+1796263051253 [log] Made object visible: training_room_office-misc-pens_23 at (62, 221)
+1796263051253 [log] Made object visible: training_room_binders1_24 at (114, 220)
+1796263051253 [log] Made object visible: training_room_journal_stack1_25 at (82, 219)
+1796263051253 [log] Made object visible: training_room_aw_pc_off1_31 at (228, 249)
+1796263051253 [log] Made object visible: training_room_office-misc-headphones_32 at (262, 265)
+1796263051309 [log] Server validated item collection: {success: true}
+1796263051391 [log] ✅ World grid rebuilt: 502×502 @8px — 516 blocked, 0 side-door corridors, 0 N/S door corner blocks
+1796263061872 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (276, 228) at speed 90
+1796263061887 [log] 🎯 [kit_niamh_doherty] Waypoint mode: sequential, index 0 of 1
+1796263061887 [log] 🗺️ [kit_niamh_doherty] New waypoint target at (276, 228), dwell: 0ms
+1796263061897 [log] ✅ [kit_niamh_doherty] Path calculated: 20 waypoints to target
+1796263062979 [log] ↪️ [kit_niamh_doherty] Detoured round a blocker (16 waypoints, held)
+1796263064486 [log] 🏥 [kit_niamh_doherty] Arrived at emergency target (within tolerance), stopping patrol
+1796263075028 [log] ✓ State synced to server
+1796263084619 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (128, 224) at speed 90
+1796263087868 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (128, 224) at speed 90
+1796263087935 [log] 🎯 [kit_niamh_doherty] Waypoint mode: sequential, index 0 of 1
+1796263087935 [log] 🗺️ [kit_niamh_doherty] New waypoint target at (132, 228), dwell: 0ms
+1796263087943 [log] ✅ [kit_niamh_doherty] Path calculated: 18 waypoints to target
+1796263089435 [log] 🏥 [kit_niamh_doherty] Arrived at emergency target (within tolerance), stopping patrol
+1796263165006 [log] ⏱️ Title screen: failsafe close
+1796263165006 [log] 🎬 Title screen closing
+1796263165006 [log] Minigame complete called with success: true
+1796263165006 [log] 🎮 Checking for eventDispatcher: true
+1796263165006 [log] 🎮 Emitting minigame_completed event for minigame: TitleScreenMinigame
+1796263165007 [log] endMinigame called with success: true result: null
+1796263165007 [log] Cleaning up current minigame
+1796263165007 [log] Removing minigame container
+1796263165007 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263165007 [log] Resumed keyboard input after minigame ended
+1796263165008 [log] Ended minigame with success: true
+1796263165380 [log] Starting notes minigame with: {item: Object, noteContent: Awareness episode E3. One of Quayholt Insurance's … lands in. Only the service desk queue is scored., observationText: , navigateToNote: null, hideNavigation: true}
+1796263165380 [log] Starting minigame with params: {title: Mission Brief, item: Object, noteContent: Awareness episode E3. One of Quayholt Insurance's … lands in. Only the service desk queue is scored., observationText: , autoAddToNotes: true}
+1796263165380 [log] 🎮 Starting minigame: notes requiresKeyboardInput: true
+1796263165380 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263165380 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263165380 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263165380 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263165380 [log] Disabled main game input for minigame {sceneType: notes, mainGameScene: initialize, inputDisabled: true}
+1796263165380 [log] Cancel button found, setting up event listener
+1796263165381 [log] Notes minigame initializing
+1796263165381 [log] Collected notes: [Object, Object]
+1796263165381 [log] Minigame started
+1796263165384 [log] Notes minigame started
+1796263165384 [log] Refreshed collected notes on start: [Object, Object]
+1796263165384 [log] Note already exists, not adding duplicate: Mission Brief
+1796263165384 [log] Note automatically added to notes system on start: {id: 1796263051244002, title: Mission Brief, text: Awareness episode E3. One of Quayholt Insurance's … lands in. Only the service desk queue is scored., timestamp: Thu Dec 03 2026 01:57:31 GMT+0000 (GMT+00:00), read: false}
+1796263165384 [log] Refreshed collected notes after adding new note: [Object, Object]
+1796263165384 [log] Navigated to newly added note at index: 1
+1796263165387 [log] Started minigame: notes
+1796263185365 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (276, 228) at speed 90
+1796263185398 [log] 🎯 [kit_niamh_doherty] Waypoint mode: sequential, index 0 of 1
+1796263185398 [log] 🗺️ [kit_niamh_doherty] New waypoint target at (276, 228), dwell: 0ms
+1796263185407 [log] ✅ [kit_niamh_doherty] Path calculated: 20 waypoints to target
+1796263186539 [log] ↪️ [kit_niamh_doherty] Detoured round a blocker (16 waypoints, held)
+1796263188114 [log] 🏥 [kit_niamh_doherty] Arrived at emergency target (within tolerance), stopping patrol
+1796263208114 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (128, 224) at speed 90
+1796263211363 [log] 🏥 [kit_niamh_doherty] goToAndStay: heading to (128, 224) at speed 90
+1796263211397 [log] 🎯 [kit_niamh_doherty] Waypoint mode: sequential, index 0 of 1
+1796263211397 [log] 🗺️ [kit_niamh_doherty] New waypoint target at (132, 228), dwell: 0ms
+1796263211402 [log] ✅ [kit_niamh_doherty] Path calculated: 18 waypoints to target
+1796263212913 [log] 🏥 [kit_niamh_doherty] Arrived at emergency target (within tolerance), stopping patrol
+1796263229038 [log] Close button clicked
+1796263229038 [log] Minigame complete called with success: false
+1796263229038 [log] 🎮 Checking for eventDispatcher: true
+1796263229038 [log] 🎮 Emitting minigame_failed event for minigame: NotesMinigame
+1796263229038 [log] endMinigame called with success: false result: null
+1796263229038 [log] Cleaning up current minigame
+1796263229038 [log] Removing minigame container
+1796263229038 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263229038 [log] Resumed keyboard input after minigame ended
+1796263229038 [log] Re-enabled main game input
+1796263229038 [log] Calling onComplete callback
+1796263229038 [log] NOTES COMPLETED - Not added to inventory
+1796263229039 [log] Ended minigame with success: false
+1796263231568 [log] 🖱️ movePlayerToPoint: feet(192,229) → target(228,180)
+1796263231569 [log]   → Direct LOS clear — going straight
+1796263231896 [log] Player depth: 206.63448304983802 (Feet Y: 206.13448304983802, Padding: 6px)
+1796263231896 [log]   Player layers: feetY(206.13448304983802) + 0.5
+1796263231998 [log] OBJECT INTERACTION {name: Training kiosk, id: training_kiosk, scenarioData: Object}
+1796263231999 [log] 🎮 Starting minigame: episode-runner requiresKeyboardInput: true
+1796263231999 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263231999 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263231999 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263231999 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263231999 [log] Disabled main game input for minigame {sceneType: episode-runner, mainGameScene: initialize, inputDisabled: true}
+1796263231999 [log] Cancel button not found
+1796263232000 [log] Minigame started
+1796263232002 [log] Started minigame: episode-runner
+1796263232156 [log] 🎯 Event triggered: global_variable_changed:episode_e3_helpdesk_reset_state for NPC: darren_price {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232156 [log] ✅ Event global_variable_changed:episode_e3_helpdesk_reset_state conditions passed, triggering NPC reaction
+1796263232156 [log] 🌐 Event setGlobal: kit_quiet = true
+1796263232156 [log] 🔍 Event config for global_variable_changed:episode_e3_helpdesk_reset_state: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}
+1796263232157 [log] [NPCManager] Event 'global_variable_changed:episode_e3_helpdesk_reset_state' triggered for NPC 'darren_price' → knot 'undefined'
+1796263232157 [log] 🎯 Event triggered: global_variable_changed:episode_e3_helpdesk_reset_state for NPC: darren_price {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232157 [log] ⏭️ Skipping global_variable_changed:episode_e3_helpdesk_reset_state for darren_price: condition not met: data.value.stage === 'defend' {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232157 [log] 🎯 Event triggered: global_variable_changed:episode_e3_helpdesk_reset_state for NPC: darren_price {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232157 [log] ⏭️ Skipping global_variable_changed:episode_e3_helpdesk_reset_state for darren_price: condition not met: data.value.done.includes('debrief') {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232157 [log] 🎯 Event triggered: global_variable_changed:episode_e3_helpdesk_reset_state for NPC: darren_price {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232157 [log] ⏭️ Skipping global_variable_changed:episode_e3_helpdesk_reset_state for darren_price: condition not met: data.value.debriefSeen === true {name: episode_e3_helpdesk_reset_state, value: Object}
+1796263232410 [log] ✓ State synced to server
+1796263233421 [log] Ending current minigame before starting new one
+1796263233421 [log] endMinigame called with success: false result: null
+1796263233421 [log] Cleaning up current minigame
+1796263233421 [log] Removing minigame container
+1796263233422 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263233422 [log] Resumed keyboard input after minigame ended
+1796263233422 [log] Re-enabled main game input
+1796263233422 [log] Ended minigame with success: false
+1796263233422 [log] 🎮 Starting minigame: phone-chat requiresKeyboardInput: true
+1796263233423 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263233423 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263233423 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263233423 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263233423 [log] Disabled main game input for minigame {sceneType: phone-chat, mainGameScene: initialize, inputDisabled: true}
+1796263233424 [log] 📱 PhoneChatMinigame constructor called with: {container: div.minigame-container, params: Object}
+1796263233424 [log] 📱 this.params after super(): {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263233424 [log] 📱 safeParams: {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263233424 [log] 📱 PhoneChatMinigame created {npcId: leila_servicedesk, phoneId: player_phone, allowedNpcIds: null}
+1796263233424 [log] Cancel button not found
+1796263233426 [log] 🎤 Initial voices count: 0
+1796263233426 [log] 📱 PhoneChatUI initialized {allowedNpcIds: null}
+1796263233427 [log] ✅ Phone UI rendered
+1796263233428 [log] ✅ PhoneChatMinigame initialized
+1796263233428 [log] Minigame started
+1796263233429 [log] 📱 Preloading intro messages for phone: player_phone
+1796263233430 [log] 📱 Found NPCs: 1 [Leila Nassar]
+1796263233431 [log] 📱 All registered NPCs: [Object, Object, Object, Object, Object, Object, Object, Object]
+1796263233431 [log] 💬 PhoneChatConversation initialized for NPC: leila_servicedesk
+1796263233431 [log] 📖 Loading story from: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263233431 [log] Started minigame: phone-chat
+1796263233435 [log] 🎤 Voices changed, count: 0
+1796263233435 [log] 🎤 Available voices: []
+1796263233563 [log] ✅ Bound external function: player_name
+1796263233563 [log] ✅ Bound external function: current_mission_id
+1796263233563 [log] ✅ Bound external function: npc_location
+1796263233563 [log] ✅ Bound external function: mission_phase
+1796263233563 [log] ✅ Bound external function: operational_stress_level
+1796263233563 [log] ✅ Bound external function: equipment_status
+1796263233563 [log] ✅ External functions bound for leila_servicedesk
+1796263233563 [log] ✅ Synced leila_influence = 0 to story
+1796263233563 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263233563 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263233563 [log] ✅ Story loaded successfully for leila_servicedesk
+1796263233564 [log] 🎯 Navigated to knot: start
+1796263233564 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263233564 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263233566 [log] 🔍 InkEngine.continue() - got text: IT service desk, Leila speaking. How can I help?
+
+1796263233566 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263233566 [log] 🔍 InkEngine.continue() - currentChoices after: 1
+1796263233566 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263233567 [log] 💾 Saved story state
+1796263233567 [log] 📝 Preloaded 1 intro message(s) for leila_servicedesk
+1796263233569 [log] 📋 Populated 1 contacts
+1796263233580 [log] 💬 Opening conversation with Leila Nassar
+1796263233580 [log] 📜 PhoneChatHistory initialized for NPC: leila_servicedesk
+1796263233580 [log] 💬 PhoneChatConversation initialized for NPC: leila_servicedesk
+1796263233587 [log] 💬 Showing conversation with Leila Nassar
+1796263233587 [log] ✅ PhoneChatMinigame started
+1796263233588 [log] 📜 Loaded 1 messages for leila_servicedesk
+1796263233588 [log] 📱 leila_servicedesk: opening at start was preloaded; showing it once
+1796263233590 [log] 💬 Added 1 messages from history
+1796263233590 [log] 📜 Loaded 1 messages for leila_servicedesk
+1796263233590 [log] ✅ Marked 1 messages as read for leila_servicedesk
+1796263233590 [log] 📱 openConversation - npc.storyJSON exists: false, npc.storyPath: scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.json, npc.inkStoryPath: undefined
+1796263233590 [log] 📖 Using Rails API for story: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263233590 [log] 📖 Loading story from: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263233854 [log] ✅ Bound external function: player_name
+1796263233855 [log] ✅ Bound external function: current_mission_id
+1796263233855 [log] ✅ Bound external function: npc_location
+1796263233855 [log] ✅ Bound external function: mission_phase
+1796263233855 [log] ✅ Bound external function: operational_stress_level
+1796263233855 [log] ✅ Bound external function: equipment_status
+1796263233855 [log] ✅ External functions bound for leila_servicedesk
+1796263233855 [log] ✅ Synced leila_influence = 0 to story
+1796263233855 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263233855 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263233855 [log] 🌐 Global variable observer set up for leila_servicedesk
+1796263233855 [log] ✅ Story loaded successfully for leila_servicedesk
+1796263233858 [log] ✅ Bound external function: se_influence
+1796263233920 [log] ✓ State synced to server
+1796263233923 [log] ✅ Bound external function: pretext_say
+1796263233923 [log] ✅ Bound external function: pretext_ask
+1796263233924 [log] 📂 Restored story state
+1796263233924 [log] 📚 Restoring story state from previous conversation
+1796263233925 [log] ✅ Synced leila_influence = 0 to story
+1796263233925 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263233925 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263233927 [log] 🔄 Re-navigated to "open_menu" with updated globals: 1 step(s) already seen, 0 new
+1796263233928 [log] 🔍 Checking for tags to process... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263233929 [log] 💾 Saved story state
+1796263233929 [log] 💾 Saved story state for leila_servicedesk
+1796263233929 [log] ⚠️ No tags to process
+1796263233931 [log] 🔘 Added 2 choices
+1796263233931 [log] 💾 Saved story state
+1796263233931 [log] 💾 Saved story state for leila_servicedesk
+1796263234366 [log] [TTS] Playing for leila_servicedesk: "IT service desk, Leila speaking. How can..." (3040ms)
+1796263234695 [log] 👆 Player chose: Morning, it's Gordon McLeish, I'm locked out of my account.
+1796263234695 [log] 📝 Added player message for leila_servicedesk: Morning, it's Gordon McLeish, I'm locked out of my...
+1796263234696 [log] 👆 Made choice 0
+1796263234696 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263234696 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263234702 [log] 🔍 InkEngine.continue() - got text: Sorry to hear that. Bear with me and I'll pull up your record.
+
+1796263234702 [log] 🔍 InkEngine.continue() - canContinue after: true
+1796263234702 [log] 🔍 InkEngine.continue() - currentChoices after: 0
+1796263234702 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263234702 [log] 💾 Saved story state
+1796263234702 [log] 💾 Saved story state for leila_servicedesk
+1796263234702 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263234702 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263234703 [log] 🔍 InkEngine.continue() - got text: Which team are you in?
+
+1796263234703 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263234703 [log] 🔍 InkEngine.continue() - currentChoices after: 1
+1796263234703 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263234703 [log] 📖 Story continue after choice: {text: Which team are you in?
+, hasChoices: true, canContinue: false, hasEnded: false}
+1796263234703 [log] 🔍 Checking for tags after choice... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263234723 [log] ✓ State synced to server
+1796263234754 [log] ✓ State synced to server
+1796263235705 [log] 📝 Added npc message for leila_servicedesk: Sorry to hear that. Bear with me and I'll pull up ...
+1796263235722 [log] [TTS] Playing for leila_servicedesk: "Sorry to hear that. Bear with me and I'l..." (3760ms)
+1796263240894 [log] 📝 Added npc message for leila_servicedesk: Which team are you in?...
+1796263240907 [log] [TTS] Playing for leila_servicedesk: "Which team are you in?..." (1820ms)
+1796263242731 [log] 🔘 Added 1 choices
+1796263242731 [log] 💾 Saved story state
+1796263242731 [log] 💾 Saved story state for leila_servicedesk
+1796263242762 [log] 👆 Player chose: One second…
+1796263242763 [log] 📝 Added player message for leila_servicedesk: One second…...
+1796263242763 [log] 👆 Made choice 0
+1796263242763 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263242763 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263242763 [log] 🏷️ InkEngine.continue() - found tags: [lookup:team|Which team are you in?]
+1796263242763 [log] 🔍 InkEngine.continue() - got text: Of course, I'll wait.
+
+1796263242763 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263242763 [log] 🔍 InkEngine.continue() - currentChoices after: 1
+1796263242764 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263242764 [log] 💾 Saved story state
+1796263242764 [log] 💾 Saved story state for leila_servicedesk
+1796263242764 [log] 🔍 Checking for tags after choice... {hasTags: true, tagsLength: 1, tags: Array(1)}
+1796263243766 [log] 📝 Added npc message for leila_servicedesk: Of course, I'll wait....
+1796263243786 [log] [TTS] Playing for leila_servicedesk: "Of course, I'll wait...." (1280ms)
+1796263245056 [log] 💾 Saved story state
+1796263245056 [log] 💾 Saved story state for leila_servicedesk
+1796263245056 [log] Ending current minigame before starting new one
+1796263245056 [log] endMinigame called with success: false result: null
+1796263245056 [log] Cleaning up current minigame
+1796263245056 [log] 🧹 PhoneChatMinigame cleaning up
+1796263245056 [log] 🧹 Phone UI cleaned up
+1796263245056 [log] Removing minigame container
+1796263245056 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263245056 [log] Resumed keyboard input after minigame ended
+1796263245056 [log] Re-enabled main game input
+1796263245056 [log] Suspended minigame for a child (success: false)
+1796263245056 [log] 🎮 Starting minigame: osint-browser requiresKeyboardInput: true
+1796263245056 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263245056 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263245056 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263245056 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263245056 [log] Disabled main game input for minigame {sceneType: osint-browser, mainGameScene: initialize, inputDisabled: true}
+1796263245056 [log] Cancel button not found
+1796263245058 [log] Minigame started
+1796263245060 [log] Started minigame: osint-browser
+1796263245085 [log] ✓ State synced to server
+1796263246768 [log] ✓ State synced to server
+1796263247703 [log] ✓ State synced to server
+1796263248354 [log] Global addNote called: {title: Evidence: Gordon McLeish, important: false, textLength: 65}
+1796263248354 [log] Note created: {id: 1796263248353003, title: Evidence: Gordon McLeish, text: An old post on Gordon McLeish's profile puts him in Underwriting., timestamp: Thu Dec 03 2026 02:00:48 GMT+0000 (GMT+00:00), read: false}
+1796263248358 [log] Minigame complete called with success: true
+1796263248358 [log] 🎮 Checking for eventDispatcher: true
+1796263248358 [log] 🎮 Emitting minigame_completed event for minigame: OsintBrowserMinigame
+1796263248358 [log] endMinigame called with success: true result: null
+1796263248358 [log] Cleaning up current minigame
+1796263248359 [log] Removing minigame container
+1796263248359 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263248359 [log] Resumed keyboard input after minigame ended
+1796263248359 [log] Re-enabled main game input
+1796263248360 [log] 🎮 Starting minigame: phone-chat requiresKeyboardInput: true
+1796263248360 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263248360 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263248360 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263248360 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263248360 [log] Disabled main game input for minigame {sceneType: phone-chat, mainGameScene: initialize, inputDisabled: true}
+1796263248360 [log] 📱 PhoneChatMinigame constructor called with: {container: div.minigame-container, params: Object}
+1796263248360 [log] 📱 this.params after super(): {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263248360 [log] 📱 safeParams: {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263248361 [log] 📱 PhoneChatMinigame created {npcId: leila_servicedesk, phoneId: player_phone, allowedNpcIds: null}
+1796263248361 [log] Cancel button not found
+1796263248361 [log] 🎤 Initial voices count: 0
+1796263248361 [log] 📱 PhoneChatUI initialized {allowedNpcIds: null}
+1796263248361 [log] ✅ Phone UI rendered
+1796263248361 [log] ✅ PhoneChatMinigame initialized
+1796263248361 [log] Minigame started
+1796263248362 [log] 📱 Preloading intro messages for phone: player_phone
+1796263248362 [log] 📱 Found NPCs: 1 [Leila Nassar]
+1796263248362 [log] 📱 All registered NPCs: [Object, Object, Object, Object, Object, Object, Object, Object]
+1796263248362 [log] Started minigame: phone-chat
+1796263248362 [log] Ended minigame with success: true
+1796263248363 [log] 💬 Opening conversation with Leila Nassar
+1796263248363 [log] 📜 PhoneChatHistory initialized for NPC: leila_servicedesk
+1796263248363 [log] 💬 PhoneChatConversation initialized for NPC: leila_servicedesk
+1796263248365 [log] 💬 Showing conversation with Leila Nassar
+1796263248365 [log] ✅ PhoneChatMinigame started
+1796263248365 [log] 📜 Loaded 6 messages for leila_servicedesk
+1796263248366 [log] 💬 Added 6 messages from history
+1796263248366 [log] 📜 Loaded 6 messages for leila_servicedesk
+1796263248366 [log] 📱 openConversation - npc.storyJSON exists: false, npc.storyPath: scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.json, npc.inkStoryPath: undefined
+1796263248366 [log] 📖 Using Rails API for story: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263248366 [log] 📖 Loading story from: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263248375 [log] ✓ State synced to server
+1796263248391 [log] ✅ Bound external function: player_name
+1796263248391 [log] ✅ Bound external function: current_mission_id
+1796263248391 [log] ✅ Bound external function: npc_location
+1796263248391 [log] ✅ Bound external function: mission_phase
+1796263248391 [log] ✅ Bound external function: operational_stress_level
+1796263248391 [log] ✅ Bound external function: equipment_status
+1796263248391 [log] ✅ External functions bound for leila_servicedesk
+1796263248391 [log] ✅ Synced leila_influence = 10 to story
+1796263248391 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263248391 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263248391 [log] 🌐 Global variable observer set up for leila_servicedesk
+1796263248391 [log] ✅ Story loaded successfully for leila_servicedesk
+1796263248392 [log] ✅ Bound external function: se_influence
+1796263248392 [log] ✅ Bound external function: pretext_say
+1796263248392 [log] ✅ Bound external function: pretext_ask
+1796263248392 [log] 🗂️ Applied 11 saved ink variable(s) to leila_servicedesk
+1796263248392 [log] 📂 Restored story state
+1796263248392 [log] 📚 Restoring story state from previous conversation
+1796263248392 [log] ✅ Synced leila_influence = 10 to story
+1796263248392 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263248392 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263248393 [log] 🔄 Re-navigated to "team_menu" with updated globals: 1 step(s) already seen, 0 new
+1796263248393 [log] 🔍 Checking for tags to process... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263248393 [log] 💾 Saved story state
+1796263248393 [log] 💾 Saved story state for leila_servicedesk
+1796263248393 [log] ⚠️ No tags to process
+1796263248394 [log] 🔘 Added 2 choices
+1796263248395 [log] 💾 Saved story state
+1796263248395 [log] 💾 Saved story state for leila_servicedesk
+1796263248410 [log] ✓ State synced to server
+1796263252388 [log] 👆 Player chose: I'm in Underwriting.
+1796263252389 [log] 📝 Added player message for leila_servicedesk: I'm in Underwriting....
+1796263252389 [log] 👆 Made choice 1
+1796263252389 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263252389 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263252408 [log] 🔍 InkEngine.continue() - got text: That's not what I have here.
+
+1796263252408 [log] 🔍 InkEngine.continue() - canContinue after: true
+1796263252408 [log] 🔍 InkEngine.continue() - currentChoices after: 0
+1796263252408 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263252408 [log] 💾 Saved story state
+1796263252408 [log] 💾 Saved story state for leila_servicedesk
+1796263252408 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263252408 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263252408 [log] 🔍 InkEngine.continue() - got text: Which team are you in?
+
+1796263252408 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263252408 [log] 🔍 InkEngine.continue() - currentChoices after: 2
+1796263252408 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263252408 [log] 📖 Story continue after choice: {text: Which team are you in?
+, hasChoices: true, canContinue: false, hasEnded: false}
+1796263252408 [log] 🔍 Checking for tags after choice... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263252419 [log] ✓ State synced to server
+1796263252442 [log] ✓ State synced to server
+1796263253410 [log] 📝 Added npc message for leila_servicedesk: That's not what I have here....
+1796263253448 [log] [TTS] Playing for leila_servicedesk: "That's not what I have here...." (2110ms)
+1796263255025 [log] ✓ State synced to server
+1796263256981 [log] 📝 Added npc message for leila_servicedesk: Which team are you in?...
+1796263257024 [log] [TTS] Playing for leila_servicedesk: "Which team are you in?..." (1820ms)
+1796263258854 [log] 🔘 Added 2 choices
+1796263258854 [log] 💾 Saved story state
+1796263258854 [log] 💾 Saved story state for leila_servicedesk
+1796263259131 [log] 👆 Player chose: I'm in Underwriting.
+1796263259132 [log] 📝 Added player message for leila_servicedesk: I'm in Underwriting....
+1796263259132 [log] 👆 Made choice 1
+1796263259132 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263259132 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263259136 [log] 🔍 InkEngine.continue() - got text: That's not it either. If the next one's wrong too, I'll have to stop.
+
+1796263259136 [log] 🔍 InkEngine.continue() - canContinue after: true
+1796263259136 [log] 🔍 InkEngine.continue() - currentChoices after: 0
+1796263259136 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263259136 [log] 💾 Saved story state
+1796263259136 [log] 💾 Saved story state for leila_servicedesk
+1796263259136 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263259136 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263259136 [log] 🔍 InkEngine.continue() - got text: Which team are you in?
+
+1796263259136 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263259136 [log] 🔍 InkEngine.continue() - currentChoices after: 2
+1796263259136 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263259137 [log] 📖 Story continue after choice: {text: Which team are you in?
+, hasChoices: true, canContinue: false, hasEnded: false}
+1796263259137 [log] 🔍 Checking for tags after choice... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263259156 [log] ✓ State synced to server
+1796263259176 [log] ✓ State synced to server
+1796263260141 [log] 📝 Added npc message for leila_servicedesk: That's not it either. If the next one's wrong too,...
+1796263260161 [log] [TTS] Playing for leila_servicedesk: "That's not it either. If the next one's ..." (4490ms)
+1796263266054 [log] 📝 Added npc message for leila_servicedesk: Which team are you in?...
+1796263266069 [log] [TTS] Playing for leila_servicedesk: "Which team are you in?..." (1820ms)
+1796263267895 [log] 🔘 Added 2 choices
+1796263267895 [log] 💾 Saved story state
+1796263267895 [log] 💾 Saved story state for leila_servicedesk
+1796263267898 [log] 👆 Player chose: I'm in Underwriting.
+1796263267899 [log] 📝 Added player message for leila_servicedesk: I'm in Underwriting....
+1796263267899 [log] 👆 Made choice 1
+1796263267899 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263267899 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263267904 [log] 🔍 InkEngine.continue() - skipping empty line, continuing...
+1796263267904 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263267904 [log] 🔍 InkEngine.continue() - currentChoices after: 0
+1796263267904 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263267904 [log] 🏁 Story has ended
+1796263267904 [log] 💾 Saved story state
+1796263267904 [log] 💾 Saved story state for leila_servicedesk
+1796263267904 [log] 🔍 Checking for tags after choice... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263267904 [log] 🏁 Conversation ended
+1796263267905 [log] 🎯 Event triggered: global_variable_changed:pretext_quayholt_helpdesk_reset_outcome for NPC: darren_price {name: pretext_quayholt_helpdesk_reset_outcome, value: reported}
+1796263267906 [log] ✅ Event global_variable_changed:pretext_quayholt_helpdesk_reset_outcome conditions passed, triggering NPC reaction
+1796263267906 [log] ✅ Completing task: Make the call to the service desk
+1796263267906 [log] 🔍 Event config for global_variable_changed:pretext_quayholt_helpdesk_reset_outcome: {conversationMode: undefined, npcType: person, knot: undefined, fullConfig: Object}
+1796263267906 [log] [NPCManager] Event 'global_variable_changed:pretext_quayholt_helpdesk_reset_outcome' triggered for NPC 'darren_price' → knot 'undefined'
+1796263267908 [log] 📝 Added npc message for leila_servicedesk: I'm going to stop there. I'll ring you back on the...
+1796263267918 [log] 🔙 Closing conversation
+1796263267918 [log] 📱 PhoneChatMinigame completing {success: true}
+1796263267918 [log] Minigame complete called with success: true
+1796263267918 [log] 🎮 Checking for eventDispatcher: true
+1796263267918 [log] 🎮 Emitting minigame_completed event for minigame: PhoneChatMinigame
+1796263267918 [log] endMinigame called with success: true result: {callId: quayholt_helpdesk_reset, character: leila, npcId: leila_servicedesk, outcome: reported, asks: Array(0)}
+1796263267918 [log] Cleaning up current minigame
+1796263267918 [log] 🧹 PhoneChatMinigame cleaning up
+1796263267918 [log] 📢 Emitted event: conversation_closed:leila_servicedesk
+1796263267919 [log] 🧹 Phone UI cleaned up
+1796263267919 [log] Removing minigame container
+1796263267919 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263267919 [log] Resumed keyboard input after minigame ended
+1796263267919 [log] Re-enabled main game input
+1796263267919 [log] Calling onComplete callback
+1796263267919 [log] Ended minigame with success: true
+1796263267922 [log] ✓ State synced to server
+1796263267941 [log] [TTS] Playing for leila_servicedesk: "I'm going to stop there. I'll ring you b..." (3330ms)
+1796263267948 [log] ✓ State synced to server
+1796263267991 [log] 🔊 Playing sound: ui_confirm
+1796263267993 [log] 🏆 Aim completed: Get a reset you have no right to
+1796263267993 [log] 🔊 Playing sound: ui_confirm
+1796263267996 [log] ✅ Event completeTask: place_vishing_call
+1796263268041 [log] 🎮 Starting minigame: episode-runner requiresKeyboardInput: true
+1796263268041 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263268041 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263268041 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263268041 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263268041 [log] Disabled main game input for minigame {sceneType: episode-runner, mainGameScene: initialize, inputDisabled: true}
+1796263268041 [log] Cancel button not found
+1796263268043 [log] Minigame started
+1796263268044 [log] Started minigame: episode-runner
+1796263299781 [log] Ending current minigame before starting new one
+1796263299781 [log] endMinigame called with success: false result: null
+1796263299781 [log] Cleaning up current minigame
+1796263299781 [log] Removing minigame container
+1796263299782 [log] 🔓 Keyboard input RESUMED (keyboardPaused = false)
+1796263299782 [log] Resumed keyboard input after minigame ended
+1796263299782 [log] Re-enabled main game input
+1796263299782 [log] Ended minigame with success: false
+1796263299782 [log] 🎮 Starting minigame: phone-chat requiresKeyboardInput: true
+1796263299782 [log] 🔍 Checking for window.pauseKeyboardInput...
+1796263299782 [log] ✅ Found window.pauseKeyboardInput, calling it now...
+1796263299783 [log] 🔒 Keyboard input PAUSED for minigame (keyboardPaused = true)
+1796263299783 [log] ✅ Paused keyboard input for minigame that requires text input
+1796263299783 [log] Disabled main game input for minigame {sceneType: phone-chat, mainGameScene: initialize, inputDisabled: true}
+1796263299783 [log] 📱 PhoneChatMinigame constructor called with: {container: div.minigame-container, params: Object}
+1796263299783 [log] 📱 this.params after super(): {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263299783 [log] 📱 safeParams: {npcId: leila_servicedesk, pretextCallId: quayholt_helpdesk_reset, blanks: Object, requiresKeyboardInput: true, lookupSites: Array(2)}
+1796263299783 [log] 📱 PhoneChatMinigame created {npcId: leila_servicedesk, phoneId: player_phone, allowedNpcIds: null}
+1796263299783 [log] Cancel button not found
+1796263299783 [log] 🎤 Initial voices count: 0
+1796263299783 [log] 📱 PhoneChatUI initialized {allowedNpcIds: null}
+1796263299783 [log] ✅ Phone UI rendered
+1796263299783 [log] ✅ PhoneChatMinigame initialized
+1796263299783 [log] Minigame started
+1796263299783 [log] 📱 Preloading intro messages for phone: player_phone
+1796263299783 [log] 📱 Found NPCs: 1 [Leila Nassar]
+1796263299783 [log] 📱 All registered NPCs: [Object, Object, Object, Object, Object, Object, Object, Object]
+1796263299783 [log] 💬 PhoneChatConversation initialized for NPC: leila_servicedesk
+1796263299783 [log] 📖 Loading story from: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263299784 [log] Started minigame: phone-chat
+1796263299801 [log] ✅ Bound external function: player_name
+1796263299801 [log] ✅ Bound external function: current_mission_id
+1796263299801 [log] ✅ Bound external function: npc_location
+1796263299801 [log] ✅ Bound external function: mission_phase
+1796263299801 [log] ✅ Bound external function: operational_stress_level
+1796263299801 [log] ✅ Bound external function: equipment_status
+1796263299801 [log] ✅ External functions bound for leila_servicedesk
+1796263299801 [log] ✅ Synced leila_influence = -80 to story
+1796263299801 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263299801 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263299801 [log] ✅ Story loaded successfully for leila_servicedesk
+1796263299801 [log] 🗂️ Applied 11 saved ink variable(s) to leila_servicedesk
+1796263299802 [log] 🎯 Navigated to knot: start
+1796263299802 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263299802 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263299802 [log] 🔍 InkEngine.continue() - got text: IT service desk, Leila speaking. How can I help?
+
+1796263299802 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263299802 [log] 🔍 InkEngine.continue() - currentChoices after: 2
+1796263299802 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263299802 [log] 💾 Saved story state
+1796263299802 [log] 📝 Preloaded 1 intro message(s) for leila_servicedesk
+1796263299802 [log] 📋 Populated 1 contacts
+1796263299802 [log] 💬 Opening conversation with Leila Nassar
+1796263299802 [log] 📜 PhoneChatHistory initialized for NPC: leila_servicedesk
+1796263299803 [log] 💬 PhoneChatConversation initialized for NPC: leila_servicedesk
+1796263299804 [log] 💬 Showing conversation with Leila Nassar
+1796263299804 [log] ✅ PhoneChatMinigame started
+1796263299804 [log] 📜 Loaded 1 messages for leila_servicedesk
+1796263299804 [log] 📱 leila_servicedesk: opening at start was preloaded; showing it once
+1796263299804 [log] 💬 Added 1 messages from history
+1796263299804 [log] 📜 Loaded 1 messages for leila_servicedesk
+1796263299804 [log] ✅ Marked 1 messages as read for leila_servicedesk
+1796263299804 [log] 📱 openConversation - npc.storyJSON exists: false, npc.storyPath: scenarios/ca03_helpdesk_reset/ink/leila_servicedesk.json, npc.inkStoryPath: undefined
+1796263299804 [log] 📖 Using Rails API for story: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263299804 [log] 📖 Loading story from: /break_escape/games/15395/ink?npc=leila_servicedesk
+1796263299819 [log] ✅ Bound external function: player_name
+1796263299819 [log] ✅ Bound external function: current_mission_id
+1796263299819 [log] ✅ Bound external function: npc_location
+1796263299819 [log] ✅ Bound external function: mission_phase
+1796263299819 [log] ✅ Bound external function: operational_stress_level
+1796263299819 [log] ✅ Bound external function: equipment_status
+1796263299819 [log] ✅ External functions bound for leila_servicedesk
+1796263299819 [log] ✅ Synced leila_influence = -80 to story
+1796263299819 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263299819 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263299819 [log] 🌐 Global variable observer set up for leila_servicedesk
+1796263299819 [log] ✅ Story loaded successfully for leila_servicedesk
+1796263299821 [log] ✅ Bound external function: se_influence
+1796263299821 [log] ✅ Bound external function: pretext_say
+1796263299821 [log] ✅ Bound external function: pretext_ask
+1796263299821 [log] 🗂️ Applied 11 saved ink variable(s) to leila_servicedesk
+1796263299821 [log] 📂 Restored story state
+1796263299821 [log] 📚 Restoring story state from previous conversation
+1796263299821 [log] ✅ Synced leila_influence = 0 to story
+1796263299821 [log] ✅ Synced se_intel_quayholt_gordon_away = false to story
+1796263299821 [log] ✅ Synced se_intel_quayholt_staff_number = false to story
+1796263299823 [log] 🔄 Re-navigated to "open_menu" with updated globals: 1 step(s) already seen, 0 new
+1796263299823 [log] 🔍 Checking for tags to process... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263299823 [log] 💾 Saved story state
+1796263299823 [log] 💾 Saved story state for leila_servicedesk
+1796263299823 [log] ⚠️ No tags to process
+1796263299825 [log] 🔘 Added 2 choices
+1796263299825 [log] 💾 Saved story state
+1796263299825 [log] 💾 Saved story state for leila_servicedesk
+1796263299853 [log] ✓ State synced to server
+1796263299855 [log] [TTS] Playing for leila_servicedesk: "IT service desk, Leila speaking. How can..." (3040ms)
+1796263300732 [log] 👆 Player chose: Morning, it's Gordon McLeish, I'm locked out of my account.
+1796263300733 [log] 📝 Added player message for leila_servicedesk: Morning, it's Gordon McLeish, I'm locked out of my...
+1796263300733 [log] 👆 Made choice 0
+1796263300733 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263300733 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263300736 [log] 🔍 InkEngine.continue() - got text: Sorry to hear that. Bear with me and I'll pull up your record.
+
+1796263300736 [log] 🔍 InkEngine.continue() - canContinue after: true
+1796263300736 [log] 🔍 InkEngine.continue() - currentChoices after: 0
+1796263300736 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263300736 [log] 💾 Saved story state
+1796263300736 [log] 💾 Saved story state for leila_servicedesk
+1796263300736 [log] 🔍 InkEngine.continue() - canContinue: true
+1796263300736 [log] 🔍 InkEngine.continue() - currentChoices before: 0
+1796263300737 [log] 🔍 InkEngine.continue() - got text: Which team are you in?
+
+1796263300737 [log] 🔍 InkEngine.continue() - canContinue after: false
+1796263300737 [log] 🔍 InkEngine.continue() - currentChoices after: 1
+1796263300737 [log] 🔍 InkEngine.continue() - hasEnded: undefined
+1796263300737 [log] 📖 Story continue after choice: {text: Which team are you in?
+, hasChoices: true, canContinue: false, hasEnded: false}
+1796263300737 [log] 🔍 Checking for tags after choice... {hasTags: false, tagsLength: 0, tags: Array(0)}
+1796263300753 [log] ✓ State synced to server
+1796263300771 [log] ✓ State synced to server
+1796263301738 [log] 📝 Added npc message for leila_servicedesk: Sorry to hear that. Bear with me and I'll pull up ...
+1796263301749 [log] [TTS] Playing for leila_servicedesk: "Sorry to hear that. Bear with me and I'l..." (3760ms)
+1796263306916 [log] 📝 Added npc message for leila_servicedesk: Which team are you in?...
+1796263306931 [log] [TTS] Playing for leila_servicedesk: "Which team are you in?..." (1820ms)
+1796263308749 [log] 🔘 Added 1 choices
+1796263308749 [log] 💾 Saved story state
+1796263308749 [log] 💾 Saved story state for leila_servicedesk

@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "Sarah: 'What should I do first' three times in one conversation plays the full advice once, then a short repeat"
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "Hours",
+    "What should I do first"
+   ]
+  },
+  {
+   "said": [
+    "Your pass opens the door",
+    "Ms Okafor's bag runs out"
+   ],
+   "notSaid": [
+    "Same as I said"
+   ]
+  },
+  {
+   "talk": "sarah",
+   "picks": [
+    "What should I do first",
+    "What should I do first",
+    "come back"
+   ]
+  },
+  {
+   "said": [
+    "Same as I said"
+   ],
+   "notSaid": [
+    "Your pass opens the door",
+    "Ms Okafor's bag runs out"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

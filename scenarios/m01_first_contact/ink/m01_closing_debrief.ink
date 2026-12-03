@@ -12,6 +12,12 @@ VAR lore_collected = 0            // Number of LORE fragments found
 VAR lore_tracked = false          // m01 has no lore fragments and nothing counts them, so the lore lines stay off until it does
 VAR found_casualty_projections = false  // Found the critical evidence
 VAR found_target_database = false       // Found the targeting demographics
+VAR doc_it_security_concerns = false    // The six optional investigation notes (collect_investigation_docs)
+VAR doc_patricia_notes = false
+VAR doc_infiltration_timeline = false
+VAR doc_it_incident_log = false
+VAR doc_maya_research = false
+VAR doc_maya_tip = false
 VAR talked_to_maya = false              // Interacted with Maya Chen
 VAR talked_to_kevin = false             // Got help from Kevin
 VAR maya_identity_protected = true      // Did player protect Maya's identity
@@ -171,12 +177,23 @@ Agent HaX: That's the chain that stopped this.
     -> evidence_minimal
 }
 
+=== function all_notes_found() ===
+~ return doc_it_security_concerns and doc_patricia_notes and doc_infiltration_timeline and doc_it_incident_log and doc_maya_research and doc_maya_tip
+
 === evidence_complete ===
-Agent HaX: You found everything. The casualty projections. The target demographics database. The complete Operation Shatter documentation.
+{ all_notes_found():
+    Agent HaX: You found everything. The casualty projections. The target demographics database. The complete Operation Shatter documentation.
+- else:
+    Agent HaX: You got the two that matter. The casualty projections and the target demographics database.
+}
 
 Agent HaX: This is exactly what prosecutors need. Derek's signature on the death calculations. The Architect's approval. The targeting methodology.
 
-Agent HaX: Thorough work. You didn't rush past the evidence.
+{ all_notes_found():
+    Agent HaX: Thorough work. You didn't rush past the evidence.
+- else:
+    Agent HaX: A few notes around the office slipped past you. Forensics will sweep for them.
+}
 
 + [I wanted to make sure we had enough to convict]
     Agent HaX: You do. There's no walking away from this for Derek.
