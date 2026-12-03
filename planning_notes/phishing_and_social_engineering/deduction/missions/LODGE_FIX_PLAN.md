@@ -729,3 +729,26 @@ Summary: A PASS (2 of 2). B: 7 PASS (B2 with a note), 1 NOT RUN (B3 "Name someon
 7. **Wrona's wrong call still gives three toasts** (two mark warnings and the tamper), which is less than seven but more than the plan's two.
 
 Not fixed, as asked. No code or scenario file changed. Open: the ring check (C2), the "Name someone first" variant (B3), and the stair-foot safety (E1) need a follow-up run.
+
+## Stair safety fix
+
+Fixes for E1 and C3/C4 above, plus the "Name someone first" prompt (B3). Commit 817083f47. Server on :3110 (PID 636977, stopped by PID). Evidence in `/data/tmp/scratch/lodge-stair-safe/` (session logs, `01`-`06` screenshots).
+
+### Change (data only, no engine change)
+
+1. **Respawn moved to the vestry.** `combat.respawnCheckpoint` is now `lodge_vestry` (8.0, 2.5), beside the stair door, instead of `lodge_undercroft` (1.5, 3). Every hostile is leashed to the undercroft (tested already by "undercroft leash"), so none can reach the vestry. The doormen's deferred patrol ends at (2.4, 3.4) and (2.2, 4.4), which is on top of the old checkpoint; that is the stair-foot fight and is unchanged. Leash and aggro keys were left alone, so the finale stays as hard as before.
+2. **Hint text.** The "The stair" hint now says "They do not follow you up the stair: step back into the vestry to catch your breath." The old line promised the stair foot was out of reach, which it was not.
+3. **Rite prompt bug (found while running B3).** The two rite confirms tested `deduction_verdict_* === ''` / `!== ''`. The server evaluates them on its own globals, where a suspect with no verdict has no key at all, so `=== ''` was false and `!== ''` was true: with nobody judged the player got "Every member has a verdict. Nothing up here can change now." Both conditions now use truthiness (`!globalVars.x`, `globalVars.x`), which holds for a missing key and for `''`.
+4. Tests: `test/js/lodge-tide-sim.test.mjs` (checkpoint room and leash, rite conditions with absent, partial and full verdicts, stair hint text). Validator 0 errors.
+
+### Live results (games 1664, 1665; wrong-call state set through the server's player_state and the client's own `writeGlobal`/`reveal_hostiles`, not by playing the case through)
+
+| Check | Result | Evidence |
+|---|---|---|
+| Stair foot in the undercroft is still unsafe | confirmed | Doormen about 30 px away: 100 to 0 in about 50 s (about 2 HP/s), no regen. |
+| Standing in the vestry is safe, HP regenerates | PASS | 58 to 68 to 78 to 80 (the 80% cap) in 15 s, no damage; `01-vestry-safe.png`. |
+| KO then Respawn does not lead to an immediate re-KO | PASS | KO in the undercroft at 0 HP, Respawn put the player in `lodge_vestry` at (256, 80), 100 HP, still 100 HP and in place after 40 s. Before the fix the same spot re-KO'd in about 40 s. `02-ko.png`, `03-respawn-vestry.png`. The respawn only uses the checkpoint when `lodge_gone_below` is saved server-side; with a client-only global the game fell back to the start room (test-rig artefact, noted so nobody repeats it). |
+| Dreamer's radius-2 ring in the corner | PARTIAL | The Dreamer (risen tier) stands at about 2.8 tiles from the east wall and 2.3 from the south wall, so a radius-2 ring (64 px) fits (`04-dreamer-ring.png`). It woke at 96 px and walked to the player; I did not catch the ring's wind-up in a screenshot (`05-dreamer-ring2.png` shows the awake Dreamer, "The dark presses in"). Doormen were hitting the player meanwhile (HP 100 to 76). |
+| Rite prompt "Name someone first" | PASS after the fix | Before: "Every member has a verdict" with nobody judged (bug above). After (game 1665, tide pushed from 97 to 100 with `word_out`, no verdicts): "The water's in the undercroft, and the rite has begun... Anyone of the circle you haven't named will be standing in it." with buttons "Go below" and "Name someone first"; choosing the latter left `deduction_closed` false and closed the dialog. `06-rite-name-first.png`. |
+
+Open: the KO card still says "You wake at the start", which is now loosely wrong after a finale KO (the player wakes in the vestry); the text lives in the engine's game-over screen, not changed here. The ring wind-up screenshot still wants one clean capture.
