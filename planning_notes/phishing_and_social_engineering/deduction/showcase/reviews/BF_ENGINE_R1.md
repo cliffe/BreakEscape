@@ -1,0 +1,179 @@
+# BF engine review, round 1 (BF-E1, BF-E2, BF-L)
+
+Reviewer: fresh, read-only (Opus 5.5). Commits: BF-E1 `e178b79df`, BF-E2 `6c270e266`, BF-L `6b24992ee`, read at
+HEAD `8e5cfe952` against `BLIND_FIXES.md` rev 2.2 §4 and §5. Kind of game: the opt-in deduction engine feature
+(fun and educational, not hard; a scenario without the new keys is unaffected). Scratch:
+`/data/tmp/scratch/ded-bfr1/` (one 156 KB probe copy of SC1's folder; no exports or worktrees).
+
+## Proof run by the reviewer
+
+- Tests (Node 22, `bin/test-js`): `bf-e1-world`, `command-board-phone-body-scroll`, `social-deduction-board-model`,
+  `social-deduction-board`, `social-deduction-runtime`, `validator-social-deduction` (91 of 91, 0 skipped),
+  `consumables`: 7 files passed, 0 failed.
+- Validator, `--strict-social --no-graph --skip-ink`, fixtures A to D, the six showcases and eh_lodge at HEAD. DL42 to
+  DL44 lines only:
+
+| Scenario | DL42 | DL43 | DL44 |
+|---|---|---|---|
+| Fixture A | `a_camera`, `a_reading_desk` (no hint) | - | - |
+| Fixture B, C | - | - | - |
+| Fixture D | `d_chen_ticket`, `d_devries_ticket`, `d_newspaper`, `d_volkov_ticket`, `d_volkov_bag`, `d_mensah_umbrella`, `d_mensah_ticket` (no hint) | `d_last_stop` | - |
+| SC1 board | `sc1_keypad_log` (toast) | `sc1_inspector_here` | - |
+| SC2 verdicts | `sc2_cctv`, `sc2_flyer` (toast) | - | - |
+| SC3 favours | `sc3_floor_plan` (toast) | - | - |
+| SC4 kit, SC5 tamper | - | - | - |
+| SC6 channels | `sc6_contract_board`, `sc6_gateway` (toast) | - | `referrals` knot, four `t_sc6_nfa_*` triggers |
+| eh_lodge | - | - | - |
+
+  This is exactly the plan's expected list (§4, DL42 to DL44).
+- A schema probe: a 156 KB copy of SC1's folder in scratch with `strings.makeCall`, `confirmCall` and
+  `clueAlreadyHeld` set. The validator returns `❌ ERROR: SOCIAL: schema: The property '#/social/deduction/strings'
+  contains additional properties ["makeCall", "confirmCall", "clueAlreadyHeld"] outside of the schema` (M1).
+
+## 1. Opt-in: is any scenario without the new keys changed?
+
+No. Each change reads its own key and falls through to the old path without it:
+
+- `rooms.js:2941`: the decor cup branch adds `&& window.gameScenario?.ambientConsumables !== false`; undefined keeps
+  the pickup. Scenario-object cups (`consumables.js:13-18`, `:156-166`) are untouched, as the plan intends (1.4 names
+  decor cups and the decor kettle only).
+- `dispensers.js:120-121`: the new return sits in the decor branch only, after the scenario-object branch
+  (`:111-118`), so an authored kettle keeps `dispenses` and its sprite/type kind. No shipped scenario sets
+  `ambientConsumables` (grep of `scenarios/`).
+- `command-board-minigame.js:278` calls `commandBoardLayoutHtml(this.boardConfig.statusOnly === true)`;
+  `boardConfig` is always an object (`:57`). With `false` the markup is byte-identical to the old template (the test
+  `commandBoardLayoutHtml() === full` pins it). With `true` the null timeline and entry elements are already guarded
+  (`:137`, `:150`, `:258`, `:273`, `:296`). `.cb-status-only .cb-body` (CSS `:88-90`) out-ranks every `.cb-body`
+  media rule, including the 481-600 px two-column one (`:496-499`). No shipped scenario sets `statusOnly`.
+- `apply-actions.js:284-286`, `:396-409`: the pre-scan runs only when the list has a `hint` with `display: "panel"`
+  and a message; every other hint takes the old toast path. Only `eh_lodge:382` uses `display` today (the notice
+  board, on purpose). No scenario has another `display` value the new enum would reject.
+- `interactions.js:1786-1792`: the copy of the generic gate (`:1566-1571`) reads `minigameData.requiresGlobal`.
+  sis03's form (`sis03_cyber_insurance/scenario.json.erb:447-460`) and SC6's (`showcase_deduction_channels:768`) do
+  not set it, so both open as before. It is the only caller of `startCoverageDecisionFormMinigame`.
+- E2 (`deduction-model.js:288`) changes the default `boardIntro`, `clearReasons` and the summary for every deduction
+  scenario, eh_lodge included, as the plan decided (1.5, 2.6). No server file changed in any of the three commits.
+
+**Are E1's two source-match tests enough?** For E1-c's `rooms.js` line, yes: `createRoom` has no unit harness and the
+line is a single guard; the dispenser half is a behaviour test. For E1-d, no (m2): the source match passes on an
+inverted condition or a gate placed after the start call in another form, and a real-module harness already exists
+(`test/js/interactions-dropped-locked-pickup.test.mjs:1-40` imports the real `interactions.js` over stubs). Two
+cases (global unset: `gameAlert` with the `lockedMessage` and no start; global true: start called) would pin it.
+
+## 2. T10 and the nudge rules: does anything shown before disclosure lean to guilt?
+
+**No T10 breach and no new tell.**
+
+- `pigeonholeUnfound` / `pigeonholeNoRecord` are built only in `byCountLine` (`deduction-model.js:429-441`), called
+  only from `buildDebriefModel` (`:579`), which the view calls only for `view === 'debrief'`
+  (`deduction-view.js:574-577`), which the runtime shows only once `kase.disclosed` (`deduction-runtime.js:606`,
+  `:697`). The place comes from `ctx.intel[fact].deduction.routes` (`deduction-model.js:569-575`), i.e. the
+  reveal-merged facts, which the server sends only after close (`deduction_case.rb:158-160`, every cell with
+  `all: true`, `:269-279`). Before close, `routes` are not on the client for unearned cells, so the line cannot be
+  built early. By then every status is disclosed, so naming the record place for a guilty suspect's cell reveals
+  nothing the debrief does not already say. The PM-1 / PM2-1 concern (`reviews/final_R1.md:380`, `:494`, fixed at
+  `:517`: the pre-disclosure nudge never names a clue) is about the board's nudge, which E2 does not touch.
+- Shown before disclosure: the new `boardIntro` ("Mark everyone, then make the call below.") is the same for every
+  suspect and appears only when `canSubmit` (`introLine` at `:288`: non-notes and not closed is exactly `canSubmit`,
+  since `notesMode = !closed && !canSubmit`, `:275`). The new `clearReasons` legend and the reasons fieldset
+  (`deduction-view.js:314-327`) list only cells the player holds (`state === 'shown'`). `clueAlreadyHeld` says only
+  that the clicked object's own grants are held. None of these vary by guilt.
+- E2 changed no server file, so the bootstrap before close is unchanged by construction (the plan's T10 proof).
+
+**But the no-record line can be false (m1).** The record test is `['trigger', 'object', 'item'].includes(x.via)` with
+a non-empty `place` (`deduction-model.js:573`). The schema's `via` enum is `npc, object, trigger, timer, osint, mail,
+favour` (`scenario-schema.json:1744`): `item` never occurs, and `osint` and `mail` routes, which are records the
+player reads, fall to "No record showed it: counting was the only way." A scan of the case files finds cells whose
+only routes are `osint` (no `place`): SC2 `sc2_archivist_want`, `sc2_collector_want`, `sc2_lecturer_want`,
+`sc2_caretaker_want`; SC3 `sc3_manager_handle`, `sc3_developer_handle`, `sc3_bookkeeper_handle`,
+`sc3_courier_handle`; fixture A `a_delacroix_want` (npc and osint). If one of these is pigeonholed and unearned, the
+debrief tells the player a public profile could not have shown it. That teaches the wrong lesson in a game about
+reading public profiles. Fix: count `osint` and `mail` as records; when the record route has no `place`, use a
+neutral form ("a record would have shown it directly", or name the channel: "their public profile"); drop `item`.
+The plan's `npc`-means-no-record rule fits SC1's Thorne (the inspector's route is "by elimination",
+`showcase_deduction_board/scenario.json.erb:825-831`) but not a witness who simply says it; that is a plan-level
+judgement and is left as stated, noted here for BF-SC1's check.
+
+## 3. The lints
+
+- **DL42 and the lodge.** Quiet on eh_lodge at HEAD. Its only clue-granting object is the notice board
+  (`eh_lodge/scenario.json.erb:380-383`), whose hint has `display: "panel"`, lines added by L4 `4b0dce648` (blame).
+  The two other `triggerOnInteract` lists (`:909`, `:2135`, the keyloggers) grant no fact. The lodge's scenario file
+  has no unstaged edits.
+- **DL42 on fixtures A and D: true positives, not false ones.** Each of the nine objects is non-takeable, has only an
+  `observations` line and a bare `grant_fact` (e.g. `test_social_deduction_d:` `d_chen_ticket`, `d_newspaper`,
+  `d_volkov_bag`; `test_social_deduction_a:` `a_camera`, `a_reading_desk`). The trigger branch returns before any
+  observation shows (`interactions.js:1203-1205`), so today the player sees only the "Noted" toast and never reads
+  the ticket, the circled advert or the camera feed. Accept them as known warnings until each fixture's owner adds
+  the one-line panel hint (the plan's hand-off); do not narrow the lint. They are warnings, so no run fails
+  (`validate_scenario.rb:9150`, `:9814`).
+- **DL43.** Right for fixture D (`requireGlobal: "d_last_stop"`, no `notesHow`) and for SC1 today
+  (`sc1_inspector_here`); BF-SC1's `notesHow` (1.5) makes SC1 quiet. The board shows `notesHow` exactly when the
+  final call waits (`notesMode` when `!canSubmit`, `deduction-model.js:275-276`), so the lint's condition matches the
+  engine. The `final_call` test fixture gained a `notesHow` (`final_call/scenario.json:832-834`); only the validator
+  test reads that file (grep), so no board test lost its default "The call comes later" case.
+- **DL44.** Fires on SC6 only (the `referrals` knot against `t_sc6_nfa_*`), quiet on the others, as §4 predicted.
+  The kind test (`w[:call] != menu_call`) and the two-suspect floors match rules 1 to 3.
+
+## 4. Are the tests honest?
+
+- E1-a: the four `applyActions` tests run the real module and would fail on revert (no panel, wrong toast count).
+  They cover click 1, click 2, a partly new list, and a plain hint staying a toast.
+- E1-b: the layout test exercises `commandBoardLayoutHtml` for both values; the call-site regex fails on revert.
+- E1-c: the dispenser half is a behaviour test; the `rooms.js` half is a source match (enough, §1).
+- E1-d: source match only; fails on revert but not on a wrong condition (m2).
+- E2: each new assertion fails on revert: the closed board's intro (`social-deduction-board-model.test.mjs:878`), the
+  renamed labels (`:881-885`, `makeCall` was not overridable), both pigeonhole lines (`:655-663`), the reasoned clause
+  (`:724-727`) and the published strings (`social-deduction-runtime.test.mjs:245`, `:249`). E2-c has no test of its
+  own, and needs none: its guard `if (held.length)` (`deduction-view.js:327`) is unreachable as false, because
+  `popoverFor` already refuses a clear popover with no shown cell (`:151`, `:282`), and the pre-existing
+  `social-deduction-board.test.mjs:304` already pins "no held clue, no reasons picker" (n1).
+- L: the DL42 to DL44 cases each have a firing and a quiet case and fail on revert; the DL25/DL26 expectations gained
+  the DL42 line they now co-fire with.
+
+## Other findings
+
+- **M1 (Major). The renameable labels cannot be used.** E2 adds `makeCall`, `confirmCall` and `clueAlreadyHeld` to
+  `OVERRIDABLE_KEYS` (`deduction-strings.js:20-22`), but `#/social/deduction/strings` in the schema still lists only
+  the original twelve with `additionalProperties: false` (`scenario-schema.json:1940-1958`). Setting them is a
+  validator ❌ (probe above), so BF-SC1's 1.5 data ("Name the poisoner", "Give Dace the names") fails its own
+  validator proof. Fix: add the three properties (`{"type": "string", "minLength": 1}`), and fix the description
+  ("twelve"). EP1's four fight keys (`:19`) are missing from the schema too (pre-existing, no scenario sets them);
+  adding them in the same edit is cheap.
+- **m3 (Minor). The panel shows the base `observations`, not the resolved one.** `apply-actions.js:401` reads
+  `objectData.observations` directly; the examine path resolves `observationVariants` through `resolveObjectField`
+  (`utils/conditional-text.js:107-112`, imported at `interactions.js:16`). A panel object with variants (a tampered
+  or faded clue, the tamper showcase's whole point) would show stale text. Fix: resolve it the same way.
+- **m4 (Minor). The view keeps the intro after close.** `deduction-view.js:570-571` re-uses the visit's first intro
+  whenever the model returns none. After a call closes the case without disclosure, the runtime shows `'board'`
+  (`deduction-runtime.js:606`) and the closed board still says "Mark everyone, then make the call below.", which
+  E2-a meant to remove. Fix: skip the sticky copy when `this.model.closed`.
+- **n1 (Nit).** E2-c's guard is dead under the popover (above); harmless, keep or drop.
+- **n2 (Nit).** Stale counts: `social-deduction-board-model.test.mjs:195` comment ("sixteen"), the schema description
+  ("twelve"). E2's commit title says "review-form lock", which is E1-d's.
+- **n3 (Nit).** `ambientConsumables` is a client gate only; the server's dispenser and decor-cup endpoints do not
+  read it, so a hand-made request could still pour a coffee in SC1. Harmless; record it, no fix needed.
+- **n4 (Nit).** The plan's E1 proof asked for one live check that a non-deduction mission's hint is still a toast.
+  The unit test covers the code path; no live run is recorded in the commit.
+
+## Severity table
+
+| ID | Severity | Packet | file:line | Summary | Owner |
+|---|---|---|---|---|---|
+| M1 | Major | BF-E2 (schema) | `scenario-schema.json:1940-1958`; `deduction-strings.js:20-22` | `makeCall` / `confirmCall` / `clueAlreadyHeld` are overridable in code but a schema ❌ in data; blocks BF-SC1's 1.5 | E2 fixer |
+| m1 | Minor | BF-E2 | `deduction-model.js:573` | `osint` / `mail` routes count as "no record"; `item` is not a `via`; SC2 and SC3 osint-only cells would read "counting was the only way" | E2 fixer |
+| m2 | Minor | BF-E1 | `bf-e1-world.test.mjs` E1-d | Source match passes a wrong condition; a behaviour test fits the existing real-`interactions.js` harness | E1 fixer |
+| m3 | Minor | BF-E1 | `apply-actions.js:401` | Panel ignores `observationVariants` | E1 fixer |
+| m4 | Minor | BF-E2 | `deduction-view.js:570-571` | Sticky intro survives close (closed, undisclosed board) | E2 fixer |
+| n1 | Nit | BF-E2 | `deduction-view.js:327` | E2-c guard unreachable under `popoverFor` | - |
+| n2 | Nit | BF-E2 | model test `:195`; schema description | Stale counts; commit title | E2 fixer |
+| n3 | Nit | BF-E1 | `dispensers.js:120`; server dispensers | Client-only gate | record only |
+| n4 | Nit | BF-E1 | - | Live toast check not recorded | orchestrator |
+
+Counts: 0 blockers, 1 major, 4 minors, 4 nits.
+
+## Verdict
+
+Opt-in holds for every shipped mission, T10 holds (the new debrief lines are post-disclosure only), and the three
+lints match the plan's expected lists exactly, eh_lodge quiet. One major (M1) must be fixed before BF-SC1, which
+relies on the renamed buttons. Not clean: a round 2 (delta) is needed after the fixes.
