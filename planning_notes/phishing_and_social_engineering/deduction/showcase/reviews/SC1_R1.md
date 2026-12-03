@@ -573,3 +573,11 @@ Run after commit `31227df21` (SC1 board bridge: seq 133 and seq 247 updated). HE
 | Job | Game | Pass | First failure | Log |
 |---|---|---|---|---|
 | 1 sc1-board | 1489 | 59/59 | none | `sc1-board.log`, `sc1-board.check` |
+
+## R3 sweep: sc1-reload 30/32 (bridge-stale, no engine bug)
+
+Sweep run at `/data/tmp/scratch/ded-sweep/sc1-reload/` scored 30/32: seq 199 (R2 "the case file reopens on the debrief") false and seq 203 (Finish warning) errored with an undefined box. Cause, from `sc1-reload.log`:
+- After the R2 reload the case is closed and the mission is done, so `game_loaded` reopens the debrief on its own (`deduction-runtime.js` `on('game_loaded')` -> `openDebrief`, by design). The bridge's `bootstrap` (seq 183) then closed that open `intel-board`. On the debrief, x is Finish (`deduction-view.js` `requestClose` -> `finish`), so closing it raised the ending warning ("1 optional objective is still open: Read Sir Aubrey's last letter"). Seq 191 to 197 show `moveToNear`/`interact` refused as `blocking-ui`, the board wait timing out, and seq 199 and 203 failing because no board was open.
+- Which change did it: none of the three named. `ca53a42ab` (notClause, earlyRight), `03ad39f1b` (case file move) and R3-1.4 are not involved; the assertions still match. It is `c2997f2f3` (3 Dec 07:40, after the 32/32 run): `bootstrap` now leaves deduction and doom confirms alone (`leaveConfirms` defaults true). Before it, `bootstrap` answered the warning with "Keep going", the debrief reopened (`reopenDebriefSoon`) and the later steps ran.
+- Reload behaviour is correct: the case file reopens on the debrief, and x on it is Finish with the warning.
+- Fix: `tools/playtest/showcase/bridge-sc1-reload.jsonl` line 91 (the R2 bootstrap) now passes `"leaveConfirms": false`, restoring the old answer. The R1 bootstrap (line 74) is unchanged: its case is open, so nothing reopens. Not re-run live (a sweep is running); expected 32/32 on the next sweep. If the warning is not answered in time, the alternative is a bridge step clicking `#ending-check-keep` after the bootstrap.
