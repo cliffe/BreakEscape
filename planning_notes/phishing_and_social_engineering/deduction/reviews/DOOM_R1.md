@@ -557,3 +557,104 @@ overlap and placement, with the height guarantee carried as R3-M2; n1 to n14 fix
 **Loop:** not closed. Two majors remain, so a round 4 is needed. R3-M1 changes an access check (the server's
 unlock validation), so per AGENTS.md ("Cheaper later rounds") round 4 is an **Opus delta**, not Sonnet, on
 §1.1, DT4, §3.2, §3.5, §7 (showcase, bridge, `doom-age-game.rb`) and DB20.
+
+# Round 4 (delta)
+
+Reviewed: `DOOM_BAR_DESIGN.md` rev 4 at `9a21495e2` against round 3 above. Read-only; Opus delta (R3-M1
+touches an access check). Code read in `/data/be-deduction` on 2026-12-03 (working tree), and T517 at
+`72ddf5a4f`. Findings are appended as each check completes.
+
+**Verdict: build.** Both R3 majors are closed: R3-M1 is now a correctly placed dependency with a test that
+checks it, and R3-M2's "beside the timer" rule holds in the re-run render. Rev 4 touches nothing in DB-A's
+scope. No blocker, no major; four minors, all for packet prompts (DB-D2, DB-E, DB-C), none needing another
+round.
+
+## R3 findings: status
+
+| R3 | Status | Evidence |
+|---|---|---|
+| R3-M1 blank-`requires` unlock | **Closed (as a dependency)**, refinements n1 and n4 | The hole is as stated: door `room['requires'].to_s == attempt.to_s` (`game.rb:5313-5316`), object the same (`:5438-5441`). A locked door refuses `unlocked` (`:5271-5275`) and any method outside the lock type (`:5283-5286`), so `pin`/`password` with a blank attempt is the only gap for a threshold's `pin` door, and §3.2's new row says so. The order (main merged after the fix, before DB-C; DB-C waits otherwise; DT14 only verifies) is in §3.5, §7 and DB-C's row. `key`, `combination`, `cryptex` and `flag` refuse a blank, as §3.5 says (`:5291`, `:5164-5181`, `:5435`). The commit `72ddf5a4f` is not in any local clone (`/home/deploy/BreakEscape`, `/data/be-*`), so T517 itself was not read; DT14 is judged against the brief's description of it |
+| DT14 | **Both cases covered** | Locked blank: a `pin` door and a `pin` object with no `requires`, `method: "pin"`, attempt missing and `""`, and the same for `password`: refused. Unlocked object with blank `requires` (`locked: false`): still opens through `method: "unlocked"`. That row returns at `:5378-5388`, before the `pin` case, so T517 cannot break it; it is a cheap guard, not a probe of the object note. The honest client never sends `pin` to a `locked: false` object (`unlock-system.js:1099-1104` sends `unlocked`), and an object with no `locked` key goes through the pad, which always sends `pinLength` digits, so no honest path changes. Plus a `pin` door with a `requires` (right opens, wrong refused) and the threshold's own `unlock_door` |
+| DB20 answerless-lock ⚠️ | **Sensible; one type inverted** (n1) | `key`: a lockpick opens any key lock, but only one the server sees as held (`has_lockpick_in_inventory?`, `game.rb:920-933`, forged items skipped), so the ⚠️ is right in spirit. `biometric`, `bluetooth`, `ble`: client-trusted (`:5307-5312`, objects `:5424-5427`), right. **`rfid` without an access list is not answerless**: `rfid_lock_passes?` sends it to `rfid_requires_held?` (`:4504-4505`), and `rfid_requires_card` returns nil for an empty `requires` (`:4530-4531`), so a blank-`requires` rfid lock with no `access` refuses everything. The answerless rfid case is the opposite one: **with** an `access` list, any held card the list admits opens it (`:4507-4510`). The code comment at `:5300-5301` ("client-trusted as before") is stale; R3-M1's own text in round 3 repeated it |
+| DB20 on the corpus | **No false positives possible** | DB20 reads only `doom.thresholds`, and no shipped scenario has `doom`, `doom_add` or `doom_threshold_` (grep of `scenarios/`: none). Lock survey of all 246 scenario files (ERB tags stubbed; `/data/tmp/scratch/ded-doomR4/locks.rb`): no shipped room or object has a locked `pin` or `password` lock with a blank `requires` (rooms: 31 `pin`, 12 `password`, all set; objects: 30 and 29, all set; the one apparent blank, m03 `wall_safe_server`, is an ERB value), so T517 changes no shipped mission. Every locked `rfid` room with a blank `requires` (9) has an `access` list, which is the case n1 says DB20 should flag if a threshold ever relied on one |
+| R3-M2 120 × zoom | **Closed**, refinements n2 and n3 | Re-ran `/data/tmp/scratch/ded-doom4/render4.mjs` unchanged (output `/data/tmp/scratch/ded-doomR4/out4.txt`): `rows=196 over120(non-baseline)=0 intersections(non-baseline)=0`, identical to rev 4's own `out.txt` line for line. W2 is beside the timer in every W2 row (zero hits with the timer), its top is 80 × zoom and its bottom 106 × zoom; W1 bars end at 40 × zoom; compact strips at 102 × zoom |
+| DT4 exceptions | **Acceptable; one not documented** (n2) | W3 needs a HUD zoom of 3 at 1100 px wide or less, and the 844x390 strip needs zoom 2 on a phone; both come only from raising the HUD-size step (`hudZoom = (scale + hudStep) / 2 / dpr`, `main.js:340-345`). Both are named in §1.1 and DT4 as baselines. But see n2 for a third |
+| n1 `doom-age-game.rb` | **Fixed** | Row lock in a transaction, env guard, doom-only, two keys with a before/after compare, row counts, printed values (§7 "Time in the bridge") |
+| n2 W3 | **Fixed** | anchor width with the citations; overlap-only; z-order stated; "touches nothing" gone |
+| n3 "only opener" | **Fixed**, except the rfid case (n1) | the set is defined; citations hold (`game.rb:5717-5724`, `:5745-5746`; `validate_social/deduction.rb:1233`, `:2292`, `:3023`; the condition is evaluated once, `deduction_case.rb:565`) |
+| n4 split-gate gap | **Fixed** | queued (`dff449dae`, `PLAN_OWNER_QUEUE.md`) |
+| n5 culvert pad | **Fixed, checked** | `maxAttempts` reaches the door (`doors.js:542`); one wrong entry sets `maxAttemptsReached` and closes the pad after 3 s (`pin-minigame.js:928-940`, `:920`); the result is not `cancelled` (`:963-968`), so "PIN Rejected" carries the `lockedHint` (`minigame-starters.js:624-628`). A PIN cracker makes attempts unlimited (`pin-minigame.js:107-109`), as the walkthrough line covers |
+
+## Findings
+
+### Minors
+
+- **n1. DB20's rfid case is inverted** (§3.2 second new row, §3.5 "Other lock types", §6 DB20 last ⚠️ and
+  "only opener" item 1). `rfid` **without** `access` and with a blank `requires` refuses every attempt
+  (`game.rb:4504-4505`, `:4530-4531`), so warning on it is a false positive. `rfid` **with** `access` opens
+  to any held card the list admits (`:4507-4510`, `acl_admits?`), so it is an opener the set leaves out, and a
+  threshold-only room with an access list would pass DB20 silently. Fix: the ⚠️ names "`rfid` with an
+  `access` list" (not "without"); the opener set's item 1 counts an `rfid` lock's `access` list (and its
+  `requires` card ids) as openers. Optionally narrow the `key` ⚠️ to scenarios where a lockpick can be held
+  (a start item, a placed item or an NPC's `itemsHeld`). Owner: DB-E. The stale code comment at
+  `game.rb:5300-5301` is for the code owner, not this design.
+- **n2. The timer move's limit was not applied to W3 in the render, and 900x600 at zoom 3 breaks it.**
+  `render4.mjs` applies the limit only in `compactRule`; `wide()` moves the timer under the W3 pill
+  unconditionally. In four rows the moved timer leaves the screen: 900x600, zoom 3, with a timer, VM button
+  on or off: the notify lane starts at 601 (`general`) and 691 (`cyberpunk`) on a 600 px viewport (see
+  `out4.txt`, `W3-tmove`). §1.1 says only the 844x390 phone hits the limit, and DT4 fails on any unlisted
+  baseline, so DB-D2 (Sonnet) would meet an undocumented case. Under §1.1's own rule the move is refused there
+  and the pill goes under the timer, ending about 138 × zoom. Fix (wording only): W3 rows are baselines for
+  (a), (b) and (g) together, or list "900x600, zoom 3, timer, both themes" as a (b) baseline beside 844x390;
+  and apply the limit to W1 and W3 in the render so the claim is checked. All four rows are already W3
+  baselines for (a), so nothing new is designed around.
+- **n3. Measure the timer unmoved, or W3 can flip-flop.** The layout is re-picked "on every HUD relayout"
+  (§1.1), and relayouts fire on toasts, captions and resizes (`hud-lanes.js:1196-1226`). W3 moves the timer
+  only "if the pill would come within 8 px of the timer". Once moved, the timer no longer touches the pill,
+  so a pass that measures the moved timer drops `has-doom-top`, the timer returns, and the next pass moves it
+  again: the timer jumps on every toast. W1 and the strip move it unconditionally and the timer move's limit
+  reads "the unmoved timer", so only W3's condition is exposed. Fix: every layout decision uses the timer's
+  unmoved rect (its rect with `has-doom-top` off, or its height placed at its own `top`), and DT4 adds "two
+  relayouts in a row give the same layout and timer top". Owner: DB-D2.
+- **n4. Pin the dependency to T517.** §3.5 and §7 describe the fix only in words, and the words differ from
+  T517 as briefed: §3.5 says the helper "covers combination, cryptex and the other lock types" (those already
+  refuse a blank; T517 is described as `pin`/`password`), and it names one log line (`:5440`) where four print
+  a secret or attempt today (`game.rb:5253`, `:5265`, `:5376`, `:5440`). Fix: name T517 and `72ddf5a4f`, make
+  DB-C's start gate `git merge-base --is-ancestor 72ddf5a4f HEAD`, and say "unlock logs print no secret" rather
+  than one line. One more check for DT14 or DB-F: T517's refusal of a blank must reach the pad as a wrong PIN,
+  not a scope refusal, which the pad reports as `cancelled` and so shows no hint (`pin-minigame.js:508-519`);
+  bridge step n5's "first toast carries the hint" already catches it.
+
+## Is it ready to build? (question 4)
+
+**Yes.** Rev 4 changes nothing in DB-A's scope: its diff from rev 3 touches §0.5, §1.1, §3.2, §3.5, §6, §7, §8
+and §9, and none of §2 (the block, the action), the action key row, the vectors, DT0 or DT1. DB-A carries on
+from rev 3 as it is.
+
+Order after DB-A, with models (§7; the minors go into the named packets' prompts):
+1. **DB-B** pure model, JS and Ruby: Sonnet, after DB-A.
+2. **DB-D1** browser runtime and **DB-E** validator (with n1): Sonnet, in parallel after DB-A.
+3. **Main merge** with T517 (`72ddf5a4f`), by the orchestrator after BE0 lands it; then **DB-C** server
+   (DT14 per n4): Sonnet.
+4. **DB-D2** browser UI (with n2, n3): Sonnet, after DB-D1.
+5. **DB-H** adversarial server review: `opus55` ("review" in the description), after DB-C; DB-C's fixes on
+   Sonnet; delta rounds on Opus (access checks).
+6. **DB-F** showcase, ink, walkthrough, proof script, `doom-age-game.rb`: `opus55`, after DB-H is clean.
+7. **DB-G** scripted runs on the keyless server (3043): Haiku, Sonnet only to confirm a "stuck".
+8. **DB-I** lodge wiring: Sonnet, from the lodge revision that picks up rev 4 (§9.3 items 6 to 8).
+9. **DB-J** `statsWhen` (optional): Sonnet, any time after DB-D1.
+
+## Severity table (round 4)
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 4 | n1 (DB20 rfid inverted), n2 (W3 timer move off screen at 900x600 zoom 3, undocumented), n3 (W3 flip-flop: measure the timer unmoved), n4 (pin the dependency to T517; four log lines) |
+
+R3 outcomes: R3-M1 closed as a dependency (DT14 covers both the locked-blank and the unlocked-object case);
+R3-M2 closed (render re-run: 196 rows, 0 over, 0 intersections outside the baselines); n1 to n5 fixed.
+
+**Loop: closed.** Round 4 finds no blocker or major and confirms the round 3 findings closed, so by AGENTS.md
+the design review stops here. The four minors are wording and lint details for DB-C, DB-D2 and DB-E's prompts
+(or a rev 4.1 by a Sonnet fixer); none needs another review round.
