@@ -1,5 +1,5 @@
 <%# Eldritch Hacker lodge (EH_LODGE_PLAN rev 8), slice L1 (rooms and cast) plus L2 (the case data). Placeholders: bags and phones
-    (L4 fills contents; PINs 0000 are stand-ins), accepts objects (L5), the case (L2), ink (L3), tide (L6),
+    (L4 fills contents; PINs 0000 are stand-ins), the L5 levers (carries, fridge, raffle drum, keylogger docks), the case (L2), ink (L3), tide (L6),
     hostiles and the undercroft (L7). Stand-in sprites for every NPC (art is L8). Expected validator findings: "No item opens"
     lodge_sea_steps and lodge_undercroft (NPC-only RFID, no card with that id exists; plan 3). %>
 {
@@ -45,6 +45,22 @@
         "ded_l_handler"
       ],
       "observations": "Your handler is on speed dial."
+    },
+    {
+      "type": "entropy_drive_case1",
+      "id": "lodge_keylogger_a",
+      "name": "Hardware keylogger",
+      "sprite": "keylogger_flat",
+      "takeable": true,
+      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
+    },
+    {
+      "type": "entropy_drive_case1",
+      "id": "lodge_keylogger_b",
+      "name": "Hardware keylogger",
+      "sprite": "keylogger_flat",
+      "takeable": true,
+      "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
     }
   ],
   "rooms": {
@@ -85,6 +101,68 @@
             "lodge_foyer",
             "lodge_hall",
             "lodge_bar"
+          ],
+          "itemsHeld": [
+            {
+              "type": "checklist",
+              "id": "lodge_lv_quayle_2",
+              "name": "Quayle's running order",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_chair_papers",
+              "observations": "The evening's running order, with Professor Quayle's pencil on it. It belongs on the table by the lectern, and once it is there it stays there. Put it down well inside the library, near her, never in a doorway."
+            },
+            {
+              "type": "cable",
+              "id": "lodge_lv_menon_2",
+              "name": "Menon's HDMI adaptor",
+              "sprite": "cable",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_av_kit",
+              "observations": "An HDMI adaptor with RM on the tag. Ravi Menon keeps the AV kit in the cupboard by the front door, and it stays there once he has put it away. Put it down well inside his room, near him, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_oduya_2",
+              "name": "Oduya's display-case label",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_collection",
+              "observations": "A loose label from the Society's display case, in Delphine Oduya's hand. It goes back in the case, for good. Put it down well inside the bar, near her, never in a doorway."
+            },
+            {
+              "type": "clipboard",
+              "id": "lodge_lv_wrona_2",
+              "name": "Wrona's notice to mariners",
+              "sprite": "clipboard_chart1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_tide_papers",
+              "observations": "The harbour's notice to mariners, with Captain Wrona's initials. It goes by the pilots' tide clock, for good. Put it down well inside the bar, near him, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_hargreaves_2",
+              "name": "Hargreaves's bookplate",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_signing",
+              "observations": "A bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
+            },
+            {
+              "type": "binders",
+              "id": "lodge_lv_siobhan_2",
+              "name": "Siobhan's membership forms",
+              "sprite": "binders1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_sign_in",
+              "observations": "A bundle of membership forms, Siobhan Doyle's. They go on the visitors'-book stand by the front door, for good. Put it down well inside the foyer, near her office door, never in a doorway."
+            }
           ]
         },
         {
@@ -268,6 +346,118 @@
               "dy": -1.5
             }
           }
+        },
+        {
+          "type": "book",
+          "id": "lodge_lv_oduya_1",
+          "name": "Oduya's first-edition catalogue",
+          "sprite": "book1",
+          "position": {
+            "x": 3.9,
+            "y": 2.5
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_collection",
+          "observations": "The first-edition catalogue, with Delphine Oduya's name in it. It goes back in the Society's display case, and stays there once she has put it away. Put it down well inside the bar, near her, never in a doorway."
+        },
+        {
+          "type": "binders",
+          "id": "lodge_lv_wrona_1",
+          "name": "Wrona's tide table",
+          "sprite": "binders1",
+          "position": {
+            "x": 5.0,
+            "y": 2.5
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_tide_papers",
+          "observations": "A rolled tide table, marked for Captain Wrona. It goes by the pilots' tide clock in the hall, and stays there once he has put it up. Put it down well inside the bar, near him, never in a doorway."
+        },
+        {
+          "type": "book",
+          "id": "lodge_lv_hargreaves_1",
+          "name": "Hargreaves's copy of the speaker's book",
+          "sprite": "book1",
+          "position": {
+            "x": 6.1,
+            "y": 2.5
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_signing",
+          "observations": "A copy of the speaker's book, left for Mei Lin Hargreaves to have signed. It goes on the signing table, and stays there once she has put it down. Put it down well inside the library, near her, never in a doorway."
+        },
+        {
+          "type": "hq_poster_postit",
+          "id": "lodge_raffle_card_quayle",
+          "name": "Raffle card: Prof. H. Quayle",
+          "sprite": "qr_card",
+          "position": {
+            "x": 3.9,
+            "y": 3.6
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_raffle",
+          "observations": "A Members' Night raffle card with a QR code, made out to Prof. H. Quayle. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "type": "hq_poster_postit",
+          "id": "lodge_raffle_card_menon",
+          "name": "Raffle card: R. Menon",
+          "sprite": "qr_card",
+          "position": {
+            "x": 6.1,
+            "y": 3.6
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_raffle",
+          "observations": "A Members' Night raffle card with a QR code, made out to R. Menon. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "type": "hq_poster_postit",
+          "id": "lodge_raffle_card_oduya",
+          "name": "Raffle card: D. Oduya",
+          "sprite": "qr_card",
+          "position": {
+            "x": 3.9,
+            "y": 4.7
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_raffle",
+          "observations": "A Members' Night raffle card with a QR code, made out to D. Oduya. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "type": "hq_poster_postit",
+          "id": "lodge_raffle_card_wrona",
+          "name": "Raffle card: T. Wrona",
+          "sprite": "qr_card",
+          "position": {
+            "x": 5.0,
+            "y": 4.7
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_raffle",
+          "observations": "A Members' Night raffle card with a QR code, made out to T. Wrona. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "type": "hq_poster_postit",
+          "id": "lodge_raffle_card_hargreaves",
+          "name": "Raffle card: M. L. Hargreaves",
+          "sprite": "qr_card",
+          "position": {
+            "x": 6.1,
+            "y": 4.7
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_raffle",
+          "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
         }
       ]
     },
@@ -316,7 +506,7 @@
             "hunger": {
               "decayPerMin": 2,
               "urgentAt": 30,
-              "initial": 60
+              "initial": 70
             }
           },
           "needsRooms": [
@@ -324,6 +514,77 @@
             "lodge_foyer",
             "lodge_library",
             "lodge_bar"
+          ],
+          "interests": {
+            "lodge_av_kit": {
+              "weight": 4
+            },
+            "lodge_raffle": {
+              "weight": 3
+            }
+          },
+          "creds": {
+            "username": "r.menon",
+            "password": "tidewrack"
+          },
+          "captureProof": [
+            {
+              "dropped": "lodge_raffle_card_menon"
+            },
+            {
+              "planted": "lodge_keylogger_a",
+              "on": "lodge_av_dock"
+            },
+            {
+              "planted": "lodge_keylogger_b",
+              "on": "lodge_av_dock"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_menon_1",
+              "cooldown": 0,
+              "bark": "Who left the AV kit out? I'll put it away before it walks."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_menon_2",
+              "cooldown": 0,
+              "bark": "Who left the AV kit out? I'll put it away before it walks."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_menon_3",
+              "cooldown": 0,
+              "bark": "Who left the AV kit out? I'll put it away before it walks."
+            },
+            {
+              "eventPattern": "npc_used:lodge_raffle_drum",
+              "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle\"",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ded_l_menon",
+                "roleLabel": "Webmaster and AV",
+                "kind": "credential",
+                "address": "r.menon",
+                "host": "Members' Night raffle page",
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+              },
+              "bark": "A raffle card? I'll scan it at the drum."
+            },
+            {
+              "eventPattern": "workstation_owner_returned:lodge_av_dock",
+              "condition": "data.wasLocked === true && globalVars.lodge_av_dock_set === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "lodge_dock_menon",
+                "roleLabel": "Webmaster and AV",
+                "kind": "credential",
+                "address": "r.menon",
+                "host": "Desk keyboard",
+                "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
+              }
+            }
           ]
         }
       ],
@@ -467,7 +728,28 @@
           "workstation": true,
           "owner": "ded_l_menon",
           "lockChance": 1,
-          "interactable": true
+          "interactable": true,
+          "locked": false,
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b"
+          ],
+          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemCondition": "globalVars.lodge_av_dock_owner_away",
+          "requiresItemConditionHint": "Ravi is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "consumesItem": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "lodge_av_dock_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger planted",
+              "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed."
+            }
+          ]
         },
         {
           "type": "suitcase",
@@ -527,7 +809,69 @@
             "x": 5.0,
             "y": 3.0,
             "room": "lodge_bar"
-          }
+          },
+          "itemsHeld": [
+            {
+              "type": "clipboard",
+              "id": "lodge_lv_quayle_3",
+              "name": "Quayle's vote-of-thanks card",
+              "sprite": "clipboard_chart1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_chair_papers",
+              "observations": "The vote-of-thanks card the chair reads from. It goes on the table by the lectern, for good. Put it down well inside the library, near her, never in a doorway."
+            },
+            {
+              "type": "pnw_batteries",
+              "id": "lodge_lv_menon_3",
+              "name": "Menon's microphone batteries",
+              "sprite": "pnw_batteries1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_av_kit",
+              "observations": "A pack of microphone batteries, Ravi Menon's. They go in the AV cupboard by the front door, for good. Put it down well inside his room, near him, never in a doorway."
+            },
+            {
+              "type": "gloves_box",
+              "id": "lodge_lv_oduya_3",
+              "name": "Oduya's handling gloves",
+              "sprite": "gloves_box1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_collection",
+              "observations": "The display case's handling gloves, which Delphine Oduya looks after. They go in the case, and stay there once she has put them in. Put it down well inside the bar, near her, never in a doorway."
+            },
+            {
+              "type": "checklist",
+              "id": "lodge_lv_wrona_3",
+              "name": "Wrona's night rota",
+              "sprite": "checklist",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_tide_papers",
+              "observations": "The pilots' night rota, Captain Wrona's name ringed. It goes by the pilots' tide clock, and stays there once he has put it up. Put it down well inside the bar, near him, never in a doorway."
+            },
+            {
+              "type": "office-misc-pens",
+              "id": "lodge_lv_hargreaves_3",
+              "name": "Hargreaves's signing pen",
+              "sprite": "office-misc-pens",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_signing",
+              "observations": "The speaker's signing pen, which Mei Lin Hargreaves has been minding. It goes on the signing table, and stays there once she has put it down. Put it down well inside the library, near her, never in a doorway."
+            },
+            {
+              "type": "book",
+              "id": "lodge_lv_siobhan_3",
+              "name": "Siobhan's raffle book",
+              "sprite": "book1",
+              "takeable": true,
+              "droppable": true,
+              "needsTag": "lodge_sign_in",
+              "observations": "The raffle book, Siobhan Doyle's. It goes on the visitors'-book stand by the front door, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
+            }
+          ]
         },
         {
           "id": "ded_l_oduya",
@@ -559,7 +903,7 @@
             "hunger": {
               "decayPerMin": 2,
               "urgentAt": 30,
-              "initial": 55
+              "initial": 70
             }
           },
           "needsRooms": [
@@ -568,6 +912,55 @@
             "lodge_hall",
             "lodge_library",
             "lodge_foyer"
+          ],
+          "interests": {
+            "lodge_collection": {
+              "weight": 4
+            },
+            "lodge_raffle": {
+              "weight": 3
+            }
+          },
+          "creds": {
+            "username": "d.oduya",
+            "password": "Codex-and-Cargo"
+          },
+          "captureProof": [
+            {
+              "dropped": "lodge_raffle_card_oduya"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_oduya_1",
+              "cooldown": 0,
+              "bark": "Society things, on a bar? Never. They go back in the case."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_oduya_2",
+              "cooldown": 0,
+              "bark": "Society things, on a bar? Never. They go back in the case."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_oduya_3",
+              "cooldown": 0,
+              "bark": "Society things, on a bar? Never. They go back in the case."
+            },
+            {
+              "eventPattern": "npc_used:lodge_raffle_drum",
+              "condition": "data.npcId === \"ded_l_oduya\" && data.tag === \"lodge_raffle\"",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ded_l_oduya",
+                "roleLabel": "Antiquarian book dealer",
+                "kind": "credential",
+                "address": "d.oduya",
+                "host": "Members' Night raffle page",
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+              },
+              "bark": "A raffle card? I'll scan it at the drum."
+            }
           ]
         },
         {
@@ -603,6 +996,55 @@
             "lodge_terrace",
             "lodge_hall",
             "lodge_foyer"
+          ],
+          "interests": {
+            "lodge_tide_papers": {
+              "weight": 4
+            },
+            "lodge_raffle": {
+              "weight": 3
+            }
+          },
+          "creds": {
+            "username": "t.wrona",
+            "password": "Pilotage-Night"
+          },
+          "captureProof": [
+            {
+              "dropped": "lodge_raffle_card_wrona"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_wrona_1",
+              "cooldown": 0,
+              "bark": "Tide papers. Can't read the water from a bar stool."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_wrona_2",
+              "cooldown": 0,
+              "bark": "Tide papers. Can't read the water from a bar stool."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_wrona_3",
+              "cooldown": 0,
+              "bark": "Tide papers. Can't read the water from a bar stool."
+            },
+            {
+              "eventPattern": "npc_used:lodge_raffle_drum",
+              "condition": "data.npcId === \"ded_l_wrona\" && data.tag === \"lodge_raffle\"",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ded_l_wrona",
+                "roleLabel": "Harbour pilot",
+                "kind": "credential",
+                "address": "t.wrona",
+                "host": "Members' Night raffle page",
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+              },
+              "bark": "A raffle card? I'll scan it at the drum."
+            }
           ]
         }
       ],
@@ -616,19 +1058,19 @@
             "x": 7.8,
             "y": 2.2
           },
-          "observations": "The bar's under-counter fridge.",
+          "observations": "Kwame's under-counter fridge. Take a cake or a pizza, one at a time, as often as you like. Put it down near people and anyone peckish in that room will come for some.",
           "sprite": "undercounter_fridge1"
         },
         {
           "type": "notes",
           "id": "lodge_bar_nibbles",
-          "name": "Bar nibbles",
+          "name": "Empty snack dish",
           "takeable": false,
           "position": {
             "x": 4.6,
             "y": 4.0
           },
-          "observations": "A bowl of salted nuts on the bar.",
+          "observations": "Nothing left in it. The fridge is the only food tonight.",
           "sprite": "coffee_cups1",
           "affordance": {
             "satisfies": [
@@ -640,6 +1082,9 @@
               "dx": 0,
               "dy": 1.5
             }
+          },
+          "offWhen": {
+            "deduction_closed": false
           }
         },
         {
@@ -754,6 +1199,48 @@
               "text": "(L4 fills this bag with the clue the plan gives it.)"
             }
           ]
+        },
+        {
+          "type": "book",
+          "id": "lodge_lv_quayle_1",
+          "name": "Quayle's spare speaker notes",
+          "sprite": "book1",
+          "position": {
+            "x": 3.5,
+            "y": 3.4
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_chair_papers",
+          "observations": "The speaker's spare notes. They go on the table by the lectern, where Professor Quayle, as chair, likes them to hand. Once she has put them there, they stay put. Put it down well inside the library, near her, never in a doorway."
+        },
+        {
+          "type": "usb",
+          "id": "lodge_lv_menon_1",
+          "name": "Menon's slide clicker",
+          "sprite": "usb_storage_swivel",
+          "position": {
+            "x": 5.7,
+            "y": 3.4
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_av_kit",
+          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door, and Ravi Menon will put it away before it walks. Once it is in, it stays in. Put it down well inside his room, near him, never in a doorway."
+        },
+        {
+          "type": "clipboard",
+          "id": "lodge_lv_siobhan_1",
+          "name": "Siobhan's sign-in sheet",
+          "sprite": "clipboard_chart1",
+          "position": {
+            "x": 6.8,
+            "y": 3.4
+          },
+          "takeable": true,
+          "droppable": true,
+          "needsTag": "lodge_sign_in",
+          "observations": "The sign-in sheet for Members' Night. It goes on the visitors'-book stand by the front door, where Siobhan Doyle keeps it, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
         }
       ]
     },
@@ -823,7 +1310,7 @@
             "hunger": {
               "decayPerMin": 2,
               "urgentAt": 30,
-              "initial": 65
+              "initial": 70
             }
           },
           "needsRooms": [
@@ -831,6 +1318,55 @@
             "lodge_hall",
             "lodge_bar",
             "lodge_foyer"
+          ],
+          "interests": {
+            "lodge_chair_papers": {
+              "weight": 4
+            },
+            "lodge_raffle": {
+              "weight": 3
+            }
+          },
+          "creds": {
+            "username": "h.quayle",
+            "password": "Marginalia-Tide"
+          },
+          "captureProof": [
+            {
+              "dropped": "lodge_raffle_card_quayle"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_quayle_1",
+              "cooldown": 0,
+              "bark": "Lecture papers, lying about? Honestly. I'll take them through."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_quayle_2",
+              "cooldown": 0,
+              "bark": "Lecture papers, lying about? Honestly. I'll take them through."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_quayle_3",
+              "cooldown": 0,
+              "bark": "Lecture papers, lying about? Honestly. I'll take them through."
+            },
+            {
+              "eventPattern": "npc_used:lodge_raffle_drum",
+              "condition": "data.npcId === \"ded_l_quayle\" && data.tag === \"lodge_raffle\"",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ded_l_quayle",
+                "roleLabel": "Society chair",
+                "kind": "credential",
+                "address": "h.quayle",
+                "host": "Members' Night raffle page",
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+              },
+              "bark": "A raffle card? I'll scan it at the drum."
+            }
           ]
         },
         {
@@ -863,7 +1399,7 @@
             "hunger": {
               "decayPerMin": 2,
               "urgentAt": 30,
-              "initial": 75
+              "initial": 70
             }
           },
           "needsRooms": [
@@ -871,6 +1407,55 @@
             "lodge_hall",
             "lodge_bar",
             "lodge_foyer"
+          ],
+          "interests": {
+            "lodge_signing": {
+              "weight": 4
+            },
+            "lodge_raffle": {
+              "weight": 3
+            }
+          },
+          "creds": {
+            "username": "m.hargreaves",
+            "password": "Folklore-Thesis"
+          },
+          "captureProof": [
+            {
+              "dropped": "lodge_raffle_card_hargreaves"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_hargreaves_1",
+              "cooldown": 0,
+              "bark": "Oh, that's for the signing table! I'll take it through."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_hargreaves_2",
+              "cooldown": 0,
+              "bark": "Oh, that's for the signing table! I'll take it through."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_hargreaves_3",
+              "cooldown": 0,
+              "bark": "Oh, that's for the signing table! I'll take it through."
+            },
+            {
+              "eventPattern": "npc_used:lodge_raffle_drum",
+              "condition": "data.npcId === \"ded_l_hargreaves\" && data.tag === \"lodge_raffle\"",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "ded_l_hargreaves",
+                "roleLabel": "New member",
+                "kind": "credential",
+                "address": "m.hargreaves",
+                "host": "Members' Night raffle page",
+                "note": "Signed in on the page the raffle card points at, then scanned at the drum."
+              },
+              "bark": "A raffle card? I'll scan it at the drum."
+            }
           ]
         }
       ],
@@ -1028,7 +1613,7 @@
             "hunger": {
               "decayPerMin": 2,
               "urgentAt": 30,
-              "initial": 65
+              "initial": 70
             }
           },
           "needsRooms": [
@@ -1036,6 +1621,59 @@
             "lodge_foyer",
             "lodge_hall",
             "lodge_bar"
+          ],
+          "interests": {
+            "lodge_sign_in": {
+              "weight": 4,
+              "noticeRooms": [
+                "lodge_foyer"
+              ]
+            }
+          },
+          "creds": {
+            "username": "s.doyle",
+            "password": "harbourlight"
+          },
+          "captureProof": [
+            {
+              "planted": "lodge_keylogger_a",
+              "on": "lodge_siobhan_dock"
+            },
+            {
+              "planted": "lodge_keylogger_b",
+              "on": "lodge_siobhan_dock"
+            }
+          ],
+          "eventMappings": [
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_siobhan_1",
+              "cooldown": 0,
+              "bark": "Lodge papers, lying about? They go on the stand by the door."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_siobhan_2",
+              "cooldown": 0,
+              "bark": "Lodge papers, lying about? They go on the stand by the door."
+            },
+            {
+              "eventPattern": "npc_picked_up:lodge_lv_siobhan_3",
+              "cooldown": 0,
+              "bark": "Lodge papers, lying about? They go on the stand by the door."
+            },
+            {
+              "eventPattern": "workstation_owner_returned:lodge_siobhan_dock",
+              "condition": "data.wasLocked === true && globalVars.lodge_siobhan_dock_set === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "addCapture": {
+                "targetId": "lodge_dock_siobhan",
+                "roleLabel": "Secretary",
+                "kind": "credential",
+                "address": "s.doyle",
+                "host": "Desk keyboard",
+                "note": "Recorded by a keylogger clipped behind the keyboard, when the screen was unlocked."
+              }
+            }
           ]
         }
       ],
@@ -1065,7 +1703,28 @@
           "workstation": true,
           "owner": "ded_l_secretary",
           "lockChance": 1,
-          "interactable": true
+          "interactable": true,
+          "locked": false,
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b"
+          ],
+          "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
+          "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away",
+          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "consumesItem": true,
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "lodge_siobhan_dock_set",
+              "value": true
+            },
+            {
+              "type": "hint",
+              "title": "Keylogger planted",
+              "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed."
+            }
+          ]
         },
         {
           "type": "safe",
@@ -1340,6 +1999,9 @@
     }
   },
   "social": {
+    "captures": {
+      "revealSecret": true
+    },
     "people": [
       {
         "id": "ded_l_quayle",
@@ -2257,7 +2919,18 @@
     "eh_focus_restored": false,
     "eh_buyer_paid": false,
     "lodge_door_log_done": false,
-    "lodge_vestry_log_done": false
+    "lodge_vestry_log_done": false,
+    "lodge_av_dock_set": false,
+    "lodge_siobhan_dock_set": false,
+    "lodge_away_ded_l_oduya": false,
+    "lodge_away_ded_l_wrona": false,
+    "lodge_pair_bar_said": false,
+    "lodge_away_ded_l_quayle": false,
+    "lodge_away_ded_l_hargreaves": false,
+    "lodge_pair_library_said": false,
+    "lodge_away_ded_l_secretary": false,
+    "lodge_away_ded_l_menon": false,
+    "lodge_pair_office_said": false
   },
   "objectives": [
     {
@@ -2389,6 +3062,258 @@
         {
           "type": "grant_fact",
           "fact": "lodge_oduya_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_oduya",
+      "on": "npc_left_post:ded_l_oduya",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_oduya",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_oduya",
+      "on": "npc_returned_post:ded_l_oduya",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_oduya",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_wrona",
+      "on": "npc_left_post:ded_l_wrona",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_wrona",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_wrona",
+      "on": "npc_returned_post:ded_l_wrona",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_wrona",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_bar_ded_l_wrona",
+      "on": "npc_left_post:ded_l_wrona",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_oduya && !globalVars.lodge_pair_bar_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_bar_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_bar_ded_l_oduya",
+      "on": "npc_left_post:ded_l_oduya",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_wrona && !globalVars.lodge_pair_bar_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_bar_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_quayle",
+      "on": "npc_left_post:ded_l_quayle",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_quayle",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_quayle",
+      "on": "npc_returned_post:ded_l_quayle",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_quayle",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_hargreaves",
+      "on": "npc_left_post:ded_l_hargreaves",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_hargreaves",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_hargreaves",
+      "on": "npc_returned_post:ded_l_hargreaves",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_hargreaves",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_library_ded_l_hargreaves",
+      "on": "npc_left_post:ded_l_hargreaves",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_quayle && !globalVars.lodge_pair_library_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_library_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_library_ded_l_quayle",
+      "on": "npc_left_post:ded_l_quayle",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_hargreaves && !globalVars.lodge_pair_library_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_library_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_secretary",
+      "on": "npc_left_post:ded_l_secretary",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_secretary",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_secretary",
+      "on": "npc_returned_post:ded_l_secretary",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_secretary",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_away_ded_l_menon",
+      "on": "npc_left_post:ded_l_menon",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_menon",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_back_ded_l_menon",
+      "on": "npc_returned_post:ded_l_menon",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_menon",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_office_ded_l_menon",
+      "on": "npc_left_post:ded_l_menon",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_secretary && !globalVars.lodge_pair_office_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_office_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_pair_office_ded_l_secretary",
+      "on": "npc_left_post:ded_l_secretary",
+      "once": false,
+      "condition": "globalVars.lodge_away_ded_l_menon && !globalVars.lodge_pair_office_said",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_pair_office_said",
+          "value": true
+        },
+        {
+          "type": "hint",
+          "title": "Handler",
+          "message": "Both of them away at once. Make it count."
         }
       ]
     }
