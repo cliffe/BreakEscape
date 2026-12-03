@@ -56,7 +56,7 @@
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
 <% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who belongs to the circle. Then go below and stop the rite.\n\nThe handler's field brief says what marks one of the circle:\nSworn: Anyone who carries the Drowned Star sigil is sworn to the circle.\nScribe: Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.\nTidemarked: Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.\n\nA clue shown as a cult sign (the sigil, the wave tattoo, the DeepOne handle) is a mark the circle leaves. A sign alone proves nothing unless a rule above says so.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe handler's field brief says what marks one of the circle:\nSworn: Anyone who carries the Drowned Star sigil is sworn to the circle.\nScribe: Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.\nTidemarked: Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.\n\nA clue shown as a cult sign (the sigil, the wave tattoo, the DeepOne handle) is a mark the circle leaves. A sign alone proves nothing unless a rule above says so.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
   "show_scenario_brief": "on_resume",
   "lighting": {
     "enabled": true,
@@ -2787,14 +2787,14 @@
             "x": 7.4,
             "y": 6.0
           },
-          "observations": "A lectern holding the Codex.",
+          "observations": "A lectern holding the Codex, the chapel's old book of Dagon.",
           "sprite": "lectern1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "The Codex lies open at a page of tide tables. The margin is blank.",
           "textVariants": [
-            { "condition": "globalVars.deduction_closed === true && globalVars.eh_lodge_missed === 0", "value": "The Codex lies open at a page of tide tables. In the margin, in the same brown ink: TOO FEW. THE DEEP WILL NOT ANSWER TOO FEW." },
+            { "condition": "globalVars.deduction_closed === true && globalVars.eh_lodge_missed === 0", "value": "The Codex lies open at a page of tide tables. In the margin, in the same brown ink: TOO FEW. FATHER DAGON WILL NOT ANSWER TOO FEW." },
             { "condition": "globalVars.lodge_codex_margin >= 2", "value": "The Codex lies open at a page of tide tables. In the margin, a second line in the same brown ink: THE STAIRS ARE WET. THE ROBES ARE ON THEM." },
             { "condition": "globalVars.lodge_codex_margin >= 1", "value": "The Codex lies open at a page of tide tables. In the margin, in a thin brown ink that was not there before: THE WATER HAS HEARD YOUR NAME." }
           ]
@@ -3119,7 +3119,7 @@
         },
         {
           "id": "ded_l_manifest_dim",
-          "displayName": "The Dreamer",
+          "displayName": "The shadow of Dagon",
           "npcType": "person",
           "position": { "x": 7.0, "y": 7.6 },
           "spriteSheet": "male_spy_v2",
@@ -3138,7 +3138,7 @@
         },
         {
           "id": "ded_l_manifest_waking",
-          "displayName": "The Dreamer",
+          "displayName": "Dagon",
           "npcType": "person",
           "position": { "x": 7.0, "y": 7.6 },
           "spriteSheet": "male_spy_v2",
@@ -3157,7 +3157,7 @@
         },
         {
           "id": "ded_l_manifest_risen",
-          "displayName": "The Dreamer",
+          "displayName": "Dagon of the Deep",
           "npcType": "person",
           "position": { "x": 7.0, "y": 7.6 },
           "spriteSheet": "male_spy_v2",
@@ -3176,7 +3176,7 @@
         },
         {
           "id": "ded_l_manifest_stands",
-          "displayName": "The Dreamer",
+          "displayName": "Father Dagon",
           "npcType": "person",
           "position": { "x": 7.0, "y": 7.6 },
           "spriteSheet": "male_spy_v2",
@@ -3240,9 +3240,9 @@
             "interactionType": "esd_button",
             "label": "TIDE GATE",
             "authVar": "lodge_dreamer_down",
-            "unauthorizedText": "NOT ARMED. The gate will not answer while the thing in the circle is on its feet.",
+            "unauthorizedText": "NOT ARMED. The gate will not answer while Dagon is in the circle.",
             "confirmTitle": "CLOSE THE TIDE GATE?",
-            "confirmDesc": "Closing it sends the sea through the circle. Nothing comes back up. Close this window with the × to wait.",
+            "confirmDesc": "Closing it sends the sea through the circle, and Dagon goes back down with it. Nothing comes back up. Close this window with the × to wait.",
             "confirmButtonText": "CLOSE THE GATE",
             "activatedVar": "lodge_gate_closed",
             "alreadyActiveText": "The gate is closed. The sea has the circle.",
@@ -3292,7 +3292,7 @@
           { "text": "CASE CLOSED", "style": "title" },
           { "text": "MEMBERS' NIGHT", "style": "subtitle" },
           { "text": "" },
-          { "text": "The circle was too few, and the sea took back what stirred.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
+          { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
           { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
           { "text": "What would have stopped the desk-line call: ringing back on a number you already know, never the one the caller gives.", "style": "entry", "condition": "globalVars.lodge_desk_code_given === true" },
@@ -3325,9 +3325,9 @@
           { "text": "You fetched Delphine Oduya's umbrella, and the buyer's money paid for one more voice.", "style": "warning", "condition": "globalVars.eh_end_b === true" },
           { "text": "Tomasz Wrona showed you the sea door, and you knew the way in from the water.", "style": "entry", "condition": "globalVars.eh_sea_door_known === true" },
           { "text": "Mei Lin Hargreaves's charm went down the stair with you.", "style": "entry", "condition": "globalVars.eh_player_warded === true" },
-          { "text": "Your handler: Whatever it was, the sea has it back.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
-          { "text": "Your handler: It's gone out again, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Your handler: You walked out of it, all the same. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
+          { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
+          { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
+          { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
         ]
       }
     ]
@@ -4330,7 +4330,7 @@
       "stakes": {
         "rigidity": "costly",
         "disclosure": "brief",
-        "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
+        "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
         "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
         "onRightGuilty": [
           { "type": "doom_add", "source": "right_call", "condition": "globalVars.deduction_closed !== true" }
@@ -4486,9 +4486,10 @@
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"], "condition": "globalVars.doom_threshold_rite === true" },
           { "type": "lighting_dip", "level": 0.5, "ms": 3000, "condition": "globalVars.deduction_solved === true" },
           { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "globalVars.deduction_missed === 0" },
-          { "type": "hint", "title": "Below", "message": "Something below is waking.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
-          { "type": "hint", "title": "Below", "message": "Something below has risen. The stairs are wet.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
-          { "type": "hint", "title": "Below", "message": "Something below is standing. The water is at the top of the gauge.", "condition": "globalVars.doom_threshold_rite === true" },
+          { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up.", "condition": "globalVars.deduction_solved === true" },
+          { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
+          { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
+          { "type": "hint", "title": "Below", "message": "Father Dagon stands in the circle. The water is at the top of the gauge.", "condition": "globalVars.doom_threshold_rite === true" },
 
 <% unless fb_staged %><% if fb_figures >= 1 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
@@ -5033,7 +5034,7 @@
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
+    "description": "The tide is rising in the undercroft. At full tide, Dagon comes up through the font. Mistakes bring it in sooner.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
@@ -5399,7 +5400,7 @@
     {
       "aimId": "lodge_stop_the_rite",
       "title": "Stop the rite",
-      "description": "Go below, find the tide gate and close it.",
+      "description": "Go below, find the tide gate and close it to send Dagon back down.",
       "status": "locked",
       "order": 1,
       "unlockCondition": { "globalVariable": "lodge_gone_below" },
@@ -6555,7 +6556,7 @@
 <% if fb_free_ward %>        { "type": "set_global", "key": "lodge_ward_up", "value": true, "condition": "globalVars.doom_threshold_rite === true" },
 <% end %>        { "type": "hint", "title": "The ward", "message": "Hargreaves's charm is warm in your hand. It will turn the first wave.", "condition": "globalVars.eh_player_warded" },
         { "type": "hint", "title": "Behind the circle", "message": "They are all facing the stairs. You have come in behind them.", "condition": "globalVars.eh_by_sea && globalVars.doom_threshold_robes === true" },
-        { "type": "hint", "title": "Behind the circle", "message": "It has not seen you. It is looking at the stairs.", "condition": "globalVars.eh_by_sea && globalVars.deduction_solved === true" }
+        { "type": "hint", "title": "Behind the circle", "message": "The shadow of Dagon has not seen you. It is watching the stairs.", "condition": "globalVars.eh_by_sea && globalVars.deduction_solved === true" }
       ]
     },
 <% if fb_staged %>    {
@@ -6655,7 +6656,7 @@
       "id": "t_lodge_dread_line",
       "on": "hostile_area_windup",
       "once": true,
-      "actions": [ { "type": "hint", "title": "The Dreamer", "message": "The dark presses in." } ]
+      "actions": [ { "type": "hint", "title": "Dagon", "message": "The font heaves. The dark presses in." } ]
     },
     {
       "id": "t_lodge_dreamer_down",
