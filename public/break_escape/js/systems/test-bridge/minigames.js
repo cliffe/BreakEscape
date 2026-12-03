@@ -416,16 +416,18 @@ export const minigameBridge = {
      * Send a key to the minigame. Dispatched on document (bubbling to window),
      * which is where minigames bind their keyboard handlers — person-chat uses
      * space to continue and 1-9 to pick a dialogue choice, and the base class
-     * uses Escape to close.
+     * uses Escape to close. `shift: true` sets shiftKey on the event (dusting: Shift+arrow
+     * is a 12 px step instead of 4 px). A press is down then up, so Space is never held:
+     * brush with Enter (toggle) and arrows, see the playtest skill's dusting note.
      */
-    async pressKey(key, { holdMs = 60 } = {}) {
+    async pressKey(key, { holdMs = 60, shift = false } = {}) {
         // A read note or confirm dialog over the game takes Escape from the engine's modal
         // stack (ui/modal-stack.js), minigame or not.
         const overlayEsc = key === 'Escape' && !!document.querySelector('.game-display-dialog, .game-confirm-dialog');
         if (!current() && !overlayEsc) return fail('no-active-minigame');
-        keyDown(key);
+        keyDown(key, { shift });
         await sleep(holdMs);
-        keyUp(key);
+        keyUp(key, { shift });
         await sleepFrames(2);
         const result = { ok: true, key };
         logAction('minigame.pressKey', { key }, result);

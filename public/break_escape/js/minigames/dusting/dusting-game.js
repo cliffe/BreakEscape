@@ -89,11 +89,13 @@ export const FINE_SWITCH_AFTER_STROKES = 6;
  * Coach line for heavy powder. Lift only unlocks at minCoverage, so "or lift now" is offered only once
  * it has; below that the line says what to do (Puff the heavy spots, keep brushing lightly) and when Lift unlocks.
  */
-export function foggyCoach(coverage, minCoverage) {
+export function foggyCoach(coverage, minCoverage, keyboard = false) {
     if (coverage >= minCoverage) {
         return 'Powder is filling the furrows between ridges in places and the lines are blurring. Use Puff to clear it, or lift now.';
     }
-    return `Powder is building up in places and starting to blur the lines. Use Puff to clear the heavy spots, then keep brushing lightly until Lift unlocks at ${Math.round(minCoverage * 100)}%.`;
+    const base = `Powder is building up in places and starting to blur the lines. Use Puff to clear the heavy spots, then keep brushing lightly until Lift unlocks at ${Math.round(minCoverage * 100)}%.`;
+    // Keyboard brushing lays powder at every step, so wandering over one patch fogs it. Sweep in rows instead.
+    return keyboard ? `${base} With the keyboard, sweep along rows across the whole print instead of staying in one place (Shift makes bigger steps).` : base;
 }
 
 /** True when the coach should suggest swapping the fine brush for the feather brush. */
@@ -1586,7 +1588,7 @@ export class DustingMinigame extends MinigameScene {
         const short = !!(this.root && this.root.classList.contains('dusting-short'));
         const why = wrongPowderReason(this.powder, this.surfaceId, short);
         if (why && m.coverage > 0.03) return short ? why : `${why} Change powder to see the difference.`;
-        if (m.foggy > 0.08) return foggyCoach(m.coverage, this.diff.minCoverage);
+        if (m.foggy > 0.08) return foggyCoach(m.coverage, this.diff.minCoverage, !!(this.stickyBrush || this.spaceHeld));
         if (m.coverage < 0.03) return 'Brush over the print. Ridges appear where the powder clings.';
         if (this._suggestFeather()) return FEATHER_SUGGESTION;
         if (m.coverage < this.diff.minCoverage) return 'Ridges are coming up. Keep sweeping across the print.';
