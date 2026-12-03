@@ -1,0 +1,335 @@
+# BLIND_FIXES_R3 review, round 1 (fresh)
+
+Reviewer: Opus, read-only. Plan: `showcase/BLIND_FIXES_R3.md` rev 1 at `362035c07`. Every engine and data claim
+was checked against the tree at `362035c07` (line numbers below are from that head). Logs read:
+`/data/tmp/scratch/ded-bl2/sc1.jsonl`, `sc1b.jsonl`, `sc3.jsonl`, `sc6.jsonl`. The yardstick is the plan's own: the
+player feels smart, tempted and in control, nothing feels like a test rig, and there are no red herrings.
+
+**Verdict: revise.** The diagnosis is sharp, and the shape of the SC3 redesign (the pass starts at the door, a
+check-then-help lane, the cost felt in play) is the right one. But Osei's new alibi, as specified, points straight
+at Osei, which is the one thing the plan rules out. The door hook uses an event that fires when the door opens, the
+check lane is hard to find and lets a player close the case by elimination before the parcel book, and the plan's
+own Osei-first backfire assertion is wrong against the tamper code. R3-E misses the two places that would stop
+`countsView` and `nudge: "summary"` reaching the board. SC6's blocked chips need engine support the plan treats as
+data, and one of them is a trick question.
+
+## Severity table
+
+| # | Sev | Area | One line |
+|---|---|---|---|
+| B1 | Blocker | SC3 1.2 step 3 | Osei's alibi for Wren puts Osei in the front-desk chair on Monday, the day the drop handle posted from that PC: a red herring at Osei |
+| M1 | Major | SC3 1.2 step 1 | `door_unlock_attempt` fires for a card-holder too, so HaX says "give it two minutes" while the door opens |
+| M2 | Major | SC3 1.2 | A player who did a favour in small talk never meets the three lanes; after Pike's favour the pass and van clocks never start |
+| M3 | Major | SC3 1.2 step 3 | The check lane is a hidden key: nothing sends the player back to Osei, and her choice appears only on a second visit |
+| M4 | Major | SC3 1.2 / Q1 | Once Wren is cleared, Pike is the only open member, so a player can call the case at the door and skip the cupboard, the book and the near-miss |
+| M5 | Major | SC3 1.2 step 3 | Osei-first backfire: the tamper fades Osei's cell, then Pike's own. The book has no variant for that pair, so it shows Pike's line but grants nothing |
+| M6 | Major | R3-E | `countsView` is not in `PUBLIC_KEYS`, and the schema rejects `countsView`, `nudge: "summary"` and the two new strings |
+| M7 | Major | SC6 R3-6.2 | Per-chip feedback does not exist, `requireNoConclusion` is not set, and "Joss and Callum clicked" is a fact filed under conclusions (a trick) |
+| M8 | Major | SC6 R3-6.2 | Chips have no earned-fact gate, and `required` plus `feedbackRequired` names the answer, so the checklist gets worse |
+| M9 | Major | §4 order | R3-M, R3-D and R3-SC3 edit the same SC3 files at once; the table and the text disagree on R3-SC3's dependency |
+| m1 | Minor | SC1 R3-1.2 | The nameless line still names someone when only one card holds a clue, and it keeps counting suspects already marked |
+| m2 | Minor | SC3 1.2 step 2 | The door bark sets `*_asked` without the code ("code again?" for a code never given); the two barks are not the same shape |
+| m3 | Minor | SC3 1.2 step 3 | `sc3_manager_parcel` text says "The parcel book shows..." when Osei gave it |
+| m4 | Minor | Claims | Citation drift: labels are withheld at `deduction_case.rb:186-189`, not 228-242; `confirm_action` is at `apply-actions.js:674-696`; `freely_given` is about items |
+| m5 | Minor | SC6 R3-6.1 | The notice confirm comes back after posting; Whitlock's push cannot be turned down, only ignored |
+| m6 | Minor | SC6 R3-6.3/6.4 | `closeOnSubmit` keeps a submit-then-send double step whose "Not yet" changes nothing; two label keys already exist |
+| m7 | Minor | SC3 audit | Osei's ink is the first client file in SC3 that clears a named member; the rev 2.1 audit needs to say it is allowed. The choice is not once-only |
+| m8 | Minor | SC3 wiring | Use a top-level trigger (the `eh_lodge` pattern) rather than a HaX mapping; the careful bridge waits 120 s in real time |
+
+**Counts: 1 blocker, 9 majors, 8 minors.**
+
+---
+
+## B1 (Blocker). Osei's alibi points at Osei
+
+**Plan.** 1.2 step 3: Osei says Wren was at the landlord's on Monday and Tuesday, "Mabel covered reception and
+signed in whatever came", and "Her login sits on that front desk PC. Anyone in the chair is 'Wren' as far as the
+forum knows." The plan says the line "points at nobody".
+
+**Data.** The front-desk post is Monday's: `pub_post_1` "Collection Tuesday, usual shelf. Small box." dated
+"Monday", sent from "Front desk PC (W. Halloway's login)" (`scenario.json.erb:1153-1164`). The book and the scanner
+both have Osei taking the packet in on Monday (`:627`, `:698`). The floor plan has her by the shelf (case sheet `:311`).
+
+**Failure scenario.** A careful player reads the forum, tries the door, asks Osei, and hears that Osei sat at
+reception on Monday, the chair whose login posted the drop on Monday, and that she signed the drop packet in that
+day. To that player Osei matches all three parts: by the shelf, in the chair that posted, signed for it. The
+clue that clears her (`own_name`) is on the admin console inside the cupboard (`:994-1008`), so at the door nothing
+answers the doubt. The "smart" lane makes the innocent witness the prime suspect. That is a red herring, and it
+also undercuts her testimony: why trust the alibi of the person it implicates?
+
+**Fix.** Keep Osei out of the chair. For example: Wren was at the landlord's Monday and Tuesday; the front desk
+sat empty, and Osei signed Monday's post in at the front door from her own desk ("I don't touch that PC; it's
+Wren's login and anyone passing can use it"). That clears Wren of signing (`no_drop`), keeps "a login names an
+account" and places nobody in the chair. Ink and data only. The R3-D brief should state the constraint: the
+testimony must not place any member at the front-desk PC on Monday.
+
+## M1 (Major). The door hook fires when the door opens
+
+**Plan.** 1.2 step 1: set `sc3_cupboard_tried` on `door_unlock_attempt` "for `sc3_it_cupboard` while it is locked".
+It cites seq 199 as proof that the event fires.
+
+**Code.** `door_unlock_attempt` is emitted before the outcome is known, for any door still locked on the client,
+"so a player holding the key still triggers it" (`unlock-system.js:1152-1167`). At seq 199 the player already held
+the pass and the event fired beside `door_unlocked`. A refusal emits `door_unlock_failed` and
+`door_unlock_failed:<connectedRoom>` with reason `no_card` (`:1168-1176`, `:1742`), which m07 switched to for exactly
+this reason (`m07_architects_gambit/scenario.json.erb:1303`).
+
+**Failure scenario.** A player helps Wren during small talk (her ask stays, `sc3_manager.ink:26`), takes the guest
+card, and walks to the cupboard. The door opens on the first click. At the same moment HaX says "Staff only? I've
+asked building IT for a day pass... give it two minutes", Pike barks "Cupboard? Grab my charger...", the pass timer
+starts, and the van clock starts too. Every line is wrong for what the player can see.
+
+**Fix.** Key the global on `door_unlock_failed:sc3_it_cupboard` (or `door_unlock_failed` with `where:
+{connectedRoom: "sc3_it_cupboard"}`). As a belt, add `!globalVars.sc3_keycard_returned` to the barks' conditions.
+
+## M2 (Major). Not every player reaches the three lanes, and Pike's route never starts the clocks
+
+**Plan.** "At the IT cupboard door, every player gets the same three-way choice." Both small-talk asks stay
+(`sc3_manager.ink:26`, `sc3_developer.ink:23`, gated only on the floor-plan fact). R3-3.4 anchors the van timer to
+`sc3_cupboard_tried` to make Lunt's departure "a real clock for the gambler's recovery route".
+
+**Failure scenario.** As in replay 2 (seq 154-191, both items fetched before the door), a player hears Pike's
+small-talk ask, fetches the box and hands it over before ever touching the door. Pike's reward is a server
+`unlock_door` (`scenario.json.erb:1412-1416`), so the door is open when the player arrives, no unlock event fires,
+and `sc3_cupboard_tried` is never set. The backfire tears two pages and HaX points at Lunt's scanner, but the van
+timer never starts, so Lunt never leaves. The early gambler, the player the clock was for, has no clock. A Wren
+helper gets the M1 barks instead. Neither meets the three lanes.
+
+**Fix.** Pick one. (a) Move the asks to the door: drop the small-talk `ask_favour` choice and let the door barks be
+the asks (they already set `*_asked`), which also fixes diagnosis point 3 fully. (b) Keep the small-talk asks and
+also set `sc3_cupboard_tried` from each asker's `favour_done`, so the van clock starts on any path to the cupboard.
+(a) is better for the temptation: the offer arrives at the moment of wanting, which is the plan's own diagnosis.
+
+## M3 (Major). The check lane is a hidden key
+
+**Plan.** Osei's choice is conditioned on `se_intel_sc3_manager_handle` and "pays off Wren's own small talk about
+the café and the lease".
+
+**Failure scenario.** Wren's café line says "The landlord says the lease is the hard part" (`sc3_manager.ink:39`).
+Nothing in it places her away on Monday or Tuesday, and nothing points at Osei. In replay 2 the player talked to
+every member (seq 84-95) **before** reading the forum (about seq 115), so Osei's new choice does not exist on the
+only visit most players make. HaX's door bark points at the other two lanes ("give it two minutes. Or one of the
+members has a way in"). A player at the door has no reason to walk back to Osei and reopen the chat, so the lane the
+plan calls "smart" is found by trying every NPC again. Blind check 3 would most likely see wait or gamble only.
+
+**Fix.** Make the lane visible without naming the answer. (1) HaX's door bark names the check: "...Or one of the
+members has a way in. If you help one, check them first: someone on the floor will know who was in this week."
+(2) Wren's café topic gets one line placing her away ("I was at the landlord's Monday and Tuesday, signing my life
+away"), so Osei's choice becomes the follow-up the plan describes. A suspect's own alibi is a claim to check, which
+is the lesson. (3) Optional: Osei's question appears once `sc3_cupboard_tried` is set as well, so a door-first
+player who has read the forum finds it on any visit.
+
+## M4 (Major). The check lane lets a player call the case at the door
+
+**Data.** SC3 has no `guiltyCount` and `finalCall` is only `requiresAll: true` (`scenario.json.erb:1353-1355`).
+`nudge` is false (`:1381`), so the final panel has no guess line (`deduction-model.js:262`, `guessLine: nudgeOn ? ...`).
+
+**Failure scenario.** The player clears Lunt (floor plan), Osei (by count, once both handles are placed) and now
+Wren (Osei's testimony), all in the opening rooms. Pike is the only member left. The brief says "the Collector"
+in the singular, so most players will take him by elimination, mark all four, walk north to HaX's laptop in the pod
+and make the call. It is right, and they never enter the cupboard, never read the parcel book and never see
+"(a small box)". The showcase's aha (the parcel book splits the two drop-handle members, case sheet `:553`) and the
+plan's best moment are skipped, and the player has won with a guess the game did not challenge. Before this plan
+the same player faced a 50/50 at the door, which kept them going.
+
+**Fix.** Gate the call on evidence: `verdicts.finalCall.requireGlobal` (`deduction-model.js:248`) set to a declared
+global written when the book or the scanner is read (both are triggers already, `scenario.json.erb:206-299`). Or
+keep the call open and ask DL8 at the door (below) to report "decided by elimination". The first is one key and
+needs no engine work. The packet should also confirm what the pod laptop shows when the gate is closed.
+
+## M5 (Major). The Osei-first backfire tears Pike's own page
+
+**Plan.** 1.2 step 3, "Tamper interplay": "If Osei has given Halloway's cell, the tamper falls on Osei's or Lunt's,
+so the scanner recovery still matters." `showcase-favours-backfire` gains that variant.
+
+**Code.** `tamper()` fades the first id in list order that is neither held nor faded
+(`deduction-runtime.js:1145`). Pike's `onBackfire` lists `[manager, bookkeeper, developer, courier]` twice
+(`scenario.json.erb:1422-1452`). With the manager cell held, tamper 1 fades **bookkeeper** and tamper 2 fades
+**developer**, Pike's own cell, not Lunt's.
+
+**Failure scenario.** The parcel book's `textVariants` cover manager+bookkeeper, bookkeeper+courier and the four
+singles (`:628-653`). Bookkeeper+developer has no variant, so the first match is `bookkeeper` alone (`:640-643`).
+The book shows Monday torn and "Tue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike." intact. But
+`t_sc3_book_developer` is conditioned on `!deduction_faded_sc3_developer_parcel` (`:237`), so reading it grants
+Pike nothing. The player reads Pike's signature and the board stays blank: it looks like a bug. The planned bridge
+assertion would also fail.
+
+**Fix.** Narratively, Pike tearing his own Tuesday page is better than the plan's version. Add a
+`bookkeeper && developer` variant (Mon and Tue torn) **above** the singles. Correct the plan's sentence and bridge
+assertion: Osei's then Pike's page, recovery through the scanner only. The packet should check every pair the two
+tampers can now produce, since the Osei route changes which cell is held. The pairs are
+{manager or bookkeeper first} × {next unheld}.
+
+## M6 (Major). R3-E's new keys cannot reach the board or pass the schema
+
+**Code.**
+- `PUBLIC_KEYS` (`deduction_case.rb:25-26`) lists what the client receives of `social.deduction`, and `countsView`
+  is not in it. `deduction_public_view` slices to those keys (`:196`), so the board never sees
+  `countsView: "grid"`. (`nudge` is listed, so `"summary"` would pass through.)
+- `scripts/scenario-schema.json` `definitions.socialDeduction` has `additionalProperties: false`, types `nudge` as
+  boolean (`:1938`), and its `strings` object is closed too (19 keys, no `countsHeadingGrid` or `nudgeSummary`).
+- DL1 errors on a non-boolean `nudge` (`validate_social/deduction.rb:381-384`). Line `:513` and DL12 (`:3189-3194`)
+  branch on `nudge == true` / `== false`, so `"summary"` falls between them.
+
+**Failure scenario.** R3-E's model tests pass, because they build the social object directly. R3-SC1 sets the two
+keys and the validator fails on the schema. If that is patched locally, the bridge still shows the old counts
+panel because the server strips the key.
+
+**Fix.** Add to R3-E's files: `deduction_case.rb` (`PUBLIC_KEYS` gains `countsView`), `scenario-schema.json`
+(`countsView` enum, `nudge` as boolean or `"summary"`, the two strings), DL1's check, and a decision for `:513` and
+DL12 in summary mode (no `deduction_decidable_*` writes, since the runtime returns early on `nudge !== true`,
+`deduction-runtime.js:1236`). Proof should include one Rails test, or a bootstrap grep, showing `countsView` in the
+public view.
+
+## M7 (Major). SC6's blocked chips: no per-chip feedback, and one chip is a trick
+
+**Code.** Conclusion chips keep only `id` and `label` (`concern-form-model.js:117-126`). Feedback is one line per
+tone (`TONE_KEY`, `:186-189`), plus `mustRemoveConclusion` when the opt-in `requireNoConclusion` holds Done
+(`concern-form-minigame.js:219-228`). SC6's config does not set `requireNoConclusion`
+(`scenario.json.erb:720-757`), and the plan does not name it as the switch. Only one conclusion can be kept, so a
+second pick replaces the first (`DEFAULT_TEXT.conclusionsNote`).
+
+**Failure scenario.** The player picks "Joss and Callum clicked the test email". Without `requireNoConclusion`, Done
+still appears and the report is sent with it. With the key set, the player reads the generic "Take the conclusion
+out before you send this. A report is for what you saw, not what you think it means." That line is false for this
+chip, because the player **did** see the click. The lesson "a click is never a finding" is not said, and the
+player feels caught out by a true fact filed under "What you think it means (optional)". That is a trick
+question, not a lesson. "Callum leaked the design file" works, because it is a judgement.
+
+**Fix.** (1) Set `requireNoConclusion: true`. (2) Small engine opt-in: a conclusion chip may carry `feedback`, shown
+in place of `mustRemoveConclusion` while that chip is picked (`cleanConclusionChips` keeps it, `_feedback` prefers
+it). Add it to R3-E and the form test. (3) Reword the click chip as the judgement the rule forbids: "Joss and
+Callum fell for the test, so they're a risk", with feedback in HR's voice: "A click in an awareness test is never a
+finding. You signed that." That teaches the rule rather than catching the player out.
+
+## M8 (Major). The chip list still gives the facts away, and `required` names the answer
+
+**Code.** No chip is gated on anything earned: `cleanFactChips` keeps every well-formed chip
+(`concern-form-model.js:103-115`), and the minigame draws all of them. Packet check (d) will find no gate. With (a),
+a report that lacks a required chip shows "Add the fact that matters most before you finish: {missing}" with the
+chip labels filled in (`DEFAULT_TEXT.feedbackRequired`; `concern-form-minigame.js:229-232`).
+
+**Failure scenario.** The player who complained that the chips gave the facts away now meets the same four
+finding-shaped chips, possibly before finding anything (the terminal sits in the HR office). A player who picks the
+two irrelevant chips is told by name which two to add. The form does the player's thinking twice, the "test rig"
+feeling the plan sets out to remove.
+
+**Fix.** Either (i) an engine opt-in `showIf` (a global condition) per fact chip, keyed on the earning globals, so
+a chip appears only once its evidence is held; or (ii) keep the chips ungated but drop `required` and override
+`feedbackRequired` with a line that does not name a chip ("Something you found matters more than these. Look at
+what you'd want HR to act on."). (i) is the real fix for the complaint. Reword chips as the record seen (the plan's
+(d)) in both cases.
+
+## M9 (Major). Packet ownership and order
+
+- §4 says R3-E, R3-D, R3-M and R3-SC3 "can run at once", but the table makes R3-SC3 depend on R3-D's text.
+- R3-M edits SC3's `scenario_brief` and `stakesHidden` in `showcase_deduction_favours/scenario.json.erb`, which
+  R3-SC3 is editing at the same time. R3-D and R3-SC3 both touch `sc3_hax.ink` and `sc3_bookkeeper.ink` (R3-SC3
+  removes the hub choice and adds the grant tag). The build brief allows one owner per shared file, and a stale
+  shared index has already reverted six paths once (`c45d3babd`).
+- R3-1.1 says "SC1, SC3 and SC6 set the key", but R3-SC3 is said to need no engine change. Setting `countsView`
+  before R3-E fails the schema (M6).
+- R3-M sets SC6 form labels whose keys R3-E adds. Its "none" dependency is wrong for that part.
+
+**Fix.** Fold R3-M's SC3 cuts into R3-SC3 and its SC6 labels into R3-SC6. Make R3-D a text-only hand-off (exact
+lines in its report) that the data packets paste, so each ink file has one writer. Run R3-SC3 after R3-D, and either
+drop `countsView` from SC3 and SC6 (they gain nothing from the grid) or make R3-SC3 wait for R3-E.
+
+---
+
+## Minors
+
+**m1. The nameless nudge (R3-1.2).** "You could settle 1 of the 4 now" names someone when only one card holds a
+found clue (Lark at the start of sc1b, one clue on one card). Once the player has marked everyone, "4 of the 4"
+reads as a nag. Count only decidable **unmarked** suspects, and hide the line while fewer than two cards hold any
+clue. Say explicitly that summary mode drops `finalGuessing`, which names suspects (`deduction-model.js:262`).
+With that guard, the grid plus Dace's static "[Any advice?]" line removes the solve-by-counting without leaving a
+player stuck. The empty pip in "in the study corridor" beside Thorne's hidden cell is the count the player is meant
+to do.
+
+**m2. Door barks and the code.** Setting `sc3_<role>_asked` from a bark opens "[What's the locker-room code
+again?]" (`sc3_manager.ink:27`) for a code the player was never told. Let each door bark carry the code ("...code's
+4417"), or give `code_again` a first-time wording. The two barks are also not "word-for-word the same shape"
+("Locked out? Bring... and the guest card's yours" against "Cupboard? Grab... and I'll let you in"). Write them to
+one template, since P-e is the plan's own rule.
+
+**m3. The fact text.** `sc3_manager_parcel` reads "The parcel book shows Wren Halloway never signed for the drop
+parcel" (`scenario.json.erb:1028`). Earned from Osei, it names the wrong source. Use a source-neutral text ("Wren
+Halloway never signed for the drop parcel").
+
+**m4. Citation drift (claims verified, lines wrong).**
+- Clue labels are withheld until earned: true. The withholding is the unearned-cell delete in
+  `apply_deduction_public_view!` (`deduction_case.rb:186-189`) plus `withhold_unearned_facts!`
+  (`earned_facts.rb:68-74`); `withhold_case_ties!` (`:228-242`) strips hooks and grants, not labels. The leak grep is
+  still the right proof.
+- `confirm_action` is at `apply-actions.js:674-696` (634-655 is `tint_objects`). It supports `confirmLabel` and
+  `cancelLabel`.
+- The noticeboard completion is confirmed: `triggerOnInteract` sets `sc6_test_note_sent`
+  (`showcase_deduction_channels/scenario.json.erb:579-592`), and `t_sc6_note` completes `sc6_task_told` on it (`:204-214`).
+- DL8 ignores Osei's choice because of `npc_grant_open?` (`validate_social/deduction.rb:2212-2219`, where
+  `deduction_closed` is not an "own" variable), not because of `freely_given` (`:2069`, which handles items).
+- The locked-door event: see M1.
+
+**m5. SC6 notice (R3-6.1).** `triggerOnInteract` runs on every use, so after posting, a second click opens "Post
+to the team" again. Split by condition: unposted gets the confirm, posted gets the "Posted" panel only. Whitlock's
+bark asks for something the screen cannot do, so the player can only ignore her, not refuse her. Either give her
+ink one reply choice ("[No names. That's the rule we signed.]") or drop the bark. As written, it is a nag.
+
+**m6. SC6 close (R3-6.3, R3-6.4).** The form's completion actions record the NFA verdicts on submit (the
+`sc6_nfa_*` triggers, `:258-279`) and lock the radios. The "Send to HR?" confirm that follows therefore has a
+"Not yet" that changes nothing on the form. `closeOnSubmit` makes it visible but keeps two confirms for one act,
+which is the "double click" the player reported. Better: let `t_sc6_review_done` run `verdict_close` directly, and
+put the warning on the submit (the sublabel already says "Recorded when you submit"). Or keep the form open and fix
+the confirm's z-order. On labels: the window title already comes from `formTitle` (`consoleTitle()`,
+`coverage-decision-form-minigame.js:99-101`), and `headerRef` and `claimsManager` are already data (`:54-55`). Only
+the "Policy Ref:"/"Claims Manager:" prefixes (`:106-107`), the button text (`:147`) and the submitted text (`:247`)
+need keys, and the `super` title (`:52`) should take `formTitle`.
+
+**m7. Client-served innocence.** `sc3_bookkeeper.json` is shipped and will carry a line that clears Wren by name.
+That is fine for "server holds the solution, best effort", but the rev 2.1 audit ("no guilt-specific string in a
+client file") should record it as an accepted exception, or blind check 3's auditors will flag it. Make the choice
+once-only (`not sc3_osei_asked_wren`), so it does not sit in her hub for the rest of the game.
+
+**m8. Wiring and bridges.** A top-level trigger with `on: "door_unlock_failed"` and `where: {connectedRoom}` is the
+established pattern (`eh_lodge/scenario.json.erb:5315-5342`) and keeps the global out of HaX's mappings. The
+careful bridge waiting 120 s in real time is slow but valid. If the harness can advance scenario timers, use that
+and keep one real-time run.
+
+---
+
+## The four checks asked for
+
+**SC3's three lanes.** The pass starting at the door and the askers offering at the door are right, and the
+"(a small box)" label is good. It is earned only with the book (the label is withheld until then, m4), it
+connects to "A small charger box, taped shut" (`:766`) and the forum's "Small box." without deciding anyone, and
+by then Pike is decided, so it cannot be a giveaway. Keep "signed" in it ("Pike: signed for Tuesday's 'shelf_life'
+packet, off the shelf (a small box)") so the cell still reads against the profile part. The favour tempts strongly
+only for a player who already carries both items (the gamble is instant against a 120 s wait). Otherwise the
+gamble and check lanes differ by one short talk with Osei, since both items sit in the same locker room. That is
+fine **if** the check lane is findable (M3). Mabel's alibi is not yet fair: as written it is a red herring (B1) and
+a hidden key (M3).
+
+**SC1.** The grid and the nameless line remove the solve-by-counting. With m1's guard and Dace's static advice,
+players are not left stuck. M6 must be fixed, or neither change ships.
+
+**SC6.** As written, the blocked chips will feel like trick questions (M7), and the list still hands over the facts
+(M8). With per-chip feedback, the click chip reworded as a judgement, and either gating or no named
+`required` line, they teach "a click is never a finding".
+
+**Effort, routing, order.** Model routing is right: opus55 for dialogue and the review, Sonnet for engine and data,
+Haiku for cuts, blind play on Sonnet or Haiku. R3-E has grown (schema, `PUBLIC_KEYS`, chip feedback, possibly chip
+gating) but is still one Sonnet packet. Split the form work (R3-6.2, 6.3, 6.4) into its own packet if it passes
+the context budget. The order needs M9's fixes.
+
+## Owner questions
+
+- **Q1 (Osei clears Wren before the cupboard): (a), with conditions.** It is the right lesson. But it ships only
+  with B1 (Osei out of the chair), M3 (the lane signposted) and M4 (no call by elimination before the book).
+  Without M4, (a) turns the second half of SC3 optional.
+- **Q2 (SC1 nudge): (a) `"summary"`, with m1's guard.** (b) `false` is the right fallback. Note that with (b), SC1
+  stops being the nudge's showcase and SHOWCASE_PLAN §2 needs a line saying so.
+- **Q3 (SC6 channels): (a), keep three.** Make the review form's send a single step (m6). Otherwise the "close is
+  long" finding returns in blind check 3.
+- **Q4 (120 s wait): (a).** The check lane is shorter than the wait (talk, locker room, hand-over), so the wait is
+  the fallback, not the main path. 120 s is a fair price, tunable by one number. It only works once M1 and M2 are
+  fixed, because otherwise the clock starts in the wrong place, or never.
