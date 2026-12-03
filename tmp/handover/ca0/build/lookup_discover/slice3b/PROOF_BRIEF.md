@@ -24,8 +24,8 @@ One beat: `say_it` (after "play", role `practice`, so the default tag for practi
 
 1. Spawn. Aim "See the first hour" shows both tasks (watch_first_hour, "Say it to Anjali Rao"), active.
 2. Beat card (after the first-hour stage "play" completes). Expect heading "Say it out loud", Go "Go to Anjali", Skip "Skip this part", time "About 1 minute", and the practice tag.
-3. Game A, Skip. Expect `kit_ca08_reported` true and `kit_ca08_said` false; task "Say it to Anjali Rao" shows skipped (a gap, not a tick). The kiosk moves on to the Ayaan stage with no warning.
-4. Game B, Go. Expect Anjali's rehearsal chat to open (person-chat, knot `rehearsal`) and the kiosk to show the waiting card if reopened; its Back label reads "I'm done with Anjali" and the waiting text names it. Complete the rehearsal to the end (the ink sets `kit_ca08_said`, then `kit_ca08_reported`). Expect the task to show completed. Check the globals log shows said before reported.
+3. Game A, Skip. Expect `kit_ca08_reported` true and `ca08_said` false; task "Say it to Anjali Rao" shows skipped (a gap, not a tick). The kiosk moves on to the Ayaan stage with no warning.
+4. Game B, Go. Expect Anjali's rehearsal chat to open (person-chat, knot `rehearsal`) and the kiosk to show the waiting card if reopened; its Back label reads "I'm done with Anjali" and the waiting text names it. Complete the rehearsal to the end (the ink sets `ca08_said`, then `kit_ca08_reported`). Expect the task to show completed. Check the globals log shows said before reported.
 5. Game C (optional), Go then leave: close Anjali's chat without finishing, reopen the kiosk, press "I'm done with Anjali" (Back). Expect the task skipped (reported written alone).
 
 Flag anything where a task stays open or active after the beat is settled.

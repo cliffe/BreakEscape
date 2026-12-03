@@ -91,7 +91,7 @@
     "kit_ca08_hour_landed": false,
     "kit_ca08_response": "",
     "kit_ca08_reported": false,
-    "kit_ca08_said": false
+    "ca08_said": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -904,13 +904,13 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_reported",
-              "condition": "value === true && globalVars.kit_ca08_said === true",
+              "condition": "value === true && globalVars.ca08_said === true",
               "onceOnly": true,
               "completeTask": "say_it_to_anjali"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_reported",
-              "condition": "value === true && !globalVars.kit_ca08_said",
+              "condition": "value === true && !globalVars.ca08_said",
               "onceOnly": true,
               "skipTask": "say_it_to_anjali"
             }
