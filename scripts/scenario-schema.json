@@ -581,7 +581,19 @@
       "description": "Opt-in combat tuning (systems/player-combat.js). Absent: unchanged behaviour.",
       "properties": {
         "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
-        "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." }
+        "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." },
+        "respawnCheckpoint": {
+          "type": "object",
+          "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. Absent: the usual spawn.",
+          "properties": {
+            "room": { "type": "string", "minLength": 1, "description": "A room id of this scenario" },
+            "x": { "type": "number", "description": "Tile column (0 = left wall)" },
+            "y": { "type": "number", "description": "Tile row (0 = top wall; floor starts at row 2)" },
+            "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a declared global that must be set (true, non-zero, non-empty) for the checkpoint to apply. Absent: always applies after a KO Respawn." }
+          },
+          "required": ["room", "x", "y"],
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false,
       "patternProperties": { "^_": {} }

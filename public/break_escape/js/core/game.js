@@ -3,6 +3,7 @@
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
+import { respawnCheckpointFor } from './respawn-checkpoint.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
@@ -18,7 +19,7 @@ import { worldObservations } from '../utils/pc-observations.js';
 import { introduceScenario } from '../utils/helpers.js';
 import '../minigames/index.js';
 import SoundManager from '../systems/sound-manager.js';
-import { initPlayerHealth } from '../systems/player-health.js';
+import { initPlayerHealth, peekRespawnMark } from '../systems/player-health.js';
 import { startPlayerRegen } from '../systems/player-regen.js';
 import { initNPCHostileSystem } from '../systems/npc-hostile.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
@@ -2197,6 +2198,8 @@ export async function create() {
 
     // Initialize combat systems
     COMBAT_CONFIG.validate();
+    // initPlayerHealth uses up the KO respawn mark, so read it first (combat.respawnCheckpoint)
+    const afterRespawn = peekRespawnMark();
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
@@ -2239,7 +2242,9 @@ export async function create() {
 
     // Load starting room via API endpoint
     const roomPositions = calculateRoomPositions(this);
-    const startRoomId = gameScenario.startRoom;
+    // combat.respawnCheckpoint (opt-in): after a KO Respawn boot into that room, not startRoom
+    const checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    const startRoomId = checkpoint ? checkpoint.room : gameScenario.startRoom;
     const startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
@@ -2323,13 +2328,16 @@ export async function create() {
     }
     
     // Position player in the starting room
-    const startingRoom = rooms[gameScenario.startRoom];
+    const startingRoom = rooms[startRoomId];
     if (startingRoom) {
         let playerX, playerY;
         // batch 13: a scenario may name where a reloaded player respawns (resumeSpawn, opt-in,
         // e.g. by an awareness kiosk). Null for a fresh game or a scenario without the key.
-        const resumeAt = resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
-        if (resumeAt) {
+        const resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
+        if (checkpoint) {
+            playerX = startingRoom.position.x + checkpoint.x * TILE_SIZE;
+            playerY = startingRoom.position.y + checkpoint.y * TILE_SIZE;
+        } else if (resumeAt) {
             playerX = startingRoom.position.x + resumeAt.x * TILE_SIZE;
             playerY = startingRoom.position.y + resumeAt.y * TILE_SIZE;
         } else if (gameScenario.startPosition) {
@@ -2340,7 +2348,7 @@ export async function create() {
             playerY = startingRoom.position.y + 144; // Room height / 2 (288/2)
         }
         player.setPosition(playerX, playerY);
-        console.log(`Player positioned at (${playerX}, ${playerY}) in starting room ${gameScenario.startRoom}`);
+        console.log(`Player positioned at (${playerX}, ${playerY}) in starting room ${startRoomId}`);
     }
     
     // Set up camera to follow player

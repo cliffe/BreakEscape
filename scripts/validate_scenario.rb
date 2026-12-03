@@ -633,6 +633,39 @@ end
 # (renamed by a FormatUpgrade step), unless an alias keeps it for a deployed scenario (a warning).
 # Author notes and free data are skipped (FormatUpgrade.retired_keys_in). STEPS is empty in step 7,
 # so this adds no line to the corpus until a rename step lands.
+# combat.respawnCheckpoint { room, x, y, whenGlobal } (core/respawn-checkpoint.js): where a KO Respawn
+# boots the player. The room must exist, x,y (tiles) must lie inside it (below the two wall rows),
+# and whenGlobal, when given, must be a declared global. Without the key: nothing to check.
+def check_respawn_checkpoint(json_data, repo_root = nil)
+  issues = []
+  spec = json_data.is_a?(Hash) && json_data['combat'].is_a?(Hash) ? json_data['combat']['respawnCheckpoint'] : nil
+  return issues if spec.nil?
+  unless spec.is_a?(Hash)
+    return ["❌ ERROR: combat.respawnCheckpoint must be an object { room, x, y, whenGlobal }"]
+  end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  room = spec['room']
+  if !room.is_a?(String) || !rooms.key?(room)
+    issues << "❌ ERROR: combat.respawnCheckpoint.room '#{room}' is not a room of this scenario"
+  elsif spec['x'].is_a?(Numeric) && spec['y'].is_a?(Numeric) && repo_root
+    d = geom_room_dimensions(rooms[room]['type'], geom_type_to_tilemap(repo_root), repo_root, {})
+    if d
+      if spec['x'] < 0 || spec['x'] >= d[:w_tiles] || spec['y'] < 2 || spec['y'] >= d[:h_tiles]
+        issues << "❌ ERROR: combat.respawnCheckpoint x,y (#{spec['x']}, #{spec['y']}) lies outside room '#{room}' " \
+                  "(#{d[:w_tiles]}x#{d[:h_tiles]} tiles; the top 2 rows are wall, so y starts at 2)"
+      end
+    end
+  end
+  wg = spec['whenGlobal']
+  if !wg.nil?
+    declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+    unless wg.is_a?(String) && declared.key?(wg)
+      issues << "❌ ERROR: combat.respawnCheckpoint.whenGlobal '#{wg}' is not a declared global (globalVariables)"
+    end
+  end
+  issues
+end
+
 def check_retired_keys(json_data)
   issues = []
   if json_data.is_a?(Hash) && json_data.key?('formatVersion')
@@ -9703,6 +9736,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
+  run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
