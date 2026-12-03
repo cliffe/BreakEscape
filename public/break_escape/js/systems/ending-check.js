@@ -47,6 +47,20 @@ export function introText(count) {
     return `You have done what the mission needs. ${noun}:`;
 }
 
+/** How many open optional objectives the warning lists before folding the rest behind a toggle. */
+export const LIST_VISIBLE = 5;
+
+/** The objective's title without a leading "Optional:" (the warning's intro already says so). */
+export function plainTitle(title) {
+    const t = String(title || '').replace(/^\s*optional\s*[:\-]\s*/i, '');
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : String(title || '');
+}
+
+/** The fold toggle's label: "+19 more" closed, "Show fewer" open. */
+export function moreLabel(count, expanded) {
+    return expanded ? 'Show fewer' : `+${count} more`;
+}
+
 /**
  * Optional objectives the player can see and has not settled: tasks with optional === true
  * (or in an aim with optional === true)
@@ -367,14 +381,37 @@ function openModal(open, done) {
     intro.textContent = displayDashes(introText(open.length));
     content.appendChild(intro);
 
+    // The intro already says they are optional, so a scenario's own "Optional:" lead-in is dropped
+    // (some titles carry it, some, in an optional aim, do not: the list reads the same either way).
     const list = doc.createElement('ul');
     list.className = 'ending-check-list';
-    open.forEach((o) => {
+    const extra = [];
+    open.forEach((o, i) => {
         const li = doc.createElement('li');
-        li.textContent = displayDashes(o.title);
+        li.textContent = displayDashes(plainTitle(o.title));
+        if (i >= LIST_VISIBLE) { li.hidden = true; extra.push(li); }
         list.appendChild(li);
     });
     content.appendChild(list);
+    let more = null;
+    if (extra.length) {
+        // A long list shows its first few and folds the rest behind a toggle.
+        more = doc.createElement('button');
+        more.type = 'button';
+        more.id = 'ending-check-more';
+        more.className = 'ending-check-more';
+        more.setAttribute('aria-expanded', 'false');
+        more.setAttribute('aria-controls', 'ending-check-list');
+        list.id = 'ending-check-list';
+        more.textContent = moreLabel(extra.length, false);
+        more.addEventListener('click', () => {
+            const show = more.getAttribute('aria-expanded') !== 'true';
+            extra.forEach((li) => { li.hidden = !show; });
+            more.setAttribute('aria-expanded', String(show));
+            more.textContent = moreLabel(extra.length, show);
+        });
+        content.appendChild(more);
+    }
 
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
@@ -428,7 +465,7 @@ function openModal(open, done) {
                    key === 'ArrowUp' || key === 'ArrowDown') {
             // Focus cycles over X, Keep going and End; Tab and the arrows never reach the page behind.
             e.preventDefault();
-            const order = [closeBtn, keep, endBtn];
+            const order = more ? [closeBtn, more, keep, endBtn] : [closeBtn, keep, endBtn];
             const at = order.indexOf(doc.activeElement);
             const back = (key === 'Tab' && e.shiftKey) || key === 'ArrowLeft' || key === 'ArrowUp';
             const next = at < 0 ? (back ? order.length - 1 : 0)
