@@ -139,13 +139,27 @@ test('pickConverseChoice walks a sticky hub instead of re-picking the first matc
   assert.equal(converseEnding({ awaitingChoice: true, closeAsked: true }), 'close');
 });
 
-// Lodge live runs: bootstrap answered a rite confirm with its first button ("Go below") after a reload
-test('isGameConfirm: deduction and doom confirms are left alone; tutorial, resume and plain dialogs are not', () => {
+// Lodge live runs: bootstrap answered a rite confirm with its first button ("Go below") after a reload.
+// Only where the deduction runtime or the doom bar is installed: other missions' ending and resume confirms
+// ("End the mission now", "Keep going", "End now") are still answered as before.
+test('isGameConfirm: deduction and doom confirms are left alone; tutorial, resume, plain dialogs and non-deduction missions are not', () => {
     const btn = (...l) => l.map((label) => ({ label }));
-    assert.equal(isGameConfirm({ id: 'confirm', text: "The water's in the undercroft. Go down now?", buttons: btn('Go below', 'Not yet') }), true);
-    assert.equal(isGameConfirm({ text: 'Start a fight with X?', buttons: btn('Not yet', 'Fight') }), true);
-    assert.equal(isGameConfirm({ text: 'Welcome', classes: 'tutorial-prompt-modal', buttons: btn("NO, I'LL FIGURE IT OUT") }), false);
-    assert.equal(isGameConfirm({ id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: btn('Resume') }), false);
-    assert.equal(isGameConfirm({ text: 'Notice', buttons: btn('OK') }), false);
-    assert.equal(isGameConfirm(null), false);
+    const ded = { deduction: true, doom: false };
+    const doom = { deduction: false, doom: true };
+    const none = { deduction: false, doom: false };
+    const rite = { id: 'confirm', text: "The water's in the undercroft. Go down now?", buttons: btn('Go below', 'Not yet') };
+    assert.equal(isGameConfirm(rite, ded), true);
+    assert.equal(isGameConfirm(rite, doom), true);
+    assert.equal(isGameConfirm({ text: 'Start a fight with X?', buttons: btn('Not yet', 'Fight') }, ded), true);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, ded), true);
+    // no deduction runtime and no doom bar: never a game confirm, whatever the buttons say
+    assert.equal(isGameConfirm(rite, none), false);
+    assert.equal(isGameConfirm({ id: 'ending-check-overlay', text: 'Before the mission ends', buttons: btn('Keep going', 'End the mission now') }, none), false);
+    assert.equal(isGameConfirm({ text: 'Resume?', buttons: btn('End now') }, none), false);
+    assert.equal(isGameConfirm(rite), false);
+    assert.equal(isGameConfirm(rite, null), false);
+    assert.equal(isGameConfirm({ text: 'Welcome', classes: 'tutorial-prompt-modal', buttons: btn("NO, I'LL FIGURE IT OUT") }, ded), false);
+    assert.equal(isGameConfirm({ id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: btn('Resume') }, ded), false);
+    assert.equal(isGameConfirm({ text: 'Notice', buttons: btn('OK') }, ded), false);
+    assert.equal(isGameConfirm(null, ded), false);
 });

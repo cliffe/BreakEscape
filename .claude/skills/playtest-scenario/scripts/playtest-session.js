@@ -545,7 +545,10 @@ const vmSteps = createVmSteps({
         const labels = bl.buttons.map(b => b.label);
         // A deduction or doom confirm is the player's decision, not a dialogue to clear (isGameConfirm):
         // stop and report it; the caller answers it with dismiss {"label": ...}
-        if (leaveConfirms && isGameConfirm(bl)) {
+        const gameRuntime = leaveConfirms
+          ? await page.evaluate(() => ({ deduction: !!window.deductionRuntime, doom: !!window.doomBar }))
+          : null;
+        if (leaveConfirms && isGameConfirm(bl, gameRuntime)) {
           trace.push(`left alone: confirm "${bl.text.split('\n')[0]}" (${labels.join(' | ')})`);
           return { trace, settled: false, confirmPending: { text: bl.text, buttons: labels }, state: await brief() };
         }
