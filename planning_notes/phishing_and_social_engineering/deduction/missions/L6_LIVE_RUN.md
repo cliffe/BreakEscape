@@ -279,3 +279,50 @@ Findings and what changed (the lodge data needed nothing):
 4. **Reload (Part 4 step 2).** Not engine faults: room restore does not exist by design (starts in `startRoom`), and the
    `ded_fl:` key was never set because the run's setup was not a fight verdict (and the dump filtered by name prefix).
    Reading notes are in Setup above.
+
+## Live run 2 (3 Dec, Haiku, server :3087 at 7afa01c8)
+
+Setup: HEAD 7afa01c88336198b22a41f442d8fb71521215ba7; `git status --short | wc -l` = 10 at the start (the same untracked files as run 1, not touched). Keyless server on 3087, restarted at HEAD (the doc's port 3043 was not used, per the user's instruction). Games made with `tools/playtest/swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge`; ids 1465 (Part 1), 1466 onward for the later setups (one game per setup; logs `game-<tag>.swap.txt`). Logs and screenshots: `/data/tmp/scratch/ded-lodge-live2/`, session logs `<tag>-session.jsonl`. Disk checked before each Part: /data 3.4 to 3.5 GB free, / 1.03 to 1.06 GB free (both above 0.8 GB). The Setup note on the title-screen reload was not needed.
+
+Harness notes (not engine findings): `bootstrap` after a reload answers any confirm it finds with its first button ("Go below"), so a reload with a rite confirm up must not use `bootstrap`; the run used a plain page reload, the "RESUME SESSION?" Resume, and Enter at the title. A reload once hung on "Loading" for several minutes; a fresh session on the same game loaded.
+
+| Part | Step | Result | Observed |
+|---|---|---|---|
+| 0 | 1 | P | no bar (`.doom-bar` display none), `doom_level` 23 |
+| 0 | 2 | P | bar on the right (x 1322), "1 ft"; board "Undercroft: 1 ft. Slack water."; `data-label` "The circle stirs", "Robes on the stairs", "The rite begins" |
+| 0 | 3 | P | 23 after 100 s, 24 after about 3 min of hall walking; 24 held for 2 min in the handler's phone chat |
+| 1 | 1 | P | 23 to 24 (right call); toasts: case-file line and "named" line only, no doom card |
+| 1 | 2 | P | 51 (24 after Quayle + 27); `crossed` stirs; rise card "Wrong call: the circle was warned" then "The circle stirs"; handler line once; margin 1; board "Undercroft: 3 ft and rising."; word_out to 54, second word_out no change |
+| 1 | 3 | P (by global) | `lodge_codex_margin` 1; lectern text not read (vestry locked until Finish); checked by the global |
+| 1 | 4 | P | 81, `robes` added, margin 2, handler line once, board "Undercroft: 4 ft and rising fast."; no hostile seen |
+| 1 | 5 | P | 100 (108 clamped); confirm "The water's in the undercroft. Go down now?" with "Go below" and "Not yet"; "Not yet" focused (`L6P1-s5-rite-confirm.png`) |
+| 1 | 6 | P | "Not yet": level 100, `doom_threshold_rite` true; about 2 min of idle walking, no re-offer (doc asks 3 min; 2 min run) |
+| 1 | 7 | P (toast text unverified) | fresh game: 77 then vouch Hargreaves: 74, `crossed` stirs and robes kept; no new line; the "water draws back" toast was not captured in the toasts read |
+| 2 | 1 | P | hub offered "5. I'm ready to go below." |
+| 2 | 2 | P | "Not yet" back at the hub, then "Go below": confirm closed, `deduction_closed` true, Case File debrief opened (`L6P2-s2-debrief.png`) |
+| 2 | 3 | P | Finish at 100 (no rise, no new handler line, no second confirm); reload at 100, closed, no confirm; undercroft door `door:lodge_vestry->lodge_undercroft` reads open per `__test.doorways('lodge_vestry')` (bridge, vestry not loaded, so a weak check) |
+| 2 | 4 | P | two mistakes, closed from the hub with 3 unnamed; Finish at 77; board not re-read |
+| 2 | 5 | P | vouch then name Menon (47), close, Finish, `word_out`: 50, `stirs` newly latched, `doom_threshold_stirs` true, margin 0, no handler line, no "circle stirs" card in the toasts after the word_out (`L6P25-session.jsonl`) |
+| 3 | 1 | P | at 77, Hargreaves chat: "I know what you are", "Say it": 100 at the verdict with the chat open, no confirm while the chat was open; one confirm after the chat closed (`Skip`) |
+| 3 | 2 | F | EP1 "Not yet": 77 (P). "Fight": 100, rite confirm not shown while the fight ran; Hargreaves hit the player every ~1 s, HP 100 to 0 in about 12 s, KO "Knocked out by Mei Lin Hargreaves" (`L6P32-s3-2-ko.png`). After the respawn the confirm appeared and the bootstrap auto-chose "Go below" (harness), so the case closed without a choice |
+| 3 | 3 | P | phone chat open with the third mistake: 100, no confirm while the phone was open; one confirm after the close; "Not yet" then no repeat |
+| 3 | 4 | P (partial) | `crossed` lists `rite` once in steps 1, 2 and 3; step 3 confirm seen once |
+| 4 | 1 | F | fight with Hargreaves; `window.deductionRuntime.close()` (the doc's bridge alternative) with her hostile: `npcHostileSystem.isNPCHostile('ded_l_hargreaves')` stayed true, HP 90 to 70 to 40 to 20 over about 6 s, no debrief opened, `deduction_closed` true (`L6P41-s4-1-after-close.png`). The hub "Go below" was not the path tried |
+| 4 | 2 | N (not testable) | fight with Quayle: `ded_fl:ded_l_quayle` not set (`window.__test.getState().globals` has no `ded_fl:` key); Quayle's outcome is `right_guilty` with no `lose_ally`. The doc says the step is not testable in this setup |
+| 4 | 3 | P (vestry); undercroft not reached | vestry door `door:lodge_hall->lodge_vestry` refused: "door-locked", the reader asks for a fingerprint; undercroft is reached only through the vestry |
+| 5 | 1 | P | at 53 (23+27+3, no right call; the doc's 54 assumed Quayle named right): reload, `stirs` kept, margin 1, no mark card or toast, board "Undercroft: 3 ft and rising." |
+| 5 | 2a | P | at 100 with the Hargreaves chat open, reload before closing: after the reload the offer came once, about 1 s after the notes closed (`L6P53b`); nothing offered during the chat |
+| 5 | 2b | P | the confirm open (from 2a), reload without answering: no second confirm (`L6P53c`); the hub "I'm ready to go below" then "Go below" still closed the case |
+| 5 | 3 | P | declined rite, reload: no confirm, 100, `doom_threshold_rite` true (`L6P53d`) |
+| 5 | 4 | P | before the briefing: `.doom-bar` display none before and after a reload; after the briefing and a reload: display flex |
+| 5 | 5 | P | 24 after about 5 counted minutes (no reload yet), reload, then 25 after about 3 more minutes (`L6P5M`): continues from the saved drift |
+
+First failure per Part (logs in `/data/tmp/scratch/ded-lodge-live2/`):
+- Part 0: none.
+- Part 1: none failed (step 7 toast text not captured).
+- Part 2: none failed.
+- Part 3: step 2, KO before the rite confirm was seen (`L6P32-session.jsonl`, `L6P32-s3-2-ko.png`).
+- Part 4: step 1, Hargreaves stays hostile after the close and keeps hitting; no debrief (`L6P41-session.jsonl`, `L6P41-s4-1-after-close.png`).
+- Part 5: none failed.
+
+Q (engine): (1) Part 4 step 1: the close through `deductionRuntime.close()` does not stand down a hostile suspect (the L6 run 1 fix `standDownHostiles` did not run for this close, or the hostile was not in its list); the hub route was not tried in this run. (2) Part 3 step 2: the rite confirm was not offered during a running fight with no answer, and the player was KO'd before it showed. (3) Part 4 step 2 needs a `lose_ally` fight verdict; a Quayle naming via the EP1 "Fight" gave `right_guilty`, so the key is never written in this setup.

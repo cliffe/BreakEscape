@@ -117,3 +117,44 @@ step down to the gate press, the longest stretch with no safe spot, and a plain 
 After a FAIL (in a later run, not this one), the plan's "Worst-case fallbacks" table (`EH_LODGE_PLAN.md`, section 10.2) lists the switches at the top of `scenario.json.erb`, to change one at a time, in the table's order, replaying this
 part after each: first `fb_stands_rings` 1 (a ward-wide wave), then `fb_free_ward` true, then `fb_stands_hp` 160, `fb_stands_damage` 8, `fb_crowd_damage` 3, and fewer `fb_doormen` or `fb_figures`. Record which setting
 first passes the bar. A KO respawns the player at the start with progress kept, so the fight can be won by attrition; a pass by attrition is a FAIL.
+
+## Live run 1 (3 Dec, Haiku, server :3087 at 7afa01c8; Parts 1 to 4b, Part 5 skipped as asked)
+
+Setup: HEAD 7afa01c88336198b22a41f442d8fb71521215ba7; `git status --short | wc -l` = 10 at the start (the same untracked files as the L6 runs; not touched). Keyless server on 3087 restarted at HEAD (not 3043). Games from `tools/playtest/swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge`, one game per setup (`game-<tag>.swap.txt`). Logs and screenshots: `/data/tmp/scratch/ded-lodge-live2/`; session logs `<tag>-session.jsonl`. Disk before each Part: /data 3.2 to 3.5 GB free, / about 1.05 GB free (both above the 800 MB stop line in the brief; the L7 doc's 2 GB line was checked for /data only, which stayed above it). Dreamer and KO notes: the L6 `bootstrap` harness issue applies (it auto-answers confirms with the first button).
+
+Harness and setup notes: `moveToNear` reached the hook positions and walked the player within the Dreamer's reach (see Part 1 step 5); `interact` on the robe hooks returned no overlay text in this run.
+
+| Part | Step | Result | Observed |
+|---|---|---|---|
+| 1 | 1 | P | Quayle and Oduya named right, Menon, Wrona, Hargreaves vouched: level 16 (<= 40), no marks, `deduction_solved` false before the close |
+| 1 | 2 | P | "I'm ready to go below", "Go below", "Signing off": debrief (intel-board) opened itself; `deduction_closed` true, `deduction_solved` true |
+| 1 | 3 | P | Finish (second game, `L7P1b`): hints "Somewhere below the hall, a bolt draws back. The vestry stair is open." and "The chant is thin and ragged. There are gaps in the circle."; `lodge_gone_below` true; "Stop the rite" was `locked` before Finish and appears with three tasks after; `eh_lodge_solved` true, `eh_lodge_tide` 0, `eh_lodge_wrong_calls` 0, `eh_lodge_missed` 0; no suspect hostile; no mark card; no lights (no lighting block). NOTE: in the first game (`L7P1`) the Finish click did not register ("The case file could not be closed yet. Open the case file to try again"); the debrief was no longer open, and the handler cannot reopen it. Cause not found; the fresh game closed normally |
+| 1 | 4 | P | Codex lectern (`lodge_codex_lectern`, vestry): "...In the margin... TOO FEW. THE DEEP WILL NOT ANSWER TOO FEW." (`L7P1b-s4-lectern.png`) |
+| 1 | 5 | P (partial) | the vestry east door leads to `lodge_undercroft` (entered); `lodge_go_down` completed on entering; only `ded_l_manifest_dim` ("The Dreamer") in the nearby list, no doormen or figures. The robe-hook text was not read: the approach (`moveToNear`) walked into the Dreamer's reach, so the hook read was not captured (see step 6) |
+| 1 | 6 | F | Dreamer within about 3.8 tiles at the arrival point (`L7P1c`, Dreamer at 455,-434, player 337,-463): the frames taken were 1 s apart, not the doc's 300 ms (see Screenshots). HP 100 to 92, 84, 76, 60, 52, 44 over about 6 s with the player standing still; a further walk took HP to 4, then the player was KO'd ("Knocked out by The Dreamer"). "The dark presses in." toast was seen. The doc expected one hit of about 10 damage and a wind-up ring; the burst frames were taken, the paths are below (not judged here). The repeat (`L7P1b`, after the hook walk) also dropped HP 100 to 12 before any step outside the reach was made |
+| 1 | 7 | N | not run: the Dreamer was not beaten (the player was KO'd in the undercroft in both attempts) |
+| 1 | 8 | N | not run (depends on step 7) |
+| 1 | 9 | N | not run (depends on step 8) |
+| 2 | 1-7 | N | not run: Wrona's favour (`eh_sea_door_known`, server-written) and the wrong-heavy setup were not reached in this run's time |
+| 3 | 1-4 | N | not run |
+| 4 | 1 | N | not run (reload between Finish and the first undercroft entry: the undercroft entry was reached in `L7P1c` with the Dreamer alive; the reload check was not done) |
+| 4 | 2 | N | not run (reload in the undercroft after a KO: a KO occurred in `L7P1c` and the respawn went to the foyer; no check of `lodge_dreamer_down` as the Dreamer was not down) |
+| 4 | 3 | P | fresh game, before Finish: the vestry door `door:lodge_hall->lodge_vestry` refused: "door-locked"; the reader says "needs a fingerprint. You haven't lifted any prints yet." The undercroft was not reachable before Finish (only through the vestry) |
+| 4b | vestry east door | P (by the enter helper) | after Finish (`L7P4b`): moveTo to about (262,-432) ended at (257,-459) (not exact); `enter lodge_undercroft` passed through the vestry's east doorway (`door:lodge_vestry->lodge_undercroft`), ok. Screenshots `L7P4b-s-vestry-east-door-2tiles.png` and `L7P4b-s-vestry-east-door-through.png`. The squeeze check is the screenshots, not judged here |
+| 4b | undercroft west door, undercroft east door, sea steps west door | N | not run (the undercroft fight with the Dreamer alive; the sea steps need Wrona's favour) |
+| 4b | font and gate click check | N | not run |
+
+First failure per Part:
+- Part 1: step 6 (Dreamer wave: HP 100 to 4 with no step outside; KO), logs `L7P1c-session.jsonl` (and `L7P1b-session.jsonl` for the second attempt). Earlier Finish not registering in `L7P1-session.jsonl` (step 3, fixed by a fresh game).
+- Part 2: not run.
+- Part 3: not run.
+- Part 4: none failed; steps 1 and 2 not run.
+- Part 4b: none failed; the other doorways not run.
+
+Screenshots (paths; the Part 1 step 6 burst per the doc):
+- Part 1 step 6 burst, game `L7P1b` (after the hook walk, HP 12 at the time): `/data/tmp/scratch/ded-lodge-live2/L7P1b-s6-burst-1.png`, `/data/tmp/scratch/ded-lodge-live2/L7P1b-s6-burst-2.png`, `/data/tmp/scratch/ded-lodge-live2/L7P1b-s6-burst-3.png`, `/data/tmp/scratch/ded-lodge-live2/L7P1b-s6-burst-4.png`. Taken as a loop of 4 screenshots with a 0.3 s sleep between calls; the real gap is not measured.
+- Part 1 step 6 watch frames, game `L7P1c` (standing at the arrival point, Dreamer within about 4 tiles): `/data/tmp/scratch/ded-lodge-live2/L7P1c-s6-watch-1.png` to `L7P1c-s6-watch-6.png` (about 1 s apart; these are six, not the 300 ms spacing the doc asks for).
+- Part 1 step 6 KO: `/data/tmp/scratch/ded-lodge-live2/L7P1c-s6-ko.png`; `L7P1b-s6-ko-respawn.png` (after respawn).
+- Other: `L7P1-s3-after-finish.png` (the Finish that did not register), `L7P1b-s4-lectern.png` (Codex lectern), `L7P4b-s-vestry-east-door-2tiles.png`, `L7P4b-s-vestry-east-door-through.png`.
+
+Q (engine): (1) Part 1 step 6: the Dreamer's damage was continuous while the player stood within about 4 tiles of it (about 8 HP a second), not one hit of about 10 after a ring; no ring is recorded in the frames' text (the frames are for the reviewer). (2) Part 1 step 3: Finish on the first game did not register ("The case file could not be closed yet"), with the debrief already closed; the cause was not found. (3) Part 1 step 5: `moveToNear` onto a robe hook walks inside the Dreamer's wave range; the hook text was not captured.
