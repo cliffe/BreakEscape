@@ -136,7 +136,8 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 }
 { not favour_warned and (deduction_favour_ded_l_quayle or deduction_favour_ded_l_menon or deduction_favour_ded_l_oduya or deduction_favour_ded_l_wrona or deduction_favour_ded_l_hargreaves):
     ~ favour_warned = true
-    I see someone has put you to work. Favours get noticed down there, the circle's most of all. Choose whom you oblige.
+    I see someone's put you to work. Careful whom you oblige.
+    Every favour you do the circle's people buys them company below: more robes waiting when the tide turns.
 }
 -> choices
 
