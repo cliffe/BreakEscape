@@ -403,3 +403,11 @@ test('fed clocks: a reload before the chat opened (10 s in) ends LOST at the 45 
     assert.ok(w.log.lostAt >= 34000 && w.log.lostAt < 36000, `LOST at ${w.log.lostAt} (45 s from the descent)`);
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
 });
+
+test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
+    const tc = sc.rooms.lodge_foyer.npcs.concat(Object.values(sc.rooms).flatMap((r) => r.npcs || [])).find((n) => n.id === 'ded_l_handler').timedConversation;
+    assert.equal(tc.ring.ringWhile, '!globalVars.lodge_fed');
+    assert.equal(sc.skip_brief_popup_if_global, 'lodge_fed_below');
+    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false }), 'non-fed: the call still rings');
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true }));
+});
