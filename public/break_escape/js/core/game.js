@@ -1930,7 +1930,8 @@ export async function create() {
     }
     // Doom bar (DOOM_BAR_DESIGN.md section 5): returns null, touching nothing, without a top-level `doom` object.
     try {
-        installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+        const doomBar = installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+        if (doomBar) import('../ui/doom-bar-ui.js').then((m) => m.installDoomBarUI()).catch(() => {});
     } catch (error) {
         console.error('Failed to install the doom bar:', error);
     }
