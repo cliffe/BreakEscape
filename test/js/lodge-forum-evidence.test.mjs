@@ -33,7 +33,7 @@ test('the lodge forum shows a "Note this" cue, toasts on record and reminds on l
 
 test('the keys are in the scenario schema', () => {
     assert.ok(props, 'osint properties found');
-    for (const k of ['noteToast', 'noteToastTitle', 'leaveReminder', 'leaveReminderTitle']) assert.ok(props[k], k);
+    for (const k of ['noteToast', 'leaveReminder', 'leaveReminderTitle']) assert.ok(props[k], k);
 });
 
 test('every noteable forum block carries a fact (a cue on a block that records nothing would mislead)', () => {

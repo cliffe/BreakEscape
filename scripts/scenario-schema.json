@@ -770,7 +770,6 @@
             "pinLabel": {"type": "string", "description": "The word on the pin affordance when pinHints is on; default 'Pin'"},
             "pinFactsOnly": {"type": "boolean", "description": "With pinHints: show the pin only on blocks that carry a fact (a block that cannot be noted shows none). Default off (unchanged)"},
             "noteToast": {"type": "boolean", "description": "A short line drawn over the open browser, \"Noted: <fact>\" (\"Noted: added to your notes\" for a withheld deduction cell), when a block is picked and recorded (the inline line under the block can be off screen; a game toast would wait behind the browser). Default off (unchanged)"},
-            "noteToastTitle": {"type": "string", "description": "Unused since the line moved inside the browser; accepted so old scenarios still validate"},
             "leaveReminder": {"type": ["boolean", "string"], "description": "Closing the browser with noteable blocks drawn but not picked shows one warning toast. true uses the default line; a string is the line ({n} the count, {s} 's' when not one). Default off (unchanged)"},
             "leaveReminderTitle": {"type": "string", "description": "The title of the leaveReminder toast; default 'Not noted yet'"},
             "postToasts": {"type": "boolean", "description": "Slice 9.2 C (section 8.3): a toast \"<name> posted on <site>\" when an NPC's feed post comes out on a site the player has opened. Default true; false turns it off"},
