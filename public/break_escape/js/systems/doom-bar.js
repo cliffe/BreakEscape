@@ -190,7 +190,7 @@ export function installDoomBar({
     // ---- effects: mark, then run, at most once (section 3.4) ---------------------------------------
     const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
     const hasConfirm = (actions) => actions.some((a) => isObj(a) && a.type === 'confirm_action');
-    const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true });
+    const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true, combat: true });
     /** Resolves true after idleMs of continuous idle, false if the bar is uninstalled first. */
     function idleWait() {
         return new Promise((resolve) => {
@@ -278,7 +278,9 @@ export function installDoomBar({
             announced.add(id);
             const t = thresholdById.get(id) || { id, at: 0, label: id };
             const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
-            if (shown) markToast(m, causeToasted); else heldMarks.push(m);
+            // After the case closes a crossed mark latches silently (lodge plan checklist row 18; live R1 Part 2 step 5):
+            // no card, nothing held for later, the events still fire so the mark's own triggers set their globals
+            if (readG('deduction_closed') === true) { /* silent */ } else if (shown) markToast(m, causeToasted); else heldMarks.push(m);
             emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
             emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }

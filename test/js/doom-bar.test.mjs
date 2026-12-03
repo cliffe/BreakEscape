@@ -851,6 +851,47 @@ test('B1: a confirm_action effect holds while a minigame, a confirm or a first-p
     h.uninstall();
 });
 
+test('B1: a confirm_action effect also holds while a fight is on (a hostile in range or a recent hit), then runs once it is quiet', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM, { opts: FAST_IDLE });
+    window.playerInFight = () => true;
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF]), sync.nextClientTs());
+    await sleep(100);
+    assert.equal(applied.length, 0, 'held over a running fight');
+    assert.equal(globalsOf()['doom_ran:doom:bells'], undefined);
+    window.playerInFight = () => false;
+    await sleep(100);
+    assert.equal(applied.length, 1, 'offered once the fight is over');
+    h.uninstall();
+});
+
+test('closed case: a crossed mark latches silently (no card, nothing held), the events and the bar still move', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    globalsOf().deduction_closed = true;
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], [{ source: 'w', amount: 5, reason: 'Drift.', quiet: true, level: 35 }]), 1);
+    assert.equal(markOf(), undefined, 'no "The circle stirs" card');
+    assert.equal(alerts.filter((a) => a.type === 'warning').length, 0);
+    assert.deepEqual(emitted.filter(([e]) => e.startsWith('doom_threshold')).map(([e, d]) => [e, d.id, d.held]), [['doom_threshold', 'stirs', false], ['doom_threshold:stirs', 'stirs', false]]);
+    assert.equal(h.view ? h.view().level : 35, 35);
+    // latched once: a replay shows nothing either
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], []), 2);
+    assert.equal(markOf(), undefined);
+    h.uninstall();
+});
+
+test('open case: the same crossing still shows its card', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    globalsOf().deduction_closed = false;
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], []), 1);
+    assert.ok(markOf(), 'the card shows while the case is open');
+    h.uninstall();
+});
+
 test('B1: a replay while the effect waits queues no second wait, and an effect with no confirm_action still runs at once', async () => {
     reset();
     const sync = wired();

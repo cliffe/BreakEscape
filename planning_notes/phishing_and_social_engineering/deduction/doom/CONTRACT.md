@@ -217,6 +217,11 @@ restate.
   is never shown twice, and is lost only after it was shown. Effects with no `confirm_action` run
   at once as before. Later effects in the same list queue behind a waiting one, in order. Tunables: `idleMs`
   and `pollMs` options of `installDoomBar` (tests shorten them).
+- **L6 live run 1 (2026-12-03), the wait also has a combat term, and a closed case's marks are silent.** `playerBusy({ combat: true })`
+  (the doom wait passes it) counts a fight as busy: a live hostile NPC within its own attack range of the player, a hostile
+  chasing and closing in, or a hit on the player in the last 4 s (`window.playerInFight`, `player-damage-interrupt.js`). Once the
+  global `deduction_closed` is true, a crossed mark still latches and emits `doom_threshold` / `doom_threshold:<id>`, but shows no
+  card and is not held for later.
 
 ## 9. Notes for builders from review R1 (DB-A, 2026-12-03)
 

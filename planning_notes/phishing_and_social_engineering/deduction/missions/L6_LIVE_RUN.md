@@ -22,6 +22,25 @@ asked for. Record failures as engine questions with the trace, not fixes.
 - **Lights.** The lodge has no `lighting` block yet (the lodge lighting pass is a later stage, plan L7l), so the `stirs`
   mark's `lighting_dip` does nothing. Record "no dip (pending the lighting pass)" and do **not** count it as a FAIL.
 - **No attack or exploit text in your report.** Report ids, numbers and pass lines only.
+- **Reading the bar's marks.** The three marks' labels are not visible text at rest: each is the `data-label` attribute of
+  its `.doom-glyph` (read them with `document.querySelectorAll('.doom-bar .doom-glyph')` and `el.dataset.label`; hover or
+  focus shows the label and reading in the tooltip). A "labelled in advance" pass therefore reads `data-label`, not the
+  page text.
+- **Reloads.** (a) After any page reload the "RESUME SESSION?" overlay (`#session-resume-overlay`) covers the game until it
+  is answered: call `__test.dismissBlockingUi("Resume")` first (Enter also resumes; do not pick "Start over" or "New
+  Session", which discard the game), then wait for `game_loaded`. The first load of a swapped game may also show the
+  tutorial prompt ("Welcome to Hacktivity Games!"): dismiss it the same way (or "No"). Nothing can be read on a reload
+  until both are cleared. (b) The client always starts a reloaded game in the scenario's `startRoom` (`lodge_foyer`): the
+  saved `currentRoom` is only the sync baseline (`state-sync.js` `savedCurrentRoom`), never a placement. So after a reload
+  the player is in the foyer; walk back to the room under test before judging "still in the room". This is expected, not a
+  fail. (c) Hostility is saved and restored (`savedNpcHostility`; log line "Restored hostility for N NPC(s)").
+- **Reading `ded_fl:` keys.** `ded_fl:<npc>` (a fight's saved walk-out) is an ordinary global with a colon in its name, held
+  in `window.gameState.globalVariables`: read it with `window.gameState.globalVariables['ded_fl:ded_l_quayle']`, not with
+  a name filter that expects `ded_l_quayle` at the start (`Object.keys(g).filter(k => k.startsWith('ded_l_quayle'))` misses
+  it; use `k.includes('quayle')` or `k.startsWith('ded_fl:')`). It is written **only** when a fight verdict's
+  `lose_ally` is deferred and the suspect is hostile at that moment, i.e. after the EP1 first-punch confirm, "Fight",
+  with the suspect's outcome list holding `lose_ally`. A suspect who turned hostile any other way (a dialogue, or a
+  naming that was not the fight) never gets the key. It is removed again when she calms or is knocked out.
 - Start every part from a **fresh game** unless it says "continue". After each step read `__test.doom.view()` and the
   globals `doom_level`, `doom_threshold_stirs`, `_robes`, `_rite`, `deduction_closed`, `eh_briefing_done`, and take a
   screenshot of the HUD bar. Paste `level`, `crossed` and `recent` every time.
@@ -36,8 +55,8 @@ from the briefing. So **one wrong call stirs the circle at once** (23 + 27 = 50)
 
 1. Fresh game, before talking to anyone. **Pass:** no bar on the HUD (`showWhen: eh_briefing_done`), `doom_level` 23.
 2. Open the handler's phone chat; take the briefing to its end. **Pass:** `eh_briefing_done` true, the bar appears on
-   the right-hand side in the art skin, reading "1 ft", three marks labelled in advance ("The circle stirs", "Robes on
-   the stairs", "The rite begins"). Walk to the foyer and read the brass board: **Pass:** "Undercroft: 1 ft. Slack
+   the right-hand side in the art skin, reading "1 ft", three marks labelled in advance (their text is in each `.doom-glyph`'s `data-label`, "The circle stirs", "Robes on
+   the stairs", "The rite begins"; it is not visible at rest). Walk to the foyer and read the brass board: **Pass:** "Undercroft: 1 ft. Slack
    water."
 3. Walk the hall and library for 3 minutes of play (no chat open, tab visible). **Pass:** the level stays 23 to 24 (drift
    0.25 a minute: 0 at 3 minutes, 1 at 4). Open a conversation for 2 minutes. **Pass:** the level does not move while it is
@@ -97,7 +116,8 @@ level (Part 2 step 5), keep the run within 3 counted minutes, as drift is 0.25 a
    ("Go below"), press Finish. Now `__test.doom.add('word_out')`. **Pass:** level 50 plus drift (47 + drift + 3), with
    `stirs` newly latched by this late `word_out`, `crossed` holds `stirs`, `doom_threshold_stirs` true, **no**
    handler line, no lights dip (nothing to see: check instead that `lodge_codex_margin` is still 0, which the trigger
-   would have set to 1), and no card for the late mark beyond the rise's own.
+   would have set to 1), and **no** "The circle stirs" card (live run 1 saw one; fixed: once `deduction_closed` is true a crossed mark latches
+   silently, with no card or toast, though the events still fire and the bar still moves). Record any card as a FAIL.
 
 ## Part 3. The offer arriving only after the conversation, the EP1 confirm and a minigame have closed
 
@@ -113,7 +133,11 @@ idle for one continuous second: no open minigame or conversation, no open confir
 2. **EP1 confirm.** (fresh game, 77 as Part 3's opening) Walk up to Hargreaves (calm) and throw the first punch. **Pass:** the EP1 confirm
    ("Not yet" first, naming the cost) appears and the rite confirm does not. Choose "Not yet": the level stays 77,
    nothing recorded. Throw again and confirm the fight: the verdict records (level 100) and the rite's confirm waits for
-   the confirm and the fight start to settle (see Part 4 for the fight itself).
+   the confirm and the fight start to settle (see Part 4 for the fight itself). Since live run 1 the wait also has a combat term:
+   the rite's confirm stays down while a hostile suspect is within its attack range of the player, is chasing and closing
+   in, or has hit the player in the last 4 seconds. **Pass:** the confirm does not open over a running hit; it opens
+   after the fight has been quiet for the idle second (or after the suspect is calmed or knocked out). Record the player's
+   HP when it opens (it should not fall behind the modal) and take the screenshot.
 3. **Minigame.** (fresh game, 77 as Part 3's opening) Open any minigame you can reach in the lodge (the lock screen at a door, a log
    terminal) and, with it open, make the third wrong call with `window.deductionRuntime.recordVerdict(...)`.
    **Pass:** the level reaches 100 and the confirm waits until the minigame closes, then appears once.
@@ -125,11 +149,17 @@ idle for one continuous second: no open minigame or conversation, no open confir
 1. Fresh game, 77 (two wrong calls, Menon then Wrona, as Part 3's opening). Confirm the EP1 punch on Hargreaves (the naming, 100). The rite's confirm is held until the EP1 confirm
    and its verdict request have settled; once it shows, she is hostile and the fight is running (do not kill her; record
    how long after the punch it showed). Choose "Go below".
-   **Pass:** no error in the console; the fight ends, the case closes (`deduction_closed`), the debrief opens, no
-   hostile left running in the foyer or hall, no double debrief.
+   Because the confirm now waits for a quiet moment (Part 3 step 2), it may not appear while she is still swinging: stay
+   out of reach (leave the room, or let her calm) until it does, or, if you need the mid-fight close itself, close from the
+   handler's hub with `window.deductionRuntime.close()` while she is hostile.
+   **Pass:** no error in the console; the fight ends (closing the case calms every hostile suspect: `npcHostileSystem.isNPCHostile`
+   false for all five, no further "You were attacked!"), the case closes (`deduction_closed`), the debrief opens, no
+   hostile left running in the foyer or hall, no double debrief. A suspect already knocked out stays down.
 2. **Reload mid-fight after `lose_ally` (EP1 d17 review m6).** Fresh game. Make a fight verdict on a suspect whose own
-   outcome list has `lose_ally` (Quayle: confirm the EP1 punch, so the naming is the fight). While she is **still
-   hostile** (do not defeat her), reload the page. **Pass:** after the reload she is still in the room and still
+   outcome list has `lose_ally` (Quayle: confirm the EP1 punch, so the naming is the fight). Check first that the key `ded_fl:ded_l_quayle` is set (see "Reading `ded_fl:` keys" above); if it is not, the setup
+   was not a fight verdict and the step is not testable yet. While she is **still
+   hostile** (do not defeat her), reload the page, answer "RESUME SESSION?" with Resume, and wait for `game_loaded`. The
+   player returns to `lodge_foyer` (expected); walk back to the library. **Pass:** she is still in the library and still
    hostile (not walked out at once), the global `ded_fl:ded_l_quayle` is still set, and she walks out only once she
    calms or you leave the room. **Fail:** she walks out of the room while hostile right after the reload (the replay ran
    before the saved hostility was restored; record the order of the `game_loaded` and hostile-restore log lines).
@@ -140,7 +170,9 @@ Run each check after a reload of the page (`F5`, then wait for `game_loaded`).
 
 1. After Part 1 step 2 (level 54, `stirs`): reload. **Pass:** the bar shows 54 with the mark passed and **no** second
    mark card or handler line, no second lights dip; `lodge_codex_margin` still 1; the board still reads "3 ft".
-2. The rite's offer and a reload, two cases. (a) **While it waits:** at 77, open a conversation, name the third innocent
+2. The rite's offer and a reload, two cases. After each reload press "Resume" on the "RESUME SESSION?" overlay
+   (`__test.dismissBlockingUi("Resume")`) before reading anything: the overlay stops the offer and every read until it is
+   answered, so a run that skips it cannot tell "no offer" from "blocked" (live run 1 lost both cases to it). (a) **While it waits:** at 77, open a conversation, name the third innocent
    from inside it (level 100, the confirm held), and reload before closing the chat. **Pass:** after the reload the offer
    arrives once, after about a second of idle (nothing was marked while it waited). (b) **After it showed:** make the
    same call with no chat open so the confirm shows, then reload without answering. **Pass:** no second confirm (the mark was
@@ -151,6 +183,8 @@ Run each check after a reload of the page (`F5`, then wait for `game_loaded`).
    **Pass:** the level is **25** (23 + 2), give or take 1 for runner latency, continuing from the saved drift (no jump back to 23, no double count).
 
 ## Watch item: the rite's confirm over a running hit (R1 round 2, n3)
+
+Resolved after live run 1 (see "Engine fixes after live run 1" below): the idle check now has a combat term.
 
 The idle check has no combat term. In Part 3 step 2 and Part 4 step 1, once the first punch is confirmed and the verdict
 settles, the rite's confirm can open about a second later while the new hostile is still hitting the player, and
@@ -224,3 +258,24 @@ Watch item (rite confirm over a running hit): the confirm for game 1443 (`p8-s4-
 Screenshots: `p0-s2-board.png`, `p0-s2-bar.png` (HUD bar, 1 ft), `p1-s2-wrongcall-notice-stack.png` (m11 notice stack on the first wrong call), `p1-s5-rite-confirm.png` (rite confirm, "Not yet" focused), `p0-s3-hall-stuck.png`, `p6-s3-2-ko.png` (KO state).
 
 Q (engine): (1) Part 4 step 1: "Go below" does not end an active fight; the hostile NPC keeps attacking after the close. (2) Part 2 step 5: the mark card appears for a late mark (the trigger guard covers the handler line and margin but not the card). (3) Part 4 step 2: reload restores the room to the last save (foyer) and the hostile state is not visible; `ded_fl` not readable. (4) Part 3 step 2: the rite confirm did not reach the screen before a KO after Fight with no answer.
+
+### Engine fixes after live run 1
+
+Findings and what changed (the lodge data needed nothing):
+
+1. **Rite confirm over a running fight (Part 3 step 2, Part 4 step 1).** Cause: the idle check had no combat term, so the
+   confirm opened as soon as the EP1 confirm and verdict settled, while the new hostile was closing in or swinging
+   (`gameConfirm` does not pause the game). Fix: `playerBusy({ combat: true })` (`systems/player-idle.js`) reads
+   `window.playerInFight()` (`systems/player-damage-interrupt.js`): a live hostile NPC within its own attack range of the
+   player (any behaviour state, same room, not KO'd or hidden), or `playerInCombat()` (a hostile chasing, or a hit on the
+   player in the last 4 s). The doom confirm wait asks for it. Opt-in, like `fights`; the debrief's own check is unchanged.
+2. **"Go below" left the fight running (Part 4 step 1).** Cause: nothing in the close calmed anyone. The plan (R2-m7) says
+   "the fight ends and the close runs". Fix: `deduction-runtime.js` `standDownHostiles()` runs when a close answer lands and on
+   `game_loaded` for a closed case: every hostile, standing suspect is calmed (`behavior.setHostile(false)`, tint and chase
+   cleared; a KO'd suspect stays down). A fight's deferred walk-out then settles as for any calm.
+3. **Late mark card (Part 2 step 5).** Cause: the trigger guards cover the handler line and the margin, but the card is the
+   engine's own toast in `doom-bar.js` `applyAnswer`. Fix: once the global `deduction_closed` is true a crossed mark is
+   announced (latched, events emitted so its triggers run) without a toast and without being held for later.
+4. **Reload (Part 4 step 2).** Not engine faults: room restore does not exist by design (starts in `startRoom`), and the
+   `ded_fl:` key was never set because the run's setup was not a fight verdict (and the dump filtered by name prefix).
+   Reading notes are in Setup above.
