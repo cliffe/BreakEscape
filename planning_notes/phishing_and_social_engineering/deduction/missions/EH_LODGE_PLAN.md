@@ -39,7 +39,7 @@ Source: `missions/EH_LODGE_OWNER_ANSWERS_2026-12-02.md` (verbatim, with BE0's re
 | d2 | (a) | Guilty count not stated; each call answered at once | §4 |
 | d4 | (a), "wrong worse than right" | All five verdict kinds. Every naming raises the tide; a mistake (a wrong call or a vouched-for cultist) by +27 against +1 for a right call (rev 8, M1), so one mistake stirs the circle, two bring the robes and three reach the rite's offer, and a guesser goes below to a stronger rite | §8.1, §10 |
 | d6 | (a) | A short fight sized by the calls, ended at the tide gate. Rev 8 (m11): a solved case also gets one short telegraphed wave at the dim tier before the gate, pending the owner's confirmation (§21 O1) | §10.2 |
-| d7 | **(b), changed**: a HUD doom/tide bar with trigger points, hastened by actions, optional slow drift | The lodge authors data for the reusable bar in `DOOM_BAR_DESIGN.md` rev 3 (a4702cb59): a `doom` block with `sources`, three thresholds, a drift whose own rise is capped (`until: 35`, so at most +15), `pauseIn`, `showWhen: "eh_briefing_done"` (the design's Q12, pending the owner; its recommendation), and the finale tiers read from `doom_level` / `doom_threshold_<id>` as hidden variants; the build is the design's packet DB-I. The foyer's brass tide board becomes a diegetic mirror of the bar | §10.1, §10.2 |
+| d7 | **(b), changed**: a HUD doom/tide bar with trigger points, hastened by actions, optional slow drift | The lodge authors data for the reusable bar in `DOOM_BAR_DESIGN.md` rev 3 (a4702cb59): a `doom` block with `sources`, three thresholds, a drift whose own rise is capped (`until: 35`, so at most +12 with `start: 23`), `pauseIn`, `showWhen: "eh_briefing_done"` (the design's Q12, pending the owner; its recommendation), and the finale tiers read from `doom_level` / `doom_threshold_<id>` as hidden variants; the build is the design's packet DB-I. The foyer's brass tide board becomes a diegetic mirror of the bar | §10.1, §10.2 |
 | d12 | (a), "deep deadpan voice, Patrick Warburton-like" | A new Eldritch Hacker handler; TTS style: deep, slow, dry, deadpan, unimpressed by horror. The style string describes the qualities and names no real actor | §2.3, §19 |
 | d15 | **(b), changed**: accept the leak | One sigil knot that names the bearer; the five-copy branches are cut. Randomised clue holders are a later, replayable mission type | §8.3, §18 |
 | d16 | (a), "name at any time; a door is not a clue" | Naming stays `anytime`. Clues come from content: what a bag, briefcase, phone or log holds, and what people say about each other (tattoos, things they carry, where they were). Every suspect now has one gossip topic, open after one small-talk topic (rev 8, M5), in a ring that mixes marked and unmarked grants across guilt (M3). No grant fires on a door or lock opening (§5.3 condition 14) | §5.1, §5.3 |
@@ -1214,7 +1214,7 @@ packet **DB-I**.
 
 **The cap the lodge assumes (rev 8, M1).** Doom rev 2 caps drift **on its own rise**: `drift = min(floor(
 perMinute × counted minutes), until − start)` and `level = clamp(start + added + drift, 0, max)`
-(`DOOM_BAR_DESIGN.md` §3.1). With `start: 20` and `until: 35`, drift adds at most **15**, whatever the rises; a
+(`DOOM_BAR_DESIGN.md` §3.1). With `start: 23` and `until: 35`, drift adds at most **12**, whatever the rises; a
 wrong call never eats earned drift. Every number below is under that rule (rev 7's arithmetic, which a review
 found mixed the combined and drift-only readings, is withdrawn).
 
@@ -1223,10 +1223,10 @@ found mixed the combined and drift-only readings, is withdrawn).
   "label": "Tide",
   "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
   "style": "tide", "icon": "wave",
-  "max": 100, "start": 20,                       // 20 reads "1 ft": the night starts at slack water
+  "max": 100, "start": 23,                       // 23 reads "1 ft": the night starts at slack water (provisional, L6 R1 M5; one `doom_start` value in the ERB)
   "showWhen": "eh_briefing_done",                // doom Q12 (owner, pending): the bar draws once the brief has explained it
   "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },   // L6: "ft", not " ft" (contract section 2: the readout adds the space)
-  "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35,       // drift's own rise: at most +15
+  "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35,       // drift's own rise: at most +12
              "pauseIn": ["vm", "conversation", "minigame"] },                  // replaces rev 7's pauseInVm
   "driftBelowMarks": true,                       // DB17: until 35 < the first mark, 50
   "expectMinutes": 45,
@@ -1253,7 +1253,7 @@ found mixed the combined and drift-only readings, is withdrawn).
 }
 ```
 
-`doom_level` (declared at 20), `doom_threshold_stirs`, `_robes`, `_rite` and `deduction_closed` (declared
+`doom_level` (declared at 23, the same `doom_start`), `doom_threshold_stirs`, `_robes`, `_rite` and `deduction_closed` (declared
 false) go in `globalVariables` (the design's DB7). The handler lines are `hint` actions rather than threshold
 `toast`s, because a `toast` cannot carry a condition (§8.2, §5.3 condition 18). `pauseIn` adds `conversation`
 and `minigame` to the default `vm`: drift counts only time spent walking the lodge, as rev 6's chats-paused
@@ -1268,7 +1268,8 @@ a right call moves the bar without a card; the wrong ones always show.
 accuse knot (a conversation open) or from EP1's "Fight" (combat starting). The `rite` threshold's
 `confirm_action` waits for the open conversation, the EP1 confirm and any open minigame to close before it
 shows, as the debrief does; and a "Go below" accepted in the middle of a fight is safe (the fight ends and the
-close runs). Both are checked in L6's Haiku run.
+close runs). The wait is engine code (L6 R1 B1, doom/CONTRACT.md §8; `systems/player-idle.js`, shared with the debrief's
+idle check): one continuous second with no open minigame, confirm or unsettled first-punch request. Both are checked in L6's Haiku run.
 
 **What moves it** (d4: wrong is far worse than right; d21b: a fumbled approach costs nothing):
 
@@ -1280,11 +1281,11 @@ close runs). Both are checked in L6's Haiku run.
 | A right call: an innocent vouched for | an authored fall of 3 (orchestrator, R2-m8; `doom_add` with amount -3 and the same condition) | `stakes.onRightClear` | Clearing an innocent is worth doing (doom Q1 allows authored falls; passed thresholds stay passed). **L6 re-runs the tide table in the simulator** with this -3 before it lands |
 | Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, never doubled |
 | Pressing Kwame to his report threshold (T1, §9) | `word_out` +3 | Kwame's single `eventMapping` on his `reports` beat, `onceOnly: true`, holding both the T1 tamper and `{ "type": "doom_add", "source": "word_out" }` (client-run; `repeat: 1` and the `doom_sent:` replay guard make a second firing a no-op, doom §3.6) (rev 8, m14) | Word gets round |
-| Drift | 0.25 a counted minute from the briefing, its own rise capped at 15 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
+| Drift | 0.25 a counted minute from the briefing, its own rise capped at 12 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
 | An unnamed suspect at the close | none | The outcome lists' conditions skip at Finish (§8.2) | The close is not a call; the unnamed cultist stands in the circle as a robed figure (§10.2) |
 | Caught snooping, a wrong PIN or password, a failed carry or food drop | none | — | Little punishment for trying (d21b, S9) |
 
-No source lowers the tide; the lodge does not need the falls the design allows (Q1).
+One source lowers the tide: `right_clear` (-3, `repeat` 3), for an innocent vouched for. A passed mark stays passed, so a fall never un-crosses one.
 
 **What that gives: the simulation (rev 8, M1).** "Counted minutes" are walking minutes (drift pauses in
 chats and minigames), so each row's drift is an upper bound for that wall time. The L6 simulator asserts every
@@ -1292,45 +1293,62 @@ row, including the two close rows.
 
 | Run | Calls | Counted min | Level at the close | Added at Finish | Marks crossed | Finale tier (§10.2) |
 |---|---|---|---|---|---|---|
-| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 20 + 2 - 9 + 10 = **23** | 0 | none | solved: the circle falters |
-| Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 20 + 2 - 9 + 15 + 3 = **31** | 0 | none | solved |
-| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 20 + 2 + 5 = **27** | 0 | none | solved |
-| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 20 + 27 + 2 - 6 + 11 = **54** | 0 | stirs | waking |
-| One mistake, worst case | the same, `word_out` | 60+ | 20 + 27 + 2 - 6 + 15 + 3 = **61** | 0 | stirs | waking (never robes) |
-| One mistake, as the only call at minute 3 | 1 wrong | 0 | **47** | - | none yet (stirs after 12 counted minutes; a vouched innocent takes it to 44) | - |
-| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 20 + 27 + 2 + 7 = **56** | 0 | stirs | waking |
-| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 20 + 1 + 5 = **26** | 0 | none | waking, one robed figure |
-| Two mistakes, at once | 2 wrong | 2 | 20 + 54 = **74** | - | stirs, robes | - |
-| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 20 + 54 + 1 + 2 = **77** | 0 | stirs, robes | risen, doormen, one robed figure |
-| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 20 + 54 + 1 - 6 + 7 = **76** | 0 | stirs, robes | risen, one robed figure |
-| Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 20 + 54 + 2 + 15 + 3 = **94** | 0 | stirs, robes | risen (never the rite) |
-| Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 20 + 81 + 2, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
-| Three wrong, nothing else | 3 wrong | 0 | 20 + 81 = **100** (101 clamped) | - | all three | stands |
+| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 23 + 2 - 9 + 10 = **26** | 0 | none | solved: the circle falters |
+| Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 23 + 2 - 9 + 12 + 3 = **31** | 0 | none | solved |
+| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 23 + 2 + 5 = **30** | 0 | none | solved |
+| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 23 + 27 + 2 - 6 + 11 = **57** | 0 | stirs | waking |
+| One mistake, worst case | the same, `word_out` | 60+ | 23 + 27 + 2 - 6 + 12 + 3 = **61** | 0 | stirs | waking (never robes) |
+| One mistake, as the only call at minute 3 | 1 wrong | 0 | 23 + 27 = **50** | - | stirs, at once (L6 R1 M5) | - |
+| One mistake, after three innocents are vouched | 3 vouched (-9), then 1 wrong | 0 | 23 - 9 + 27 = **41** | - | none: the falls came first, so a lone mistake never stirs (the order the sim reports) | - |
+| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 23 + 27 + 2 + 7 = **59** | 0 | stirs | waking |
+| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 23 + 1 + 5 = **29** | 0 | none | waking, one robed figure |
+| Two mistakes, at once | 2 wrong | 2 | 23 + 54 = **77** | - | stirs, robes | - |
+| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 23 + 54 + 1 + 2 = **80** | 0 | stirs, robes | risen, doormen, one robed figure |
+| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 23 + 54 + 1 - 6 + 7 = **79** | 0 | stirs, robes | risen, one robed figure |
+| Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 23 + 54 + 2 + 12 + 3 = **94** | 0 | stirs, robes | risen (never the rite) |
+| Three mistakes, falls first | 2 vouched cultists, 1 wrong, 2 innocents vouched first (-6) | 0 | 23 - 6 + 81 = **98** | - | stirs, robes; **the rite is never offered** | risen |
+| Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 23 + 81 + 2, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
+| Three wrong, nothing else | 3 wrong | 0 | 23 + 81 = **100** (104 clamped) | - | all three | stands |
 
 Rev 8.1 / L6: the table is re-run in `test/js/lodge-tide-sim.test.mjs` with the right vouch's fall of -3 (source
 `right_clear`, `repeat` 3), and the close rows (unnamed members, a close at 98, a mark crossed after the close) too.
-What the sim found, for the owner: **one mistake still stops short of the robes (at most 69), but a lone mistake no longer
-always stirs** (a vouched cultist, one cultist named, three innocents vouched, 40 minutes: 49); **two mistakes can sit at
-65 at zero drift** (both cultists vouched, three innocents vouched), and three mistakes can end at 94 (the rises clamp at
-100 first) or 95. Recommend keeping -3: nothing here costs the player, since the rite is only an offer.
+What the sim found, for the owner (re-run with `start: 23`, L6 R1 M5): **a lone mistake now stirs the moment it lands, whatever
+order the calls come in, as long as it is not preceded by vouching for innocents** (rises first it is always 50 or more;
+three innocents vouched first, then one mistake, is 41 and never stirs: that falls-first order is in the table). **One mistake
+never reaches the robes** (at most 67); **two mistakes bring the robes at once** (77 or more) **and can sit at 68 at zero
+drift after the falls** (both cultists vouched, three innocents vouched: the robes stay latched, so the finale reads the
+latch, §10.2); **three mistakes reach the rite on the rises-first order** (clamped at 100, 94 after two vouches) **but not on a
+falls-first order** (98: the rite is never offered, the handler's hub is the only way down). A vouched cultist, one cultist named, three
+innocents vouched and 40 minutes is **52**, and stirs. Keep -3: nothing here costs the player, since the rite is only an offer.
+**The 23 is provisional (an owner item, R1 M5):** the one value is `doom_start` at the top of the scenario's ERB
+(`doom.start` and the declared `doom_level` both read it); `test/js/lodge-tide-sim.test.mjs` pins its expectations to
+`START = 23` and checks this table's bold numbers, so flipping it means changing both values and re-running the sim.
+At 20 a lone mistake lands on 47, three short of the first mark, and the bar's first warning arrives detached from its cause.
+`start: 23` still reads "1 ft" (1.15) and leaves the board unchanged; drift's own rise is capped at 12 (`until: 35`).
 
 So, under the drift-only cap and with no help from drift or right calls: **one mistake** (a wrong call or a
-vouched cultist) **makes the circle stir** by the end of a full run (51 to 69 with the other four named; 47 as
-a lone first call, until one more call or 12 counted minutes); **two mistakes bring the robes** (74 to 95);
-**three reach the rite** (101 or more before the clamp). One mistake is meant to stop at the stirring, never
-the robes: the worst case is 69. A careful player crosses no mark (at most 43). The close adds nothing (M2). The
+vouched cultist) **makes the circle stir** at once, bar the falls-first order above (the mark latched; 41 to 67 at the close with the other calls made; 50 as
+a lone first call); **two mistakes bring the robes** (77 to 94); **three reach the rite** on the rises-first order
+(104 or more before the clamp). One mistake is meant to stop at the stirring, never
+the robes: the worst case is 67. A careful player crosses no mark (at most 40). The close adds nothing (M2). The
 bar's markers show what is coming (per DOOM_BAR_DESIGN Q10: labels shown in advance).
 
 **The marks** (latched; each runs once; every effect is a line, a light, music, a global or the warned
 close, never a fade or a grant, §5.3 condition 16; every one is silent after the close, condition 18):
-- `stirs` (50): the hint above; a top-level trigger (L6: `on: "doom_threshold"` with `where: { id: "stirs" }`, because the browser emits that event with the id in its data, doom-bar.js:246, and never `doom_threshold:<id>`) with `condition:
-  "globalVars.deduction_closed !== true"`, runs a `lighting_dip` and adds the Codex lectern's next marginalia line.
-- `robes` (70): the hint; the music's heavier layer. Nothing hostile appears mid-case: the doormen are
+- `stirs` (50): the hint above; a top-level trigger (L6: `on: "doom_threshold"` with `where: { id: "stirs" }`; the browser emits
+  that event with the id in its data and, since 75ed20f14, also `doom_threshold:<id>`, so a trigger may use either form: the sim
+  reads both) with `condition: "globalVars.deduction_closed !== true"`, runs a `lighting_dip` and adds the Codex lectern's next
+  marginalia line. **The dip does nothing until the lodge has a `lighting` block** (`initLighting` sets no system without one,
+  `lighting.js:1924-1926`): it is kept as authored and lands with the lodge lighting pass (L7l, §19), not in L6 (L6 R1 M1). The
+  Codex lectern is in the locked vestry, so its marginalia is late lore, not mark feedback: the hint and the mark card carry the mark.
+- `robes` (70): the hint; **the music's heavier layer is deferred** (L6 R1 m12, owner decision 4: the foyer board already mirrors the bar; it lands with §14's music switch and L8, not in L6). Nothing hostile appears mid-case: the doormen are
   revealed only at the close, read through `doom_threshold_robes` (§10.2).
 - `rite` (100): **an offer, once, that can be declined** (doom rev 2 §2.3, Q4, DB16): the warned confirm above,
   "Not yet" as the cancel. A threshold runs once (the design's §3.4), so the bar never offers again; the
   handler's hub is the second close route and offers "Go below" from then on (§8.2), and the debrief and
   finale follow whenever the player goes. **No hard fail, no forced close.**
+
+**Marks before the briefing (L6 R1 m10).** A mark's event, hint and trigger fire even while the bar is still hidden (`held: true` at the crossing: the card is held, the rest is not). Every suspect's verdict route (accuse, report, vouch, a fight) is open from the start: no suspect's ink gates on `eh_briefing_done` (only the handler's sets it). A verdict made before the briefing could therefore draw the handler's "The tide's turned early" line before the tide has been introduced. Recorded for **L3** (gate the verdict choices, or the confirms, on the briefing); the data keeps its once-only hints, so no briefing condition goes on a threshold's actions.
 
 **What stays on the wrong call itself**, not on the bar: `escalation` step 1 still sets `eh_circle_warned`
 (`cost: true`: Gwen's ink stops offering her keys) and fires T2 (§9). Rev 6's escalation steps 2 and 3
@@ -1342,7 +1360,7 @@ its bands match the HUD's rounding (`scale 0.05`, `decimals 0`: the HUD reads 1 
 level, first match wins: `globalVars.doom_level >= 90` "Undercroft: 5 ft. The lower steps are under.";
 `>= 70` "Undercroft: 4 ft and rising fast."; `>= 50` "Undercroft: 3 ft and rising."; `>= 30` "Undercroft:
 2 ft."; default "Undercroft: 1 ft. Slack water." The marks fall on the 3, 4 and 5 ft lines. The stairs' sign
-in the vestry repeats it. The game clock carries no stakes (no anchors; `game-clock.js:15-21`).
+in the vestry repeats it (**deferred**: L6 R1 m12, owner decision 4, to L8 with the vestry's art; the foyer board is the mirror until then). The game clock carries no stakes (no anchors; `game-clock.js:15-21`).
 
 **Server counts the lodge still reads.** `deduction_wrong_calls`, `deduction_missed` and `deduction_right`
 are written at each verdict under `reveal: "now"` (dc:383-384) and at disclosure; §10.2's robed figures and
@@ -1376,16 +1394,21 @@ them as they stand at Finish.
 | `condition` (exact) | What waits below |
 |---|---|
 | `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11, pending the owner, §21 O1), then the tide gate |
-| `globalVars.deduction_solved !== true && globalVars.doom_level < 70` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
-| `globalVars.deduction_solved !== true && globalVars.doom_level >= 70 && globalVars.doom_level < 100` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
+| `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
+| `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
 | `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_risen` with the full-tide pattern (most HP; the area attack and a second wave) |
 | `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each (two actions), whatever the tide |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
 | `globalVars.eh_end_a`; `globalVars.eh_end_b` | Each backfire adds HP or an attack pattern |
 | `globalVars.eh_player_warded`; `globalVars.eh_by_sea`; `globalVars.eh_gate_known` | Rewards: the first dread wave is blocked; first strike from behind the circle (`eh_by_sea` is set on entering the sea steps, so it is read by the encounter, not by `onClose`); the gate is marked. The harbour lamp is an item and needs no condition |
 
-Exactly one manifestation row matches any level and `deduction_solved` value (a solved case cannot reach 100:
-at most 20 + 5 + 15 + 3 = 43, §10.1); the build checks the four rows over a table of both. **The Dreamer's
+Exactly one manifestation row matches by construction (L6 R1, decision 3): rows 2 to 4 key on the **latched** marks, not the level, so a
+fall (three innocents vouched after two mistakes can leave the level at 68) never moves the tier off what the HUD showed and the
+robed doormen (read from the same latch). A solved case cannot latch the robes (at most 23 + 2 + 12 + 3 = 40, §10.1) and the rite
+implies the robes. `lodge-tide-sim.test.mjs` checks the four rows over every reachable run, in both call orders; L7 reads these
+strings from `stakes.onClose` and the sim then follows the data. **`onClose` rows read `doom_threshold_*` without the close
+guard on purpose** (they run at Finish, after `deduction_closed` is true; L6 R1 M6): checklist 18's guard applies to everything
+but `onClose`. **The Dreamer's
 tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, each with its own
 `behavior.hostile` numbers, revealed by one `onClose` row): doom rev 2 has no `statsWhen` in v1 (its §4.1; the
 optional DB-J is not used by the lodge, and DB19 warns if the key appears).
@@ -1665,7 +1688,7 @@ E8, E10 to E12.
 | Classifier stops on lure text | `opus48` under CVP; a stop is reported, not reworded |
 | The end-game fight frustrates | All variants beatable; the dread wave is telegraphed and the ward blocks the first; rewards soften it; the gate ends it; a solved case meets one wave only (pending the owner) |
 | A fight by accident | The first-punch confirm, "Not yet" first and focused, Esc safe (EP1); witnesses `koImmune` |
-| The tide punishes patience | Drift's own rise is capped at 15 (`until: 35`), below the first mark, and pauses in chats and minigames; no source fires on time, snooping or a failed attempt (§10.1) |
+| The tide punishes patience | Drift's own rise is capped at 12 (`until: 35`), below the first mark, and pauses in chats and minigames; no source fires on time, snooping or a failed attempt (§10.1) |
 | The close surprises the player | Finish adds nothing to the tide and shows no wrong-call line; the rite's offer never appears after the close (§8.2, condition 18) |
 | Too many tools to teach | Each tool's item text says what it does and where; the handler gives one tool line per milestone, the same for every member (§6.1, m13); nothing is required (§6.4) |
 
@@ -1760,6 +1783,7 @@ build: this plan's review rounds (2 to 5, Opus, read-only), as for every plan re
 | **L6 Tide** | The `doom` block with `showWhen`, `pauseIn`, the conditioned sources and thresholds, the brass board on the HUD's bands, the marks' triggers (§10.1) = DOOM_BAR_DESIGN's **DB-I** | Sonnet | DB-C (with DB-H's fixes), DB-D1, DB-D2 landed; P8 | The lodge sim asserting every row of §10.1's table, including the two close rows; a Haiku run crossing each threshold, declining the rite's offer and closing from the hub, the offer arriving only after a conversation, the EP1 confirm and a minigame have closed, "Go below" accepted mid-fight (R2-m7), and a reload |
 | **EP3 Area attack** (engine) | G21 as sized; reusable hostile data | **Opus** (`opus55`) | **The owner's approval** (§21 O2) | JS tests listed in G21; a showcase hostile |
 | **L7 End game** | Undercroft, `onClose` rows (§8.2, §10.2), tide gate, the Dreamer's hidden variants (stand-in sprites until the art and EP3 land), the solved case's one wave (pending §21 O1), exports (§10.3), credits (§11) | Sonnet | L6 (or the counts stand-in), L3 | The end-to-end check of §8.2 (both ways down); the four manifestation rows over a table of `doom_level` and `deduction_solved`; X12/X14 by hand |
+| **L7l Lighting pass** | The lodge's `lighting` block (L1 listed lighting but it has not landed; the scenario has no top-level `lighting` key, so `initLighting` sets no system). Which rooms start lit, which are dark until walked into, the foyer's green window glow variants on `deduction_right` (§14), and the `stirs` mark's `lighting_dip` (§10.1), which does nothing until this lands (L6 R1 M1) | Sonnet (mission-room-lighting); Haiku render review | L1, L7 | Every room rendered dark and lit; the `stirs` crossing seen live to dip the lights once |
 | **L8 Art** | §20, after the owner's yes through BE0 (§21 O3) | Sonnet runs the PixelLab pipeline skills, **one image at a time with the owner's feedback**; the owner picks between alternatives on a review page (AGENTS.md; rev 8, m12: not Opus) | The owner's yes | Imported atlases; headshots on the board's cards |
 | **L9 Voice** | TTS for every voiced line; the handler's deep deadpan style (d12) | Sonnet (tts-audio); Haiku for top-ups | L3; **the owner's yes on the TTS cost** (§21 O3; AGENTS.md: audio only when the user agrees to the cost) | Every line cached; a listening check of the handler |
 | **L10 Reviews and playtests** | Design review and dialogue review (Opus); Haiku scripted regression including a run that reaches all 17 cells, a reload mid-carry, and a hasty route; Sonnet persona runs (struggling, gadget, hasty); one **blind** playtest with student materials only, using the table columns of `P10_BL_RESULTS.md` plus "read marks as notes" and "knew the case end from the mission end" | Opus, Haiku, Sonnet as listed | All | Severity tables; the blind run's table |
@@ -1816,7 +1840,7 @@ Doom rev 2's own Q12 (`showWhen`) is pending with the owner already; the lodge u
 
 | # | Question | Outcome |
 |---|---|---|
-| L-Q1 | Tide drift | Kept: 0.25 a counted minute, its own rise capped at 15 (`until: 35`), paused in chats and minigames |
+| L-Q1 | Tide drift | Kept: 0.25 a counted minute, its own rise capped at 12 with `start: 23` (`until: 35`; it was 15 at 20), paused in chats and minigames |
 | L-Q2 | The tide numbers | **Changed (M1):** wrong +27, vouched +27, right +1, Kwame +3; marks 50, 70, 100 from 20; §10.1's simulation table is the spec the L6 simulator asserts |
 | L-Q3 | A lucky guess | No penalty in v1 |
 | L-Q4 | The fight's verdict kind | `ko`, with the debrief's "Named by starting a fight." (m9) |

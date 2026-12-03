@@ -13,80 +13,102 @@ asked for. Record failures as engine questions with the trace, not fixes.
   (or `swap-scenario-game.rb`, as the P8 probe did). Drive it through `window.__test` in a real browser.
 - Tools: `__test.doom.view()` and `.level()` (the bar), `__test.doom.add(<source>)` (a client-run source: only
   `word_out` is accepted; the four case sources answer `reason: "server"`), `__test.doom.tick()`; the case through the
-  client's own `window.deductionRuntime` (`recordVerdict(<suspect>, 'guilty'|'clear', 'accuse', {})`, `close()`,
-  `finishDebrief()`). Suspect ids: `ded_l_quayle`, `ded_l_oduya` (cultists); `ded_l_menon`, `ded_l_wrona`,
+  client's own `window.deductionRuntime`: **naming** is `recordVerdict(<suspect>, 'guilty', 'accuse', {})`; **vouching**
+  is `recordVerdict(<suspect>, 'clear', 'trust', {})` (the server refuses `clear` on any other kind: "value does not
+  fit the kind"); then `close()`, `finishDebrief()`. Suspect ids: `ded_l_quayle`, `ded_l_oduya` (cultists); `ded_l_menon`, `ded_l_wrona`,
   `ded_l_hargreaves` (innocents). Ask the bridge for any other helper before writing one.
+- **Keep the browser tab visible and focused for the whole run.** Drift pauses while `document.hidden` is true, so a
+  hidden tab reads as "no drift" and the drift steps (Part 0 step 3, Part 5 step 5) would wrongly fail.
+- **Lights.** The lodge has no `lighting` block yet (the lodge lighting pass is a later stage, plan L7l), so the `stirs`
+  mark's `lighting_dip` does nothing. Record "no dip (pending the lighting pass)" and do **not** count it as a FAIL.
 - **No attack or exploit text in your report.** Report ids, numbers and pass lines only.
 - Start every part from a **fresh game** unless it says "continue". After each step read `__test.doom.view()` and the
   globals `doom_level`, `doom_threshold_stirs`, `_robes`, `_rite`, `deduction_closed`, `eh_briefing_done`, and take a
   screenshot of the HUD bar. Paste `level`, `crossed` and `recent` every time.
 
-Expected levels (the model, the sim): start **20** ("1 ft"); wrong call or vouched cultist **+27**; a cultist named
-**+1** (no card); an innocent vouched for **-3**; `word_out` **+3**; marks at **50** ("The circle stirs"), **70**
-("Robes on the stairs"), **100** ("The rite begins"); drift **0.25 a counted minute, at most +15**, from the briefing.
+Expected levels (the model, the sim): start **23** ("1 ft"; the opening level is provisional, plan 10.1: if the scenario's
+`doom_start` has been changed, add the difference to every number below); wrong call or vouched cultist **+27**; a
+cultist named **+1** (no card); an innocent vouched for **-3**; `word_out` **+3**; marks at **50** ("The circle
+stirs"), **70** ("Robes on the stairs"), **100** ("The rite begins"); drift **0.25 a counted minute, at most +12**,
+from the briefing. So **one wrong call stirs the circle at once** (23 + 27 = 50).
 
 ## Part 0. The bar and the briefing (continue into Part 1)
 
-1. Fresh game, before talking to anyone. **Pass:** no bar on the HUD (`showWhen: eh_briefing_done`), `doom_level` 20.
+1. Fresh game, before talking to anyone. **Pass:** no bar on the HUD (`showWhen: eh_briefing_done`), `doom_level` 23.
 2. Open the handler's phone chat; take the briefing to its end. **Pass:** `eh_briefing_done` true, the bar appears on
    the right-hand side in the art skin, reading "1 ft", three marks labelled in advance ("The circle stirs", "Robes on
    the stairs", "The rite begins"). Walk to the foyer and read the brass board: **Pass:** "Undercroft: 1 ft. Slack
    water."
-3. Walk the hall and library for 3 minutes of play (no chat open). **Pass:** the level stays 20 to 21 (drift 0.25 a
-   minute: 0 at 3 minutes, 1 at 4). Open a conversation for 2 minutes. **Pass:** the level does not move while it is
+3. Walk the hall and library for 3 minutes of play (no chat open, tab visible). **Pass:** the level stays 23 to 24 (drift
+   0.25 a minute: 0 at 3 minutes, 1 at 4). Open a conversation for 2 minutes. **Pass:** the level does not move while it is
    open (drift pauses in conversations; the same for a minigame).
 
 ## Part 1. Crossing each threshold
 
 Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed.
 
-1. **A cultist named right.** Name Quayle guilty. **Pass:** level 21, no toast card (`right_call` is `toast: false`).
-2. **Stirs.** Name Menon guilty (a wrong call). **Pass:** a rise card ("Wrong call: the circle was warned"), level 48
-   (21 + 27), no mark yet. Then press Kwame to his third push (or `__test.doom.add('word_out')`). **Pass:** +3, level 51,
-   the mark card "The circle stirs", the handler's line (a toast: "The tide's turned early...") **once**, the lights dip
-   once, the Codex lectern (library) now reads the first marginalia line ("...THE WATER HAS HEARD YOUR NAME."), the
-   brass board reads "Undercroft: 3 ft and rising."
-3. **Robes.** Name Wrona guilty (wrong). **Pass:** level 78, the mark card "Robes on the stairs", the handler's line once,
-   the lectern's second line, the board "4 ft and rising fast." Nothing hostile appears anywhere mid-case.
-4. **Rite offered once.** Name Hargreaves guilty (wrong, the third). **Pass:** level 100 (105 clamped), the rite's
-   warned confirm appears **after** the verdict's own card and any open conversation (see Part 3): "The water's in the
-   undercroft. Go down now?", buttons "Not yet" first and "Go below". Do not answer yet; screenshot it.
-5. **Decline.** Choose "Not yet". **Pass:** the confirm closes, the case stays open, `doom_threshold_rite` true, the
+1. **A cultist named right.** Name Quayle guilty. **Pass:** level 24, no toast card (`right_call` is `toast: false`).
+2. **Stirs, at once.** Name Menon guilty (a wrong call). **Pass:** a rise card ("Wrong call: the circle was warned"), then the
+   mark card "The circle stirs" on the same call, level 51 (24 + 27), `crossed` = `stirs`, the handler's line (a hint:
+   "The tide's turned early...") **once**, `lodge_codex_margin` 1, the brass board "Undercroft: 3 ft and rising."
+   No lights dip (see Setup: record it, not a FAIL). Then `__test.doom.add('word_out')`. **Pass:** +3, level 54, a rise
+   card only (no second mark); a second `word_out` answers `done` and changes nothing.
+3. **The Codex margin (vestry, locked).** The Codex lectern is in the **vestry**, not the library; its door off the hall
+   is biometric and needs a lifted print (plan 5.1 route 5: Quayle's print from her sherry glass on Kwame's tip, or
+   Menon's print once his `where` is known). Few players open it mid-case, so the margin is late lore, not mark
+   feedback. If you can walk in, read the lectern: **Pass:** after step 2 it carries the first marginalia line ("...THE
+   WATER HAS HEARD YOUR NAME."). If you cannot, check by the bridge instead: the global `lodge_codex_margin` (1 after
+   `stirs`, 2 after `robes`) and, if the bridge can resolve an object's text, the lectern's resolved `text`. Say which
+   way you checked.
+4. **Robes.** Name Wrona guilty (wrong). **Pass:** level 81 (54 + 27), the mark card "Robes on the stairs", the handler's
+   line once, `lodge_codex_margin` 2, the board "4 ft and rising fast." Nothing hostile appears anywhere mid-case.
+5. **Rite offered once.** Name Hargreaves guilty (wrong, the third). **Pass:** level 100 (108 clamped), the rite's warned
+   confirm appears **after** the verdict's own card and any open conversation (see Part 3): "The water's in the
+   undercroft. Go down now?", with **"Not yet" focused** (the engine draws "Go below" first and "Not yet" second; do not
+   fail on the order). Do not answer yet; screenshot it.
+6. **Decline.** Choose "Not yet". **Pass:** the confirm closes, the case stays open, `doom_threshold_rite` true, the
    level 100, and nothing offers it again for 3 minutes of play (a latched threshold never re-offers).
-6. **Falls and latches.** On a fresh game, reach step 3's state by other means (two wrong calls on Menon and Wrona: 74),
-   then vouch for Hargreaves (`clear`, an innocent). **Pass:** the level falls by 3 to 71, the marks already passed stay
-   passed (`crossed` still `stirs`, `robes`), no new line, and the toast says the water draws back.
+7. **Falls and latches.** On a fresh game (briefing taken), name Menon and Wrona guilty (77: `stirs`, `robes`), then vouch
+   for Hargreaves (`recordVerdict('ded_l_hargreaves', 'clear', 'trust', {})`, an innocent). **Pass:** the level falls by 3
+   to 74, the marks already passed stay passed (`crossed` still `stirs`, `robes`), no new line, and the toast says the
+   water draws back.
 
 ## Part 2. Declining the offer and closing from the hub
 
-1. Continue from Part 1 step 5 (declined, level 100). Open the handler's phone chat. **Pass:** the hub offers "I'm ready
+1. Continue from Part 1 step 6 (declined, level 100). Open the handler's phone chat. **Pass:** the hub offers "I'm ready
    to go below." (it appears once `doom_threshold_rite` is true, or any call has been made).
 2. Choose it; the warned confirm shows "Not yet" first. Choose "Not yet" once and check you are back at the hub; then
-   choose it again and confirm. **Pass:** the case closes (`deduction_closed` true), the debrief opens, the undercroft
-   door's way opens as designed for the close.
+   choose it again and confirm. **Pass:** the case closes (`deduction_closed` true) and the debrief opens. (The way down
+   does not open yet: the doors open at Finish.)
 3. Finish the debrief. **Pass (P8 row, live):** the level at Finish equals the level at the close (100): no rise from the
-   unnamed members, no handler line, no second rite confirm, no end screen early. Reload the page: same level, closed,
-   no confirm.
-4. Repeat from a fresh game at a lower level: two wrong calls only (level 74, `stirs` and `robes` crossed), close from the
-   hub with Quayle, Oduya and Hargreaves unnamed. **Pass:** the level at Finish is 74 (not 74 + 27 + 27 - 3), no line or
+   unnamed members, no handler line, no second rite confirm, no end screen early; and the undercroft way opens now, at
+   Finish, as designed. Reload the page: same level, closed, no confirm.
+4. Repeat from a fresh game at a lower level: two wrong calls only (level 77, `stirs` and `robes` crossed), close from the
+   hub with Quayle, Oduya and Hargreaves unnamed. **Pass:** the level at Finish is 77 (not 77 + 27 + 27 - 3), no line or
    confirm, the board still reads "4 ft".
-5. A mark crossed after the close: on a fresh game close at once with nothing named (a call has to be made first: name
-   Quayle right), then use a client top-up that is allowed (`word_out` only gives +3, so instead skip this step if no
-   rise can be forced). Record "skipped: no way to force a rise after the close" and rely on the P8 and sim rows.
+5. **A mark crossed after the close (the only live test of the triggers' close guard).** `__test.doom.add` calls the bar
+   directly and so bypasses Kwame's own trigger guard: it can force a rise after the close. Fresh game, briefing taken,
+   **at most 3 counted minutes of play** (drift stays 0). Vouch for Hargreaves (`clear`, `trust`: level 20), then name
+   Menon guilty (`accuse`: level 47, no mark yet), close from the hub ("Go below"), press Finish. Now
+   `__test.doom.add('word_out')`. **Pass:** level 50, `crossed` holds `stirs`, `doom_threshold_stirs` true, **no**
+   handler line, no lights dip (nothing to see: check instead that `lodge_codex_margin` is still 0, which the trigger
+   would have set to 1), and no card for the late mark beyond the rise's own.
 
 ## Part 3. The offer arriving only after the conversation, the EP1 confirm and a minigame have closed
 
-Set up a fresh game at level 74 (two wrong calls: Menon and Wrona). Every sub-step below makes the third wrong call to
-reach 100; the rite's confirm must **not** appear until the named thing closes.
+Set up a fresh game at level 77 (two wrong calls: Menon and Wrona). Every sub-step below makes the third wrong call to
+reach 100; the rite's confirm must **not** appear until the named thing closes (the engine holds it until the player has been
+idle for one continuous second: no open minigame or conversation, no open confirm, no unsettled first-punch request; plan
+10.1, doom/CONTRACT.md section 8). So "it appears" below means about one second after the thing closes.
 
 1. **Conversation.** Open Hargreaves's chat and accuse her from inside the conversation (the accuse knot). **Pass:** the
    level reaches 100 at the verdict, the confirm does **not** show while the chat is open; the moment you leave the chat
-   it appears, once.
-2. **EP1 confirm.** (fresh game, 74) Walk up to Hargreaves (calm) and throw the first punch. **Pass:** the EP1 confirm
-   ("Not yet" first, naming the cost) appears and the rite confirm does not. Choose "Not yet": the level stays 74,
+   it appears, once (after about a second).
+2. **EP1 confirm.** (fresh game, 77) Walk up to Hargreaves (calm) and throw the first punch. **Pass:** the EP1 confirm
+   ("Not yet" first, naming the cost) appears and the rite confirm does not. Choose "Not yet": the level stays 77,
    nothing recorded. Throw again and confirm the fight: the verdict records (level 100) and the rite's confirm waits for
    the confirm and the fight start to settle (see Part 4 for the fight itself).
-3. **Minigame.** (fresh game, 74) Open any minigame you can reach in the lodge (the lock screen at a door, a log
+3. **Minigame.** (fresh game, 77) Open any minigame you can reach in the lodge (the lock screen at a door, a log
    terminal) and, with it open, make the third wrong call with `window.deductionRuntime.recordVerdict(...)`.
    **Pass:** the level reaches 100 and the confirm waits until the minigame closes, then appears once.
 4. In each sub-step **Pass** also requires: exactly one rite confirm in total, and `__test.doom.view().crossed` lists
@@ -94,8 +116,9 @@ reach 100; the rite's confirm must **not** appear until the named thing closes.
 
 ## Part 4. "Go below" accepted in the middle of a fight
 
-1. Fresh game, 74. Confirm the EP1 punch on Hargreaves (the naming, 100). While she is hostile and the fight is running
-   (do not kill her), the rite's confirm shows (or is held until the fight allows it; record which). Choose "Go below".
+1. Fresh game, 77. Confirm the EP1 punch on Hargreaves (the naming, 100). The rite's confirm is held until the EP1 confirm
+   and its verdict request have settled; once it shows, she is hostile and the fight is running (do not kill her; record
+   how long after the punch it showed). Choose "Go below".
    **Pass:** no error in the console; the fight ends, the case closes (`deduction_closed`), the debrief opens, no
    hostile left running in the foyer or hall, no double debrief.
 2. **Reload mid-fight after `lose_ally` (EP1 d17 review m6).** Fresh game. Make a fight verdict on a suspect whose own
@@ -109,15 +132,17 @@ reach 100; the rite's confirm must **not** appear until the named thing closes.
 
 Run each check after a reload of the page (`F5`, then wait for `game_loaded`).
 
-1. After Part 1 step 2 (level 51, `stirs`): reload. **Pass:** the bar shows 51 with the mark passed and **no** second
-   mark card or handler line, no second lights dip; the lectern still shows its line; the board still reads "3 ft".
-2. After Part 1 step 4 (rite offered, not answered): reload. **Pass:** record whether the offer is replayed once or
-   lost (a pending effect is saved until marked run). Either way: at most one confirm, never two, and "Go below" from the
-   hub still works afterwards.
-3. After Part 1 step 5 (declined): reload. **Pass:** no confirm, level 100, `doom_threshold_rite` true.
+1. After Part 1 step 2 (level 54, `stirs`): reload. **Pass:** the bar shows 54 with the mark passed and **no** second
+   mark card or handler line, no second lights dip; `lodge_codex_margin` still 1; the board still reads "3 ft".
+2. The rite's offer and a reload, two cases. (a) **While it waits:** at 77, open a conversation, name the third innocent
+   from inside it (level 100, the confirm held), and reload before closing the chat. **Pass:** after the reload the offer
+   arrives once, after about a second of idle (nothing was marked while it waited). (b) **After it showed:** make the
+   same call with no chat open so the confirm shows, then reload without answering. **Pass:** no second confirm (the mark was
+   written when it opened); "Go below" from the handler's hub still works afterwards. Either way: never two confirms.
+3. After Part 1 step 6 (declined): reload. **Pass:** no confirm, level 100, `doom_threshold_rite` true.
 4. Before the briefing: reload. **Pass:** no bar; after the briefing and a reload the bar is drawn.
-5. Mid-drift: play 5 counted minutes after the briefing (level 21), reload, play 3 more. **Pass:** the level continues
-   from the saved drift (no jump back to 20, no double count).
+5. Mid-drift (tab visible): play 5 counted minutes after the briefing (level 24), reload, play 3 more (8 in all).
+   **Pass:** the level is **25** (23 + 2), continuing from the saved drift (no jump back to 23, no double count).
 
 ## Report format (at most 15 lines to the orchestrator, plus a table file in your scratch folder)
 
@@ -129,9 +154,9 @@ engine question as "Q: ..." with the step and the trace. Do not include scenario
 - Level arithmetic assumes drift stays at 0 to 1 over the short Part 1 runs; if the level is 1 or 2 higher than the
   numbers above because of counted minutes, say so and subtract `drift` (view().level minus the sum of the rises).
 - The `right_call` source never shows a card; the three others always do.
-- Mark events are matched by the lodge's triggers as `doom_threshold` with the mark's id in `where`, not as
-  `doom_threshold:<id>` (the engine emits no per-id event name): if a lights dip or a lectern line is missing when the
-  mark card did show, report it as a trigger question.
+- The engine emits both `doom_threshold` (the mark's id in its data) and, since 75ed20f14, `doom_threshold:<id>`; the
+  lodge's two mark triggers match `doom_threshold` with the id in `where`. If the margin global is missing when the mark
+  card did show, report it as a trigger question.
 - The P8 probe's runner could not walk to Hesketh because the player was stuck in the gallery. That was the probe's
   copy of `showcase_doom_bar_case`; the lodge has no gallery. If the player is stuck anywhere in the lodge, report the
   room, the position and the nearest door.
