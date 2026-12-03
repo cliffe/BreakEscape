@@ -12,15 +12,15 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
-function lintAll(list) {
+function lintAll(list, scenarioDir = null) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
-    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil,) }
+    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil, scenario_dir: ${scenarioDir ? JSON.stringify(scenarioDir) : "nil"}) }
     puts JSON.generate(out)`;
   const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout.trim().split('\n').pop());
 }
-const lint = (j) => lintAll([j])[0];
+const lint = (j, dir = null) => lintAll([j], dir)[0];
 const rule = (s) => Number((s.match(/: DB(\d+): /) || [])[1]);
 const only = (issues, n) => issues.filter((s) => rule(s) === n);
 const errs = (issues, n) => only(issues, n).filter((s) => s.startsWith('❌'));
@@ -535,13 +535,45 @@ test('DB21 credit: a mark that drift alone reaches is a time unlock, not flagged
   j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
   assert.deepEqual(errs(lint(j), 21), []);
 });
-test('DB21: _clientCrossable on the threshold downgrades the error to a warning', { skip }, () => {
+test('DB21: _clientCrossable on the threshold downgrades the error to a warning (showcase and test scenarios only)', { skip }, () => {
+  for (const dir of ['scenarios/showcase_x', 'scenarios/test_x']) {
+    const j = clone();
+    j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
+    j.doom.thresholds[0]._clientCrossable = 'a wrong valve opens the culvert, on purpose';
+    const issues = lint(j, dir);
+    assert.deepEqual(errs(issues, 21), [], dir);
+    assert.ok(warns(issues, 21).length >= 1, dir);
+  }
+});
+for (const dir of ['scenarios/m01_x', 'scenarios/eh_x', 'scenarios/lab_x', 'scenarios/ca01_x', null]) {
+  test(`DB21 gap 2: _clientCrossable is an error outside showcase and test scenarios (${dir})`, { skip }, () => {
+    const j = clone();
+    j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
+    j.doom.thresholds[0]._clientCrossable = 'a wrong valve opens the culvert, on purpose';
+    const hit = errs(lint(j, dir), 21);
+    assert.ok(hit.some((s) => s.includes('only allowed in showcase and test scenarios')), JSON.stringify(hit));
+  });
+}
+const withTask = (optional, concludes) => {
   const j = clone();
   j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
-  j.doom.thresholds[0]._clientCrossable = 'a wrong valve opens the culvert, on purpose';
-  const issues = lint(j);
-  assert.deepEqual(errs(issues, 21), []);
-  assert.ok(warns(issues, 21).length >= 1);
+  j.doom.thresholds[1].actions = [{ type: 'complete_task', taskId: 't1' }];
+  j.doom.thresholds[1].at = 30;
+  j.doom.thresholds[1]._clientCrossable = 'on purpose';
+  j.objectives = [{ aimId: 'a1', tasks: [{ taskId: 't1', ...(optional ? { optional: true } : {}) }],
+    ...(concludes ? { missionConclusion: true, concludeRequires: { tasksCompleted: ['t1'] } } : {}) }];
+  return j;
+};
+test('DB21 gap 2: _clientCrossable never covers a complete_task on a scoring task', { skip }, () => {
+  const hit = errs(lint(withTask(false, false), 'scenarios/showcase_x'), 21).filter((e) => /'flood'/.test(e));
+  assert.ok(hit.some((s) => s.includes('never covers complete_task')), JSON.stringify(hit));
+});
+test('DB21 gap 2: _clientCrossable never covers a complete_task on a concluding task', { skip }, () => {
+  const hit = errs(lint(withTask(true, true), 'scenarios/test_x'), 21).filter((e) => /'flood'/.test(e));
+  assert.ok(hit.some((s) => s.includes('never covers complete_task')), JSON.stringify(hit));
+});
+test('DB21 gap 2: _clientCrossable may cover a complete_task on an optional, non-concluding task', { skip }, () => {
+  assert.deepEqual(errs(lint(withTask(true, false), 'scenarios/showcase_x'), 21).filter((e) => /'flood'/.test(e)), []);
 });
 
 // DB21 gap 1: a threshold's set_global (and doom_threshold_<id>) is a reward when a server-evaluated condition reads it.

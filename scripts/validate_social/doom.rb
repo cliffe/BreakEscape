@@ -886,6 +886,25 @@ module ValidateSocial
       max_of(d) ? [total, max_of(d)].min : total
     end
 
+    CROSSABLE_SCENARIO = /\A(?:showcase|test)_/.freeze
+
+    # `_clientCrossable` is honoured only in showcase_* and test_* scenarios (by the scenario folder's name).
+    def self.crossable_allowed?(f)
+      dir = f.ctx.respond_to?(:scenario_dir) ? f.ctx.scenario_dir : nil
+      text?(dir) && File.basename(dir.to_s).match?(CROSSABLE_SCENARIO)
+    end
+
+    # Task ids a complete_task must never be accepted for: every task of an aim that is not marked `optional`
+    # (it scores the aim and can finish it) and every task a concludeRequires names (it gates the ending).
+    def self.scoring_task_ids(json)
+      ids = Set.new
+      Array(json['objectives']).grep(Hash).each do |aim|
+        Array(aim['tasks']).grep(Hash).each { |t| ids << t['taskId'] if text?(t['taskId']) && t['optional'] != true }
+        Array(aim.dig('concludeRequires', 'tasksCompleted')).each { |t| ids << t.to_s } if aim['concludeRequires'].is_a?(Hash)
+      end
+      ids
+    end
+
     # Every `condition` string under `node`, skipping an onConfirm (it runs in the browser).
     def self.condition_strings(node, out = [])
       case node
@@ -929,7 +948,8 @@ module ValidateSocial
     # reached). The same holds for a threshold whose set_global targets (or doom_threshold_<id>) a server-evaluated
     # condition reads: that is a reward one step removed. Drift is server time, so a mark that drift alone reaches
     # is a time unlock and is left alone. A deliberate in-world consequence can say so with `_clientCrossable:
-    # "<why>"` on the threshold (a warning instead). A set_global on a client-crossable mark that no
+    # "<why>"` on the threshold (a warning instead), but only in showcase_* and test_* scenarios, and never for a
+    # complete_task on a task that scores or concludes an aim. A set_global on a client-crossable mark that no
     # server condition reads is a warning.
     def self.db21(f)
       d = f.doom
@@ -938,6 +958,7 @@ module ValidateSocial
       reach = client_reach(d, f)
       drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
       read = server_read_globals(f.json)
+      scoring = scoring_task_ids(f.json)
       thresholds(f.json).flat_map do |t|
         next [] unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
 
@@ -946,17 +967,21 @@ module ValidateSocial
         written = actions.filter_map { |a| a['key'] if a['type'] == 'set_global' && text?(a['key']) }.uniq
         read_back = (written + (t['id'].is_a?(String) ? ["doom_threshold_#{t['id']}"] : [])).select { |g| read.include?(g) }
         unread = written - read_back
+        locked_tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && scoring.include?(a['taskId'].to_s) }
         out = []
         crossable = text?(t['_clientCrossable'])
-        honoured = crossable
+        out << err("DB21: threshold '#{t['id']}' has `_clientCrossable`, which is only allowed in showcase and test scenarios (scenarios/showcase_* and scenarios/test_*). Remove it and name a source in a deduction list (serverOnly), lower its amount or repeat, or raise the threshold") if crossable && !crossable_allowed?(f)
+        honoured = crossable && crossable_allowed?(f)
         what = types.dup
         what << "set_global #{read_back.join(', ')} (read by a server-evaluated condition)" unless read_back.empty?
         unless what.empty?
           msg = "threshold '#{t['id']}' (at #{t['at']}) runs #{what.join(', ')}, but client-run sources alone can lift the bar to #{reach}: POST doom/add can cross it with no ink or event reached."
-          if honoured
+          if honoured && locked_tasks.empty?
             out << warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
+          elsif honoured
+            out << err("DB21: #{msg} `_clientCrossable` never covers complete_task on a task that scores or concludes an aim (#{locked_tasks.join(', ')}).")
           elsif !crossable
-            out << err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or accept it with `_clientCrossable`")
+            out << err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or (showcase and test scenarios only) accept it with `_clientCrossable`")
           end
         end
         unless unread.empty?
