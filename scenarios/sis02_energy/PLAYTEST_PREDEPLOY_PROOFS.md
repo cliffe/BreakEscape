@@ -52,3 +52,34 @@ Next step if this must be settled: wrap `window.gameAlert` from page load, befor
 - Session logs: `tools/playtest/sis02_energy-predeploy-session.jsonl`, `tools/playtest/sis01_healthcare-predeploy-session.jsonl`, `tools/playtest/sis02_energy-toast-session.jsonl`.
 - Keyless server on :3002 stopped. No playtest-session process left running.
 - Screenshots: `tmp/screenshots/sis_predeploy_css/`.
+
+## 4. highlightAnomaly (b36d68186)
+
+Commits under test: `b36d68186` (optional `highlightAnomaly`), with `0179baf14` (main merged in) checked out for the runs. The first page load of the sis02 game overlapped the merge window and was closed before any check, so every count below comes from a fresh page load on `0179baf14`. Headless, 1400x1000, keyless server on :3002, sprite pinned to `female_office_worker_v2` and restored after each game.
+
+### sis02, HMI-ENG-02 session log: PASS
+
+Game 15725, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`. Workstation `hmi_eng_02`, minigame `log-filter`.
+
+- `.lf-anomaly-row` count: 0. `.lf-duration-growing` count: 0. Both read before the row was selected.
+- c.ellison row (SID-7841-AO, 2026-03-21 01:47, 04:43+, ACTIVE): class `lf-log-row` only, no amber. Screenshot `sis02-2-ellison-row.png`.
+- Selected by DOM click, detail pane shows FLAG SESSION. Screenshot `sis02-3-ellison-selected.png`.
+- FLAG SESSION opened "CONFIRM SESSION FLAG" ("Press CONFIRM to flag this session, or X to go back."). Screenshot `sis02-4-flag-confirm.png`.
+- CONFIRM closed the dialog. The log window stayed open with "✓ SESSION FLAGGED" in the detail pane, and the status bar line went blank. Open tasks moved on: `call_marcus_initial`, `find_workshop_key` and `unlock_workshop` appeared. Screenshot `sis02-5-after-confirm.png`.
+- Screenshots: `sis02-1-log-table.png` (table before scroll).
+
+### sis01, VPN authentication log: FAIL
+
+Game 15729, started in `it_security_office`, no carries. Terminal `vpn_terminal`, minigame `log-filter`, anomaly keyed `user: m.blake`, `ip: 185.220.101.47`.
+
+- `.lf-anomaly-row` count: 50 of 50 rows (expected 1). `.lf-duration-growing` count: 0.
+- The m.blake row at 08:52 (185.220.101.47, RO, NO) is amber, but so are the other 49 rows, including f.rahman, d.chen and l.foster. Screenshot `sis01-1-vpn-log-blake.png`.
+- Not flagged, as asked.
+
+Cause, from reading the code (not yet fixed): in `isAnomaly` (`log-filter-minigame.js`, around line 704-707), the anomaly has no `status` or `sourceIp`, so `entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp` compares `undefined === undefined` and is true for every row. The VPN rows carry `ip` and `result`, not `sourceIp` and `status`. That clause is in the parent commit (`b36d68186^`) too, so this commit did not add it. I did not run the parent to see whether it also showed 50 rows.
+
+### Clean-up
+
+- Games: 15725 (sis02), 15729 (sis01). Sprite restored on both.
+- Sessions closed. Server on :3002 stopped. No playtest-session process left, and no pid files.
+- Session logs `tools/playtest/sis02_energy-highlight-session.jsonl` and `tools/playtest/sis01_healthcare-highlight-session.jsonl` are kept locally and not committed.
