@@ -466,7 +466,8 @@ test('the CLI under --strict-social exits 1 on the broken fixture and 0 on the c
   // missing triage-workstation sprite, which the wiring packet (P3-W) adds; that check is not this area's.
   const good = cli(join(fx, 'tr_clean/scenario.json.erb'), '--strict-social');
   const social = good.stdout.split('\n').filter((l) => /❌ ERROR: SOCIAL|⚠️ SOCIAL/.test(l));
-  assert.deepEqual(social.filter((l) => !/assets\/objects\/.*\.png does not exist/.test(l)), []);
+  // The found jed_pc account's client-set gate draws the expected best-effort warning; that is the mail area's.
+  assert.deepEqual(social.filter((l) => !/assets\/objects\/.*\.png does not exist/.test(l) && !/best-effort gate/.test(l)), []);
 });
 
 test('05 "Either tick counts": truth.flagAlternatives shape and membership', { skip }, () => {
