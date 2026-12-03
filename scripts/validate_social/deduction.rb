@@ -3,6 +3,8 @@
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
+require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
+require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -1188,10 +1190,39 @@ module ValidateSocial
       end
     end
 
+    # The full finding ids (host.service.weakness) an `ops` route may name: the weaknesses whose grant the server can
+    # give, by the rules of Game#ops_grant_of (a decoy or a weakness with no usable grant never writes opsUsed, so
+    # the claim could never be earned). A session grant needs a pc-object host (a bare `hosts` entry refuses with
+    # no_grant), an account the scenario holds, access user or admin, and a pc whose access list admits the account;
+    # a credential grant needs a registry entry.
+    def self.ops_finding_ids(d)
+      d.memo[:ops_findings] ||= begin
+        accounts = BreakEscape::CredentialModel.room_npcs(d.json).select { |n| BreakEscape::AccessIdentities.account?(n) }
+        registry = BreakEscape::CredentialModel.registry(d.json)
+        BreakEscape::NetworkModel.weaknesses(d.json).select { |w| ops_grant?(w, accounts, registry) }
+                                 .map { |w| w[:finding_id] }.to_set
+      end
+    end
+
+    def self.ops_grant?(finding, accounts, registry)
+      grants = finding[:entry]['grants']
+      return false unless grants.is_a?(Hash)
+
+      if grants['session'].is_a?(Hash)
+        session = grants['session']
+        host = finding[:host]
+        npc = accounts.find { |n| n['id'].to_s == session['account'].to_s }
+        return host[:kind] == 'pc' && !npc.nil? && %w[user admin].include?(session['access']) &&
+               BreakEscape::CredentialModel.pc_admits_account?(host[:object], npc)
+      end
+      grants['credential'].is_a?(String) && registry[grants['credential']].is_a?(Hash)
+    end
+
     def self.route_resolves?(d, fact, route, grants)
       case route['via']
       when 'npc', 'object', 'trigger', 'timer' then grants.include?([route['via'], route['id'], fact])
       when 'osint', 'mail' then text?(route['room'])
+      when 'ops' then ops_finding_ids(d).include?(route['id'])
       else false
       end
     end
@@ -2611,6 +2642,9 @@ module ValidateSocial
       Array(p['distinctiveValues']).count { |v| implied.include?(v) || held_values.include?(v) } >= need
     end
 
+    # An `ops` route is never counted open here: route_place and route_room give it no room, so the opening walk
+    # (DL8) leaves its fact out. That is the safe direction: it can only under-count what a player holds at the start,
+    # never decide a suspect early, and an ops cell is earned by playing scan, check and use in order, not by walking.
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
       if route['via'] == 'favour'
         return false unless d.favour_cells?
