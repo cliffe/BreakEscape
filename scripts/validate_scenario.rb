@@ -7797,13 +7797,17 @@ def check_gated_door_credit(json_data)
   unless split_rooms.empty?
     # §12 / Chunk E to-do (a): a second unlock route into a split gated room would unlock it without
     # the gate credit, silently defeating the split. A flag or action unlock_door reward, or a
-    # non-openFor NPC unlockDoor mapping, is such a route.
+    # non-openFor NPC unlockDoor mapping, is such a route. The server routes that reach unlock_room!
+    # by room id: a flag reward (games_controller process_door_unlock_reward: target_room, else room_id),
+    # a deduction action (DeductionCase#run_deduction_actions!: room_id), and an NPC unlock, which
+    # Game#validate_unlock accepts from an eventMapping unlockDoor or from the NPC's `unlockable`
+    # list (an ink #unlock_door:<room> tag only reaches the server through that same NPC unlock).
     walk_unlock_door = lambda do |node|
       case node
       when Array then node.each { |n| walk_unlock_door.call(n) }
       when Hash
         if node['type'] == 'unlock_door'
-          target = %w[target_room roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
+          target = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
           if split_rooms.key?(target)
             issues << "❌ ERROR: an unlock_door reward/action targets split gated room '#{target}', a second " \
                       "unlock route that opens the room without the gate credit and defeats the split."
@@ -7827,6 +7831,15 @@ def check_gated_door_credit(json_data)
             issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' has an unlockDoor mapping for split gated room " \
                       "'#{target}' but is not in that gate's openFor, a second unlock route that defeats the split."
           end
+        end
+        # Game#validate_npc_unlock: an NPC's `unlockable` list authorises its ink #unlock_door:<room>
+        # tag (and an unlock_door action naming it) as fully as an unlockDoor mapping does.
+        Array(npc['unlockable']).map(&:to_s).each do |target|
+          next unless split_rooms.key?(target)
+          next if split_rooms[target].include?(npc_id)
+          issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' lists split gated room '#{target}' in " \
+                    "'unlockable' but is not in that gate's openFor, a second unlock route (an ink " \
+                    "#unlock_door tag) that defeats the split."
         end
       end
     end
