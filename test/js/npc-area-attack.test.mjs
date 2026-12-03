@@ -301,7 +301,7 @@ test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile u
     assert.match(update.slice(0, 1500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
     assert.match(update.slice(0, 1500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(game, /if \(scenarioHasAreaAttack\(gameScenario\)\) \{\s+window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\)/);
+    assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\)/);
     assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/, 'cancel is wired to KO, calm and hide');
     assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/);
 });
@@ -530,13 +530,4 @@ test('R2-m4: keepTint leaves a punch flash alone until it ends, then puts the te
         v.keepTint('d', sp);
         assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR, 'the tell tint is back after the flash');
     } finally { delete globalThis.window.spriteEffects; }
-});
-
-test('S4-L4: scenarioHasAreaAttack finds hostile.areaAttack under rooms or npcs, and nothing else', async () => {
-    const { scenarioHasAreaAttack } = await import(join(js, 'systems/npc-area-attack.js'));
-    assert.equal(scenarioHasAreaAttack(null), false);
-    assert.equal(scenarioHasAreaAttack({ rooms: { a: { npcs: [{ id: 'x', behavior: { hostile: { damage: 5 } } }] } } }), false);
-    assert.equal(scenarioHasAreaAttack({ rooms: { a: { npcs: [{ id: 'x', behavior: { hostile: { areaAttack: { radiusTiles: 2 } } } }] } } }), true);
-    assert.equal(scenarioHasAreaAttack({ npcs: [{ id: 'x', behavior: { hostile: { areaAttack: { radiusTiles: 2 } } } }] }), true);
-    assert.equal(scenarioHasAreaAttack({ rooms: { a: { npcs: [{ id: 'x', text: 'areaAttack' }] } } }), false);
 });
