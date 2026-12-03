@@ -2661,3 +2661,8 @@ Browser slots: A and B free unless an agent above holds them.
 - ca16 minor fixes DONE 6108f98e4 (fix/ca16-pt-tom, b-ca16-pt-fixes, on main 1d3996eaf): m-2 asksScope picked (engine reply-board-model), m-3 dup intro, m-4 Hana trustLine, m-5 'Risky messages stopped', Monday action, brief/sort intros trimmed, ca16 'exercise' removed (CONFLICT RISK with f3d05abb3 ca16 brief lines: whichever lands second resolves). js 1227/0, rails 6942 0F, proof5 0, drift 0. Haiku live proof a32928c1d37b5c9c2 (slot A) running; hash to BE0 after PASS. Round 2 queue item 4/m-9 still open (Comply/Hang up on genuine both 70).
 - ca20 Priya hash ee72e2ef8 SENT to BE0 (proof5 fixed in sources). Next: voice Zainab l.79 + ca20 cafe chatter fix (after it lands, or on a branch off ee72e2ef8).
 - T520 queued: ee72e2ef8 + 65a7eb0ec. After T520 lands: merge main into fix/ca16-pt-tom (shared gen_e8_e17_shells.py), then send ca16 hash (after Haiku proof a32928c1d37b5c9c2). ca20 voice/chatter Sonnet a98d6feb1a95370bb on fix/ca20-voice-chatter (b-ca20-voice, off ee72e2ef8; dialogue review on l.79 added).
+
+## 3 Dec: ca16 asks-card proof PASS (8f121793c on fix/ca16-pt-tom)
+- Asks card lists only sent asks; report-builder intro dedupe PASS. Proof: b-ca16-pt-fixes tmp/handover/ca0/build/ca16_pt/proof/PROOF.md.
+- Next: once T520 lands, merge main into fix/ca16-pt-tom (shared gen_e8_e17_shells.py), rerun the suites, send the hash. Tell BE0 about the brief-line overlap with f3d05abb3.
+- Added to ca16 fix round 2: "What you got" first paragraph says "Two replied" even when nobody replied. Derive the count from the log or reword the line.
