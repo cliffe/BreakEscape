@@ -559,10 +559,10 @@ test('strip: the why is judged on the held set at the call; the reload form on t
     assert.deepEqual(termIds(r), ['has:archive_pass=T', 'has:wants_codex=U', 'not:ward_charm=U']);
 });
 
-test('strip tide: one entry per kept doom entry, signed amount and reason; quiet entries and no entries give none', () => {
+test('strip tide: one entry per doom entry (a quiet one too: toast false only skips the toast), signed amount and reason; no entries give none', () => {
     const entries = [{ source: 'wrong_call', amount: 27, reason: 'Wrong call: the circle was warned', level: 40 }, { source: 'x', amount: -3, reason: '', level: 37, quiet: true }, { source: 'y', amount: -3, reason: 'Calmed', level: 37 }];
     const r = strip(FA, [], 'ishikawa', lv('wrong_guilty', 'ishikawa', [], { doomEntries: entries }), { pick: undefined });
-    assert.deepEqual(r.tide, [{ amount: 27, reason: 'Wrong call: the circle was warned', level: 40 }, { amount: -3, reason: 'Calmed', level: 37 }]);
+    assert.deepEqual(r.tide, [{ amount: 27, reason: 'Wrong call: the circle was warned', level: 40 }, { amount: -3, reason: '', level: 37 }, { amount: -3, reason: 'Calmed', level: 37 }]);
     assert.deepEqual(strip(FA, [], 'ishikawa', lv('wrong_guilty', 'ishikawa', []), { pick: undefined }).tide, []);
 });
 

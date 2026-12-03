@@ -1273,7 +1273,7 @@ test('icon B3: tideEntriesSince agrees with doom-bar newEntries over generated p
     assert.equal(n, 400);
 });
 
-test('icon B3: a call keeps its answer, the call-time held set and the new tide entries (quiet ones dropped), in memory only', async () => {
+test('icon B3: a call keeps its answer, the call-time held set and the new tide entries (quiet ones kept: toast false only skips the toast), in memory only', async () => {
     const t = setup({ deduction: NOW });
     window.doomBar = doomBarStub([ent('old', 3, 1)]);
     t.g.se_intel_x_badge = true;
@@ -1287,7 +1287,7 @@ test('icon B3: a call keeps its answer, the call-time held set and the new tide 
     assert.equal(lv.outcome, 'wrong_guilty');
     assert.deepEqual(lv.truth, { status: 'clear', profile: null });
     assert.deepEqual(lv.heldAtCall, ['x_badge']);
-    assert.deepEqual(lv.doomEntries, [ent('wrong_call', 27, 2)]);
+    assert.deepEqual(lv.doomEntries, [ent('wrong_call', 27, 2), ent('hush', 1, 2, { quiet: true })]);
     assert.equal(t.rt.lastVerdict('ded_y'), null, 'per suspect');
     assert.equal(Object.keys(window).some((k) => /lastVerdict/i.test(k)), false, 'no global');
     assert.equal(JSON.stringify(t.g).includes('wrong_call'), false, 'not saved in the globals');

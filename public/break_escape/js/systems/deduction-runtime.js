@@ -456,7 +456,9 @@ export function installDeductionRuntime({
                     outcome: answer.outcome ?? null,
                     truth: isObj(answer.truth) ? clone(answer.truth) : null,
                     heldAtCall,
-                    doomEntries: tideEntriesSince(tideBefore, tideRecent()).filter((e) => e && e.quiet !== true).map(clone)
+                    // A quiet entry (a source with `toast: false`, like the lodge's wrong_call) skips the rise toast, not the strip:
+                    // the call's own rise is what the result strip's tide chip is for, so it is kept.
+                    doomEntries: tideEntriesSince(tideBefore, tideRecent()).filter((e) => e && typeof e === 'object').map(clone)
                 });
             }
             return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);

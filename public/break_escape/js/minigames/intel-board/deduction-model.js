@@ -948,7 +948,7 @@ function buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdic
     const pick = saved && saved.mark === 'guilty' && saved.profile && profileById[saved.profile] ? saved.profile : null;
     const stamp = { badge: outcome === 'right_guilty' || outcome === 'right_clear' ? 'tick' : 'cross', noun: outcome === 'right_guilty' || outcome === 'missed_guilty' ? nouns.guilty : nouns.clear };
     const res = { outcome, stamp, line: null, case: null, leaves: [], tide: [], live, heldNow: !live, text: null, lines: null };
-    if (live && Array.isArray(lv.doomEntries)) res.tide = lv.doomEntries.filter((e) => isObj(e) && e.quiet !== true).map((e) => ({ amount: e.amount, reason: e.reason || '', level: e.level }));
+    if (live && Array.isArray(lv.doomEntries)) res.tide = lv.doomEntries.filter((e) => isObj(e)).map((e) => ({ amount: e.amount, reason: e.reason || '', level: e.level }));
     const tri = (p) => triLeaves(a, s, tiles, p.rule, heldSet);
     const broken = () => D.brokenClause(s, heldSet, ded, intel).filter((e) => e.leaves.length);
     const leavesOfBroken = (entries) => {
