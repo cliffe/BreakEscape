@@ -1,4 +1,4 @@
-// eh_lodge t_lodge_stage_circle: the "Nobody named them upstairs" hints read the same with the verdict key
+// eh_lodge t_lodge_stage_circle: the "Nobody named her/him upstairs" hints read the same with the verdict key
 // missing (the server writes it only once judged) as with '' (the client's declared default).
 // Run with: bin/test-js test/js/lodge-circle-hints.test.mjs
 import test from 'node:test';
@@ -24,13 +24,14 @@ test('no condition compares a deduction_* global to the empty string', () => {
 
 test('each missed-guilty suspect gets exactly one circle hint, the same with the verdict key missing or ""', () => {
     assert.ok(hints.length >= 10);
+    const pron = { quayle: 'her', menon: 'him', oduya: 'her', wrona: 'him', hargreaves: 'her' };
     for (const who of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
         const mine = hints.filter((h) => h.condition.includes(`deduction_outcome_ded_l_${who} `));
         assert.equal(mine.length, 2, who);
         const cases = [
-            [{ [`deduction_verdict_ded_l_${who}`]: 'clear' }, /You spoke for them/],
-            [{}, /Nobody named them/],
-            [{ [`deduction_verdict_ded_l_${who}`]: '' }, /Nobody named them/]
+            [{ [`deduction_verdict_ded_l_${who}`]: 'clear' }, new RegExp(`You spoke for ${pron[who]} upstairs\\.`)],
+            [{}, new RegExp(`Nobody named ${pron[who]} upstairs\\.`)],
+            [{ [`deduction_verdict_ded_l_${who}`]: '' }, new RegExp(`Nobody named ${pron[who]} upstairs\\.`)]
         ];
         for (const [v, want] of cases) {
             const g = { [`deduction_outcome_ded_l_${who}`]: 'missed_guilty', ...v };

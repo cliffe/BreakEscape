@@ -81,7 +81,7 @@ test('handler ink: the plain reading choice, its knots, and the sigil line no lo
     assert.match(ink, /#set_global:lodge_hint_taken:true/);
     const sigil = ink.slice(ink.indexOf('=== sigil ==='), ink.indexOf('=== sigil_confront ==='));
     assert.doesNotMatch(sigil, /Quayle|\bher\b|\bShe\b/);
-    assert.match(ink, /Name her to her face\?/, 'the confirm still names her');
+    assert.match(ink, /Have it put to her, in your name\?/, 'the confirm still names her');
     // the compiled story is current
     assert.match(compiled, /Read me the profiles plainly\./);
     assert.match(compiled, /Whoever carries one has made their choice\./);
