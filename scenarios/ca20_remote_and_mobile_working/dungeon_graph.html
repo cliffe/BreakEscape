@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
+      <tr><th>Total tasks</th><td class="val">2</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 2</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">2</td></tr>
       <tr><th>Rooms</th><td class="val">5</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">7 / 6</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -206,10 +206,11 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
 
 
-  class aim_tell_them_apart_aim aim`,
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -237,6 +238,7 @@
   net_beanbarrow_copy("BeanBarrow Guest<br/>Network")
   training_room("Training Room")
   cafe_porch("BeanBarrow porch")
+  aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
 
   cafe --> wifiap_cafe_guest_ap
@@ -248,7 +250,7 @@
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
-  class aim_tell_them_apart_aim aim
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
   class node_start start`,
       rooms:      `flowchart TD
 

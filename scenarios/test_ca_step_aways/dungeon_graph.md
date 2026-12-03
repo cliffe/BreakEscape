@@ -8,14 +8,14 @@ Fixture for engine change E3. A stepAways list: a world beat after write with do
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 2 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 2 / 1 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -100,10 +100,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_attacker_beat_aim{{"The attacker's beat"}}
   aim_finish_episode_aim{{"Finish the episode"}}
 
 
-  class aim_finish_episode_aim aim
+  class aim_attacker_beat_aim,aim_finish_episode_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -133,12 +134,13 @@ flowchart TD
 
   ep_room("Training Room")
   side_room("Side Room")
+  aim_attacker_beat_aim{{"The attacker's beat"}}
   aim_finish_episode_aim{{"Finish the episode"}}
 
   ep_room --> side_room
 
   class ep_room,side_room room
-  class aim_finish_episode_aim aim
+  class aim_attacker_beat_aim,aim_finish_episode_aim aim
   class node_start start
 ```
 
