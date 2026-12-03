@@ -108,3 +108,25 @@ Game 15731, started in `engineering_workshop` with `--carry-npc helen_marsh --ca
 - Games: 15730 (sis01), 15731 (sis02). The sprite restore ran on both and reported nothing to undo. No restore file was written for either game.
 - Session logs: `tools/playtest/sis01_healthcare-single-amber-session.jsonl` and `tools/playtest/sis02_energy-single-amber-session.jsonl` (kept locally, not committed).
 - Keyless server on :3002 stopped. No playtest-session process or pid file left.
+
+## 6. sis02 ENG TOOL HISTORY unmarked (44c35173a)
+
+Commit under test: `44c35173a` (`highlightAnomaly` false also drops the audit-tab amber row and chevron). Run conditions as section 4: keyless server on :3002, headless, 1400x1000, sprite pinned to `female_office_worker_v2` and restored after the game.
+
+### sis02, HMI-ENG-02 session log and ENG TOOL HISTORY: PASS
+
+Game 15732, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`. Workstation `hmi_eng_02`, minigame `log-filter`.
+
+- Session flagged first: c.ellison 01:47 row selected by DOM click, FLAG SESSION, then CONFIRM: FLAG ACTIVE SESSION. The "Task Complete: Find the session on the jump server that shouldn't be there, and flag it" toast appeared. Investigation objectives moved on to "Message Marcus Webb and Investigate", then "Investigate the SIS", then "Isolate the Attacker".
+- ENG TOOL HISTORY tab opened after the flag. `.lf-audit-anomaly-row` count: 0 (expected 0). `.lf-audit-chevron` count: 0 (expected 0). Screenshot `sis02-6-eng-tool-history-tab.png`.
+- c.ellison WRITE_CONFIG row (2026-03-21 03:22, H2_ALARM_THRESHOLD 1.0% to 3.8% vol) selected by DOM click, since the harness's pointer clicks could not reach the audit rows. The COMMAND DETAIL overlay opened with operator c.ellison, old value 1.0% vol, new value 3.8% vol, result OK, session SID-7841-AO and the hydrogen note. Screenshot `sis02-7-write-config-detail.png`.
+- Banner under the tab title: "The safety controller keeps no change log; this is the workstation's own record." Opening the tab and the detail raised no toast and completed no task. The investigation stays open through the flag step and the objectives above, so the tab does not block it.
+- Note: after CONFIRM the log window closed by itself. Section 4 recorded it staying open. The tab was reached by opening HMI-ENG-02 again. Screenshot `sis02-6a-reopened.png` shows the reopened window.
+- Screenshot `sis02-14-debug-after-title-click.png` was taken after a first CONFIRM click landed on the dialog title and did nothing. The real button click came next.
+- Screenshots: `tmp/screenshots/sis_predeploy_highlight/`.
+
+### Clean-up
+
+- Game 15732. Sprite restored (`restore-sprite.sh`).
+- Session closed (79 commands). Session log `tools/playtest/sis02_energy-eng-tool-history-session.jsonl`, kept locally and not committed.
+- Keyless server on :3002 stopped and not listening. No playtest-session process left for this game.
