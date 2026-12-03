@@ -1,0 +1,122 @@
+{
+  "result": {
+    "label": "ca20_skip",
+    "url": "http://127.0.0.1:3480/break_escape/games/15792",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 15.6,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_skip_spawn.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 18,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Start"
+      ]
+    },
+    {
+      "t": 18.6,
+      "k": "click",
+      "d": {
+        "re": "^Start",
+        "hit": "Start",
+        "buttons": [
+          "×",
+          "Plant the box",
+          "Skip the attacker's side"
+        ]
+      }
+    },
+    {
+      "t": 20.2,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_skip_attack_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nThe attacker's morning\n○\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 20.2,
+      "k": "click",
+      "d": {
+        "re": "^Skip the attacker",
+        "hit": "Skip the attacker's side",
+        "buttons": [
+          "×",
+          "Make the choices"
+        ]
+      }
+    },
+    {
+      "t": 22.7,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_skip_after_skip.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n✓\nThe attacker's morning\n–\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\nSKIPPED\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 22.7,
+      "k": "click",
+      "d": {
+        "re": "^×$",
+        "hit": "×",
+        "buttons": []
+      }
+    },
+    {
+      "t": 25.2,
+      "k": "eval:expand_aim",
+      "d": true
+    },
+    {
+      "t": 26.1,
+      "k": "shot",
+      "d": {
+        "path": "/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad/r8work/ca0_slice3a/proof/ca20_skip_objectives_skipped.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n✓\nThe attacker's morning\n–\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\nSKIPPED\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages"
+        }
+      }
+    },
+    {
+      "t": 26.1,
+      "k": "log:after_skip",
+      "d": {
+        "buttons": [
+          "×"
+        ],
+        "body": "Objective Complete!\n🏆 The attacker's morning\n×\nObjectives\n✓\nThe attacker's morning\n–\nWhen the kiosk sends you: plant the box in the café and copy its Wi-Fi\nSKIPPED\n◆\nTell the safe networks and pages from the fakes\n○\nSort the networks and pages\nTraining kiosk: A touch-screen training kiosk for Tarrowby's remote-working training: first two days on the road to walk through, then the public networks and sign-in pages to sort.\nObjective Complete!: 🏆 The attacker's morning"
+      }
+    },
+    {
+      "t": 26.1,
+      "k": "eval:globals",
+      "d": {
+        "ca20_trap_on": false,
+        "ca20_trap_dud": false,
+        "ca20_trap_done": true,
+        "ca20_trap_given": false,
+        "ca20_twin_guest": false,
+        "ca20_trap_caught": false
+      }
+    }
+  ]
+}

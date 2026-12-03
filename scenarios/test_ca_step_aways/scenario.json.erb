@@ -18,6 +18,22 @@
   },
   "objectives": [
     {
+      "aimId": "attacker_beat_aim",
+      "title": "The attacker's beat",
+      "description": "Partway through the kiosk it sends you to meet the courier.",
+      "status": "active",
+      "order": -1,
+      "tasks": [
+        {
+          "taskId": "meet_courier",
+          "title": "When the kiosk sends you: meet the courier",
+          "type": "custom",
+          "optional": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
       "aimId": "finish_episode_aim",
       "title": "Finish the episode",
       "description": "Run the episode at the kiosk.",
@@ -52,6 +68,7 @@
     "kit_defend_done": false,
     "kit_quiet": false,
     "tcs_beat_done": false,
+    "tcs_beat_on": false,
     "kit_e1_out": false
   },
   "social": {
@@ -525,6 +542,9 @@
             {
               "eventPattern": "episode_world_beat",
               "onceOnly": true,
+              "setGlobal": {
+                "tcs_beat_on": true
+              },
               "bark": "World beat: the courier is through the east door."
             },
             {
@@ -535,6 +555,18 @@
                 "kit_e1_out": true
               },
               "bark": "Post-defend beat: the step-away fired."
+            },
+            {
+              "eventPattern": "global_variable_changed:tcs_beat_done",
+              "condition": "value === true && globalVars.tcs_beat_on === true",
+              "onceOnly": true,
+              "completeTask": "meet_courier"
+            },
+            {
+              "eventPattern": "global_variable_changed:tcs_beat_done",
+              "condition": "value === true && !globalVars.tcs_beat_on",
+              "onceOnly": true,
+              "skipTask": "meet_courier"
             }
           ]
         }
