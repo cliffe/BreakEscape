@@ -7600,6 +7600,32 @@ def check_door_alignment(erb_path, repo_root)
   issues
 end
 
+# Door lanes: shells out to scripts/check_door_lanes.py. A door on a side whose room map has collision
+# rectangles in front of the doorway leaves the player a gap narrower than their body, so they stick in
+# the doorway (room_aes_dock and room_pnw_ops south, 3 Dec). Warning only; the per-map list is in
+# planning_notes/.../deduction/DOOR_LANE_REPORT.md. Returns issue strings.
+def check_door_lanes(erb_path, repo_root)
+  issues = []
+  script = File.join(repo_root, 'scripts', 'check_door_lanes.py')
+  return issues unless File.exist?(script)
+
+  out, _status = Open3.capture2e('python3', script, '--json', erb_path)
+  res = begin
+    JSON.parse(out.lines.reject { |l| l.strip.empty? }.last.to_s)
+  rescue JSON::ParserError
+    nil
+  end
+  return issues if res.nil? || res['error'] # a render failure is the door alignment check's to report
+
+  Array(res['blocked']).each do |b|
+    issues << "⚠️ WARNING: DL1: Room '#{b['room']}' (#{b['type']}) has a door on its #{b['side']} side to '#{b['to']}' " \
+              "whose lane is blocked: collision rectangles in the map leave a free gap of #{b['free'].round} px, narrower " \
+              "than the player's #{b['need']} px body, so the player gets stuck in the doorway. Use a different room type " \
+              "for this door side or move the door (see scripts/check_door_lanes.py --maps)."
+  end
+  issues
+end
+
 # ─────────────────────────────────────────────────────────────
 # Access model (docs/achitechture/ACCESS_MODEL_PLAN.md, section 8 step 4): NPC roles and
 # sign-in details, access lists on rfid locks and sign-in PCs, account profiles and
@@ -9605,6 +9631,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   geometry_issues = report.run_check('common', 'check_room_geometry') { check_room_geometry(json_data, repo_root) }
   puts "Checking door alignment..."
   door_issues = report.run_check('common', 'check_door_alignment') { check_door_alignment(erb_path, repo_root) }
+  door_issues += report.run_check('common', 'check_door_lanes') { check_door_lanes(erb_path, repo_root) }
   if geometry_issues.any? { |i| i.start_with?("⚠️") }
     report.header("⚠️ Found #{geometry_issues.count { |i| i.start_with?('⚠️') }} room overlap warning(s):")
     puts
