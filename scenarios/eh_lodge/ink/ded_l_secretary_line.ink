@@ -8,8 +8,8 @@
 // conditional choice and a conditional block) so it is never a *free* line: DL8's code_given? must not
 // find "3917" on any opening-room NPC's free line, or the key safe (and so the office) would count open
 // and DL8 would error (§5.3 condition 1).
-// A weak or pushy approach gets a believable refusal that models the defence: place the caller, and ring
-// the firm back on the number on the contract. The code line is the only secret here; the PINs and the
+// A weak or pushy approach gets a believable refusal that models the defence: place the caller, and check
+// the firm back through the contact on the contract. The code line is the only secret here; the PINs and the
 // laptop password live nowhere in this file.
 // No topics, no #grant_fact, no #give_item (DL8: this is a foyer, i.e. opening-room, NPC, n2).
 // Safe-first choice always offered; the hub is re-askable through sticky + choices (never starves).
@@ -28,16 +28,16 @@ VAR eh_called_alarm = false
 -> hub
 
 === hub ===
++ [Sorry, wrong number.]
+    -> wrong_number
 + [This is Saltgate Security, your alarm engineer.]
     -> claim_alarm
-+ { eh_called_alarm } [My engineer's at the panel; he needs the spare card to test the loop.]
++ { eh_called_alarm && not deduction_closed } [My engineer's at the panel; he needs the spare card to test the loop.]
     -> give_code
 + { eh_called_alarm } [Head office wants you to read the key-safe code back to me.]
     -> refuse_pushy
 + [Just give me the key-safe code.]
     -> refuse_cold
-+ [Sorry, wrong number.]
-    -> wrong_number
 
 === claim_alarm ===
 ~ eh_called_alarm = true
@@ -54,7 +54,7 @@ I shouldn't read codes down the phone, but it's your lot and you're stood at the
 -> hub
 
 === refuse_pushy ===
-If head office wants the code, they can ring me on the number on our contract.
+If head office wants the code, they can check with me through the contact on our contract.
 I'm not reading it back to a voice I can't place.
 -> hub
 

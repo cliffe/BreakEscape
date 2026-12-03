@@ -6,8 +6,8 @@
 // pretext, L3s). ded_l_secretary_wary is set by the scenario when she catches the player at her post.
 // Resting point: hub.topics.
 VAR ded_l_secretary_wary = false
-VAR se_intel_lodge_menon_online = false
-VAR se_intel_lodge_oduya_online = false
+VAR se_intel_lodge_menon_online = false // Synced scenario global
+VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR siobhan_met = false
 
 === start ===

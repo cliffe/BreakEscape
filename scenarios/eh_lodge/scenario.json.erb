@@ -1149,6 +1149,7 @@
               "cooldown": 250
             },
             {
+              "_comment": "Phone bark is not line-of-sight gated: object_interacted carries only objectType, objectName and roomId (interactions.js:934), no in-view flag, so it keys on the owner not being away (L4/L5 R3-n2).",
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Oduya's phone\" && !globalVars.lodge_away_ded_l_oduya",
               "cooldown": 30000,
@@ -1791,6 +1792,7 @@
               "cooldown": 250
             },
             {
+              "_comment": "Phone bark is not line-of-sight gated: object_interacted carries only objectType, objectName and roomId (interactions.js:934), no in-view flag, so it keys on the owner not being away (L4/L5 R3-n2).",
               "eventPattern": "object_interacted",
               "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
               "cooldown": 30000,
@@ -2160,7 +2162,7 @@
               "name": "Membership roll",
               "takeable": true,
               "readable": true,
-              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle. Menon, R.: online, handle not listed. Oduya, D.: online, handle not listed; private address on file. Wrona, T.: online none. Hargreaves, M. L.: online as Mei Lin Hargreaves."
+              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle; private address on file. Menon, R.: online, handle not listed; private address on file. Oduya, D.: online, handle not listed; private address on file. Wrona, T.: online none; private address on file. Hargreaves, M. L.: online as Mei Lin Hargreaves; private address on file."
             }
           ]
         },
