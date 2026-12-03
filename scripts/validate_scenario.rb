@@ -5940,6 +5940,9 @@ def check_recurring_bugs(json_data, repo_root)
     # 8. a VAR the ink reads but nothing ever sets: its condition is dead (m06 recruitment_accepted)
     code.scan(/^\s*VAR\s+(\w+)\s*=\s*(.+?)\s*$/).each do |var, default|
       next if globals.include?(var) || RECURRING_SYNCED_INK_VARS.include?(var)
+      # F-049: person-chat syncs every declared has_<type> from the NPC's itemsHeld (syncItemsToInk), so a has_<type>
+      # for a type this NPC holds is set by the engine
+      next if var.start_with?('has_') && Array(npc['itemsHeld']).any? { |it| it.is_a?(Hash) && it['type'].to_s == var.delete_prefix('has_') }
       # The pretext card writes these from the chosen blank (06 §5). The ink only reads them.
       next if var.match?(/\Apretext_[A-Za-z0-9_]+_(?:name|value)\z/)
       next unless ['false', '0', '""'].include?(default.strip)
