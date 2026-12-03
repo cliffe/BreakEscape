@@ -787,6 +787,7 @@ fall-under-drift case to the vectors.
 | open a threshold's door by another method | refused for `pin`/`password` (`unlock_method_matches_lock?`, `game.rb:5159-5161`, `:5283`) | DB20 ⚠️ a threshold-only room whose lock type opens without its answer (`key` to a lockpick; `rfid` **with** an `access` list, which any held card the list admits opens, `game.rb:4507-4510`; client-trusted `biometric`, `bluetooth`, `ble`). An `rfid` lock with a blank `requires` and **no** `access` list refuses everything (`:4504-4505`, `rfid_requires_card` nil for an empty `requires`, `:4530-4531`), so it is safe (round 4 n1) |
 | run a threshold's server actions twice | no | `crossed` is checked under the lock |
 | run a threshold's client effect twice | no (at most once) | the browser marks `doom_ran:<token>` before running, as the case does (§3.4) |
+| skip a threshold's **client** effect (a patrol start, a confirm) | yes, accepted (D-m6) | a client can pre-mark `doom_ran:<token>` so the effect never runs. The server actions have already run at the crossing; the case's `ded_ran:` works the same way |
 
 **Threat model in one line (m13):** a client can always stop its own drift and can skip its own client-run
 rises; it can never inflate drift, forge an amount, cross a mark, or write a doom global. Time is only

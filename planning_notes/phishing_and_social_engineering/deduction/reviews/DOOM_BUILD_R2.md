@@ -283,3 +283,9 @@ the app or into a scratch copy of the test, in `/data/tmp/scratch/ded-DBfix/`; n
   the C-m3 widening (the public strip already removes those keys, so it guards a future regression).
 - **Proof:** `doom_routes_test.rb` (24), `doom_model_test.rb`, the 15 deduction files: 296 runs, 5495 assertions,
   0 failures. `doom-bar`, `doom-model`, `doom-bar-ui` JS tests pass.
+
+## Minors tidy (Doom minors commit)
+
+- **D-m3 fixed (contract change, smallest).** The record gains `rev` (+1 per applied source and per tick that moves the level or a crossing); `doom` in answers and `savedDoom` carry it; `applyAnswer` orders by `rev` when present and falls back to `clientTs` without one. `doom/CONTRACT.md` section 6 says so. Tests: `doom-bar.test.mjs` (older clientTs with newer rev applies; newer clientTs with older rev does not), `doom_routes_test.rb` (add, refusal, tick). Old `doom-bar.js`: the JS test fails.
+- **D-m5 fixed.** `doom_add` is in `WORLD_TAGS` (`inklint.mjs`); test in `inklint.test.mjs` fails without it.
+- **D-m6 fixed.** A row in `DOOM_BAR_DESIGN.md` section 3.2's table: skipping a threshold's client effect by pre-marking `doom_ran:` is accepted.

@@ -533,25 +533,47 @@ module ValidateSocial
       end
     end
 
+    def self.scope_name(scope)
+      scope == 'shared' ? 'the shared outcome list' : scope
+    end
+
+    def self.outcome_sig(f, lists, right, wrong)
+      [doom_sum(f, lists[right], only_verdict: true), doom_sum(f, lists[wrong], only_verdict: true),
+       doom_sum(f, lists[right]), doom_sum(f, lists[wrong]),
+       (flat(lists[right]) + flat(lists[wrong])).any? { |x| x['type'] == 'doom_add' }]
+    end
+
+    # social.deduction.verdicts as a Hash, whatever the scenario holds (a malformed case must not crash the lint).
+    def self.verdicts_cfg(f)
+      soc = f.json['social']
+      ded = soc.is_a?(Hash) ? soc['deduction'] : nil
+      v = ded.is_a?(Hash) ? ded['verdicts'] : nil
+      v.is_a?(Hash) ? v : {}
+    end
+
     def self.db10_15(f)
       issues = []
       sets = outcome_sets(f)
-      reveal_end = f.json.dig('social', 'deduction', 'verdicts', 'reveal') == 'end'
+      reveal_end = verdicts_cfg(f)['reveal'] == 'end'
       sets.each do |scope, lists|
         TWINS.each do |right, wrong|
+          # A suspect whose own lists add no doom repeats the shared list's result: report that once, as shared.
+          if scope != 'shared' && sets['shared'] && outcome_sig(f, lists, right, wrong) == outcome_sig(f, sets['shared'], right, wrong)
+            next
+          end
           if reveal_end
             a = doom_sum(f, lists[right], only_verdict: true)
             b = doom_sum(f, lists[wrong], only_verdict: true)
             if a != b
               reveals = flat(lists[right]).concat(flat(lists[wrong])).any? { |x| x['type'] == 'doom_add' && x['at'] == 'verdict' && x['revealsOutcome'] == true }
-              msg = "DB10: under reveal \"end\", the verdict-time doom rise differs between #{right} (#{a}) and #{wrong} (#{b}) for #{scope}; the bar would give the outcome away"
+              msg = "DB10: under reveal \"end\", the verdict-time doom rise differs between #{right} (#{a}) and #{wrong} (#{b}) for #{scope_name(scope)}; the bar would give the outcome away"
               issues << (reveals ? warn_(msg) : err("#{msg}. Set revealsOutcome: true on the action if that is intended, which makes this a warning"))
             end
           end
           r = doom_sum(f, lists[right])
           w = doom_sum(f, lists[wrong])
           has = flat(lists[right]).concat(flat(lists[wrong])).any? { |x| x['type'] == 'doom_add' }
-          issues << warn_("DB15: #{wrong} raises doom by #{w}, not more than #{right} (#{r}) for #{scope}; a wrong outcome should cost more") if has && w <= r
+          issues << warn_("DB15: #{wrong} raises doom by #{w}, not more than #{right} (#{r}) for #{scope_name(scope)}; a wrong outcome should cost more") if has && w <= r
         end
       end
       issues.uniq
@@ -666,7 +688,7 @@ module ValidateSocial
     def self.other_close?(f, type)
       found = false
       each_hash(outside(f.json)) { |h| found ||= h['type'] == type }
-      final = type == 'verdict_close' && Array(f.json.dig('social', 'deduction', 'verdicts', 'allowed')).include?('final')
+      final = type == 'verdict_close' && Array(verdicts_cfg(f)['allowed']).include?('final')
       found || final || (type == 'verdict_close' && f.ink.any? { |_, t| t.match?(/#\s*verdict_close\b/) })
     end
 

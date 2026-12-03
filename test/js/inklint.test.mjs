@@ -112,6 +112,11 @@ test('menu with world-changing choices that skips the entry guard is a check', (
   assert.match(r.findings[0].reason, /outer_lock_open/);
 });
 
+test('skipped-guard sees a doom_add tag as a world change (D-m5)', () => {
+  const r = lintInk(VICTORIA.replace('#unlock_door:core', '#doom_add:bell_rung'));
+  assert.deepEqual(rules(r), ['skipped-guard']);
+});
+
 test('skipped-guard stays quiet when the menu re-checks, or the flow sets the variable itself', () => {
   const rechecked = VICTORIA.replace('=== menu ===\n', '=== menu ===\n{outer_lock_open:\n    -> rest\n}\n');
   assert.deepEqual(rules(lintInk(rechecked)), []);

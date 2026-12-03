@@ -51,6 +51,17 @@ module BreakEscape
       assert_equal 20, stored(game).dig('globalVariables', 'doom_level')
     end
 
+    test 'D-m3: the answer view carries a rev that rises with every applied change and holds on a refusal' do
+      game = game_for
+      first = add(game, 'valve', 1)
+      second = add(game, 'valve', 2)
+      assert_equal 1, first.dig('doom', 'rev')
+      assert_equal 2, second.dig('doom', 'rev')
+      replay = add(game, 'valve', 2)
+      assert_equal 2, replay.dig('doom', 'rev'), 'a refused repeat changes nothing'
+      assert_equal 2, stored(game).dig('doom', 'rev')
+    end
+
     test 'C-m1: a rise at max and a fall at 0 still answer with the view and the new entry' do
       game = game_for
       Game.find(game.id).tap { |g| g.player_state['doom']['added'] = 90; g.player_state['doom']['crossed'] = %w[gallery warden sluice]; g.save! }
@@ -214,6 +225,7 @@ module BreakEscape
         assert_equal 15, body.dig('doom', 'level')
         assert_equal 15, body.dig('serverGlobals', 'doom_level')
         assert_equal [], body['doomEffects']
+        assert_equal 1, body.dig('doom', 'rev'), 'D-m3: a tick that moves the level bumps rev'
       end
       assert_equal 50_000, stored(game)['doom']['activeMs']
     end

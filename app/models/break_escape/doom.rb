@@ -210,6 +210,7 @@ module BreakEscape
         return { applied: false, reason: res[:reason] }
       end
 
+      rec['rev'] = rec['rev'].to_i + 1 # D-m3: the browser orders answers by this, not by when it sent them
       doom_after_change!(config, rec, before, res[:newly_crossed])
       server_write_record[:doom] = true # an applied entry always reaches the browser, even at the wall (level unchanged)
       { applied: true, reason: nil }
@@ -265,7 +266,9 @@ module BreakEscape
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       res = DoomModel.tick(config, rec, now, elapsed_ms: elapsed.nil? ? nil : elapsed.to_i, globals: globals)
       rec['activeMs'] = [rec['activeMs'], BreakEscape::Game::MAX_SCENARIO_CLOCK_ELAPSED_MS].min
-      doom_after_change!(config, rec, before, res[:newly_crossed])
+      changed = doom_after_change!(config, rec, before, res[:newly_crossed])
+      rec['rev'] = rec['rev'].to_i + 1 if changed # D-m3 (an apply bumps it itself, once)
+      changed
     end
 
     # --- routes ----------------------------------------------------------------------------------
@@ -301,7 +304,8 @@ module BreakEscape
       config = doom_model_config
       return nil unless rec && config
 
-      { 'level' => DoomModel.level_of(config, rec), 'crossed' => rec['crossed'].dup, 'recent' => rec['recent'].deep_dup }
+      { 'level' => DoomModel.level_of(config, rec), 'crossed' => rec['crossed'].dup, 'recent' => rec['recent'].deep_dup,
+        'rev' => rec['rev'].to_i }
     end
 
     # Client-run sources' apply counts (a server-run source is never re-sent by the browser).

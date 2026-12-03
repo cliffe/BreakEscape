@@ -155,6 +155,8 @@ drift (including below `start`), a rise at `max` under drift, clamping, crossing
 ## 6. Wire names
 
 - **Record** `player_state['doom']`: `added`, `applied`, `recent`, `activeMs`, `lastTickAt`, `driftFromMs`,
+  `rev` (D-m3: a count the server raises on every applied source and every tick that moves the level or a
+  crossing; absent reads 0; outside `DoomModel` and its vectors),
   `crossed`, `effects` (`[{ token, actions, toast? }]`, pending only), `missionFailed` (design §3.1).
 - **Memos:** `player_state['serverDoom']` = `{ start, max, drift: { perMinute, until, from, fromDefault } | null,
   thresholds: [[id, at]], serverOnly: [id], sources: { id: [amount, repeat, reason, quiet?] } }` (R1 A-M1: `reason` is copied into `recent` at apply, so a
@@ -165,12 +167,12 @@ drift (including below `start`), a rise at `max` under drift, clamping, crossing
   body `{}`. Both `404 { error: "no doom" }` without a record.
 - **Answers:** `doom/add` answers `{ applied, reason? }`; `doom/tick` answers `204`, or `{ ok: true }` when
   the level or a crossing changed. Any answer that moved the level (both routes, every deduction and `onEarn`
-  route) also carries `doom: { level, crossed, recent }` (plus `applied`, client-run sources only, on a
+  route) also carries `doom: { level, crossed, recent, rev }` (the browser keeps the view with the highest `rev`, and uses the dispatch `clientTs` only when an answer has no `rev`) (plus `applied`, client-run sources only, on a
   `doom/add` answer), `doomEffects: [{ token, actions, toast? }]` (this request's) and `serverGlobals`.
 - **Bootstrap** `doom` (public view): `label`, `description`, `style`, `icon`, `max`, `start`, `showWhen`,
   `hideLabelsUntilNear`, `display`, `strings`, `drift: { on: true, pauseIn }` (absent without drift),
   `thresholds: [{ id, at, label, icon }]`. Never `sources`, threshold `actions` or `toast`, or drift numbers
-  (D10). `savedDoom` = `{ level, crossed, recent, effects, applied }` (`applied` for client-run sources).
+  (D10). `savedDoom` = `{ level, crossed, recent, rev, effects, applied }` (`applied` for client-run sources).
 
 ## 7. Decisions made at the freeze
 

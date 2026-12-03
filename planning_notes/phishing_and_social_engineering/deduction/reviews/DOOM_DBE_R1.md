@@ -235,3 +235,9 @@ matches the fragment exactly.
 
 Counts: blocker 0, major 0, minor 2, nit 3. **The loop closes.** r2-m1 and r2-m2 can go in DB-E's next touch or a
 tidy-up packet; they do not block landing.
+
+### Round 2 minors: outcomes (Doom minors commit)
+
+- **r2-m1 fixed.** `doom.rb` reads `social.deduction.verdicts` through `verdicts_cfg`, which returns `{}` for any non-object (db10_15, `other_close?`); a malformed case reports its own errors and never raises. Tests: five `social.deduction` shapes and a string `social`. Against the old `doom.rb` (scratch copy): 5 fail.
+- **r2-m2 fixed (tests).** One DB20 gate case each for a creditOnPass `setGlobal` name, a worn-costume global and `se_captures`. Each mutant (loop, worn line, `se_captures` removed from `server_owned`) fails its test.
+- **r2-m3 fixed.** A suspect scope whose DB10/DB15 inputs equal the shared list's is skipped, so a shared-list leak is one error, worded "the shared outcome list". A suspect's own leak is still reported by name. Test: two suspects with own lists, one error. Old `doom.rb`: fails.

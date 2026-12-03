@@ -275,6 +275,24 @@ test('clientTs ordering: an older answer landing late never reverts the view, bu
     h.uninstall();
 });
 
+test('D-m3: the server rev orders answers: an older-stamped answer with a newer rev is applied, a newer-stamped one with an older rev is not', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    const tick = { ...verdictAnswer(30, [], []), doom: { level: 30, crossed: [], recent: [], rev: 2 } };
+    const add = { ...verdictAnswer(35, [], [{ source: 'a', amount: 5, reason: 'r', level: 35 }]), doom: { level: 35, crossed: [], recent: [{ source: 'a', amount: 5, reason: 'r', level: 35 }], rev: 3 } };
+    // the add was sent first (clientTs 100) but ran after the tick (clientTs 200): the clientTs rule would drop it
+    sync.applyServerWrites(tick, 200);
+    sync.applyServerWrites(add, 100);
+    await sleep(5);
+    assert.equal(h.getView().level, 35, 'the newer rev wins whatever its clientTs');
+    const stale = { ...verdictAnswer(30, [], []), doom: { level: 30, crossed: [], recent: [], rev: 2 } };
+    sync.applyServerWrites(stale, 300);
+    await sleep(5);
+    assert.equal(h.getView().level, 35, 'an older rev never reverts the view, even with a newer clientTs');
+    h.uninstall();
+});
+
 // ---- the queue --------------------------------------------------------------------------------------------
 function stubApi({ failFirst = 0, status = null, delay = 3 } = {}) {
     const log = { calls: [], active: 0, maxActive: 0, fails: failFirst };

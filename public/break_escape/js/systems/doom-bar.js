@@ -109,6 +109,7 @@ export function installDoomBar({
     };
     noteApplied(saved && saved.applied);
     let appliedTs = -Infinity;           // the highest clientTs a view was taken from (m3)
+    let appliedRev = typeof (saved && saved.rev) === 'number' ? saved.rev : -Infinity; // D-m3: the server's own order, wins when present
     const announced = new Set(view.crossed); // thresholds already shown passed: a load shows them with no toast
 
     // ---- globals ----------------------------------------------------------------------------------
@@ -201,9 +202,13 @@ export function installDoomBar({
         const d = answer.doom;
         let fresh = false;
         if (isObj(d)) {
-            fresh = typeof clientTs !== 'number' || clientTs >= appliedTs;
+            // The server's rev (a count of level changes) orders answers when both sides carry one: an add sent before a
+            // tick but answered after it has an older clientTs and a newer rev. Without a rev, the clientTs rule.
+            if (typeof d.rev === 'number') fresh = d.rev >= appliedRev;
+            else fresh = typeof clientTs !== 'number' || clientTs >= appliedTs;
             if (fresh) {
-                if (typeof clientTs === 'number') appliedTs = clientTs;
+                if (typeof d.rev === 'number') appliedRev = d.rev;
+                if (typeof clientTs === 'number') appliedTs = Math.max(appliedTs, clientTs);
                 const previous = view.level;
                 let entries = newEntries(view.recent, d.recent);
                 // A doom/add answer that applied a source always adds one entry. newEntries cannot tell a repeat of

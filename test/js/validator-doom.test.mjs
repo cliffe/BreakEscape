@@ -293,6 +293,25 @@ for (const [name, pass, mutate] of [
   });
 }
 
+// r2-m2: the other parts of server_owned (Game#server_owned_global_name?), one gate case each.
+for (const [name, pass, mutate] of [
+  ['a creditOnPass setGlobal name', 'staff_entered', (j) => {
+    j.rooms.hall.doors[0].gate.creditOnPass = { viaPass: { setGlobal: { staff_entered: true } } };
+  }],
+  ['a worn-costume global', 'visitor_pass', (j) => {
+    j.rooms.hall.objects.push({ type: 'badge', name: 'Lanyard', takeable: true, observations: 'a lanyard',
+      wearable: { costume: 'visitor', global: 'visitor_pass' } });
+  }],
+  ['se_captures', 'se_captures', () => {}],
+]) {
+  test(`r2-m2 DB20: a split gate on ${name} is an error`, { skip }, () => {
+    const j = clone();
+    j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: pass } }];
+    mutate(j);
+    assert.ok(errs(lint(j), 20).some((s) => s.includes('split gated')), JSON.stringify(lint(j)));
+  });
+}
+
 test('M3 DB20: a gate on a client-writable global is not a split gate', { skip }, () => {
   const j = clone();
   j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: 'briefed' } }];
@@ -400,4 +419,34 @@ test('m5 DB8: ink that assigns doom_level, importGlobals and a deduction doom_ad
   const m = clone();
   m.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'ghost', at: 'verdict' }] } } };
   assert.ok(errs(lint(m), 3).some((s) => s.includes("'ghost'")));
+});
+
+// r2-m1: a malformed social.deduction never crashes the lint (it raised a TypeError at the verdicts lookups).
+for (const [name, ded] of [['a string', 'oops'], ['a number', 7], ['an array', [1]], ['verdicts a string', { verdicts: 'x', stakes: {} }],
+  ['stakes a string', { verdicts: { reveal: 'end', allowed: ['final'] }, stakes: 'x' }]]) {
+  test(`r2-m1: ${name} for social.deduction gives a result, not a crash`, { skip }, () => {
+    const j = clone();
+    j.social = { deduction: ded };
+    j.doom.thresholds[1].actions.push(closeConfirm());
+    assert.ok(Array.isArray(lint(j)));
+  });
+}
+
+test('r2-m1: a social that is not an object does not crash the lint', { skip }, () => {
+  const j = clone();
+  j.social = 'x';
+  assert.ok(Array.isArray(lint(j)));
+});
+
+// r2-m3: a leak in the shared list is one error naming the shared list, not one per suspect with its own list.
+test('r2-m3 DB10: a shared-list leak is reported once, naming the shared list', { skip }, () => {
+  const j = clone();
+  j.social = { deduction: { suspects: ['a', 'b'], verdicts: { reveal: 'end' }, stakes: {
+    onRightGuilty: [verdictAdd('right_call')],
+    onWrongGuilty: [],
+    suspects: { a: { onWrongGuilty: [] }, b: { onWrongGuilty: [] } },
+  } } };
+  const e = errs(lint(j), 10).filter((s) => s.includes('differs between onRightGuilty'));
+  assert.equal(e.length, 1, JSON.stringify(e));
+  assert.ok(e[0].includes('the shared outcome list'), e[0]);
 });
