@@ -549,8 +549,8 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
 
 test('the stylesheet: one icon-size variable, 44px frames follow it, no rounding, a phone rule, no fixed widths past 390', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    assert.equal((css.match(/--ded-icon-size:\s*32px/g) || []).length, 1, 'the size is declared once');
-    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*32px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')) || true);
+    assert.equal((css.match(/--ded-icon-size:\s*48px/g) || []).length, 1, 'the 1x size is declared once (48 px art)');
+    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*48px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')) || true);
     assert.ok(!/border-radius:\s*[1-9]/.test(css));
     assert.ok(!/box-shadow|linear-gradient|radial-gradient/.test(css));
     assert.match(css, /@media \(max-width: 699px\)/);
@@ -563,6 +563,19 @@ test('the stylesheet: one icon-size variable, 44px frames follow it, no rounding
     // the open phone sheet is absolute and inset 0, so its parent must not be the sticky key (it would clamp it to the bar)
     const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
     assert.match(phone, /\.ded-key\.is-open \{ position: static; \}/);
+});
+
+test('48 px art: 2x only on wide desktops, integer scales, and the phone tile group wraps instead of overflowing', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const wide = css.slice(css.indexOf('@media (min-width: 1600px)'), css.indexOf('@keyframes ded-flash'));
+    assert.match(wide, /--ded-icon-size: 96px/, 'the 2x size is exactly twice 48');
+    assert.match(wide, /--ded-tile-size: calc\(var\(--ded-icon-size\) \+ 24px\)/, 'the 60 px frame art is shown at exactly 2x');
+    assert.match(wide, /--ded-badge-size: 32px/);
+    // the 2x rule sits before the phone rule, so a narrow window can never get the 96 px size
+    assert.ok(css.indexOf('@media (min-width: 1600px)') < css.indexOf('@media (max-width: 699px)'));
+    const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
+    assert.match(phone, /\.ded-tilegroup \{[^}]*flex-wrap: wrap;[^}]*max-width: 100%/, 'a tile group wraps inside the card');
+    assert.ok(!/--ded-icon-size/.test(phone), 'the phone keeps the 1x size');
 });
 
 test('the view source sets text with textContent: no innerHTML, outerHTML, insertAdjacentHTML or document.write', () => {

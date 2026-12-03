@@ -1,10 +1,12 @@
 /* Intel board, deduction mode, the icon view (ICON_BOARD_PLAN packet B1). Linked at run time beside
    intel-board-deduction.css; every selector starts with .ded-root, so no other screen changes.
    Pixel art only: PNG frames and badges, 2px solid borders, no rounded corners, shadows or gradients.
-   The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border). */
+   The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border).
+   All icon art is 48x48 (owner pick, 3 Dec 2026), shown at 1x (48 px) on the board, and at 2x (96 px) on wide desktops
+   (viewport 1600 px or more) where a six-slot row still fits, and in the count tip. Integer scales only. */
 
 .ded-root {
-    --ded-icon-size: 32px;
+    --ded-icon-size: 48px;
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
     --ded-name-col: minmax(112px, 148px);
@@ -326,7 +328,7 @@
     border: 2px solid var(--ded-accent);
 }
 .ded-root .ded-tip .ded-line { flex: 1 1 auto; margin: 0; }
-.ded-root .ded-tip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); flex: 0 0 auto; }
+.ded-root .ded-tip-ic { width: 96px; height: 96px; flex: 0 0 auto; } /* the count tip always shows its icon at 2x */
 
 /* ---- the tile label popover (phone and keyboard) ---- */
 .ded-root .ded-tilepop {
@@ -344,6 +346,19 @@
     border: 2px solid var(--ded-edge);
 }
 .ded-root .ded-tilepop-text { flex: 1 1 auto; }
+
+/* wide desktop: the board shows the art at 2x (96 px icons in 120 px tiles, the 60 px frame art at exactly 2x). A six-slot row is then
+   about 148 + 6 x 124 + gaps + marks = 1100 px, which is why this starts at a 1600 px viewport and not lower. */
+@media (min-width: 1600px) {
+    .ded-root {
+        --ded-icon-size: 96px;
+        --ded-tile-size: calc(var(--ded-icon-size) + 24px);
+        --ded-badge-size: 32px;
+        --ded-name-col: minmax(160px, 200px);
+    }
+    .ded-root .ded-rowfull { width: 64px; height: 64px; }
+    .ded-root .ded-icons .ded-radio .ded-radio-icon { width: 48px; height: 48px; }
+}
 
 @keyframes ded-flash {
     0% { background-color: #e9dcc0; }
@@ -398,7 +413,9 @@
     .ded-root .ded-key-supply-slot .ded-slot-mini { display: inline-block; }
     .ded-root .ded-cards.ded-cards-icons .ded-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .ded-root .ded-icon-row .ded-card-head { flex: 1 1 100%; }
-    .ded-root .ded-tilegroup { flex: 0 1 auto; flex-wrap: nowrap; align-items: center; }
+    /* 48 px art: a 60 px tile is wider than the old 44 px one, so a group wraps inside the card rather than overflow it.
+       At 360 px a card holds four tiles in a line (4 x 60 + 3 x 4 = 252 px), and the groups flow on to the next line. */
+    .ded-root .ded-tilegroup { flex: 0 1 auto; flex-wrap: wrap; align-items: center; max-width: 100%; }
     .ded-root .ded-tilegroup .ded-slot-mini { display: inline-block; }
     .ded-root .ded-tilepop { left: 0; right: 0; }
     .ded-root .ded-markcell { flex: 1 1 100%; }

@@ -39,4 +39,34 @@ test('phone width: the open key sheet fills the board; closed, the key is one ba
   } finally { await p.close(); }
 });
 
+const tilesPage = (n) => `<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>${css}</style></head>
+<body style="margin:0"><div class="ded-root"><div class="ded-body"><div class="ded-icons"><ul class="ded-cards ded-cards-icons"><li class="ded-card">
+<div class="ded-card-head">Row</div><div class="ded-tilegroup">${'<button class="ded-cell ded-cell-shown"></button>'.repeat(n)}</div></li></ul></div></div></div></body></html>`;
+
+test('360 px phone: 48 px art tiles are 60 px, a six-tile group wraps inside the card and nothing scrolls sideways', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 360, height: 700 } });
+  try {
+    await p.setContent(tilesPage(6));
+    const r = await p.evaluate(() => {
+      const c = document.querySelector('.ded-card').getBoundingClientRect();
+      const t = [...document.querySelectorAll('.ded-cell')].map((e) => e.getBoundingClientRect());
+      return { cw: c.width, tw: t[0].width, th: t[0].height, rights: t.map((x) => x.right), tops: new Set(t.map((x) => Math.round(x.top))).size, sw: document.documentElement.scrollWidth };
+    });
+    assert.equal(r.tw, 60); assert.equal(r.th, 60);
+    assert.ok(r.sw <= 360, `scrollWidth ${r.sw}`);
+    assert.ok(Math.max(...r.rights) <= 360, 'every tile is inside the viewport');
+    assert.ok(r.tops >= 2, 'six 60 px tiles cannot fit one line: they wrap');
+  } finally { await p.close(); }
+});
+
+test('wide desktop (1800 px) shows the board at 2x: 120 px tiles; 1400 px stays 1x: 60 px tiles', { skip }, async () => {
+  const p = await browser.newPage({ viewport: { width: 1800, height: 900 } });
+  try {
+    await p.setContent(tilesPage(1));
+    assert.equal(await p.evaluate(() => Math.round(document.querySelector('.ded-cell').getBoundingClientRect().width)), 120);
+    await p.setViewportSize({ width: 1400, height: 900 });
+    assert.equal(await p.evaluate(() => Math.round(document.querySelector('.ded-cell').getBoundingClientRect().width)), 60);
+  } finally { await p.close(); }
+});
+
 test.after(async () => { if (browser) await browser.close(); });
