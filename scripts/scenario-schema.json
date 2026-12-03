@@ -2954,6 +2954,19 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "truthWhen": {
+          "type": "array",
+          "description": "m-10: feedback that knows earlier choices. Each entry's condition is a global condition read against the live globals plus sort_<messageId> (the verdict already given on another message); every entry that holds patches `truth`, in order (object fields merge one level deep). No match leaves the truth unchanged.",
+          "items": {
+            "type": "object",
+            "required": ["condition", "truth"],
+            "properties": {
+              "condition": {"type": "string", "minLength": 1},
+              "truth": {"type": "object"}
+            },
+            "additionalProperties": false
+          }
+        },
         "notes": {
           "type": "object",
           "properties": {
@@ -3095,7 +3108,7 @@
         "guidance": {"type": "string", "description": "The route to take, shown on the intro and under the feedback (who to tell, and that posting it in a chat is spreading it, not raising it)"},
         "minFacts": {"type": "integer", "minimum": 1, "description": "How many fact chips make a report (default 2)"},
         "requireNoConclusion": {"type": "boolean", "description": "batch-11: hold back Done while a conclusion chip is picked (strings.mustRemoveConclusion says why). Default off."},
-        "strings": {"type": "object", "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked). Any feedback* line may use {conclusions} (ca16), the picked conclusion chips' labels in single quotes ('A', 'B' and 'C'), so a line can name the picks to take out.", "additionalProperties": {"type": "string"}}
+        "strings": {"type": "object", "properties": {"launchText": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}}], "description": "m-14: a string, or an array of {condition?, text}; the first entry whose global condition holds is shown (episode-model.js pickCopyText)"}}, "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked). Any feedback* line may use {conclusions} (ca16), the picked conclusion chips' labels in single quotes ('A', 'B' and 'C'), so a line can name the picks to take out.", "additionalProperties": {"type": "string"}}
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false
@@ -4188,6 +4201,7 @@
         "scoringProfile": {"type": "string", "enum": ["analyst", "awareness"]},
         "feedbackMode": {"type": "string", "enum": ["end", "immediate"]},
         "headerPanel": {"type": "string", "enum": ["collapsed", "open", "off"]},
+        "compactBrief": {"type": "boolean", "description": "m-6: true drops the verdict legend, the call/sign-in prompt lines and the score line from the sort intro, leaving the set brief and the short engine notes"},
         "glossary": {"type": "string", "enum": ["closed", "open", "off"]},
         "chipStyle": {"type": "string", "enum": ["plain", "technical", "character"]},
         "chipOrder": {"type": "string", "enum": ["default", "relevantFirst"], "description": "Order of the \"What made you say that?\" ticks. relevantFirst lists the set's own tells (flagChips) and the kind's channel tells before the generic email ones; the awareness episode skin does this unless the set says default."},
