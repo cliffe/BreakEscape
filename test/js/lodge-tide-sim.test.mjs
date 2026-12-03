@@ -133,19 +133,19 @@ const tiersOf = (globals, rows = TIER_ROWS) => rows.filter(([, c]) => evaluateAc
 // (an innocent named, +27) or `missed_guilty` (a cultist vouched for, +27). Unnamed members are graded at the close.
 const RG = 'right_guilty', RC = 'right_clear', WG = 'wrong_guilty', MG = 'missed_guilty';
 const rows = [
-    { name: 'Careful (13.4): 2 named, 3 vouched, 40 min', min: 40, calls: [RG, RG, RC, RC, RC], level: START + 2 - 9 + 10, crossed: [], tier: 'solved' },
+    { name: 'Careful (13.4): 2 named, 3 vouched, 40 min', min: 40, calls: [RG, RG, RC, RC, RC], level: START + 2 - 9 + 12, crossed: [], tier: 'solved' },
     { name: 'Careful, slow, Kwame pressed', min: 60, calls: [RG, RG, RC, RC, RC], word: true, level: START + 2 - 9 + 12 + 3, crossed: [], tier: 'solved' },
-    { name: 'Fast (13.1): cultists named, three unnamed', min: 20, calls: [RG, RG], unnamed: [RC, RC, RC], level: START + 2 + 5, crossed: [], tier: 'solved' },
-    { name: 'One mistake among right calls: 1 wrong, 4 right', min: 45, calls: [WG, RG, RG, RC, RC], level: START + 27 + 2 - 6 + 11, crossed: ['stirs'], tier: 'waking' },
+    { name: 'Fast (13.1): cultists named, three unnamed', min: 20, calls: [RG, RG], unnamed: [RC, RC, RC], level: START + 2 + 10, crossed: [], tier: 'solved' },
+    { name: 'One mistake among right calls: 1 wrong, 4 right', min: 45, calls: [WG, RG, RG, RC, RC], level: START + 27 + 2 - 6 + 12, crossed: ['stirs'], tier: 'waking' },
     { name: 'One mistake, worst case: 1 wrong, 4 right, word_out', min: 60, calls: [WG, RG, RG, RC, RC], word: true, level: START + 27 + 2 - 6 + 12 + 3, crossed: ['stirs'], tier: 'waking' },
-    { name: 'One mistake, the only call at minute 3: it stirs at once (M5)', min: 3, calls: [WG], level: 50, crossed: ['stirs'], tier: 'waking' },
-    { name: 'The owner-facing claim: 1 vouched cultist, 1 named, 3 innocents vouched, 40 min', min: 40, calls: [MG, RG, RC, RC, RC], level: START + 27 + 1 - 9 + 10, crossed: ['stirs'], tier: 'waking' },
+    { name: 'One mistake, the only call at minute 3: it stirs at once (M5)', min: 3, calls: [WG], level: 51, crossed: ['stirs'], tier: 'waking' },
+    { name: 'The owner-facing claim: 1 vouched cultist, 1 named, 3 innocents vouched, 40 min', min: 40, calls: [MG, RG, RC, RC, RC], level: START + 27 + 1 - 9 + 12, crossed: ['stirs'], tier: 'waking' },
     { name: 'One mistake, falls first: vouched three innocents before the wrong call (never stirs)', calls: [WG, RC, RC, RC], fallsFirst: true, level: START - 9 + 27, crossed: [], tier: 'waking' },
-    { name: 'Recovering (13.3): 1 wrong, 2 right, two unnamed innocents', min: 30, calls: [WG, RG, RG], unnamed: [RC, RC], level: START + 27 + 2 + 7, crossed: ['stirs'], tier: 'waking' },
-    { name: 'Unnamed cultist: 1 right, four unnamed incl. Oduya', min: 20, calls: [RG], unnamed: [MG, RC, RC, RC], level: START + 1 + 5, crossed: [], tier: 'waking' },
-    { name: 'Two mistakes, at once', min: 2, calls: [WG, WG], level: START + 54, crossed: ['stirs', 'robes'], tier: 'risen' },
-    { name: 'Hasty (13.5): 2 wrong, 1 right, Oduya and Hargreaves unnamed', min: 10, calls: [WG, WG, RG], unnamed: [MG, RC], level: START + 54 + 1 + 2, crossed: ['stirs', 'robes'], tier: 'risen' },
-    { name: 'A vouch and a wrong call: 1 vouched cultist, 1 wrong, 3 right', min: 30, calls: [MG, WG, RG, RC, RC], level: START + 54 + 1 - 6 + 7, crossed: ['stirs', 'robes'], tier: 'risen' },
+    { name: 'Recovering (13.3): 1 wrong, 2 right, two unnamed innocents', min: 30, calls: [WG, RG, RG], unnamed: [RC, RC], level: START + 27 + 2 + 12, crossed: ['stirs'], tier: 'waking' },
+    { name: 'Unnamed cultist: 1 right, four unnamed incl. Oduya', min: 20, calls: [RG], unnamed: [MG, RC, RC, RC], level: START + 1 + 10, crossed: [], tier: 'waking' },
+    { name: 'Two mistakes, at once', min: 2, calls: [WG, WG], level: START + 54 + 1, crossed: ['stirs', 'robes'], tier: 'risen' },
+    { name: 'Hasty (13.5): 2 wrong, 1 right, Oduya and Hargreaves unnamed', min: 10, calls: [WG, WG, RG], unnamed: [MG, RC], level: START + 54 + 1 + 5, crossed: ['stirs', 'robes'], tier: 'risen' },
+    { name: 'A vouch and a wrong call: 1 vouched cultist, 1 wrong, 3 right', min: 30, calls: [MG, WG, RG, RC, RC], level: START + 54 + 1 - 6 + 12, crossed: ['stirs', 'robes'], tier: 'risen' },
     { name: 'Two mistakes, worst case: 2 wrong, 2 named, word_out, third innocent unnamed', min: 60, calls: [WG, WG, RG, RG], word: true, unnamed: [RC], level: START + 54 + 2 + 12 + 3, crossed: ['stirs', 'robes'], tier: 'risen' },
     { name: 'Two mistakes, worst case with a clear: 2 wrong, 2 named, 1 vouched, word_out', min: 60, calls: [WG, WG, RG, RG, RC], word: true, level: START + 54 + 2 - 3 + 12 + 3, crossed: ['stirs', 'robes'], tier: 'risen' },
     { name: 'Two mistakes, then three innocents vouched: the fall leaves the robes latched (Decision 3)', calls: [WG, WG, RC], level: START + 54 - 3, crossed: ['stirs', 'robes'], tier: 'risen' },
@@ -220,7 +220,7 @@ for (const order of [[WG, WG, WG, RG, RG], [RG, RG, WG, WG, WG]]) {
         assert.deepEqual(run.state.crossed, ['stirs', 'robes', 'rite']);
         assert.deepEqual(run.offers, ['rite']);
         assert.deepEqual(run.lines, ['stirs', 'robes']);
-        if (order[0] === WG) assert.deepEqual(steps, [50, 77, 100, 100, 100]);
+        if (order[0] === WG) assert.deepEqual(steps, [51, 78, 100, 100, 100]);
     });
 }
 
@@ -550,16 +550,16 @@ test('the brass board and the HUD readout agree at every level', () => {
     const feet = (level) => {
         // The game resolves text with resolveObjectField (conditional-text.js), not evaluateActionCondition
         const text = resolveObjectField(board, 'text', null, { doom_level: level });
-        return Number(text.match(/Undercroft:? (\d) ft|Undercroft, (\d) ft/)[1]);
+        return text.match(/Undercroft:? (\d\.\d) ft/)[1]; // tenths, as the HUD reads them (LODGE_FIX_PLAN P1)
     };
     const lowest = Math.min(...all.map((x) => x.level));
-    assert.equal(lowest, START - 9, 'the lowest reachable level is 23 - 9 = 14 (1 ft)');
+    assert.equal(lowest, START - 9, 'the lowest reachable level is 23 - 9 = 14 (0.7 ft)');
     for (let level = lowest; level <= 100; level++) {
         assert.equal(`${feet(level)} ft`, readout(doom.display, level, doom.max), `level ${level}`);
         const obs = resolveObjectField(board, 'observations', null, { doom_level: level });
-        assert.match(obs, new RegExp(`Undercroft, ${feet(level)} ft`));
+        assert.match(obs, new RegExp(`Undercroft, ${feet(level).replace('.', '\\.')} ft`));
     }
-    assert.equal(readout(doom.display, START, 100), '1 ft', 'the night starts at slack water');
+    assert.equal(readout(doom.display, START, 100), '1.2 ft', 'the night starts at slack water');
 });
 
 // ---- checklist 18 and 20, and the schema-adjacent rules ----------------------------------------------------
@@ -569,7 +569,9 @@ test('checklist 18: every outcome doom_add, the vouched line, the rite confirm a
     for (const a of adds) assert.equal(a.condition, GUARD, a.source);
     for (const list of LISTS) for (const a of stakes[list]) assert.equal(a.condition, GUARD, `${list} ${a.type}`);
     for (const t of doom.thresholds) for (const a of t.actions) {
-        assert.equal(a.condition, GUARD, `${t.id} ${a.type}`);
+        // the stirs line also waits for the handler's brief (F-061): a wrong call before it must not talk of a tide the player was never told of
+        const want = t.id === 'stirs' && a.type === 'hint' ? `${GUARD} && globalVars.eh_briefing_done === true` : GUARD;
+        assert.equal(a.condition, want, `${t.id} ${a.type}`);
         assert.ok(a.type === 'hint' || a.type === 'confirm_action', `${t.id}: lines are hints, never toasts`);
         assert.equal(t.toast, undefined, `${t.id}: a toast cannot carry a condition`);
     }

@@ -1223,10 +1223,10 @@ found mixed the combined and drift-only readings, is withdrawn).
   "label": "Tide",
   "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
   "style": "tide", "icon": "wave",
-  "max": 100, "start": 23,                       // 23 reads "1 ft": the night starts at slack water (provisional, L6 R1 M5; one `doom_start` value in the ERB)
+  "max": 100, "start": 23,                       // 23 reads "1.2 ft" (was "1 ft"): the night starts at slack water (provisional, L6 R1 M5; one `doom_start` value in the ERB)
   "showWhen": "eh_briefing_done",                // doom Q12 (owner, pending): the bar draws once the brief has explained it
-  "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },   // L6: "ft", not " ft" (contract section 2: the readout adds the space)
-  "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35,       // drift's own rise: at most +12
+  "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 1 },   // LODGE_FIX_PLAN P1: tenths (was 0); L6: "ft", not " ft" (contract section 2: the readout adds the space)
+  "drift": { "perMinute": 0.5, "from": "eh_briefing_done", "until": 35,       // LODGE_FIX_PLAN P1: 0.5 (was 0.25); drift's own rise: at most +12
              "pauseIn": ["vm", "conversation", "minigame"] },                  // replaces rev 7's pauseInVm
   "driftBelowMarks": true,                       // DB17: until 35 < the first mark, 50
   "expectMinutes": 45,
@@ -1281,7 +1281,7 @@ idle check): one continuous second with no open minigame, confirm or unsettled f
 | A right call: an innocent vouched for | an authored fall of 3 (orchestrator, R2-m8; `doom_add` with amount -3 and the same condition) | `stakes.onRightClear` | Clearing an innocent is worth doing (doom Q1 allows authored falls; passed thresholds stay passed). **L6 re-runs the tide table in the simulator** with this -3 before it lands |
 | Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, never doubled |
 | Pressing Kwame to his report threshold (T1, §9) | `word_out` +3 | Kwame's single `eventMapping` on his `reports` beat, `onceOnly: true`, holding both the T1 tamper and `{ "type": "doom_add", "source": "word_out" }` (client-run; `repeat: 1` and the `doom_sent:` replay guard make a second firing a no-op, doom §3.6) (rev 8, m14) | Word gets round |
-| Drift | 0.25 a counted minute from the briefing, its own rise capped at 12 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
+| Drift | 0.5 a counted minute from the briefing, its own rise capped at 12 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
 | An unnamed suspect at the close | none | The outcome lists' conditions skip at Finish (§8.2) | The close is not a call; the unnamed cultist stands in the circle as a robed figure (§10.2) |
 | Caught snooping, a wrong PIN or password, a failed carry or food drop | none | — | Little punishment for trying (d21b, S9) |
 
@@ -1293,18 +1293,18 @@ row, including the two close rows.
 
 | Run | Calls | Counted min | Level at the close | Added at Finish | Marks crossed | Finale tier (§10.2) |
 |---|---|---|---|---|---|---|
-| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 23 + 2 - 9 + 10 = **26** | 0 | none | solved: the circle falters |
+| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 23 + 2 - 9 + 12 = **28** | 0 | none | solved: the circle falters |
 | Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 23 + 2 - 9 + 12 + 3 = **31** | 0 | none | solved |
-| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 23 + 2 + 5 = **30** | 0 | none | solved |
-| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 23 + 27 + 2 - 6 + 11 = **57** | 0 | stirs | waking |
+| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 23 + 2 + 10 = **35** | 0 | none | solved |
+| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 23 + 27 + 2 - 6 + 12 = **58** | 0 | stirs | waking |
 | One mistake, worst case | the same, `word_out` | 60+ | 23 + 27 + 2 - 6 + 12 + 3 = **61** | 0 | stirs | waking (never robes) |
-| One mistake, as the only call at minute 3 | 1 wrong | 0 | 23 + 27 = **50** | - | stirs, at once (L6 R1 M5) | - |
+| One mistake, as the only call at minute 3 | 1 wrong | 3 | 23 + 27 + 1 = **51** | - | stirs, at once (L6 R1 M5) | - |
 | One mistake, after three innocents are vouched | 3 vouched (-9), then 1 wrong | 0 | 23 - 9 + 27 = **41** | - | none: the falls came first, so a lone mistake never stirs (the order the sim reports) | - |
-| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 23 + 27 + 2 + 7 = **59** | 0 | stirs | waking |
-| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 23 + 1 + 5 = **29** | 0 | none | waking, one robed figure |
-| Two mistakes, at once | 2 wrong | 2 | 23 + 54 = **77** | - | stirs, robes | - |
-| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 23 + 54 + 1 + 2 = **80** | 0 | stirs, robes | risen, doormen, one robed figure |
-| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 23 + 54 + 1 - 6 + 7 = **79** | 0 | stirs, robes | risen, one robed figure |
+| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 23 + 27 + 2 + 12 = **64** | 0 | stirs | waking |
+| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 23 + 1 + 10 = **34** | 0 | none | waking, one robed figure |
+| Two mistakes, at once | 2 wrong | 2 | 23 + 54 + 1 = **78** | - | stirs, robes | - |
+| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 23 + 54 + 1 + 5 = **83** | 0 | stirs, robes | risen, doormen, one robed figure |
+| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 23 + 54 + 1 - 6 + 12 = **84** | 0 | stirs, robes | risen, one robed figure |
 | Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 23 + 54 + 2 + 12 + 3 = **94** | 0 | stirs, robes | risen (never the rite) |
 | Three mistakes, falls first | 2 vouched cultists, 1 wrong, 2 innocents vouched first (-6) | 0 | 23 - 6 + 81 = **98** | - | stirs, robes; **the rite is never offered** | risen |
 | Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 23 + 81 + 2, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
@@ -1325,7 +1325,7 @@ innocents vouched and 40 minutes is **52**, and stirs. Keep -3: nothing here cos
 (`doom.start` and the declared `doom_level` both read it); `test/js/lodge-tide-sim.test.mjs` pins its expectations to
 `START = 23` and checks this table's bold numbers, so flipping it means changing both values and re-running the sim.
 At 20 a lone mistake lands on 47, three short of the first mark, and the bar's first warning arrives detached from its cause.
-`start: 23` still reads "1 ft" (1.15) and leaves the board unchanged; drift's own rise is capped at 12 (`until: 35`).
+`start: 23` reads "1.2 ft" (1.15, LODGE_FIX_PLAN P1; both the bar and the board show tenths); drift's own rise is capped at 12 (`until: 35`).
 
 So, under the drift-only cap and with no help from drift or right calls: **one mistake** (a wrong call or a
 vouched cultist) **makes the circle stir** at once, bar the falls-first order above (the mark latched; 41 to 67 at the close with the other calls made; 50 as
@@ -1356,8 +1356,7 @@ close, never a fade or a grant, §5.3 condition 16; every one is silent after th
 (their handler lines and the forced-close offer) are gone; nothing replaces them with a forced close.
 
 **The brass tide board in the foyer** stays as the diegetic mirror (the design's DB-I), and from rev 8 (m5)
-its bands match the HUD's rounding (`scale 0.05`, `decimals 0`: the HUD reads 1 ft below 30, 2 ft from 30,
-3 ft from 50, 4 ft from 70, 5 ft from 90), so the board and the bar never disagree. `textVariants` on the
+its text matches the HUD's rounding (`scale 0.05`, `decimals 1` from LODGE_FIX_PLAN P1: both show tenths, the board with one variant per run of levels that read alike, generated in the ERB; the bands below keep their wording at 30, 50, 70 and 90), so the board and the bar never disagree. `textVariants` on the
 level, first match wins: `globalVars.doom_level >= 90` "Undercroft: 5 ft. The lower steps are under.";
 `>= 70` "Undercroft: 4 ft and rising fast."; `>= 50` "Undercroft: 3 ft and rising."; `>= 30` "Undercroft:
 2 ft."; default "Undercroft: 1 ft. Slack water." The marks fall on the 3, 4 and 5 ft lines. The stairs' sign

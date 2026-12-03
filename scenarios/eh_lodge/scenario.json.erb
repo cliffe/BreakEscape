@@ -5,6 +5,31 @@
 <%# The tide's opening level, in one place (L6 R1 M5, a provisional owner item): doom.start and the declared doom_level both read it.
     23 puts a lone mistake (+27) on 50, the first mark; 20 was the old value and puts it at 47. The sim (test/js/lodge-tide-sim.test.mjs) pins the tide table to 23. %>
 <% doom_start = 23 %>
+<%# The brass tide board mirrors the HUD to the tenth (LODGE_FIX_PLAN P1; doom.display scale 0.05, decimals 1): one variant per run of levels that read alike, first match wins. Lowest reachable level 14. %>
+<%
+  tide_ft = lambda { |l| tenths = (Rational(l * 0.05) * 10 + Rational(1, 2)).floor; "#{tenths / 10}.#{tenths % 10}" }
+  tide_line = lambda { |l, lead|
+    ft = tide_ft.call(l)
+    if l >= 90 then "#{lead} #{ft} ft. The lower steps are under."
+    elsif l >= 70 then "#{lead} #{ft} ft and rising fast."
+    elsif l >= 50 then "#{lead} #{ft} ft and rising."
+    elsif l >= 30 then "#{lead} #{ft} ft."
+    else "#{lead} #{ft} ft. Slack water."
+    end
+  }
+  tide_runs = lambda { |lead|
+    runs = []
+    100.downto(14) do |l|
+      line = tide_line.call(l, lead)
+      if runs.empty? || runs.last[:line] != line then runs << { line: line, low: l } else runs.last[:low] = l end
+    end
+    runs
+  }
+  tide_variants = lambda { |lead, prefix|
+    tide_runs.call(lead)[0...-1].map { |r| "{ \"condition\": \"globalVars.doom_level >= #{r[:low]}\", \"value\": \"#{prefix}#{r[:line]}\" }" }.join(",\n            ")
+  }
+  tide_base = lambda { |lead, prefix| prefix + tide_runs.call(lead).last[:line] }
+%>
 <%# L7, the solved case's one wave (plan 21 O1, the owner chose "a", 3 Dec: yes, one wave). The dim Dreamer's areaAttack (maxWaves 1) is written only while this is true.
     To cut it (the plan's "if the owner prefers no fight for a solved case, step 4 is cut and the rest stands"), set it to false: the dim tier then has no areaAttack, and nothing else changes
     (the sim renders both ways). %>
@@ -220,6 +245,14 @@
           "phoneId": "player_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
           "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "brief_call",
+            "ring": { "untilAnswered": true, "onMissed": "callback" },
+            "callLabel": "Lodge desk, secure",
+            "skipIfGlobal": "eh_briefing_done"
+          },
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_taught_bags",
@@ -428,23 +461,17 @@
             "x": 8.4,
             "y": 6.4
           },
-          "observations": "A brass board with a swinging pointer. It reads: Undercroft, 1 ft. Slack water.",
+          "observations": "<%= tide_base.call('Undercroft,', 'A brass board with a swinging pointer. It reads: ') %>",
           "observationVariants": [
-            { "condition": "globalVars.doom_level >= 90", "value": "A brass board with a swinging pointer. It reads: Undercroft, 5 ft. The lower steps are under." },
-            { "condition": "globalVars.doom_level >= 70", "value": "A brass board with a swinging pointer. It reads: Undercroft, 4 ft and rising fast." },
-            { "condition": "globalVars.doom_level >= 50", "value": "A brass board with a swinging pointer. It reads: Undercroft, 3 ft and rising." },
-            { "condition": "globalVars.doom_level >= 30", "value": "A brass board with a swinging pointer. It reads: Undercroft, 2 ft." }
+            <%= tide_variants.call('Undercroft,', 'A brass board with a swinging pointer. It reads: ') %>
           ],
           "sprite": "wall_clock1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "Undercroft: 1 ft. Slack water.",
+          "text": "<%= tide_base.call('Undercroft:', '') %>",
           "textVariants": [
-            { "condition": "globalVars.doom_level >= 90", "value": "Undercroft: 5 ft. The lower steps are under." },
-            { "condition": "globalVars.doom_level >= 70", "value": "Undercroft: 4 ft and rising fast." },
-            { "condition": "globalVars.doom_level >= 50", "value": "Undercroft: 3 ft and rising." },
-            { "condition": "globalVars.doom_level >= 30", "value": "Undercroft: 2 ft." }
+            <%= tide_variants.call('Undercroft:', '') %>
           ]
         },
         {
@@ -4109,11 +4136,11 @@
           "debriefLine": "You fetched Mei Lin Hargreaves's notebook of transcriptions. She is no cultist, and she gave you her lucky charm."
         }
       },
-      "tamperText": "Someone has been at the evidence. Your notebook shows what was lost.",
+      "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": true,
       "strings": {
         "stakesCostly": "Stakes: a wrong call will change what you can do next. Every innocent you name, every cultist you vouch for, and every fight you start brings the tide in sooner.",
-        "notesHow": "Marks in your notebook are only notes. To name someone, tell them to their face or report them to your handler.",
+        "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
       },
@@ -4534,8 +4561,8 @@
     "max": 100,
     "start": <%= doom_start %>,
     "showWhen": "eh_briefing_done",
-    "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },
-    "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
+    "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 1 },
+    "drift": { "perMinute": 0.5, "from": "eh_briefing_done", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
     "driftBelowMarks": true,
     "expectMinutes": 45,
     "sources": {
@@ -4549,7 +4576,7 @@
       {
         "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
         "actions": [
-          { "type": "hint", "condition": "globalVars.deduction_closed !== true", "title": "Handler", "message": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" }
+          { "type": "hint", "condition": "globalVars.deduction_closed !== true && globalVars.eh_briefing_done === true", "title": "Handler", "message": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" }
         ]
       },
       {
@@ -4679,6 +4706,10 @@
     "lodge_got_tin": false,
     "lodge_got_notebook": false,
     "eh_briefing_done": false,
+    "call_answer_seconds": 0,
+    "call_is_callback": false,
+    "lodge_alarm_firm_seen": false,
+    "lodge_desk_wary": false,
     "ded_l_quayle_wary": false,
     "ded_l_menon_wary": false,
     "ded_l_oduya_wary": false,
