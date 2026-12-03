@@ -1319,7 +1319,14 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 // A second tick from the same either-tick group: say it is covered, not ignored.
                 for (const extra of Array.isArray(u.also) ? u.also : []) ul.appendChild(this._alsoTickedRow(extra, u.shown));
             }
-            for (const u of units) if (!u.caught) ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss));
+            // m-11: under 'gave' the heading "What gave them away:" is printed once, on the first
+            // such row; the rows after it carry the text alone.
+            let gaveHeadingShown = false;
+            for (const u of units) {
+                if (u.caught) continue;
+                ul.appendChild(this._flagRow(rec, u.note, false, notes[u.note], softMiss, softMiss === 'gave' && gaveHeadingShown));
+                if (softMiss === 'gave') gaveHeadingShown = true;
+            }
             card.appendChild(ul);
         }
         // whyFine sentences already printed on a "Not a flag here" line, so the "why this one was
@@ -1610,7 +1617,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return li;
     }
 
-    _flagRow(rec, id, caught, note, softMiss = false) {
+    _flagRow(rec, id, caught, note, softMiss = false, headingShown = false) {
         // softMiss (F-E9-6): the verdict was right, so an un-ticked tell is "Also worth noticing:",
         // a neutral question mark, not a danger-red "Missed:" cross.
         // softMiss 'gave' (D227 A3): a Trust locked with no sheet, so the tells read "What gave
@@ -1619,9 +1626,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const gave = !caught && softMiss === 'gave';
         const li = el('li', `tri-flag ${caught ? 'caught' : 'missed'}${soft ? ' tri-flag-soft' : ''}${gave ? ' tri-flag-gave' : ''}`);
         li.dataset.flag = id;
-        li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')),
-            el('span', 'tri-flag-word', caught ? 'Caught:' : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'))),
-            el('span', 'tri-flag-text', this._flagRowText(rec, id, note)));
+        const word = caught ? 'Caught:' : (gave ? (typeof rec.truth?.tellsLabel === 'string' && rec.truth.tellsLabel.trim() ? rec.truth.tellsLabel.trim() : 'What gave them away:') : (soft ? 'Also worth noticing:' : 'Missed:'));
+        li.append(icon(caught ? 'mark-tick' : (soft ? 'mark-question' : 'mark-cross')));
+        // m-11: a row after the first 'gave' row leaves the repeated heading out.
+        if (!(gave && headingShown)) li.append(el('span', 'tri-flag-word', word));
+        li.append(el('span', 'tri-flag-text', this._flagRowText(rec, id, note)));
         return li;
     }
 
