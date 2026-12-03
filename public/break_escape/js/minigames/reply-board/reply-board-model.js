@@ -12,7 +12,7 @@
 //   outcomes         { silent, refused: { reply, note, again }, curious: { replies: [..] } }
 //   quiet            the line when the board goes quiet
 //   report           { slot, heading, lines: [..] }   the firm's side: the row that never answered
-//   last             { text, safe, unsafe }           the closing card and the two endings
+//   last             { text, textNoReply?, safe, unsafe }  the closing card and the two endings; textNoReply replaces text when nobody replied
 //   youWere          { beat }                         the mistake beat that picks the ending
 //   asksScope        'picked' lists only asks the player sent; anything else (default) lists every ask no reply explained
 //   asksHeading      heading above the purposes of asks the player never saw explained
@@ -70,7 +70,7 @@ export function normaliseConfig(raw) {
             },
             quiet: isStr(src.quiet) ? src.quiet : '',
             report: { slot: report.slot, heading: isStr(report.heading) ? report.heading : '', lines: strs(report.lines) },
-            last: { text: isStr(last.text) ? last.text : '', safe: isStr(last.safe) ? last.safe : '', unsafe: isStr(last.unsafe) ? last.unsafe : '' },
+            last: { text: isStr(last.text) ? last.text : '', textNoReply: isStr(last.textNoReply) ? last.textNoReply : '', safe: isStr(last.safe) ? last.safe : '', unsafe: isStr(last.unsafe) ? last.unsafe : '' },
             youWere: isObj(src.youWere) && isStr(src.youWere.beat) ? { beat: src.youWere.beat } : null,
             asksHeading: isStr(src.asksHeading) ? src.asksHeading : '',
             asksScope: src.asksScope === 'picked' ? 'picked' : 'all'
@@ -84,6 +84,10 @@ export function endingFor(config, unsafeBeats) {
     if (!beat || !Array.isArray(unsafeBeats)) return 'none';
     return unsafeBeats.includes(beat) ? 'unsafe' : 'safe';
 }
+
+const NUMBER_WORDS = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** A count as a word (none to ten), else digits. */
+export const numberWord = (n) => NUMBER_WORDS[n] ?? String(n);
 
 export class ReplyBoard {
     constructor(config, { unsafeBeats = null } = {}) {
@@ -183,11 +187,35 @@ export class ReplyBoard {
         return this.config.asks.filter((a) => a.purpose && !this.explained.has(a.id) && (!pickedOnly || this.sentAsks.has(a.id)));
     }
 
+    /**
+     * The counts the last card's summary may quote, read from the board's own rows (not typed into
+     * the text, so a changed board cannot leave a stale number): {quiet} numbers that never
+     * answered and did not report (silent or read), {replied} numbers that wrote back, {total} all
+     * numbers. {Quiet}, {Replied} and {Total} are the same with a capital, for a sentence start.
+     */
+    summaryCounts() {
+        const rows = this.config.rows;
+        const replied = rows.filter((r) => r.state === 'reply').length;
+        const quiet = rows.filter((r) => r.state !== 'reply' && r.slot !== this.config.report.slot).length;
+        return { quiet, replied, total: rows.length };
+    }
+
+    /** The last card's summary with its {quiet}/{replied}/{total} tokens filled in. */
+    summaryText() {
+        const c = this.summaryCounts();
+        const l = this.config.last;
+        const src = c.replied === 0 && l.textNoReply ? l.textNoReply : l.text;
+        return String(src).replace(/\{(quiet|replied|total)\}/gi, (m, k) => {
+            const w = numberWord(c[k.toLowerCase()]);
+            return k[0] === k[0].toUpperCase() ? w[0].toUpperCase() + w.slice(1) : w;
+        });
+    }
+
     /** The paragraphs of the last card: the summary, the unexplained purposes, the personal ending. */
     lastLines() {
         const l = this.config.last;
         const out = [];
-        if (l.text) out.push({ kind: 'text', text: l.text });
+        if (l.text) out.push({ kind: 'text', text: this.summaryText() });
         const extra = this.unexplained();
         if (extra.length) out.push({ kind: 'asks', heading: this.config.asksHeading, items: extra.map((a) => ({ label: a.label, purpose: a.purpose })) });
         const ending = this.ending;

@@ -1332,6 +1332,8 @@ test('D227 A: foldsResult is false for a facilitated run, a stage with no debrie
     assert.equal(foldsResult({ ...ep, facilitated: true }, 'defend'), false);
     assert.equal(foldsResult({ ...ep, stages: ['brief', 'defend'] }, 'defend'), false, 'a check ends on its result');
     assert.equal(foldsResult(ep, 'nowhere'), false);
+    assert.equal(foldsResult({ ...ep, foldResult: false }, 'defend'), false, 'foldResult false keeps the sort result card');
+    assert.equal(foldsResult({ ...ep, foldResult: true }, 'defend'), true);
 });
 
 test('D227 A1: foldedHeadline prefers the live headline, then the set band for the percent, never throws', () => {
