@@ -1,9 +1,9 @@
-# Showcase blind-playtest fixes: SC1, SC3, SC6 (rev 2)
+# Showcase blind-playtest fixes: SC1, SC3, SC6 (rev 2.1)
 
 Design pass, 3 December 2026. This pass plans the fixes; it builds nothing. The sources are the three blind runs
 (`/data/tmp/scratch/ded-bl/{sc1,sc3,sc6}/session.jsonl`, all calls right), `SHOWCASE_PLAN.md` §0, §2, §4 and §7,
 the case sheets, the scenarios and the engine. Rev 2 answers review round 1 (`reviews/BLIND_FIXES_R1.md`,
-d6dd18fb3). Every line number in rev 2 was re-checked at branch head `ed23cb2d1`; packets re-read before they edit.
+d6dd18fb3); rev 2.1 answers round 2 (the "Round 2 (delta)" section, 85ccdfd9f). Every line number in rev 2 was re-checked at branch head `ed23cb2d1`; packets re-read before they edit.
 
 **The goal.** Each showcase must show its feature so that a newcomer feels it. SC1 is the board and counting, SC3 is
 favours, and SC6 is the reporting channels. Fun and clear, not hard.
@@ -18,6 +18,25 @@ changes **no server output**: the one server change in rev 1 (E2-e) is now scena
 **Step counts.** Rev 2 counts every critical path by `SHOWCASE_PLAN.md` §0.5 (`:201-203`: talk, read, open, pick
 up; a minigame is one plus its own steps) and, as SC2's sheet does (`SC2_CASE_SHEET.md:25`), **every confirm
 counts**. The cap is 25.
+
+---
+
+## What changed in rev 2.1
+
+Review round 2 (delta): 0 blockers, 2 majors, 6 minors. Everything below is data and ink; **no engine change and no
+server change**.
+
+| Finding | Rev 2.1 change | Where |
+|---|---|---|
+| **R2-M1** Pike's guilt shipped to the client, askers differ in shape | Both favour-askers get **identical data**: the same `favour_done` branch (`VAR sc3_drop_away`, `VAR sc3_drop_walked`), the same `setVisible` pair and the same declared globals, keyed on the NPC's own role (`sc3_manager_left`, `sc3_developer_left`), never on who is guilty. The branch fires for whichever favour the player took, and only if the drop has walked and nobody has left yet (`sc3_drop_away and not sc3_drop_walked`), so it is a runtime fact, not a data tell. Lunt's choice and reply and HaX's bark name nobody. A packet audit greps every client-served SC3 file for guilt-revealing strings, and the parity probe asserts identical shape | 2.1 step 3 (rewritten), bridge jobs |
+| **R2-M2** the pedestal is a dead lead on the careful path | Lunt gets a refusal **before** the drop: `{not sc3_drop_away and not deduction_closed} [Can I see your scanner?]` leads to "Company kit. It stays docked unless something goes missing on my watch." After the drop the same slot becomes the neutral key line. Both are conditioned, so DL8 is unchanged. The careful bridge asserts the refusal | 2.1 step 3 |
+| R2-m1 "lost" is softer | 2.1 step 3 says a lost Lunt leaves Halloway's favour as a second gamble under hidden stakes; `showcase-favours-lost` asserts her favour still clears her | 2.1 step 3, bridges |
+| R2-m2 note condition, four tellings | The drop-away note gains `&& globalVars.deduction_outcome_sc3_developer === 'right_guilty'` and shrinks to "You named him, but too late". Pike's `debriefLine` and the credits line carry the rest; the `twistNote` stays | 2.1 step 4 |
+| R2-m3 path table omits the locker trip | The table's Time column and the "pull" are corrected; if the blind replay shows nobody takes a favour, lengthen the pass to about 120 s (van at 180 s) | 2.1 table, §5 |
+| R2-m4 IT pass data | New globals declared; the timer action is in the declared-grant shape; HaX's "sent you a pass" bark is conditioned on the cupboard still being locked | 2.1 step 1 |
+| R2-m5 Halloway's note | Added, so the debrief notes are symmetric | 2.1 step 4 |
+| R2-m6 3.1(f) wording | "[Not yet. I'll come back to it.]" lives in `referrals` (the hub entry shows it too) | 3.1(f) |
+| Anything new | BF-SC3 greps its bridges and the case sheet for `lockpick`, including HaX's `start_tip` | §5 |
 
 ---
 
@@ -91,11 +110,16 @@ The owner's S4 rule: a favour always pays its reward, and `onBackfire` runs only
 | Path | Time | What it costs |
 |---|---|---|
 | **Wait** for HaX's IT pass | about 90 s, asked at the start, overlapping the PC and floor plan | nothing; the slow, safe way |
-| **Halloway's favour** (she is clear) | no wait | nothing: the right gamble saves the wait |
-| **Pike's favour** (he is guilty) | no wait | two torn pages; getting them back takes a walk, a talk and a key from Lunt, and is impossible once Lunt has gone; the drop walks out; the clean win is lost |
+| **Halloway's favour** (she is clear) | no wait, but a trip to the lockers for the item (`sc3_spare_keycard`) | nothing |
+| **Pike's favour** (he is guilty) | no wait, but a trip to the lockers for the item (`sc3_charger_box`) | two torn pages; getting them back takes a walk, a talk and a key from Lunt, and is impossible once Lunt has gone; the drop walks out; the clean win is lost |
 
 At the moment of choice Halloway and Pike look the same on the board (DL8 table, `SC3_CASE_SHEET.md:554`: both
 open at 2 of 3). That is the honest risk, and the verdict stakes stay **hidden**.
+
+**What the pull is (R2-m3).** Both favours need a locker trip, and the wait overlaps the reading, so a favour saves
+little or no time. The pull is the asker's whole card at once (`deduction_case.rb:477`, `:496`), and the confirm says
+so ("you'll see everything about <Name>"). The blind replay records whether the tester takes a favour; if nobody
+does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
 
 1. **Make waiting fair, and the favour the fast way in (data).**
    - Remove the lockpick from `startItemsInInventory` (`:31-40`). The drawer opens only with the master key in the
@@ -106,11 +130,16 @@ open at 2 of 3). That is the honest risk, and the verdict stakes stay **hidden**
    - **The IT pass (R1 M1).** A timer `unlock_door` is client-only and the server would refuse the room
      (`apply-actions.js:349-371`; `games_controller.rb:600-616`). Instead, a new timer `sc3_it_pass_timer`:
      `startOnGlobal: "sc3_hax_cupboard_asked"`, `delayMs: 90000`, `cancelOnGlobal: "deduction_closed"`, actions
-     `give_item` `{ "type": "keycard", "id": "sc3_it_pass", "name": "Temporary IT pass", "takeable": true,
-     "opens_lock": "sc3_it_card", "observations": "A day pass from building IT. Opens the IT cupboard." }`, then
+     `{ "type": "give_item", "item": { "type": "keycard", "id": "sc3_it_pass", "name": "Temporary IT pass",
+     "takeable": true, "opens_lock": "sc3_it_card", "observations": "A day pass from building IT. Opens the IT cupboard." } }`
+     (the declared-grant shape, `declared_grants.rb:48-56`; R2-m4), then
      `set_global sc3_it_pass_sent true`. A timer `give_item` is a declared grant the server accepts
      (`declared_grants.rb:12-14`, `games_controller.rb:3968-3982`), so the RFID check stays on the server. HaX gets a
      phone bark mapping on `sc3_it_pass_sent`: "Building IT have sent you a pass for the cupboard. It's in your kit."
+     The bark is conditioned on the cupboard still being locked; if a favour opened it first, the bark says
+     "Building IT sent a pass anyway. It's in your kit, if you need it." `sc3_hax_cupboard_asked`,
+     `sc3_it_pass_sent`, `sc3_drop_away`, `sc3_drop_walked`, `sc3_manager_left` and `sc3_developer_left` are all
+     declared in `globalVariables` (R2-m4).
      The 90 s wait is enforced by the client only (a declared grant can be claimed early); the case sheet records
      that this is accepted under the cheat policy.
    - **Asked from the first tip (R1 m13).** HaX's `start_tip` (`sc3_hax.ink:33-37`) loses the lockpick line and says:
@@ -141,35 +170,64 @@ open at 2 of 3). That is the honest risk, and the verdict stakes stay **hidden**
      its own lock: `requires` (`:577`) becomes `sc3_pedestal_lock`, and Ezra Lunt carries the only key
      (`itemsHeld`: `{ "type": "key", "id": "sc3_pedestal_key", "name": "Ezra's pedestal key", "opens_lock":
      "sc3_pedestal_lock", "takeable": true }`). In `sc3_courier.ink`, a choice
-     `{sc3_drop_away and not sc3_courier_released and not deduction_closed} [Pike just walked out with a parcel. Can I see your scanner?]`
-     leads to "He did what? I signed that in. Here, my pedestal key. The scanner logs every signature."
-     `#give_item:key` (Halloway's hand-over shape, `sc3_manager.ink:71`). The line is **conditioned**, so DL8's
+     `{sc3_drop_away and not sc3_courier_released and not deduction_closed} [Someone I helped just walked out with a parcel. Can I see your scanner?]`
+     leads to "They did what? I signed that in. Here, my pedestal key. The scanner logs every signature."
+     `#give_item:key` (Halloway's hand-over shape, `sc3_manager.ink:71`). It names no one and genders no one (R2-M1).
+     The line is **conditioned**, so DL8's
      `freely_given` (`deduction.rb:2064-2075`) does not count the pedestal as an opening room. Before the drop,
      Lunt's `ask_shelf` pointer (2.5) names the scanner, and the pedestal's locked text says "Ezra's pedestal. His
      key, not the master." So: a careful player never needs the scanner (the parcel book does it); a player who
      backed Pike must find Lunt, ask, take the key, open the pedestal and take the scanner (about five
      interactions); and a player who already let Lunt go (`release_go`, `sc3_courier.ink:46-48`) has lost that
-     record for good, and must settle Halloway some other way or guess, under hidden stakes. `t_sc3_scanner`
+     record, but not the game: Halloway's favour still earns her whole card (`fade_check: false`,
+     `deduction_case.rb:496`), so settling her is a second gamble under hidden stakes (no `guiltyCount`;
+     `signed_drop` and `drop_handle` both count 2, R2-m1). The cost is real, and there is a way out. `t_sc3_scanner`
      (`:273-290`) and its four-cell grant are unchanged; its `place` becomes "Ezra Lunt's scanner". P-k holds:
      the tamper's recovery route is still the scanner.
-   - **Pike leaves with the box (R1 m10).** Copy Lunt's release shape (`sc3_courier.ink:46-48`,
-     `scenario.json.erb:390-401`): Pike's `favour_done` knot (`sc3_developer.ink:63`) reads a declared
-     `VAR sc3_drop_away` and, when true, says "Cheers. I'll be off, then." `#set_global:sc3_pike_left:true
-     #exit_conversation`. Pike's two `setVisible: false` mappings key on `sc3_pike_left` (and on
-     `room_entered:sc3_floor` with that condition), so he never vanishes mid-line. The packet checks whether
-     `sc3_drop_away` has reached the client before `favour_done` renders (`deduction-runtime.js:1128-1150`); if not,
-     the knot gets one extra line first, and the bridge asserts the farewell shows before he is hidden.
-   - HaX gets a phone bark on `sc3_pike_left` that names no one: "The member you helped just walked out with that
-     box. Pages are missing from the parcel book. Ezra's scanner keeps its own record, if he's still about."
-   - The post shelf (`:543-554`) gets an `observationVariants` entry on `sc3_drop_away`: "A taped charger box sat
-     here a minute ago."
+   - **No dead lead on the careful path (R2-M2).** Lunt's pointer and the pedestal's text tell the careful player
+     there is a key, so Lunt must answer when asked. Before the drop he gets one more choice, conditioned
+     `{not sc3_drop_away and not deduction_closed} [Can I see your scanner?]`, that refuses and says why: "Company
+     kit. It stays docked unless something goes missing on my watch." That closes the lead and foreshadows the
+     unlock. After the drop the same slot is the neutral key line above (the two conditions are exclusive, so only
+     one shows). Both are conditioned and grant nothing, so DL8 is unchanged. The careful bridge asserts the
+     refusal.
+   - **Whoever's favour it was leaves with the box, in identical data (R1 m10, R2-M1).** The server withholds
+     `onBackfire` because it says who is guilty (`deduction_case.rb:484-486`, `PUBLIC_FAVOUR_KEYS`, `:28`), but ink,
+     `eventMappings` and globals are all client files. Rev 2's Pike-only `favour_done` branch, `sc3_pike_left`,
+     mappings and Lunt's choice text would have told anyone reading them that only Pike's favour loosens the drop,
+     and broke P-e's identical shape. So the data is the same for both askers and keyed on **the NPC's own role**,
+     never on guilt:
+     - Both `favour_done` knots (`sc3_manager.ink:66-71`, `sc3_developer.ink:63-64`) declare the same
+       `VAR sc3_drop_away` and `VAR sc3_drop_walked` and carry the same branch:
+       `{ sc3_drop_away and not sc3_drop_walked: "Cheers. I'll be off, then." #set_global:sc3_<role>_left:true
+       #set_global:sc3_drop_walked:true #exit_conversation }`, with `<role>` = `manager` / `developer`. It runs once,
+       in the hand-over exchange. If the innocent's favour comes after the guilty one has already walked,
+       `sc3_drop_walked` stops them leaving too.
+     - Both NPCs get the same two `setVisible: false` mappings on their own `sc3_<role>_left` (and on
+       `room_entered:sc3_floor` with that condition), so nobody vanishes mid-line. Both globals are declared.
+       The packet checks whether `sc3_drop_away` has reached the client before `favour_done` renders
+       (`deduction-runtime.js:1128-1150`); if not, **both** knots get the same one extra line first, and the bridge
+       asserts the farewell shows before the NPC is hidden.
+     - What a file-reader learns is only that a favour can let the drop loose, which the HaX warning already says. Who
+       it happens for is a runtime fact (what the server's `onBackfire` set), not a data difference.
+   - HaX gets a phone bark on each `_left` global (two mappings, the same text) that names no one: "The member you
+     helped just walked out with that box. Pages are missing from the parcel book. Ezra's scanner keeps its own
+     record, if he's still about."
+   - The post shelf (`:543-554`) gets an `observationVariants` entry on `sc3_drop_away`: "A parcel sat here a minute
+     ago." (Not "charger box", which is Pike's item only.)
+   - **Packet audit (R2-M1).** Grep every client-served SC3 file (the story JSON, the scenario's `eventMappings`,
+     `globalVariables`, observations and credits) for a string or condition that only one asker can reach, or that
+     names a suspect in a guilt-dependent line. The existing taped-box credits line is checked in this audit: if it
+     ships to the client unconditioned, it moves to the server-only `debrief.notes` or becomes neutral.
 4. **The ending reflects it (data, no engine change).**
    - `strings.noBlameAllRight` (`:1319`) loses "The drop is shut down": drop the override, so the engine default
      "Every call matched the evidence." (`deduction-strings.js:205`) shows on both paths.
    - Two `debrief.notes` on `sc3_developer` (notes are filtered on the server by their condition,
      `deduction_case.rb:152-154`, and shown on that suspect's row, `deduction-model.js:555`):
-     - `globalVars.sc3_drop_away`: "You named Dario Pike, but the drop parcel had already left with him. The favour
-       carried it out of the building."
+     - `globalVars.sc3_drop_away && globalVars.deduction_outcome_sc3_developer === 'right_guilty'` (the outcome
+       value, `deduction_eval.rb:464`; R2-m2): "You named Dario Pike, but too late." The rest is told once each, by
+       Pike's `debriefLine` (`scenario.json.erb:1312`, shown as a backfired favour, `deduction-model.js:602-610`) and
+       the credits line, so the note is only the outcome-specific half.
      - `!globalVars.sc3_drop_away && globalVars.deduction_outcome_sc3_developer === 'right_guilty'`: "You named Dario
        Pike before the parcel moved. The drop is shut down."
    - **The dodged bullet (rev 1's `declinedLine`, now data; R1 m9).** A third note on `sc3_developer`, condition
@@ -178,6 +236,10 @@ open at 2 of 3). That is the honest risk, and the verdict stakes stay **hidden**
      you a favour too. His charger box was the drop parcel. Fetching it would have cost you two pages of the parcel
      book, and the drop would have walked out with him." A player who never met Pike sees nothing. Notes come only
      in the post-close reveal (`deduction_case.rb:144-161`), so nothing leaks, and no engine change is needed.
+   - **Halloway's note (R2-m5).** On `sc3_manager`, condition `sc3_manager_asked && !deduction_favour_sc3_manager`:
+     "Wren Halloway asked a favour too. It would have cost nothing: she was clear." With Pike's, this completes the
+     closing line's lesson and keeps the notes symmetric. `sc3_manager_asked` is declared and set by her ask, as
+     `sc3_developer_asked` is.
    - Credits (`:100-113`): "Every call was right." gains `"condition": "!globalVars.sc3_drop_away"`; with the drop
      away it reads "You named the Collector. The parcel was already gone." The existing taped-box line stays.
    - `twistNote` (`:1234`) becomes "A favour for the wrong member cost you two pages of the parcel book, and the drop
@@ -193,11 +255,13 @@ open at 2 of 3). That is the honest risk, and the verdict stakes stay **hidden**
   on the reception drawer (`SC3_CASE_SHEET.md:563`) stand. Lunt's key is on a conditioned line.
 - Critical path, careful route: about 15 by the every-confirm rule (the lockpick's pick goes; HaX's pass ask and
   picking up the pass come in). The packet recounts in the sheet.
-- Bridge jobs: `showcase-favours` (careful) asks HaX at the first tip and waits for the pass **in real time**
-  (there is no timer fast-forward in the bridge); `showcase-favours-backfire` asserts the farewell line, then Pike
+- Bridge jobs: `showcase-favours` (careful) asks HaX at the first tip, waits for the pass **in real time**
+  (there is no timer fast-forward in the bridge), and asserts Lunt's refusal before the drop (R2-M2); a **parity
+  probe** asserts that both askers' ink has identical `VAR` lists and `favour_done` branches, and that both have
+  the same `setVisible` and bark mapping shapes, as SC6's job 1 step 2 does (`SC6_CASE_SHEET.md:602`; R2-M1); `showcase-favours-backfire` asserts the farewell line, then Pike
   hidden, the bark, the shelf variant, Lunt's key line and the recovery, and the drop-away debrief note and credits
   line; a new `showcase-favours-lost` releases Lunt first, takes Pike's favour, and asserts Lunt's key line is
-  absent; a new `showcase-favours-declined` asks Pike, does not fetch, and asserts the dodged-bullet note.
+  absent, then takes Halloway's favour and asserts it still clears her (R2-m1); a new `showcase-favours-declined` asks Pike, does not fetch, and asserts the dodged-bullet note.
 
 ### 2.2 The other SC3 findings
 
@@ -222,7 +286,7 @@ What the run showed (seq 300-490).
 
 | # | Finding | Real or by design | Smallest fix | Sev |
 |---|---|---|---|---|
-| 3.1 | The close flow has too many overlapping steps | **Real.** Five surfaces can be used in any order: board marks (notes), the concern form, HaX's list, the review form and the outbox, plus a status screen. The footer `closeRoute` (`:1395`) points at the outbox, which is the fallback | **Data: one ordered pipeline**, enforced and signposted. (a) The review PC (`:758-775`) gets `minigameData.requiresGlobal: "sc6_referrals_done"` with `lockedMessage` "HR wants the facts and your referrals first: the concern form, then HaX's list." Engine one-liner **E1-d**: the `coverage_decision_form` branch (`interactions.js:1785`) returns before the generic gate (`:1907-1918`), so it gets a copy of that gate. (b) HaX's `ref_close` (`sc6_handler.ink:136-138`) sets `sc6_referrals_done` (VAR plus a scenario global). (c) **(R1 B1)** The outbox (`:996-1016`) and the status screen (`:898-902`) get `revealOnGlobal: "sc6_review_done"`, the boolean the form sets (`:866-867`), so they appear once the form is in, as the fallback after "Not yet" (the form's own confirm, `t_sc6_review_done`, `:281-297`, fires only on a change and does not come back). Not `sc6_review_form`, which holds the answers object (`:138`, `:774`) and never equals `true` (`core/rooms.js:3081`, `:3094`). (d) `closeRoute` becomes "How this case closes, in order: 1. Send HR the facts on the concern form. 2. Refer names through HaX. 3. The review form for everyone else, then Send to HR." `closeHint` (`:1394`) points at the review form's confirm, and adds "or the outbox, if you said Not yet". (e) `strings.notesHow`: "Calls go through HR: facts on the concern form, names through HaX, the rest on the review form." (f) **(R1 m11)** The path was 26, not 25: "Yes, refer Callum" (`sc6_handler.ink:84`) is a confirm the sheet did not count. Trim one step: HaX's `concern_reply` (`:66-71`) opens the name list directly, with "[Not yet. I'll come back to it.]" as the list's first choice (safe first), so "Go through the names." goes. Back to **25**: 16 Refer Callum, 17 Yes, 18 That's everyone | **High** |
+| 3.1 | The close flow has too many overlapping steps | **Real.** Five surfaces can be used in any order: board marks (notes), the concern form, HaX's list, the review form and the outbox, plus a status screen. The footer `closeRoute` (`:1395`) points at the outbox, which is the fallback | **Data: one ordered pipeline**, enforced and signposted. (a) The review PC (`:758-775`) gets `minigameData.requiresGlobal: "sc6_referrals_done"` with `lockedMessage` "HR wants the facts and your referrals first: the concern form, then HaX's list." Engine one-liner **E1-d**: the `coverage_decision_form` branch (`interactions.js:1785`) returns before the generic gate (`:1907-1918`), so it gets a copy of that gate. (b) HaX's `ref_close` (`sc6_handler.ink:136-138`) sets `sc6_referrals_done` (VAR plus a scenario global). (c) **(R1 B1)** The outbox (`:996-1016`) and the status screen (`:898-902`) get `revealOnGlobal: "sc6_review_done"`, the boolean the form sets (`:866-867`), so they appear once the form is in, as the fallback after "Not yet" (the form's own confirm, `t_sc6_review_done`, `:281-297`, fires only on a change and does not come back). Not `sc6_review_form`, which holds the answers object (`:138`, `:774`) and never equals `true` (`core/rooms.js:3081`, `:3094`). (d) `closeRoute` becomes "How this case closes, in order: 1. Send HR the facts on the concern form. 2. Refer names through HaX. 3. The review form for everyone else, then Send to HR." `closeHint` (`:1394`) points at the review form's confirm, and adds "or the outbox, if you said Not yet". (e) `strings.notesHow`: "Calls go through HR: facts on the concern form, names through HaX, the rest on the review form." (f) **(R1 m11)** The path was 26, not 25: "Yes, refer Callum" (`sc6_handler.ink:84`) is a confirm the sheet did not count. Trim one step: HaX's `concern_reply` (`:66-71`) opens the name list directly, with "[Not yet. I'll come back to it.]" as the list's first choice (safe first; R2-m6: it lives in `referrals`, so the hub entry shows it too, which is fine; a diverted knot cannot add a choice for one entry without a flag), so "Go through the names." goes. Back to **25**: 16 Refer Callum, 17 Yes, 18 That's everyone | **High** |
 | 3.2 | HaX's name menu offered only Callum, so the answer showed before the commitment | **Real (a sequencing leak).** Each name is hidden once `deduction_verdict_<s>` is set (`sc6_handler.ink:75-78`). The review form had already written three trust verdicts (its triggers, `:229-279`), so the one name left read as the game's answer | **Data:** 3.1(a) puts the referral list before any other verdict channel. **Ink:** keep all four names visible (conditioned only on `not deduction_closed`). A name already called diverts to "<Name>'s call is already with HR." (checked in the target knot on `sc6_referred_<s>` or a verdict set). **Lint DL44** (§4) | **High** |
 | 3.3 | The gateway console and the contract pinboard grant by toast only; no readable text, and re-clicking shows nothing | **Real.** The same pattern as 2.3: `sc6_gateway` (`:1048-1075`) and `sc6_contract_board` (`SC6_CASE_SHEET.md:80`) grant through a hint toast. The noticeboard (`:567-592`) grants nothing (it sets `sc6_test_note_sent`), so DL42 does not flag it (R1 m1) | **Engine (E1-a)** and **lint DL42**. **Data:** the gateway's and the contract pinboard's hints get `"display": "panel"`. The noticeboard's hint gets it too, by choice, so a player can re-read what the team was told | Medium |
 | 3.4 | Joss says "Is this about the email?" before any email is sent | **Real.** `ask_week` is unconditioned (`sc6_intern.ink:27-30`) | **Ink:** the line sits under `{ sc6_pack_visited: ... }` (declare the VAR). Before the send, Joss says "Busy! I'm learning the brand guide. It has rules about the rules." | Low |
@@ -353,7 +417,7 @@ scenario choices. The engine already offers the parts (timers with `startOnGloba
 between them and the showcase packets, as AGENTS.md's loop puts an implementation review after building and before
 playtests. The showcase packets need E1 (`display: "panel"`, `statusOnly`, `ambientConsumables`, the form gate), E2
 (the new intro, the overridable button labels, the debrief lines) and the lints (so they prove themselves quiet).
-Ink-only items (1.6, 2.5, 3.4, 3.5) may start before step 1 lands, if a packet wants the head start.
+BF-SC3 first greps its bridges and the case sheet for `lockpick` (HaX's `start_tip` and every bridge that uses it; R2 anything-new). Ink-only items (1.6, 2.5, 3.4, 3.5) may start before step 1 lands, if a packet wants the head start.
 
 **Shared files.** `SHOWCASE_PLAN.md` §0.5, §2, §4 and §7 need matching text: SC1's lockpick, keypad and count line
 and its count of 18; SC3's three-way cupboard, the IT pass, Lunt's pedestal key and the debrief notes; SC6's pipeline
