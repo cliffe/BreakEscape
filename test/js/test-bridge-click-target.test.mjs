@@ -161,6 +161,26 @@ test('claimants skip hidden objects, KO\'d NPCs and the target door\'s far side;
     delete window.npcHostileSystem;
 });
 
+test('interactableNear uses the engine\'s reach: a tall console the player stands under claims a tap near its origin (SC6)', () => {
+    // SC6 IT room, as logged: player sprite (52,-492), gateway console origin (64,-544), 52x41.
+    // Centre to origin is 53 px, but the engine measures to the console's nearest part (16 px),
+    // so a tap at enter's align point (48,-520), 29 px from the origin, opens the console.
+    reset({ player: { x: 52, y: -492 } });
+    const gw = obj('sc6_gateway', 64, -544, 52, 41);
+    window.rooms = { sc6_it_room: { objects: { gw }, npcSprites: [], doorSprites: [] } };
+    window.isObjectInInteractionRange = (s) => {
+        const b = s.getBounds(), q = window.player;
+        const rx = Math.max(b.left, Math.min(q.x, b.right)), ry = Math.max(b.top, Math.min(q.y, b.bottom));
+        return Math.hypot(rx - q.x, ry - q.y) <= 32;
+    };
+    assert.equal(I.interactableNear(48, -520)?.id, 'sc6_gateway', 'the align point is a console tap');
+    assert.equal(I.interactableNear(48, -440), null, 'the far side of the door is a plain move');
+    // Out of the engine's reach, a tap near the origin (outside the bounds) is a plain move.
+    reset({ player: { x: 52, y: -400 } });
+    window.rooms = { sc6_it_room: { objects: { gw }, npcSprites: [], doorSprites: [] } };
+    assert.equal(I.interactableNear(48, -520), null);
+});
+
 test('liveSpriteFor takes the live copy of an object id, not a hidden one listed first', () => {
     reset();
     const hiddenCopy = obj('item', 0, 0, 8, 8, { visible: false });

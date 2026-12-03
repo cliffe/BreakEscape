@@ -86,7 +86,12 @@ function interactableNear(x, y) {
         try { const b = s.getBounds(); return x >= b.left - M && x <= b.right + M && y >= b.top - M && y <= b.bottom + M; }
         catch (e) { return false; }
     };
-    const inReach = (s) => p && Math.hypot(s.x - p.x, s.y - p.y) <= INTERACTION_RANGE;
+    // Reach is the engine's own test (reachOf: isObjectInInteractionRange), which measures to the
+    // nearest part of a wide or tall prop (interaction-reach.js reachX/reachY). A centre measure
+    // missed a wall console the player stood under (SC6: 53 px origin to centre, 16 px by the
+    // engine), so `enter` sent its align click 29 px from the console's origin and the engine
+    // opened the console instead of walking (SC6_R1.md, "SC6 root cause").
+    const inReach = (s) => !!p && reachOf(s);
     const near = (s) => Math.hypot(s.x - x, s.y - y) <= INTERACTION_RANGE;
     const ko = window.npcHostileSystem;
     for (const room of Object.values(rooms)) {
@@ -2480,7 +2485,7 @@ export function installTestBridge() {
 
 // Module internals, for the node tests only (test/js/test-bridge-click-target).
 export const __internals = {
-    liveSpriteFor, otherClaimants, aimPointFor, pickedTarget, flagTriggeredMove,
+    liveSpriteFor, otherClaimants, aimPointFor, interactableNear, pickedTarget, flagTriggeredMove,
     noClickMoveGuard, ensureTargetRecorder, trackedClick,
     setInteractStart: (t) => { interactStartT = t; }
 };
