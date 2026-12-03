@@ -905,6 +905,22 @@ test('Finish: a failed request or an unsettled answer brings the debrief back so
     t.rt.uninstall();
 });
 
+test('Finish: two failed Finishes in a row give two reopens, one per failure, never two boards at once', async () => {
+    const t = finishSetup('B');
+    t.stub.fail('finish', 500);
+    t.stub.fail('finish', 500);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 1, 'first failure: one reopen');
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 2, 'second failure: one more reopen, not two');
+    assert.ok(t.launches.every((l) => l[2].view === 'debrief'));
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(t.launches.length, 2, 'nothing reopens by itself afterwards');
+    t.rt.uninstall();
+});
+
 test('Finish refuses without a request unless the case view is closed, disclosed and not finished', async () => {
     const t = setup({ fixture: FX.B });
     assert.equal((await t.rt.finishDebrief()).reason, 'state');
