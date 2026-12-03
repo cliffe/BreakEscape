@@ -1,4 +1,4 @@
-# Icon board plan (rev 2, 3 Dec 2026)
+# Icon board plan (rev 3, 3 Dec 2026)
 
 Status: design plan; nothing is built. Sources: `OWNER_ANSWERS_2026-12-03b.md` (deduction_board_default,
 lodge_profiles_lore b), the owner note "Getting calls wrong and seeing the doom/tide progress should provide useful
@@ -10,8 +10,8 @@ The board becomes a picture you read at a glance, like the *Horror on the Orient
 an icon, each suspect a row with a fixed number of clue slots, and one clear key shows which icon combinations make
 a cultist. Putting the clues together is quick and satisfying ("feel like Sherlock"), not hard; the real puzzle is
 getting the clues through social engineering, physical pentesting and tools. The board never makes the player read
-paragraphs and never does the deduction for them. Fit and result states are always worked out from held cells and
-the case view; none of them is stored.
+paragraphs and never does the deduction for them. Fit and result states are worked out from held cells, the case
+view and in-session memory; none of them is written to globals or `player_state`.
 
 ## 1. Player-facing design
 
@@ -20,8 +20,8 @@ the case view; none of them is stored.
 ```
 +------------------------------------------------------------------------------------------+
 | MEMBERS' NIGHT                       [wave Tide 3.1 ft] [i]  [Aa Words]   [X]            |
-+------------------------------------ KEY -------------------------------------------------+
-| [hood] x 2 to find                                                                       |
++---------------------------------- THE CIRCLE'S SIGNS ------------------------------------+
+| [hood] x 2 to find                                           [magnifier] x 1 ready       |
 | [hood] Sworn       = [sigil]                                                             |
 | [hood] Scribe      = [@fin] + [leaf]                                                     |
 | [hood] Tidemarked  = [wave] + [vestry]                                                   |
@@ -36,27 +36,32 @@ the case view; none of them is stored.
 +------------------------------------------------------------------------------------------+
 ```
 
+(The lodge sets `nudge: false`, so its real board has no ready chip; the sketch shows where it sits.)
+
 - **Rows** are suspects: headshot, name (role in the tooltip and Words mode), one column per `slot`, the mark control.
 - **Slots per suspect.** Every cell a suspect has is a tile, found or not: one for an `exactlyOne` slot, as many as
   the suspect has cells for `oneOrMore` (Quayle and Wrona show two HAS tiles). This is the board game's "slots per
   suspect", and it is already public (the client knows each suspect's cells, not their clues). Because tile counts
   show from the start, DL21 (guilty rows have more or fewer cells in a slot than every innocent) is an error under
   icons.
-- **The key** is on top and always visible: a guilty-count chip "[hood] x N to find" when `guiltyCount` is set, then
-  one line per profile (badge, one-word name, `=`, the icon combination), drawn from `rule` (§2.2) so it cannot
-  disagree with the grading.
+- **The key** is on top and always visible, headed by `strings.keyHeading` (default "Key"; the lodge "The circle's
+  signs"). A guilty-count chip "[hood] x N to find" shows when `guiltyCount` is set, then one line per profile (badge,
+  one-word name, `=`, the icon combination), drawn from `rule` (§2.2) so it cannot disagree with the grading.
+- **The ready chip** is the summary nudge in icon form: a magnifier and "x N ready", naming nobody, under the same
+  guards as today's nameless line (`deduction-model.js:255-261`: hidden at 0, while fewer than two cards hold a clue,
+  and while fewer than two cards are unmarked). `nudge: false` hides it.
 - **Supply pips** under each column header: every clue icon in that slot with one pip per copy, filled once found.
   Pips only, never names: the player still looks along the rows to see whose it is.
-- **Header**: title, the tide chip (scenarios with a top-level `doom`, §1.5), the (i) stakes button, Words, close.
+- **Header**: title, the tide chip (§1.5), the (i) stakes button, Words, close.
 - **Footer**: one notes line with the pencil in notes mode; the call button where the board makes the call.
 
 ### 1.2 What text remains
 
 Title, names, one-word slot headers (`short`) and profile names, one footer line, button words, outcome words after
 a call, and the stakes line and `briefText` behind the (i) button. Gone from the default view: profile prose, clue
-labels on tiles, "still hidden" sentences, nudge lines and the profiles intro. **Words mode** adds a caption under
-every tile and key icon; its toggle is a real `<button>` with `aria-pressed` and the visible word "Words", remembered
-per viewer in `localStorage` inside try/catch. The debrief keeps its text: it is the payoff players praise.
+labels on tiles, "still hidden" sentences, per-card nudge lines and the profiles intro. **Words mode** adds a caption
+under every tile and key icon; its toggle is a real `<button>` with `aria-pressed` and the visible word "Words",
+remembered per viewer in `localStorage` inside try/catch. The debrief keeps its text: it is the payoff players praise.
 
 ### 1.3 Tile states (never colour alone)
 
@@ -80,46 +85,64 @@ whole-pixel offsets. A tile is 44 px: a 32 px icon, 4 px padding, a 2 px border.
   come from `verdictNoun` and `strings`, never engine literals.
 - **Guilty** opens the popover with the key lines as chips; the player picks the line they mean. **Clear** opens the
   clear-reasons chips (held tiles as toggles), optional as today.
-- **The Sherlock click.** When the chosen line holds on found tiles alone, i.e.
-  `D.evalRule(p.rule, s, D.buildContext(held, ded, intel), { counting: false }) === 'T'` (so `not` leaves work: SC1's
-  poisoner fits once his corridor tile is found), the tiles and the key line get a linked outline and a "Fits" stamp
-  (icon plus word); the live region says "Quayle: sigil fits Sworn". A line that holds only by counting gets nothing,
-  which is not a "wrong" signal: a count call stays the player's own. It fires at most once per suspect and held set,
-  so cycling the lines without new evidence repeats nothing. Respects `prefers-reduced-motion`. Guess-testing risk: Q1.
+- **The Sherlock click.** `fits(s, p)` is `D.evalRule(p.rule, s, D.buildContext(held, ded, intel), { counting: false })
+  === 'T'`: the line holds on found tiles alone, so `not` leaves work. When the picked line fits, the tiles and the key
+  line get a linked outline and a "Fits" stamp (icon plus word); the live region says "Quayle: sigil fits Sworn". A
+  line that holds only by counting gets nothing, which is not a "wrong" signal: a count call stays the player's own.
+  It fires at most once per suspect and per change in that suspect's own held cells, so cycling lines repeats
+  nothing. Respects `prefers-reduced-motion`. Guess-testing risk: Q1.
 - **Calls** are unchanged: `verdicts.allowed` decides whether they happen in the world (the lodge, `verdictBeat:
-  "ink"`) or on the board (SC1's final call).
+  "ink"`) or on the board (SC1's final call). An in-world call keeps a board mark's profile if there is one, else none
+  (`matchMark`, `deduction-runtime.js:348-353`).
 
 ### 1.5 A call's outcome and the tide
 
 The cult-penalty plan owns tide numbers, sources and toasts; the board shows only what the server already sends.
 
-- **Inputs.** Under `reveal: "now"` the verdict answer carries `outcome` and `truth { status, profile }`
-  (`deduction_case.rb:960-965`; read at `deduction-runtime.js:380`). An answer that moves the tide carries the doom
-  state (`deduction-runtime.js:243`), whose `recent` entries are `{ source, amount, reason, level }`
-  (`doom_model.rb:87-92`). Doom `sources` stay server-only (`doom.rb:125-135`); the board never reads them.
-- **Session memory (choice b).** The runtime keeps the last verdict answer per suspect in memory only, never in
-  globals or `player_state`: outcome, truth profile, and the newest `recent` entry that answer added.
-- **On the row.** As soon as the call lands (lodge calls happen in dialogue, so: the next board open in the session),
-  an outcome stamp replaces the mark control, and a result strip appears under the row. Only the newest strip is
-  expanded; older ones fold to their stamp.
-- **Wrong call** (`wrong_guilty`): cross badge, the clear noun, then why in icons from `D.brokenClause` on the held
-  set (when it already rules them out) or the failing leaves of the line the player picked. A failed `has` shows the
-  icon dimmed with a cross badge ("no sigil found"); a failed `not has` shows the "no" chip crossed; a failed
-  `markedAtLeast` shows "n x star" with "k of n". If nothing found contradicts any line: "None of the key lines fit
-  what you had found."
-- **Vouched a cultist** (`missed_guilty`): cross badge, the guilty noun, and the key line named by `truth.profile`
-  drawn with the row's tiles, found ones solid and the rest `?`: which clue they did not chase, opening nothing hidden.
-- **Right call**: tick badge and the matched line from `D.matchedClause`, linked like the Sherlock click.
-- **Tide chip**: the strip ends with the wave icon, the signed `amount` and the `reason` from the matched `recent`
-  entry ("+27 Wrong call: the circle was warned", "-3"). The header chip animates from old level to new; a crossed
-  threshold flashes its own icon and label (shape and words). No doom entry, no chip. The strip is announced once.
-- **After a reload** the stamp survives (the client case keeps `outcomes` under reveal "now",
-  `deduction_case.rb:121-125`) and the why is rebuilt from the held set; `truth.profile` and the tide chip are gone,
-  so a vouched cultist's strip shows every key line that fits the row's found tiles.
-- **Why (b), not (a).** Option (a), a per-suspect profile on the client case plus a doom delta on the verdict record,
-  is a second server edit and a fresh leak review to keep two details across a reload. The feedback matters at the
-  moment of the call; the stamp and rebuilt why survive, and the debrief tells the whole story. Q5 asks the owner.
-- **Reveal "end"** (SC1): nothing until the close, as today; the debrief carries the why.
+**Inputs**
+- Under `reveal: "now"` the verdict answer carries `outcome` and `truth { status, profile }`
+  (`deduction_case.rb:960-965`; read at `deduction-runtime.js:380`). Grading is by status (`gradeVerdict`,
+  `social-deduction.js:312`): a named cultist is a right call whichever profile they fit.
+- An answer that moves the tide carries the doom state, applied inside `request()` before the caller sees it
+  (`deduction-runtime.js:243`). Doom `sources` stay server-only (`doom.rb:125-135`).
+
+**Session memory (choice b).** Before posting a verdict, B3 snapshots `window.doomBar.getView().recent` and the
+suspect's held cells; after the answer it diffs the snapshot with `newEntries` (`doom-bar.js:52`). It keeps per
+suspect, in memory only: outcome, `truth.profile`, the call-time held set, and the new entries with `quiet !== true`
+(all of them if several; verdict answers carry no `applied` flag, `doom-bar.js:253-256`).
+
+**On the row.** As soon as the call lands (lodge calls happen in dialogue, so: the next board open in the session),
+an outcome stamp replaces the mark control and a result strip appears under the row. Only the newest strip is
+expanded; older ones fold to their stamp.
+
+**Leaves are tri-state**: each key term in a strip is `{ term, value: 'T'|'F'|'U', byCount }`. T is solid (with a
+"by count" badge when it holds only with counting), F is the crossed form, U is a `?` with no cross. A crossed `not`
+chip is never shown alone: the found tile that broke it sits beside it ("has [eye]"), so it does not read as a
+double negative.
+
+| Outcome | Strip |
+|---|---|
+| `wrong_guilty` | Cross badge and the clear noun, then the first that applies: (a) `D.brokenClause` leaves when the call-time held set already ruled them out; (b) the picked line's leaves; (c) no pick and the case has one profile: that profile's leaves; (d) "None of the key lines fit what you had found." |
+| `missed_guilty` | Cross badge and the guilty noun, then the line named by `truth.profile` with the row's tiles: found ones solid, the rest `?`. Shows which clue they did not chase, opening nothing hidden |
+| `right_guilty` | Tick badge, then the picked line when it fits (counting off); else `D.matchedClause` (counting on, so count-only leaves get the "by count" badge and an unfound tile stays `?`); if that is null (a call settled by `guiltyCount`), "Settled by the count: N to find" |
+| `right_clear` | Tick badge and the clear noun, then `D.brokenClause` leaves if any, else nothing more |
+
+**Tide chip.** The strip ends with one chip per kept entry: the wave icon, the signed `amount` and the `reason`
+("+27 Wrong call: the circle was warned", "-3"). No entry, no chip. The header chip is drawn only while the doom bar
+is shown (`getView().shown`, which honours `showWhen`: lodge `eh_briefing_done`, SC7c `sc7c_gauge_shown`), and takes
+its readout and labels (including `hideLabelsUntilNear`) from that view. It animates from the old level to the new; a
+crossed threshold flashes its own icon and label (shape and words). The strip is announced once.
+
+**After a reload.** The stamp survives (the client case keeps `outcomes` under reveal "now",
+`deduction_case.rb:121-125`). The why is rebuilt from today's held set and labelled "with what you hold now"; it stays
+true, because tamper only fades unheld cells. `truth.profile` and the tide chip are gone, so a missed cultist's strip
+shows the key lines their found tiles do not rule out (value not F).
+
+**Why (b), not (a).** Option (a), a per-suspect profile on the client case plus a doom delta on the verdict record,
+is a second server edit and a fresh leak review to keep two details across a reload. The feedback matters at the
+moment of the call; the stamp and the why survive, and the debrief tells the whole story. Q5 asks the owner.
+
+**Reveal "end"** (SC1): nothing until the close, as today; the debrief carries the why.
 
 ### 1.6 Phone width (below 700 px; tested at 390 px)
 
@@ -141,8 +164,11 @@ label popover that closes with X, Escape or another tap; no hover needed. No hor
 
 ### 1.8 Teaching the icons
 
-When a deduction cell is earned under the icon view, the "Noted: <label>" toast (`apply-actions.js:333`) shows the
-clue's icon beside the label, so each icon is learned as it is earned. Words mode covers anyone who wants captions.
+When a deduction cell is earned under the icon view, its "Noted" toast shows the clue's icon beside the label, so
+each icon is learned as it is earned. There are three call sites: `apply-actions.js:335` and `:781`, and
+`deduction-runtime.js:557`. `gameAlert` (`notifications.js:1167`) takes no icon today, so B3 adds `options.icon` (an
+`img` with `alt=""`, built with DOM calls, not `options.html`) and changes all three sites. Words mode covers anyone
+who wants captions all the time.
 
 ## 2. Data model
 
@@ -155,10 +181,11 @@ clue's icon beside the label, so each icon is learned as it is earned. Words mod
 | `clues.<id>.short` | Plain text, at most 16 characters, for the Words caption; falls back to `label` |
 | `slots[].icon`, `slots[].short` | Column header icon and one word |
 | `profiles[].icon` | Key-line badge; default `suspect-guilty` (the hood) |
+| `strings.*` (new) | `keyHeading`, `keyGuilty`, `readyChip`, `wordsToggle`, `tileUnknown`, `tileDestroyed`, `fitsStamp`, `byCount`, `noneFit`, `settledByCount`, `holdNow`. B2 adds each to the schema's `strings` list |
 
 Reused as they are: `suspects`, `slots` and `perSuspect` (rows, tile counts); cells in `intelFacts` (tiles);
 `clues.count` (pips); `rule` with `clause` / `notClause` (key and sentences); `marked` and `markedLabel` (star);
-`verdictNoun` and `strings` (words). `text` stays schema-required and feeds the text view and the debrief.
+`verdictNoun` (words); `nudge` (the ready chip). `text` stays schema-required and feeds the text view and the debrief.
 
 ### 2.2 Key grammar (exact)
 
@@ -172,24 +199,25 @@ AllOfTerms := {all: [Term]}
 
 `not` over `all`, `any` or `markedAtLeast`, and any deeper nesting, are rejected under icons. Every current rule
 fits: SC1's poisoner is all of a `not`, a `has` and an any; fixture C's sleeper is `any[has, all[has, not has]]`.
-Drawing: `has` is the icon in a key frame; `not has` is a **"no" chip** (the word "no" and the icon in a round chip
-with no tile frame), so it never looks like a tile one could find; `markedAtLeast` is "n x" and the star. A rule that
-cannot be drawn makes the board fall back to the text view at run time, and is a validator error if `boardView` is
-`"icons"`.
+Drawing: `has` is the icon in a key frame; `not has` is a **"no" chip** (`chip-no.png`, its roundness drawn in the
+PNG, CSS `border-radius: 0`), with the word "no" and the icon and no tile frame, so it never looks like a tile one
+could find; `markedAtLeast` is "n x" and the star. A rule that cannot be drawn makes the board fall back to the text
+view at run time, and is a validator error if `boardView` is `"icons"`.
 
 ### 2.3 Validator and schema (packet B2)
 
-Schema: the new keys, `boardView` as an enum. Errors under icons: unknown icon file; one icon on two clues; `short`
-over 16 characters or with markup; a rule outside the grammar; DL21; a `markedAtLeast` profile while `showMarked` is
-false (the key would be unreadable). New warning: `not has X` where X's slot is `exactlyOne` with exactly one other
-clue, which reads better written positively (Q4).
+Schema: the new keys, the new `strings` keys, `boardView` as an enum. Errors under icons: unknown icon file; one icon
+on two clues in a case (a `/none` variant counts as its own icon); `short` over 16 characters or with markup; a rule
+outside the grammar; DL21; a `markedAtLeast` profile while `showMarked` is false (the key would be unreadable). New
+warning: `not has X` where X's slot is `exactlyOne` with exactly one other clue, which reads better written
+positively (Q4). DL23 then needs the rewritten profile `text` to name the positive clue's label.
 
 ### 2.4 Server
 
 `deduction_eval.rb`, the grading, the client case and the doom view do not change. The one edit: `boardView` joins
 `PUBLIC_KEYS` (`deduction_case.rb:25-26`); `clues`, `slots` and `profiles` already pass whole, so `icon` and `short`
 ride along. Leak check: these keys describe clues the client already sees; the board reads only held cells, the case
-view and doom `recent`.
+view and the doom view's `recent`.
 
 ## 3. The lodge (pick b: checklist profiles, as icons)
 
@@ -200,18 +228,19 @@ view and doom `recent`.
 | Tidemarked | `[wave] + [vestry]` | "Has a wave tattoo", "was at the vestry door when the tide bell rang (21:13)" |
 
 Art per DAGON_STORY_PLAN §4.2: `sigil` is the most dominant shape on the board (a five-point star half under three
-wavy lines); `handle` is an @ with a fin, clearly a login, not a person; `leaf` is a torn, stained page with tide-table
-lines, never confusable with the sigil; `wave-tattoo` is one curling wave on a wrist; `door-vestry` a chapel door with
-the tide bell above.
+wavy lines); `handle-fin` is an @ with a fin, clearly a login, not a person; `leaf` is a torn, stained page with
+tide-table lines, never confusable with the sigil; `wave-tattoo` is one curling wave on a wrist; `door-vestry` a
+chapel door with the tide bell above.
 
-Rows: **Quayle** vestry, own name, wave, sigil (fits Sworn and Tidemarked; any profile she fits grades right,
-`deduction-model.js:592`). **Oduya** hall, DeepOne, leaf (Scribe). **Menon** hall, DeepOne, keys: the shared-login
-trap shows as a half-match, the "clever, not lucky" clear. **Hargreaves** vestry, own name, leaf: two half-matches.
-**Wrona** terrace, not on the forum, wave, flask (two HAS cells).
+Rows: **Quayle** vestry, own name, wave, sigil: she fits Sworn and Tidemarked, and either pick is a right call (the
+grade is by status; the debrief's "other profile" note fires only for a profile she fits none of,
+`deduction-model.js:590-593`). **Oduya** hall, DeepOne, leaf (Scribe). **Menon** hall, DeepOne, keys: the
+shared-login trap shows as a half-match, the "clever, not lucky" clear. **Hargreaves** vestry, own name, leaf: two
+half-matches. **Wrona** terrace, not on the forum, wave, flask (two HAS cells).
 
-Other lodge changes: the `scenario_brief` swaps its profile prose for "The key on your board shows the circle's
-three marks" (DAGON_STORY_PLAN §2.8: S2 then applies to `profiles[sworn].text` only); `showMarked` and `countsView`
-are removed.
+Other lodge changes: the key heading is "The circle's signs"; the `scenario_brief` swaps its profile prose for "The
+key on your board shows the circle's three signs" (DAGON_STORY_PLAN §2.8: S2 then applies to `profiles[sworn].text`
+only); `showMarked` and `countsView` are removed; `nudge` stays `false`, so the lodge has no ready chip.
 
 **Plain-reading offer, repurposed.** The plain reading (`plain_read`, `lodge_hint_taken`, the hub choice at
 `ded_l_handler.ink:163`) is retired, since the key is the plain reading. The wrong-call mapping
@@ -223,36 +252,52 @@ npc-dialog-review; `tools/check_mapping_index_drift.rb`; the lodge route checks;
 ## 4. Icons
 
 **Rules.** 32x32 PNG, transparent, shown at 1x (32 px) or 2x (64 px) only, never in between; 1 px dark outline; one
-shared 16-colour palette. Frames (44 px) and badges (16 px) are PNGs too; CSS adds only 2 px solid selection borders
-and `border-radius: 0`. Captions use `--se-font-pixel` at a whole-pixel size. Files in
+shared 16-colour palette. Frames (44 px), badges (16 px) and the "no" chip are PNGs too; CSS adds only 2 px solid
+selection borders and `border-radius: 0`. Captions use `--se-font-pixel` at a whole-pixel size. Files in
 `public/break_escape/assets/icons/deduction/`.
 
-**The set (46).** Frames and interface (10): `tile-found`, `tile-unknown`, `tile-destroyed`, `badge-new`,
-`badge-recovered`, `overlay-none`, `chip-no`, `suspect-guilty`, `suspect-clear`, `tide` (reusing `star`, `pencil`,
-`mark-tick`, `mark-cross`). Slots (6): `slot-where`, `slot-when`, `slot-online`, `slot-has`, `slot-money`,
-`slot-access`. Clues (30): places `door-vestry`, `hall`, `terrace`, `corridor`, `stairs`, `shelf`, `weir`, `station`;
-time `moon`, `sun`; identity `handle`, `name-tag`, `forum`, `eye`; objects `keypad`, `key`, `keyring`, `coin`,
-`will`, `briefcase`, `book`, `leaf`, `flask`, `ring`, `wave-tattoo`, `sigil`, `lantern`, `usb`, `laptop`,
-`laptop-shield`. `envelope-out` and `parcel-signed` make 48 if SC6 and SC3 need them; packet A2's table pins every
-clue's mapping.
+**Clue-to-icon table** (51 shipped clues; 9 negatives reuse a base with `/none`; 39 distinct clue icons):
+
+| Case | Clues: icon |
+|---|---|
+| SC1 (7) | in_corridor `corridor`; seen_elsewhere `eye`; had_code `keypad`; no_code `keypad/none`; inherits `will`; business_gain `briefcase`; no_gain `coin/none` |
+| SC2 (7) | sigil_ring `ring`; lantern_tattoo `lantern-tattoo`; no_sign `bare-hand`; undercroft_stair `stairs`; in_hall `hall`; lantern_codex `lantern-book`; other_books `book` |
+| SC3 (6) | near_shelf `shelf`; far_side `desk`; drop_handle `handle`; own_name `name-tag`; signed_drop `parcel-signed`; no_drop `parcel-signed/none` |
+| SC4 (6) | closed_meeting `door-closed`; absent `chair-empty`; fund_paid `coin`; not_paid `coin/none`; crypt_key `key`; no_key `key/none` |
+| SC5 (6) | after_hours `moon`; in_hours `sun`; paid `coin`; not_paid `coin/none`; own_device `usb`; no_device `usb/none` |
+| SC6 (4) | unmanaged `phone`; managed `laptop-shield`; sent_out `envelope-out`; not_sent `envelope-out/none` |
+| SC7c (4) | key_out `key`; key_back `key-hook`; at_weir `weir`; in_station `station` |
+| Lodge (11) | at_vestry `door-vestry`; in_hall `hall`; on_terrace `terrace`; posts_as_deepone `handle-fin`; own_name `name-tag`; not_on_forum `forum/none`; drowned_sigil `sigil`; wave_tattoo `wave-tattoo`; codex_leaf `leaf`; hip_flask `flask`; spare_keys `keyring` |
+
+`forum` exists only as the base of `forum/none`. Shared across cases: `coin`, `key`, `hall`, `name-tag`.
+
+**Slots (10):** `slot-where`, `slot-when`, `slot-access`, `slot-money`, `slot-online`, `slot-has`, `slot-sign`,
+`slot-want`, `slot-device`, `slot-sent`. **Interface (12):** `tile-found`, `tile-unknown`, `tile-destroyed`,
+`badge-new`, `badge-recovered`, `badge-count`, `overlay-none`, `chip-no`, `suspect-guilty`, `suspect-clear`, `tide`,
+`magnifier` (reusing `star`, `pencil`, `mark-tick`, `mark-cross`). **Total: 61** (39 clue, 10 slot, 12 interface).
+The icon test scenario (§7) reuses these.
 
 **Telling them apart (art acceptance).** Confusable pairs get distinct silhouettes, not just colours: key vs keyring
-(one key vs a hoop of three), sun vs moon (rayed disc vs crescent), laptop vs laptop-shield (the shield breaks the
-outline), and the eight places (arch, columns, railing, corridor, steps, shelving, weir, roofline). Every icon must
-still be told apart in greyscale and in a deuteranopia simulation.
+vs key-hook (one key, a hoop of three, a key on a board hook), sun vs moon (rayed disc vs crescent), handle vs
+handle-fin (the fin breaks the outline), book vs lantern-book vs leaf (closed book, book with a lantern, a single torn
+page), lantern-tattoo vs wave-tattoo, door-closed vs door-vestry (the bell), and the places (corridor, hall, terrace,
+stairs, shelf, desk, weir, station: each its own outline). Every icon must still be told apart in greyscale and in a
+deuteranopia simulation.
 
 **Making them.** Placeholders first (A2): a script draws each as a frame with a simple shape and a two-letter
-monogram, so code and data do not wait. PixelLab (A3): four style samples for the owner (Q3), then one
-`create_1_direction_object` call at 32 px with every `item_descriptions` entry (64 slots, 10 generations a call);
-budget two or three calls with rerolls (about 30 generations); cut the grid into the same file names.
+monogram, so code and data do not wait. Final art (A3): the 12 interface pieces are drawn by hand with PixelLab's
+free `pixelart_workbench` (exact frames, badges and the chip). The 49 clue and slot icons come from PixelLab: four
+style samples for the owner (Q3), then one `create_1_direction_object` call at 32 px with all 49 `item_descriptions`
+(64 slots, 10 generations a call); budget the sample call plus two or three batch calls for rerolls, about 40
+generations in all; cut the grid into the file names above.
 
 ## 5. Older features
 
 | Feature | Fate |
 |---|---|
 | `countsView` | **Adapt**: icon view always shows nameless pips under the headers, whatever `countsView` says; text view unchanged |
-| `nudge` | **Retire in the icon view** (not drawn); text view unchanged |
-| `showMarked` | **Adapt**: icon view draws the star only where a profile uses `markedAtLeast` (SC2, fixtures A and D), still gated by `showMarked`, with marked supply icons starred too. The lodge drops it |
+| `nudge` | **Adapt**: the summary form becomes the nameless ready chip (§1.1); the per-card form is not drawn in the icon view; text view unchanged |
+| `showMarked` | **Adapt**: icon view draws the star only where a profile uses `markedAtLeast` (SC2, fixtures A and D, the icon test case), still gated by `showMarked`, with marked supply icons starred too. The lodge drops it |
 | Lodge plain-reading offer | **Repurpose** as wrong-call feedback (§3); the plain reading itself retires |
 | Profile `text` / `parts` | **Keep** for the text view and debrief; the icon view uses `rule` and clauses |
 | Clear reasons, favours, verdicts | **Keep**; clear reasons become icon chips |
@@ -261,61 +306,72 @@ budget two or three calls with rerolls (about 30 generations); cut the grid into
 ## 6. Rollout and migration
 
 1. Engine, schema and placeholders land; the absent default is still text.
-2. Data packets author icons in every shipped case. SC1 (C1) and the lodge (C8) set `boardView: "icons"` as BC4's
-   subjects; SC2 to SC6 and SC7c set `"text"` for now. The main SC7 file has no profiles.
+2. Data packets author icons in every shipped case. SC1 (C1), SC7c (C7) and the lodge (C8) set `boardView: "icons"`
+   as BC4's subjects (SC7c is small: 2 suspects, 4 clues, and the doom strip's proof). SC2 to SC6 set `"text"` for
+   now. The main SC7 file has no profiles. The new icon test scenario is `"icons"` from the start.
 3. Blind check BC4 (§7).
-4. After BC4 passes, one commit (packet E) flips SC2 to SC6 and SC7c to `"icons"` and makes the absent default
-   "icons when every clue has an icon". Fixtures A to D stay pinned to `"text"`.
+4. After BC4 passes, one commit (packet E) flips SC2 to SC6 to `"icons"` and makes the absent default "icons when
+   every clue has an icon". Fixtures A to D stay pinned to `"text"`. E re-runs the SC2 to SC6 bridges (they read
+   `getTestState().board.deduction` profiles and cells and `.ded-*` classes) and takes SC2 star screenshots.
 
 Migration: marks are `ded_mark:<s>` globals and do not change. A game created before its scenario gains icons keeps
 its stored `scenario_data` and the text view; new games get icons. No save migration.
 
 ## 7. Tests and live proofs
 
-- **JS model** (new `social-deduction-board-icons-model.test.mjs`, fixture `fixtures/social/deduction-icons.json`
-  covering has, not, any, all-in-any, markedAtLeast, an authored negative clue and a `oneOrMore` slot): the grammar and
-  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the Sherlock click once per held set and
-  only after a mark; each result strip from a canned verdict answer, the reload form, no chip without a doom entry.
-  **Property test**: over random held sets in every deduction scenario, the icon model's fits equal `evaluateAll`'s
-  `profiles[p] === 'T'` with counting off.
+- **Icon test scenario** (new `scenarios/test_social_deduction_icons`, packet C9, `boardView: "icons"`): `not`, `any`
+  inside `all`, a top-level `any`, `markedAtLeast` with `showMarked`, a `oneOrMore` slot, a tamper, a `/none` tile, a
+  small `doom` block with reveal "now", and a bridge `bridge-deduction-icons.jsonl`. No Hacktivity test loads the
+  deduction fixtures today; if one comes to, add this case to its fixture list.
+- **JS model** (new `social-deduction-board-icons-model.test.mjs`, built from that scenario): the grammar and
+  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards; the Sherlock
+  click once per change in the suspect's own held cells and only after a mark; every strip row in §1.5 from a canned
+  verdict answer, including an ink call with no board mark, a `guiltyCount` call and the reload form; tri-state
+  leaves; no chip without a new non-quiet entry.
+- **Soundness test**: over random held sets in every deduction scenario, `fits(s, p)` implies
+  `evaluateAll(held).profiles[p] === 'T'` and `truth().profiles[p] === 'T'`. A second check: `fits` for a suspect
+  changes only when that suspect's own held cells change.
 - **JS view** (new `social-deduction-board-icons-view.test.mjs`): alt text and names per state; hidden joiners; the
   Words button (`aria-pressed`) with throwing storage; Escape closes the key sheet and popover; roving tabindex; no
   `innerHTML`; the kept data-controls (`mark-guilty`, `profile-<id>`, `reason-<fact>`, `make-call`, `view-debrief`)
   and kept classes (`.ded-card`, `.ded-radio`, `.ded-cell` with `data-state`, `.ded-marked`, `.ded-outcome`,
-  `.ded-confirm`).
-- **Harness**: the new view file joins the copy lists in `social-deduction-board.test.mjs:27-31` and
-  `social-deduction-board-showmarked.test.mjs`. `getTestState().board.deduction` (`deduction-view.js:725`) gains
-  `boardView`, `tiles` (per suspect: slot, state), `fits` and `result`.
-- **Validator and Rails**: §2.3's errors and warning; `boardView` in the public view; doom `sources` still not
-  public; the client case unchanged.
+  `.ded-confirm`); the header tide chip hidden while the bar is not shown.
+- **Harness**: the new view file, `systems/doom-bar.js` and its imports join the copy lists in
+  `social-deduction-board.test.mjs:27-31` and `social-deduction-board-showmarked.test.mjs`.
+  `getTestState().board.deduction` (`deduction-view.js:725`) gains `boardView`, `tiles` (per suspect: slot, state),
+  `fits` and `result`.
+- **Notifications**: a test that `gameAlert(..., { icon })` draws an `img` with `alt=""` and keeps plain text.
+- **Validator and Rails**: §2.3's errors, warning and `strings` keys; `boardView` in the public view; doom `sources`
+  still not public; the client case unchanged.
 - **Tests to update**: `lodge-plain-hint` (rewritten for `wrong_call_look`); `lodge-circle-hints`, `lodge-delta-r1`,
   `lodge-call-beat`, `lodge-tide-sim` (re-run, repinned where they read profile text or `showMarked`).
   `social-deduction-board-model.test.mjs:1192` uses its own SC1 copy and stays.
 - **Bridges**: `bridge-sc1-board` reads `.ded-count-grid` and `.ded-nudge-summary`, which the icon view does not
-  draw; it is rewritten to check pips, tiles and the Sherlock click. The `.ded-confirm` bridges (SC1 retry and
-  decline, six SC3 favours, SC5 kit, `deduction-d` end and fail) keep working. The fixture B, C and D bridges
+  draw; it is rewritten to check pips, the ready chip, tiles and the Sherlock click. The `.ded-confirm` bridges (SC1
+  retry and decline, six SC3 favours, SC5 kit, `deduction-d` end and fail) keep working. The fixture B, C and D bridges
   (`.ded-card`, `.ded-radio`, `.ded-outcome`, `.ded-marked`) stay on the text view.
-- **Live**: SC1 and lodge screenshots at 1280, 768 and 390 px (key, rows, popover, a result strip); **SC7c** proves
-  the tide strip (a wrong call moves chip and header); a bootstrap check that `boardView` arrives and hidden tiles
-  carry no clue in the DOM; a lodge reload after an in-world call (stamp and rebuilt why return); keyboard-only and
-  reduced-motion passes; the lodge sim and DL checks re-run.
-- **Blind check BC4** (Sonnet plays, opus55 reviews) on SC1 and the lodge. Pass: right people named; "I worked it
-  out"; the key read without asking; after a wrong lodge call the player can say why and that the tide rose.
+- **Live**: SC1 and lodge screenshots at 1280, 768 and 390 px (key, rows, popover, a result strip); SC7c proves the
+  tide strip (a wrong call moves chip and header; the chip hidden before `sc7c_gauge_shown`); a bootstrap check that
+  `boardView` arrives and hidden tiles carry no clue in the DOM; a lodge reload after an in-world call (stamp and "with
+  what you hold now" why return); keyboard-only and reduced-motion passes; the lodge sim and DL checks re-run.
+- **Blind check BC4** (Sonnet plays, opus55 reviews) on SC1, SC7c and the lodge. Pass: right people named; "I worked
+  it out"; the key read without asking; after a wrong call the player can say why and that the tide rose.
 
 ## 8. Build packets (no two edit the same file at once)
 
 | Packet | Files it owns | Needs |
 |---|---|---|
-| A1 Model and strings | `deduction-model.js` (`iconBoard` block), `systems/deduction-strings.js`, model test and fixture | §9 |
-| A2 Placeholder art | `tools/make_deduction_icons.py`, `assets/icons/deduction/*.png`, the clue-to-icon table | §4 |
-| A3 PixelLab art | the same PNG names, after A2 | Q3 |
+| A1 Model and strings | `deduction-model.js` (`iconBoard` block), `systems/deduction-strings.js`, model and soundness tests | §9 |
+| A2 Placeholder art | `tools/make_deduction_icons.py`, `assets/icons/deduction/*.png` (the §4 names) | §4 |
+| A3 Final art | the same PNG names, after A2 | Q3 |
 | B1 View and CSS | new `deduction-icon-view.js`; `deduction-view.js` (dispatch in `DeductionBoard.render` :571, `getTestState` :725); new `css/intel-board-deduction-icons.css` and its `<link>` beside `intel-board-minigame.js:772`; view test; harness copy lists | §9 |
 | B2 Schema, validator, server | `scripts/scenario-schema.json`, `scripts/validate_social/deduction.rb`, `deduction_case.rb` PUBLIC_KEYS, their tests | none |
-| B3 Runtime and toast | `deduction-runtime.js` (in-memory last answer per suspect), `apply-actions.js:333` (toast icon) | §9 |
-| C1..C8 Scenario data | one scenario each: SC1 to SC6, SC7c, the lodge (ink, mapping, TTS) | A2, B2 |
-| D1 Bridges and proofs | `bridge-sc1-board.jsonl`, new SC7c and lodge proofs, screenshots | B1, B3, C1, C7, C8 |
+| B3 Runtime and toast | `deduction-runtime.js` (snapshot, diff, in-memory last call per suspect; the :557 toast), `apply-actions.js` :335 and :781, `notifications.js` (`options.icon`), the notifications test | §9 |
+| C1..C8 Scenario data | one case each: SC1 to SC6, SC7c, the lodge (ink, mapping, TTS) | A2, B2 |
+| C9 Icon test scenario | `scenarios/test_social_deduction_icons/*`, its bridge | A2, B2 |
+| D1 Bridges and proofs | `bridge-sc1-board.jsonl`, the SC7c and lodge proofs, screenshots | B1, B3, C1, C7, C8, C9 |
 | D2 Blind check BC4 | its report only | D1 |
-| E Flip | `boardView` in C2 to C7's files, the default in `deduction-model.js` | BC4 pass |
+| E Flip | `boardView` in C2 to C6's files, the default in `deduction-model.js`, bridge re-runs, SC2 screenshots | BC4 pass |
 
 A1, A2, B1, B2 and B3 run in parallel; the C packets run in parallel after A2 and B2. No packet touches a file the
 cult-penalty plan owns.
@@ -324,31 +380,41 @@ cult-penalty plan owns.
 
 ```
 model.iconBoard = {
-  guiltyCount: n | null,
+  guiltyCount: n | null, ready: n | null, keyHeading,
   keyLines: [{ profile, label, icon, aria, alts: [[Term]] }],
              // Term = { kind: 'has'|'not'|'marked'|'anyOf', icon?, alt, n?, of?: [[Term]] }
   heads: [{ slot, icon, short, label, supply: [{ clue, icon, alt, count, found, marked }] }],
   rows:  [{ suspect, tiles: [{ slot, state, icon?, alt, aria, badges: [] }],
             fits: { profile, tileIdx: [] } | null,
-            result: { outcome, stamp, line: KeyLine | null, leaves: [{ term, ok }],
-                      tide: { amount, reason, level } | null, live: bool } | null }],
+            result: { outcome, stamp, line: KeyLine | null, case: 'a'|'b'|'c'|'d'|'count' | null,
+                      leaves: [{ term, value: 'T'|'F'|'U', byCount, brokeBy?: tileIdx }],
+                      tide: [{ amount, reason, level }], live: bool, heldNow: bool } | null }],
+  tideChip: { shown, readout, labels } | null,
   wordsDefault: false }
-runtime.lastVerdict(s) -> { outcome, truth, doomEntry } | null      // B3: memory only
+runtime.lastVerdict(s) -> { outcome, truth, heldAtCall: [fact], doomEntries: [] } | null   // B3: memory only
 ```
 
-## 10. Questions for the owner (each with a recommendation)
+## 10. Questions for the owner (form-ready text, each with a recommendation)
 
-1. **The Sherlock click.** After you mark someone, highlight the tiles that fit your chosen key line? Risk: a player
-   could mark everyone and cycle the lines to test guesses. It reads only found tiles (never counts) and fires once
-   per new evidence, so it saves reading rather than solving. *Recommend yes*; the alternative is fits only in a
-   call's result strip.
-2. **Supply pips always on?** *Recommend yes*: counting is the best-liked step, and the pips never show names.
-3. **Art.** About 46 icons (10 interface, 6 slots, 30 clues). Placeholders go to BC4; then four PixelLab style
-   samples for you to pick, then one batch call (10 generations), about 30 with rerolls. *Recommend that order*, in a
-   style matching the board's existing 16 px icons scaled up.
-4. **SC1's poisoner rule.** "Not seen elsewhere" equals "in the corridor" in SC1. Rewrite it as `has in_corridor`, so
-   the key shows a tile the player can find? Grading of the authored truth is the same. *Recommend yes.*
-5. **The result strip after a reload.** The stamp and why stay; the tide amount and "which line they were" go (choice
-   b, §1.5). Keep that rather than add a server field? *Recommend keep.*
-6. **The key's name.** "Key", or in-fiction per case? *Recommend* `strings.keyHeading`, default "Key", the lodge
-   using "The circle's marks".
+1. **The Sherlock click.** After you mark someone guilty and pick a key line, the board outlines the tiles that fit
+   that line and stamps "Fits". It reads only tiles you have found (never counts), and fires once per new piece of
+   evidence. The risk: a player could mark everyone and cycle the lines to test guesses, though that only saves
+   reading what is already on the board. Recommended: yes. The alternative is to show fits only in a call's result.
+2. **Supply pips.** Show, under each column header, how many of each clue exist and how many you have found (pips
+   only, never whose)? Recommended: yes, always on. Counting is the step players liked best.
+3. **Icon art.** 61 icons: 39 clue icons covering all 51 clues in SC1 to SC7c and the lodge (the "no ..." clues reuse
+   a base icon with a slash), 10 column icons and 12 interface pieces. Placeholders go to the blind check first. Then
+   the 12 interface pieces are drawn by hand in PixelLab's free editor, and the 49 clue and column icons come from
+   PixelLab: four style samples for you to pick, then one batch call, about 40 generations in all with rerolls.
+   Recommended: yes, in that order, in a style that matches the board's existing small icons.
+4. **SC1's poisoner rule.** "Was not seen elsewhere at nine" is the same as "was in the study corridor" in SC1. Rewrite
+   it as "in the study corridor", so the key shows a tile the player can actually find? The case's answer does not
+   change; the profile text is updated to match, and the new icon test case keeps the "not" form tested.
+   Recommended: yes.
+5. **The call result after a reload.** Right after a call, the suspect's row shows the outcome, why (in icons) and
+   the tide change. After a page reload the outcome and the why stay, but the exact tide amount and "which sign they
+   matched" are gone, unless the server stores two extra details. Recommended: keep it as is, with no server change;
+   the debrief tells the full story.
+6. **The key's name.** Call the board's icon key "Key" by default, with each case free to name it in the fiction?
+   Recommended: yes, and the lodge calls it "The circle's signs" (not "marks", which would clash with your marks on
+   the board).
