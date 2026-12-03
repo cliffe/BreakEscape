@@ -457,9 +457,9 @@ export function keyringTagKind(entry) {
  * Tags go on the PC's own listed tiles; an unlisted account is added only under picker `known`
  * (a tile row that names accounts it learns); `accounts` and `false` keep their own rule.
  */
-export function mergeKeyboardTiles({ picker, tiles, keyring } = {}) {
+export function mergeKeyboardTiles({ picker, tiles, keyring, captured } = {}) {
     if (picker === false) return [];
-    const merged = mergeRemoteTiles({ picker: picker === 'known' ? 'known' : 'accounts', tiles, captured: [], keyring });
+    const merged = mergeRemoteTiles({ picker: picker === 'known' ? 'known' : 'accounts', tiles, captured: Array.isArray(captured) ? captured : [], keyring });
     const own = new Map((Array.isArray(tiles) ? tiles : []).filter(t => t && t.username).map(t => [t.username, t]));
     return merged.map(t => ({ ...(own.get(t.username) || {}), ...t, displayName: own.get(t.username)?.displayName || t.displayName }));
 }
@@ -2411,9 +2411,14 @@ export class PasswordMinigame extends MinigameScene {
     keyboardTiles() {
         const s = this.signIn;
         const own = s.picker === false ? [] : (Array.isArray(s.tiles) ? s.tiles : []);
-        if (!Array.isArray(s.keyring) || s.keyring.length === 0 || s.picker === false) return own;
-        return mergeKeyboardTiles({ picker: s.picker, tiles: own, keyring: s.keyring })
-            .map(t => ({ ...t, password: t.keyPassword || t.password || null }));
+        const hasKeyring = Array.isArray(s.keyring) && s.keyring.length > 0;
+        const hasCaptured = Array.isArray(s.captured) && s.captured.length > 0;
+        if ((!hasKeyring && !hasCaptured) || s.picker === false) return own;
+        // The player's proven captures (GET /capture_secrets) tag and fill a tile as they do on a
+        // remote screen; a captured value wins over a keyring one, as in remoteTiles()
+        return mergeKeyboardTiles({ picker: s.picker, tiles: own, keyring: s.keyring, captured: s.captured })
+            .map(t => ({ ...t, password: t.capture?.password || t.keyPassword || t.password || null,
+                label: t.capture?.label || t.label || null }));
     }
 
     /** The keyboard screen's base line (K3a 8.1): the failed lines, else "Choose an account." */
@@ -2434,6 +2439,25 @@ export class PasswordMinigame extends MinigameScene {
         s.keyring = Array.isArray(keyring) ? keyring.filter(e => e?.kind === 'password') : [];
         s.keyringFailed = !!keyringFailed;
         s.accountsFailed = !!accountsFailed;
+        this.signInState.tiles = this.keyboardTiles();
+        const tilesEl = this.gameContainer?.querySelector?.('#signin-tiles');
+        if (tilesEl) {
+            tilesEl.innerHTML = this.signInTilesInnerHtml();
+            this.bindSignInTiles();
+        }
+        if (!this._signingIn) this.dropChosenIfGone();
+        this.renderSignInForm({ quiet: true });
+        return true;
+    }
+
+    /**
+     * The keyboard screen's Captured sign-ins (the same list the remote screen offers): merged into
+     * the PC's own tiles by username, filling the password the server served. A late answer redraws
+     * the row in place, keeping the choice, focus and typed text.
+     */
+    setCapturedSignIns({ captured = [] } = {}) {
+        if (!this.signIn || this.signIn.remote) return false;
+        this.signIn.captured = Array.isArray(captured) ? captured : [];
         this.signInState.tiles = this.keyboardTiles();
         const tilesEl = this.gameContainer?.querySelector?.('#signin-tiles');
         if (tilesEl) {
