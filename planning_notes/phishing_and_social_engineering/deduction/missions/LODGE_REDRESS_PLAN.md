@@ -1,397 +1,292 @@
-# eh_lodge: the room redress and relight (plan only)
+# eh_lodge: the room redress and relight (plan only), rev 2
 
-Status: PLAN, nothing applied. `scenarios/eh_lodge/scenario.json.erb` and every map are untouched. Source of the
-order: owner answer `lodge_lighting_taste` (`../OWNER_ANSWERS_2026-12-03b.md`): "The rooms need complete redesigning
-created using the usual room dressing cycle", then lighting. Method: `.claude/skills/mission-room-dressing/SKILL.md`
-(its planning stage: survey, critique, and the fix list and asset list), then the relight (`L7L_LIGHTING_PLAN.md`,
-`mission-room-lighting`). The monster becomes Dagon (`DAGON_STORY_PLAN.md`, another agent): the lodge is a converted
-Victorian seamen's chapel, the undercroft font is fed by a seawater culvert nobody has found, and Dagon rises through the
-font at full tide. This plan dresses the undercroft for that.
+Status: PLAN, **rev 2** (answers every finding in `reviews/LODGE_REDRESS_R1.md`, GO with changes; the table in section 9 maps
+finding to change). Nothing here is applied: `scenarios/eh_lodge/scenario.json.erb` and every map are untouched, and **no PixelLab
+run is made until the owner approves the art budget (section 4)**. Source of the order: owner answer `lodge_lighting_taste`
+(`../OWNER_ANSWERS_2026-12-03b.md`): "The rooms need complete redesigning created using the usual room dressing cycle", then lighting.
+Method: `.claude/skills/mission-room-dressing/SKILL.md` (planning stage), then `L7L_LIGHTING_PLAN.md` rev 2 and `mission-room-lighting`.
+The monster becomes Dagon (`DAGON_STORY_PLAN.md` rev 2): the lodge is a converted Victorian seamen's chapel, the undercroft font is fed
+from the sea by a culvert nobody has found, and Dagon rises through the font at full tide.
 
-Evidence: static previews of every map (`render_room_preview.py --grid`, scale 2) in `/data/tmp/scratch/lodge-redress/r1/`,
-and an in-game tour of the real scenario (keyless server on :3116, game 1684 made with
-`swap-scenario-game.rb test_seating eh_lodge --unlock-all`, headless, HUD hidden; a lighting-tour copy at
-`/data/tmp/scratch/lodge-redress/tour.sh`) in `/data/tmp/scratch/lodge-redress/r2/`. Server stopped by PID (1145412).
-`slot_audit.py --verbose` on the scenario: **51 problems** (37 "NO SLOT", 14 "SIZE"), listed per room below. Disk stayed
-above the stop lines (/ about 570 MB, /data about 2.4 GB).
+Evidence: previews of every map in `/data/tmp/scratch/lodge-redress/r1/`; an in-game tour of the real scenario (keyless server :3116,
+game 1684, `swap-scenario-game.rb test_seating eh_lodge --unlock-all`, server stopped by PID) in `/data/tmp/scratch/lodge-redress/r2/`.
+`slot_audit.py --verbose`: **51 problems** (37 NO SLOT, 14 SIZE).
 
 ---
 
-## 1. The big picture: what is wrong with all ten rooms
+## 1. What is wrong, across the building
 
-The lodge is dressed with the stock corporate maps of other missions, so it reads as an office park, not a seaside members' lodge:
+The lodge is dressed with stock maps from other missions, so it reads as an office park:
 
-| Lodge room | Map type it borrows | What it looks like now |
+| Room | Stock map it borrows | Looks like now |
 |---|---|---|
-| foyer | `room_reception` | a pink open-plan reception counter, purple office carpet, garden plants, stacking waiting chairs |
-| hall | `room_meeting` | a corporate boardroom table with swivel chairs on purple carpet |
-| bar | `room_ca20_cafe` | an office canteen: vending machine, bean bags, foosball, recycling bins, strip-lit kitchenette |
-| terrace | `room_lw_kitchen` | an indoor hospital-green lobby with a red steel door and waiting chairs; nothing outdoors |
-| library | `room_break` | a break room: sofas, stacked chairs and four tables |
-| office | `room_office` | an open-plan office of three desks with PCs, two blackboards |
-| cloakroom | `room_archive_1x2gu` | a records archive of seven filing-drawer stacks |
-| vestry, sea steps, undercroft | **one shared `room_closet`** | the same occult room three times: pentagram candle ring, rune rugs. No lodge, no sea, nothing that tells a vestry from a stair from the finale arena |
+| foyer | `room_reception` | pink open-plan counter, purple carpet, garden plants, stacking chairs |
+| hall | `room_meeting` | boardroom table, swivel chairs |
+| bar | `room_ca20_cafe` | canteen: vending machine, bean bags, foosball, recycling bins |
+| terrace | `room_lw_kitchen` | indoor green lobby, red steel fire door, waiting chairs; no sea |
+| library | `room_break` | break room: sofas, stacked chairs, bare tables |
+| office | `room_office` | three open-plan desks with PCs, two blackboards |
+| cloakroom | `room_archive_1x2gu` | seven filing-drawer stacks |
+| vestry, sea steps, undercroft | **one shared `room_closet`** | the same pentagram-and-rune closet three times; the steps have no objects |
 
-Problems that cut across the rooms:
+Cross-cutting faults:
 
-1. **No theme, no shared look.** Ten rooms, eight stock sheets, no oak, no brass, no sea. A visitor cannot tell it is one building.
-2. **Objects without slots land at random.** 37 scenario objects have no free map sprite (raffle drum, visitors' book, AV cupboard, side table, signing table, display case, tide clock, bar fridge, three bags, phone, catalogue PC, copier, door controller, vestry reader log, tide gate, errand items...). In the tour the raffle cards float on bare floor, the "case board" is a clipboard on the floor, the tide clock is a wall clock standing mid-room and the library copier is clipped by the room's bottom edge.
-3. **14 SIZE mismatches.** Notes slots (11-16 px) carry 20-60 px sprites (the lectern, coat rail, font, robe hooks, the office drawer, the robing chest). They hang off the slot's top-left like dropped clutter.
-4. **Wrong sprites for the fiction.** A hospital chart board for the case board, a hospital chair for the smokers' bench, a wall clock for the tide clock, a tape-deck vitrine for the Society's display case, yellow civil-defence vests on the undercroft robe hooks (`m10_coat_hooks1`), a red office fire door on the terrace.
-5. **Three rooms with one face.** Vestry, sea steps and undercroft share a map; the sea steps have **no objects at all**; the pentagram ring is "satanic", not Dagon.
-6. **Bottom two rows are hidden.** Hall, library, bar, vestry, sea steps and undercroft each have a room below them that overdraws their bottom 64 px (confirmed in the tour: the display case in the hall and the undercroft's lower rugs are cut off). Everything solid or readable must have feet at y 256 or above in those six rooms. Foyer, terrace, office and cloakroom have nothing below.
-7. **NPC tap frames sit on interactables** (an NPC's frame is 80x80: x -40..+40, y -71..+9 around its centre = position x 32): Gwen's frame covers all three lever items on her desk; Kwame's frame covers the sherry glass; Menon's covers the AV laptop and keyboard dock; Oduya's and Wrona's frames cover their own bags and Oduya's phone. Each tap gives a pick-one menu with the NPC in it (skill, "Interactables need room").
-8. **Door mouths are blocked or crowded.** The undercroft tide gate (7.4, 3.4) and robe hook A (1.8, 3.4) stand inside the E and W door mouths; the terrace's N and W doors share a corner.
+1. No theme and no shared look; ten rooms, eight stock sheets.
+2. 37 scenario objects have no slot and land at random (raffle drum, visitors' stand, AV cupboard, four hall tables, bar fridge, bags, phone, catalogue PC, copier, door controller, reader log, tide gate, errand items); 14 notes slots carry 20-60 px sprites that hang off the slot's top-left.
+3. Wrong sprites: hospital chart board as the case board, hospital chair as the smokers' bench, wall clock standing on the floor as the tide clock, a tape-deck vitrine as the display case, civil-defence yellow vests on the undercroft hooks.
+4. **Hidden rows.** Hall, library, bar, vestry, sea steps and undercroft each have a room below that overdraws their bottom 64 px (seen in the tour). Foyer, terrace, office and cloakroom have nothing below.
+5. **NPC tap frames** (80x80: x -40..+40, y -71..+9 round the centre = position x 32) sit on interactables: Gwen on the desk's lever items, Kwame on the counter top, Menon on the AV laptop and dock, Oduya and Wrona on their bags.
+6. **Door mouths blocked:** the undercroft tide gate (7.4, 3.4) and robe hook A (1.8, 3.4) stand in the E and W door mouths; the terrace N and W doors share a corner.
 
-### 1.1 The approach: ten lodge-only map types, one tileset family
+### 1.1 Approach: ten lodge-only map types, four material families (S1)
 
-Per the skill ("One map type, several rooms"): split each lodge room into its own map type, so nothing a lodge room changes touches
-m01-m10, the CyberAware set or the hospital rooms that share the stock types. New types:
-`room_lodge_foyer`, `_hall`, `_bar`, `_terrace`, `_library`, `_office`, `_cloakroom` (10x6, like `room_archive_1x2gu`), `_vestry`, `_sea_steps`, `_undercroft`.
+Each lodge room gets its own map type (`room_lodge_foyer`, `_hall`, `_bar`, `_terrace`, `_library`, `_office`, `_cloakroom` (10x6), `_vestry`,
+`_sea_steps`, `_undercroft`), so nothing touches m01-m10, CyberAware or the hospital rooms. New code, modelled on the m10 set:
+`scripts/room_gen/make_lodge_tileset.py` (room6 layout, no rescaling), `make_lodge_props.py` (hand-drawn flat items), `lodge_rooms.py` (ten builders, registered like
+`m10_rooms.py`). Registration per new type: `game.js` `tilemapTiledJSON`, the enum in `scripts/scenario-schema.json`, the room table in `README_scenario_design.md`, the list above `builders`
+in `generate_rooms.py`, and the scenario room `type` (done at build, not now). New objects: `register_object.py [--wall]`; after each registration run `generate_rooms.py --check` on a sample of other
+rooms, because it appends to the shared `objects_hospital_extras.tsx` (R1).
 
-New code (modelled on the m10 set, `scripts/room_gen/m10_rooms.py`, `make_m10_tileset.py`, `make_m10_props.py`):
+Only **four sheet families** are painted, with per-room decals: **public** (oak and green: foyer, hall, bar, library, office), **plain** (cloakroom), **outdoor** (terrace), **stone** (vestry, sea steps,
+undercroft). First check whether the m10 stone sheet (`make_m10_tileset.py`) can be the stone base. Every sheet passes `check_room_walls.py` (floor at y 64; `raise_back_wall()` if not).
 
-- `scripts/room_gen/make_lodge_tileset.py`: repaints the room6 layout (same tile layout, no rescaling) into ten sheets
-  `tiles/rooms/room_lodge_*.png`; every sheet passes `check_room_walls.py` (floor at y 64, `raise_back_wall()` if not).
-- `scripts/room_gen/make_lodge_props.py`: hand-drawn flat items (free; the m10 props file is the model).
-- `scripts/room_gen/lodge_rooms.py`: the ten builders, registered like `m10_rooms.py` (`register(module)` in `generate_rooms.main()`).
-- Registration of each new map type: `game.js` `tilemapTiledJSON`, the enum in `scripts/scenario-schema.json`, the room table in
-  `README_scenario_design.md`, the hand-maintained list above `builders` in `generate_rooms.py`, and the scenario room `type`
-  (the one scenario edit, done at build time, not now).
-- New art goes through `register_object.py [--wall]`.
+Look: a converted chapel: dark oak dado, sea-green and slate walls, brass, runner carpet, oak boards; warm and polished in public rooms, plain and worn in office and cloakroom, cold stone in the vestry,
+wet dressed stone in the steps and undercroft, flagstone and sea wall on the terrace. Decals: foyer a **compass rose or tide-chart medallion at the spawn tile, not a star** (C1: the Drowned Star is the one sign
+that damns alone; nothing in a public room may look cult-marked); hall a red runner up the aisle; library an oval rug; office a worn rug; cloakroom a boot mat; steps a brine runnel; undercroft see 2.10.
 
-### 1.2 Palette and materials (one look for the whole building)
+### 1.2 Two tiers (S2)
 
-A chapel converted by a learned society in 1890-1920: **dark oak panelling to the dado, deep sea-green and slate upper walls,
-brass fittings, red or green runner carpet, oak boards, a brass tide star inlay**. The decay creeps in with depth: public rooms
-(foyer, hall, bar, library) warm and polished; office and cloakroom plain and worn; vestry cold stone-flag; sea steps and
-undercroft wet dressed stone, barnacle, kelp and green-black water. The terrace is flagstone, sea wall and dusk.
+| Tier | Rooms | Treatment |
+|---|---|---|
+| **Full** (the player lingers; the finale) | foyer, hall, bar, library, undercroft | new sheet, new layout, the new art that sets the room's identity |
+| **Light** | office, cloakroom, terrace, vestry, sea steps | new sheet, reused or recoloured props, at most one or two new sprites where gameplay needs them (terrace bench, cloakroom peg rail, vestry chest and Codex); sea steps need **no PixelLab art** |
 
-| Sheet | Walls | Floor | Floor decal |
-|---|---|---|---|
-| `room_lodge_foyer` | oak dado, slate-green wall | black-and-white marble chequer | brass tide star at the spawn tile |
-| `room_lodge_hall` | oak dado, deep green | oak boards | red runner up the aisle |
-| `room_lodge_bar` | oak panelling, brass rail line | dark boards, worn bar-front path | none |
-| `room_lodge_library` | oak, tall shelving tone | green carpet | oval rug under the reading table |
-| `room_lodge_office` | oak dado, cream above | oak boards | worn rug under the desk |
-| `room_lodge_cloakroom` | painted match-boarding | scuffed boards | wet-boot mat by the door |
-| `room_lodge_terrace` | whitewashed lodge wall N, low sea wall E/S/W | flagstone, wet patches | none |
-| `room_lodge_vestry` | whitewashed stone, vestment-cupboard tone | stone flags | none |
-| `room_lodge_sea_steps` | wet dressed stone, barnacle | wet stone | brine runnel |
-| `room_lodge_undercroft` | old dressed stone, carved wave frieze on the wall face | flags with a brine channel | the circle (wave ring and Drowned Star inlay) painted into the sheet, so it draws under every sprite |
+### 1.3 Reuse before art (S3)
+
+A palette recolour does not rescale, so it follows the no-rescaling rule; each recolour is registered under its own name.
+
+| Need | Reuse or recolour (not PixelLab) |
+|---|---|
+| AV cupboard | `drinks_cabinet1` or `sideboard1` |
+| AV table, console table | `display_table1` or `sideboard1` |
+| side desk, oak desk, secretary's desk | `exec_desk_mahogany1` |
+| raffle table | `display_table1` with a cloth |
+| display case | `trophy_cabinet1` or `display_case3` recoloured to oak |
+| lecture seat rows | palette recolour of `lecture_seat_row1` |
+| coat hooks | recolour of `m10_coat_hooks1` |
+| card cabinet | `filing_cabinet` recoloured |
+| drawer pedestal | `bedside_cabinet_slim1` recoloured |
+| vestment cupboard, pigeonholes | `supply_shelves1` or `m09_shelves_half1` recoloured |
+| reader log panel | `m10_door_panel1` or `m09_door_controller1` |
+| benches | `hce_bench1` |
+| sea door | `hce_cage_door1` or `m10_service_door1` recoloured |
+| umbrella and stick stands | one hand-drawn stand used in both rooms |
 
 ---
 
 ## 2. Per-room plan
 
-Conventions: positions are room pixels, x = left edge, y = feet unless the scenario slot says top-left; tiles x 32 for scenario
-`position`. Every position below is **indicative and must be re-measured on a render at build time** (the skill: read every image).
-Rooms are 320x320 (cloakroom 320x192). Doors (from `scripts/predict_door_sides.py`): N and S doors are in the **left corner (x 32-64)**;
-E and W doors are on row 2 (mouth y 64-118; x 32-92 on the west, 228-288 on the east). Keep each door's lane (two tiles straight in from the
-mouth) clear of solids, and the back-wall corner where a north door is drawn clear.
-
-Reuse first (the skill's catalogue rule): each room lists existing sprites by name; new art is called `lodge_*`. Art costs are in section 4.
-
-### 2.1 Foyer (`lodge_foyer`; start room; Gwen)
-
-**What is wrong.** Pink reception desk and purple carpet; garden plants (the skill bans garden plants as theme-misfits); waiting chairs
-stacked in two columns; 15 NO SLOT objects (case board, guest PC, raffle drum, visitors' stand, AV cupboard, three lever items, five raffle cards) and
-2 SIZE (notice board, brass tide board). Raffle cards and the case board lie on bare floor. Gwen's tap frame covers all three lever
-items on the desk.
-
-**Target look.** A Victorian chapel porch turned members' lobby: marble chequer, oak panelled dado, the brass tide board as the first thing
-seen, a porter's desk with a bell and a cloak hatch, a raffle table with the drum, coat hooks, framed pilot charts and a lifebuoy.
-It sets the style for the rest.
-
-**Layout and props** (back wall y 12-58, floor from 64; N door left corner, W door to the office and E door to the cloakroom on row 2):
-
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall, left | N door (x 32-64); beside it the **case board** (`lodge_board`) | new `lodge_case_board` (cork and green baize, 46x30, hung at top-left y 24) | a wall item, reachable; replaces the floor clipboard |
-| Back wall, centre | **porter's desk** with bell, ledger, phone (`lodge_phone`) and the guest PC | new `lodge_porter_desk` (about 110x44, straight on, oak, brass rail); table items on it | Gwen stands behind it |
-| Back wall above desk | framed pilot chart, barometer, brass **tide board** (`lodge_tide_board`) | hand-drawn `lodge_tide_board` (flat, 44x26, hung y 16-42), as-type onto it | fixes the SIZE line; readable display |
-| Back wall, right | Members' portal PC on a side desk, **key safe** (`lodge_key_safe`) low beside it | `pc10` on new `lodge_side_desk` (56x40); `safe2` kept | the safe stays within reach of the PC desk; nothing in front of it |
-| West wall | **notice board** (`lodge_notice_board`) | `notice_board1` (42x31), as-type onto it, on the **back wall** left of the desk (x 76-118, top-left y 24; the side strip is too narrow) | fixes the SIZE line |
-| Floor, left | **raffle table** (cloth, drum) with the five raffle cards in a row on its top, `lodge_raffle_drum` on its end | new `lodge_raffle_table` (64x36); drum: `sideboard` slot sprite `lodge_raffle_drum` (brass drum, 24x30) | cards `hq_poster_postit`/`qr_card` keep their own sprite; spacing at least 32 px apart so each tap is single |
-| Floor, right | **visitors' book stand** (`lectern1` as-type onto a real `lectern` slot) and the **AV cupboard** (`filing_cabinet_steel1` replaced by `lodge_av_cupboard`, an oak cupboard 30x56) against the east wall below the E door lane | | keep the E door mouth (x 228-288, y 64-118) clear; cupboard feet y >= 130 |
-| Floor, front | umbrella stand and coat hooks by the E door (the cloak hatch side), a brass doormat, two oak hall chairs (`lw_chair_*`, facing the desk) | `lodge_umbrella_stand` (14x24); `m10_coat_hooks1` is the wrong colour: new `lodge_coat_hooks` (16x36, wooden pegs) | |
-| Decor | lifebuoy on the W wall (hand-drawn, 18x18, in the green strip), two framed charts, an oil lamp on the desk | `lodge_lifebuoy`, `uni_portrait1`, `victoria_portrait1` (reuse), `bankers_lamp1` (reuse) | |
+Conventions: positions in room pixels (x left, y feet) unless a scenario `position` in tiles (x 32) is named; scenario `position` is a sprite **centre** (the feet sit about a tile lower, skill). All coordinates
+are indicative and re-measured on a render at build. Rooms are 320x320 (cloakroom 320x192). Doors (`scripts/predict_door_sides.py`): N and S doors in the **left corner (x 32-64)**; E and W doors on row 2 (mouth
+y 64-118; x 32-92 west, 228-288 east); keep each lane (two tiles in) clear of solids. **Hidden rows:** hall, library, bar, vestry, sea steps, undercroft lose y >= 256 (see the centre rule in 2.10).
 
-**Scenario slots to settle (build step).** Case board `as-type:lodge_case_board`; tide board `as-type:lodge_tide_board`; raffle drum, book stand and
-AV cupboard each a real sprite of its base type with `useFrom` dy -1.5 left alone (the NPC stands 1.5 tiles above: keep that point on clear floor, which it is
-if the three pieces stand on the front half); lever items (catalogue, tide table, speaker's book) as **table_items on the porter's desk but Gwen moved
-to the desk's east end** (proposed scenario change: Gwen (5.0, 3.6) -> about (7.0, 3.4), so her 80x80 frame clears the three items at x 124-195; her post is not in any carry,
-check the foyer lever carry after); five raffle cards in a row on the raffle table instead of five floor scatters (proposed positions, build step).
-
-**New art.** `lodge_porter_desk`, `lodge_side_desk`, `lodge_raffle_table`, `lodge_av_cupboard`, `lodge_raffle_drum`, `lodge_umbrella_stand`, `lodge_coat_hooks` (PixelLab);
-`lodge_case_board`, `lodge_tide_board`, `lodge_lifebuoy`, `lodge_notice_board` art (hand-drawn, free).
-
-**Gameplay constraints.** Gwen's post and the lever carries (items stay takeable and reachable); the key safe and the lodge phone are on the critical path (pretext call,
-key-safe code): both reachable from open floor, the phone not under a plant. W door lane to the locked office and E door lane to the cloakroom hatch clear.
-Foyer is always loaded first: carries to `accepts` objects (raffle drum, book stand, AV cupboard) stay here, one door from the drop rooms (plan 5.3 condition 12).
-No solid within two tiles of either door mouth.
-
-### 2.2 Great Hall (`lodge_hall`; Menon)
+### 2.1 Foyer (full; start room; Gwen)
 
-**What is wrong.** Boardroom table and swivel chairs (a lecture hall has audience rows); 4 `table` objects with NO SLOT (side table, signing table, display case, tide clock),
-`pc` AV dock NO SLOT, and 2 SIZE (coffee cup, lectern). The tide clock is a wall clock standing mid-floor; the display case is a hospital-looking vitrine cut off by the foyer overdrawing the bottom 64 px;
-Menon's frame covers the laptop and dock; one of the room's three windows is a landscape painting.
+**Wrong.** Pink desk, purple carpet, garden plants; 15 NO SLOT (case board, guest PC, raffle drum, visitors' stand, AV cupboard, three lever items, five raffle cards), 2 SIZE (notice board, tide board); cards and case board lie on floor.
+**Target.** Chapel porch turned members' lobby: marble chequer, oak dado, the brass tide board, a porter's desk with bell, raffle table with the drum, coat hooks, pilot charts, lifebuoy. It sets the style.
 
-**Target look.** The old nave: a pale stained-glass **sea window** (green glass) in the back wall, oak panelling, brass wall lamps, rows of lecture chairs facing a lectern on a low dais,
-the pilots' longcase tide clock, a glass-top display case of the Society's finds, a signing table with a visitors' pen, a slide screen.
+| Zone | Prop | Source |
+|---|---|---|
+| Back wall left | N door lane; **case board** (cork and baize wall board, top-left y 24) | hand-drawn `lodge_case_board`, as-type onto the slot |
+| Back wall centre | **porter's desk** (bell, ledger, phone, guest PC); Gwen stays behind it | **new `lodge_porter_desk`** (batch 1) |
+| Back wall above desk | brass **tide board** (flat, y 16-42), framed chart, barometer | hand-drawn `lodge_tide_board` |
+| Back wall right | members' portal PC on a side desk; key safe low beside it | `exec_desk_mahogany1` recoloured; `pc10`, `safe2` |
+| Back wall left of desk | notice board (x 76-118, top-left y 24) | `notice_board1` as-type |
+| Floor left (y >= 140) | **raffle table** carrying the five raffle cards in two rows, 32 px apart | `display_table1` recoloured with cloth |
+| Floor right (y >= 130) | **"left for members" side table** carrying the three lever items, 32 px apart; AV cupboard and visitors' stand against the east wall below the E door lane | `sideboard1`/`drinks_cabinet1`, recolour; `lectern1` |
+| Raffle drum | accepts object, brass drum | **new `lodge_raffle_drum`** (batch 1) |
+| Front, E door side | coat hooks, umbrella stand, brass mat, two oak hall chairs facing the desk | recolour `m10_coat_hooks1`; hand-drawn stand; `lw_chair_*` |
+| Decor | lifebuoy in the W wall strip, framed portraits, a desk lamp | hand-drawn `lodge_lifebuoy`; `uni_portrait1`, `victoria_portrait1`, `bankers_lamp1` |
 
-**Layout and props** (N door left corner x 32-64 leads to the vestry; S door left corner from the foyer; W door to library; E door to bar; **y >= 256 is hidden**):
+**Scenario slots (build step).** Case board and tide board `as-type`; raffle drum, book stand and AV cupboard real sprites of their base types, `useFrom` dy -1.5 left alone (the stand point stays on clear floor). **G7: Gwen stays at (5.0, 3.6)**
+(her centre (160, 115) is clear of the E door mouth; her frame covers x 120-200, so **the lever items and cards move, not Gwen**): the lever items and raffle cards get new tile positions on the two side tables, outside x 120-200 and 32 px apart (proposed scenario position edits at build; re-run the foyer lever carry).
+**Constraints.** Key safe and lodge phone are on the critical path (reachable, not behind a plant or chair); W door lane (office) and E door lane (cloakroom) bare; the foyer is always loaded first, so the foyer `accepts` objects stay here (EH_LODGE_PLAN 5.3 condition 12). No solid within two tiles of either door mouth.
 
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall, left of centre | lectern on a low dais (`lodge_lectern` slot) | `lectern1` (30x46) as-type onto a real lectern, feet y about 96 | fixes SIZE |
-| Back wall, centre | the **sea window**, green stained glass, 48x40 | new `lodge_sea_window` (replaces the landscape painting); lighting emitter anchors here (relight, section 5) | |
-| Back wall, right | slide screen (`aw`/hospital screen reuse) and the AV table with the laptop, dock, a coffee cup, Menon behind it | new `lodge_av_table` (oak trestle 90x30); `laptop`, `keyboard1`, `coffee_cups1` table items, each as-type | all three are table_items on the trestle: no more notes-on-floor |
-| Floor, upper | two blocks of lecture chairs facing north, a central aisle at x 147-198 | `lecture_seat_row1` recoloured to oak (new `lodge_seat_row`, 61x32), 2 rows per side | **aisle stays clear**: the NPC stand points of the four `accepts` objects are on it |
-| West wall, mid | **display case** (`lodge_display_case`, glass case with an ammonite and a ship model) and the **pilots' tide clock** (longcase) | new `lodge_display_case` (44x40), `lodge_longcase_clock` (26x56) | both `table` objects with `useFrom` dx +1.5 (NPC stands east): keep x 4.7 tiles clear |
-| East wall, mid | **side table by the lectern** (a console table with a water jug) and the **signing table** (a leather-topped table, ledger and pen) | new `lodge_console_table` (40x28), `display_table1` (reuse, recoloured as `lodge_signing_table`) | `useFrom` dx -1.5: x 6.1 tiles stays clear |
-| Floor, east | Menon's laptop bag on the floor by the chair (it is his `needsHome`) | sprite `bag3` (the scenario's override), locked | |
-| Decor | two brass wall lamps, a ship's model on a bracket, the speaker's poster (no garden plants) | `lodge_wall_lamp` (flat, hand-drawn), `lodge_ship_model` (hand-drawn flat 36x18) | |
+### 2.2 Great Hall (full; Menon)
 
-**Scenario slots to settle.** Lectern `as-type:lectern`; coffee cup `as-type:coffee_cups` on the trestle; side table, signing table, display case and tide clock each a
-`table`-layer sprite that matches their `type`; AV laptop and dock as table_items. Propose moving the side table near the lectern (it is "by the lectern") or the lectern to the east
-side; leave to the build step so the carry geometry is re-measured. Menon (5.5, 3.4) already stands behind the AV table; the table items are inside his frame by design (accept the menu or
-move him to (5.5, 3.0) and the items to the trestle's far ends).
+**Wrong.** Boardroom table and swivel chairs; four `table` objects with no slot (side table, signing table, display case, tide clock), AV dock no slot, 2 SIZE (cup, lectern); the tide clock is a wall clock standing mid-floor; the display case is cut off by the foyer; Menon's frame covers the AV laptop and dock.
+**Target.** The old nave: a pale green-glass **sea window** in the back wall, oak panelling, brass wall lamps, **one short row of lecture chairs**, a lectern on a low dais, the pilots' longcase tide clock, an oak display case, a signing table, a slide screen, and **a hand-drawn tide bell over the N door** (the vestry door; matches `door-vestry` in `ICON_BOARD_PLAN` 4.2, C4; check the `hall` icon (the sea window) the same way so the icon artist and builder share one picture).
 
-**Gameplay constraints.** Four `accepts` objects with `useSeconds` 4 and `useFrom` offsets: every stand point (x 4.7 and 6.1 tiles at y 5.2 and 6.9, plus the east and west ones) must be clear
-floor within the visible 8 rows; the carry play check (plan 6.1, 28 s band) is re-run after the redress. The window glow steps down with right calls (plan 14) and the window must be where the
-lighting emitter anchors. The hall is a through-room (four doors): keep a one-tile lane between every pair of door mouths. N door lane to the locked vestry (biometric) stays open.
+**G6: keep every accepts object within half a tile of its scenario tile and swap only its sprite**, so carry timing holds. Stand points are on the aisle: side table (7.6, 5.2) stand x 6.1; signing table (7.4, 7.4) stand **x 5.9**; display case (3.2, 6.9) stand x 4.7; tide clock (3.2, 5.2) stand x 4.7. The proposal to move the side table is dropped.
+Recorded drift (not changed in a dressing pass): hall `accepts` objects use `useSeconds` **10** (scenario lines 975-1041), foyer 4, 6, 10; EH_LODGE_PLAN 5.3 condition 13 says 4. Settle that at the next scenario packet.
 
-### 2.3 Bar (`lodge_bar`; Kwame, Oduya, Wrona)
+| Zone | Prop | Source |
+|---|---|---|
+| Back wall left | lectern on a dais | `lectern1` as-type onto a real lectern |
+| Back wall centre | **sea window**, green glass (the lighting emitter anchor and the board icon's picture) | **new `lodge_sea_window`** (batch 1) |
+| Back wall right | slide screen; AV table with laptop, dock, cup as table items; Menon behind it | `display_table1`/`sideboard1`; table items |
+| Floor | **G5: one short row of four to six chairs, feet y 140-160, with a central gap**, below row 4 and above the stand points (y >= 166); the library-bar line (row 2, y 64-118) stays clear | recolour of `lecture_seat_row1` |
+| West wall mid | display case; **longcase tide clock** (floor-standing) | `trophy_cabinet1` recolour; **new `lodge_longcase_clock`** (batch 1) |
+| East wall mid | side table (console, water jug); signing table (leather top, ledger, pen) | `sideboard1`; `display_table1` recolour |
+| Floor | Menon's laptop bag (his `needsHome`) at the row's east end | sprite `bag3` |
 
-**What is wrong.** A corporate canteen: vending machine, bean bags, foosball, recycling bins, a white fridge, a fire extinguisher. 11 NO SLOT objects (fridge, snack dish, briefcase, phone, duffel,
-speaker's notes, slide clicker, sign-in sheet, and others) and the sherry glass on a SIZE line. Kwame's frame covers the sherry glass; Oduya's and Wrona's frames cover their own bags and Oduya's phone.
-The lever items "left on the bar" have no bar to be on.
+**Constraints.** Four `accepts` objects; every stand point on clear floor within the visible 8 rows; the carry play check is re-run straight after. Four doors: one-tile lane between every pair of mouths; N door lane (locked vestry) open. The window glow steps down with right calls (plan 14) and anchors on `lodge_sea_window` and the tide clock.
 
-**Target look.** The Society's snug bar: oak bar counter with brass rail and taps, a bottle-lined back bar with a mirror, a hanging harbour lamp, a few round tables and leather club chairs by the
-panelled wall, a dartboard and a ship's bell. It is the warmest, brightest room.
+### 2.3 Bar (full; Kwame, Oduya, Wrona)
 
-**Layout and props** (W door from the hall, E door to the terrace, both on row 2; **y >= 256 hidden**):
+**Wrong.** Canteen props; 11 NO SLOT (fridge, snack dish, briefcase, phone, duffel, notes, clicker, sheet...), sherry glass SIZE; frames cover the counter top and the bags and phone.
+**Target.** The Society's snug bar: oak counter with brass rail, bottle-lined back bar with a mirror, round tables and club chairs by the panelling, dartboard, ship's bell, the harbour lamp (`m10_caged_lamp1`, kept for the lighting plan). The warmest, brightest room.
 
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | **back bar**: shelves of bottles, a mirror, the kettle and the slide-clicker shelf; fridge under it | new `lodge_back_bar` (about 112x56 wall piece), `undercounter_fridge1` kept at the east end (the bar fridge, a lever) | kettle `kettle1` as table_item at the west end |
-| Mid-back | **bar counter**, brass rail, taps, 144 px wide, Kwame behind it at (5.0, 3.0) | new `lodge_bar_counter` (144x40) in the **tables** layer so glasses, notes, the slide clicker, the speaker's notes and the sign-in sheet sit on it | the three lever items (x 3.5, 5.7, 6.8 tiles) are table_items **spread at least 32 px apart** along the counter top |
-| Floor, left | round table, two stools, **Oduya's** spot; briefcase and phone beside, not under, the NPC frame | `cafe_table_round1` (reuse), new `lodge_bar_stool` (16x24) | |
-| Floor, right | window-seat bench and small table for **Wrona**; the duffel on the floor beside it | `club_chair_w1`, `lw_oval_table1` (reuse) | |
-| Walls | dartboard (`uni_dartboard1`), a ship's bell, a framed harbour photo, the harbour lamp (`m10_caged_lamp1`, kept for the lighting plan) | reuse | |
-| Floor edge | bin, coat peg, no extinguisher in front of anything readable | `lodge_umbrella_stand` as a bin substitute | |
+| Zone | Prop | Source |
+|---|---|---|
+| Back wall | **back bar**: bottles, mirror, kettle at the west end; `undercounter_fridge1` at the east end (the fridge lever) | **new `lodge_back_bar`** (batch 1); `kettle1` table item |
+| Mid-back | **G8: bar counter, extent about x 96-224, feet y 140 or more**, in the **tables** layer; the row-2 W-E line behind it stays open; the counter's front is reachable from the player side | **new `lodge_bar_counter`** (batch 1) |
+| Counter top | sherry glass (as-type `coffee_cups`); lever items (speaker's notes, clicker, sign-in sheet) **outside Kwame's frame span x 120-200**, 32 px apart (two at the counter ends, the third on a small snug table in front); proposed scenario position edits at build | table items |
+| Floor left / right | Oduya's round table and stools; Wrona's window seat; bags and Oduya's phone **beside** (not under) the NPC frames | `cafe_table_round1`, `club_chair_w1`, `lw_oval_table1`; stools recoloured `aw_chair_*` |
+| Walls | dartboard, bell, harbour photo, harbour lamp | `uni_dartboard1`, hand-drawn |
 
-**Scenario slots to settle.** Fridge, briefcase, phone, duffel, notes, clicker, sheet: each a real slot of its base type; snack dish a flavour table item; sherry glass `as-type:coffee_cups` on the counter.
-Oduya (3.4, 5.6) and Wrona (6.4, 5.6): move the bags 40 px beside the NPC frame (proposed, build step).
+**Constraints.** Kwame (the pressable witness; takes lever items): post (5.0, 3.0) stays, reachable from both doors. Kettle and snack dish `useFrom` dy +1.5 need clear floor south of the back bar. Door lanes clear; nothing solid in the row-2 line between W and E doors.
 
-**Gameplay constraints.** Kwame is the pressable witness and takes lever items: his post at the counter stays reachable from the player side and the counter must not block the line from either door to Kwame.
-The kettle's `useFrom` dy +1.5 (NPCs stand south of it) and the snack dish's dy +1.5 need clear floor in front of the back bar. W and E door lanes (row 2) clear: the long counter sits in the middle, not across the door-to-door line.
+### 2.4 Terrace (light; no NPC)
 
-### 2.4 Terrace (`lodge_terrace`; no NPC, Wrona's pipe visits)
+**Wrong.** Indoor lobby with a red office door, waiting chairs, water cooler; smokers' bench is a hospital chair; the flask floats on bare floor; both notes NO SLOT; N and W doors share a corner.
+**Target.** Stone terrace at dusk: flags, low sea wall, harbour lamps, heavy bench, lifebuoy, rope coil, bollard, tide-height post, whitewashed wall with a lamp over the N door. The `terrace` icon (bench and sea wall) uses the same picture (C4).
 
-**What is wrong.** An indoor lobby with a red office fire door, waiting chairs, a water cooler and recycling bins; no sea, no sky. The smokers' bench is a hospital chair; the **flask** is a note on bare floor
-at (5.6, 4.4), floating above the bench's top-left; both `notes` objects NO SLOT. The N and W doors are in one corner.
+Props: **new `lodge_bench`** (batch 1; oak and iron, in the **tables** layer, flask as a conditional table item at its east end); hand-drawn `lodge_tide_post`, `lodge_rope_coil`, `lodge_bollard`, lifebuoy; `outdoor-lamp1..4`; sea wall and posts in the sheet; lobster pots as decals, not sprites. Remove the red door.
+**Constraints.** **The flask is a critical clue** (`hip_flask`): lit and visible in motion mode, at least 32 px from any other interactable's top-left, not under the bench's own back; observations keep "T.W. scratched on the cap". The bench stays the `fresh_air` affordance (`useFrom` dy +1.5, 10 s): keep 48 px of bare flags in front. W and N door lanes clear (N leads to the sea steps).
 
-**Target look.** An outdoor stone terrace at dusk: flags, a low sea wall with the harbour lamps, a heavy wooden bench, a lifebuoy and coiled rope, lobster pots, a bollard, a tide-height post, the lodge's whitewashed wall behind with
-a lamp over the N door to the sea steps.
+### 2.5 Library (full; Quayle, Hargreaves)
 
-**Layout and props** (N door left corner x 32-64 to the sea steps; W door row 2 from the bar; the whole room is visible):
+**Wrong.** Break-room sofas and bare tables; catalogue PC and copier no slot, the copier sits in the hidden rows.
+**Target.** Panelled reading room: shelving on three walls, oval reading table with lamps and the catalogue PC, club chairs by Quayle, Hargreaves's oak desk, globe, card cabinet.
 
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | whitewashed lodge wall, the N door lane; harbour lamp (`outdoor-lamp2`), tide-height post painted on the wall, a notice | `lodge_tide_post` (hand-drawn flat, 10x44) | remove the red steel door |
-| Floor, mid | **smokers' bench** (heavy oak and iron, front on), in the **tables** layer, with the **flask** as a conditional table_item at its east end | new `lodge_bench` (64x30); flask is the existing flask object, `as-type` a `flask` flavour slot | stand point (x 4.0, y 5.0 + 1.5 tiles) is the **front of the bench**; keep 48 px of clear flags |
-| Floor, east | lobster pots, rope coil, bollard, a crate | new `lodge_lobster_pots` (28x24), `lodge_rope_coil` (hand-drawn), `lodge_bollard` (14x18) | |
-| Edge | low sea wall and posts along the south and east edges (in the sheet), two `outdoor-lamp` posts, an ash tin on the wall | reuse `outdoor-lamp1..4` | |
+Props (reuse): three `bookcase` and `lw_ledger_shelves1` across the back; `club_chair_e1`, `lw_oval_table1` (tables layer, PC and `bankers_lamp1` on it), `exec_desk_mahogany1` for Hargreaves, `floor_globe1`, `periodicals_rack1`, recoloured `filing_cabinet` as the card cabinet. **Copier `photocopier1` against the east wall, feet y about 240** (above the hidden rows; stand point north of it clear). **No new PixelLab art** in this room (ladder cut).
+**Constraints.** Both suspects carry lever items to the hall (leash and `useFrom` unchanged); E door lane clear; catalogue PC reachable, not behind a chair; bags outside the NPC frames.
 
-**Gameplay constraints.** **The bench flask is a critical clue** (`hip_flask`: "Tomasz Wrona keeps a hip flask on him"): it stays lit and reachable in motion mode, visible, **at least 32 px from any other interactable's top-left**,
-not behind the bench's own back or a sprite that overdraws it, and its observations keep "T.W. scratched on the cap". The bench stays the `fresh_air` affordance (`useFrom` dy +1.5; `useSeconds` 10). W door lane clear; N door lane clear (it leads to the sea steps the close opens).
+### 2.6 Secretary's office (light; Siobhan; locked RFID)
 
-### 2.5 Library (`lodge_library`; Quayle, Hargreaves)
+**Wrong.** Open-plan desks and blackboards; door controller no slot; the drawer is a 61 px cabinet on a 30 px slot; three objects crowd one desk.
+**Target.** One private oak desk with lamp, PC, mug, booking sheet; key cabinet, filing cabinet, sash window, tide calendar. Props: `exec_desk_mahogany1`, `lw_sash_window1`, `key_cabinet1`, `filing_cabinet`, recoloured `bedside_cabinet_slim1` as the drawer pedestal, `m09_door_controller1` as-type `ops_log_terminal` (wall item, top-left y <= 28), hand-drawn `lodge_tide_calendar`.
+**Constraints.** Motion-sensor lighting: the controller, PC and drawer must read under the torch, 32 px apart. Siobhan's `needsHome` is her PC: the chair is `fixed`, placed where she sits, home within 25 px, clear straight line (skill, fixed chairs). `needsPrivateTo` unchanged; E door lane clear.
 
-**What is wrong.** A break room: pink sofa pair, four plain tables, stacked red chairs, garden plants; 3 NO SLOT (catalogue PC and copier; the copier sits on the bottom rows that the office overdraws). The only bookcase is the back wall run;
-the reading tables are blank.
+### 2.7 Cloakroom (light; no NPC; locked hatch)
 
-**Target look.** Panelled reading room: floor-to-ceiling shelving round three walls, a rolling ladder, an oval reading table with lamps and the catalogue terminal, leather club chairs by a hearth, a globe, a card-index cabinet, a quiet desk for Hargreaves.
+**Wrong.** Archive stacks; five errand items land at random; coat rail 45 px on an 11 px slot.
+**Target.** Narrow cloakroom: peg rails, hat shelf, pigeonholes, bench, lost-property box. **New `lodge_peg_rail`** (batch 2; fixes the coat rail SIZE line); recoloured `m09_shelves_half1` pigeonholes; `hce_bench1`; the shared hand-drawn stick/umbrella stand.
+**G10: each of the five errand items gets an explicit tile `position` (or a slot of its own base type) on the stand, bench or shelf, 32 px apart**, confirmed by `slot_audit.py` and `test/unit/scenario_object_tile_bounds_test.rb` (the room is 10x6). W door lane clear; no `accepts` object here.
 
-**Layout and props** (E door row 2 only; **y >= 256 hidden**):
+### 2.8 Vestry (light; locked biometric; respawn checkpoint)
 
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | **bookcase run**: three `bookcase` (43x50) and `lw_ledger_shelves1`, wall lamp between | reuse | the existing wall run was fine; make it the whole back wall |
-| West wall | card-index cabinet | new `lodge_card_cabinet` (30x56) | |
-| Floor, upper left | **Quayle's club chair** (`club_chair_e1`) and side table; her **handbag** (`suitcase5`) beside it | reuse | she stands near it, bag outside her frame |
-| Floor, centre | **oval reading table** (`lw_oval_table1`) with the **catalogue PC** (a PC as `osint-workstation`) and `bankers_lamp1`, the printout | reuse + `pc` base type sprite | table in the **tables** layer so table items group |
-| Floor, right | **Hargreaves's desk** (`marble_desk1` recoloured to oak), her tote, her phone charging | reuse + new `lodge_oak_desk` (60x44) | |
-| Floor, lower right | **copier** (`photocopier1`) against the east wall **above y 256**, feet y about 240 | reuse | its `useFrom` dy -1.5: the stand point is north of it, clear floor |
-| Decor | floor globe (`floor_globe1`), periodicals rack, ladder (new `lodge_library_ladder`, 14x50) | reuse | |
+**Wrong.** The undercroft's pentagram room again; reader log no slot; chest and Codex lectern SIZE.
+**Target.** Cold robing room off the chapel: stone flags, robes on pegs with the Drowned Star edging, vestment cupboard, robing chest, brass-and-Bakelite reader panel, the Codex on its stand, a slit window. No pentagram; **no stone font-bowl** (C2: the only font is the undercroft's).
+Art: **new `lodge_robe_hook` (robed and empty frames, shared with the undercroft), `lodge_robing_chest`, `lodge_codex_lectern`** (batch 2; use `DAGON_STORY_PLAN`'s prompts: fish-scale and wave carving with the Drowned Star, not squid); reuse `m10_slit_window1`, recoloured `supply_shelves1`, `m10_door_panel1`/`hq_badge_reader1` for the reader.
+**Constraints.** **Respawn checkpoint (8.0, 2.5) = (256, 80):** bare floor x 224-290, y 64-110. **G9: the robing chest goes on the west half**, not near the arrival square of a KO'd player (the "Go again / Pull out" confirm fires on `room_entered:lodge_vestry`, CULT_PENALTY). The doormen are **undercroft NPCs at the stair foot**, not vestry NPCs (wording fixed). Reader panel reachable from the S door; the reader log is its own source (`vestry_reader`). Cold, flickering light (relight).
 
-**Gameplay constraints.** Quayle and Hargreaves are suspects with lever items carried to the hall (`useFrom` and the leash stay); the copier is `satisfies: print`. E door lane (x 228-288, y 64-118) clear. The catalogue PC is the forum/"Tidings" OSINT: reachable, not behind a chair.
+### 2.9 Sea steps (light; NPC-only until the close)
 
-### 2.6 Secretary's office (`lodge_office`; Siobhan, locked RFID)
+**Wrong.** No objects and the same map as the undercroft.
+**Target.** Wet dressed-stone stair cut down from the terrace, ironwork rail, barnacle and weed, brine runnel, an iron-bound sea door, a lantern hook, torches. **No PixelLab art:** the stair, runnel, barnacle and kelp are sheet decals; hand-drawn rail and lantern; the sea door a recoloured `hce_cage_door1` or `m10_service_door1`; nets as a decal. **No scenario objects.** S and W door lanes clear: NPCs walk the stair when the close opens it. Visible through the door before entry (relight: the `lights` pool draws at 0.6 when off).
 
-**What is wrong.** Three open-plan desks with PCs and fans, two blackboards, a swivel chair in the walkway; `ops_log_terminal` "Door controller" NO SLOT; the safe-drawer ("Siobhan's desk drawer") is a 61 px filing cabinet on a 30 px slot (SIZE);
-the three booking-sheet/mug/keyboard objects share one crowded desk.
+### 2.10 Undercroft (full; the finale arena; Dagon)
 
-**Target look.** A small private office: one oak desk with a lamp, a typewriter and the PC, a wall key cabinet, a filing cabinet, a window, a calendar of tides, a kettle shelf. The player breaks in here, so it should look like a place a person
-works in alone.
+**Wrong.** Pentagram candle rings and rune rugs; font a notes slot on a 14 px sprite; yellow vests on the hooks; tide gate no slot and in the east door mouth; hook A in the west door mouth.
+**Target.** The chapel's crypt over a sea cave, drowned and holy: low vaulted dressed stone, a **carved frieze of waves and fish-scales in the wall face**, the **font** brimming with green seawater, a **brine channel running across the floor from the font to a flooded culvert pool in the south-east corner** (where Dagon stands; he rises through the font's water and fights from the pool), pillars **painted into the wall face**, kelp-hung robe hooks, chapel benches, nets and pots as **wall-strip decals**. The Drowned Star is a **star sinking under wavy lines, not enclosed** (matches `DAGON_STORY_PLAN` rev 2 and `ICON_BOARD_PLAN`'s dominant-star icon, C3; a closed ring would be a pentacle). **G4: the floor "circle" is painted as wave lines and flagstones in sea-green and stone, with no closed bright ring** and nothing in the area-attack telegraph's colour (COMBAT_PLAN draws the true hit zone; check a lit shot with the ring wind-up showing and with the font at full stage). **Webbed handprints on the font's rim**; the idol of Dagon is **deferred** (C5: it must match a creature sprite that does not exist, and the frieze already does its job).
 
-**Layout and props** (E door row 2 only; whole room visible):
+**G1: dress to the pinned positions; positions do not move to fit the dressing.** `test/js/lodge-tide-sim.test.mjs:896-967` pins: every hostile >= 4 tiles from the stair arrival (1, 2.5) and >= 3 tiles from either door; the Dreamer >= 6 tiles from the arrival; every undercroft object >= wake + 1 = 4 tiles from the Dreamer; a doorman's 3.5-tile wake reaches hook B but not the gate, the sea door or `dreamerStand` (5.8, 7.6); waves >= 3 tiles from the player; spots >= 0.9 apart. So:
 
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | window (`lw_sash_window1`), tide calendar (hand-drawn), **door controller** (the access panel, `m09_door_controller1` as-type `ops_log_terminal` slot) at the east side | reuse + `lodge_tide_calendar` (flat 22x28) | the controller is a wall interactable: top-left y <= 28 |
-| Floor, centre | **Siobhan's oak desk** (`exec_desk_mahogany1`, 60x53), PC, keyboard, lamp, mug, booking sheet; chair behind it (`fixed` chair, as the skill's seating rules) | reuse; PC `pc8`, keyboard `keyboard2`, mug `as-type coffee_cups` | table items on the desk with 32 px spacing |
-| East wall | **desk drawer** as a real drawer (a small locked pedestal `lodge_drawer_pedestal`, 24x30) at the desk's side | new, replaces the 61 px filing cabinet | `safe`-type container with its note |
-| West wall | key cabinet (`key_cabinet1`), filing cabinet (`filing_cabinet`), a hat rack | reuse | |
-| Floor | worn rug (in the sheet), visitor chair (`lw_chair_s1`) | | |
+- **Font stays at (6.0, 3.5); the Dreamer post stays at (7.0, 7.6)** (subject to G2's measurement); the circle's waves and the culvert pool are painted around the robed figures' posts ((5.2, 4.2), (5.6, 2.4)) and the other fixed posts (doormen (2.0, 6.2), (1.6, 7.8); backfire (3.4, 7.2), (3.4, 8.4)).
+- **Hook A** moves out of the west door mouth onto the **west wall strip below the lane** (x 12-30, about rows 4-6; a 16x36 hook fits the strip's 18 px). **Hook B stays** within 3.5 tiles of a doorman.
+- **Tide gate** moves out of the east door mouth onto the **back wall, right of centre** (top-left y <= 28, about x 244). The only test edit is `SEA_SPOTS[1]` (7.4, 3.4) to match. Every move is proven by `bin/test-js test/js/lodge-tide-sim.test.mjs` passing unchanged apart from that one constant. Any other failing assertion means a pinned position moved: stop and re-plan (R4).
 
-**Gameplay constraints.** Locked by RFID (the player clones Siobhan's card or uses the key-safe spare). **Motion-sensor lighting** (relight) means the break-in is dark when Siobhan is away: the door controller, the PC and the drawer must be readable under the torch,
-keep them close to one another but 32 px apart. Siobhan's `needsHome` is her PC: the chair is `fixed` and placed exactly at her sitting position, home within 25 px, clear straight line to it (skill, "Fixed chairs"). Her private-room rule (`needsPrivateTo`) stays. E door lane clear.
+**G2: the overdraw rule in sprite centres.** A scenario `position` is a centre and the feet sit about a tile lower: today's Dreamer post (7.6) has feet near y 275 and a proposed 7.2 still about 262, both overdrawn. Rule: a normal (64 px) cast member's **centre y must be about 7.0 or less**; Dagon, drawn 1.5x to 2x (`DAGON_STORY_PLAN` 4.1), **about 6.5 or less** for a 96 px frame. **Measure the real overdraw on the tour first** (the NPC depth may draw over the room below). If a post must move, (6.5, 6.5) to (7.5, 6.5) passes the 6-tile arrival rule (about 6.9), but every G1 rule is re-checked after the move, and `backfire_b` (3.4, 8.4) needs a decision. **Written arena box for the builder:** floor **x 1-9 tiles, y 2-7 tiles (centres)** plus the fixed posts above.
 
-### 2.7 Cloakroom (`lodge_cloakroom`; locked hatch; no NPC)
+**G3: the fed Dagon (chaseSpeed 190, 2-tile ring, `recoverOnLeash`; the escape is leaving through a door).** **No floor solids in the undercroft except the font**, which stays **no taller than about 32 px** (so the planned 56x44 font becomes a low, wide basin). Pillars, benches, nets and pots are painted into the wall face or placed on the wall strips and hidden rows as decals. **Keep the diagonal from the Dreamer post to both doors clear, at least 3 tiles wide.** (Note for the cult-penalty owner: `lodge-tide-sim.test.mjs:927` asserts every hostile's chaseSpeed < 150, which the fed tier must change.)
 
-**What is wrong.** A seven-column records archive and two modern desks; 5 NO SLOT errand items (cane, projector cable, umbrella, tobacco tin, notebook) land at random in the 10x6 floor; the coat rail is a 45 px coat stand on an 11 px slot (SIZE).
-Door is the foyer's E door (W door here), cut off by the room's narrow 6-row height.
-
-**Target look.** A narrow cloakroom: rows of coat pegs, a long hat shelf, numbered pigeonholes for umbrellas and sticks, a bench, a lost-property shelf; scuffed boards, damp-boot mat.
-
-**Layout and props** (W door row 2; the room is 10x6, floor from y 64 to about 176; whole room visible):
-
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | coat-peg run and hat shelf (flat wall piece, 64x32, three copies along x 76-290), **coat rail** (`lodge_coat_rail`) as the readable peg run | new `lodge_peg_rail` (64x34) | as-type onto it: fixes SIZE |
-| Floor, back | umbrella and walking-stick stand; **cane** and **umbrella** stand in it | new `lodge_stick_stand` (22x30) | errand items drawn from it so they land inside it |
-| Floor, mid | long bench along the east half, the **tobacco tin** and **notebook** on it, a lost-property box under | new `lodge_cloak_bench` (64x24) | |
-| Floor, right | pigeonhole wall (numbered cubbies) with the **projector cable** coiled on top | new `lodge_pigeonholes` (50x56) | |
-
-**Gameplay constraints.** Errand items are takeable favour objects (5): each on a distinct visible surface, 32 px apart, none behind another; the player needs to see them quickly. The hatch lock puzzle (`lodge_cloak_lock`, lockpick or Gwen's keys) is on the door, not the room. W door lane clear. No `accepts` object here (a carry destination in an unloaded room never starts).
-
-### 2.8 Vestry (`lodge_vestry`; locked biometric; the respawn checkpoint)
-
-**What is wrong.** Same room as the undercroft: pentagram candle ring, rune rugs, blood stain, two candle stands on the floor. The reader log (`ops_log_terminal`) is NO SLOT; the robing chest is a 33 px safe on a 26 px slot (SIZE); the Codex lectern a 46 px lectern on a 16 px slot (SIZE); the biometric reader display a notes slot. Nothing says "robing room".
-
-**Target look.** A cold, narrow robing room off the old chapel: stone flags, a hanging row of dark robes on pegs (with the Drowned Star edging), a vestment cupboard, the **robing chest**, the reader's brass-and-Bakelite panel by the door, the **Codex** on its stand, one stained-glass slit, a plain stone font-bowl (dry) to the side. Spare, a little unnerving; no pentagram.
-
-**Layout and props** (S door left corner x 32-64 from the hall; E door row 2 to the undercroft; **y >= 256 hidden**):
-
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Back wall | robe pegs with three robes, a vestment cupboard (`lodge_vestment_cupboard`, 50x58), one slit window (`m10_slit_window1`, reuse) | new `lodge_robe_pegs` (48x40), `lodge_vestment_cupboard` | |
-| West wall | **reader panel** (`hq_badge_reader1`, 8x12, as-type `lodge_reader_display`) and the **reader log terminal** (`ops_log_terminal` slot, a brass Bakelite panel, 20x26) | new `lodge_reader_log` | both wall items on the west strip or back wall left, 32 px apart |
-| Floor, east | **robing chest** (`lodge_robing_chest`, 36x32, iron-bound) near the E side but **clear of the checkpoint** | new | `safe`-type container; its contents stay |
-| Floor, centre-right | **Codex lectern** with a heavy book and a brass reading lamp | new `lodge_codex_lectern` (30x46) | `notes` readDisplay slot |
-| Floor | bench, a dry stone bowl | `hce_bench1` (reuse) + new `lodge_stone_bowl` | |
-
-**Gameplay constraints.** **The respawn checkpoint is (8.0, 2.5) = (256, 80)**, in the E door mouth: the **square x 224-290, y 64-110 stays bare floor** so a respawned player never lands in a prop, and the door's lane is clear. Doormen (hidden hostiles) stand on the vestry stairs: nothing between them and that lane.
-Biometric reader reachable from outside the door's lane; the player arrives through the S door (bottom left) and must walk to the reader. Biometric lock: the three print objects are on the hall/foyer/office, not here. The vestry reader log is its own log source (`vestry_reader`).
-Cold flickering lighting (relight): the room is where the player spends a short, tense time.
-
-### 2.9 Sea steps (`lodge_sea_steps`; NPC-only until the close)
-
-**What is wrong.** No objects, and it is literally the same map as the undercroft (candles and rune rugs). A wet stair with no stair.
-
-**Target look.** A narrow flight of wet stone steps cut down from the terrace to the sea cave, ironwork handrail, barnacled walls, weed, a brine runnel on the floor, an iron-bound sea door at the top, a lantern on a hook, torches on the wall. It is mostly lit by the sea.
-
-**Layout and props** (S door left corner from the terrace; W door row 2 to the undercroft; **y >= 256 hidden**): stair flight painted into the sheet (steps from the S door up and across to the W door, **walkable floor, not blocking**: steps drawn as the floor), an iron handrail along the north edge (`lodge_iron_rail`, hand-drawn), two wall torches (`torch-1`, reuse) and one lantern (`lodge_lantern_hook`, 10x22), barnacle and kelp decals (in the sheet), a shut sea door in the back wall right (`lodge_sea_door`, 36x56, new), rope-and-net heap in a corner (`lodge_net_heap`, 36x24, new).
-
-**Gameplay constraints.** It is NPC-only until the close (`lodge_sea_seal`): no scenario objects, no interactables, so no slot problems. Keep both door lanes (S left corner, W row 2) free: NPCs walk the stair when the close opens it, and robed NPCs must not stick on props. Keep decor outside any NPC route. The room is visible through the door before entry (relight: its `lights` pool draws at 0.6 when off).
-
-### 2.10 Undercroft (`lodge_undercroft`; the finale arena; Dagon)
-
-**What is wrong.** Pentagram candle rings, rune rugs, stacked placement; the font a notes slot on a 14 px sprite, hooks are civil-defence vests, the tide gate (`emergency-button`) NO SLOT and in the east door mouth, hook A in the west door mouth; three manifestations at (7.0, 7.6) are far from the font (6.0, 3.5) and the visible area ends at y 256, so the lowest backfire NPC (3.4, 8.4 = y 269) is overdrawn by the bar.
-
-**Target look.** The chapel's crypt over a sea cave, **drowned and holy**: low vaulted dressed stone with a carved frieze of waves and fish-scales, a **baptismal font** brimming with green seawater in the middle, a **culvert** (grille and brine channel) from the east wall to the font, the **Drowned Star** inlaid in the flags as the circle, barnacled pillars, kelp-hung robe hooks, rotting chapel benches stacked against the wall, nets and pots, wall braziers and candle stands in the seawater green. A weathered fish-headed idol of Dagon on a plinth in the back wall niche. Wet, cold, sacred.
-
-**Layout and props** (W door row 2 from the vestry and E door row 2 from the sea steps; **y >= 256 hidden**, so the arena is 8 rows):
-
-| Zone | Prop | Sprite | Notes |
-|---|---|---|---|
-| Centre | **the circle** (floor decal in the sheet, ring about 160 px across, centred about (160, 150)) and the **font** at its centre, a stone basin 56x44 with a green water surface and a two-frame shimmer | new `lodge_font` (56x44, `uni_fountain` as-type replaced), optional animated water | Dagon rises here; the manifestation should be repositioned to the font's front (build step) |
-| Back wall, centre | niche with the **idol of Dagon** on a plinth, 40x56, between two wall braziers | new `lodge_dagon_idol`; `spooky-candles` reuse as braziers | a wall piece, not a floor prop |
-| Back wall, left | **two robe hooks** (the empty places) with robes hanging, x 96-160, top-left y <= 28 | new `lodge_robe_hook` (16x36, as-type onto the hook slots) | moves them out of the W door mouth (they stand at x 58 and 96, y 109 now) |
-| Back wall, right | **tide gate**: a bronze sluice wheel set in the wall at about x 244, top-left y 24 | new `lodge_tide_gate` (24x30) | replaces `esd-pushbutton`; out of the E door mouth |
-| East wall base | culvert grille and brine channel to the font (floor decal in the sheet) | sheet | |
-| Edges only | stacked chapel benches (new `lodge_bench_stack`, 40x30) along the west edge below the W lane, nets and pots in the SE corner above y 256, two pillars flanking the font's back arc | `lodge_pillar` (20x60) | **no solid inside the ring or in either door lane** |
-
-**Gameplay constraints.** **The finale arena**: the circle and the floor within about 7 tiles of the font stay open; no sprite taller than 40 px inside it. Hidden hostiles (`ded_l_robed_figure_1/2` at (5.2, 4.2) and (5.6, 2.4), doormen at (2.0, 6.2), (1.6, 7.8), backfire a/b at (3.4, 7.2) and (3.4, 8.4), the manifestation at (7.0, 7.6)) must stand on open floor **with feet at y 256 or above**
-(the two lowest are overdrawn now: propose y 7.4 for backfire_b and 7.2 for the manifestation, build step, with the combat plan's EP3 ring radius in view). The tide gate must be reachable once the manifestation is weakened (reach 32 px from the gate's top-left; the player's path to it crosses the ring, so it must not be the far side of the font).
-Robe hooks and the font keep their `notes` readable text. Both door lanes (W and E) clear. The room is dark; a sprite must read against the lit pools (relight).
-Dagon's sprite size is the other agent's call: reserve a 96x96 clear footprint at the font until the art lands.
+**Constraints.** Robe hooks and font keep their `notes` text; both door lanes clear; the room is dark, so each sprite must read against the lit pools; reserve a 96x96 clear footprint for Dagon at the culvert pool.
+**U1 / U2 split (B2).** **U1** (sheet, posts, arena box, wave and brine decals, culvert pool, wall-face pillars, hooks and gate moves with the `SEA_SPOTS[1]` edit) lands in **phase 0**, because COMBAT_PLAN P7 needs the arena fixed ("build only after the lodge redress lands"). **U2** (the final font and gate art) follows Dagon's art, so the redress does not wait on Dagon and the combat plan does not wait on the redress.
+**R2:** the tile-bounds test flags only rooms with a `south` connection; the undercroft has none but is overdrawn, so the undercroft proof adds an explicit centre-y check.
 
 ---
 
-## 3. Build order
+## 3. Build order: grey-box first, then art (B1)
 
-Order is by dependency, not by room position:
+**Phase 0, grey-box (no PixelLab).** Build all ten sheets and rooms with **reused and recoloured props only** (placeholder porter's desk, counter, bench, font, tide gate, longcase clock, window, peg rail, hooks, chest, Codex), real slots for every scenario object, in this order: foyer, hall, bar, library, terrace, office, cloakroom, **vestry with the undercroft U1** (they share the stone sheet and the checkpoint and fed-tier flow, B4), sea steps. Phase 0 is done when the slot audit is 0 problems, the lanes, NPC frames and arena box are proven, the sim tests pass and the carry check is green.
+**Phase 1, art.** Batch 1 then batch 2 (section 4) replace the placeholders sprite for sprite, each room re-proved. **U2** after Dagon's art.
 
-0. **Shared kit** (no room yet): `make_lodge_tileset.py` and `make_lodge_props.py`; the lodge art batch A (section 4); the `lodge_rooms.py` scaffold with the ten empty map types so each room can be built and audited alone. Run `check_room_walls.py` on every sheet. Owner approval is needed before batches (skill: ask before about 20 generations).
-1. **Foyer**: the start room, the most NO SLOTs and the most shared props; sets the palette, porter's desk and wall-board conventions.
-2. **Great Hall**: the four carry objects and the window the lighting needs; re-run the carry play check straight after.
-3. **Bar**: reuses the foyer set (oak counter family); the lever and witness constraints.
-4. **Library**: mostly reuse; quick.
-5. **Terrace**: the flask clue and the outdoor sheet; art batch B.
-6. **Secretary's office**: reuse of the foyer desk family.
-7. **Cloakroom**: five small errand items; art batch B.
-8. **Vestry**: checkpoint and cold look; art batch C starts earlier in parallel.
-9. **Sea steps**: no objects, so it is a sheet and decor job; do it with the undercroft so the stair and the room read as one place.
-10. **Undercroft**: last, because Dagon's sprite and size, the EP3 area-attack ring and the story rewrite (`DAGON_STORY_PLAN.md`) all land around it, and it is the room with the most gameplay constraints.
+### 3.1 Proof per room (B3), after each room
 
-After each room: `generate_rooms.py --check`, the slot audit (target 0 problems for that room), a preview render, an in-game screenshot with every room unlocked, and the skill's step 4 playtest items.
-After the last: `validate_scenario.rb` at 0 errors, the walkthrough and dungeon graph unchanged (no lock or key changes).
+1. `generate_rooms.py --check <room>`; `check_room_walls.py` on its sheet.
+2. `slot_audit.py --notes scenarios/eh_lodge/scenario.json.erb`: 0 problems for that room.
+3. `ruby scripts/validate_scenario.rb scenarios/eh_lodge/scenario.json.erb`: 0 errors, with exactly the **eleven** expected accepts warnings (EH_LODGE_PLAN 5.3 condition 12).
+4. `bin/test-js` for the six `test/js/lodge-*.test.mjs` files plus `validator-room-types` and `npc-area-attack`.
+5. `bin/rails test test/unit/scenario_object_tile_bounds_test.rb` under `flock /home/deploy/BreakEscape/tmp/tests.lock` (positions against each new map's size and the hidden rows).
+6. The carry play check after the foyer, hall, bar and library (28 s band, plan 6.1).
+7. In-game screenshots with every room unlocked, **a dark and a lit render of that room** with its emitters re-anchored (L1, section 6), and the skill's step 4 playtest items.
+8. `check_mapping_index_drift.rb` (R3: types, positions and `as-type`s only; no `eventMappings` inserted).
+After the last room: `validate_scenario.rb` at 0 errors, dungeon graph unchanged (no lock or key changes).
 
-## 4. New art (PixelLab per the skill; hand-drawn where it is flat)
+## 4. New art budget (cap 30 generations; owner approval pending, no run yet)
 
-PixelLab prompts say **"straight-on flat front view, square to the wall"**, one canvas per batch of similar size, two phrasings each, `contact.png`, then `import_pixellab_objects.py`. No rescaling. Check `python3 tools/pixellab_pipeline.py balance` before and after each batch (it failed here: the default python has no numpy; use the interpreter the pipeline's other users have). Estimated generations: about 24 + 16 + 14 = **about 54, in three batches; ask first for each**.
+**13 PixelLab objects, about 26 generations (two phrasings each), two batches, cap 30 including retries.** Prompts say "straight-on flat front view, square to the wall"; one canvas per batch; `contact.png`; `import_pixellab_objects.py`. Run `python3 tools/pixellab_pipeline.py balance` before and after each batch (it failed here: the default python has no numpy; use the interpreter the build machine uses).
 
-| Batch | Objects |
+| Batch | Objects (why each earns it) |
 |---|---|
-| A (foyer, hall, bar, library, office; about 24) | `lodge_porter_desk`, `lodge_side_desk`, `lodge_raffle_table`, `lodge_av_cupboard`, `lodge_raffle_drum`, `lodge_umbrella_stand`, `lodge_coat_hooks`, `lodge_av_table`, `lodge_seat_row`, `lodge_console_table`, `lodge_display_case`, `lodge_longcase_clock`, `lodge_sea_window`, `lodge_bar_counter`, `lodge_back_bar`, `lodge_bar_stool`, `lodge_card_cabinet`, `lodge_oak_desk`, `lodge_drawer_pedestal`, `lodge_library_ladder` |
-| B (terrace, cloakroom; about 16) | `lodge_bench`, `lodge_lobster_pots`, `lodge_bollard`, `lodge_peg_rail`, `lodge_stick_stand`, `lodge_cloak_bench`, `lodge_pigeonholes` |
-| C (vestry, steps, undercroft; about 14) | `lodge_robe_pegs`, `lodge_vestment_cupboard`, `lodge_reader_log`, `lodge_robing_chest`, `lodge_codex_lectern`, `lodge_stone_bowl`, `lodge_sea_door`, `lodge_net_heap`, `lodge_font`, `lodge_dagon_idol`, `lodge_robe_hook`, `lodge_tide_gate`, `lodge_bench_stack`, `lodge_pillar` |
-| Hand-drawn, free (PIL, native size) | `lodge_case_board`, `lodge_tide_board`, `lodge_notice_board`, `lodge_lifebuoy`, `lodge_tide_post`, `lodge_rope_coil`, `lodge_tide_calendar`, `lodge_wall_lamp`, `lodge_ship_model`, `lodge_iron_rail`, `lodge_lantern_hook` |
+| 1, public rooms (7) | `lodge_porter_desk` (foyer anchor), `lodge_raffle_drum` (accepts object), `lodge_longcase_clock` (accepts object), `lodge_sea_window` (hall light anchor and icon), `lodge_bar_counter`, `lodge_back_bar` (the bar's identity and the lever surface), `lodge_bench` (flask clue and `fresh_air`) |
+| 2, story and finale (6) | `lodge_peg_rail`, `lodge_robe_hook` (robed and empty frames, vestry and undercroft), `lodge_robing_chest`, `lodge_codex_lectern`, `lodge_font` (low, wide, 32 px or less), `lodge_tide_gate` |
 
-Reuse (no new art): `bookcase`, `lw_ledger_shelves1`, `lectern1`, `club_chair_e1/w1`, `leather_chair1`, `lw_oval_table1`, `cafe_table_round1`, `bankers_lamp1`, `floor_globe1`, `periodicals_rack1`, `exec_desk_mahogany1`, `key_cabinet1`, `filing_cabinet`, `lw_sash_window1`, `m10_slit_window1`, `uni_dartboard1`, `uni_portrait1`, `victoria_portrait1`, `outdoor-lamp1..4`, `torch-1`, `spooky-candles`, `hq_badge_reader1`, `undercounter_fridge1`, `kettle1`, `photocopier1`, `hce_bench1`.
-Conversation backgrounds (`chatBackground`) are **not** in this stage: the `room-pov-background` skill runs only after the redress and the relight are finished.
+Batch 2's undercroft items do not depend on Dagon's look. **Hand-drawn (free):** `lodge_case_board`, `lodge_tide_board`, `lodge_notice_board` art, `lodge_lifebuoy`, `lodge_tide_post`, `lodge_rope_coil`, `lodge_tide_calendar`, `lodge_wall_lamp`, `lodge_ship_model`, `lodge_iron_rail`, `lodge_lantern_hook`, the stick/umbrella stand, `lodge_bollard`, **the tide bell over the hall's N door**, net and kelp decals. **Cut:** `lodge_stone_bowl`, `lodge_pillar`, `lodge_library_ladder`, `lodge_lobster_pots`, `lodge_net_heap`, `lodge_bench_stack` (sprites), `lodge_dagon_idol` (deferred). Conversation backgrounds are not in this stage (`room-pov-background` runs after the redress and relight).
 
-Registration: `python3 scripts/room_gen/register_object.py [--wall] <names>` (catalog, tilesets_ref, extras tileset, `game.js` preload, validator wall list).
+## 5. Constraints collected
 
-## 5. Gameplay and engine constraints, collected
+- **Critical path objects:** key safe, lodge phone, members' portal PC; AV laptop and the four carry objects; bar fridge and Kwame's counter; the flask; the catalogue PC; Siobhan's PC, door controller and drawer; the five errand items; reader panel, log, robing chest and Codex; the font, hooks and tide gate.
+- **NPC posts stay** (Gwen (5.0, 3.6) included); no interactable inside an NPC's 80x80 frame unless it is that NPC's own home item; item moves are scenario position edits at build.
+- **Door lanes** bare in every room; **vestry checkpoint** square bare; **bench flask** lit and 32 px clear; **finale arena** per 2.10; **hidden rows** per the centre rule.
+- `accepts` objects only in the foyer and hall; `useSeconds` as the scenario has it (10 in the hall; drift recorded in 2.2).
 
-- **Critical path objects** (never lost, never buried): key safe, lodge phone, members' portal PC (foyer); AV laptop and the four carry objects (hall); the bar fridge and Kwame's counter (bar); the flask (terrace); the catalogue PC (library); Siobhan's PC, door controller and drawer (office); five errand items (cloakroom); reader panel, reader log, robing chest, Codex (vestry); the font, hooks and tide gate (undercroft).
-- **NPC posts**: Gwen, Menon, Kwame, Oduya, Wrona, Quayle, Hargreaves, Siobhan keep their positions (changes are proposals only, with a re-test); tap frames are 80x80, so no interactable inside an NPC's frame unless it is that NPC's own home item.
-- **Door lanes**: each door's two-tile approach is bare floor in every room; hall has four doors.
-- **Respawn checkpoint** `lodge_vestry (8.0, 2.5)`: bare floor 66 px square around it.
-- **Bench flask** (terrace): lit, visible, 32 px from every other interactable.
-- **Finale arena** (undercroft): ring and font open; manifestation, doormen, figures and backfire NPCs at feet y <= 256; tide gate off the E door mouth and reachable.
-- **Hidden bottom rows**: hall, library, bar, vestry, sea steps and undercroft lose y >= 256.
-- **`accepts` objects** only in foyer and hall (carry destinations are loaded first); `useSeconds` 4 stays.
-- **Validator**: slot audit to 0 problems; `validate_scenario.rb` 0 errors; the dungeon graph's locks and keys unchanged. The scenario edits needed (types, `as-type`, a few positions) are listed per room and made at build, not now.
+## 6. The relight
 
-## 6. The relight step (after the redress)
+**L1: relight each room as it is dressed.** The lodge's emitters are keyed on sprite names (`spooky-candles`, `torch-`), so a renamed sprite loses its light, and BE work lands in trains. Each room's proof (3.1 step 7) therefore includes its emitter re-anchor and a dark and lit render, using `L7L_LIGHTING_PLAN.md` rev 2 as the base (evening members' night, `ambient` `#c2bcbc`, warm public rooms, motion-sensor office, cold flickering vestry as the only faulty room, sea-lit steps, dark undercroft).
 
-The existing plan, `L7L_LIGHTING_PLAN.md` rev 2 (owner answer `lodge_lighting_taste`: accepted, but only after the redress), was written against the stock maps. It stays the base: evening members' night, `ambient` `#c2bcbc`, warm public rooms, motion-sensor office, cold flickering vestry (the only faulty room), sea-lit steps, dark undercroft lit by the rite. The redress changes what the emitters attach to, so the relight is a second pass in this order:
+**Final sweep** (after the last room and U2):
+1. Re-run `scripts/lighting_lookup.rb` on the new types (new sprite names change the `/lamp/` matches).
+2. Confirm every anchor: hall sea window and tide clock (`above` + `floorTint`, stepped down by `deduction_right`), bar fridge, vestry candles and torches, steps lantern and torches, undercroft braziers, the font, the tide gate.
+3. **Dagon recolour of the undercroft:** sea-green and teal pools at the font, the brine channel and the culvert pool; warm brazier pools at the walls; `panels:false`; low ambient (`#4a526e`); the font is the brightest source and brightens with the tide stages, **checked so it does not wash out the ring telegraph (L2/G4)**.
+4. Re-tour every room dark and lit on port 3116 (`lighting-tour.sh --check`, `--player` for motion rooms, `--globals` for late-case variants, `--show-npc` for hostiles); readability floor, the flask lit, the checkpoint visible in the cold vestry.
+5. Check the existing `lighting_dip`s (each room keeps at least one `lights` entry; emitters hold).
+6. Record the new room types in `docs/agents/LIGHTING_LOG.md`; then the `room-pov-background` pass.
 
-1. **Re-run the lookup** (`scripts/lighting_lookup.rb` on the lodge) on the new map types: new sprite names change what the engine treats as "light-looking" (the `/lamp/` match; `lodge_wall_lamp`, `lodge_lantern_hook`, harbour lamps).
-2. **Re-anchor the emitters** to the new objects: hall sea-window glow (`above` + `floorTint`, stepped down by `deduction_right` variants) on `lodge_sea_window`, with the tide clock beside it; the bar fridge glow; vestry candles and torches; steps lantern and torches; undercroft braziers, the font, and the tide gate.
-3. **Dagon recolour of the undercroft**: replace the candle-warm ring with **sea-green and teal pools** around the font and circle, a low green `floorTint` on the brine channel, warm brazier pools at the walls and the idol niche, `panels:false`, low ambient (`#4a526e` kept as the start). The font is the brightest source and brightens with the tide stages (waking, risen, stands); the Dagon sprite must read against it.
-4. **Re-render every room dark and lit** with `tools/playtest/lighting-tour.sh` (port 3116; `--check`; `--player` shots for the motion rooms; `--globals` for the late-case variants; `--show-npc` for the hostiles), review every screenshot, and fix: readability floor (clues readable in lit rooms), the flask lit on the terrace, the checkpoint visible in the cold vestry, no muddy floor.
-5. **Check the existing dips** (`lighting_dip` triggers in the ERB): they only show where light comes from panels, ambient or `lights`, so each room keeps at least one `lights` entry; emitters (candles, glows) hold.
-6. **Record** in `docs/agents/LIGHTING_LOG.md` the new room types and any config worth reusing; then run the `room-pov-background` pass on the finished rooms.
+## 7. Open points
 
-## 7. Open points for the owner or other agents
-
-1. Approve the three PixelLab batches (about 54 generations) before any are run.
-2. Dagon art and size (the other agent): reserved footprint 96x96 at the font; the idol is ours and should match his design when it lands.
-3. Proposed scenario moves, each to be re-tested: Gwen to the desk's east end; the bar bags beside Oduya and Wrona; the hall side table near the lectern; hooks, tide gate and the manifestation set in the undercroft. None is made by this plan.
-4. EP3 (the area attack) and the combat plan review may change the arena clear radius.
-5. `tools/pixellab_pipeline.py balance` needs a Python with numpy; the plan assumes the usual interpreter on the build machine.
+1. **Owner:** approve about 26 generations (cap 30, two batches, no run before approval). Recommended yes.
+2. **Owner:** Dagon rises from the font and fights from the culvert pool in the south-east corner, so the tested fight positions stay (recommended), or the font and fight move to mid-room (re-solves the L7 live-run fixes and the sim geometry).
+3. **Owner:** full treatment for foyer, hall, bar, library, undercroft, light for the rest (recommended yes).
+4. Item position edits at build (foyer lever items and cards, bar lever items and bags); the tide gate and hook A moves with the `SEA_SPOTS[1]` edit; a possible Dreamer or `backfire_b` move only if the overdraw measurement forces it. None is made by this plan.
+5. The `useSeconds` drift (4 in the plan, 10 in the scenario hall) for the scenario owner. The cult-penalty owner must change the chaseSpeed < 150 assertion.
 
 ## 8. Assumptions log
 
-- The in-game tour, not just previews, was used for the critique (the preview does not draw scenario sprite overrides, NPCs or doors).
-- Door sides come from `predict_door_sides.py`; hidden-row analysis from the tour screenshots and the layout grid.
-- Sprite sizes come from `scripts/room_gen/catalog.json`; coordinates in the tables are indicative.
-- Names and sizes of new `lodge_*` art are proposals; PixelLab may not return those exact sizes, and the room builders adjust.
-- The R'lyeh Society name is a placeholder in the story plan and is not used on any new sign (signs say "Members only", "Vestry", "Cloaks").
+- The in-game tour, not just previews, was used (previews omit sprite overrides, NPCs and doors); door sides from `predict_door_sides.py`; sizes from `catalog.json`; coordinates indicative.
+- Sizes of new art are proposals; builders adjust. Sign text avoids the placeholder Society name.
+
+## 9. Rev 2: review findings and where they are answered
+
+| R1 finding | Answer |
+|---|---|
+| G1 pinned undercroft positions | 2.10: font, Dreamer, posts stay; hook A to the west strip; gate to the back wall with only `SEA_SPOTS[1]` edited; culvert pool decal |
+| G2 centre versus feet | 2.10: 7.0 (normal) and 6.5 (Dagon) in centres, written arena box x 1-9, y 2-7 |
+| G3 floor solids, fed tier | 2.10: no solids but a low (<= 32 px) font; clear 3-tile diagonal to both doors |
+| G4 ring versus waves | 1.1, 2.10: waves and flagstones, not a closed ring; lit shot with the telegraph |
+| G5 hall seat rows | 2.2: one short row at feet y 140-160 |
+| G6 carry objects, `useSeconds` | 2.2: each accepts object within half a tile; drift recorded |
+| G7 Gwen | 2.1: Gwen stays; items and cards move |
+| G8 bar counter | 2.3: x 96-224, feet y >= 140, row-2 line open |
+| G9, G10, G11 | 2.8, 2.7, kept in 2.4, 2.5, 2.6 and section 5 |
+| C1 no star at the foyer | 1.1: compass rose or tide medallion |
+| C2 one font | 2.8: bowl cut |
+| C3 star under waves | 2.10 |
+| C4 tide bell, hall and terrace icons | 2.2, 2.4 |
+| C5 idol deferred | 2.10, section 4 |
+| S1, S2, S3, A1 | 1.1, 1.2, 1.3, section 4 |
+| B1, B2, B3, B4 | section 3, 2.10, 3.1 |
+| L1, L2 | section 6 |
+| R1 to R5 | 1.1, 2.10, 3.1, 2.10 (R4) |
