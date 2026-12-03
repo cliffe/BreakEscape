@@ -130,3 +130,27 @@ Game 15732, started in `engineering_workshop` with `--carry-npc helen_marsh --ca
 - Game 15732. Sprite restored (`restore-sprite.sh`).
 - Session closed (79 commands). Session log `tools/playtest/sis02_energy-eng-tool-history-session.jsonl`, kept locally and not committed.
 - Keyless server on :3002 stopped and not listening. No playtest-session process left for this game.
+
+## 7. Pre-deploy re-check on 6e04a62a9 (checks 1-5)
+
+Commit under test: `6e04a62a9` (Train 560 merge), checked out as `0c77978c27` on `sis01-predeploy-fixes`, which contains it. Keyless server on :3002 (PID 2648624, stopped at the end). Headless, sprite pinned to `female_office_worker_v2` and restored after each game. Speed `fast`. Scripted, not blind. Shared engine change under test: `_continueAfterVerdict` (T554).
+
+Games: 15827 (normal start, checks 1-4), 15830 (head start in `engineering_workshop` with carries, check 5). Session logs: `tools/playtest/sis02_energy-recheck-game15827-session.jsonl` and `...game15830-session.jsonl` (local, not committed).
+
+| Check | Result | Evidence |
+|---|---|---|
+| 1 Load and objectives | PASS | Game 15827 loads in `scada_control_room`, openTasks `talk_to_helen`, `check_hmi_readings`, `read_incident_folder`. |
+| 2 Person-chat | PARTIAL, second NPC not met | Helen (15827): briefing ran 8 lines with no stall. Hub showed 4 choices; the chain ran 5 NPC lines across three choice stops (3 to 4 options each), no repeated line, no stall. Second NPC: `priya_s` returns `unknown-entity` in 15827 and in the 15830 head start with `--carry-npc priya_s`. Per the walkthrough she appears at the safe state or after the Hall 1 evacuation, which is later on the route. Marcus and Tom are phone-only. Stall timing without input was not measured, since `converse` drives each reply. |
+| 3 Phone, two-way | PASS | Game 15827, Tom Hadley thread: 3 two-way exchanges (choices "We think something's wrong", "What exactly do you monitor for us?"), each stop offered 3 to 4 options. Helen's radio thread (`helen_marsh_phone`) is one-way: 4 turns, no choices. |
+| 4 Historian and minigame | PASS | Game 15827. Badge door via `lock`; dial read set `anomaly_detected`; historian (`hmi_ops_01`, 12h) marked at 23:12:07 ("Marked 23:12:07"); ANNOTATE, then "CONFIRM: MARK AS INJECTION EVENT AT 23:12". `review_historian` closed and `historian_flatline_found` true. ESD via console station (`esd_station_console`) also set `esd_activated`. |
+| 5 HMI-ENG-02 (head start) | PASS | Game 15830. `.lf-anomaly-row` 0; `.lf-duration-growing` 0; c.ellison 01:47 SID-7841-AO row is class `lf-log-row` only. FLAG SESSION, then CONFIRM FLAG ACTIVE SESSION. `identify_rdp_session` completed; openTasks moved to `read_sis_config`, `find_certification_doc`, `confirm_sis_tamper`, `pull_ethernet_cable`, `contact_castletech`. ENG TOOL HISTORY: `.lf-audit-anomaly-row` 0, `.lf-audit-chevron` 0. |
+
+Console: no script errors. Each game logged 404s for `/break_escape/assets/characters/female_office_worker_v2_talk.png` (3 in 15827, 2 in 15830). The pinned sprite has no talk sheet at that path. The chats continued and nothing stalled, but the engine's fallback was not checked.
+
+Head-start command (for the ending agent):
+
+    PLAYTEST_PORT=3002 BE_SPRITE=female_office_worker_v2 BREAK_ESCAPE_STANDALONE=true tools/playtest/new-game.sh sis02_energy --start-room engineering_workshop --carry-npc helen_marsh --carry-npc priya_s
+
+Note: the head-start game's briefing still plays first (Helen, 9 lines). Priya is listed in the room but not interactable there.
+
+Open items: check 2 needs a second person-chat NPC before the safe state, or a route that reaches Priya. The route runs through steps 11 to 20 of the walkthrough; this check did not do that. The hydrogen timers (25 and 43 minutes from the briefing) were not reached.
