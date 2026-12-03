@@ -658,3 +658,150 @@ R3-M2 closed (render re-run: 196 rows, 0 over, 0 intersections outside the basel
 **Loop: closed.** Round 4 finds no blocker or major and confirms the round 3 findings closed, so by AGENTS.md
 the design review stops here. The four minors are wording and lint details for DB-C, DB-D2 and DB-E's prompts
 (or a rev 4.1 by a Sonnet fixer); none needs another review round.
+
+# Round 5 (delta, rev 5)
+
+Reviewed: `DOOM_BAR_DESIGN.md` rev 5 at `dbcfd29a8` against round 4 above, for the owner's Q7 note ("Use the
+art ui skin for the bar -- similar to the health bar, but longer maybe vertically along the right hand side").
+Read-only; Opus delta (rev 5 adds design decisions: the rail, a `computeLanes` input, DB11's ⚠️, the 28 px
+thickness). Code read in `/data/be-deduction` on 2026-12-03 (working tree). Q12 is settled and not re-opened.
+Scratch: `/data/tmp/scratch/ded-doomR5/`. Findings are appended as each check completes.
+
+**Verdict: build after a rev 5.1 (Sonnet fixer, no new round).** The owner's note is honoured in place and
+form: a long vertical bar on the right in the health bar's thin frame, track and stepped fill, and the re-run
+render matches rev 5's own output line for line. The `hud-lanes.js` change keeps every shipped mission's lanes
+(D1/D5 hold). One major: the 64 px readout cap does not fit the design's own readouts in the real skin fonts,
+so DB11's 7-character rule is wrong. Seven minors, all wording or packet-prompt detail.
+
+## Checks
+
+| Check | Result | Evidence |
+|---|---|---|
+| 1. Same skin as the health bar | **Yes, with three wording slips** (n3, n4) | Health bar: `[data-ui-theme][data-health-style="bar"] .health-bar` is 154 x 28, `border-width: var(--ui-square-px)` with the `--ui-square-*` border image, `--ui-bar-track` clipped to the padding box, pixelated (`ui-themes.css:614-628`); fill `linear-gradient(var(--ui-bar-fill-hi) 0 2px, var(--ui-bar-fill) 2px)`, `steps(8, end)` (`:635-640`); notches by `.health-bar-track::after` (`:642-649`). Markup `div.health-bar[role=meter] > .health-bar-track > .health-bar-fill` (`health-ui.js:49-53`). Rev 5's frame, track, stepped fill and notch technique are those, with the accent in place of the health red. The rail's button with a child `role="meter"` keeps the health bar's meter pattern |
+| 1. Longer, vertical, right-hand side | **Yes** | V is the default on every wide screen at zoom 1 and 1.5 and at 1920x1080 at every zoom: 208 of 280 wide rows; rail tracks 240 to 666 px against the health bar's 154; right edge on the music anchor's (`music-widget.css:6-11`) |
+| 2. Render re-run | **Identical to rev 5's** | `render5.mjs` re-run unchanged (`ded-doomR5/out5-r5.txt`): `rows=392 failures(non-baseline)=0 baselines=60 layouts={"V":208,"W2-nolabel":32,"W3-under":28,"W2":24,"strip":68,"strip-low":4,"W3":28}`; `diff` against `ded-doom5/out5-rev5.txt` empty |
+| 2. Baselines | **Acceptable; documented, one understated** (n6) | A copy that prints what each baseline suppresses (`ded-doomR5/render5b.mjs`, `out5b.txt`): W3 20 rows `obj`, 4 `obj+combat`, 4 `obj+inv`; W3-under 14 `obj+combat+over120`, 14 `obj+inv+over120`; all at zoom 3, ≤1100 px wide (both skins) or 1280x720 (`cyberpunk`). The 4 strip-low rows are 844x390, zoom 2, timer. All need a raised HUD step (`main.js:343-345`), and in those rows the existing timer (z 1040, 324 px tall at zoom 3) already overlaps the inventory strip, so the HUD is degenerate before the bar arrives. §1.1 and DT4 name them by size, zoom and theme |
+| 3. D1 with no `doom` | **Holds** | `TOP_BAR` is read only by `measureHud` (`hud-lanes.js:487`) and the ResizeObserver list (`:1200`), both through `querySelector`, which returns null for `#doom-bar:not(.doom-bar--rail)` without the bar, and `shownRect(null)` is null (`:466-467`). With `rightRailLeft = vw`, notify right = `min(vw − 20, vw − 8)` = today's `vw − DESKTOP_RIGHT` (`:181-182`); message margin = `max(16, 8)` = today's `SIDE_GUTTER` (`:184`). `computeLanes`' callers are `hud-lanes.js:975`, `:997`, `:1023`, `:1027`, `:1044` and three tests (`ui-hud-lanes.test.mjs:59`, `:218`, `:702-713`); none passes `rightRailLeft`, and no test compares `measureHud`'s object, so the new key breaks nothing, provided the default is written (n2) |
+| 4. DB11 over 7 characters | **Wrong rule** (M1) | see M1 |
+| 4. 28 px thickness | **Sensible** | The health bar is 28 px tall in every skin (fixed `height: 28px`); rev 5's `calc(12px + 2 * var(--ui-square-px))` gives 28 in six skins and 32 in `cyberpunk` (10 px frame), which keeps a 12 px channel for the strip's 10 px text where the health bar's would be 8. At zoom 3 the rail's track is 84 px wide in a 192 px column; the phone strip at zoom 2 ends at 216 of 844. Say "28 (32 in `cyberpunk`, where the health bar stays 28)" (n3) |
+| 5. DB20 `rfid` | **Correct**, one dead clause (n7) | `rfid_lock_passes?` sends a lock without an `access` Hash (`acl_lock?`, `game.rb:4477-4479`) to `rfid_requires_held?` (`:4505`), and `rfid_requires_card` returns nil for an empty `requires` (`:4529-4531`): refuses everything. With `access` and card ids, any card `rfid_passing_card_id` admits opens it (`:4507-4510`). The door path calls it (`:5304`), the object path too (`:5427`); `:5302-5303` still says "client-trusted as before", stale as rev 5 notes |
+| 5. DB-C start gate | **Right command; it fails today** | `72ddf5a4f` ("Locks: blank requires never validates a pin/password attempt; no secrets in unlock logs") is on `origin/main` through T517's merge `fca27929f` under `95d2f26f3` (fetched for this read). `git merge-base --is-ancestor 72ddf5a4f HEAD` is false at `074104850`: the orchestrator must merge main into `build/deduction` before DB-C, as §7 says |
+| 5. DT14 against T517 | **Matches** | T517 adds `Game.secret_matches?` (blank or whitespace secret never matches) on the door (`:5324` after) and object (`:5448` after) `pin`/`password` cases and removes the secret and attempt from all four log lines. A refusal goes to the controller's plain `422 { success: false, message: 'Invalid attempt' }` (`games_controller.rb:1278-1284`), not `render_lock_step_refusal`, so the pad shows a wrong PIN with its hint (the scope branch is `pin-minigame.js:508-519`). T517's `blank_requires_unlock_test.rb` already covers blank refusal on doors and objects (nil, `""`, `" "`), right and wrong secrets, an NPC `unlock_door` on a blank door, and clean logs; DT14 should name it (its own rule) and keep only the unlocked-object row, the threshold `unlock_door` row and the pad check |
+| 5. T518 | **Not read** | `76acbf915` is in no ref fetched (`main`, `vm/deduction-engine`, `-slice2`, `-art-lodge`, `-owner-assets`) or local clone. Rev 5 does not depend on it. If it changes the object `pin` path (an open-object guard), re-check DT14's `locked: false` object row after the merge that brings it |
+
+## Findings
+
+### Majors
+
+- **R5-M1. The 64 px readout cap cuts the design's own readouts in four of seven skins, so DB11's
+  7-character rule is wrong** (§1.1 "Typography" and "The rail's box", §6 DB11; the author's own call). The
+  cap's text box is 64 − 2 × `--ui-square-px` − 4 px padding: 44 px (40 in `cyberpunk`). `--ui-heading-font`
+  is GNF only in `general`, `spy` and `secops`; `cyberpunk`, `crt` and `circuit` use Press Start 2P and
+  `eldritch` Pixelify Sans, and six skins set `uppercase` with 1 to 2 px spacing (`ui-themes.css:61-63`,
+  `:107-109`, `:153-155`, `:199-201`, `:248-250`, `:295-297`, `:343-345`). Measured at 12 px with the real
+  fonts loaded (`ded-doomR5/cap2.mjs`): "2 ft" 52 px and "100%" 52 px in the three Press Start skins (cut;
+  `percent` is the default format, so its top value is cut there); "Rising" 54 in `spy`/`secops`, 50 in
+  `eldritch`, 78 in Press Start (cut in five skins); "Exposed" 49 even in `general`, where "Swelling" (45) is
+  also cut. So a 7-character readout overflows in every skin and a 4-character one in three. Rev 5's render
+  could not see this: its fonts fall back to Courier (§1.1 says so). The cited model, `.combat-button-label`,
+  is fixed GNF at 10 px, not the theme font (`hud.css:220-226`). **Fix (rev 5.1, DB-D2 and DB-E):** size the
+  cap once at install to the mission's widest possible readout (every band label; `unit` and `value` at 0 and
+  `max`; "100%" for `percent`), measured in the active skin, clamped to 64 to 128 px; the rail column takes
+  that width and keeps it for the session (re-measured only on a theme or zoom change), so the lanes still never
+  move with the text and `rightRailLeft` stays fixed. At 128 px (108 px of text) every skin fits 8 characters
+  (Press Start: "SWELLING" and "CRITICAL" 104 px), so DB11 ⚠️ becomes "a readout longer than 8 characters".
+  DT4 gains a cap-fit row per skin with the fonts loaded, and the render's V test uses the 128 px worst case
+  for the objectives clearance (condition 2). The weaker alternative (keep 64 px, draw the heading font at
+  8 px in the Press Start skins, ⚠️ over 4 characters, bands not drawn in the cap) loses the band readouts the
+  design wants (§1.1, §4.2).
+
+### Minors
+
+- **n1. How the rail follows the HUD is not specified, and "through the existing relayout" is not true**
+  (§1.1 "The layout" and "What else is on the right"). `relayout` lives inside `startHudLanes` and places
+  only the lanes (`hud-lanes.js:1149-1154`, `:1196-1226`); it has no hook and dispatches no event. The rail
+  must move when `dockTop` changes (Punch and Block hide on a KO, `ui/hud.js:280-285`; `--tray-scrollbar`; a
+  HUD-size change) and when V flips to W2 or back, and `measureHud` must read the rail **after** it is placed,
+  or the lanes take a stale `rightRailLeft` or `topBarBottom` until the next relayout (a rail-form bar is not in
+  the ResizeObserver list, `:1200`, so nothing re-triggers it). Fix: name the mechanism. Either (a) DB-D2's
+  `placeDoomBar()` runs on its own `resize` and a ResizeObserver over the anchor, timer, objectives and `DOCK`,
+  then calls `window.hudLanesRelayout()` (the precedent: `crypto-workstation.js:99`, `minigame-manager.js:203`),
+  so the rAF-deferred lanes pass (`:1152`) reads the placed bar; or (b) one optional pre-measure hook in `run()`.
+  (b) is a further `hud-lanes.js` change and goes in D9. DT4 adds a dynamic row: Punch and Block hidden then
+  shown with the rail placed; the rail's bottom follows in the next frame and DT4 (c) still holds.
+- **n2. D5 and D9 do not list the rev 5 `hud-lanes.js` changes** (§5; §9.5 says §5 is not changed). D9 says
+  the engine-wide changes are "**only** these" and names only the `TOP_BAR` selector; D5 still says `TOP_BAR`
+  "gains `#doom-bar`". Add `measureHud`'s `rightRailLeft` and `computeLanes`' optional input, each with DT4
+  (i), and write the default where it is read: `rightRailLeft = vw` in `computeLanes`' destructuring (or a
+  non-finite value read as `vw`), because a missing key would make `min(vw − 20, undefined − 8)` NaN, and
+  every existing call and test (`ui-hud-lanes.test.mjs:59`, `:218`, `:702-713`) omits it.
+- **n3. The skin wording has three slips** (§1.1 "Frame and track", "Fill", "Typography"). (i) The health
+  fill's 2 px highlight is not on its leading edge: an unturned `linear-gradient` runs top to bottom, so it is
+  a sheen along the bar's top, the whole length. To match, the rail turns it `to right` (a 2 px sheen down
+  the track's left side), and the horizontal forms and the strip use it **unchanged**; rev 5 has it the other
+  way round (`to left` would put a 2 px line at the fill's tip). (ii) "the health bar's own 28 px" holds in six
+  skins; in `cyberpunk` the doom track is 32 and the health bar 28. (iii) the `.combat-button-label` citation
+  (see R5-M1).
+- **n4. In `cyberpunk` the accent is the health bar's pink** (§1.1 "Fill"). `--ui-accent` `#ff4fd0` against
+  `--ui-bar-fill` `#ff3ec8` (`ui-themes.css:148`, `:162`): the `plain` rail would read as a second health bar,
+  which is what the accent was chosen to avoid. "Red in every skin" is also not so (`crt` fills amber
+  `#ffb347`). `tide` sets its own colours, so the lodge is not affected. Fix: one line in the doom stylesheet,
+  `[data-ui-theme="cyberpunk"] #doom-bar { --doom-fill: var(--ui-bar-frame); }` (cyan `#41f0fb`) or the
+  `--ui-success` token, and DB-D2's contrast check adds "fill hue differs from `--ui-bar-fill`" for `plain`.
+  Accent against `--ui-bar-track` is 6.2:1 or better in all seven skins, so §1.4's 3:1 holds.
+- **n5. The phone strip draws its text over the fill** (§1.1 "Phones"; §1.4 checks the readout only against
+  the track). `--ui-text` on `--ui-accent` is 1.2:1 to 2.7:1 across the seven skins, under 4.5:1 in all. Fix:
+  the strip's label and readout take a 1 px `--ui-bar-outline` text outline (four `text-shadow`s), or sit on a
+  track-coloured chip, and §1.4 checks text against the fill too.
+- **n6. The W3 baselines also cover the inventory strip or Punch and Block** (§1.1 W3, DT4 (a)). 8 W3 and 28
+  W3-under rows intersect `#inventory-container` or `#combat-buttons` (above), not only the objectives. At
+  z-index 1030 the bar draws over the strip (z 1000, `inventory.css:12`) and under Punch and Block (1100,
+  `hud.css:149`). DT4 (a)'s blanket exception already covers it, so no test changes; §1.1 should say so, and
+  that the existing timer already overlaps the strip in those rows.
+- **n7. DB20's `rfid`-with-`access` ⚠️ can never fire** (§6 DB20). The opener set's item 1 now counts an `rfid`
+  lock's `access` list as an opener, so a threshold is never the "only opener" of such a room, and the ⚠️
+  conditioned on "only opener" is dead. The risk the ⚠️ meant (the room opens to a card before the level) then
+  passes silently. Fix: warn whenever a threshold's `unlock_door` targets an `rfid` room with an `access` list
+  ("opens to an admitted card before the threshold"), independent of the only-opener test; keep the access list
+  in the opener set for DB12's reach.
+
+**Observation (no change asked).** The rail narrows the notify lane by 78 × zoom + 8 px: at 900x600, zoom
+1.5, from 390 to 285 px (190 CSS px of toast). It is within the render's rules and a raised-HUD case; DB-D2
+may set a floor (for example, toasts may overlap the rail's track below 240 × zoom) if a playtest finds wrapped
+toasts hard to read.
+
+## Is it ready to build? (question 6)
+
+**Yes, after a rev 5.1 by a Sonnet fixer** applying R5-M1 (with the fix as written) and n1 to n7. Round 5 is the
+design loop's cap and no blocker is open, so there is no round 6; DB-D2's DT4 cap-fit row checks R5-M1.
+
+Scope changes by packet:
+- **DB-D2** gains: the install-time cap width (64 to 128 px, measured per skin) and the cap-fit DT4 row with
+  fonts loaded (R5-M1); the placement mechanism and the dynamic DT4 row (n1); the `rightRailLeft = vw`
+  default and the D5/D9 entries (n2); the gradient turned `to right` on the rail only (n3); the `cyberpunk`
+  `plain` fill line (n4); the strip text outline (n5); the W3 wording (n6). A re-run of the render with the
+  fonts loaded and the 128 px worst-case column, recording the new V/W2/W3 split and baselines in §1.1 before
+  DT4's baseline list is written.
+- **DB-E**: DB11 ⚠️ over 8 characters, not 7 (R5-M1); DB20's `rfid`-with-`access` ⚠️ independent of "only opener"
+  (n7).
+- **DB-C**: unchanged, but its start gate fails today: merge main (at or after `95d2f26f3`) into
+  `build/deduction` first. DT14 names T517's `blank_requires_unlock_test.rb` for the rows it covers. If T518
+  arrives in the same merge, re-check DT14's `locked: false` object row.
+- **DB-A, DB-B, DB-D1, DB-F, DB-G, DB-H, DB-I, DB-J**: unchanged. (The showcase's `unit` " ft" readout is at most
+  4 characters and fits in every skin under the fix.)
+
+## Severity table (round 5)
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 1 | R5-M1 (readout cap too narrow for the real skin fonts; DB11's 7-character rule) |
+| Minor | 7 | n1 (rail placement and relayout order unspecified), n2 (D5/D9 and the `rightRailLeft` default), n3 (gradient orientation, 28/32 px, label citation), n4 (`cyberpunk` accent equals the health pink), n5 (strip text over the fill), n6 (W3 baselines hit the dock), n7 (DB20 rfid-with-access ⚠️ unreachable) |
+
+Round 4 outcomes: n1 fixed (DB20's `rfid` case turned round, checked against `game.rb:4505-4531`; n7 above is
+a consequence of the opener-set wording); n2 and n3 closed by rev 5's design (no wide layout moves the timer; the
+unmoved-rect rule and DT4 (h) kept for the strip); n4 fixed (T517 and `72ddf5a4f` named, the gate written, four
+log lines, the pad check; all match T517's diff).
+
+**Loop: closed at round 5** (AGENTS.md: design reviews stop at round 5 unless a blocker is open). R5-M1 and the
+minors go to a rev 5.1 by a Sonnet fixer and into DB-D2's and DB-E's prompts.
