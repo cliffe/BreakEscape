@@ -2962,7 +2962,7 @@
             "required": ["condition", "truth"],
             "properties": {
               "condition": {"type": "string", "minLength": 1},
-              "truth": {"type": "object"}
+              "truth": {"x-free-data": true, "type": "object"}
             },
             "additionalProperties": false
           }
