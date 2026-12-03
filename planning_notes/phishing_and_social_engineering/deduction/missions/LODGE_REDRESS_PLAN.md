@@ -1,6 +1,6 @@
-# eh_lodge: the lodge redress, rev 6 (a bigger lodge in three acts; plan only)
+# eh_lodge: the lodge redress, rev 7 (a bigger lodge in three acts; plan only)
 
-Status: PLAN, **rev 6** (3 Dec 2026; rev 5 is 3f56a3a1a, rev 4 cb8d49b87, rev 3 0db92cc90, rev 2 7c59ecef7). §10, the phase-0 progress, is kept
+Status: PLAN, **rev 7** (3 Dec 2026; rev 6 is a5d5df51f, rev 5 3f56a3a1a, rev 4 cb8d49b87, rev 3 0db92cc90, rev 2 7c59ecef7). §10, the phase-0 progress, is kept
 as history. Nothing here is applied: the scenario, maps and tests are untouched by this plan. **No PixelLab run until the owner
 has seen a redone foyer**; every batch goes back to the owner's form with a count (§8). Cites are at 82a515bae (`erb` =
 `scenarios/eh_lodge/scenario.json.erb`; its line numbers move often, so the key is the real anchor).
@@ -31,7 +31,7 @@ rev 2, `../CULT_PENALTY_PLAN.md` (final: Route A, the Dagon cutscene at the ERB 
 | **2, members' night** (indoors) | foyer, hall, bar, library, office, cloakroom, terrace, secretariat, AV room, kitchen, records room, organ loft, vestry, belfry, sea steps, culvert | the case, 35-50 min | the deduction, logic unchanged; more places to look, more people at work |
 | **3, below** | undercroft (20x10, Dagon in the middle) | 3-8 min | the finale, the fed cutscene, the tide gate |
 
-Today 10 rooms; the biggest campaign mission has 13 (m02). Rev 6 has **21** (10 kept, 11 new), built in tranches (§6.3).
+Today 10 rooms; the biggest campaign mission has 13 (m02). Rev 7 has **21** (10 kept, 11 new), built in tranches (§6.3).
 The harbour act is also the natural home for the owner's Innsmouth note (deep ones, a decayed fishing town): the quay's
 fishermen and the town's old bargain carry that flavour here; the creature seeds stay in the EH planning notes for later
 missions.
@@ -104,7 +104,10 @@ no new fact id is added. Where a new object repeats a fact, its grant names that
 | kitchen | caterer | ambient | urn and trays; kitchen-only unless the carry check stays green with a route to the bar |
 
 All six are `koImmune: true` (as Gwen, Kwame and Siobhan, `erb:159`, `:1265`, `:2363`). The carry check re-runs after T1.
-Seated staff use atlases already imported with seated frames.
+Sprites come from the cyber awareness course cast (standing rule D53), all with seated frames (`sit_east`), chosen to vary
+ethnicity and age against the lodge cast (which uses the generic `_v2` sheets): net-mender `graham_reeves`, clerk
+`thandiwe_moyo`, treasurer `nilesh_solanki`, IT volunteer `jun_watanabe`, AV technician `lerato_dlamini`, caterer
+`kemal_aydin`. Ages are checked on the atlas previews at build, and a pick swaps within the course cast if two read alike.
 
 ---
 
@@ -142,20 +145,28 @@ Seated staff use atlases already imported with seated frames.
 - **AV room** (10x10, N of the secretariat; open): racks, the CCTV screen, projector spares, the technician, and the
   **network drop box** on the bench (a found item). Network ops on the "Society office network" (`hosts`, `networks`,
   `techniques`; pattern `scenarios/demo_ops_terminal/scenario.json.erb:330-372`): plug in, scan, test, confirm, use.
-  Beside the drop box lies one **technique card**, "Default sign-ins" (`lodge_card_default_creds`, `worksOn.class:
-  default_creds`), the only card in the lodge: `use_technique!` refuses without a held card of the finding's class
+  Beside the drop box lies one **technique card**, "Default sign-ins": an item of type `technique_card` (`lodge_card_default_creds`,
+  `technique_card: "default_signins"`), pointing at a `techniques` registry entry `default_signins` that carries
+  `worksOn: { "class": "default_creds" }` (the demo's shape, `scenarios/demo_ops_terminal/scenario.json.erb:46-55`, `:421-424`).
+  It is the only card in the lodge: `use_technique!` refuses without a held card whose technique matches the finding
   (`network_ops.rb:511-519`).
-  - `lodge_booking_srv` (headless): `default_creds` -> session -> the key-loan records: Menon signed out the spare ring for
+  - `lodge_booking_srv`: a `type: "pc"`, `headless: true`, `lockType: "login"` sign-in object in the AV room's rack (the
+    demo's pattern at `:331-341`; session grants need a `pc` kind, `network_ops.rb:565`, so a bare `hosts` entry would refuse
+    with `no_grant`), with one service carrying the `default_creds` weakness and one decoy. `default_creds` -> session -> the
+    key-loan records: Menon signed out the spare ring for
     the AV set-up. **A new route to Menon's spare-keys fact (`lodge_menon_have_1`)**. An object or trigger claim checks only
     `player_reached_room?` (`deduction_case.rb:1049`, `game.rb:581`) and both rooms are open, so the route uses a new claim
     via **`ops`** in `CLAIM_VIAS` (`deduction_case.rb:21`), checked against the server-owned `opsUsed` that
-    `use_technique!` (`network_ops.rb:522`) writes when the `default_creds` session is granted. The session's account is the
-    IT volunteer (`ded_l_staff_it`, the box's admin), listed in the host's `access.people` so `ops_grant_of`
-    (`network_ops.rb:557-572`) admits it. No new global and no synced
+    `use_technique!` writes (`network_ops.rb:636-637`) when the `default_creds` session is granted. The session's account is
+    the IT volunteer `ded_l_staff_it`, who has `creds.username` (`"rhys.it"`; an account needs a non-empty username,
+    `game.rb:2663-2668`), is listed in the box's `access.people`, and is granted at `access: "user"` (`network_ops.rb:564-565`),
+    so `ops_grant_of` (`:557-572`) admits it. The route's id is the **full finding id**,
+    `lodge_booking_srv.<service>.<weaknessId>` (`lib/break_escape/network_model.rb:396`), and the branch checks
+    `Array(player_state['opsUsed']).include?(route['id'])`. No new global and no synced
     state: forging it needs scan, check and use in order from a held foothold, which is playing the step. Server packet
     **E-OPS** (Sonnet): the via with an explicit `when 'ops'` branch in `deduction_claim_ok?` (which ends `else true`,
-    `deduction_case.rb:1052`), the route requirement form, schema and validator rows, and a Rails test that refuses the claim
-    without the `opsUsed` entry and accepts it with one. Menon is clear, so DL8 is not at stake.
+    `deduction_case.rb:1052`), the route requirement form, schema and validator rows, and Rails tests that refuse the claim
+    without the `opsUsed` entry, accept it with one, and refuse a claim whose `opsUsed` entry names a decoy host's finding. Menon is clear, so DL8 is not at stake.
   - `lodge_cctv_nvr` and `lodge_print_srv` carry **decoys only** (`falseBecause`: an old firmware banner that is only a
     label; a print share that turns out read-only), so the scan teaches "test before you trust" and no second card is needed.
     The booking server has one decoy too. Their content is physical instead: the CCTV monitor in the AV room shows stills of a
@@ -191,7 +202,7 @@ loft (new). Each room rewards with clues that repeat or point, never decide (§3
 | # | Change | Why | Guard |
 |---|---|---|---|
 | L1 | `startRoom` lodge_quay; the call rings there | an opening beat and the sea | `eh_briefing_done` unchanged; drift starts there (about 2 ft spent outside, capped at 35 as now); the brief lines that send the player to "the case board on the foyer wall" are reworded (§6.4) |
-| L2 | spooky rooms give **pointers and repeats only** | exploration pays without making the case trivial | the player starts with a lockpick (`erb:80`) and Quayle's tattoo is free, so a pickable room holding her at-vestry fact would decide her within minutes. DL8's walk (`scripts/validate_social/deduction.rb:2264-2352`, `lock_open?` at `:2341`) never counts the lockpick, so validator packet **V-PK** (Sonnet) adds a "pickable counts open" mode: **every `lockType: key` lock, room or container, counts as open** when the start inventory holds a lockpick, because the server lets the pick open any key lock (`game.rb:5320-5325`; `puzzle_graph_unlocks`, `erb:83`, is only a graph annotation, `generate_dungeon_graph.rb:179`). V-PK runs DL8's own decision check (`EVAL.evaluate_all(opening_facts ...)`, `deduction.rb:2629-2643`) in pick mode. The baseline is **pick mode on today's lodge**, recorded first: it already opens the five bags, and Oduya's briefcase with her free DeepOne fact probably decides her. The rule: no suspect decided beyond that baseline. A fixture with a pickable room holding a deciding fact must fail it. Real cells would need non-pickable locks with keys earned by a real step (Q2) |
+| L2 | spooky rooms give **pointers and repeats only** | exploration pays without making the case trivial | the player starts with a lockpick (`erb:80`) and Quayle's tattoo is free, so a pickable room holding her at-vestry fact would decide her within minutes. DL8's walk (`scripts/validate_social/deduction.rb:2264-2352`, `lock_open?` at `:2341`) never counts the lockpick, so validator packet **V-PK** (Sonnet) adds a "pickable counts open" mode: **every `lockType: key` lock, room or container, counts as open** when the start inventory holds a lockpick, because the server lets the pick open any key lock (`game.rb:5320-5325`; `puzzle_graph_unlocks`, `erb:83`, is only a graph annotation, `generate_dungeon_graph.rb:179`). V-PK runs DL8's own decision check (`EVAL.evaluate_all(opening_facts ...)`, `deduction.rb:2629-2643`) in pick mode, on a fresh `d` or its own memo keys (`:pick_opening`, `:pick_opening_facts`), because `opening` and `opening_facts` are memoised (`:2265`, `:2619`). A key lock is `lockType: "key"`, or `locked: true` with no `lockType` (the server treats it as key, `game.rb:5158-5164`); the lockpick is any start item whose `type` (or `scenarioData.type`) is `lockpick` (`game.rb:936-937`). The baseline is **pick mode on today's lodge**, recorded first: it already opens the five bags, and Oduya's briefcase with her free DeepOne fact probably decides her. The rule: no suspect decided beyond that baseline. A fixture with a pickable room holding a deciding fact must fail it. Real cells would need non-pickable locks with keys earned by a real step (Q2) |
 | L3 | the booking server is a new route to Menon's keys | the network kit earns a real cell | the `ops` claim via checked against `opsUsed` (§3.2, E-OPS); Menon is clear |
 | L4 | sea route: terrace -> sea steps -> culvert -> undercroft | the 20x10 arena and a spooky room on the route | same RFID seal and `eh_sea_door_known` gate |
 | L5 | `lodge_font`'s text moves to a back-wall plaque, id kept | the font becomes the sunken basin Dagon rises from | §5 |
@@ -271,19 +282,33 @@ two writers, whichever comes first:
    engine key, a trigger zone firing `zone_entered:<id>`, with a JS test, in the CP engine packet. Its trigger is **fed-only and
    once only**: condition `globalVars.lodge_fed_below === true && globalVars.lodge_fed_speaks !== true`. A JS test runs a
    non-fed finale through the zone and asserts no fed chat opens;
-2. **a 6 s timer** from `lodge_fed_below`, replacing today's 1.5 s `lodge_fed_rise_t`: long enough to see the rise when the
-   player walks in, short enough to beat the fallbacks. The chat's talk portrait is Dagon, so a player still at the door sees
-   him.
+2. **a 6 s timer** from `lodge_fed_below` (`lodge_fed_rise_t`). The chat's talk portrait is Dagon, so a player still at the door
+   sees him.
 
-The fallback must not cut the chat off: the voiced chat runs about 25-35 s, and `lodge_fed_end_t` (45 s, wall time) does not
-pause. So the 45 s timer sets `lodge_lost` **only when `lodge_fed_speaks !== true`** (the chat never opened; done as the timer
-setting a marker global and a conditioned trigger, if timers take no condition), and a second, unconditional backstop at
-**120 s** catches a chat that opened and never closed. The arrival line tells the player to walk in. At T0 the CP plan's "the
-room is small enough that the middle is on screen from either door" (`CULT_PENALTY_PLAN.md:66-67`) and its fallback paragraph
-(`:80`) are rewritten to this. **S0e** (after T0): screenshots from both arrivals at 1366x768 with zoom +1 and at the default;
-the zone firing; the timer firing for a player who stands still; and a **fully voiced five-mistake chat timed** end to end,
-which must finish well inside the 120 s backstop. The boss bar (COMBAT_PLAN P7) is unaffected by the room; the fed Dagon has
-no bar.
+**The end of the scene.** The voiced chat runs about 25-35 s and the timers run on wall time.
+- **The chat-open marker.** The fed knot's first line sets `lodge_fed_chat_open` (a `#set_global` tag), so "the chat really
+  opened" is known, not assumed from `lodge_fed_speaks`.
+- **The 45 s fallback** (`lodge_fed_end_t`) sets `lodge_lost` only when the chat never opened: `cancelOnGlobal:
+  "lodge_fed_chat_open"` (timers also take conditions, `ui/scenario-timer-dispatcher.js`). A chat that fails to open ends LOST
+  at 45 s.
+- **The backstop** (`lodge_fed_backstop_t`, from `lodge_fed_chat_open`) sets `lodge_lost` for a chat that opened and never
+  reached its end, with `cancelOnGlobal: "lodge_lost"`, so it never fires after the knot's own `~ lodge_lost = true` (the
+  dispatcher re-emits `global_variable_changed` even for a value already set, and would re-fire `t_lodge_fed_lost` or the LOST
+  music over the card or the credits). Its length is **S0e's longest measured chat plus 30 s**; 120 s is the placeholder.
+- **A reload mid-chat** does not replay the chat (its mapping is `onceOnly`): the scene ends there, LOST on the backstop's
+  resumed wall-time timer.
+
+**What T0 changes in CP-D.** CP-D is being built with the 6 s timer and a fallback conditioned on `lodge_fed_speaks`. T0 keeps
+the 6 s timer and changes four things: the knot's first line sets `lodge_fed_chat_open`; the 45 s fallback cancels on
+`lodge_fed_chat_open` instead of reading `lodge_fed_speaks`; the backstop timer is added with `cancelOnGlobal: "lodge_lost"`; and
+`dagon_post` moves (above), with the zone trigger once the zone key exists. The CP plan's "the room is small enough that the
+middle is on screen from either door" (`CULT_PENALTY_PLAN.md:66-67`) and its fallback paragraph (`:80`, including "a reload
+mid-chat ends there") are rewritten to match.
+
+**S0e** (after T0): screenshots from both arrivals at 1366x768 with zoom +1 and at the default; the zone firing; the timer firing
+for a player who stands still; and the chat timed end to end twice, fully voiced with five mistakes, once at normal pace and
+once for a **slow clicker** who waits out every line; the slower time sizes the backstop. The boss bar (COMBAT_PLAN P7) is
+unaffected by the room; the fed Dagon has no bar.
 
 **Tests that change (constants only).** `SEA_SPOTS` (`:763`) -> [(19, 2.5), the gate's spot]; the door list and sea arrival in
 the arrival test (`:907-921`); `dreamerStand` and the sea-door point (`:934-937`); the S2 "old posts" comparison (`:941-946`)
@@ -410,7 +435,8 @@ together with theirs after the foyer is approved. Run `pixellab_pipeline.py bala
 
 ## 9. Owner questions
 
-These six are on the owner form. Rev 6 changes no option and no recommendation; it only clarifies Q3(b): after T1 the
+These six are on the owner form. Rev 7 changes no option and no recommendation: Q5(a) now reads "her window ends when she
+sits down again" (as on the form), and Q3(b) is clarified: after T1 the
 outdoor act is the quay and porch alone (the chapel yard and boathouse are T3).
 
 1. **The one-way entry.** (a) The front door, walked through and barred behind, with a fade and "The door booms shut behind
@@ -426,7 +452,8 @@ outdoor act is the quay and porch alone (the chapel yard and boathouse are T3).
 4. **Art.** (a) Batch A (the foyer sample, 4 generations) after the grey box, then about 18 more once you have seen the foyer
    (cap 30). (b) Grey box only for now. **Recommend (a).**
 5. **Should office staff react to the player at their PCs?** (a) Yes, on owner-return: a staff member who comes back to her
-   own desk and finds the player at her PC says a line and the window closes (no penalty beyond that); this uses the existing
+   own desk and finds the player at her PC says a line, and her window ends when she sits down again (no penalty beyond
+   that); this uses the existing
    `npc_caught_at_post` event, no new engine. (b) Also when any staff member sees the player at someone else's PC: a new
    witness feature (engine work, tests, and a sight-line tuning pass). (c) No reaction. **Recommend (a):** it makes the
    windows matter at no engine cost.
