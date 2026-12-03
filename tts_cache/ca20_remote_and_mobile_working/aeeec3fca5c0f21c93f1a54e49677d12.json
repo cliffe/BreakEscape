@@ -1,0 +1,13 @@
+{
+  "key": "aeeec3fca5c0f21c93f1a54e49677d12",
+  "npc": "zainab_hussain",
+  "text": "Welcome to Tarrowby's remote-working training. I'm out of the office more than I'm in it, so this one's close to my heart.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:49:02Z"
+}

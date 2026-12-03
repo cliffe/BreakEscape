@@ -204,10 +204,10 @@ own steps) with each minigame's expected play time added from its own playtests.
 time is not the measure. A case sheet over budget cuts a source before it cuts a lesson.
 
 Rev 4 hand counts of each critical path (the sections below list them step by step; optional sources and
-bridge-only beats are not counted): SC1 17, SC2 20, SC3 13, SC4 17 (24 on the path that needs both
+bridge-only beats are not counted): SC1 17, SC2 25 (SC2 sheet §13.0, R3: one vouch not two, the flyer on the path), SC3 13, SC4 17 (24 on the path that needs both
 recoveries: the safe adds 2, SR4-2), SC5 19 (23 with the BLE recovery: the tracker's pair and log add one,
-SR4-4), SC6 24 (25 with the live console, which is optional; 23 when the composer auto-selects the only
-contact). A feature a showcase covers only through a named bridge job is marked so in the coverage table (§9).
+SR4-4), SC6 25 (26 with the live console, which is optional; 24 when the composer auto-selects the only
+contact; SC6 R1 F4: HaX's concern reply asks "Go through the names." before the list). A feature a showcase covers only through a named bridge job is marked so in the coverage table (§9).
 
 ### 0.6 Wiring rules every case sheet follows (rev 4)
 
@@ -1033,7 +1033,7 @@ what a person **is**. No combat, no marked clues, `scoring: "completion"`, succe
 for sale. SAFETYNET believes ENTROPY paid someone inside. The client has signed an **authorised physical
 test**: HaX reads the scope in the brief. *In scope:* the security desk, the office, the finance stores and
 the clean room; cloning the night guard's badge **with the client's consent** (the guard is briefed); the
-facilities key safe. *Out of scope unless logged:* forcing any lock. The player carries a visitor keycard, an
+facilities key safe. *Out of scope:* forcing any lock. The player carries a visitor keycard, an
 RFID cloner, a lockpick set and a BLE scanner. The forced-entry note then teaches "stay inside your scope
 and keep custody".
 
@@ -1307,7 +1307,7 @@ mail gateway console).
 
 | Slot | Clues (count) | Truth |
 |---|---|---|
-| `device` "Opened the pack on an unmanaged phone" (rev 4, SR4-5) | `unmanaged` (2), `managed` (2) | Reyes, Amari unmanaged |
+| `device` "Uses a phone outside device management" (rev 4, SR4-5; SC6 R1 F2: an asset fact, never the visit) | `unmanaged` (2), `managed` (2) | Reyes, Amari unmanaged |
 | `sent` "Sent design files outside" | `sent_out` (2), `not_sent` (2) | Reyes, Whitlock |
 
 Profile **Leak** `{ "all": [ {"has":"unmanaged"}, {"has":"sent_out"} ] }`.
@@ -1355,7 +1355,7 @@ clears all four has been warned three times, and job 3b covers it.) Members you 
 point at the outbox. Rigidity `light` (no outcome list changes play), disclosure `brief`, `briefText` "Anyone
 you refer will be interviewed. Anyone you don't is cleared." Nudge **on**. Finish concludes in the ordinary way.
 
-**Critical path (rev 4 count, §0.5): 24**, 25 with the live console (optional, but where most players will
+**Critical path (rev 4 count, §0.5; SC6 R1 F4): 25**, 26 with the live console (optional, but where most players will
 watch the rows land), or one fewer when the composer auto-selects the only visible contact
 (`mail-composer.js:425-430`). Rev 4 (SR4-10) adds the note (one step) and merges the outbox into the review
 form's submit (one step saved).
@@ -1366,14 +1366,14 @@ form's submit (one step saved).
 5. To: the design-team list (shown only now).
 6. Pretext: the brand-pack template.
 7. Its one slot (the project name, from a list).
-8. Send (about 5 s later: the "delivered" reply, one toast, four `device` cells; the console starts filling in).
+8. Send (about 5 s later: the "released and delivered" reply; a weak draft is held for HR and never reaches the team (SC6 R1 F1); one toast, four `device` cells; the console starts filling in).
 9. The design office's noticeboard screen: post the "This was a test" note (the four reactions follow).
 10. The IT room door (the same keys).
 11. The gateway log.
 12. to 15. The concern form: open, two facts, submit.
-16. and 17. HaX's reply: "Refer Callum Reyes", then "That's everyone".
-18. to 23. The review form: open, four sections, submit.
-24. Its warned confirm: "Send to HR".
+16. to 18. HaX's reply: "Go through the names.", "Refer Callum Reyes", then "That's everyone".
+19. to 24. The review form: open, four sections, submit.
+25. Its warned confirm: "Send to HR".
 
 Optional: the simulation console (watch the four rows land), the contract, the status screen, the outbox (only
 after a "Not yet"), the members' topics.

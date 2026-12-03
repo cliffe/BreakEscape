@@ -468,6 +468,17 @@ rescue StandardError => e
 end
 tasks_count_toward_verdict = social || count_tasks_flag
 
+# A deduction case records its solved and onClose tasks only when the debrief's Finish runs
+# (deduction/finish), not at Close. Say so, so a closed-but-unfinished run is not read as a task bug.
+ded_rec = ps['deduction'].is_a?(Hash) ? ps['deduction'] : nil
+if ded_rec
+  state = "closed #{ded_rec['closed'].inspect}, disclosed #{ded_rec['disclosed'].inspect}, finished #{ded_rec['finished'].inspect}"
+  puts "deduction       #{state}"
+  if ded_rec['closed'] && !ded_rec['finished']
+    puts 'deduction       NOT FINISHED: the debrief Finish never ran, so solvedTask and onClose tasks are not recorded yet (0 tasks and score 0 is expected)'
+  end
+end
+
 puts "tasks           #{tasks.length} in objectivesState, #{completed_ids.length} completed"
 tasks.each do |id, t|
   t = {} unless t.is_a?(Hash)

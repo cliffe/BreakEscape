@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: The Vigil",
+  "description": "A deduction showcase: a night vigil in a chapter house, four members, and a clock that strikes as records burn. Shows tampering and recovery: the shredder, a backup the attacker can watch, an offline restore, and accusations that warn the guilty.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks"
+}

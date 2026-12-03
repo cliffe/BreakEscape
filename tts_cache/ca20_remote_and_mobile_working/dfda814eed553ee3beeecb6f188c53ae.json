@@ -1,0 +1,14 @@
+{
+  "key": "dfda814eed553ee3beeecb6f188c53ae",
+  "npc": "zainab_hussain",
+  "text": "Day two, and it's you at the table now.",
+  "delivery": "warm, switching back to herself",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:49:38Z"
+}

@@ -22,6 +22,11 @@
 {"cmd": "eval", "fn": "async () => { await window.__ded.sleep(800); return !!window.MinigameFramework.currentMinigame; }"}
 {"cmd": "mg", "action": "take", "args": ["Venn's coat"]}
 {"cmd": "eval", "fn": "async () => { /* W2 the coat now reads slit and turned out, and grants no clue */ await window.__ded.sleep(1500); const mg=window.MinigameFramework.currentMinigame; const txt=mg?mg.container.innerText:''; const g=window.__ded.g(); window.__r={txt:txt.slice(0,300)}; return /The lining has been slit/.test(txt) && g.se_intel_a_venn_carry_1===false && g.a_coatcheck_1===false; }"}
+{"cmd": "eval", "fn": "async () => { await window.__ded.closeAny(); await window.__ded.sleep(400); return !window.MinigameFramework.currentMinigame; }"}
+{"cmd": "moveToNear", "id": "a_marsh_phone"}
+{"cmd": "interact", "id": "a_marsh_phone"}
+{"cmd": "waitFor", "kind": "global", "name": "has_marsh_phone", "expected": true, "timeoutMs": 20000}
+{"cmd": "eval", "fn": "async () => { /* W2 KA3-3: picking up her phone (the examine view names the SIM) does not yet grant the clue; it comes on entering the archive with the phone, W4 */ await window.__ded.sleep(2500); await window.__ded.closeAny(); await window.__ded.sleep(600); return window.__ded.g().has_marsh_phone===true && window.__ded.g().se_intel_a_marsh_carry_2!==true; }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "eval", "fn": "async () => { await window.__ded.closeAny(); return !window.MinigameFramework.currentMinigame; }"}
@@ -34,15 +39,29 @@
 {"cmd": "debugKO", "id": "ded_a_doorman"}
 {"cmd": "eval", "fn": "async () => { /* W3 the doorman is down */ await window.__ded.sleep(500); return window.__test.getState().player.hp>0; }"}
 {"cmd": "note", "message": "W4 close through HaX with Okafor and Marsh unnamed"}
+{"cmd": "eval", "fn": "async () => { /* W4 the sanctum call waits for clues: with fewer than eight clues held HaX offers no sanctum choice (blind playtest) */ const g=window.__ded.g(); const held=[\"okafor_pass\", \"okafor_want\", \"okafor_carry_1\", \"okafor_carry_2\", \"venn_pass\", \"venn_want\", \"venn_carry_1\", \"marsh_pass\", \"marsh_want\", \"marsh_carry_1\", \"marsh_carry_2\", \"ishikawa_pass\", \"ishikawa_want\", \"ishikawa_carry_1\", \"ishikawa_carry_2\", \"delacroix_pass\", \"delacroix_want\", \"delacroix_carry_1\"].filter(f=>g['se_intel_a_'+f]===true).length; if(held>=8) return false; if(!(await window.__ded.call('HaX'))) return false; const before=await window.__ded.pick(\"^I'm ready for the sanctum\"); await window.__ded.closeAny(); return !before; }"}
+{"cmd": "note", "message": "W4 earn eight clues the real way: the badge log and the reading desk in the archive; entering the archive with Marsh's phone grants her SIM (KA2-3: nothing forced)"}
+{"cmd": "enter", "room": "a_hall"}
+{"cmd": "moveToNear", "id": "ded_a_intern"}
+{"cmd": "converse", "id": "ded_a_intern", "choices": ["^What does Ms Marsh want", "^Has Ms Ishikawa asked", "^Leave it there"]}
+{"cmd": "moveToNear", "id": "door:a_hall->a_archive"}
+{"cmd": "interact", "id": "door:a_hall->a_archive"}
+{"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
+{"cmd": "lock", "code": "2291"}
+{"cmd": "enter", "room": "a_archive"}
+{"cmd": "moveToNear", "id": "a_badge_log"}
+{"cmd": "interact", "id": "a_badge_log"}
+{"cmd": "waitFor", "kind": "minigame", "id": "log-filter", "timeoutMs": 30000}
+{"cmd": "eval", "fn": "async () => { /* A4 badge log: flag the anomalous swipe (the row the log names), confirm */ const mg=window.MinigameFramework.currentMinigame; const rows=()=>[...mg.container.querySelectorAll('.lf-log-row')].filter(r=>/STAFF 07/.test(r.textContent)); for (let i=0;i<rows().length;i++){ rows()[i].click(); await window.__ded.sleep(300); const f=mg.container.querySelector('.lf-detail-btn-flag'); if(!f) continue; f.click(); await window.__ded.sleep(300); const c=mg.container.querySelector('.lf-flag-confirm-btn'); if(c){ c.click(); break; } const x=mg.container.querySelector('.lf-overlay-close'); if(x) x.click(); await window.__ded.sleep(200); } return await window.__ded.waitG('a_badge_log_done', true, 20000); }"}
+{"cmd": "eval", "fn": "async () => { await window.__ded.sleep(2500); await window.__ded.closeAny(); return true; }"}
+{"cmd": "moveToNear", "id": "a_reading_desk"}
+{"cmd": "interact", "id": "a_reading_desk"}
+{"cmd": "eval", "fn": "async () => { /* W4 held by real grants only: the five passes and the desk notebook, then the intern's two wants are not needed if eight are held */ await window.__ded.sleep(1000); await window.__ded.closeAny(); const g=window.__ded.g(); const held=[\"okafor_pass\", \"okafor_want\", \"okafor_carry_1\", \"okafor_carry_2\", \"venn_pass\", \"venn_want\", \"venn_carry_1\", \"marsh_pass\", \"marsh_want\", \"marsh_carry_1\", \"marsh_carry_2\", \"ishikawa_pass\", \"ishikawa_want\", \"ishikawa_carry_1\", \"ishikawa_carry_2\", \"delacroix_pass\", \"delacroix_want\", \"delacroix_carry_1\"].filter(f=>g['se_intel_a_'+f]===true).length; window.__r={held}; return held>=8 && g.se_intel_a_marsh_carry_2===true; }"}
 {"cmd": "eval", "fn": "async () => { /* W4 Go in */ if(!(await window.__ded.call('HaX'))) return false; if(!(await window.__ded.pick(\"^I'm ready for the sanctum\"))) return false; if(!(await window.__ded.pick('^Go in'))) return false; await window.__ded.sleep(1500); const early=!!window.__ded.board(); await window.__ded.closeAny(); if(!(await window.__ded.debriefWait())) return false; return window.__ded.g().deduction_closed===true && !early; }"}
 {"cmd": "eval", "fn": "async () => { /* W4 debrief: Okafor and Marsh missed, Delacroix and Venn wrongly named, Ishikawa cleared; the blame note names the misses */ const d=window.__ded.board().debrief; const c=(s)=>d.cards.find(x=>x.id===s); window.__r={o:d.cards.map(x=>x.id+':'+x.outcome), nb:d.noBlame}; return c('ded_a_okafor').outcome==='missed_guilty'&&c('ded_a_marsh').outcome==='missed_guilty'&&c('ded_a_delacroix').outcome==='wrong_guilty'&&c('ded_a_venn').outcome==='wrong_guilty'&&c('ded_a_ishikawa').outcome==='right_clear'&&d.noBlame!=='allRight'; }"}
 {"cmd": "mg", "action": "clickText", "args": ["Finish"]}
 {"cmd": "eval", "fn": "async () => { /* W4 Finish: the acolyte (a cultist was missed) and the warden (a wrong call) are revealed (their room is not loaded yet; the hostile check is on arrival, W5); a_case_solved is not completed */ await window.__ded.sleep(3000); const g=window.__ded.g(); const h=(id)=>window.npcHostileSystem&&window.npcHostileSystem.isNPCHostile&&window.npcHostileSystem.isNPCHostile(id); const o=window.__test.getState().objectives; const vis=(id)=>{ const n=window.npcManager.getNPC(id); return !!n && n.isVisible===true; }; window.__r={a:vis('ded_a_acolyte'),w:vis('ded_a_warden'),done:o.completedTasks}; return !window.__ded.board() && g.a_case_closed===true && !(o.completedTasks||[]).includes('a_case_solved'); }"}
 {"cmd": "note", "message": "W5 the archive by the code, the sanctum, the altar"}
-{"cmd": "moveToNear", "id": "door:a_hall->a_archive"}
-{"cmd": "interact", "id": "door:a_hall->a_archive"}
-{"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "lock", "code": "2291"}
 {"cmd": "enter", "room": "a_archive"}
 {"cmd": "enter", "room": "a_sanctum"}
 {"cmd": "eval", "fn": "async () => { /* W5 the sanctum holds the acolyte and the warden, both hostile on arrival */ await window.__ded.sleep(500); const h=(id)=>window.npcHostileSystem&&window.npcHostileSystem.isNPCHostile&&window.npcHostileSystem.isNPCHostile(id); return !!h('ded_a_acolyte') && !!h('ded_a_warden'); }"}

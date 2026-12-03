@@ -20,7 +20,7 @@
 // `social.intelFacts` then holds every cell entry with its `deduction.routes` and `place`.
 
 import * as D from '../../systems/social-deduction.js';
-import { deductionStrings, fillString, kindWord, possessive } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, kindWord, nudgeHowLine, possessive } from '../../systems/deduction-strings.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1) : '');
@@ -207,7 +207,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const decidable = ev.status !== D.STATUS.OPEN;
         const nudge = decidable && nudgeOn && !locked && !closed;
         const nudgeHow = nudge ? ev.decidedBy : null;
-        const howLine = nudgeHow === 'count' ? S.nudgeHowCount : nudgeHow === 'card' ? S.nudgeHowCard : null;
+        const howLine = nudge ? nudgeHowLine(S, ev, ded.clues) : null;
         const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine, mark !== 'undecided' ? S.nudgeMarked : null].filter(Boolean) : [];
         const name = info[s].name;
         const noun = mark === 'guilty' ? nouns.guilty : mark === 'clear' ? nouns.clear : '';
@@ -264,6 +264,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const k = ded.guiltyCount;
     const profilesIntro = Number.isInteger(k) ? (k === 0 ? S.profilesIntroCountNone : k === 1 ? S.profilesIntroCountOne : fillString(S.profilesIntroCount, { k })) : S.profilesIntro;
     const anyMarked = suspects.some((x) => x.mark !== 'undecided');
+    // Notes mode: the board cannot make the call here, so its marks are only the player's notes and the call
+    // is made in the world (accuse, report, act) or later at a case file opened to submit (blind playtests).
+    const notesMode = !closed && !canSubmit;
+    const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
+    const anyVerdict = suspects.some((x) => x.verdict);
 
     return {
         title: ded.title || '',
@@ -272,10 +277,13 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             profilesHeading: S.profilesHeading, profilesIntro, countsHeading: S.countsHeading,
             countsSummary: fillString(S.countsSummary, { n: counts.length }),
             markUndecided: S.markUndecided, markGuilty: nouns.guilty, markClear: nouns.clear,
-            profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
+            notesLabel: S.notesLabel, profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
             cellNew: S.cellNew, makeCall: S.makeCall, confirmCall: S.confirmCall, goBack: S.goBack, viewDebrief: S.viewDebrief
         },
-        introLine: anyMarked ? null : S.boardIntro,
+        introLine: anyMarked ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
+        notesMode,
+        notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
+        notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
         knockoutLine: allowed.includes('ko') ? S.firstPunchAttacksOn : null,
         progress,
         profiles,
@@ -290,6 +298,20 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         faded, recovered,
         favours: Array.isArray(cv.favours) ? cv.favours.slice() : []
     };
+}
+
+/** How a call is made while the marks are notes: the mission's `strings.notesHow`, else by the first kind it allows. */
+function notesHowLine(ded, S, allowed) {
+    if (isObj(ded.strings) && typeof ded.strings.notesHow === 'string' && ded.strings.notesHow.trim()) return S.notesHow;
+    const verdicts = isObj(ded.verdicts) ? ded.verdicts : {};
+    // Precedence (R1-F2): the kind that makes the call, in the order accuse, report, final, act. A case that
+    // is `when: 'final'` makes its call at the end whatever else it allows (fixture D: final + ko); `ko` counts
+    // as acting only when `act` is allowed too, so a bare ko falls to the general line.
+    if (allowed.includes('accuse')) return S.notesHowAccuse;
+    if (allowed.includes('report')) return S.notesHowReport;
+    if (allowed.includes('final') || verdicts.when === 'final') return S.notesHowFinal;
+    if (allowed.includes('act')) return S.notesHowAct;
+    return S.notesHowAny;
 }
 
 /** The retry panel names nothing: it only says whether it is offered (§5.5 Retry). */
@@ -399,7 +421,7 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
     return [];
 }
 
-function byCountLine(ctx, entry, s, name, truthStatus) {
+function byCountLine(ctx, entry, s, name, truthStatus, held) {
     const S = ctx.S;
     const def = entry.clue ? ctx.clues[entry.clue] : null;
     const Label = cap((def && def.label) || '');
@@ -407,7 +429,7 @@ function byCountLine(ctx, entry, s, name, truthStatus) {
         const key = def.count === 1 ? S.countOne : def.count === 2 ? S.countTwo : S.countMany;
         return fillString(key, { Label, name, n: def.count });
     }
-    if (entry.how === 'pigeonhole') return fillString(S.pigeonhole, { Label, name });
+    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, label: Label.toLowerCase(), name });
     if (entry.how === 'markedForced') return fillString(S.markedForced, { name });
     if (entry.how === 'guiltyCount') {
         const kk = ctx.ded.guiltyCount;
@@ -417,13 +439,21 @@ function byCountLine(ctx, entry, s, name, truthStatus) {
     return '';
 }
 
+/** R1-F1: one line under Finish saying whether it ends the mission (true), goes on (false), or is unknown (null: no line). */
+function finishLineOf(ded, S, finishEnds) {
+    if (finishEnds !== true && finishEnds !== false) return null;
+    const d = isObj(ded.debrief) ? ded.debrief : {};
+    const key = finishEnds ? 'finishEndsLine' : 'finishGoesOnLine';
+    return typeof d[key] === 'string' && d[key].trim() ? d[key] : S[key];
+}
+
 const WRONG = new Set(['wrong_guilty', 'missed_guilty']);
 
 /**
  * The debrief. social is the reveal-merged social (every cell with its routes, `deduction.reveal`);
  * called only once caseView.disclosed is true.
  */
-export function buildDebriefModel(social, globals, caseView) {
+export function buildDebriefModel(social, globals, caseView, opts) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -524,7 +554,7 @@ export function buildDebriefModel(social, globals, caseView) {
         const byCount = (Array.isArray(rvS.byCount) ? rvS.byCount : []).map((e) => ({
             label: e.clue && clues[e.clue] ? clues[e.clue].label || '' : null,
             how: e.how,
-            line: byCountLine(ctx, e, s, name, t.status)
+            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true)
         })).filter((e) => e.line);
 
         return {
@@ -585,6 +615,7 @@ export function buildDebriefModel(social, globals, caseView) {
         favoursBackfired, destroyed, saved,
         closingLine: typeof reveal.closingLine === 'string' && reveal.closingLine ? reveal.closingLine : null,
         noBlame, noBlameLine,
-        summary
+        summary,
+        finishLine: finishLineOf(ded, S, opts && opts.finishEnds)
     };
 }

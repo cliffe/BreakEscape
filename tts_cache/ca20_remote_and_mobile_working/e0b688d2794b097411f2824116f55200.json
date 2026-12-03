@@ -1,0 +1,13 @@
+{
+  "key": "e0b688d2794b097411f2824116f55200",
+  "npc": "yusuf_demir",
+  "text": "Good catch on Sam's email. Staff overtime and health notes had already gone outside Carrholme, and a quick report is what lets us contain it.",
+  "voice": "Alnilam",
+  "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:52:02Z"
+}

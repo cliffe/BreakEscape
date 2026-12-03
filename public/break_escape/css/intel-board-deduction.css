@@ -136,6 +136,12 @@
     margin: 8px 0;
 }
 
+/* The picker (and the parts of the chosen profile) open inside this box, which already has their height,
+   so marking a suspect guilty does not push the cards below. Same in both themes: it is only a size. */
+.ded-root .ded-extra-reserved {
+    min-height: calc(84px + var(--ded-parts-rows, 0) * 26px);
+}
+
 .ded-root .ded-radio,
 .ded-root .ded-btn {
     font-family: var(--se-font-readable);
@@ -152,6 +158,45 @@
 .ded-root .ded-radio.is-on {
     background: #2a2118;
     color: #fffaf0;
+}
+
+/* Notes mode (the board cannot make the call): the marks read as pencilled notes, not verdicts. A pale
+   pencil fill when chosen instead of the solid ink of a verdict, and a pencil before "Your note:". */
+.ded-root .ded-notes,
+.ded-root .ded-notes-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The banner sits on the cork, so it is a paper slip of its own, like the cards */
+.ded-root .ded-notes {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
+.ded-root .ded-notes[data-marked="true"] {
+    background: #f3e7c9;
+}
+
+.ded-root .ded-notes-label {
+    margin: 8px 0 0;
+    color: #5a4632;
+}
+
+.ded-root .ded-marks-notes .ded-radio {
+    background: #fbf6ea;
+    color: #5a4632;
+    border: 2px solid #a8987e;
+}
+
+.ded-root .ded-marks-notes .ded-radio.is-on {
+    background: #e9dcc0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
 }
 
 .ded-root .ded-radio:focus-visible,

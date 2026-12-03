@@ -833,7 +833,10 @@ function interactionOffset(direction) {
     }
 }
 
-export function getState({ radius, limit } = {}) {
+// `radius` is in PIXELS (default 6 tiles = 192 px; a tile is 32 px). A caller who passes 20 or 60
+// thinking in tiles gets an empty scan, so `radiusTiles` is the unambiguous spelling.
+export function getState({ radius, radiusTiles, limit } = {}) {
+    if (radius === undefined && radiusTiles !== undefined) radius = radiusTiles * TILE_SIZE;
     const mg = activeMinigameSummary();
     return {
         ready: !!window.player && !!window.game,
@@ -859,6 +862,9 @@ export function getState({ radius, limit } = {}) {
         player: playerState(),
         room: currentRoomId(),
         nearby: mg ? [] : scanNearby(radius, limit),
+        // nearby is empty while a minigame owns the screen (a notes/bag view left open reads as
+        // "no objects here"); say why, and which radius (px) was used.
+        ...(mg ? { nearbyHidden: 'minigame-open' } : { nearbyRadiusPx: radius === undefined ? TILE_SIZE * 6 : radius }),
         // Dialogue lives inside the person-chat minigame; surfaced at the top
         // level too because it is the single most common thing to act on.
         dialogue: window.__test?.minigame?.getState?.()?.dialogue ?? null,

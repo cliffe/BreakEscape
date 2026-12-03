@@ -73,6 +73,16 @@ function converseIdleAction({ ended = false, idleWaits = 0 } = {}) {
   return idleWaits < MAX_IDLE_WAITS ? 'wait' : 'stop';
 }
 
+// Loop guard for converse: the same named choice taken again with the same line on screen. Records
+// the pick in `counts` (a Map) and says whether it has now been taken `max` times.
+const MAX_SAME_PICK = 3;
+function recordPick(counts, label, text, max = MAX_SAME_PICK) {
+  const key = `${label}|${text || ''}`;
+  const times = (counts.get(key) || 0) + 1;
+  counts.set(key, times);
+  return { times, stop: times >= max };
+}
+
 // Which on-screen option converse takes, or -1 for none (the caller then stops at the choice).
 // Default: the first option matching any pattern, preferring one not chosen yet in this converse
 // call, so a hub with sticky options and patterns ["Passwords","devices","File it"] walks the
@@ -87,4 +97,4 @@ function pickConverseChoice({ labels = [], patterns = [], chosen = new Set(), or
   return fresh !== undefined ? fresh : hits[0];
 }
 
-module.exports = { pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };
+module.exports = { pickConverseChoice, recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };

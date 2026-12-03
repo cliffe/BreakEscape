@@ -1,0 +1,71 @@
+// SC3 "Hot Desk": Dario Pike, freelance developer (an asker). Per SC3_CASE_SHEET.md 11.1 and 11.2.
+// Identical shape to Halloway's. The code 4417 is said only inside { sc3_developer_asked: } blocks. His
+// reward (the IT cupboard door, the tip) comes from the server, not from ink.
+VAR deduction_closed = false
+VAR se_intel_sc3_developer_desk = false
+VAR deduction_favour_sc3_developer = false
+// Synced scenario global.
+VAR sc3_developer_asked = false
+// Synced scenario global.
+VAR sc3_has_charger_box = false
+
+=== start ===
+Dario Pike: Hi. Headphones are on, but I can still hear you. Mostly. Wave if it's important.
+-> hub.topics
+
+=== hub ===
+Dario Pike: Oh, hello again. The build's running, so I'm all yours for about four minutes.
+-> topics
+
+= topics
++ [Seen anything odd on the post shelf?] -> ask_shelf
++ [What are you building?] -> ask_own
++ {se_intel_sc3_developer_desk and not sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed} [Need a hand with anything?] -> ask_favour
++ {sc3_developer_asked} [What's the locker-room code again?] -> code_again
++ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Here's your box from locker 3.] -> hand_over
++ [Leave it there.] -> leave
+
+=== ask_shelf ===
+Dario Pike: Not really. Headphones on, eyes on the screen. I don't watch shelves.
+Dario Pike: Rule of mine: what's not on my desk is not my problem.
+-> hub.topics
+
+=== ask_own ===
+Dario Pike: A game, at weekends. You keep a lighthouse and steer ships off the rocks. Sounds relaxing. It isn't.
+Dario Pike: Nobody has finished it yet. Including me, and I wrote it.
+-> hub.topics
+
+=== ask_favour ===
+~ sc3_developer_asked = true
+Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch never catches. #set_global:sc3_developer_asked:true
+{ sc3_has_charger_box:
+    Dario Pike: Oh, you've got it already! Hand it over and I'll open the IT cupboard. The forum console lives in there.
+- else:
+    Dario Pike: Bring it back and I'll open the IT cupboard for you. The forum console lives in there.
+}
+{ sc3_developer_asked:
+    Dario Pike: The locker-room code is 4417. The lockers are along the back wall.
+}
+-> hub.topics
+
+=== code_again ===
+{ sc3_developer_asked:
+    Dario Pike: 4417. Four, four, one, seven. Like a bad PIN, which it is.
+}
+-> hub.topics
+
+=== hand_over ===
+Narrator: You take it out. HaX's rule: no favours for anyone you haven't cleared.
+Narrator: Hand it over now?
++ [Not yet.] -> hub.topics
++ {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
+
+=== favour_done ===
+Narrator: You hand it over. #deduction_favour
+Dario Pike: Cheers! You've saved my battery and my afternoon.
+Dario Pike: The IT cupboard's open now. Wren gave me the door app for the printer. Go and say hello to that console.
+-> hub.topics
+
+=== leave ===
+Dario Pike: Right. Back to the build. Fingers crossed. #exit_conversation
+-> hub.topics

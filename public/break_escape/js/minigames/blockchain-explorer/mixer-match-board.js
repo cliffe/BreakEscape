@@ -18,6 +18,10 @@
 //   stateWrites:    { onTraced: <global set true when the slot is named>,
 //                     onOpen: [<globals set true when the board opens>],
 //                     onMatched: { <depositId>: <global set true on that deposit's correct link> } }
+//   skipFinalTrace: optional boolean; true ends the board after the last correct link (traced,
+//                   onTraced written) with no final "which slot" question. Default: ask it.
+//                   The finished panel then drops the big "<slotLabel> <slot>" line when the
+//                   matches share no slot, and the case check skips the one-slot rule.
 //
 // Closing is a normal exit: complete(true) with { mode, traced }, so a close
 // never emits minigame_failed. Tasks key on the onTraced global.
@@ -56,6 +60,7 @@ export class MixerMatchBoard {
         this.deposits = (md.deposits || []).map((d, i) => ({ ...d, colour: COLOURS[i % COLOURS.length] }));
         this.withdrawals = [...(md.withdrawals || [])].sort((a, b) => (parseTime(a.time) ?? 0) - (parseTime(b.time) ?? 0));
         this.stateWrites = md.stateWrites || {};
+        this.skipFinalTrace = md.skipFinalTrace === true;
 
         this.matches = {};          // depositId -> withdrawal
         this.selected = null;       // depositId
@@ -64,7 +69,7 @@ export class MixerMatchBoard {
         this.feedback = null;       // { kind: 'ok'|'bad'|'info', text }
         this.traced = false;
 
-        const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer });
+        const issues = checkCase({ deposits: this.deposits, withdrawals: this.withdrawals, mixer: this.mixer, skipFinalTrace: this.skipFinalTrace });
         if (issues.length) console.warn('[BlockchainExplorer mixer_match] case data:', issues.join('; '));
     }
 
@@ -152,7 +157,11 @@ export class MixerMatchBoard {
                     + `and it cleared ${formatHold(result.hold).slice(1)} later, after the ${this.mixer.minHoldHours}-hour hold.`
             };
             this.selected = this.nextUnmatched();
-            if (this.allMatched()) {
+            if (this.allMatched() && this.skipFinalTrace) {
+                this.traced = true;
+                this.feedback.text += ` That's all ${requiredDeposits(this.deposits).length}.`;
+                if (this.stateWrites.onTraced) writeGlobal(this.stateWrites.onTraced, true);
+            } else if (this.allMatched()) {
                 this.feedback.text += ` That's all ${requiredDeposits(this.deposits).length}. Now look at where they landed.`;
             }
         } else {
@@ -311,8 +320,8 @@ export class MixerMatchBoard {
             const slot = reusedSlot(this.deposits, this.matches);
             return `
                 <div class="bce-mx-mid-title">TRACED</div>
-                <div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>
-                <div class="bce-mx-text">${esc(this.completionText || `Every deposit came out in ${this.slotLabel} ${slot}.`)}</div>`;
+                ${(this.skipFinalTrace && slot === null) ? '' : `<div class="bce-mx-big">${esc(this.slotLabel)} ${esc(slot)}</div>`}
+                <div class="bce-mx-text">${esc(this.completionText || (this.skipFinalTrace && slot === null ? 'Trace complete.' : `Every deposit came out in ${this.slotLabel} ${slot}.`))}</div>`;
         }
         if (this.allMatched()) {
             const slots = [...new Set(this.withdrawals.map(w => String(w.slot)))].sort();

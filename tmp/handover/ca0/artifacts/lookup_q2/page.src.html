@@ -1,0 +1,120 @@
+<title>Kiosk Button Wording</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column; before/after shots side by side; three option cards; copy box at the end */
+:root{
+  --bg:#f3f6f4; --panel:#ffffff; --fg:#1d2a25; --muted:#5b6b64; --line:#c9d6d0;
+  --accent:#2f6f5e; --accent-soft:#e1efe9; --pick:#2f6f5e;
+  --display:"VT323", ui-monospace, monospace; --body:"Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141b18; --panel:#1c2521; --fg:#e4ece8; --muted:#9db0a7; --line:#33443d;
+  --accent:#6fc2a6; --accent-soft:#22332c; --pick:#6fc2a6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141b18; --panel:#1c2521; --fg:#e4ece8; --muted:#9db0a7; --line:#33443d;
+  --accent:#6fc2a6; --accent-soft:#22332c; --pick:#6fc2a6; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--body)}
+.wrap{max-width:980px;margin:0 auto;padding-block:28px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1,h2{font-family:var(--display);font-weight:400;letter-spacing:.02em;text-wrap:balance;margin:0}
+h1{font-size:2.6rem;line-height:1}
+h2{font-size:1.9rem;line-height:1.05;color:var(--accent)}
+p{margin:0;max-width:68ch}
+.eyebrow{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:12px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+figure{margin:0;background:var(--panel);border:2px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+figure img{width:100%;height:auto;image-rendering:pixelated;display:block}
+figcaption{font-size:.85rem;color:var(--muted)}
+.tbl{overflow-x:auto;border:2px solid var(--line);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:640px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--accent-soft)}
+.btn{display:inline-block;border:2px solid var(--accent);padding:1px 7px;font-size:.85rem;white-space:nowrap}
+.btn.go{background:var(--accent);color:var(--panel)}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;background:var(--panel);border:2px solid var(--line);padding:14px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--pick);box-shadow:inset 4px 0 0 var(--pick)}
+.opt input{margin-top:4px;accent-color:var(--pick)}
+.opt b{display:block;margin-bottom:2px}
+.sug{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin-left:6px}
+textarea{width:100%;min-height:80px;font:inherit;padding:8px;border:2px solid var(--line);background:var(--panel);color:var(--fg);box-sizing:border-box}
+textarea:focus,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.copy{display:flex;flex-direction:column;gap:8px}
+.copy pre{white-space:pre-wrap;background:var(--panel);border:2px solid var(--line);padding:10px;margin:0;font-size:.85rem}
+button{font:600 .95rem var(--body);background:var(--accent);color:var(--panel);border:0;padding:9px 16px;cursor:pointer;align-self:flex-start}
+.note{font-size:.85rem;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header style="display:flex;flex-direction:column;gap:8px">
+  <span class="eyebrow">Cyber Aware · kiosk step-away cards · question for the owner</span>
+  <h1>What should the kiosk buttons say?</h1>
+  <p>In a blind ca20 playtest a learner pressed "Carry on" on both kiosk cards. She read "Look up" as "look something up", so she skipped the attacker's half and finished in 5.5 minutes instead of 15. The fix makes each card say what you'll do, who you are and how long it takes. The engine now supports per-card labels (built and tested on a test scenario). Before the 17 episode cards get rewritten, pick the wording style.</p>
+</header>
+
+<section>
+  <h2>Before and after</h2>
+  <div class="shots">
+    <figure><img src="{{before_ca20.png}}" alt="ca20 card today: Before opening, buttons Look up and Carry on"><figcaption>Today, ca20: "Look up" / "Carry on". Nothing says you're the attacker or how long it takes.</figcaption></figure>
+    <figure><img src="{{a_choose.png}}" alt="Test card: tag, heading, time, buttons Meet the courier and Skip the courier"><figcaption>New engine, test scenario: role tag, time line, per-card verbs ("Meet the courier" / "Skip the courier"). Placeholder test text.</figcaption></figure>
+    <figure><img src="{{a_waiting.png}}" alt="Waiting card with only I'm done with the courier"><figcaption>After going out and coming back: only "I'm done with the courier". No skip wording once you've gone.</figcaption></figure>
+    <figure><img src="{{a_post.png}}" alt="Post-defend card: Try it in the room, Go and see, Straight to the debrief"><figcaption>After the defend round (13 episodes): "Go and see" / "Straight to the debrief", tag "Try it in the room".</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Option (a) in practice</h2>
+  <p>Per-card action verbs on the episodes whose card sends you into the world. Times come from measured runs.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Episode · card</th><th>Tag</th><th>Go</th><th>Skip</th><th>After coming back</th></tr></thead>
+    <tbody>
+      <tr><td>ca20 · before opening (attacker)</td><td>Attacker's side</td><td><span class="btn go">Plant the box</span></td><td><span class="btn">Skip the attacker's side</span></td><td><span class="btn">I'm done with the trap</span></td></tr>
+      <tr><td>ca20 · the café day</td><td>none</td><td><span class="btn go">Go to the café</span></td><td><span class="btn">Skip the café day</span></td><td><span class="btn">I'm done in the café</span></td></tr>
+      <tr><td>ca15 · USB drop (attacker)</td><td>Attacker's side</td><td><span class="btn go">Drop the stick</span></td><td><span class="btn">Skip the attacker's side</span></td><td><span class="btn">I'm done with the drop</span></td></tr>
+      <tr><td>ca16 · Ross's desk</td><td>In Ross's chair</td><td><span class="btn go">Be Ross for a minute</span></td><td><span class="btn">Skip Ross's desk</span></td><td><span class="btn">I'm done at the desk</span></td></tr>
+      <tr><td>ca16 · the corner</td><td>none</td><td><span class="btn go">Go out to the office</span></td><td><span class="btn">Skip this part</span></td><td><span class="btn">I'm done out there</span></td></tr>
+      <tr><td>ca08 · say it to Anjali</td><td>Try it in the room</td><td><span class="btn go">Go to Anjali</span></td><td><span class="btn">Skip this part</span></td><td><span class="btn">I'm done with Anjali</span></td></tr>
+      <tr><td>13 episodes · after defend</td><td>Try it in the room</td><td><span class="btn go">Go and see</span></td><td><span class="btn">Straight to the debrief</span></td><td>n/a</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">The card text changes to match. For example, the twelve "carry on in the room for a minute" lines (which used "carry on" to mean go, while the button called Carry on meant skip) become: "Go and see the room for a minute. Someone may ask you something. Your place on the kiosk is saved."</p>
+</section>
+
+<section>
+  <h2>Pick one</h2>
+  <div class="opts" role="radiogroup" aria-label="Button wording">
+    <label class="opt"><input type="radio" name="q2" id="q2a" value="a"><span><b>(a) Per-card action verbs<span class="sug">suggested</span></b>As the table above. Defaults "Go there" / "Go and see" where a card has none. Each button says what you'll do, which is also a hook ("Plant the box"). Costs one rewrite of 17 card lines.</span></label>
+    <label class="opt"><input type="radio" name="q2" id="q2b" value="b"><span><b>(b) One fixed word everywhere</b>"Step in" / "Skip" on every card. Consistent and learnable, but says nothing about the task, and "Step in" is its own small metaphor to learn.</span></label>
+    <label class="opt"><input type="radio" name="q2" id="q2c" value="c"><span><b>(c) Keep "Look up" / "Carry on"</b>Add only the tag and time lines. No card rewrite, but the misreading the tester hit stays.</span></label>
+  </div>
+  <label for="q2note" class="note">Notes (any label you'd change, tone, anything else)</label>
+  <textarea id="q2note" placeholder="Optional"></textarea>
+</section>
+
+<section class="copy">
+  <h2>Send your answer</h2>
+  <p class="note">Your pick and notes are kept in this browser. Copy them and paste into the chat (or BE0's form).</p>
+  <pre id="out">Q2 (kiosk button wording): no pick yet</pre>
+  <button id="copyBtn" type="button">Copy answer</button>
+</section>
+</div>
+
+<script>
+(function(){
+  const K='ca_lookup_q2_v1';
+  const radios=[...document.querySelectorAll('input[name=q2]')], note=document.getElementById('q2note'), out=document.getElementById('out');
+  const names={a:'(a) per-card action verbs',b:'(b) one fixed word everywhere',c:'(c) keep Look up / Carry on'};
+  function render(){
+    const r=radios.find(x=>x.checked);
+    out.textContent='Q2 (kiosk button wording): '+(r?names[r.value]:'no pick yet')+(note.value.trim()?' - '+note.value.trim():'');
+    try{localStorage.setItem(K,JSON.stringify({pick:r?r.value:null,note:note.value}))}catch(e){}
+  }
+  try{const s=JSON.parse(localStorage.getItem(K)||'null'); if(s){ if(s.pick){const r=radios.find(x=>x.value===s.pick); if(r) r.checked=true;} note.value=s.note||''; }}catch(e){}
+  radios.forEach(r=>r.addEventListener('change',render)); note.addEventListener('input',render); render();
+  document.getElementById('copyBtn').addEventListener('click',()=>{
+    const t=out.textContent;
+    navigator.clipboard.writeText(t).then(()=>{document.getElementById('copyBtn').textContent='Copied'},()=>{const s=window.getSelection(),g=document.createRange();g.selectNodeContents(out);s.removeAllRanges();s.addRange(g)});
+  });
+})();
+</script>

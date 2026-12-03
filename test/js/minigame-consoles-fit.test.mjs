@@ -48,7 +48,8 @@ test('pop-ups close with the shared X; the SIS and ESD confirms have one named b
     assert.match(sis, /id="sis-confirm-yes">Confirm Tamper Report</);
     assert.match(css('sis-config-threshold-minigame.css'), /\.sis-modal-with-x h4 \{[^}]*padding-right: 40px/, 'pop-up title stops short of its X');
     const esd = src(SCENES['esd-pushbutton']);
-    assert.match(esd, /id="esd-confirm">CONFIRM - INITIATE SHUTDOWN</);
+    assert.match(esd, /id="esd-confirm">\${escapeHtml\(displayDashes\(confirmButtonText\)\)}</);
+    assert.match(esd, /: 'CONFIRM - INITIATE SHUTDOWN'/);
     assert.match(esd, /id="esd-confirm-x"/, 'the ESD confirm has its own X (sis02 m2)');
     assert.doesNotMatch(esd, /id="esd-cancel"/, 'no CANCEL beside the one named button');
     // The scene X hides while a confirm or pop-up is open, so one X shows at a time

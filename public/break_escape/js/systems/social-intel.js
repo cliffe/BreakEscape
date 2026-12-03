@@ -190,10 +190,11 @@ export function evidenceNoteTitle(subject, fact) {
  * @param {string} [opts.npcId]
  * @param {string} [opts.source]    label for the intel_collected event
  * @param {string} [opts.objectId]  the object whose triggerOnInteract granted it (a cell claim's route)
+ * @param {Object} [opts.batch]     a grant_facts batch: the claim's answer counts into it, no toast of its own
  * @returns {{ granted: boolean, pending?: boolean, id: string, label?: string, subject?: string,
  *            readiness?: Object }}
  */
-export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null } = {}) {
+export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null, batch = null } = {}) {
     if (typeof id !== 'string' || !id) return { granted: false, id };
     const bare = id.startsWith(INTEL_PREFIX) ? id.slice(INTEL_PREFIX.length) : id;
     const globals = globalsOf();
@@ -214,7 +215,7 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
             console.warn(`[social-intel] Cell "${bare}": no claim for source "${source}"; not granted`);
             return { granted: false, id: bare };
         }
-        rt.claimCell(bare, claim, { source, npcId, objectId });
+        rt.claimCell(bare, claim, batch ? { source, npcId, objectId, batch } : { source, npcId, objectId });
         return { granted: false, pending: true, id: bare };
     }
     if (facts && !fact) {

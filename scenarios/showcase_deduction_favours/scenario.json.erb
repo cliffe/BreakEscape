@@ -1,0 +1,1348 @@
+<%# Showcase SC3, "Hot Desk" (case sheet SC3_CASE_SHEET.md): a co-working dead drop, four members, two favours, a shared forum login and a one-way release. Not part of the campaign. %>
+{
+  "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMembers will ask you for small favours. Don't do favours for anyone you haven't cleared.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc3_floor",
+  "startPosition": {
+    "x": 6,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Day member",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc3_hax"
+      ],
+      "observations": "HaX is on speed dial."
+    },
+    {
+      "type": "lockpick",
+      "name": "Lockpick",
+      "takeable": true,
+      "puzzle_graph_unlocks": [
+        "sc3_reception_drawer",
+        "sc3_corner_pedestal"
+      ],
+      "observations": "Standard SAFETYNET kit. Good on old desk locks."
+    }
+  ],
+  "creditsOverlay": {
+    "ticker": [
+      "CASE CLOSED",
+      "QUAYSIDE WORKS"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc3_case",
+      "title": "Hot Desk",
+      "description": "Find the member working ENTROPY's dead drop, then make the call on HaX's laptop in the meeting pod.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "sc3_case_solved",
+          "title": "Name the agent, and only the agent",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc3_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:sc3_ending",
+        "condition": "globalVars.deduction_solved",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The shelf_life account went quiet that afternoon.",
+            "Quayside Works changed its front desk password."
+          ]
+        },
+        "credits": [
+          {
+            "text": "HOT DESK",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "Every call was right."
+          },
+          {
+            "text": "The drop parcel left the building in a taped box.",
+            "condition": "globalVars.sc3_drop_away"
+          }
+        ]
+      },
+      {
+        "trigger": "global_variable_changed:sc3_ending",
+        "condition": "!globalVars.deduction_solved",
+        "playlist": "end",
+        "outcome": "active",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The shelf_life account went quiet that afternoon.",
+            "Someone at Quayside Works is still collecting."
+          ]
+        },
+        "credits": [
+          {
+            "text": "HOT DESK",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          },
+          {
+            "text": ""
+          },
+          {
+            "text": "You named a member who had done nothing.",
+            "condition": "globalVars.deduction_wrong_calls >= 1"
+          },
+          {
+            "text": "The agent was cleared and kept their desk.",
+            "condition": "globalVars.deduction_missed >= 1"
+          },
+          {
+            "text": "The drop parcel left the building in a taped box.",
+            "condition": "globalVars.sc3_drop_away"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_sc3_manager_desk": false,
+    "se_intel_sc3_developer_desk": false,
+    "se_intel_sc3_bookkeeper_desk": false,
+    "se_intel_sc3_courier_desk": false,
+    "se_intel_sc3_manager_handle": false,
+    "se_intel_sc3_developer_handle": false,
+    "se_intel_sc3_bookkeeper_handle": false,
+    "se_intel_sc3_courier_handle": false,
+    "se_intel_sc3_manager_parcel": false,
+    "se_intel_sc3_developer_parcel": false,
+    "se_intel_sc3_bookkeeper_parcel": false,
+    "se_intel_sc3_courier_parcel": false,
+    "se_intel_sc3_manager_tip": false,
+    "se_intel_sc3_developer_tip": false,
+    "deduction_verdict_sc3_manager": "",
+    "deduction_verdict_sc3_developer": "",
+    "deduction_verdict_sc3_bookkeeper": "",
+    "deduction_verdict_sc3_courier": "",
+    "deduction_outcome_sc3_manager": "",
+    "deduction_outcome_sc3_developer": "",
+    "deduction_outcome_sc3_bookkeeper": "",
+    "deduction_outcome_sc3_courier": "",
+    "deduction_closed": false,
+    "deduction_favour_sc3_manager": false,
+    "deduction_favour_sc3_developer": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "deduction_faded_sc3_manager_parcel": false,
+    "deduction_faded_sc3_developer_parcel": false,
+    "deduction_faded_sc3_courier_parcel": false,
+    "deduction_faded_sc3_bookkeeper_parcel": false,
+    "sc3_briefed": false,
+    "sc3_manager_asked": false,
+    "sc3_developer_asked": false,
+    "sc3_keycard_returned": false,
+    "sc3_has_spare_keycard": false,
+    "sc3_has_charger_box": false,
+    "sc3_lunt_leaving": false,
+    "sc3_courier_released": false,
+    "sc3_drop_away": false,
+    "sc3_ending": false,
+    "se_osint_state": {}
+  },
+  "triggers": [
+    {
+      "id": "t_sc3_book_manager",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc3_manager_parcel"
+          ],
+          "place": "the parcel book in the reception drawer"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc3_manager_parcel"
+    },
+    {
+      "id": "t_sc3_book_developer",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc3_developer_parcel"
+          ],
+          "place": "the parcel book in the reception drawer"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc3_developer_parcel"
+    },
+    {
+      "id": "t_sc3_book_bookkeeper",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc3_bookkeeper_parcel"
+          ],
+          "place": "the parcel book in the reception drawer"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc3_bookkeeper_parcel"
+    },
+    {
+      "id": "t_sc3_book_courier",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc3_courier_parcel"
+          ],
+          "place": "the parcel book in the reception drawer"
+        }
+      ],
+      "condition": "!globalVars.deduction_faded_sc3_courier_parcel"
+    },
+    {
+      "id": "t_sc3_scanner",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_lunt_scanner"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc3_manager_parcel",
+            "sc3_developer_parcel",
+            "sc3_bookkeeper_parcel",
+            "sc3_courier_parcel"
+          ],
+          "place": "the scanner in the corner desk pedestal"
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "sc3_van_timer",
+      "delayMs": 180000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_lunt_leaving",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc3_floor": {
+      "type": "room_qdc_open",
+      "door_sign": "Open-plan floor",
+      "connections": {
+        "north": "sc3_pod",
+        "south": "sc3_lockers",
+        "east": "sc3_it_cupboard"
+      },
+      "npcs": [
+        {
+          "id": "sc3_manager",
+          "displayName": "Wren Halloway",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "spriteSheet": "gwen_pritchard",
+          "spriteTalk": "assets/characters/gwen_pritchard_talk.png",
+          "spriteVisemes": "assets/characters/gwen_pritchard_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_manager.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "keycard",
+              "id": "sc3_guest_card",
+              "name": "Guest card",
+              "takeable": true,
+              "opens_lock": "sc3_it_card",
+              "observations": "A guest keycard on a Quayside Works lanyard. Opens the staff doors."
+            }
+          ]
+        },
+        {
+          "id": "sc3_developer",
+          "displayName": "Dario Pike",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 5
+          },
+          "spriteSheet": "jesse_tran",
+          "spriteTalk": "assets/characters/jesse_tran_talk.png",
+          "spriteVisemes": "assets/characters/jesse_tran_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_developer.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc3_bookkeeper",
+          "displayName": "Mabel Osei",
+          "npcType": "person",
+          "position": {
+            "x": 1,
+            "y": 5
+          },
+          "spriteSheet": "ama_owusu",
+          "spriteTalk": "assets/characters/ama_owusu_talk.png",
+          "spriteVisemes": "assets/characters/ama_owusu_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_bookkeeper.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc3_courier",
+          "displayName": "Ezra Lunt",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 8
+          },
+          "spriteSheet": "kieran_doyle",
+          "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+          "spriteVisemes": "assets/characters/kieran_doyle_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_courier.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_lunt_leaving",
+              "condition": "value === true && !globalVars.sc3_courier_released && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "bark": "Van's due at the gate soon. Shout if you need me before I go.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_courier_released",
+              "condition": "value === true",
+              "cooldown": 0,
+              "setVisible": false
+            },
+            {
+              "eventPattern": "room_entered:sc3_floor",
+              "condition": "globalVars.sc3_courier_released === true",
+              "cooldown": 0,
+              "setVisible": false
+            }
+          ]
+        },
+        {
+          "id": "sc3_hax",
+          "displayName": "HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_v2_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_hax.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1000,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "start",
+            "skipIfGlobal": "sc3_briefed",
+            "setGlobalOnStart": "sc3_briefed"
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc3_floor_plan",
+          "name": "Floor plan",
+          "takeable": false,
+          "position": {
+            "x": 6,
+            "y": 2
+          },
+          "sprite": "lw_evac_plan1",
+          "readable": false,
+          "observations": "The co-working floor plan, with every member's desk marked.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Quayside Works floor plan",
+              "message": "Hot desks beside the post shelf, first come first served: reception (W. Halloway), desk 7 (D. Pike), desk 4 (M. Osei). Far side, by the window: the corner desk (E. Lunt)."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc3_manager_desk",
+                "sc3_developer_desk",
+                "sc3_bookkeeper_desk",
+                "sc3_courier_desk"
+              ],
+              "place": "the floor plan on the wall"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "sc3_noticeboard",
+          "name": "Noticeboard",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 2
+          },
+          "sprite": "notice_board1",
+          "readable": true,
+          "observations": "A cork noticeboard by the door.",
+          "text": "QUAYSIDE WORKS: HOUSE RULES\n1. Parcels are booked in at reception and wait on the post shelf.\n2. Lost property goes to the locker room. A member who needs something fetched will give you the door code.\n3. The members' forum is open on the members' PC.\n4. The IT cupboard is staff only."
+        },
+        {
+          "type": "osint-workstation",
+          "id": "sc3_members_pc",
+          "name": "Members' PC",
+          "takeable": false,
+          "position": {
+            "x": 1,
+            "y": 3
+          },
+          "observations": "A shared PC, open on the members' forum. Each post shows where it was sent from. A login names an account, not who was sitting at it.",
+          "minigameData": {
+            "siteIds": [
+              "sc3_board_public"
+            ],
+            "start": "sc3_board_public.board"
+          }
+        },
+        {
+          "type": "safe",
+          "id": "sc3_reception_drawer",
+          "name": "Reception drawer",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "sprite": "exec_desk_drawer1",
+          "observations": "The reception desk's drawer. Locked.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc3_parcel_book",
+              "name": "Parcel book",
+              "takeable": true,
+              "readable": true,
+              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
+              "textVariants": [
+                {
+                  "condition": "globalVars.deduction_faded_sc3_manager_parcel && globalVars.deduction_faded_sc3_bookkeeper_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel && globalVars.deduction_faded_sc3_courier_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_manager_parcel",
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel",
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_developer_parcel",
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: (this page is torn out)\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
+                },
+                {
+                  "condition": "globalVars.deduction_faded_sc3_courier_parcel",
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                }
+              ]
+            }
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc3_master_lock",
+          "keyPins": [
+            40,
+            55,
+            30,
+            50
+          ],
+          "difficulty": "easy"
+        },
+        {
+          "type": "notes",
+          "id": "sc3_post_shelf",
+          "name": "Post shelf",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "sprite": "lw_pigeonholes3",
+          "readable": false,
+          "observations": "Pigeonholes, and a shelf for parcels waiting to be collected. Empty today."
+        },
+        {
+          "type": "safe",
+          "id": "sc3_corner_pedestal",
+          "name": "Corner desk pedestal",
+          "takeable": false,
+          "position": {
+            "x": 2,
+            "y": 8
+          },
+          "sprite": "component_drawers1",
+          "observations": "A pedestal under the corner desk. A scanner cable trails out of the top drawer. Locked.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "sc3_lunt_scanner",
+              "name": "Handheld scanner, docked",
+              "takeable": true,
+              "readable": true,
+              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
+            }
+          ],
+          "locked": true,
+          "lockType": "key",
+          "requires": "sc3_master_lock",
+          "keyPins": [
+            40,
+            55,
+            30,
+            50
+          ],
+          "difficulty": "easy"
+        }
+      ]
+    },
+    "sc3_pod": {
+      "type": "room_meeting",
+      "door_sign": "Meeting pod",
+      "connections": {
+        "south": "sc3_floor"
+      },
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "sc3_case_file",
+          "name": "HaX's laptop",
+          "takeable": false,
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "observations": "HaX's laptop, open on the case file. The call is made here.",
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": true
+          }
+        }
+      ]
+    },
+    "sc3_lockers": {
+      "type": "room_qdc_open",
+      "door_sign": "Locker room: members only",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "4417",
+      "connections": {
+        "north": "sc3_floor"
+      },
+      "objects": [
+        {
+          "type": "safe",
+          "id": "sc3_locker_3",
+          "name": "Locker 3",
+          "takeable": false,
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "sprite": "hq_locker_a1",
+          "locked": false,
+          "observations": "Locker 3. The latch never caught.",
+          "contents": [
+            {
+              "type": "m09_box_taped1",
+              "id": "sc3_charger_box",
+              "name": "Charger box",
+              "takeable": true,
+              "observations": "A small charger box, taped shut.",
+              "onPickup": {
+                "setVariable": {
+                  "sc3_has_charger_box": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "safe",
+          "id": "sc3_lost_property",
+          "name": "Lost property box",
+          "takeable": false,
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "sprite": "m10_kit_crate1",
+          "locked": false,
+          "observations": "A crate of odd gloves, chargers and keycards.",
+          "contents": [
+            {
+              "type": "id_badge",
+              "id": "sc3_spare_keycard",
+              "name": "Spare keycard",
+              "takeable": true,
+              "observations": "A spare member keycard, tagged 'Reception: return me'.",
+              "onPickup": {
+                "setVariable": {
+                  "sc3_has_spare_keycard": true
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sc3_it_cupboard": {
+      "type": "room_it",
+      "door_sign": "IT cupboard: staff only",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "sc3_it_card",
+      "connections": {
+        "west": "sc3_floor"
+      },
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "sc3_admin_console",
+          "name": "Forum admin console",
+          "takeable": false,
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "observations": "The members' forum, logged in as admin.",
+          "minigameData": {
+            "siteIds": [
+              "sc3_board_admin"
+            ],
+            "start": "sc3_board_admin.sources"
+          }
+        },
+        {
+          "type": "key",
+          "id": "sc3_master_key",
+          "name": "Master key",
+          "takeable": true,
+          "opens_lock": "sc3_master_lock",
+          "keyPins": [
+            40,
+            55,
+            30,
+            50
+          ],
+          "observations": "The building's master key, from a hook marked 'Drawers'.",
+          "position": {
+            "x": 6,
+            "y": 4
+          }
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc3_manager",
+        "name": "Wren Halloway",
+        "role": "Community manager"
+      },
+      {
+        "id": "sc3_developer",
+        "name": "Dario Pike",
+        "role": "Freelance developer"
+      },
+      {
+        "id": "sc3_bookkeeper",
+        "name": "Mabel Osei",
+        "role": "Bookkeeper"
+      },
+      {
+        "id": "sc3_courier",
+        "name": "Ezra Lunt",
+        "role": "Courier, rents the corner desk"
+      },
+      {
+        "id": "sc3_hax",
+        "name": "HaX",
+        "role": "Your handler"
+      },
+      {
+        "id": "sc3_handle_shelf_life",
+        "name": "shelf_life",
+        "role": "Forum handle"
+      }
+    ],
+    "intelFacts": {
+      "sc3_manager_desk": {
+        "text": "The floor plan puts Wren Halloway at reception, beside the post shelf.",
+        "label": "Halloway: at reception, by the post shelf",
+        "subject": "sc3_manager",
+        "source": "sc3_floor_plan",
+        "deduction": {
+          "suspect": "sc3_manager",
+          "clue": "near_shelf",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc3_floor_plan",
+              "place": "the floor plan on the wall"
+            }
+          ]
+        }
+      },
+      "sc3_developer_desk": {
+        "text": "The floor plan puts Dario Pike at desk 7, beside the post shelf.",
+        "label": "Pike: desk 7, by the post shelf",
+        "subject": "sc3_developer",
+        "source": "sc3_floor_plan",
+        "deduction": {
+          "suspect": "sc3_developer",
+          "clue": "near_shelf",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc3_floor_plan",
+              "place": "the floor plan on the wall"
+            }
+          ]
+        }
+      },
+      "sc3_bookkeeper_desk": {
+        "text": "The floor plan puts Mabel Osei at desk 4, beside the post shelf.",
+        "label": "Osei: desk 4, by the post shelf",
+        "subject": "sc3_bookkeeper",
+        "source": "sc3_floor_plan",
+        "deduction": {
+          "suspect": "sc3_bookkeeper",
+          "clue": "near_shelf",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc3_floor_plan",
+              "place": "the floor plan on the wall"
+            }
+          ]
+        }
+      },
+      "sc3_courier_desk": {
+        "text": "The floor plan puts Ezra Lunt at the corner desk on the far side, by the window.",
+        "label": "Lunt: the corner desk, far side",
+        "subject": "sc3_courier",
+        "source": "pub_lunt_desk",
+        "deduction": {
+          "suspect": "sc3_courier",
+          "clue": "far_side",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc3_floor_plan",
+              "place": "the floor plan on the wall"
+            },
+            {
+              "via": "osint",
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
+            }
+          ]
+        }
+      },
+      "sc3_manager_handle": {
+        "text": "The drop handle shelf_life posted from the front desk PC, on Wren Halloway's login.",
+        "label": "Halloway: the front desk login posts as the drop handle",
+        "subject": "sc3_manager",
+        "source": "pub_src_front",
+        "deduction": {
+          "suspect": "sc3_manager",
+          "clue": "drop_handle",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
+            }
+          ]
+        }
+      },
+      "sc3_developer_handle": {
+        "text": "The drop handle shelf_life posted from desk 7, on Dario Pike's login.",
+        "label": "Pike: the desk 7 login posts as the drop handle",
+        "subject": "sc3_developer",
+        "source": "pub_src_desk7",
+        "deduction": {
+          "suspect": "sc3_developer",
+          "clue": "drop_handle",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
+            }
+          ]
+        }
+      },
+      "sc3_bookkeeper_handle": {
+        "text": "Mabel Osei posts on the forum only under her own name.",
+        "label": "Osei: posts under her own name",
+        "subject": "sc3_bookkeeper",
+        "source": "adm_src_osei",
+        "deduction": {
+          "suspect": "sc3_bookkeeper",
+          "clue": "own_name",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc3_board_admin",
+              "room": "sc3_it_cupboard"
+            }
+          ]
+        }
+      },
+      "sc3_courier_handle": {
+        "text": "Ezra Lunt posts on the forum only under his own name.",
+        "label": "Lunt: posts under his own name",
+        "subject": "sc3_courier",
+        "source": "pub_lunt_sig",
+        "deduction": {
+          "suspect": "sc3_courier",
+          "clue": "own_name",
+          "routes": [
+            {
+              "via": "osint",
+              "id": "sc3_board_public",
+              "room": "sc3_floor"
+            }
+          ]
+        }
+      },
+      "sc3_manager_parcel": {
+        "text": "The parcel book shows Wren Halloway never signed for the drop parcel.",
+        "label": "Halloway: never signed for it",
+        "subject": "sc3_manager",
+        "source": "sc3_reception_drawer",
+        "deduction": {
+          "suspect": "sc3_manager",
+          "clue": "no_drop",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc3_book_manager",
+              "place": "the parcel book in the reception drawer",
+              "closedBy": "deduction_faded_sc3_manager_parcel"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc3_scanner",
+              "place": "the scanner in the corner desk pedestal"
+            }
+          ]
+        }
+      },
+      "sc3_developer_parcel": {
+        "text": "The parcel book shows Dario Pike signed for the drop parcel on Tuesday, taking it off the shelf.",
+        "label": "Pike: signed for the drop parcel",
+        "subject": "sc3_developer",
+        "source": "sc3_reception_drawer",
+        "deduction": {
+          "suspect": "sc3_developer",
+          "clue": "signed_drop",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc3_book_developer",
+              "place": "the parcel book in the reception drawer",
+              "closedBy": "deduction_faded_sc3_developer_parcel"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc3_scanner",
+              "place": "the scanner in the corner desk pedestal"
+            }
+          ]
+        }
+      },
+      "sc3_bookkeeper_parcel": {
+        "text": "The parcel book shows Mabel Osei signed for the drop parcel when it came in on Monday.",
+        "label": "Osei: signed the drop parcel in",
+        "subject": "sc3_bookkeeper",
+        "source": "sc3_reception_drawer",
+        "deduction": {
+          "suspect": "sc3_bookkeeper",
+          "clue": "signed_drop",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc3_book_bookkeeper",
+              "place": "the parcel book in the reception drawer",
+              "closedBy": "deduction_faded_sc3_bookkeeper_parcel"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc3_scanner",
+              "place": "the scanner in the corner desk pedestal"
+            }
+          ]
+        }
+      },
+      "sc3_courier_parcel": {
+        "text": "The parcel book shows Ezra Lunt never signed for the drop parcel.",
+        "label": "Lunt: never signed for it",
+        "subject": "sc3_courier",
+        "source": "sc3_reception_drawer",
+        "deduction": {
+          "suspect": "sc3_courier",
+          "clue": "no_drop",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc3_book_courier",
+              "place": "the parcel book in the reception drawer",
+              "closedBy": "deduction_faded_sc3_courier_parcel"
+            },
+            {
+              "via": "trigger",
+              "id": "t_sc3_scanner",
+              "place": "the scanner in the corner desk pedestal"
+            }
+          ]
+        }
+      },
+      "sc3_manager_tip": {
+        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
+        "label": "Halloway: a tip about the parcel book",
+        "subject": "sc3_manager",
+        "source": "sc3_manager"
+      },
+      "sc3_developer_tip": {
+        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
+        "label": "Pike: a tip about the parcel book",
+        "subject": "sc3_developer",
+        "source": "sc3_developer"
+      }
+    },
+    "osint": {
+      "title": "Members' forum",
+      "sites": [
+        {
+          "id": "sc3_board_public",
+          "name": "Quayside Works members' board",
+          "url": "members.quaysideworks.example",
+          "type": "company-site",
+          "logo": false,
+          "pages": [
+            {
+              "id": "board",
+              "title": "Members' board",
+              "path": "/board",
+              "blocks": [
+                {
+                  "id": "pub_head",
+                  "kind": "heading",
+                  "text": "Noticeboard"
+                },
+                {
+                  "id": "pub_post_1",
+                  "kind": "post",
+                  "author": "sc3_handle_shelf_life",
+                  "date": "Monday",
+                  "text": "Collection Tuesday, usual shelf. Small box."
+                },
+                {
+                  "id": "pub_src_front",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Front desk PC (W. Halloway's login)",
+                  "fact": "sc3_manager_handle"
+                },
+                {
+                  "id": "pub_post_2",
+                  "kind": "post",
+                  "author": "sc3_handle_shelf_life",
+                  "date": "Thursday last week",
+                  "text": "Thanks all. Same again next week."
+                },
+                {
+                  "id": "pub_src_desk7",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Desk 7 PC (D. Pike's login)",
+                  "fact": "sc3_developer_handle"
+                },
+                {
+                  "id": "pub_post_3",
+                  "kind": "post",
+                  "author": "sc3_courier",
+                  "date": "Tuesday",
+                  "text": "Van runs at 9 and 4. Leave outgoing parcels on the corner desk."
+                },
+                {
+                  "id": "pub_lunt_sig",
+                  "kind": "field",
+                  "label": "Posted by",
+                  "value": "Ezra Lunt, his own account",
+                  "fact": "sc3_courier_handle"
+                },
+                {
+                  "id": "pub_lunt_desk",
+                  "kind": "field",
+                  "label": "Sent from",
+                  "value": "Corner desk PC, far side by the window",
+                  "fact": "sc3_courier_desk"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sc3_board_admin",
+          "name": "Members' board: admin",
+          "url": "admin.quaysideworks.example",
+          "type": "company-site",
+          "logo": false,
+          "pages": [
+            {
+              "id": "sources",
+              "title": "Post sources",
+              "path": "/admin/sources",
+              "blocks": [
+                {
+                  "id": "adm_head",
+                  "kind": "heading",
+                  "text": "Where each post came from"
+                },
+                {
+                  "id": "adm_note",
+                  "text": "Admin view: the accounts behind each name. A shared login could be anyone at that desk."
+                },
+                {
+                  "id": "adm_post_3",
+                  "kind": "post",
+                  "author": "sc3_bookkeeper",
+                  "date": "Wednesday",
+                  "text": "October invoices are out. Pay by Friday, please."
+                },
+                {
+                  "id": "adm_src_osei",
+                  "kind": "field",
+                  "label": "Posted from",
+                  "value": "M. Osei's own account, desk 4. No other handle.",
+                  "fact": "sc3_bookkeeper_handle"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "deduction": {
+      "title": "Hot Desk",
+      "verdictNoun": {
+        "guilty": "ENTROPY agent",
+        "clear": "Not an agent"
+      },
+      "suspects": [
+        "sc3_manager",
+        "sc3_developer",
+        "sc3_bookkeeper",
+        "sc3_courier"
+      ],
+      "slots": [
+        {
+          "id": "desk",
+          "label": "Where they sit",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "handle",
+          "label": "How they post",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "parcel",
+          "label": "The drop parcel",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "near_shelf": {
+          "slot": "desk",
+          "label": "near the post shelf",
+          "count": 3,
+          "clause": "near the post shelf"
+        },
+        "far_side": {
+          "slot": "desk",
+          "label": "on the far side",
+          "count": 1
+        },
+        "drop_handle": {
+          "slot": "handle",
+          "label": "posts as the drop handle",
+          "count": 2,
+          "clause": "posts as the drop handle"
+        },
+        "own_name": {
+          "slot": "handle",
+          "label": "posts under own name",
+          "count": 2
+        },
+        "signed_drop": {
+          "slot": "parcel",
+          "label": "signed for the drop parcel",
+          "count": 2,
+          "clause": "signed for the drop parcel"
+        },
+        "no_drop": {
+          "slot": "parcel",
+          "label": "never signed for it",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "collector",
+          "label": "Collector",
+          "text": "Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Sits near the post shelf",
+              "posts as the drop handle",
+              "signed for the drop parcel"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "near_shelf"
+              },
+              {
+                "has": "drop_handle"
+              },
+              {
+                "has": "signed_drop"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc3_manager": null,
+        "sc3_developer": "collector",
+        "sc3_bookkeeper": null,
+        "sc3_courier": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true
+        }
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "hidden",
+        "twistNote": "A favour for the wrong member cost you two pages of the parcel book.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "sc3_case_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "sc3_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "sc3_ending",
+            "value": true
+          }
+        ],
+        "retry": 0
+      },
+      "closeHint": "Every member is marked. Make the call on HaX's laptop in the meeting pod.",
+      "closeRoute": "How this case closes: the final call on HaX's laptop in the meeting pod. Mark every member first; anyone you mark Not an agent is cleared.",
+      "nudge": false,
+      "favours": {
+        "sc3_manager": {
+          "unlockFact": "sc3_manager_desk",
+          "room": "sc3_lockers",
+          "item": "sc3_spare_keycard",
+          "reward": [
+            {
+              "type": "grant_fact",
+              "fact": "sc3_manager_tip"
+            }
+          ],
+          "debriefLine": "You returned Wren Halloway's spare keycard before clearing her. This time it was only a keycard.",
+          "_why": "No onBackfire: Halloway is clear, and the debrief lists favours for guilty suspects only. Same shape as Pike's otherwise (KA-R3-4, fixture A's Delacroix). Her guest card is a held item given in her hand-over ink (SR1-20)."
+        },
+        "sc3_developer": {
+          "unlockFact": "sc3_developer_desk",
+          "room": "sc3_lockers",
+          "item": "sc3_charger_box",
+          "reward": [
+            {
+              "type": "unlock_door",
+              "room_id": "sc3_it_cupboard"
+            },
+            {
+              "type": "grant_fact",
+              "fact": "sc3_developer_tip"
+            }
+          ],
+          "onBackfire": [
+            {
+              "type": "set_global",
+              "key": "sc3_drop_away",
+              "value": true
+            },
+            {
+              "type": "deduction_tamper",
+              "facts": [
+                "sc3_manager_parcel",
+                "sc3_bookkeeper_parcel",
+                "sc3_developer_parcel",
+                "sc3_courier_parcel"
+              ],
+              "text": "A page is torn from the parcel book.",
+              "emptyText": "Someone has been at the parcel book, but you'd already read every page."
+            },
+            {
+              "type": "deduction_tamper",
+              "facts": [
+                "sc3_manager_parcel",
+                "sc3_bookkeeper_parcel",
+                "sc3_developer_parcel",
+                "sc3_courier_parcel"
+              ],
+              "text": "A second page is gone as well."
+            }
+          ],
+          "debriefLine": "You fetched Dario Pike's taped box before clearing him. It was the drop parcel, and it left the building with him."
+        }
+      },
+      "strings": {
+        "stakesHidden": "The stakes are not known. Favours have a price, and you find out what it was at the end.",
+        "finalConfirm": "This closes the case. HaX will act on every name you give.",
+        "favourNoLine": "You helped <name> before checking them, and the drop got a hand.",
+        "noBlameAllRight": "Every call matched the evidence. The drop is shut down."
+      },
+      "debrief": {
+        "closingLine": "The drop handle posted from desk 7 and from the front desk's shared login, and two members signed for the parcel. A shared login names an account, not a person: one match was never proof, only all three together. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
+        "notes": [
+          {
+            "suspect": "sc3_courier",
+            "condition": "globalVars.sc3_courier_released",
+            "text": "Letting Ezra Lunt leave was not clearing him. The floor plan did that: his desk is nowhere near the post shelf."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.deduction_outcome_sc3_manager === 'wrong_guilty'",
+            "text": "Wren Halloway runs the shared front desk login, so its posts name the account, not her. The parcel book shows she never signed for the drop."
+          },
+          {
+            "suspect": "sc3_bookkeeper",
+            "condition": "globalVars.deduction_outcome_sc3_bookkeeper === 'wrong_guilty'",
+            "text": "Mabel Osei sits by the shelf and signed the drop parcel in, but she posts only under her own name. Two out of three is not the profile."
+          },
+          {
+            "suspect": "sc3_courier",
+            "condition": "globalVars.deduction_outcome_sc3_courier === 'wrong_guilty'",
+            "text": "Ezra Lunt carries parcels for a living, but his desk is on the far side and he never signed for the drop."
+          }
+        ]
+      }
+    }
+  }
+}

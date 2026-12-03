@@ -1,0 +1,14 @@
+{
+  "key": "fc1f473998c4c00a4a240fae3d962eeb",
+  "npc": "lorna_easton",
+  "text": "Perfect. And nobody heard it but me.",
+  "delivery": "pleased, reassured",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:50:10Z"
+}

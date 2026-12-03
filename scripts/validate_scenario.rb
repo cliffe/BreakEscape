@@ -355,6 +355,18 @@ end
 # The keys the schema declares for the object at a data pointer (properties of the node and of its
 # allOf/anyOf/oneOf branches), without "_" keys unless underscore is true. A grant_foothold action
 # uses its own definition.
+# The keys a branch's "x-type-only" map ({ key: [types] }) keeps for other `type`s: known only on the
+# listed types (lints_extra X20: an action's facts, place and route belong to grant_fact, grant_facts and
+# deduction_tamper only).
+def type_scoped_keys(snode, node)
+  return [] unless snode.is_a?(BreakEscape::ScenarioSchema::Node) && node.is_a?(Hash) && node['type'].is_a?(String)
+
+  snode.object_branches.flat_map do |b|
+    only = b['x-type-only']
+    only.is_a?(Hash) ? only.reject { |_, types| Array(types).include?(node['type']) }.keys : []
+  end
+end
+
 def schema_known_keys(schema, data, pointer, underscore: false)
   segs = pointer.sub(%r{\A#/?}, '').split('/').map { |s| s.gsub('~1', '/').gsub('~0', '~') }
   node = data
@@ -379,6 +391,7 @@ def schema_known_keys(schema, data, pointer, underscore: false)
     snode = nxt
   end
   keys = snode.is_a?(BreakEscape::ScenarioSchema::Node) ? snode.declared_property_keys : []
+  keys -= type_scoped_keys(snode, node)
   underscore ? keys : keys.reject { |k| k.start_with?('_') }
 rescue StandardError
   []
@@ -856,7 +869,7 @@ def schema_unknown_key_warnings(data, node, warnings, prefix: nil, seen: nil)
     next if obranches.empty? || obranches.any? { |b| schema.map_branch?(b) }
     next if obranches.any? { |b| b['additionalProperties'] == false }
 
-    declared = vnode.declared_property_keys
+    declared = vnode.declared_property_keys - type_scoped_keys(vnode, value)
     next if declared.empty?
 
     is_item = vnode.branches.any? { |b| b.equal?(item_def) }
@@ -5473,6 +5486,10 @@ rescue => e
   []
 end
 
+# The player starter avatars (BreakEscape::PlayerPreference::DEFAULT_SPRITE and HOOD_STARTERS, with the legacy
+# keys PlayerPreference.current_sprite maps to them); no NPC may wear one (lints_extra X22)
+PLAYER_STARTER_SPRITES = %w[female_hacker_hood_v2 male_hacker_hood_v2 female_hacker_hood male_hacker_hood].freeze
+
 def check_recurring_bugs(json_data, repo_root)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -5587,6 +5604,15 @@ def check_recurring_bugs(json_data, repo_root)
     next if npc['npcType'] == 'phone'
     path = "rooms/#{rid}/npcs[#{i}]"
     sheet = npc['spriteSheet']
+    # lints_extra X22: a player starter avatar (PlayerPreference DEFAULT_SPRITE and HOOD_STARTERS, which
+    # tools/playtest/lib/avatar_swap.rb prefers) on an NPC makes the player and the NPC look alike and breaks
+    # the playtest avatar tooling (fixture A's Lookout, SC5's cleaner)
+    # Only in a deduction case (an error there). Outside one the output stays byte-identical (invariant 8):
+    # chat_minigame_demo's NPC vega wears a starter sheet. This can widen to every scenario once vega has its own sheet.
+    if PLAYER_STARTER_SPRITES.include?(sheet) && json_data['social'].is_a?(Hash) && json_data['social']['deduction'].is_a?(Hash)
+      issues << "❌ ERROR: '#{path}' (#{npc['id']}) uses spriteSheet '#{sheet}', a player starter avatar: the player " \
+                "may wear it too. Give the NPC another sheet."
+    end
     if %w[person both].include?(npc['npcType'])
       world_sheet = sheet || 'hacker'
       unless sheet_loadable.call(world_sheet)
@@ -7797,13 +7823,17 @@ def check_gated_door_credit(json_data)
   unless split_rooms.empty?
     # §12 / Chunk E to-do (a): a second unlock route into a split gated room would unlock it without
     # the gate credit, silently defeating the split. A flag or action unlock_door reward, or a
-    # non-openFor NPC unlockDoor mapping, is such a route.
+    # non-openFor NPC unlockDoor mapping, is such a route. The server routes that reach unlock_room!
+    # by room id: a flag reward (games_controller process_door_unlock_reward: target_room, else room_id),
+    # a deduction action (DeductionCase#run_deduction_actions!: room_id), and an NPC unlock, which
+    # Game#validate_unlock accepts from an eventMapping unlockDoor or from the NPC's `unlockable`
+    # list (an ink #unlock_door:<room> tag only reaches the server through that same NPC unlock).
     walk_unlock_door = lambda do |node|
       case node
       when Array then node.each { |n| walk_unlock_door.call(n) }
       when Hash
         if node['type'] == 'unlock_door'
-          target = %w[target_room roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
+          target = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
           if split_rooms.key?(target)
             issues << "❌ ERROR: an unlock_door reward/action targets split gated room '#{target}', a second " \
                       "unlock route that opens the room without the gate credit and defeats the split."
@@ -7827,6 +7857,15 @@ def check_gated_door_credit(json_data)
             issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' has an unlockDoor mapping for split gated room " \
                       "'#{target}' but is not in that gate's openFor, a second unlock route that defeats the split."
           end
+        end
+        # Game#validate_npc_unlock: an NPC's `unlockable` list authorises its ink #unlock_door:<room>
+        # tag (and an unlock_door action naming it) as fully as an unlockDoor mapping does.
+        Array(npc['unlockable']).map(&:to_s).each do |target|
+          next unless split_rooms.key?(target)
+          next if split_rooms[target].include?(npc_id)
+          issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' lists split gated room '#{target}' in " \
+                    "'unlockable' but is not in that gate's openFor, a second unlock route (an ink " \
+                    "#unlock_door tag) that defeats the split."
         end
       end
     end

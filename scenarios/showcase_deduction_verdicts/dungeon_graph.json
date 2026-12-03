@@ -1,0 +1,87 @@
+{
+  "scenario": "showcase_deduction_verdicts",
+  "start_room": "sc2_foyer",
+  "nodes": [
+    {
+      "id": "door_sc2_security",
+      "label": "Security office<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc2_security",
+      "label": "Security office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc2_society_office",
+      "label": "Society office<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc2_society_office",
+      "label": "Society office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc2_undercroft",
+      "label": "The Undercroft. It opens when the case is closed.<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc2_undercroft",
+      "label": "The Undercroft. It opens when the case is closed.",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_sc2_cloak_cupboard",
+      "label": "Cloak cupboard<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc2_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc2_reading_room",
+      "label": "Reading room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc2_security",
+      "to": "sc2_security",
+      "soft": false
+    },
+    {
+      "from": "door_sc2_society_office",
+      "to": "sc2_society_office",
+      "soft": false
+    },
+    {
+      "from": "door_sc2_undercroft",
+      "to": "sc2_undercroft",
+      "soft": false
+    },
+    {
+      "from": "sc2_foyer",
+      "to": "lock_sc2_cloak_cupboard",
+      "soft": false
+    },
+    {
+      "from": "sc2_foyer",
+      "to": "sc2_reading_room",
+      "soft": false
+    }
+  ]
+}

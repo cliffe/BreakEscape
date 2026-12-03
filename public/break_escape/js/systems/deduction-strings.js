@@ -4,16 +4,18 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Eleven rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). Twelve rows may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
  */
 
-// The eleven rows with a "Mission override" column in §6.3, by the key the mission uses.
+// The rows with a "Mission override" column in §6.3, by the key the mission uses. `notesHow` (how a call is
+// made when the board's marks are only notes) has no fixed default: the model picks one of the notesHow*
+// rows from `verdicts.allowed` unless the mission sets it (blind playtests, P10-BL).
 export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
-    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut'
+    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow'
 ];
 
 const TABLE = {
@@ -69,8 +71,20 @@ const TABLE = {
     lockedNone: 'Verdict given: Not named',
     nudge: 'You have enough to decide about <name>.',
     nudgeHowCount: 'Check the counts.',
-    nudgeHowCard: "Check what's on their card.",
+    nudgeHowGuiltyCount: 'Check how many there are.',
+    nudgeHowCard: "Check what's on their card against the profiles.",
     nudgeMarked: 'Check your mark against the profiles.',
+    // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
+    boardIntroNotes: 'Check each suspect against what to look for.',
+    notesLine: 'Your marks are notes, not calls. <how>',
+    notesMarked: 'Pencilled in: a note, not a call. <how>',
+    notesLabel: 'Your note:',
+    notesHow: '',
+    notesHowAccuse: 'To make a call, accuse them in person.',
+    notesHowReport: 'To make a call, report them.',
+    notesHowAct: 'To make a call, act on what you know.',
+    notesHowFinal: 'The call comes later, naming everyone at once.',
+    notesHowAny: 'Nothing counts until you act on it.',
     // final call
     finalUndecided: 'Anyone still Undecided will be cleared.',
     finalGuessing: 'You are guessing on: <names>.',
@@ -148,6 +162,8 @@ const TABLE = {
     fromWord: 'from',
     viewDebrief: 'View the debrief',
     finish: 'Finish',
+    finishEndsLine: 'Finish ends the mission.',
+    finishGoesOnLine: 'Finish closes the case file. The mission goes on.',
     // retry
     retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',
     retryAgain: 'Try again',
@@ -166,6 +182,7 @@ const TABLE = {
     countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
+    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; the <label> would have shown it directly.',
     guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
     guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',
     guiltyCountGuilty: 'The case has <k> guilty, and only <name> was left who could be.',
@@ -208,6 +225,20 @@ export function kindWord(S, kind) {
 /** "Dr Okafor's"; a name ending in s takes the bare apostrophe. */
 export function possessive(name) {
     return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
+
+/**
+ * The nudge's "how" line (R1-F3), from an evaluation's `decidedBy` and `byCount`: a count says to check the counts (never a clue, PM2-1), a guilty-count decision says to check how many there are, a card says to check it against the
+ * profiles. It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
+ * (guilt-bearing) one or a pigeonhole/markedForced one, which may be unfound and would lean to guilt (PM-1). `clues` is `deduction.clues`.
+ */
+export function nudgeHowLine(S, ev, clues) {
+    if (!ev || !ev.decidedBy) return null;
+    if (ev.decidedBy === 'card') return S.nudgeHowCard;
+    const trace = Array.isArray(ev.byCount) ? ev.byCount : [];
+    if (trace.some((t) => t && t.how === 'guiltyCount')) return S.nudgeHowGuiltyCount;
+    // PM2-1: naming a clue was removed on purpose. Named versus plain would tell the player which way to call.
+    return S.nudgeHowCount;
 }
 
 /** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */
