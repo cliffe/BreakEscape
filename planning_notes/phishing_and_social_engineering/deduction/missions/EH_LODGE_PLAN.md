@@ -1458,6 +1458,10 @@ finale is now **staged**, and every choice is one `<% fb_... %>` switch at the t
    one signposts the advantage ("The doormen face the stair. The sea door comes in behind them."). By the sea door they are never met: the posts are 4 or more tiles from the tide gate, the sea door and the Dreamer fight, so a sea-door player does not wake them
    (they wake at the stair-side robe hooks). Live Part 5 run 2 found the old mid-floor posts 3.05 tiles from the gate, so they woke and joined about 9 s in; the
    sim now models who is awake at once, by the stairs and by the sea door.
+   **They wake on the stair route whatever the player touches (L7 follow-ups, S4).** At the south-west foot they sit 3.8 tiles from the stair arrival, outside their own wake, so a robes player who walked east
+   without passing the hooks would never meet them, the stair would never be clear and the circle (and the backfire figures) would never turn: the worst case skipped by walking past. `t_lodge_stair_wake`
+   (`room_entered:lodge_undercroft`, once; condition `lodge_stair_held === true && eh_by_sea !== true`) runs `start_patrol` on each doorman: a deferred patrol of one waypoint ((2.4, 3.4) and (2.2, 4.4)) walks
+   them up from the foot into the arrival's wake, and the ordinary chase takes over. A sea-door arrival (`eh_by_sea`) never starts it. It exists only with `fb_sea_hold`.
 2. **The circle turns.** The circle's own figures (one per unnamed cultist) stay hidden until the stair foot is clear: both doormen down, no doormen (the robes never
    latched: `lodge_stair_held`, set by `onClose`, is false), or the player came in by the sea door. Then a light dip, the line "The chant breaks. The circle turns from the font
    and comes for you.", and they come for the player (the figures stand 3 or more tiles from where the player is when they are revealed, either arrival or where the previous wave

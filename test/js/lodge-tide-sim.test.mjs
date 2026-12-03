@@ -709,7 +709,7 @@ test('worst-case fallback fb_free_ward adds one ward action for the rite tier an
 // A small model of the client triggers (scenario-triggers.js): an event runs every matching trigger that has not fired (once), whose `where` matches and
 // whose condition holds; set_global writes and emits global_variable_changed:<key> at once (writeGlobal, emitAlways), which can run the next stage.
 function stageSim(x, globals) {
-    const g = { ...globals }; const fired = new Set(); const shown = []; const hints = [];
+    const g = { ...globals }; const fired = new Set(); const shown = []; const hints = []; const patrolling = [];
     const npc = (id) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === id);
     const emit = (event, data = {}) => {
         for (const t of x.triggers) {
@@ -721,12 +721,13 @@ function stageSim(x, globals) {
                 if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
                 if (a.type === 'reveal_hostiles') shown.push(...a.npcs.filter((id) => !shown.includes(id)));
                 if (a.type === 'hint') hints.push(a.message);
+                if (a.type === 'start_patrol' && !patrolling.includes(a.npc)) patrolling.push(a.npc);
                 if (a.type === 'set_global') { g[a.key] = a.value; emit(`global_variable_changed:${a.key}`, { name: a.key, value: a.value }); }
             }
         }
     };
     return {
-        g, shown, hints,
+        g, shown, hints, patrolling,
         enter(room) { emit(`room_entered:${room}`, {}); },
         ko(id) { const k = npc(id).globalVarOnKO; if (k) { g[k] = true; emit(`global_variable_changed:${k}`, { name: k, value: true }); } },
     };
@@ -741,7 +742,9 @@ const TILE_PX = 32;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const SEA_SPOTS = [{ x: 9, y: 2.5 }, { x: 7.4, y: 3.4 }];
 const STAIR_ARRIVE = { x: 1, y: 2.5 };
-function playFinale(x, globals, { bySea = false } = {}) {
+// `walkPast` (L7 follow-ups S4): a stair player who never goes to the doormen (avoids the robe hooks, walks east): they stand at the arrival spot and meet only
+// what is awake and within its own aggro of it. A doorman whose deferred patrol was started (start_patrol) stands at its first waypoint, which is where it walks to.
+function playFinale(x, globals, { bySea = false, walkPast = false } = {}) {
     const close = (() => { const g = { ...globals }; const shown = []; for (const a of x.social.deduction.stakes.onClose) {
         if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
         if (a.type === 'set_global') g[a.key] = a.value;
@@ -750,7 +753,12 @@ function playFinale(x, globals, { bySea = false } = {}) {
     const sim = stageSim(x, { ...close.g, eh_by_sea: bySea });
     sim.shown.push(...close.shown);
     const under = x.rooms.lodge_undercroft.npcs;
-    const foe = (id) => under.find((n) => n.id === id);
+    const foeBase = (id) => under.find((n) => n.id === id);
+    const foe = (id) => {
+        const n = foeBase(id);
+        const wp = n.behavior.patrol && n.behavior.patrol.waypoints && n.behavior.patrol.waypoints[0];
+        return sim.patrolling.includes(id) && wp ? { ...n, position: { x: wp.x, y: wp.y } } : n;
+    };
     const down = new Set(); const groups = []; let peak = 0; let alive = 0;
     const measure = (spots) => {
         const live = sim.shown.filter((id) => !/manifest/.test(id) && !down.has(id));
@@ -766,11 +774,12 @@ function playFinale(x, globals, { bySea = false } = {}) {
     measure(spots);
     for (let guard = 0; guard < 6; guard++) {
         // the doormen are met only by the stair; by sea the player never goes to them
-        const up = crowd().filter((id) => !down.has(id) && !(bySea && /doorman/.test(id)));
+        const up = crowd().filter((id) => !down.has(id) && !(bySea && /doorman/.test(id))
+            && !(walkPast && /doorman/.test(id) && dist(foe(id).position, spots[0]) * TILE_PX > foe(id).behavior.hostile.aggroDistance));
         if (!up.length) break;
         groups.push(up);
         measure(spots); // the group is out: the player is at the spot, the group comes
-        if (!bySea) spots = up.map((id) => foe(id).position); // the next group is revealed where this one fell
+        if (!bySea && !walkPast) spots = up.map((id) => foe(id).position); // the next group is revealed where this one fell
         up.forEach((id) => { down.add(id); sim.ko(id); measure(spots); });
     }
     return { groups, sim, peak, alive, dreamers: sim.shown.filter((id) => /manifest/.test(id)) };
@@ -803,6 +812,37 @@ test('staged finale: the doormen first, then the circle\'s figures, then the bac
     // the doormen of a robes case that went by the sea steps are never met, and the circle turns on arrival
     const sea = playFinale(sc, { ...rite.globals, deduction_missed: 2 }, { bySea: true });
     assert.deepEqual(sea.groups, [['ded_l_robed_figure_1', 'ded_l_robed_figure_2']]);
+});
+test('staged finale, stair player who avoids the hooks and walks past (L7 follow-ups S4): the doormen wake and come, so the robes mark always costs; a sea-door arrival keeps them asleep', () => {
+    let n = 0;
+    for (const { r, globals } of CASES) {
+        const robes = r.crossed.includes('robes');
+        const walk = playFinale(sc, globals, { walkPast: true });
+        const normal = playFinale(sc, globals);
+        assert.deepEqual(walk.groups, normal.groups, `${r.name}: walking past meets what walking up to them meets`);
+        assert.ok(walk.peak <= 2, `${r.name}: at most two awake at once`);
+        if (robes) { assert.deepEqual(walk.sim.patrolling, ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], r.name); n++; }
+        else assert.deepEqual(walk.sim.patrolling, [], `${r.name}: no robes mark, nobody wakes`);
+        // a sea-door arrival never starts the patrol
+        assert.deepEqual(playFinale(sc, globals, { bySea: true }).sim.patrolling, [], `${r.name} by sea`);
+    }
+    assert.ok(n > 20, `${n} robes runs`);
+    // the gap this closes: without the wake trigger a robes player who walks past never meets a doorman, and the circle never turns
+    const rite = all.find((r) => r.crossed.includes('rite'));
+    const gap = JSON.parse(JSON.stringify(sc));
+    gap.triggers = gap.triggers.filter((t) => t.id !== 't_lodge_stair_wake');
+    const g = { ...rite.globals, deduction_missed: 2 };
+    assert.deepEqual(playFinale(gap, g, { walkPast: true }).groups, [], 'the old data: nothing comes for a player who walks past');
+    assert.equal(playFinale(sc, g, { walkPast: true }).groups.length, 2);
+    // the wake rides on fb_sea_hold: the old posts are mid-floor and wake on their own
+    const old = renderLodge(['<% fb_sea_hold = true %>', '<% fb_sea_hold = false %>']);
+    assert.ok(!old.triggers.some((t) => t.id === 't_lodge_stair_wake'));
+    assert.ok(!old.rooms.lodge_undercroft.npcs.some((q) => q.behavior.patrol));
+    // the trigger is on the stair only and starts the doormen's own deferred patrols
+    const t = sc.triggers.find((q) => q.id === 't_lodge_stair_wake');
+    assert.equal(t.on, 'room_entered:lodge_undercroft');
+    assert.match(t.condition, /lodge_stair_held === true/); assert.match(t.condition, /eh_by_sea !== true/);
+    assert.ok(sc.rooms.lodge_undercroft.npcs.filter((q) => /doorman/.test(q.id)).every((q) => q.behavior.patrol.startDeferred === true));
 });
 test('staged finale with fewer switches: one doorman and one figure still chain, and no doormen opens the circle on arrival', () => {
     const x = renderLodge(['<% fb_doormen = 2 %>', '<% fb_doormen = 1 %>']);

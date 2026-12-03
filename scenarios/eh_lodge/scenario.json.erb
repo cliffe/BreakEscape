@@ -1134,6 +1134,7 @@
             {
               "type": "book",
               "id": "lodge_keepsake_oduya",
+              "sprite": "book1",
               "name": "Dealer's catalogue",
               "takeable": true,
               "observations": "Oduya Books' spring catalogue, with her card tucked inside."
@@ -2367,6 +2368,7 @@
         {
           "type": "bag",
           "id": "lodge_fav_umbrella",
+          "sprite": "bag2",
           "onPickup": {
             "setVariable": {
               "lodge_got_umbrella": true
@@ -2383,6 +2385,7 @@
         {
           "type": "bag",
           "id": "lodge_fav_tin",
+          "sprite": "qdc_collection_tin1",
           "onPickup": {
             "setVariable": {
               "lodge_got_tin": true
@@ -2399,6 +2402,7 @@
         {
           "type": "book",
           "id": "lodge_fav_notebook",
+          "sprite": "notes_notebook1",
           "onPickup": {
             "setVariable": {
               "lodge_got_notebook": true
@@ -2567,7 +2571,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 2.4, "y": 3.4, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_doorman_2",
@@ -2578,7 +2582,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 2.2, "y": 4.4, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_figure_1",
@@ -5795,7 +5799,17 @@
       "_why": "L7 R1 m5(b): a player who looked at the sea steps and then took the vestry stair is not coming in behind the circle. Entering the vestry clears the flag; the sea steps set it again.",
       "actions": [ { "type": "set_global", "key": "eh_by_sea", "value": false } ]
     },
-    {
+<% if fb_sea_hold && fb_doormen >= 1 %>    {
+      "id": "t_lodge_stair_wake",
+      "on": "room_entered:lodge_undercroft",
+      "once": true,
+      "condition": "globalVars.lodge_stair_held === true && globalVars.eh_by_sea !== true",
+      "_why": "L7 follow-ups S4: with fb_sea_hold the doormen sleep at the south-west stair foot, outside the 3.5-tile wake of the stair arrival, so a robes player who came down the vestry stair without passing the hooks would never meet them, the stair would never be clear and the circle would never turn. Coming in by the stair with the stair held starts the doormen's deferred patrol: they walk up from the foot into their own wake and chase. A sea-door arrival (eh_by_sea) leaves them asleep. The robes mark always costs the stair player its doormen.",
+      "actions": [
+<% (1..fb_doormen).each do |i| %>        { "type": "start_patrol", "npc": "ded_l_robed_doorman_<%= i %>" }<%= i < fb_doormen ? ',' : '' %>
+<% end %>      ]
+    },
+<% end %>    {
       "id": "t_lodge_go_down",
       "on": "room_entered:lodge_undercroft",
       "once": true,
