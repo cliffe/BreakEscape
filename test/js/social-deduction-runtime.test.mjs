@@ -21,6 +21,7 @@ const writerUrl = dataUrl(read('systems/global-writer.js'));
 const condUrl = dataUrl(read('utils/global-condition.js'));
 const evalUrl = dataUrl(read('systems/social-deduction.js'));
 const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
 const realEval = await import(evalUrl);
 // A spy on the evaluator (T10): the truth-reading functions record each call
@@ -32,6 +33,7 @@ const spySrc = [`import * as R from '${evalUrl}';`]
 const runtimeSrc = read('systems/deduction-runtime.js')
     .split("'./social-deduction.js'").join(`'${dataUrl(spySrc)}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./player-idle.js'").join(`'${idleUrl}'`)
     .split("'./global-writer.js'").join(`'${writerUrl}'`)
     .split("'./social-intel.js'").join(`'${intelUrl}'`);
 const RT = await import(dataUrl(runtimeSrc));

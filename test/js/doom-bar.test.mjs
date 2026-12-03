@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'doom-bar-test-'));
 const copy = (src, name, fix = (s) => s) => writeFileSync(join(dir, name), fix(readFileSync(join(js, src), 'utf8')));
-const toMjs = (s) => s.replace(/'\.\/(api-client|config|global-writer|vm-context-pause|doom-strings|doom-model)\.js'/g, "'./$1.mjs'");
+const toMjs = (s) => s.replace(/'\.\/(api-client|config|global-writer|vm-context-pause|doom-strings|doom-model|player-idle)\.js'/g, "'./$1.mjs'");
 const url = (n) => pathToFileURL(join(dir, n)).href;
 
 // ---- DT3: import every new module in a bare context: no side effects --------------------------------------
@@ -29,6 +29,7 @@ copy('systems/global-writer.js', 'global-writer.mjs', toMjs);
 copy('systems/vm-context-pause.js', 'vm-context-pause.mjs', toMjs);
 copy('systems/doom-strings.js', 'doom-strings.mjs', toMjs);
 copy('systems/doom-model.js', 'doom-model.mjs', toMjs);
+copy('systems/player-idle.js', 'player-idle.mjs', toMjs);
 copy('systems/doom-bar.js', 'doom-bar.mjs', toMjs);
 copy('state-sync.js', 'state-sync.mjs', toMjs);
 const Doom = await import(url('doom-bar.mjs'));
@@ -759,4 +760,88 @@ test('H-n2: replayLost never queues more than 20 requests for one source', async
     const h = install(DOOM, { api, scenario: { savedDoom: { level: 10, crossed: [], recent: [], effects: [], applied: {} } } });
     assert.equal(h.replayLost(), 20);
     h.uninstall();
+});
+
+// ---- L6 R1 B1: a confirm_action effect waits for an idle player (CONTRACT section 8) ----------------------
+const CONFIRM_EFF = { token: 'doom:bells', actions: [{ type: 'confirm_action', text: 'Go down now?', onConfirm: [{ type: 'set_global', key: 'x', value: true }] }] };
+const FAST_IDLE = { idleMs: 30, idlePollMs: 5 };
+
+test('B1: a confirm_action effect holds while a minigame, a confirm or a first-punch fight is open, then runs once after the idle window', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM, { opts: FAST_IDLE });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF]), sync.nextClientTs());
+    await sleep(80);
+    assert.equal(applied.length, 0, 'held behind the open conversation');
+    assert.equal(globalsOf()['doom_ran:doom:bells'], undefined, 'not marked while it waits');
+    // the conversation closes but an EP1 confirm opens: the idle window restarts
+    window.MinigameFramework.currentMinigame = null;
+    window.gameConfirmOpen = () => true;
+    await sleep(60);
+    assert.equal(applied.length, 0, 'held behind an open confirm');
+    // the confirm closes but the fight request has not settled
+    window.gameConfirmOpen = () => false;
+    window.deductionRuntime = { fightBusy: () => true };
+    await sleep(60);
+    assert.equal(applied.length, 0, 'held behind a fight that is starting');
+    window.deductionRuntime = { fightBusy: () => false };
+    await sleep(15);
+    assert.equal(applied.length, 0, 'not before a full idle window');
+    await sleep(60);
+    assert.equal(applied.length, 1, 'released once');
+    assert.equal(globalsOf()['doom_ran:doom:bells'], true);
+    // a replay of the same answer, and a direct runEffects, never offer it twice
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF]), sync.nextClientTs());
+    await h.runEffects([CONFIRM_EFF]);
+    await sleep(80);
+    assert.equal(applied.length, 1);
+    h.uninstall();
+});
+
+test('B1: a replay while the effect waits queues no second wait, and an effect with no confirm_action still runs at once', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM, { opts: FAST_IDLE });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    const plain = { token: 'doom:stirs', actions: [{ type: 'set_global', key: 'y', value: true }] };
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF]), sync.nextClientTs());
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF, plain]), sync.nextClientTs());
+    await sleep(15);
+    assert.equal(applied.length, 1, 'the plain effect ran at once; the confirm waits');
+    assert.equal(applied[0].actions[0].type, 'set_global');
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(90);
+    assert.equal(applied.filter((a) => a.actions[0].type === 'confirm_action').length, 1);
+    h.uninstall();
+});
+
+test('B1: a reload while it waits leaves no mark, so the saved effect is offered again once; a reload after it ran does not offer it', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM, { opts: FAST_IDLE });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [CONFIRM_EFF]), sync.nextClientTs());
+    await sleep(40);
+    assert.equal(applied.length, 0);
+    h.uninstall(); // the page goes away mid-wait: the wait ends without running
+    await sleep(40);
+    assert.equal(applied.length, 0, 'the old wait never runs after uninstall');
+    assert.equal(globalsOf()['doom_ran:doom:bells'], undefined);
+    // the reload: same globals (nothing was marked), the server's saved effects, an idle player
+    window.MinigameFramework.currentMinigame = null;
+    const saved = { level: 65, crossed: ['stirs', 'bells'], recent: [], effects: [CONFIRM_EFF], applied: {} };
+    const h2 = install(DOOM, { opts: FAST_IDLE, scenario: { savedDoom: saved } });
+    listeners.game_loaded.forEach((f) => f());
+    await sleep(15);
+    assert.equal(applied.length, 0, 'waits its idle window after the load too');
+    await sleep(70);
+    assert.equal(applied.length, 1);
+    h2.uninstall();
+    // a second reload, now marked: nothing
+    const h3 = install(DOOM, { opts: FAST_IDLE, scenario: { savedDoom: saved } });
+    listeners.game_loaded.forEach((f) => f());
+    await sleep(90);
+    assert.equal(applied.length, 1);
+    h3.uninstall();
 });

@@ -7,7 +7,7 @@
  *
  * The server owns the level (section 3.1). This runtime never computes it: it keeps the last view the
  * server sent, queues `POST doom/add { source, n }` one at a time, ticks `POST doom/tick` for drift,
- * runs each effect at most once (mark `doom_ran:<token>`, then run) and holds toasts until `showWhen`.
+ * runs each effect at most once (mark `doom_ran:<token>`, then run; a confirm_action effect first waits for an idle player) and holds toasts until `showWhen`.
  * The view (DB-D2) reads `window.doomBar.getView()` and these events on the dispatcher:
  *   doom_changed   { level, previous, delta, entries, initial }   the level or the recent list moved
  *   doom_threshold { id, at, label, toast, held }                 a mark was passed (once per id)
@@ -20,10 +20,13 @@
 import { writeGlobal } from './global-writer.js';
 import { isVmContextActive } from './vm-context-pause.js';
 import { doomStrings, fillDoom } from './doom-strings.js';
+import { playerBusy } from './player-idle.js';
 
 export const TICK_MS = 60000;
 export const PAUSE_WATCH_MS = 1000;
 export const RISE_FOLD_MS = 1500;
+export const IDLE_MS = 1000; // a confirm_action effect waits for this much continuous idle (CONTRACT section 8, L6 R1 B1)
+export const IDLE_POLL_MS = 250;
 export const RETRY_BASE_MS = 1000;
 export const RETRY_MAX_MS = 30000;
 export const RETRY_MAX_TRIES = 5; // a 5xx is retried this many times, then dropped (the next load replays it from doom_sent)
@@ -70,12 +73,13 @@ export function newEntries(prev, next) {
  * @param {number} [opts.pauseWatchMs] how often the pause state is sampled (H-m2)
  * @param {number} [opts.tickMs], [opts.riseFoldMs], [opts.retryBaseMs], [opts.retryMaxMs], [opts.retryMaxTries]  timings (tests shorten them)
  * @param {Function} [opts.vmActive] () => boolean, default isVmContextActive (tests stub it)
+ * @param {number} [opts.idleMs], [opts.idlePollMs]  the idle second a confirm_action effect waits for, and its poll (tests shorten them)
  * @param {Function} [opts.currentMinigame] () => the open minigame or null, default MinigameFramework.currentMinigame
  * @returns {Object|null} the handle, also set on window.doomBar
  */
 export function installDoomBar({
     scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, pauseWatchMs = PAUSE_WATCH_MS, riseFoldMs = RISE_FOLD_MS,
-    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null
+    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null, idleMs = IDLE_MS, idlePollMs = IDLE_POLL_MS
 } = {}) {
     const cfg = scenario?.doom;
     if (!isObj(cfg)) return null;
@@ -180,14 +184,40 @@ export function installDoomBar({
     function emit(event, data) { try { events?.emit?.(event, data); } catch (e) { console.warn('[doom]', event, e); } }
 
     // ---- effects: mark, then run, at most once (section 3.4) ---------------------------------------
+    const waitingTokens = new Set(); // effects holding for an idle player (not marked yet), so a replay never queues a second wait
+    const hasConfirm = (actions) => actions.some((a) => isObj(a) && a.type === 'confirm_action');
+    const playerIdle = () => !playerBusy({ minigame: framework(), confirms: true, fights: true });
+    /** Resolves true after idleMs of continuous idle, false if the bar is uninstalled first. */
+    function idleWait() {
+        return new Promise((resolve) => {
+            let idleFor = 0;
+            const tick = () => {
+                if (!installed) { resolve(false); return; }
+                idleFor = playerIdle() ? idleFor + idlePollMs : 0;
+                if (idleFor >= idleMs) { resolve(true); return; }
+                const t = setTimeout(tick, idlePollMs);
+                if (t && typeof t.unref === 'function') t.unref();
+            };
+            const t0 = setTimeout(tick, idlePollMs);
+            if (t0 && typeof t0.unref === 'function') t0.unref();
+        });
+    }
     async function runEffects(list) {
         for (const e of Array.isArray(list) ? list : []) {
             if (!installed) return;
             if (!isObj(e) || typeof e.token !== 'string' || !e.token) continue;
             const key = `${PREFIX.ran}${e.token}`;
             if (readG(key) === true) continue;
-            writeState(key, true);
             const actions = Array.isArray(e.actions) ? e.actions : [];
+            if (actions.length && hasConfirm(actions)) {
+                // A confirm over an open chat or a starting fight is the rite's offer lost: wait for an idle player
+                if (waitingTokens.has(e.token)) continue;
+                waitingTokens.add(e.token);
+                let idle = false;
+                try { idle = await idleWait(); } finally { waitingTokens.delete(e.token); }
+                if (!idle || !installed || readG(key) === true) continue; // uninstalled: the mark stays unwritten, a reload offers it again
+            }
+            writeState(key, true);
             if (!actions.length) continue;
             if (typeof window.applyActions !== 'function') { console.warn('[doom] applyActions missing; effect not run'); continue; }
             try { await window.applyActions(actions, { source: 'deduction_server' }); } catch (err) { console.warn('[doom] effect failed', err); }

@@ -18,6 +18,7 @@
 import * as D from './social-deduction.js';
 import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
+import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
 export const PREFIX = {
@@ -33,7 +34,6 @@ export const POLL_MS = 250;
 export const FINISH_RETRY_MS = 30000;
 /** Finish holds movement until the credits are up, or this long. */
 export const CREDITS_WAIT_MS = 10000;
-const ENDING_CHECK_ID = 'ending-check-overlay'; // systems/ending-check.js ENDING_CHECK_ID
 // Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
 // first, so the line moves there without a change here.
 const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
@@ -778,17 +778,7 @@ export function installDeductionRuntime({
     let watchTimer = null;
     const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
     const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
-    function busy() {
-        if (currentMinigame()) return true;
-        try { if (window.BondVisualiser?.isOpen?.() === true) return true; } catch (e) { /* treat as closed */ }
-        if (typeof document !== 'undefined' && typeof document.getElementById === 'function' && document.getElementById(ENDING_CHECK_ID)) return true;
-        const delayed = window.npcManager?._delayedMappings;
-        if (delayed && typeof delayed.values === 'function') {
-            for (const inner of delayed.values()) if (inner && inner.size > 0) return true;
-        }
-        try { if (window.playerIsKnockedOut?.() === true) return true; } catch (e) { /* not knocked out */ }
-        return false;
-    }
+    function busy() { return playerBusy({ minigame: currentMinigame() }); }
     /** Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. */
     function idleWait() {
         return new Promise((resolve) => {
@@ -1311,6 +1301,8 @@ export function installDeductionRuntime({
         setMark,
         markSeen,
         getState,
+        /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
+        fightBusy: () => !!fightAsking || fightPending.size > 0,
         runEffects,
         reconcileEarned,
         flushPending,

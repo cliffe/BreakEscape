@@ -203,6 +203,18 @@ restate.
 - **R1 (2026-12-03):** the apply clamps the level, drift included (M2; section 5 "Apply", design §3.1);
   `start_patrol` and `resume_patrol` join `actionTypeEnumAdd` (M1); absent `elapsedMs` means no cap (m3);
   5 vectors added (m4). The models changed only in the one `added` line.
+- **L6 R1 B1 (2026-12-03), a threshold's `confirm_action` waits for an idle player.** An effect whose actions
+  contain a top-level `confirm_action` (a threshold's `confirm_action`, section 3) does not open the confirm at
+  once. `runEffects` holds it until the player has been idle for a full second (polled every 250 ms): no open
+  minigame (a conversation is one), no open `gameConfirm` (the EP1 first-punch confirm, another confirm), no
+  unsettled first-punch fight request, no ending-check overlay, BondVisualiser or pending delayed NPC mapping, and
+  not knocked out. This is the debrief's idle check (`deduction-runtime.js` `busy()`), now one shared function
+  (`systems/player-idle.js`). The mark `doom_ran:<token>` is written when the wait ends, immediately before the
+  actions run (still mark then run, so at most once). While it waits, the token is held in memory, so a replayed
+  answer never queues a second wait. A reload during the wait leaves the mark unwritten, so the saved effect is
+  offered again on load (the offer is never lost, and never shown twice). Effects with no `confirm_action` run
+  at once as before. Later effects in the same list queue behind a waiting one, in order. Tunables: `idleMs`
+  and `pollMs` options of `installDoomBar` (tests shorten them).
 
 ## 9. Notes for builders from review R1 (DB-A, 2026-12-03)
 
