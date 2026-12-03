@@ -79,7 +79,7 @@ test('converse leaves open a minigame the conversation opened; closes a finished
     assert.equal(converseEnding({ pendingChoice: true, activeMinigameId: 'person-chat' }), 'leave-choice');
     assert.equal(converseEnding({ pendingChoice: true, closeAsked: true, activeMinigameId: 'person-chat' }), 'close');
     const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
-    assert.match(session, /const ending = converseEnding\(\{ pendingChoice: !!pendingChoice, closeAsked: c\.close === true, activeMinigameId: nowActiveId \}\);/);
+    assert.match(session, /const ending = converseEnding\(\{ pendingChoice: !!pendingChoice, awaitingChoice: !!awaitingChoice, closeAsked: c\.close === true, activeMinigameId: nowActiveId \}\);/);
 });
 
 // m02 release gate m3: converse on the press terminal (phone-chat) closed it after one pick,
@@ -92,4 +92,24 @@ test('converse waits through an empty phone-chat panel, but not forever and not 
     assert.equal(converseIdleAction({ ended: true, idleWaits: 0 }), 'stop');
     const session = readFileSync(join(scripts, 'playtest-session.js'), 'utf8');
     assert.match(session, /converseIdleAction\(\{ ended: !!d\.ended, idleWaits \}\) === 'wait'/);
+});
+
+test('pickConverseChoice walks a sticky hub instead of re-picking the first match', async () => {
+  const { pickConverseChoice, converseEnding } = await import(join(scripts, 'bootstrap-steps.js')).then(m => m.default || m);
+  const labels = ['Passwords', 'The devices', 'The door', 'File it'];
+  const patterns = ['Passwords', 'devices', 'door', 'File it'];
+  const chosen = new Set();
+  const order = [];
+  for (let i = 0; i < 4; i++) { const k = pickConverseChoice({ labels, patterns, chosen }); order.push(labels[k]); chosen.add(labels[k]); }
+  assert.deepEqual(order, labels);
+  // every match chosen: first match again (old behaviour)
+  assert.equal(pickConverseChoice({ labels, patterns, chosen }), 0);
+  // no match: -1
+  assert.equal(pickConverseChoice({ labels, patterns: ['nope'], chosen }), -1);
+  // ordered: pattern i serves pick i only
+  assert.equal(pickConverseChoice({ labels, patterns, ordered: true, namedPicks: 2 }), 2);
+  assert.equal(pickConverseChoice({ labels, patterns, ordered: true, namedPicks: 4 }), -1);
+  // stale cut-off with choices up stays open unless close was asked
+  assert.equal(converseEnding({ awaitingChoice: true }), 'leave-choice');
+  assert.equal(converseEnding({ awaitingChoice: true, closeAsked: true }), 'close');
 });
