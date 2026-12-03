@@ -126,7 +126,7 @@
 #doom-bar.doom-bar--rail .doom-glyph[data-icon]::after { inset: 4px; }
 #doom-bar.doom-bar--rail .doom-label {
   display: block; position: absolute; z-index: 2; pointer-events: none;
-  left: calc(var(--ui-square-px) + 3px); top: calc(var(--doom-cap-h) + 12px); max-height: calc(100% - var(--doom-cap-h) - 20px);
+  left: calc(var(--ui-square-px) + 3px); bottom: 10px; max-height: calc(100% - var(--doom-cap-h) - 48px);
   writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   color: var(--ui-text); font-size: 12px; line-height: 14px;
   text-shadow: 1px 0 var(--ui-bar-outline), -1px 0 var(--ui-bar-outline), 0 1px var(--ui-bar-outline), 0 -1px var(--ui-bar-outline);
