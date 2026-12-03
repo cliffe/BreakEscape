@@ -46,11 +46,11 @@ Make the call on the case file in the dining room, once I'm there.
 
 = topics
 + {not deduction_closed} [What's the study code again?] -> code
-+ {not deduction_closed} [Read me what's on your board.] -> board
-+ {not deduction_closed} [Where do I stand on each guest?] -> nudge
++ {not deduction_closed} [Let me read you my board.] -> board
++ {not deduction_closed} [Who can I settle yet?] -> nudge
 + {sc1_study_seen and not deduction_closed} [I've been in the study.] -> study
-+ {not sc1_inspector_here and not deduction_closed} [I'm ready. Get here as fast as you can.] -> come_now
-+ [I'll call you back.] -> bye
++ {not sc1_inspector_here and not deduction_closed} [I'm ready for you. Come now.] -> come_now
++ [Talk later.] -> bye
 
 === code ===
 { sc1_dace_briefed:
@@ -65,26 +65,27 @@ Right. Keep going.
 
 === nudge ===
 { deduction_decidable_sc1_niece:
-    Pellow can be settled on what you hold.
+    Pellow: settled.
 - else:
-    Don't name Pellow on a hunch; it isn't settled yet.
+    Pellow: not yet.
 }
 { deduction_decidable_sc1_partner:
-    Thorne can be settled on what you hold.
+    Thorne: settled.
 - else:
-    Don't name Thorne on a hunch; it isn't settled yet.
+    Thorne: not yet.
 }
 { deduction_decidable_sc1_cook:
-    Kestrel can be settled on what you hold.
+    Kestrel: settled.
 - else:
-    Don't name Kestrel on a hunch; it isn't settled yet.
+    Kestrel: not yet.
 }
 { deduction_decidable_sc1_doctor:
-    Lark can be settled on what you hold.
+    Lark: settled.
 - else:
-    Don't name Lark on a hunch; it isn't settled yet.
+    Lark: not yet.
 }
-Settle what you can before I get there.
+One more thing. You won't find every clue in this house written down.
+Where the profile says how many did something and you've placed the rest, whoever's left is your answer. Count it.
 -> hub.topics
 
 === study ===
