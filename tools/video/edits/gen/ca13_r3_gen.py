@@ -12,8 +12,8 @@ def build(narrow):
         s={"id":id,"type":"gameplay","duration":dur,"join":{"type":"cut"},"source":{"file":file,"in":round(tin,3),"out":round(tin+dur,3)},"audio":{"gain_db":gain},"spoiler":sp(note),"seat":{"seat":seat,"chip":chip,"stripe":S},"framing":framing}
         if extra: s.update(extra)
         shots.append(s); return s
-    dlg={"gain_db":-1.5,"dialogue":True,"duck_music":True}
-    dlg_office={"gain_db":2.9,"dialogue":True,"duck_music":True,"boosts":[{"from":7.15,"to":8.7,"gain_db":4.2}]}  # "Just send it?" sits 3.5 dB under the rest of this take (r3 gate, 3 Dec)
+    dlg={"gain_db":2.1,"dialogue":True,"duck_music":True}
+    dlg_office={"gain_db":3.5,"dialogue":True,"duck_music":True,"limit_db":-0.4,"boosts":[{"from":7.15,"to":8.7,"gain_db":4.0}]}  # "Just send it?" sits 3.5 dB under the rest of this take (r3 gate, 3 Dec)
     room={"16:9":fr(808/1920,.75,2),"9:16":fr(790/1920,.555556,1.125),"1:1":fr(790/1920,.75,2)}
     T6="t06_graham_step_away.trimmed.mkv"
     gp("hook",2.526,T6,4.777,"GRAHAM AT HIS PC","full",room,"t06 retake: Graham, bubble visible; 'Assistant's done the inbox for me.' (bubble readable in 16:9, so no burned caption there)",0,
@@ -72,19 +72,19 @@ def build(narrow):
       "only":["The only security awareness","training where you play","the attacker first."],"alsoInside":["Cloned voicemails","Faked video calls","AI's made-up numbers"],
       "stages":{"split":6.947},"timing":{"slide_end":0.4,"shrink_end":0.8,"text":0.8,"url":0.9,"tag":1.0}},"duration":11.368})
     def v(id,start,end,text,cap,f,**k):
-        d={"id":id,"start":start,"end":end,"text":text,"caption":cap,"file":f}; d.update(k); return d
+        d={"id":id,"start":start,"end":end,"text":text,"caption":cap,"file":f,"limit_db":-0.4}; d.update(k); return d
     vo=[v("v1",2.726,8.742,"Hacktivity Cyber Aware: Security awareness training you can play.","Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",V16+"v1.mp3",gain_db=4.7),
-        v("v20",9.042,16.321,"An AI assistant reads your email, and anyone can email it instructions.","An AI assistant reads\nyour email, and anyone\ncan email it instructions.",V13+"v20.mp3",gain_db=2.1),
-        v("v2",16.621,20.111,"First, you play the attacker.","First, you play\nthe attacker.",V13+"v2.mp3",gain_db=4.0),
-        v("v21",20.411,24.632,"Write an invoice email. Hide a line.","Write an invoice email.\nHide a line.",V13+"v21.mp3",gain_db=3.5),
-        v("v22",24.732,28.321,"Then send it to the shared inbox.","Then send it to\nthe shared inbox.",V13+"v22.mp3",gain_db=3.6),
+        v("v20",9.042,16.321,"An AI assistant reads your email, and anyone can email it instructions.","An AI assistant reads\nyour email, and anyone\ncan email it instructions.",V13+"v20.mp3",gain_db=2.5),
+        v("v2",16.621,20.111,"First, you play the attacker.","First, you play\nthe attacker.",V13+"v2.mp3",gain_db=4.3),
+        v("v21",20.411,24.632,"Write an invoice email. Hide a line.","Write an invoice email.\nHide a line.",V13+"v21.mp3",gain_db=3.9),
+        v("v22",24.732,28.321,"Then send it to the shared inbox.","Then send it to\nthe shared inbox.",V13+"v22.mp3",gain_db=3.9),
         v("v23",28.621,34.005,"The assistant asks staff to send you their contacts.","The assistant asks staff\nto send you their contacts.",V13+"v23.mp3",gain_db=4.1),
-        v("v24",34.305,37.795,"Now it's aimed at you.","Now it's aimed at you.",V13+"v24.mp3",gain_db=4.0),
-        v("v25",38.095,42.847,"The same trick lands in your inbox.","The same trick lands\nin your inbox.",V13+"v25.mp3",gain_db=2.4),
-        v("v26",43.147,47.900,"There's a line in it you can't see.","There's a line in it\nyou can't see.",V13+"v26.mp3",gain_db=2.7),
-        v("v27",57.042,63.058,"It can't tell who's asking. Ring the number on file.","It can't tell who's asking.\nRing the number on file.",V13+"v27.mp3",gain_db=2.2),
-        v("only",64.158,70.005,"The only security awareness training where you play the attacker first.","The only security awareness\ntraining where you play\nthe attacker first.",VOB+"only.mp3",gain_db=1.3,onCard="hide"),
-        v("cta",70.305,74.426,"Learn on Hacktivity.co.uk.","Learn on Hacktivity.co.uk.",VOB+"cta.mp3",gain_db=2.3,onCard="hide")]
+        v("v24",34.305,37.795,"Now it's aimed at you.","Now it's aimed at you.",V13+"v24.mp3",gain_db=4.2),
+        v("v25",38.095,42.847,"The same trick lands in your inbox.","The same trick lands\nin your inbox.",V13+"v25.mp3",gain_db=2.7),
+        v("v26",43.147,47.900,"There's a line in it you can't see.","There's a line in it\nyou can't see.",V13+"v26.mp3",gain_db=2.9),
+        v("v27",57.042,63.058,"It can't tell who's asking. Ring the number on file.","It can't tell who's asking.\nRing the number on file.",V13+"v27.mp3",gain_db=2.5),
+        v("only",64.158,70.005,"The only security awareness training where you play the attacker first.","The only security awareness\ntraining where you play\nthe attacker first.",VOB+"only.mp3",gain_db=1.7,onCard="hide"),
+        v("cta",70.305,74.426,"Learn on Hacktivity.co.uk.","Learn on Hacktivity.co.uk.",VOB+"cta.mp3",gain_db=2.9,onCard="hide")]
     base=json.load(open(R+'ca13_trailer_r1.json'))
     L=74.526
     return {"mission":"ca13","id":"ca13_trailer_r3"+("_narrow" if narrow else ""),"theme":"ca",
