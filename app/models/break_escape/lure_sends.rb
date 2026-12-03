@@ -72,6 +72,22 @@ module BreakEscape
       end
     end
 
+    # L2: sync_state's narrow load has no scenario_data, so a game stored without the memo (created before
+    # LJ-B, or whose memo was lost) would read [] there and leave its landed global sync-writable. Called
+    # from ensure_current_format! (scenario loaded): writes the memo once, under the row lock, only when a
+    # serverJudge target exists and the memo is absent. A scenario with no lures never writes anything.
+    def memoise_lure_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverLureGlobals'].is_a?(Array)
+      return if self.class.lure_global_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_lure_globals!(scenario_data) unless player_state['serverLureGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
     def seed_lure_globals!(data)
       found = self.class.lure_global_names_in(data)
       player_state['serverLureGlobals'] = found unless found.empty?
@@ -169,14 +185,16 @@ module BreakEscape
     end
 
     # The landed global(s) plus the authored grant rows: set_global, value true, at most SERVER_GRANT_MAX, and
-    # only a key the server owns (the validator enforces the same, this is the runtime backstop).
+    # only a server-owned deduction global (the validator's set: server_owned_names, plus the target's own
+    # landed global above). Worn, imported, credit and doom globals and other targets' landed globals are
+    # skipped. The validator enforces the same; this is the runtime backstop.
     def lure_grant_keys(target)
       sets = target.dig('outcome', 'setGlobal')
       own = sets.is_a?(Hash) ? sets.keys.grep(String) : []
       rows = Array(target.dig('outcome', 'serverGrant')).first(SERVER_GRANT_MAX)
       granted = rows.filter_map do |r|
         next unless r.is_a?(Hash) && r['type'] == 'set_global' && r['value'] == true && r['key'].is_a?(String) && !r['key'].empty?
-        next unless server_owned_global_name?(r['key'])
+        next unless server_deduction_global_names.include?(r['key']) # L3: the validator's set only
 
         r['key']
       end

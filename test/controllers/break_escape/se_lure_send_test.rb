@@ -135,6 +135,28 @@ module BreakEscape
       assert_nil globals['client_writable']
     end
 
+    test 'L3: a grant key outside the validator set (credit, worn, doom, another lure landed global) is skipped' do
+      s = lure_scenario
+      forum = s['social']['phishTargets'].find { |t| t['id'] == 'lure_forum' }
+      forum['outcome']['serverGrant'] = [
+        { 'type' => 'set_global', 'key' => 'a_key_sighted', 'value' => true },        # server-owned deduction global: granted
+        { 'type' => 'set_global', 'key' => 'lure_collector_landed', 'value' => true }, # another target's landed global: skipped
+        { 'type' => 'set_global', 'key' => 'credit_probe', 'value' => true }           # credit global: skipped
+      ]
+      build(holding_host, s)
+      @game.player_state['serverCreditGlobals'] = ['credit_probe']
+      @game.save!
+      assert @game.reload.server_owned_global_name?('credit_probe'), 'the runtime set is wider than the validator set'
+      body = lure
+      assert_equal true, body['landed']
+      assert_equal true, globals['a_key_sighted']
+      assert_equal true, globals['lure_forum_landed']
+      assert_nil globals['lure_collector_landed']
+      assert_nil globals['credit_probe']
+      assert_nil body.dig('serverGlobals', 'lure_collector_landed')
+      assert_nil body.dig('serverGlobals', 'credit_probe')
+    end
+
     test 'a correct pretext whose fact is not held is a miss, and grants nothing' do
       build
       body = lure
