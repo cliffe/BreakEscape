@@ -444,7 +444,16 @@ export class NetworkLinks {
         const jackName = data.name || 'this port';
         const text = resolveObjectField(data, 'jackConfirm', `Plug ${deviceName} into ${jackName}?`)
             || `Plug ${deviceName} into ${jackName}?`;
-        const ok = typeof confirm === 'function' ? await confirm(text, PLANT_LABEL, LEAVE_LABEL, { plainText: true }) : false;
+        // One "Plug it in?" at a time: a second port clicked while one is open is ignored (the
+        // patch panel's 24 ports each reach here, and four confirms stacked, one on the guest port)
+        if (this._confirmingPlant) return { action: 'busy' };
+        this._confirmingPlant = true;
+        let ok = false;
+        try {
+            ok = typeof confirm === 'function' ? await confirm(text, PLANT_LABEL, LEAVE_LABEL, { plainText: true }) : false;
+        } finally {
+            this._confirmingPlant = false;
+        }
         if (!ok) return { action: 'cancelled' };
         return this.plant(jackId, device.scenarioData.id, { deviceName: device.scenarioData.name, jackSprite: sprite, quiet });
     }
