@@ -1,0 +1,137 @@
+/**
+ * test-bridge/combat.js - window.__test.combat: real-input punching and blocking, HP reads and the
+ * fightProbe behaviour measurement (combat plan P0).
+ *
+ * Input goes in as the same keyboard events a player produces (F punches, Q blocks while held);
+ * nothing here calls the combat code directly. Reads come from the live systems
+ * (window.npcHostileSystem, window.playerHealth, window.npcCombat), sampled once per rendered frame.
+ *
+ * fightProbe(npcId, policy, opts) fights one NPC under a fixed policy and returns JSON:
+ *   policy 'stand-still'           the player does nothing
+ *   policy 'punch-spam'            the player walks next to the NPC first, then presses F every 140 ms
+ *   policy 'punch-spam-approach'   the player presses F every 140 ms from the start, while walking in
+ *   policy 'block-punish'          Q is held through each swing; once the swing is over, two punches, then Q again
+ * It reports swing opportunities (a swing begun with the player within 48 px), hits taken (player HP
+ * drops, split into full hits and blocked hits), hits landed (NPC HP drops), swings cancelled (a swing
+ * that ended before its windup time), hits taken per minute, fps, and why it stopped.
+ * Absent opt-ins the numbers are today's behaviour: the committed baseline is
+ * test/fixtures/combat_probe_baseline.json (tools/playtest/combat-baseline.mjs records it).
+ */
+import { keyDown, keyUp, sleepFrames } from './input.js';
+import { COMBAT_CONFIG } from '../../config/combat-config.js';
+
+const OPPORTUNITY_PX = 48;
+const PUNCH_EVERY_MS = 140;
+
+const npcSprite = (npcId) => {
+    for (const room of Object.values(window.rooms || {})) {
+        const s = (room.npcSprites || []).find((x) => x && x.npcId === npcId && !x.destroyed);
+        if (s) return s;
+    }
+    return null;
+};
+
+function readHp(npcId) {
+    if (npcId) {
+        const st = window.npcHostileSystem?.getState?.(npcId);
+        if (!st) return null;
+        return { hp: st.currentHP, maxHP: st.maxHP, hostile: !!st.isHostile, ko: !!st.isKO };
+    }
+    const ph = window.playerHealth;
+    if (!ph) return null;
+    return { hp: ph.getHP(), maxHP: ph.getMaxHP(), ko: ph.isKO() };
+}
+
+async function tap(key, frames = 3) {
+    keyDown(key);
+    await sleepFrames(frames);
+    keyUp(key);
+}
+
+export const combatBridge = {
+    /** One real punch press (F): jab, jab, cross as presses follow each other. */
+    async punch() { await tap('f'); return { ok: true }; },
+
+    /** Hold (true) or release (false) the block key (Q). */
+    block(on = true) { if (on) keyDown('q'); else keyUp('q'); return { ok: true, blocking: !!on }; },
+
+    /** { hp, maxHP, hostile, ko } of an NPC, or { hp, maxHP, ko } of the player with no id. */
+    hp(npcId) { return readHp(npcId); },
+
+    async fightProbe(npcId, policy = 'stand-still', opts = {}) {
+        const durationMs = opts.durationMs ?? 30000;
+        const policies = ['stand-still', 'punch-spam', 'punch-spam-approach', 'block-punish'];
+        if (!policies.includes(policy)) return { ok: false, reason: 'unknown-policy', policies };
+        if (!npcSprite(npcId)) return { ok: false, reason: 'no-sprite', npcId };
+
+        const out = {
+            ok: true, npcId, policy, swingOpportunities: 0, hitsTaken: 0, fullHitsTaken: 0, blockedHitsTaken: 0,
+            damageTaken: 0, hitsLanded: 0, swingsCancelled: 0, staggers: null, stoppedBecause: 'duration'
+        };
+        const walk = () => window.__test.moveToNear(npcId, { timeoutMs: 20000 }).catch(() => null);
+        let walking = null;
+        if (policy === 'punch-spam') await walk();
+        else if (policy === 'punch-spam-approach') walking = walk();
+
+        const t0 = performance.now();
+        let frames = 0;
+        let lastPlayerHp = readHp().hp, lastNpcHp = readHp(npcId).hp;
+        let swinging = false, swingStart = 0, swingHit = false, lastPunch = -1e9;
+        let postSwingPunches = 0, blocking = false;
+        const fullHit = () => (window.npcHostileSystem.getState(npcId)?.attackDamage ?? 0) * 0.5;
+        const windupFloor = () => (COMBAT_CONFIG.npc.attackWindupDuration);
+
+        for (;;) {
+            await sleepFrames(1);
+            frames++;
+            const now = performance.now();
+            const elapsed = now - t0;
+            const sp = npcSprite(npcId), pl = window.player;
+            const n = readHp(npcId), p = readHp();
+            if (!sp || !n || !p) { out.stoppedBecause = 'lost-sprite'; break; }
+
+            const attacking = !!window.npcCombat?.npcAttacking?.has?.(npcId);
+            const dist = Math.hypot(sp.x - pl.x, sp.y - pl.y);
+            if (attacking && !swinging) {
+                swinging = true; swingStart = now; swingHit = false; postSwingPunches = 0;
+                if (dist <= OPPORTUNITY_PX) out.swingOpportunities++;
+            }
+            if (p.hp < lastPlayerHp) {
+                const lost = lastPlayerHp - p.hp;
+                out.hitsTaken++; out.damageTaken += lost;
+                if (lost >= fullHit() && !blocking) out.fullHitsTaken++; else out.blockedHitsTaken++;
+                swingHit = true;
+            }
+            if (n.hp < lastNpcHp) out.hitsLanded++;
+            if (!attacking && swinging) {
+                if (!swingHit && now - swingStart < windupFloor() && !n.ko) out.swingsCancelled++;
+                swinging = false;
+            }
+            lastPlayerHp = p.hp; lastNpcHp = n.hp;
+
+            if (n.ko) { out.stoppedBecause = 'npc-ko'; break; }
+            if (p.ko) { out.stoppedBecause = 'player-ko'; break; }
+            if (elapsed >= durationMs) break;
+
+            if (policy === 'punch-spam' || policy === 'punch-spam-approach') {
+                if (now - lastPunch >= PUNCH_EVERY_MS) { lastPunch = now; keyDown('f'); setTimeout(() => keyUp('f'), 50); }
+            } else if (policy === 'block-punish') {
+                if (attacking && !blocking) { keyDown('q'); blocking = true; }
+                else if (!attacking && blocking) { keyUp('q'); blocking = false; postSwingPunches = 0; }
+                if (!attacking && !blocking && dist <= 64 && postSwingPunches < 2 && now - lastPunch >= 260) {
+                    lastPunch = now; postSwingPunches++; keyDown('f'); setTimeout(() => keyUp('f'), 50);
+                }
+                if (!attacking && !blocking && postSwingPunches >= 2) { keyDown('q'); blocking = true; }
+            }
+        }
+        if (blocking) keyUp('q');
+        await walking;
+        const elapsedMs = Math.round(performance.now() - t0);
+        out.elapsedMs = elapsedMs;
+        out.fps = Math.round((frames / Math.max(1, elapsedMs)) * 1000 * 10) / 10;
+        out.hitsTakenPerMinute = Math.round((out.hitsTaken / Math.max(1, elapsedMs)) * 60000 * 10) / 10;
+        out.npc = readHp(npcId);
+        out.player = readHp();
+        return out;
+    }
+};
