@@ -294,8 +294,8 @@ test('no key, no effect: an NPC without areaAttack never starts one', () => {
 
 test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile update gates on it', () => {
     const behavior = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
-    const hostile = behavior.slice(behavior.indexOf('hostile: {\n                startHostile'));
-    const block = hostile.slice(0, hostile.indexOf('\n        };'));
+    const block = readFileSync(join(js, 'systems/hostile-config.js'), 'utf8');
+    assert.match(behavior, /hostile: parseHostileConfig\(config, /);
     assert.match(block, /areaAttack: config\.hostile\?\.areaAttack && typeof config\.hostile\.areaAttack === 'object'\s*\? \{ \.\.\.config\.hostile\.areaAttack \} : undefined/);
     const update = behavior.slice(behavior.indexOf('updateHostileBehavior(playerPos, delta) {'));
     assert.match(update.slice(0, 1500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
@@ -306,17 +306,13 @@ test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile u
     assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/);
 });
 
-test('parseConfig really keeps the key (run on the method itself)', async () => {
-    const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
-    const start = src.indexOf('    parseConfig(config) {');
-    const end = src.indexOf('        // Auto-enable patrol', start);
-    const body = src.slice(start + '    parseConfig(config) {'.length, end) + '\n return merged;';
-    const parse = new Function('config', 'resolveChaseRange', 'COMBAT_CONFIG', body);
-    const cfg = { npc: { chaseRange: 400 } };
-    const withKey = parse({ hostile: { areaAttack: { radius: 3, damage: 10 } } }, (v, d) => v ?? d, cfg);
-    assert.deepEqual(withKey.hostile.areaAttack, { radius: 3, damage: 10 });
-    const without = parse({ hostile: { attackDamage: 5 } }, (v, d) => v ?? d, cfg);
-    assert.equal(without.hostile.areaAttack, undefined);
+test('parseConfig really keeps the key (run on the pure parser the method calls)', async () => {
+    const { parseHostileConfig } = await import(join(js, 'systems/hostile-config.js'));
+    const deps = { combatConfig: { npc: { chaseRange: 400 } }, resolveChaseRange: (v, d) => v ?? d };
+    const withKey = parseHostileConfig({ hostile: { areaAttack: { radius: 3, damage: 10 } } }, deps);
+    assert.deepEqual(withKey.areaAttack, { radius: 3, damage: 10 });
+    const without = parseHostileConfig({ hostile: { attackDamage: 5 } }, deps);
+    assert.equal(without.areaAttack, undefined);
 });
 
 // ---- review R1 additions ------------------------------------------------------------------

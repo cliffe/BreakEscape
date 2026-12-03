@@ -220,9 +220,15 @@ const READER_BLOCKS = {
     keys: (s) => Object.keys(s.properties.timers.items.properties)
   },
   'behavior.hostile': {
-    files: ['public/break_escape/js/systems/npc-behavior.js', 'public/break_escape/js/systems/npc-hostile.js'],
+    files: ['public/break_escape/js/systems/npc-behavior.js', 'public/break_escape/js/systems/npc-hostile.js',
+      'public/break_escape/js/systems/hostile-config.js'],
     receivers: 'hostile|hostileConfig|config\\.hostile|this\\.config\\.hostile',
-    keys: (s) => Object.keys(s.definitions.npc.properties.behavior.properties.hostile.properties || {})
+    // hostile is a oneOf (boolean | object): the keys are the object member's properties
+    keys: (s) => {
+      const h = s.definitions.npc.properties.behavior.properties.hostile;
+      const member = (h.oneOf || []).find((m) => m && m.type === 'object') || h;
+      return Object.keys(member.properties || {});
+    }
   }
 };
 
@@ -230,6 +236,7 @@ test('keys of the rewritten blocks are read as property accesses in their reader
   const schema = schemaJson();
   for (const [name, spec] of Object.entries(READER_BLOCKS)) {
     const text = readerText(spec.files);
+    assert.ok(spec.keys(schema).length > 0, `${name}: no declared keys found (a oneOf hides them?)`);
     const missing = spec.keys(schema).filter((k) => !accessed(text, k, spec.receivers));
     assert.deepEqual(missing, [], `${name}: declared keys with no reader access in ${spec.files.join(', ')}`);
   }

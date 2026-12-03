@@ -33,6 +33,7 @@ const swap = (src) => src
     .split("'./interaction-walls.js'").join(`'${wallsUrl}'`)
     .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`);
 const { PlayerCombat } = await import(dataUrl(swap(read('systems/player-combat.js'))));
 
