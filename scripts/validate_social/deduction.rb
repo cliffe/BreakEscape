@@ -77,6 +77,7 @@ module ValidateSocial
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
       issues.concat(dl8(d)) if shape_ok
+      issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
       issues.concat(dl11(d))
@@ -2238,7 +2239,7 @@ module ValidateSocial
     end
 
     def self.lock_of(h)
-      h['locked'] == true ? [h['lockType'].to_s, h['requires']] : nil
+      h['locked'] == true ? [h['lockType'].to_s, h['requires'], h['pickable'] != false] : nil
     end
 
     # The parent container of each object or item id (contents nested under a room object)
@@ -2273,11 +2274,12 @@ module ValidateSocial
 
     # Opening rooms by breadth-first over doors open from the start, with the containers open from the start;
     # { rooms:, open_ids: (containers open from the start), warnings: }
-    def self.opening(d)
-      d.memo[:opening] ||= begin
+    # pick: true is DL46's walk, where a lockpick in the start inventory opens every key lock
+    def self.opening(d, pick: false)
+      d.memo[pick ? :pick_opening : :opening] ||= begin
         rooms = ValidateSocial.rooms(d.json)
         start = d.json['startRoom'].to_s
-        state = { rooms: Set[start], open_ids: Set.new, warnings: [] }
+        state = { rooms: Set[start], open_ids: Set.new, warnings: [], pick: pick }
         loop do
           before = [state[:rooms].size, state[:open_ids].size]
           opening_pass(d, rooms, state)
@@ -2350,8 +2352,9 @@ module ValidateSocial
       end
     end
 
-    def self.lock_open?(d, lock, have, npcs, _state)
-      type, req = lock
+    def self.lock_open?(d, lock, have, npcs, state)
+      type, req, pickable = lock
+      return true if state[:pick] && key_lock?(type) && pickable != false
       if %w[pin password].include?(type)
         return false if req.nil? || req.to_s.empty?
 
@@ -2493,8 +2496,8 @@ module ValidateSocial
 
     # Facts that a set of places opens: a route counts when its room is one of rooms and its source is in no closed
     # container, or its source is in one of the containers named; favour routes only once their unlockFact is held
-    def self.facts_at(d, rooms, containers = [])
-      open_ids = opening(d)[:open_ids]
+    def self.facts_at(d, rooms, containers = [], pick: false)
+      open_ids = opening(d, pick: pick)[:open_ids]
       held = Set.new
       # m7: a mailbox a held cell opens can hold a favour's unlockFact or grant a cell that opens a route, so the route
       # walk and the mailbox walk repeat until neither adds a cell (a fixed point)
@@ -2627,8 +2630,55 @@ module ValidateSocial
       true
     end
 
-    def self.opening_facts(d)
-      d.memo[:opening_facts] ||= facts_at(d, opening(d)[:rooms])
+    def self.opening_facts(d, pick: false)
+      d.memo[pick ? :pick_opening_facts : :opening_facts] ||= facts_at(d, opening(d, pick: pick)[:rooms], [], pick: pick)
+    end
+
+    # ---- DL46: a lockpick opens no more of the case than the recorded baseline ------------------------------------
+
+    # A key lock: lockType "key", or locked with no lockType (the server treats it as key, game.rb:5158-5164). Every
+    # other lockType (pin, password, rfid, flag, combination, cryptex, biometric, bluetooth, ble) refuses a lockpick
+    # (UNLOCK_METHODS_BY_LOCK_TYPE), so a clue cell behind one stays closed to the pick. So does a key lock marked
+    # `pickable: false` (the Personal Quests flag, engine packet E-NP).
+    def self.key_lock?(type)
+      type.to_s.empty? || type.to_s == 'key'
+    end
+
+    # A lockpick is any start item whose type, or scenarioData.type, is lockpick (game.rb:936-937)
+    def self.start_lockpick?(d)
+      Array(d.json['startItemsInInventory']).grep(Hash).any? do |i|
+        i['type'] == 'lockpick' || (i['scenarioData'].is_a?(Hash) && i['scenarioData']['type'] == 'lockpick')
+      end
+    end
+
+    # The suspects the pick-mode opening facts decide (guilty or cleared); allowEarly suspects are not counted
+    def self.pick_decided(d)
+      ev = EVAL.evaluate_all(opening_facts(d, pick: true).to_a, d.ded, d.intel_facts)
+      return [] unless ev
+
+      (d.suspects - strings(d.ded['allowEarly'])).select { |s| ev[s]['status'] != EVAL::OPEN }.sort
+    end
+
+    # Pick-mode baselines, by scenario folder: the suspects a lockpick-carrying player decides from the opening rooms
+    # today, recorded from DL46's own walk. A folder not listed has the plain opening walk as its baseline.
+    PICK_BASELINE = {
+      'eh_lodge' => %w[ded_l_hargreaves ded_l_menon ded_l_oduya ded_l_quayle ded_l_wrona],
+      'test_social_deduction_a' => %w[ded_a_delacroix ded_a_ishikawa ded_a_marsh ded_a_okafor ded_a_venn],
+      'test_social_deduction_c' => %w[ded_c_ahmed ded_c_baptiste ded_c_novak]
+    }.freeze
+
+    def self.dl46(d)
+      return [] unless start_lockpick?(d)
+
+      folder = File.basename(d.ctx.scenario_dir.to_s)
+      base = PICK_BASELINE.fetch(folder) do
+        ev = EVAL.evaluate_all(opening_facts(d).to_a, d.ded, d.intel_facts)
+        ev ? (d.suspects - strings(d.ded['allowEarly'])).select { |s| ev[s]['status'] != EVAL::OPEN }.sort : []
+      end
+      extra = pick_decided(d) - base
+      return [] if extra.empty?
+
+      [err("DL46: with the start lockpick opening every key lock, the opening rooms decide #{extra.join(', ')} beyond the pick-mode baseline (#{base.empty? ? 'none' : base.join(', ')}); put the deciding clue behind a non-key lock, or earn the key by a real step")]
     end
 
     # ---- DL8: no early collapse ----------------------------------------------------------------------------------
