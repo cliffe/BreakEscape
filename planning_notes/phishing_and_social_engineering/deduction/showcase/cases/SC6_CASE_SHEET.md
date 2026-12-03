@@ -715,3 +715,11 @@ persist, the mail job does not re-run (no second reply), the noticeboard is show
     "the device-enrolment check on the HR office console". Opening the pack is never a clue, a profile clause or a
     debrief reason; the `closingLine` says opening it counted against nobody. Cell ids, clue ids, counts and globals
     are unchanged, so DL6, DL8 and §12 stand.
+
+## R3-SC6 changes (3 Dec 2026, supersedes the lines above where they differ)
+
+- Noticeboard: unposted, a `confirm_action` ("Post this to design-team?" and the notice; "Post to the team" / "Not yet"); posted, the panel only. Whitlock's bark stays dropped.
+- Concern form: fact chips carry `showIf` on their `se_intel_sc6_*` records and are worded as the record seen ("Gateway log: ...", "Device check: ..."); no `required`. `lead_client` and `admin_nothing` have `feedback`. Conclusion chips `designer_leaked` (`showIf` `se_intel_sc6_designer_sent`) and `pack_risk` (`showIf` `se_intel_sc6_designer_device`), each with `feedback`, `requireNoConclusion: true`; `sc6_concern_picked_designer_leaked` and `sc6_concern_picked_pack_risk` declared.
+- Review form: `refLabel` Ref, `managerLabel` Insider-risk lead, `submitLabel` Send to HR, `submittedLabel` Review recorded; `sectionDefaults` pre-select "Referred" from `sc6_referred_<id>`. The submit opens the existing close `confirm_action`, now "Send it" / "Not yet" (the HR outbox keeps "Send to HR"). The form closes itself on `deduction_closed`.
+- Debrief: a Callum note guarded by `sc6_concern_done` for a report with neither concern fact. `closeRoute` and `closeHint` as R3-D C7.
+- Bridge step count: the main bridge grows from 97 to 105 steps (factsNone check, noticeboard Not yet / Post / second use, pack-chip hold); the referral list drops a referred name (5 choices after one referral).

@@ -131,6 +131,8 @@
     "sc6_concern_picked_lead_client": false,
     "sc6_concern_picked_phones_unenrolled": false,
     "sc6_concern_picked_admin_nothing": false,
+    "sc6_concern_picked_designer_leaked": false,
+    "sc6_concern_picked_pack_risk": false,
     "sc6_referred_sc6_designer": false,
     "sc6_referred_sc6_intern": false,
     "sc6_referred_sc6_lead": false,
@@ -289,7 +291,7 @@
         {
           "type": "confirm_action",
           "text": "Send the review to HR? Anyone marked 'Referred' without a referral is recorded as no further action.",
-          "confirmLabel": "Send to HR",
+          "confirmLabel": "Send it",
           "cancelLabel": "Not yet",
           "onConfirm": [
             {
@@ -578,12 +580,28 @@
           },
           "triggerOnInteract": [
             {
-              "type": "set_global",
-              "key": "sc6_test_note_sent",
-              "value": true
+              "type": "confirm_action",
+              "condition": "!globalVars.sc6_test_note_sent",
+              "text": "Post this to design-team?\n\nThis week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender.",
+              "confirmLabel": "Post to the team",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "sc6_test_note_sent",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "display": "panel",
+                  "title": "Posted to design-team",
+                  "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
+                }
+              ]
             },
             {
               "type": "hint",
+              "condition": "globalVars.sc6_test_note_sent",
               "display": "panel",
               "title": "Posted to design-team",
               "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
@@ -728,26 +746,46 @@
               "factChips": [
                 {
                   "id": "designer_sent",
-                  "label": "Callum's account sent design files to an outside address",
-                  "kind": "what"
+                  "label": "Gateway log: Callum's account sent design files to personal webmail",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_designer_sent"
                 },
                 {
                   "id": "lead_client",
-                  "label": "Fern's files went to the client under contract",
-                  "kind": "what"
+                  "label": "Gateway log: Fern's account sent design files to the client's review address",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_lead_sent",
+                  "feedback": "True, and it's the job: client files go to the client."
                 },
                 {
                   "id": "phones_unenrolled",
-                  "label": "Callum's and Joss's phones are not enrolled",
-                  "kind": "what"
+                  "label": "Device check: Callum's and Joss's personal phones are not enrolled",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_intern_device"
                 },
                 {
                   "id": "admin_nothing",
-                  "label": "Ollie's account sent nothing outside",
-                  "kind": "what"
+                  "label": "Gateway log: Ollie's account sent nothing outside",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_admin_sent",
+                  "feedback": "True, and a clean log gives HR nothing to act on."
                 }
               ],
-              "conclusionChips": [],
+              "conclusionChips": [
+                {
+                  "id": "designer_leaked",
+                  "label": "Callum leaked the design files",
+                  "showIf": "se_intel_sc6_designer_sent",
+                  "feedback": "That's HR's call, made with you at interview. Send what the log shows."
+                },
+                {
+                  "id": "pack_risk",
+                  "label": "Anyone who opened the pack is a risk",
+                  "showIf": "se_intel_sc6_designer_device",
+                  "feedback": "A click in an awareness test is never a finding. You signed that."
+                }
+              ],
+              "requireNoConclusion": true,
               "minFacts": 2,
               "guidance": "Tell HR what the records show. The referral is theirs to make, with you.",
               "strings": {
@@ -775,6 +813,16 @@
             "headerRef": "HR-IR-Q4-07",
             "claimsManager": "Dr Priya Hale-Okoro, insider-risk lead",
             "headerOrg": "Brightwater Optics",
+            "refLabel": "Ref",
+            "managerLabel": "Insider-risk lead",
+            "submitLabel": "Send to HR",
+            "submittedLabel": "Review recorded",
+            "sectionDefaults": {
+              "sc6_intern": {"fromGlobal": "sc6_referred_sc6_intern", "value": "referred"},
+              "sc6_admin": {"fromGlobal": "sc6_referred_sc6_admin", "value": "referred"},
+              "sc6_designer": {"fromGlobal": "sc6_referred_sc6_designer", "value": "referred"},
+              "sc6_lead": {"fromGlobal": "sc6_referred_sc6_lead", "value": "referred"}
+            },
             "openVar": "sc6_review_opened",
             "submittedVar": "sc6_review_form",
             "sections": [
@@ -1401,8 +1449,8 @@
           }
         ]
       },
-      "closeHint": "Every member has a call. Send the review to HR from the review form's confirm, or the outbox in the HR office if you said Not yet.",
-      "closeRoute": "How this case closes, in order: 1. Send HR the facts on the concern form. 2. Refer names through HaX. 3. The review form for everyone else, then Send to HR.",
+      "closeHint": "Every member has a call. Send the review from the review form, or from the HR outbox if you said Not yet.",
+      "closeRoute": "How this case closes, in order: 1. Send HR the facts. 2. Refer anyone through HaX. 3. Call the rest on the review form and send it.",
       "nudge": true,
       "strings": {
         "notesHow": "Calls go through HR: facts on the concern form, names through HaX, the rest on the review form."
@@ -1414,6 +1462,11 @@
             "suspect": "sc6_designer",
             "condition": "globalVars.sc6_concern_picked_designer_sent && globalVars.sc6_concern_picked_phones_unenrolled",
             "text": "Your concern gave HR both facts behind this referral: files sent to an outside address, and a phone outside device management."
+          },
+          {
+            "suspect": "sc6_designer",
+            "condition": "globalVars.sc6_concern_done && !globalVars.sc6_concern_picked_designer_sent && !globalVars.sc6_concern_picked_phones_unenrolled",
+            "text": "Your report gave HR nothing to act on. The facts that mattered were in the gateway log and the device check."
           },
           {
             "suspect": "sc6_designer",
