@@ -1828,7 +1828,7 @@
       ]
     },
     "lodge_terrace": {
-      "type": "room_lw_kitchen",
+      "type": "room_lodge_terrace",
       "lighting": {
         "mode": "motion",
         "ambient": "#a8b2c8",
@@ -1839,6 +1839,13 @@
             "color": "#d6e6ff",
             "radius": 100,
             "intensity": 0.85
+          },
+          {
+            "x": 5.0,
+            "y": 4.6,
+            "color": "#ffe2b0",
+            "radius": 90,
+            "intensity": 0.55
           }
         ]
       },
@@ -1857,8 +1864,8 @@
           "readable": true,
           "text": "A hip flask set down on the end of the bench, T.W. scratched on the cap.",
           "position": {
-            "x": 5.6,
-            "y": 4.4
+            "x": 4.95,
+            "y": 5.56
           },
           "sprite": "notes"
         },
@@ -1868,11 +1875,11 @@
           "name": "Smokers' bench",
           "takeable": false,
           "position": {
-            "x": 4.0,
-            "y": 5.0
+            "x": 4,
+            "y": 5
           },
           "observations": "The smokers' bench, facing the harbour.",
-          "sprite": "hospital_chair2",
+          "sprite": "lodge_gb_bench1",
           "affordance": {
             "satisfies": [
               "fresh_air"
@@ -2317,15 +2324,15 @@
       ]
     },
     "lodge_office": {
-      "type": "room_office",
+      "type": "room_lodge_office",
       "lighting": {
         "mode": "motion",
         "lights": [
           {
-            "x": 2.3,
-            "y": 5.5,
+            "x": 5.4,
+            "y": 2.6,
             "color": "#ffd9a0",
-            "radius": 70,
+            "radius": 120,
             "intensity": 0.8
           }
         ]
@@ -2443,8 +2450,8 @@
           "name": "Mug",
           "takeable": false,
           "position": {
-            "x": 6.6,
-            "y": 3.8
+            "x": 5.55,
+            "y": 2.2
           },
           "observations": "A mug on the secretary's desk.",
           "sprite": "coffee_cups1",
@@ -2460,8 +2467,8 @@
           "name": "Siobhan's PC",
           "takeable": false,
           "position": {
-            "x": 3.6,
-            "y": 2.6
+            "x": 3.2,
+            "y": 2.06
           },
           "observations": "Siobhan's PC, holding the membership roll.",
           "locked": true,
@@ -2484,8 +2491,8 @@
           "name": "Siobhan's keyboard",
           "takeable": false,
           "position": {
-            "x": 5.4,
-            "y": 2.6
+            "x": 4.5,
+            "y": 2.5
           },
           "observations": "Siobhan's keyboard.",
           "sprite": "keyboard2",
@@ -2521,11 +2528,11 @@
           "name": "Siobhan's desk drawer",
           "takeable": false,
           "position": {
-            "x": 6.8,
-            "y": 2.6
+            "x": 6.63,
+            "y": 2.2
           },
           "observations": "A desk drawer under the monitor shelf.",
-          "sprite": "filing_cabinet_locked1",
+          "sprite": "lodge_gb_pedestal1",
           "locked": false,
           "contents": [
             {
@@ -2544,8 +2551,8 @@
           "name": "Booking sheet",
           "takeable": false,
           "position": {
-            "x": 3.0,
-            "y": 4.4
+            "x": 6.3,
+            "y": 4.2
           },
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
@@ -2555,11 +2562,9 @@
           "type": "ops_log_terminal",
           "id": "lodge_door_log",
           "name": "Door controller",
+          "sprite": "m09_door_controller1",
           "takeable": false,
-          "position": {
-            "x": 7.6,
-            "y": 5.0
-          },
+          "position": "as-type:m09_door_controller",
           "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled.",
           "minigameData": {
             "logSource": "door_controller",

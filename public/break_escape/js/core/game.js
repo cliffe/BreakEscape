@@ -251,6 +251,8 @@ export function preload() {
     this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
+    this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
     this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
     this.load.tilemapTiledJSON('room_lodge_bar', 'rooms/room_lodge_bar.json'); // eh_lodge: the snug bar: oak counter, back bar, round tables (10x10)
     this.load.tilemapTiledJSON('room_lodge_hall', 'rooms/room_lodge_hall.json'); // eh_lodge: the Great Hall: oak, red runner, AV table, pews, sea window (10x10)
@@ -380,6 +382,8 @@ export function preload() {
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_lodge_office', 'tiles/rooms/room_lodge_office.png'); // eh_lodge sheet
+    this.load.image('room_lodge_terrace', 'tiles/rooms/room_lodge_terrace.png'); // eh_lodge sheet
     this.load.image('room_lodge_library', 'tiles/rooms/room_lodge_library.png'); // eh_lodge sheet
     this.load.image('room_lodge_bar', 'tiles/rooms/room_lodge_bar.png'); // eh_lodge sheet
     this.load.image('room_lodge_hall', 'tiles/rooms/room_lodge_hall.png'); // eh_lodge sheet
@@ -453,6 +457,8 @@ export function preload() {
     this.load.image('lodge_gb_bar_counter1', 'objects/lodge_gb_bar_counter1.png');
     this.load.image('usb1', 'objects/usb1.png');
     this.load.image('clipboard1', 'objects/clipboard1.png');
+    this.load.image('lodge_gb_bench1', 'objects/lodge_gb_bench1.png');
+    this.load.image('lodge_gb_pedestal1', 'objects/lodge_gb_pedestal1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite

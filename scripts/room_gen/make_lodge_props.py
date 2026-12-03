@@ -15,6 +15,8 @@ art replaces sprite for sprite (the real names, e.g. lodge_porter_desk1, stay fr
   lodge_gb_raffle_table1  hand-composed 96 x 68 baize table (the five raffle cards in two rows)
   lodge_gb_long_table1    hand-composed 100 x 40 baize table (the foyer's 'left for members' table)
   lodge_gb_wide_table1    hand-composed 116 x 40 baize table (the hall's AV table)
+  lodge_gb_bench1         hce_bench1, black seat and chrome recoloured to oak and iron (terrace bench)
+  lodge_gb_pedestal1      bedside_cabinet_slim1, white recoloured to oak (office drawer pedestal)
   lodge_gb_font1          hand-drawn low wide stone basin of green water (<= 32 px tall, G3)
   lodge_gb_longcase1      hand-drawn longcase clock (the hall's tide clock stand-in)
   lodge_gb_bar_counter1   hand-drawn 112 x 30 oak bar counter with a brass rail
@@ -116,6 +118,20 @@ def baize_table(name, w, h):
         c.rect(x, top + 4, x + 2, h - 1, oak_d)
     c.img.save(OBJ / f"{name}.png")
     print("wrote", name, c.img.size)
+
+
+def bench(h, s, v, r, g, b):
+    if v < 0.5:                                  # the dark seat: oak planks
+        return hsv(28, 0.58, 0.28 + v * 0.9)
+    if s < 0.35:                                 # chrome legs: dark iron
+        return hsv(210, 0.15, 0.20 + v * 0.35)
+    return None
+
+
+def pedestal(h, s, v, r, g, b):
+    if s < 0.3 and v > 0.55:                     # white body: oak veneer
+        return hsv(28, 0.50, 0.30 + v * 0.55)
+    return None
 
 
 def font_basin():
@@ -241,6 +257,8 @@ def main():
     recolour("m10_coat_hooks1", "lodge_gb_coat_hooks1", hooks(24, 0.55, 0.15, 0.6))
     recolour("m10_coat_hooks1", "lodge_gb_robe_hooks1", hooks(165, 0.5, 0.10, 0.5))
     recolour("m10_service_door1", "lodge_gb_sea_door1", sea_door)
+    recolour("hce_bench1", "lodge_gb_bench1", bench)
+    recolour("bedside_cabinet_slim1", "lodge_gb_pedestal1", pedestal)
     baize_table("lodge_gb_raffle_table1", 96, 68)
     baize_table("lodge_gb_long_table1", 100, 40)
     baize_table("lodge_gb_wide_table1", 116, 40)

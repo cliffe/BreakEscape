@@ -275,11 +275,75 @@ def room_lodge_library():
     return _build(r, "room_lodge_library")
 
 
+def room_lodge_terrace():
+    """
+    2x2 GU (10x10) the terrace (lodge_terrace; no NPC; motion light): flagstones at dusk, a low sea
+    wall painted along the south edge, harbour lamps, the heavy oak and iron bench (placeholder
+    lodge_gb_bench1) with the FLASK on it at its east end (critical clue: lit, visible, 35 px from the
+    bench's own top-left, the bench's stand point (128,208) and 48 px of flags in front kept bare), a
+    rope coil, a bollard and two crates by the sea wall. N door (to the sea steps, corner x 32-64) and
+    W door (to the bar, mouth y 64-118, x 32-92) share the NW corner: that whole block is bare. No
+    objects below y 256 matter (nothing is south of the terrace).
+    Slot order: the flask's notes slot comes before the bench's, so the first scenario object (the
+    flask) claims it. The flask's feet are lower than the bench's so it draws over the seat.
+    """
+    r = G._Uni()
+    # back wall: lamps (the motion light anchors at tile (6.5, 1.5) = the first lamp)
+    _deco(r, "outdoor-lamp1", 204, 16)
+    _deco(r, "outdoor-lamp2", 268, 14)
+    _deco(r, "m10_caged_lamp1", 76, 24)
+    # the bench and the flask on it
+    _slot(r, "notes1", 4.95, 5.56)                               # Flask (sprite notes)
+    _slot(r, "notes5", 4.0, 5.0)                                 # Smokers' bench (sprite lodge_gb_bench1)
+    # the sea edge
+    _deco(r, "lodge_gb_rope1", 236, 240)
+    _solid(r, "aes_bollard1", 272, 238, inset=1, depth=6)
+    _solid(r, "m10_kit_crate1", 40, 246, inset=2, depth=8)
+    _solid(r, "m09_crate_alpha1", 78, 250, inset=2, depth=8)
+    return _build(r, "room_lodge_terrace")
+
+
+def room_lodge_office():
+    """
+    2x2 GU (10x10) the secretary's office (lodge_office; Siobhan at (4.0, 4.4), frame x 88-168,
+    y 70-150; locked RFID; motion light): one private desk (placeholder baize-top desk) along the
+    back wall with her PC, keyboard and mug on it (x 100, 140, 180: 40 px apart), the drawer
+    pedestal at its east end (x 212, clear of the E lane), her fixed chair south of the PC where she sits
+    (home within 25 px, straight line clear), the booking sheet on a small side table outside her
+    frame, the door controller on the back wall by the E door, a key cabinet, sash window and
+    filing cabinet. Only an E door (lane x 228-288, y 64-118: bare). Nothing is south of the office.
+    """
+    r = G._Uni()
+    # back wall
+    _deco(r, "lw_sash_window1", 40, 16)
+    _deco(r, "key_cabinet1", 90, 30)
+    _deco(r, "chart2", 128, 28)
+    _deco(r, "uni_portrait1", 160, 22)
+    _slot(r, "m09_door_controller1", 7.7, 0.85)                  # Door controller (as-type:m09_door_controller)
+    # her desk and what is on it (pc10 first: the PC claims the first 'pc' slot, the keyboard the second)
+    _table(r, "lodge_gb_wide_table1", 96, 64, depth=26)
+    _slot(r, "pc10", 3.2, 2.06, table=True)                      # Siobhan's PC
+    _slot(r, "pc4", 4.5, 2.5, table=True)                        # Siobhan's keyboard (sprite keyboard2)
+    _slot(r, "notes6", 5.55, 2.2, table=True)                    # Mug (sprite coffee_cups1)
+    _slot(r, "safe2", 6.63, 2.2)                                 # Siobhan's desk drawer (sprite lodge_gb_pedestal1)
+    # her chair: fixed, where she sits
+    r.item("chair-exec-rotate5", 112.0, 164.0, fixed=True)
+    # the booking sheet on a small side table, outside her frame
+    _table(r, "smalldesk2", 196, 132, depth=20)
+    _slot(r, "notes1", 6.3, 4.2, table=True)                     # Booking sheet
+    # east and west strips
+    _solid(r, "filing_cabinet", 258, 132, inset=2, depth=8)
+    _solid(r, "bookcase", 40, 150, inset=2, depth=6)
+    return _build(r, "room_lodge_office")
+
+
 BUILDERS = {
     "room_lodge_foyer": room_lodge_foyer,
     "room_lodge_hall": room_lodge_hall,
     "room_lodge_bar": room_lodge_bar,
     "room_lodge_library": room_lodge_library,
+    "room_lodge_terrace": room_lodge_terrace,
+    "room_lodge_office": room_lodge_office,
 }
 
 

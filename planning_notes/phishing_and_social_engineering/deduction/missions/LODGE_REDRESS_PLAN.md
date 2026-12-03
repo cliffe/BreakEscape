@@ -290,3 +290,18 @@ Batch 2's undercroft items do not depend on Dagon's look. **Hand-drawn (free):**
 | B1, B2, B3, B4 | section 3, 2.10, 3.1 |
 | L1, L2 | section 6 |
 | R1 to R5 | 1.1, 2.10, 3.1, 2.10 (R4) |
+
+---
+
+## 10. Phase 0 progress (grey box, paused at the coordinator's request)
+
+Built (commit d2ba71560 plus the terrace/office commit after it): kit (`make_lodge_tileset.py` ten sheets, `make_lodge_props.py` recolours and hand-drawn `lodge_gb_*` stand-ins, `lodge_rooms.py` builders registered in `generate_rooms.py`), and the maps `room_lodge_foyer`, `_hall`, `_bar`, `_library`, `_terrace`, `_office`, each wired into the scenario (room type, positions, sprites, as-type) and into `game.js`. Not built: cloakroom, vestry, undercroft U1, sea steps (sheets exist, no builders).
+Findings for the next plan:
+- rooms.js matches a slot by the BASE TYPE of the object's `type`; a `sprite` key with trailing digits never matches. So each object needs a slot whose base equals its type (size within 4 px of the `sprite`), or `"position": "as-type:X"` (then the slot's own position is used). Missing bases (usb, clipboard) got alias sprites `usb1`, `clipboard1`.
+- A scenario `position` is the sprite TOP-LEFT in tiles (origin 0,0); the builder `_slot()` lines are the positions to write.
+- Search order puts conditional_items before conditional_table_items, so two `notes` slots must be ordered to match scenario order.
+- Sheets: dark neutral seams or mortar read as the floor line in `check_room_walls` (keep luma >= 100 or chroma >= 36).
+- Hall/library/bar lose y >= 256; every object there was kept above it. Undercroft overdraw not yet measured.
+- Carry timings (unlock-all game, port 3116): Menon hall->foyer away 38.5 s, Quayle library->hall 39 s: inside 20-40 but at the top, because hall/foyer accepts keep useSeconds 10 (drift in 2.2).
+- Validator: 0 errors, exactly 11 accepts warnings, JS lodge tests and tile-bounds test green after each room. Dark/lit renders in /data/tmp/scratch/lodge-greybox/r (foyer, hall, bar, library).
+- Terrace and office have static proof only (no renders, no carry yet).
