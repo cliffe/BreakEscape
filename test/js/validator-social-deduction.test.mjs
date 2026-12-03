@@ -321,10 +321,12 @@ test('DL25 and DL26: B mutations', { skip }, () => {
   // hr_cabinet is PIN-locked and the fact is a cell: an error since lints_extra X13
   expectOnly(r[0], 25, "❌ ERROR: TRIGGERS: DL25: triggerOnInteract on pin-locked 'hr_cabinet' grants deduction cell 'b_okoro_grievance' on the first click",
     [[30, "cell 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not declare"],
-      [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"]]);
+      [18, "fact 'b_okoro_grievance' is granted by object 'hr_cabinet', which its routes do not list"],
+      [42, "'hr_cabinet' grants case facts with no text to read"]]);
   expectOnly(r[1], 26, "triggerOnInteract on 'b_device_list' grants 'b_okoro_device' and returns before its contents",
     [[30, "cell 'b_okoro_device' is granted by object 'b_device_list', which its routes do not declare"],
-      [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"]]);
+      [18, "fact 'b_okoro_device' is granted by object 'b_device_list', which its routes do not list"],
+      [42, "'b_device_list' grants case facts with no text to read"]]);
 });
 
 // ---- DL28, DL29 ----------------------------------------------------------------------------------------------
@@ -1737,4 +1739,63 @@ test('X29 DL39: a flagRewards list under social is walked too (the schema flags 
   });
   const [r] = lintAll([{ json: j }]);
   assert.ok(r.some((s) => rule(s) === 39 && s.includes("fact 'b_vpn_note' is a flag reward")), r.join('\n'));
+});
+
+// ---- Showcase fixes BF-L: DL42 to DL44 ---------------------------------------------------------------------------
+const hasRule = (issues, n, sub = '') => issues.some((s) => rule(s) === n && s.includes(sub));
+
+test('BF-L DL42: a clue object needs a hint with display "panel"; none at all is told apart; a panel hint or a takeable object is quiet', { skip }, () => {
+  const fact = () => Object.keys(B().social.intelFacts)[0];
+  const obj = (id, trig, extra = {}) => ({ type: 'notes', id, name: id, takeable: false, readable: true, text: 'Some text.', position: { x: 1, y: 1 }, triggerOnInteract: trig, ...extra });
+  const withObj = (o) => mut((j) => { j.rooms.b_office.objects.push(o); });
+  const grant = () => ({ type: 'grant_fact', fact: fact() });
+  const r = lintAll([
+    { json: withObj(obj('bfl_toast', [{ type: 'hint', title: 'T', message: 'M' }, grant()])) },
+    { json: withObj(obj('bfl_none', [grant()])) },
+    { json: withObj(obj('bfl_panel', [{ type: 'hint', title: 'T', message: 'M', display: 'panel' }, grant()])) },
+    { json: withObj(obj('bfl_take', [grant()], { takeable: true })) },
+    { json: withObj(obj('bfl_nogrant', [{ type: 'hint', title: 'T', message: 'M' }])) },
+  ]);
+  assert.ok(hasRule(r[0], 42, "'bfl_toast' grants case facts but shows its text only as a toast"), r[0].join('\n'));
+  assert.ok(hasRule(r[1], 42, "'bfl_none' grants case facts with no text to read"), r[1].join('\n'));
+  for (const i of [2, 3, 4]) assert.ok(!r[i].some((s) => rule(s) === 42), `case ${i} is quiet: ${r[i].join('\n')}`);
+  assert.ok(!lintAll([{ json: B() }])[0].some((s) => rule(s) === 42), 'the clean fixture is quiet');
+});
+
+test('BF-L DL43: a final call that waits on a global needs strings.notesHow', { skip }, () => {
+  const call = (notesHow) => mut((j) => {
+    j.globalVariables = { ...(j.globalVariables || {}), bfl_wait: false };
+    ded(j).verdicts.allowed = [...ded(j).verdicts.allowed, 'final'];
+    ded(j).verdicts.finalCall = { requireGlobal: 'bfl_wait' };
+    if (notesHow) ded(j).strings = { ...(ded(j).strings || {}), notesHow };
+  });
+  const r = lintAll([{ json: call(null) }, { json: call('The call is made once the inspector arrives.') }, { json: B() }]);
+  assert.ok(hasRule(r[0], 43, "waits for 'bfl_wait'"), r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 43), 'notesHow set is quiet');
+  assert.ok(!r[2].some((s) => rule(s) === 43), 'no finalCall is quiet');
+});
+
+test('BF-L DL44: a verdict-conditioned name menu warns only when JSON triggers write verdicts for two or more of its suspects', { skip }, () => {
+  const names = ['okoro', 'lindqvist', 'haddad', 'morgan'];
+  const menu = (cond) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    let src = readFileSync(f, 'utf8');
+    for (const n of names) src = src.replace(`+ [Report `, `+ ${cond(n)}[Report `).replace(`+ ${cond(n)}[Report `, `+ ${cond(n)}[Rep0rt `);
+    writeFileSync(f, src.replace(/Rep0rt/g, 'Report'));
+  };
+  const hide = (n) => `{deduction_verdict_ded_b_${n} == ""} `;
+  const trusts = (list) => (j) => {
+    j.triggers = [...(j.triggers || []), ...list.map((n) => ({ id: `t_bfl_${n}`, on: 'global_variable_changed:b_briefed', where: { value: true },
+      actions: [{ type: 'verdict', suspect: `ded_b_${n}`, kind: 'trust', value: 'clear' }] }))];
+  };
+  const r = lintAll([
+    { json: mut(trusts(['okoro', 'haddad'])), inkEdit: menu(hide) },
+    { json: mut(trusts(['okoro'])), inkEdit: menu(hide) },
+    { json: B(), inkEdit: menu(hide) },
+    { json: mut(trusts(['okoro', 'haddad'])), inkEdit: menu(() => '') },
+  ]);
+  assert.ok(hasRule(r[0], 44, 'menu hides ded_b_okoro, ded_b_haddad once a call lands from t_bfl_okoro, t_bfl_haddad'), r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 44), 'one JSON writer is not a bulk channel');
+  assert.ok(!r[2].some((s) => rule(s) === 44), 'no JSON verdict is quiet');
+  assert.ok(!r[3].some((s) => rule(s) === 44), 'a menu with every name visible is quiet');
 });

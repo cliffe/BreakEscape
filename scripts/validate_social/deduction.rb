@@ -99,6 +99,9 @@ module ValidateSocial
       issues.concat(dl39(d))
       issues.concat(dl40(d))
       issues.concat(dl41(d))
+      issues.concat(dl42(d))
+      issues.concat(dl43(d))
+      issues.concat(dl44(d))
       issues
     end
 
@@ -3570,6 +3573,105 @@ module ValidateSocial
         bits << "VAR#{'s' if stale.size > 1} #{stale.map { |f| "se_intel_#{f}" }.join(', ')} for no clue fact" unless stale.empty?
         warn_("DL41: NPC '#{n['id']}' ink calls clue_count() but its se_intel_* VARs differ from the scenario's clue facts: #{bits.join('; ')}")
       end
+    end
+
+    # ---- Showcase fixes BF-L: DL42 to DL44 ---------------------------------------------------------------------------
+
+    # DL42: a non-takeable object whose triggerOnInteract grants case facts runs the trigger and returns before any
+    # readable text shows (interactions.js), so its text reaches the player only through the trigger's own hint. That
+    # hint must be the BF-E1 readable panel (`display: "panel"`), or the text is a toast that fades and cannot be
+    # re-read. Readable `text` does not exempt the object. A list with no hint shows only the "Noted" toast.
+    def self.dl42(d)
+      room_objects(d).filter_map do |o|
+        next if o['takeable'] == true
+
+        list = o['triggerOnInteract']
+        list = [list] if list.is_a?(Hash)
+        list = Array(list).select { |a| a.is_a?(Hash) }
+        next unless list.any? { |a| %w[grant_fact grant_facts].include?(a['type']) }
+
+        hints = list.select { |a| a['type'] == 'hint' }
+        next if hints.any? { |a| a['display'] == 'panel' }
+
+        id = o['id'] || o['name']
+        if hints.empty?
+          warn_("DL42: '#{id}' grants case facts with no text to read; add a hint with display: \"panel\".")
+        else
+          warn_("DL42: '#{id}' grants case facts but shows its text only as a toast; give its hint display: \"panel\".")
+        end
+      end
+    end
+
+    # DL43: a final call that waits on a global says nothing about what it waits for unless strings.notesHow does.
+    def self.dl43(d)
+      rg = d.hash_at('verdicts', 'finalCall')['requireGlobal']
+      return [] unless text?(rg)
+      return [] if text?(d.hash_at('strings')['notesHow'])
+
+      [warn_("DL43: verdicts.finalCall waits for '#{rg}' and the board can't say what the call waits for; set strings.notesHow.")]
+    end
+
+    # DL44: an ink menu offers a name per suspect, each hidden by `deduction_verdict_<s> == ""`, while a JSON trigger
+    # writes verdicts of the other kind for two or more of those suspects: the names left in the menu read as the
+    # game's answer. Per-suspect ink #verdict lines are not a bulk channel (each sits behind its own confirm, DL40).
+    CALL_KINDS = %w[report accuse act].freeze
+    VERDICT_COND = /deduction_verdict_(\w+)\s*(?:==|!=)\s*""/.freeze
+
+    def self.dl44(d)
+      json_calls = json_verdict_writes(d)
+      return [] if json_calls.empty?
+
+      stories(d).flat_map do |path, n|
+        st = ink_structure(d, path)
+        groups = st[:choices].group_by { |c| siblings(st, c).first.object_id }.values
+        groups.filter_map do |group|
+          menu = group.filter_map do |c|
+            s = c[:cond][VERDICT_COND, 1]
+            kind = s && menu_verdict_kind(st, c, s)
+            [s, kind] if kind
+          end
+          next if menu.map(&:first).uniq.size < 2
+
+          menu_call = menu.map(&:last).any? { |k| CALL_KINDS.include?(k) }
+          names = menu.map(&:first).uniq
+          hits = json_calls.select { |w| names.include?(w[:suspect]) && w[:call] != menu_call }
+          next if hits.map { |w| w[:suspect] }.uniq.size < 2
+
+          warn_("DL44: NPC '#{n['id']}' ink (knot '#{group.first[:knot]}') menu hides #{hits.map { |w| w[:suspect] }.uniq.join(', ')} " \
+                "once a call lands from #{hits.map { |w| w[:where] }.uniq.join(', ')}, so the last name left reads as the answer. " \
+                'Keep every name and divert an already-called one to a line that says so, or gate the other channel after this menu.')
+        end
+      end
+    end
+
+    # [{ suspect:, call:, where: }] for each JSON `verdict` action in a trigger or event mapping
+    def self.json_verdict_writes(d)
+      out = []
+      each_hash_owned(d.json) do |h, owner|
+        next unless h['actions'].is_a?(Array)
+
+        where = h['id'].is_a?(String) ? h['id'] : owner
+        h['actions'].each do |a|
+          next unless a.is_a?(Hash) && a['type'] == 'verdict' && text?(a['suspect'])
+
+          out << { suspect: a['suspect'], call: CALL_KINDS.include?(a['kind']), where: where || 'a trigger' }
+        end
+      end
+      out
+    end
+
+    # The kind of the first #verdict tag for suspect s the choice reaches (its own lines, then diverts followed)
+    def self.menu_verdict_kind(st, choice, suspect)
+      seen = Set.new
+      lines = choice[:lines].dup
+      until lines.empty?
+        l = lines.shift
+        l.scan(VERDICT_TAG) { |kind, who| return kind if who == suspect }
+        l.scan(/->\s*(?:\w+\.)?(\w+)/).flatten.each do |k|
+          lines.concat(st[:lines].select { |e| e[:knot] == k }.map { |e| e[:text] }) if seen.add?(k)
+        end
+      end
+      nil
     end
 
     # ---- lints_extra X21: DL40, an ink call with no confirm --------------------------------------------------------
