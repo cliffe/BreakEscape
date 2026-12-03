@@ -972,7 +972,7 @@ test('blocker: the lodge desk phone dials Siobhan\'s desk line (npcIds and phone
     assert.deepEqual(own.npcIds, ['ded_l_handler']);
     // the code is on the line's gated branch and nowhere else in the opening rooms (the plan's condition 1 stays)
     const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8');
-    assert.match(ink, /^\+ \{ eh_called_alarm && not deduction_closed \}/m);
+    assert.match(ink, /^\+ \{ eh_called_alarm && not code_given \}/m); // X1 P4: the asks are gated on the pretext being made and the code not yet given
 });
 test('the two ops-log terminals say what the flag flow is: Flag it, then CONFIRM', () => {
     for (const [room, id] of [['lodge_secretary', 'lodge_door_controller'], ['lodge_vestry', 'lodge_vestry_reader']]) {
