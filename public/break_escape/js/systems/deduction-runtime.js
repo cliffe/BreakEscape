@@ -23,7 +23,7 @@ import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
-    fight: 'ded_fight:'
+    fight: 'ded_fight:', fl: 'ded_fl:'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -279,7 +279,7 @@ export function installDeductionRuntime({
         if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
         try { await window.applyActions(actions, opts); } catch (e) { console.warn('[deduction] effect failed', e); }
     }
-    async function runEffects(list) {
+    async function runEffects(list, extra) {
         for (const e of Array.isArray(list) ? list : []) {
             if (!e || typeof e.token !== 'string' || !installed) continue;
             const key = `${PREFIX.ran}${e.token}`;
@@ -297,14 +297,14 @@ export function installDeductionRuntime({
                     if (!installed) return; // uninstalled during the confirm: do nothing
                     if (!ok) { waitingTamper.push(e); continue; }
                     writeState(key, true);
-                    await runActions(e.actions, { source: 'deduction_server' });
+                    await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
                 } finally {
                     tamperBusy.delete(e.token);
                 }
                 continue;
             }
             writeState(key, true);
-            await runActions(e.actions, { source: 'deduction_server' });
+            await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
         }
     }
     let waitingRunning = false;
@@ -391,7 +391,8 @@ export function installDeductionRuntime({
         if (answer && answer.recorded) {
             matchMark(s, value);
             verdictToast(s, kind, answer, earlyOpen, source);
-            await runEffects(answer.effects);
+            // A fight verdict's lose_ally keeps its global and text at once; only the walk-out waits (d17)
+            await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc) } : undefined);
             maybeCloseHint();
             return { recorded: true, outcome: answer.outcome };
         }
@@ -995,6 +996,26 @@ export function installDeductionRuntime({
         warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
     }
 
+
+    // ---- a fight's deferred walk-out (EP1, d17) -------------------------------------------------------
+    // A fight verdict's `lose_ally` must not walk the suspect out mid-fight. applyActions asks deferLeave; the
+    // walk-out is saved as `ded_fl:<npc>` (it survives a reload) and runs when the fight is over without a
+    // knockout (calmed, or the player left the room). A knockout drops it: she is down, not walking away.
+    function deferWalkOut(s, npc) {
+        if (npc !== s || koNow(s)) return false;
+        writeState(`${PREFIX.fl}${s}`, true);
+        return true;
+    }
+    function settleWalkOut(s, { keepWhileHostile = false } = {}) {
+        const key = `${PREFIX.fl}${s}`;
+        if (!installed || !truthy(key)) return;
+        if (koNow(s)) { writeState(key, null); return; }
+        if (keepWhileHostile && hostileNow(s)) return;
+        writeState(key, null);
+        runActions([{ type: 'lose_ally', npc: s }], { source: 'deduction_server' });
+    }
+    function settleWalkOuts(opts) { for (const s of suspects) settleWalkOut(s, opts); }
+
     // ---- the first-punch confirm (EP1, lodge plan §8.1, d17) -----------------------------------------
     // Starting a fight with a case suspect is a naming. player-combat.js asks fightGate before a punch
     // lands; on "confirm" it holds the whole swing and calls startFight, which asks the player ("Not yet"
@@ -1205,10 +1226,20 @@ export function installDeductionRuntime({
         for (const s of suspects) if (nudgedRaw(s) === 'pending') showNudge(s);
     }
 
-    on('npc_ko', onKO);
+    on('npc_ko', (data) => { onKO(data); if (data && truthy(`${PREFIX.fl}${data.npcId}`)) writeState(`${PREFIX.fl}${data.npcId}`, null); });
+    on('npc_hostile_state_changed', (data) => { if (data && data.isHostile === false && suspects.includes(data.npcId)) settleWalkOut(data.npcId); });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => onFirstPunch(s, data));
-    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); });
-    on('room_entered', () => { if (installed) reconcileKOs(); });
+    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('room_entered', (data) => {
+        if (!installed) return;
+        reconcileKOs();
+        // the player left a fight: the deferred walk-out runs (d17)
+        for (const s of suspects) {
+            if (!truthy(`${PREFIX.fl}${s}`)) continue;
+            const home = window.npcManager?.getNPC?.(s)?.roomId;
+            if (data && data.roomId && home && data.roomId !== home) settleWalkOut(s);
+        }
+    });
     on('item_picked_up:*', onPickup);
     on('intel_collected', onIntel);
     on('minigame_ended', () => {

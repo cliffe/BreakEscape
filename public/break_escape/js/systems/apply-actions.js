@@ -273,7 +273,7 @@ const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
 // The options object itself is kept whole for the deduction route form (grant_fact or grant_facts
 // with a numeric `route`), which hands it unread to window.deductionRuntime.claimRoute.
 export function applyActions(actions, options = {}) {
-    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null } = options || {};
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -836,7 +836,8 @@ export function applyActions(actions, options = {}) {
                 if (typeof action.global === 'string' && action.global) {
                     writeGlobal(action.global, true, { emitAlways: true, openChat: false });
                 }
-                if (action.leave !== false) {
+                // deferLeave(npc) true: the caller (a fight verdict, d17) keeps the walk-out for when the fight ends
+                if (action.leave !== false && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
                     const bm = window.npcBehaviorManager;
                     const registered = !!window.npcManager?.getNPC?.(action.npc);
                     if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});

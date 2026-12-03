@@ -365,3 +365,102 @@ test('EP1-R1: the "Verdict recorded" toast says the fight wording for a fight (a
     assert.ok(recorded.every((x) => x.includes('started a fight') && !x.includes('knocked out')), recorded.join('|'));
     t.rt.uninstall();
 });
+
+// ---- d17: a fight verdict's lose_ally walks the suspect out only when the fight ends, never mid-fight ----
+const LEAVE = [{ type: 'lose_ally', npc: 'ded_x', global: 'ded_x_gone', text: 'Ada has gone.' }];
+function leaveSetup(extra = {}) {
+    const { reloaded, ...rest } = extra;
+    let ko = false; let hostile = false;
+    const sys = { isNPCHostile: () => hostile, isNPCKO: () => ko };
+    const t = setup({ hostile: sys, stub: { effects: { 'v:ded_x': LEAVE } }, ...rest, ...(reloaded ? { bootstrap: { deductionCase: { verdicts: { ded_x: { value: 'guilty', kind: 'ko' } } } } } : {}) });
+    const walked = [];
+    // the real lose_ally rule: the global and text at once; the walk-out unless the caller defers it
+    window.applyActions = async (actions, opts = {}) => {
+        for (const a of actions) {
+            if (a.type !== 'lose_ally') continue;
+            window.gameState.globalVariables[a.global || 'x'] = true;
+            if (a.leave !== false && !(typeof opts.deferLeave === 'function' && opts.deferLeave(a.npc))) walked.push(a.npc);
+        }
+    };
+    window.npcManager = { getNPC: () => ({ roomId: 'hall' }) };
+    return { t, walked, set: (o) => { if ('ko' in o) ko = o.ko; if ('hostile' in o) hostile = o.hostile; } };
+}
+
+test('d17: a fight verdict defers the walk-out (global at once); a knockout drops it, she is never walked out', async () => {
+    const { t, walked, set } = leaveSetup();
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    await settle();
+    assert.equal(t.g.ded_x_gone, true, 'the global applies at once');
+    assert.deepEqual(walked, [], 'no walk-out mid-fight');
+    assert.equal(t.g['ded_fl:ded_x'], true, 'the deferred walk-out is saved');
+    set({ hostile: true });
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    set({ ko: true });
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle();
+    assert.deepEqual(walked, [], 'knocked out: no walk-out');
+    assert.equal(t.g['ded_fl:ded_x'], undefined);
+    t.rt.uninstall();
+});
+
+test('d17: if the fight ends otherwise (she calms, or the player leaves the room) the deferred walk-out runs once', async () => {
+    for (const end of ['calm', 'leave']) {
+        const { t, walked, set } = leaveSetup();
+        confirmWith([true]);
+        await t.rt.startFight('ded_x');
+        await settle();
+        set({ hostile: true });
+        assert.deepEqual(walked, []);
+        if (end === 'calm') { set({ hostile: false }); window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'ded_x', isHostile: false }); }
+        else window.eventDispatcher.emit('room_entered', { roomId: 'corridor', previousRoom: 'hall' });
+        await settle();
+        assert.deepEqual(walked, ['ded_x'], end);
+        assert.equal(t.g['ded_fl:ded_x'], undefined);
+        window.eventDispatcher.emit('room_entered', { roomId: 'corridor' });
+        await settle();
+        assert.equal(walked.length, 1, 'once only');
+        t.rt.uninstall();
+    }
+});
+
+test('d17: a non-fight verdict walks her out at once (no deferral, no saved mark)', async () => {
+    const { t, walked } = leaveSetup();
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'scenario' });
+    await settle();
+    assert.equal(out.recorded, true);
+    assert.deepEqual(walked, ['ded_x']);
+    assert.equal(t.g['ded_fl:ded_x'], undefined);
+    t.rt.uninstall();
+});
+
+test('d17: a reload mid-fight keeps the deferred walk-out: still hostile waits; calm after the reload walks her out; KO drops it', async () => {
+    // still hostile on load: kept
+    let a = leaveSetup({ reloaded: true, globals: { 'ded_fl:ded_x': true } });
+    a.set({ hostile: true });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(a.walked, []);
+    assert.equal(a.t.g['ded_fl:ded_x'], true);
+    // later she is knocked out: dropped
+    a.set({ ko: true });
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle();
+    assert.deepEqual(a.walked, []);
+    a.t.rt.uninstall();
+    // not hostile on load: the walk-out runs
+    const b = leaveSetup({ reloaded: true, globals: { 'ded_fl:ded_x': true } });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(b.walked, ['ded_x']);
+    assert.equal(b.t.g['ded_fl:ded_x'], undefined);
+    b.t.rt.uninstall();
+    // knocked out on load: dropped
+    const c = leaveSetup({ reloaded: true, globals: { 'ded_fl:ded_x': true } });
+    c.set({ ko: true });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.deepEqual(c.walked, []);
+    assert.equal(c.t.g['ded_fl:ded_x'], undefined);
+    c.t.rt.uninstall();
+});

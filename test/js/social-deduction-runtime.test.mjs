@@ -237,8 +237,9 @@ test('install: a second install uninstalls the first; one pair of announcement n
     const ons = a.dispatcher.calls.filter((c) => c[0] === 'on').length;
     const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
     // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
-    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended
-    assert.equal(ons - offs, 10, 'one live set of listeners');
+    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended, then EP1's
+    // npc_hostile_state_changed (the deferred walk-out)
+    assert.equal(ons - offs, 11, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
     // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime
