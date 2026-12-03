@@ -131,6 +131,8 @@ const TABLE = {
     // truth and early calls (debrief)
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
+    truthGuiltyMany: 'The evidence says: <noun> (matched the <profile labels> profiles)',
+    truthGuiltyCount: 'The evidence says: <noun> (your evidence had not met a profile yet)',
     truthClear: 'The evidence says: <noun> (matched no profile)',
     earlyWrongGuilty: 'You named them before the evidence decided it.',
     earlyWrongClear: 'You cleared them before the evidence decided it.',

@@ -148,7 +148,7 @@ module BreakEscape
       config = deduction_config
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       suspects = (rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}).transform_values do |v|
-        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount')
+        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles')
       end
       notes = Array(config.dig('debrief', 'notes')).select do |n|
         n.is_a?(Hash) && (n['condition'].nil? || BreakEscape::ActionCondition.evaluate(n['condition'], globals))
@@ -696,6 +696,11 @@ module BreakEscape
         'settling' => decided ? [] : Array(BreakEscape::DeductionEval.settling_facts(suspect, held, config, facts)),
         'byCount' => Array(e['byCount'])
       }
+      # P10: the profiles the player's own held set satisfies, for a rightly named cultist (a count-only call: none).
+      # A verdict stored before this has no key, and the debrief falls back to the full truth's profile.
+      if outcome == 'right_guilty'
+        deduction_record!['verdicts'][suspect]['profiles'] = (e['profiles'] || {}).select { |_, v| v == 'T' }.keys
+      end
       write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
       outcome
     end

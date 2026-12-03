@@ -508,9 +508,15 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         const savedMark = readMark(g, s);
 
         const truthLabel = t.matched ? profileLabel[t.matched] : null;
-        const truthLine = t.status === D.STATUS.GUILTY
-            ? fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel })
-            : fillString(S.truthClear, { noun: nouns.clear });
+        // P10: for a rightly named cultist the server stores the profiles the player's own held set met (`rvS.profiles`);
+        // a verdict stored before that has none, and the line names the full truth's profile as it always did
+        const heldProfiles = Array.isArray(rvS.profiles) ? rvS.profiles.filter((id) => profileLabel[id]) : null;
+        let truthLine;
+        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(S.truthClear, { noun: nouns.clear });
+        else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
+        else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
+        else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
+        else truthLine = fillString(S.truthGuiltyMany, { noun: nouns.guilty, 'profile labels': joinList(heldProfiles.map((id) => profileLabel[id])) });
 
         const outcome = rvS.outcome || (isObj(cv.outcomes) && cv.outcomes[s]) || D.gradeVerdict(verdictRaw && verdictRaw.value === 'guilty' ? 'guilty' : 'clear', t.status);
         const outcomeWord = outcome === 'right_clear' && none ? S.outcomeNotNamedInnocent
@@ -600,7 +606,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
 
         return {
             id: s, name, role: info[s].role,
-            truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, line: truthLine },
+            truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross',
             held, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none

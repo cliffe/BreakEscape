@@ -277,6 +277,24 @@ module BreakEscape
       assert_equal ['e:0:v'], game.reload.player_state.dig('deduction', 'ran').grep(/\Ae:/)
     end
 
+    test 'P10: a right guilty call stores the profiles the held set met, in the reveal; a wrong call stores none; an old save has none' do
+      held = ded_game(verdict_when: 'final', state: { 'deduction' => { 'earned' => %w[c_a_motive] } })
+      ded(held, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      ded(held, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      body = ded(held, 'close', {})
+      assert_equal ['insider'], body.dig('reveal', 'suspects', 'ded_a', 'profiles')
+      assert_not body.dig('reveal', 'suspects', 'ded_b').key?('profiles'), 'a wrong call has no held profiles'
+      cold = ded_game(verdict_when: 'final')
+      ded(cold, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      cb = ded(cold, 'close', {})
+      assert_equal ['insider'], cb.dig('reveal', 'suspects', 'ded_a', 'profiles'), 'no cell held: the pigeonhole count still met the profile'
+      old = ded_game(verdict_when: 'final')
+      ded(old, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      old.player_state['deduction']['verdicts']['ded_a'].delete('profiles')
+      old.save!
+      assert_not ded(old, 'close', {}).dig('reveal', 'suspects', 'ded_a').key?('profiles'), 'an old save has no key'
+    end
+
     test 'a missed guilty at verdict writes mission_failed, and it is sticky' do
       game = ded_game
       body = ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'trust')

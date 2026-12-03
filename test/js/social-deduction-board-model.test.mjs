@@ -465,6 +465,7 @@ test('the model is pure: it does not change its inputs', () => {
 
 // ---------------------------------------------------------------- the debrief
 
+const revealedProfiles = () => Object.fromEntries(clone(FX.A).deduction.profiles.map((p) => [p.label.toLowerCase(), p.id]));
 const B_ALL = ALL('B');
 const HELD_B = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_okoro_device'];
 
@@ -489,6 +490,21 @@ test('why on every card: the matched clause for a guilty suspect, each failing c
     assert.equal(card(d, 'ded_b_okoro').truth.line, 'The evidence says: ENTROPY agent (matched the profile)');
     assert.equal(card(d, 'ded_b_morgan').truth.line, 'The evidence says: Not an agent (matched no profile)');
     assert.equal(card(d, 'ded_b_okoro').truth.profileLabel, 'Insider');
+});
+
+test('P10: the truth line names the profiles the player\'s own held set met; none held says so; an old save falls back to the full truth', () => {
+    const line = (profiles, extra = {}) => {
+        const r = revealed('A', { suspects: { ded_a_okafor: { held: [], outcome: 'right_guilty' } } }, (social) => {
+            if (profiles !== undefined) social.deduction.reveal.suspects.ded_a_okafor.profiles = profiles;
+        });
+        return card(M.buildDebriefModel(r.social, r.globals, { verdicts: { ded_a_okafor: { value: 'guilty', kind: 'final' } }, disclosed: true, ...extra }), 'ded_a_okafor').truth;
+    };
+    const ids = revealedProfiles();
+    assert.equal(line(undefined).line, 'The evidence says: Cultist (matched the Keyholder profile)', 'old save: today\'s line');
+    assert.equal(line([ids.courier]).line, 'The evidence says: Cultist (matched the Courier profile)', 'only the held set\'s profile');
+    assert.equal(line([ids.keyholder, ids.courier]).line, 'The evidence says: Cultist (matched the Keyholder, Courier profiles)');
+    assert.equal(line([]).line, 'The evidence says: Cultist (your evidence had not met a profile yet)');
+    assert.deepEqual(line([ids.courier]).heldProfiles, [ids.courier]);
 });
 
 test('A: threshold why lines, the negative clause and a failed has in a oneOrMore slot', () => {
