@@ -260,6 +260,16 @@
       "use": "42ee87f3-4209-48b2-ba59-a1d7911870d1"
     }
   },
+  "craig_pickering": {
+    "character_id": "327e8caa-1f90-4be1-a551-feab162f866a",
+    "name": "Make portrait for Craig Pickering\nA white man in h...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "5fbc5b17-5462-47bb-8f29-e1070926d79f"
+  },
   "dani_okonkwo": {
     "character_id": "767f499f-074f-4067-bdb4-6f2b84789e48",
     "name": "Make portrait for Dani Okonkwo\nA lean British-Nige...",
@@ -1016,6 +1026,16 @@
       "use": "4fcdd7be-5707-4a42-b824-c41bf7ca642e"
     }
   },
+  "kofi_mensah": {
+    "character_id": "321277cb-528e-48f1-9a5b-765080394af2",
+    "name": "Make portrait for Kofi Mensah\nA Ghanaian-British m...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "9b934be3-a775-47bb-ae00-d110377d826d"
+  },
   "len": {
     "character_id": "d6814179-c356-43a2-87cb-204828ffa6c5",
     "name": "Make portrait for Len Okafor\nA man in his fifties ...",
@@ -1626,6 +1646,16 @@
       "phone": "c2996eef-fb79-4d65-8dd8-f4379f12dbab",
       "use": "68fee007-78ad-464c-9d15-0b5a012013b4"
     }
+  },
+  "samira_nawaz": {
+    "character_id": "6b736ac4-086c-4e4f-9d12-49b91902d1d4",
+    "name": "Make portrait for Samira Nawaz\nA British Pakistani...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "4178ab4f-2336-4a72-9e55-39126b7393fe"
   },
   "sarah_kim": {
     "character_id": "1792c7b7-4189-4a22-857e-4a0a738bd83d",

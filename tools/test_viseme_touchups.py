@@ -124,6 +124,49 @@ class Touchups(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vt.mouth_centre([self.cells["rest"]], self.cells["rest"], 28)
 
+    def patch_setup(self):
+        fixed = np.asarray(self.cells["rest"]).copy()
+        fixed[30:32, 40:44] = (10, 200, 10, 255)  # a hand-fixed eye
+        (vt.OVERRIDES / "x" / "bust").mkdir(parents=True)
+        Image.fromarray(fixed).save(vt.bust_patch_path("x"))
+        return fixed
+
+    def test_bust_patch_copies_only_the_differing_pixels(self):
+        fixed = self.patch_setup()
+        out = vt.apply_bust_patch("x", self.cells, self.cells["rest"], log=lambda *a: None)
+        for name in ("rest", "teeth", "round"):
+            a, orig = np.asarray(out[name]), np.asarray(self.cells[name])
+            self.assertTrue((a[30:32, 40:44] == fixed[30:32, 40:44]).all())
+            keep = np.ones(a.shape[:2], bool)
+            keep[30:32, 40:44] = False
+            self.assertTrue((a[keep] == orig[keep]).all())  # mouth pixels and the rest untouched
+
+    def test_bust_patch_leaves_blink_alone(self):
+        self.patch_setup()
+        cells = dict(self.cells, blink=cell((50, 60, 70)))
+        out = vt.apply_bust_patch("x", cells, cells["rest"], log=lambda *a: None)
+        self.assertTrue(self.same(out["blink"], cells["blink"]))
+
+    def test_bust_patch_size_mismatch_exits(self):
+        (vt.OVERRIDES / "x" / "bust").mkdir(parents=True)
+        Image.fromarray(np.zeros((64, 64, 4), np.uint8)).save(vt.bust_patch_path("x"))
+        with self.assertRaises(SystemExit):
+            vt.apply_bust_patch("x", self.cells, self.cells["rest"], log=lambda *a: None)
+
+    def test_patch_applies_without_a_visemes_folder(self):
+        fixed = self.patch_setup()
+        import shutil
+        shutil.rmtree(vt.OVERRIDES / "x" / "visemes")
+        out = vt.apply_touchups("x", self.cells, log=lambda *a: None)
+        self.assertTrue((np.asarray(out["teeth"])[30:32, 40:44] == fixed[30:32, 40:44]).all())
+
+    def test_no_patch_file_means_no_change(self):
+        out = vt.apply_bust_patch("x", self.cells, self.cells["rest"], log=lambda *a: None)
+        for k in self.cells:
+            self.assertTrue(self.same(out[k], self.cells[k]))
+        self.assertTrue(all(self.same(vt.apply_touchups("x", self.cells, log=lambda *a: None)[k], self.cells[k])
+                            for k in self.cells))
+
 
 if __name__ == "__main__":
     unittest.main()

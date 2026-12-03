@@ -1,0 +1,4 @@
+Hand cells (128x128, rest cell plus edits to the mouth/eyes only, nose rows above 23 untouched).
+teeth, round, small_open, medium_open: drawn by hand over the rest mouth because the talk-frame takes gave a pink blob (teeth), a barely changed lip (small_open) and a round/medium pair that looked alike.
+blink: skin lids with a dark lash line, drawn over rest.
+wide_open comes from talk frame wide_open_t01_f1 (--top 23 --chin wide_open=2).

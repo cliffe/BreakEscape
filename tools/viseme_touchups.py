@@ -13,6 +13,10 @@ re-import reproduces them. Two kinds, both kept under tools/pixellab_overrides/<
                   openings on Adaeze Okafor's small/medium/wide/round cells). Only this folder is read:
                   loose visemes/*.png are reference copies and are ignored. Each cell must match the
                   bust's size and alpha outline (and the rows above the pick's --top), or the pick stops.
+  ../bust/<key>_talk_init.png  a corrected talk init (the picked bust with hand-fixed pixels, e.g. the eyes).
+                  Every pixel where it differs from the picked bust is copied into every cell except
+                  blink (rest, teeth ... wide_open), after the other touch-ups, so the fix shows in the whole
+                  sheet. `pick ... bust` installs this file instead of the raw bust (Kofi Mensah's eyes).
   mirror.txt      marker (any content): the installed sheet faces right but the PixelLab bust faces
                   left, so the pipeline mirrors every picked cell first and then applies the rest;
                   keep_hair.txt and the hand cells are in the mirrored frame.
@@ -167,8 +171,9 @@ def apply_touchups(key, cells, top=None, log=print):
     top: the pick's --top (first row a mouth may change), used to check hand cells and find the
     mouth. Hand cells are read only from visemes/cells/."""
     d = overrides_dir(key)
-    if not d.is_dir():
-        return cells
+    raw_rest = cells["rest"]
+    if not d.is_dir():  # a key with only a bust patch has no visemes/ folder
+        return apply_bust_patch(key, cells, raw_rest, log)
     cells = dict(cells)
     for shape in MOUTH_SHAPES:
         p = d / "cells" / f"{shape}.png"
@@ -192,7 +197,35 @@ def apply_touchups(key, cells, top=None, log=print):
             check_hand_cell(_rel(p), cell, bust, top, head=(shape == "rest"))
             cells[shape] = cell
             log(f"  {shape:12s} hand cell {_rel(p)}")
+    cells = apply_bust_patch(key, cells, raw_rest, log)
     return cells
+
+
+def bust_patch_path(key):
+    return OVERRIDES / key / "bust" / f"{key}_talk_init.png"
+
+
+def apply_bust_patch(key, cells, raw_rest, log=print):
+    """Copy the corrected talk init's hand-fixed pixels into every cell except blink."""
+    p = bust_patch_path(key)
+    if not p.exists():
+        return cells
+    fixed = np.asarray(Image.open(p).convert("RGBA")).astype(int)
+    raw = np.asarray(raw_rest.convert("RGBA")).astype(int)
+    if fixed.shape != raw.shape:
+        sys.exit(f"{_rel(p)}: {fixed.shape[1]}x{fixed.shape[0]}, the bust is {raw.shape[1]}x{raw.shape[0]}")
+    mask = (np.abs(fixed - raw).sum(2) > 0)
+    if not mask.any():
+        return cells
+    out = dict(cells)
+    for name, im in cells.items():
+        if name == "blink":
+            continue
+        a = np.asarray(im.convert("RGBA")).copy()
+        a[mask] = fixed[mask]
+        out[name] = Image.fromarray(a.astype("uint8"))
+    log(f"  bust patch   {int(mask.sum())} px from {_rel(p)} in every cell but blink")
+    return out
 
 
 def main():
