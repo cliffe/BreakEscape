@@ -499,6 +499,49 @@ test('cells: grantFact on a withheld cell claims it; granted merges the entry th
     t.rt.uninstall();
 });
 
+test('R2-1: a claim given a grant_facts batch holds it open until the answer lands, then flushes', async () => {
+    const t = setup();
+    let seenOpen = null;
+    t.api.gate = () => { seenOpen = batch.open; };
+    const batch = { open: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    intel.grantFact('y_debt', { source: 'ink', npcId: 'n1', batch });
+    assert.equal(batch.open, 1, 'held open at once');
+    await settle();
+    assert.equal(seenOpen, 1, 'still open when the request goes out');
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0], 'one flush, with no claim left open');
+    assert.deepEqual(t.ran[0].opts.batch === undefined, false, 'the answer is granted with the batch in its options');
+    t.rt.uninstall();
+});
+
+// PM-5: a claim that settles without a grant (refused, or the request errors) still closes its hold on the
+// batch: the batch flushes, nothing was added, so N does not count it.
+test('PM-5: a refused claim in a batch flushes with nothing added', async () => {
+    const t = setup({ stub: { cells: {} } });
+    const batch = { open: 0, count: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    t.rt.grantFact('y_debt', { source: 'osint', batch });
+    assert.equal(batch.open, 1, 'held open while the claim is out');
+    await settle();
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0], 'flushed once, no claim left open');
+    assert.equal(t.ran.length, 0, 'nothing granted, so nothing added to the batch');
+    assert.equal(t.g.se_intel_y_debt, undefined);
+    t.rt.uninstall();
+});
+
+test('PM-5: an errored claim in a batch flushes with nothing added', async () => {
+    const t = setup();
+    const batch = { open: 0, count: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    t.stub.fail('fact', 503);
+    t.rt.grantFact('y_debt', { source: 'osint', batch });
+    await settle();
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0]);
+    assert.equal(t.ran.length, 0);
+    assert.equal(t.g.se_intel_y_debt, undefined);
+    t.rt.uninstall();
+});
+
 test('cells: one claim per row; a refused claim grants nothing; a non-cell fact takes the old path', async () => {
     const rows = [
         [{ source: 'ink', npcId: 'n1' }, { via: 'npc', id: 'n1' }],
@@ -1101,4 +1144,21 @@ test('R3-4: a tamper effect does nothing when the runtime is uninstalled during 
     await wait(30);
     assert.equal(t.ran.length, 0, 'no fade');
     assert.equal(t.g['ded_ran:v:ded_x'], undefined, 'no mark');
+});
+
+// ---- EQ19 R1 minor 3: the real mergeReveal, run through a boot with a reveal -----------------------------
+test('EQ19: a booted deductionReveal puts every cell\'s entry in intelFacts (a missed one too) and leaves its intel global unset; the rest goes to deduction.reveal', () => {
+    const fx = FX.B;
+    const cells = Object.keys(fx.cells);
+    const missed = cells[0];
+    const t = setup({
+        fixture: fx,
+        bootstrap: { deductionCase: closedCase(), deductionReveal: { ...revealOf(fx), closingLine: 'Merged.' } }
+    });
+    const live = window.gameScenario.social;
+    for (const c of cells) assert.deepEqual(live.intelFacts[c], fx.cells[c], `${c} entry merged`);
+    assert.equal(window.gameState.globalVariables[`se_intel_${missed}`], undefined, 'merging an entry does not hold the cell');
+    assert.equal(live.deduction.reveal.closingLine, 'Merged.');
+    assert.equal(live.deduction.reveal.facts, undefined, 'facts are split out of deduction.reveal');
+    t.rt.uninstall();
 });

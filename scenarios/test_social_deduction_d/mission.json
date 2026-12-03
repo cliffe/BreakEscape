@@ -1,6 +1,6 @@
 {
   "display_name": "Test: deduction, night train",
-  "description": "Fixture for a strict deduction case: evidence cleared away at timed stops, recovery routes, a knockout judged at the final call, and a loss that ends in honest credits. Not a mission.",
+  "description": "Fixture for a strict deduction case: evidence cleared away at timed stops, recovery routes, a knockout judged at the final call, and credits that match how the case ended. Not a mission.",
   "difficulty_level": 1,
   "secgen_scenario": null,
   "collection": "testing",

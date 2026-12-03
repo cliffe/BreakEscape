@@ -32,19 +32,21 @@
       "npcIds": [
         "sc1_inspector"
       ],
+      "puzzle_graph_unlocks": ["sc1_study"],
       "observations": "Inspector Dace's number is the last one you dialled."
     },
     {
       "type": "lockpick",
       "name": "Lockpick",
       "takeable": true,
-      "observations": "You set up this house's locks. You kept a set of picks."
+      "puzzle_graph_unlocks": ["sc1_library_desk", "sc1_briefcase", "sc1_vanity_case"],
+      "observations": "You set up this house's locks. You kept a set of picks, but picking a lock takes a while."
     }
   ],
   "creditsOverlay": {
     "ticker": [
-      "CASE CLOSED",
-      "HOLLOWMERE HOUSE"
+      "HOLLOWMERE HOUSE",
+      "THE LAST COURSE"
     ]
   },
   "objectives": [
@@ -114,7 +116,7 @@
             "text": ""
           },
           {
-            "text": "Every call was right.",
+            "text": "The inspector has her poisoner.",
             "condition": "globalVars.deduction_solved"
           }
         ]
@@ -278,8 +280,7 @@
         {
           "type": "grant_facts",
           "facts": [
-            "sc1_niece_at_nine",
-            "sc1_partner_at_nine"
+            "sc1_niece_at_nine"
           ],
           "place": "the instant photo in the vanity case"
         }
@@ -320,7 +321,7 @@
         {
           "type": "hint",
           "title": "Hollowmere House",
-          "message": "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room."
+          "message": "Headlights in the drive: the inspector is here. Make the call on the case file in the dining room when you're sure."
         }
       ]
     }
@@ -412,7 +413,7 @@
                 55,
                 35
               ],
-              "observations": "A small brass key on a green ribbon."
+              "observations": "A small brass key on a green ribbon. Every small lock in the library takes it."
             }
           ]
         },
@@ -607,7 +608,7 @@
               "name": "Instant photo",
               "takeable": true,
               "readable": true,
-              "text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing; behind her, Rufus Thorne at the far end of the study corridor."
+              "text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing. At the far end of the study corridor, behind her, a figure: too dark to make out."
             }
           ],
           "locked": true,
@@ -627,9 +628,9 @@
           "name": "Study keypad",
           "takeable": false,
           "readable": false,
-          "observations": "The study door's keypad. Its little screen: 'Last code used 20:58'. The full log is on the panel inside.",
+          "observations": "The study door's keypad. Its little screen: 'Last code used, before you: 21:01'. The full log is on the panel inside.",
           "position": {
-            "x": 6,
+            "x": 3,
             "y": 2
           }
         }
@@ -661,7 +662,7 @@
             {
               "type": "hint",
               "title": "Study keypad, codes issued",
-              "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries). Not issued: A. Pellow, E. Lark. Last used 20:58."
+              "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01."
             },
             {
               "type": "grant_facts",
@@ -695,7 +696,7 @@
           "name": "Sir Aubrey's last letter",
           "takeable": true,
           "readable": true,
-          "text": "To the household: the house will be cold tonight and the storm is coming in off the sea. Mind the shutters on the east side. I have saved a good port for the fish course, so please keep the glasses clean and the candles lit, and do not let anyone hurry the dinner. A.F.",
+          "text": "To the household: the house will be cold tonight and the storm is coming in off the sea. Mind the shutters on the east side. I have saved a good port for the fish course, so please keep the glasses clean and the candles lit, and do not let anyone hurry the dinner. If I am grumpy at table, it is the knee, not the company. A.F.",
           "observations": "An unsealed letter on the side table.",
           "position": {
             "x": 7,
@@ -814,18 +815,18 @@
         }
       },
       "sc1_partner_at_nine": {
-        "text": "An instant photo taken at 20:57 shows Rufus Thorne in the study corridor.",
+        "text": "Rufus Thorne was in the study corridor at nine.",
         "label": "Thorne: in the study corridor at nine",
         "subject": "sc1_partner",
-        "source": "sc1_vanity_case",
+        "source": "sc1_inspector",
         "deduction": {
           "suspect": "sc1_partner",
           "clue": "in_corridor",
           "routes": [
             {
-              "via": "trigger",
-              "id": "t_sc1_landing_print",
-              "place": "the instant photo in the vanity case"
+              "via": "npc",
+              "id": "sc1_inspector",
+              "place": "the garden photo, by elimination"
             }
           ]
         }
@@ -1185,7 +1186,7 @@
         "noBlameAllRight": "Every call matched the evidence. The inspector has her poisoner."
       },
       "debrief": {
-        "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. You can be sure of a fact you never saw.",
+        "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. A figure too dark to make out in the corridor was still a fact you could be sure of.",
         "notes": [
           {
             "suspect": "sc1_niece",

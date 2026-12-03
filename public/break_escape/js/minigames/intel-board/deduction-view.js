@@ -165,8 +165,11 @@ function suspectCard(s, model, social, handlers) {
     if (s.locked) {
         card.appendChild(h('p', { class: 'ded-locked', text: s.lockedText }));
     } else if (!model.closed) {
+        // Where the board cannot make the call, the marks are notes: a pencil and "Your note:" before the
+        // buttons, and the notes look (blind playtests read the bare buttons as the calls).
+        if (model.notesMode) card.appendChild(h('p', { class: 'ded-notes-label' }, icon('pencil'), h('span', { text: L.notesLabel })));
         card.appendChild(radioGroup({
-            label: s.name, suspect: s.id, cls: 'ded-marks', checked: s.mark,
+            label: model.notesMode ? `${s.name}: ${L.notesLabel}` : s.name, suspect: s.id, cls: model.notesMode ? 'ded-marks ded-marks-notes' : 'ded-marks', checked: s.mark,
             options: [
                 { value: 'undecided', label: L.markUndecided, control: 'mark-undecided' },
                 { value: 'guilty', label: L.markGuilty, control: 'mark-guilty' },
@@ -174,15 +177,23 @@ function suspectCard(s, model, social, handlers) {
             ],
             onPick: (v) => handlers.mark(s.id, v)
         }));
+        // One wrapper always follows the verdict radios, so the picker and the clear reasons open inside it.
+        // With several profiles it reserves the picker's height (and the longest parts list), so the cards
+        // below do not move when a suspect is marked guilty.
+        const extra = h('div', { class: `ded-extra${model.profiles.length > 1 ? ' ded-extra-reserved' : ''}` });
+        if (model.profiles.length > 1) {
+            const rows = Math.max(0, ...model.profiles.map((p) => (p.parts ? p.parts.items.length * 2 - 1 : 0)));
+            extra.style.setProperty('--ded-parts-rows', String(rows));
+        }
         if (s.mark === 'guilty' && model.profiles.length > 1) {
-            card.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
-            card.appendChild(radioGroup({
-                label: L.profilePicker, suspect: s.id, cls: 'ded-profile-pick', checked: s.profile,
+            extra.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
+            extra.appendChild(radioGroup({
+                label: L.profilePicker, suspect: s.id, cls: model.notesMode ? 'ded-profile-pick ded-marks-notes' : 'ded-profile-pick', checked: s.profile,
                 options: model.profiles.map((p) => ({ value: p.id, label: p.label, control: `profile-${p.id}` })),
                 onPick: (v) => handlers.mark(s.id, 'guilty', { profile: v })
             }));
             const chosen = model.profiles.find((p) => p.id === s.profile);
-            if (chosen && chosen.parts) card.appendChild(partsList(chosen.parts, false));
+            if (chosen && chosen.parts) extra.appendChild(partsList(chosen.parts, false));
         }
         if (s.mark === 'clear') {
             const held = s.slots.flatMap((y) => y.cells).filter((c) => c.state === 'shown');
@@ -196,9 +207,10 @@ function suspectCard(s, model, social, handlers) {
                     });
                     fs.appendChild(h('label', { class: 'ded-reason' }, box, h('span', { text: c.label })));
                 }
-                card.appendChild(fs);
+                extra.appendChild(fs);
             }
         }
+        card.appendChild(extra);
     }
     for (const line of s.nudgeLines || []) card.appendChild(h('p', { class: 'ded-nudge', text: line }));
     if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
@@ -216,6 +228,12 @@ export function renderDeductionBoard(root, model, handlers) {
     if (model.introLine) root.appendChild(h('p', { class: 'se-notice ded-intro', text: model.introLine }));
     root.appendChild(profileCard(model));
     if (model.clearsByDefaultLine && !model.closed) root.appendChild(h('p', { class: 'se-notice ded-clears', text: model.clearsByDefaultLine }));
+    // Notes mode: one banner above the cards. After a mark, with no call made yet, it says so in the same
+    // place (one line swapped for one of the same length, so no row moves).
+    if (model.notesLine) {
+        root.appendChild(h('p', { class: 'ded-notes', 'data-marked': String(!!model.notesMarkedLine) },
+            icon('pencil'), h('span', { text: model.notesMarkedLine || model.notesLine })));
+    }
     root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers))));
 
     const foot = h('footer', { class: 'ded-foot' });
@@ -313,6 +331,7 @@ export function renderDebrief(root, dm, handlers) {
     if (dm.closingLine) end.appendChild(h('p', { class: 'ded-line ded-closing', text: dm.closingLine }));
     end.appendChild(h('p', { class: 'se-notice ded-noblame', 'data-noblame': dm.noBlame, text: dm.noBlameLine }));
     end.appendChild(h('p', { class: 'ded-line ded-summary', text: dm.summary.line }));
+    if (dm.finishLine) end.appendChild(h('p', { class: 'ded-line ded-finish-line', text: dm.finishLine }));
     const fin = h('button', { type: 'button', class: 'ded-btn ded-finish', 'data-control': 'finish', text: H.finish });
     fin.addEventListener('click', () => handlers.finish());
     end.appendChild(fin);
@@ -338,6 +357,7 @@ export class DeductionBoard {
         this._confirm = null;
         this._busy = false;
         this._seenDone = false;
+        this._notesPointed = false;
     }
 
     get runtime() {
@@ -421,10 +441,13 @@ export class DeductionBoard {
         const cv = this.caseView();
         const S = this.S;
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() });
+        // The intro stays for this visit once shown: dropping it on the first mark would move every row up.
+        if (this.model.introLine) this._intro = this.model.introLine;
+        else if (this._intro) this.model.introLine = this._intro;
         this.dmodel = null;
         this.progress.textContent = txt(this.model.progress.line);
         if (this.view === 'debrief') {
-            this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv);
+            this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv, { finishEnds: this.runtime?.getState?.()?.finishEnds });
             this.title.textContent = txt(this.dmodel.heading);
             renderDebrief(this.body, this.dmodel, { S, finish: () => this.finish() });
         } else if (this.view === 'retry') {
@@ -457,9 +480,14 @@ export class DeductionBoard {
         this.render();
         const s = this.model.suspects.find((x) => x.id === suspect);
         if (!s) return;
-        if (mark === 'guilty') { if (o.profile && s.confirmations.guilty[o.profile]) this.announce(s.confirmations.guilty[o.profile]); }
-        else if (mark === 'clear') { if (!opts.because) this.announce(s.confirmations.clear); }
-        else this.announce(s.confirmations.undecided);
+        let said = null;
+        if (mark === 'guilty') { if (o.profile && s.confirmations.guilty[o.profile]) said = s.confirmations.guilty[o.profile]; }
+        else if (mark === 'clear') { if (!opts.because) said = s.confirmations.clear; }
+        else said = s.confirmations.undecided;
+        // The first note of a visit, with no call made yet: the banner now says how a call is made; read it out once
+        const pointer = mark !== 'undecided' && !this._notesPointed ? this.model.notesMarkedLine : null;
+        if (pointer) this._notesPointed = true;
+        if (said || pointer) this.announce([said, pointer].filter(Boolean).join(' '));
     }
 
     // ── the final call ──
@@ -548,7 +576,7 @@ export class DeductionBoard {
             view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit,
             submitBlockedBy: m.submitBlockedBy ? [...m.submitBlockedBy] : null,
             progress: { found: m.progress.found, total: m.progress.total },
-            footerLine: m.footerLine, clearsByDefault: m.clearsByDefault,
+            footerLine: m.footerLine, clearsByDefault: m.clearsByDefault, notesMode: m.notesMode, notesLine: m.notesLine,
             profiles: m.profiles.map((p) => ({ id: p.id, parts: p.parts ? { join: p.parts.join, items: [...p.parts.items] } : null })),
             counts,
             remainingBySlot: m.remainingBySlot.map((r) => ({ slot: r.slot, hidden: r.hidden })),

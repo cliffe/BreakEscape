@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: Hot Desk",
+  "description": "A deduction showcase: an ENTROPY dead drop in a co-working space, four members, two friendly favours and a suspicious forum account. Shows favours with a reward and a backfire, a forum handle that posts from two desks, a torn page and its recovery, a one-way release and hidden stakes.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks"
+}

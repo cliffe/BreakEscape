@@ -1,12 +1,14 @@
-// SC1 "The Last Course": Ada Pellow (suspect). STUB: placeholder lines, final structure per SC1_CASE_SHEET.md
-// section 11.2. No grants, no tags except #exit_conversation. The ink agent writes the real dialogue.
+// SC1 "The Last Course": Ada Pellow, the niece and heir (suspect). Structure per SC1_CASE_SHEET.md section 11.2:
+// the same shape as the other three guests (one warm topic, one guarded, no grants, no tags but
+// #exit_conversation). The board decides guilt; the voice never does.
 
 === start ===
-Ada Pellow: Stub warm greeting.
+Ada Pellow: You're the one who wired the house. Uncle Aubrey said you'd make it cleverer than him. His joke, not mine.
+Ada Pellow: Sorry. I keep quoting him. It's that or cry into the trifle.
 -> hub.topics
 
 === hub ===
-Ada Pellow: Stub re-entry line.
+Ada Pellow: Back again? Go on, then. I've nowhere to be. Nobody has.
 -> topics
 
 = topics
@@ -15,15 +17,15 @@ Ada Pellow: Stub re-entry line.
 + [Leave it there.] -> leave
 
 === ask_nine ===
-Ada Pellow: Stub guarded line: a question thrown back (her camera; is that a crime now?).
-Ada Pellow: Stub follow-up line.
+Ada Pellow: Upstairs, fetching my camera. Is that a crime now, or just interesting?
+Ada Pellow: My prints have the time written on them. Look at one if you don't believe me.
 -> hub.topics
 
 === ask_own ===
-Ada Pellow: Stub warm topic: her uncle's garden and the camera he gave her.
-Ada Pellow: Stub follow-up line.
+Ada Pellow: He let me plant anything I liked in the walled garden. I planted forty sunflowers. He pretended to hate them.
+Ada Pellow: Then he gave me his old instant camera, so I could photograph every one. I did. Twice.
 -> hub.topics
 
 === leave ===
-Ada Pellow: Stub goodbye. #exit_conversation
+Ada Pellow: Fine. I'll be here, not eating the trifle. #exit_conversation
 -> hub.topics

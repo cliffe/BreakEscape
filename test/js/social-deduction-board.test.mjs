@@ -70,7 +70,7 @@ function stubRuntime(globals, caseView = {}) {
         async retryCall() { rt.calls.push(['retryCall']); return { ok: true }; },
         async declineRetry() { rt.calls.push(['declineRetry']); return { ok: true }; },
         finishDebrief() { rt.calls.push(['finishDebrief']); return Promise.resolve(); },
-        getState() { return { case: caseView, truth: null, held: [], decidable: {} }; }
+        getState() { return { case: caseView, truth: null, held: [], decidable: {}, finishEnds: rt.finishEnds }; }
     };
     return rt;
 }
@@ -104,13 +104,14 @@ function revealed(k, outcomes, mutate) {
 }
 
 let current = null;
-async function open({ social, globals, caseView = {}, params = {} }) {
+async function open({ social, globals, caseView = {}, params = {}, finishEnds }) {
     current?.cleanup();
     document.body.innerHTML = '';
     document.head.innerHTML = '';
     window.gameState = { globalVariables: globals };
     window.gameScenario = { social };
     const rt = stubRuntime(globals, caseView);
+    rt.finishEnds = finishEnds;
     const container = document.createElement('div');
     document.body.appendChild(container);
     const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt, ...params });
@@ -260,6 +261,10 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('tabindex'), '-1');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').textContent, 'Cultist');
     assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick'), null);
+    const slot = card(scene, 'ded_a_okafor').querySelector('.ded-marks + .ded-extra.ded-extra-reserved');
+    assert.ok(slot, 'the picker\'s slot is already there, right after the verdict radios, before any mark');
+    assert.equal(slot.children.length, 0, 'and empty, so nothing is read out');
+    assert.ok(Number(slot.style.getPropertyValue('--ded-parts-rows')) > 0, 'sized for the longest parts list');
 
     ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
     await tick();
@@ -267,7 +272,8 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-checked'), 'true');
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
-    assert.equal(scene.container.querySelector('.ded-intro'), null, 'the intro goes after the first mark');
+    assert.ok(picker.parentNode.matches('.ded-marks + .ded-extra'), 'the picker opens inside the same slot, in DOM order after the verdict radios');
+    assert.ok(scene.container.querySelector('.ded-intro'), 'the intro stays after the first mark, so no row moves (it goes on the next visit)');
     ctl(scene, 'profile-courier', 'ded_a_okafor').click();
     await tick();
     assert.deepEqual(globals['ded_mark:ded_a_okafor'], { mark: 'guilty', profile: 'courier', because: [] });
@@ -302,7 +308,8 @@ test('the mark restores from its global after a reload; one profile skips the pi
     ctl(scene, 'mark-guilty', 'ded_b_lindqvist').click();
     await tick();
     assert.deepEqual(rt.calls.at(-1), ['setMark', 'ded_b_lindqvist', 'guilty', { profile: 'insider' }]);
-    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider).');
+    // B's board cannot make the call (calls are reports), so the first note of the visit adds the pointer
+    assert.equal(scene.container.querySelector('.ded-live').textContent, 'Marked Erik Lindqvist: ENTROPY agent (Insider). Pencilled in: a note, not a call. To make a call, report them.');
 });
 
 test('keyboard: arrow keys move and select within the radio group; focus returns to the same control after the rebuild', async () => {
@@ -331,7 +338,7 @@ test('the one live region survives rebuilds and is cleared then set per message'
     ctl(scene, 'mark-clear', 'ded_b_morgan').click();
     await tick();
     assert.equal(scene.container.querySelector('[aria-live]'), live[0], 'the same node after a rebuild');
-    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent.');
+    assert.equal(live[0].textContent, 'Marked Gwen Morgan: Not an agent. Pencilled in: a note, not a call. To make a call, report them.');
     ctl(scene, 'mark-undecided', 'ded_b_morgan').click();
     await tick();
     assert.equal(live[0].textContent, 'Marked Gwen Morgan: Undecided.');
@@ -343,7 +350,7 @@ test('the nudge and its how line only when on and decidable; "Verdict given" tex
     const nudges = card(scene, 'ded_b_okoro').querySelectorAll('.ded-nudge');
     assert.equal(nudges.length, 2);
     assert.equal(nudges[0].textContent, 'You have enough to decide about Ngozi Okoro.');
-    assert.match(nudges[1].textContent, /^Check (the counts|what's on their card)\.$/);
+    assert.match(nudges[1].textContent, /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
     const off = pub('B', ALL('B'), (s) => { s.deduction.nudge = false; });
     ({ scene } = await open(off));
     assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0);
@@ -498,6 +505,13 @@ test('the debrief: cards with Why lines, notes under the outcome words, Finish; 
     again.scene.closeButton.click();
     assert.equal(ended.length, 1);
     assert.equal(again.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1, 'the × acts as Finish');
+    // R1-F1: no line while finishEnds is unknown; a line under Finish once it is known
+    assert.equal(again.scene.container.querySelector('.ded-finish-line'), null);
+    const known = await open({ ...r, caseView: cv, finishEnds: false });
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').textContent, 'Finish closes the case file. The mission goes on.');
+    assert.equal(known.scene.container.querySelector('.ded-finish-line').nextElementSibling, ctl(known.scene, 'finish'), 'the line sits right above Finish');
+    const ends = await open({ ...r, caseView: cv, finishEnds: true });
+    assert.equal(ends.scene.container.querySelector('.ded-finish-line').textContent, 'Finish ends the mission.');
     const third = await open({ ...r, caseView: cv });
     ctl(third.scene, 'finish').click();
     assert.equal(third.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1);
@@ -576,4 +590,86 @@ test('the deduction stylesheet link carries window.breakEscapeConfig.assetsVersi
         await open({ social, globals });
         assert.equal(document.getElementById('intel-board-deduction-css').getAttribute('href'), '/break_escape/css/intel-board-deduction.css?v=abc123');
     } finally { delete window.breakEscapeConfig; }
+});
+
+// ---------------------------------------------------------------- notes mode (blind playtests, P10-BL)
+
+test('notes mode renders: the notes line, a pencil and "Your note:" before each suspect\'s marks, the notes look', async () => {
+    const { scene } = await open(pub('A'));
+    const line = scene.container.querySelector('.ded-notes');
+    assert.ok(line, 'the notes line');
+    assert.equal(line.textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.ok(line.querySelector('img.ded-icon[src$="pencil.png"]'));
+    // above the cards, not inside one
+    assert.equal(line.nextElementSibling.className, 'ded-cards');
+    for (const s of FX.A.deduction.suspects) {
+        const c = card(scene, s);
+        assert.equal(c.querySelector('.ded-notes-label').textContent, 'Your note:');
+        const group = c.querySelector('.ded-marks');
+        assert.ok(group.classList.contains('ded-marks-notes'));
+        assert.match(group.getAttribute('aria-label'), /: Your note:$/);
+    }
+    const st = scene.getTestState().board.deduction;
+    assert.equal(st.notesMode, true);
+    assert.equal(st.notesLine, line.textContent);
+});
+
+test('notes mode: after a mark, with no call made, the banner says so in place and the live region reads it once', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    try {
+        const { scene } = await open(pub('A'));
+        const [s1, s2] = FX.A.deduction.suspects;
+        const banner = () => scene.container.querySelector('.ded-notes');
+        assert.equal(banner().dataset.marked, 'false');
+        const cardsIndex = () => { const c = scene.container.querySelector('.ded-cards'); return [...c.parentNode.children].indexOf(c); };
+        const at = cardsIndex();
+        ctl(scene, 'mark-guilty', s1).click();
+        await tick(); await tick();
+        assert.equal(banner().textContent, 'Pencilled in: a note, not a call. To name a cultist, accuse them to their face.');
+        assert.equal(banner().dataset.marked, 'true');
+        assert.equal(cardsIndex(), at, 'the banner is swapped, not added: the cards keep their place');
+        assert.match(scene.getTestState().board.deduction.live, /Pencilled in: a note, not a call\./);
+        assert.equal(alerts.length, 0, 'no toast: it would sit behind the board');
+        ctl(scene, 'mark-clear', s2).click();
+        await tick(); await tick();
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/, 'read out once a visit');
+        assert.match(banner().textContent, /^Pencilled in/);
+        // back to nothing marked: the plain notes line
+        ctl(scene, 'mark-undecided', s1).click(); await tick(); await tick();
+        ctl(scene, 'mark-undecided', s2).click(); await tick(); await tick();
+        assert.equal(banner().textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    } finally { delete window.gameAlert; }
+});
+
+test('notes mode: no pointer once a call has been made, and none for an Undecided mark', async () => {
+    const [s1, s2] = FX.A.deduction.suspects;
+    const { scene } = await open({ ...pub('A'), caseView: { verdicts: { [s2]: { value: 'guilty', kind: 'accuse' } } } });
+    ctl(scene, 'mark-clear', s1).click();
+    await tick(); await tick();
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. To name a cultist, accuse them to their face.');
+    assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+});
+
+test('the board that makes the call (allowSubmit, final): verdict marks, no notes line, no pointer', async () => {
+    {
+        const { scene } = await open({ ...pub('B', [], finalB), params: { allowSubmit: true } });
+        assert.ok(ctl(scene, 'make-call'));
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-notes-label'), null);
+        assert.equal(scene.container.querySelector('.ded-marks-notes'), null);
+        assert.equal(scene.container.querySelector('.ded-intro').textContent, S0.boardIntro);
+        const s1 = FX.B.deduction.suspects[0];
+        ctl(scene, 'mark-clear', s1).click();
+        await tick(); await tick();
+        assert.equal(scene.container.querySelector('.ded-notes'), null);
+        assert.doesNotMatch(scene.getTestState().board.deduction.live, /Pencilled in/);
+        assert.equal(scene.getTestState().board.deduction.notesMode, false);
+    }
+});
+
+test('the same final-call case opened without allowSubmit is notes: the call comes later', async () => {
+    const { scene } = await open(pub('B', [], finalB));
+    assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. The call comes later, naming everyone at once.');
+    assert.equal(scene.container.querySelector('.ded-intro').textContent, 'Check each suspect against what to look for.');
 });

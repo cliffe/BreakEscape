@@ -38,7 +38,7 @@ Irena Novak: Oh, hello. Mind the cables. I've taken over the office, I'm afraid.
 + [Where were you the night of the leak?] -> press
 + {not asked_plant} [Is that a plant on the windowsill?] -> plant
 + {not ded_c_novak_kind_given} [Thanks for keeping the office warm.] -> kind_word
-+ {not c_comms_locked} [Ask Novak to wait in the comms room. She won't be back to help.] -> wait_comms
++ {not c_comms_locked} [Ask Novak to wait in the comms room.] -> wait_ask
 + [I'll let you get on.] -> leave
 
 === show_kit ===
@@ -80,6 +80,16 @@ Irena Novak: A spider plant. I talk to it. It's the best listener in the house.
 ~ se_influence(20, "kind_word")
 Irena Novak: That's the radiator, not me. But it's kind of you to say so.
 -> hub.topics
+
+=== wait_ask ===
+// The confirm (newcomer playtest): the hub choice only asks; the act is the second choice here,
+// after the safe one, and names the person and the cost. Same shape for all three contacts.
+Narrator: Sending Novak to wait is a call against her. She leaves the case and won't be back to help you.
+Narrator: If she turns out to be clean, HaX can still let her go, until the comms room is locked.
++ [Not yet. Keep talking.]
+    Narrator: You leave it for now.
+    -> hub.topics
++ [Send Novak to wait. She won't be back to help.] -> wait_comms
 
 === wait_comms ===
 Narrator: You ask her to leave her badge with you.

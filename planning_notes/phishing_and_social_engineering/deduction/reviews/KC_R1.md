@@ -369,3 +369,42 @@ Note, not a finding: `ded_c_novak.ink:2` runs past the header's wrap width; rewr
 | Parity differences judged a tell | 0 | bedroom ask, wary-by-press |
 
 **Round 3 outcomes:** N5 and N6 fixed by the orchestrator (scenario.json.erb:425, :578). Loop closed after round 3 (0B/0M).
+
+**Newcomer run 2 (ded-TCn2, 7 of 12 clues found):** (1) The debrief stated unearned facts. Authored: `debrief.closingLine` no longer asserts the door log or the quarry; per-suspect notes now read "You never found ... would have" from the held `se_intel_*` globals (12 notes, the schema cap). Engine: a pigeonhole by-count line for a clue the player never held now says so (`deduction-model.js` byCountLine, `pigeonholeUnfound` in `deduction-strings.js`), with a JS test in `social-deduction-board-model.test.mjs`; only case boards render debriefs, non-case scenarios are untouched. (2) Signpost: a second HaX tip `tips_more` (offered once any kit cell is held) names the safe ledger, the desk search, Ahmed as the source on who has been to the quarry (ask before sending him away) and the garage log. (3) Garage log: the engine flow works (click a row, then FLAG SWIPE on any row, `log-filter-minigame.js:870-878`; filters are optional); the prompt text was the gap, so `instructionText` now says click a swipe, press FLAG SWIPE, and that flagging finishes the log. Not fixed, noted: Ahmed's "Baptiste never went" clue is lost if he is sent away first.
+
+## Newcomer run 2 fixes: delta review
+
+Delta of 361d45ae9 (Sonnet, read-only). Run: validator `--strict-social --no-graph` 0 errors (5 pre-existing warnings, none from this commit); dialoguelint on the scenario: no rule hits; inkcheck on `ded_c_handler.json`: clean, and the compiled json contains `tips_more`; `node --test test/js/social-deduction-board-model.test.mjs`: 40 pass. Notes count: 6 new + 3 released + 1 wrong_guilty + 2 missed_guilty = 12, exactly the schema cap (`scenario-schema.json:1655`), no headroom for a later note.
+
+**1. Truth-only.** Each `!se_intel_*` note is true on every route: the globals are written by the same `grant_fact(s)` that fills the cell (`scenario.json.erb:195-200`; ink-side for Baptiste's travel, `ded_c_ahmed.ink:60`), and each fact text matches (19:48, 21:15, two Novak trips). The closing line no longer names the door log or the quarry. Gaps below.
+
+**2. Engine.** `byCountLine` is reached only from `buildDebriefModel` (post-disclosure); the nudge path (`nudgeHowLine`, PM-1 test at `social-deduction-board-model.test.mjs:326`) is untouched, so T10 and the nudge rules hold. The suffix adds nothing about an owner: the existing line already names the suspect. Pigeonholes are derived, not authored: no scenario text on A, B, D or the showcases carries a `pigeonhole` entry, so I checked the evaluator instead (`deduction_eval.rb:262-266`). The pigeonhole branch only fires when the suspect's own cell is NOT revealed, so the `held` branch is nearly always false and the old plain line is now close to unreachable. Tests: one changed assertion plus one new held-case assertion (`:649-657`); no test on a second fixture and none for a clue-less entry.
+
+**3. Tip.** No answers, and re-askable (a `+` choice, no once-only). It names routes only. Gaps below.
+
+**4. Known gap.** Not a softlock. The loss happens at "Send Ahmed to wait", not at release: `wait_comms` does `#remove_npc` (`ded_c_ahmed.ink:~126`). The confirm already warns "He leaves the case and won't be back to help you" (`ded_c_ahmed.ink:~120`), and the tip adds "ask him before you send anyone away". The release confirm (`ded_c_handler.ink:107-109`) comes after he is already gone, so it cannot be the warning. Baptiste stays decidable without the gossip clue: `quarry_trip` has count 2 and both trips come from the travel log, so her travel is eliminated by count, and her alibi comes from the door log. No second route needed. Pressing Ahmed with repeat "Where were you" also makes him wary and silently closes the gossip; the tip does not say so.
+
+### Findings
+
+| id | severity | file:line | smallest fix |
+|---|---|---|---|
+| D1 | minor | `scenario.json.erb:803` | Ahmed alibi note says "his quarry trip could not count against him" even when the player never found the trip, which is the unearned-fact fault again. Condition `globalVars.se_intel_c_ahmed_alibi && globalVars.se_intel_c_ahmed_travel`, or drop the clause. |
+| D2 | minor | `scenario.json.erb:801` | `closingLine` still asserts "The burner in Novak's bag" on every route, including when the player never opened the bag. Accept it as the reveal, or reword to "What made Novak a sleeper was a cult burner she carried." |
+| D3 | minor | `scenario.json.erb:807` | "You never found out whether she had been to the quarry" is false when the player deduced it by count after finding both trips in the travel log. Reword: "Ahmed did not tell you she had never been there. He would have." |
+| D4 | minor | `deduction-strings.js:186` | "it would have settled it" reads wrongly under a pigeonhole, because the pigeonhole did settle it. `showcase_deduction_board` teaches that step, and its debrief would now rebuke a correct deduction. Change the suffix to "You never found this one; the other places were full." |
+| D5 | minor | `ded_c_handler.ink:68` | `tips_more` gates on only the three physically found kit cells (Novak's bag, Baptiste's bag, Ahmed's locker). A player who got all kits through "Show me your kit" never sees it. Declare the other three kit globals and add them to the `or`. |
+| D6 | info | `ded_c_ahmed.ink:~120` | Optional: add to the send-to-wait confirm "He may know things you haven't asked yet." No change needed to fairness. |
+| D7 | info | `scenario.json.erb:579` | `instructionText` is accurate (click row, FLAG SWIPE, `log-filter-minigame.js:870-878`). A confirm dialog follows the press; "press FLAG SWIPE, then confirm" would match. |
+
+| Severity | Count |
+|---|---|
+| blocker | 0 |
+| major | 0 |
+| minor | 5 (D1-D5) |
+| info | 2 (D6, D7) |
+
+Verdict: clean, 0B/0M. Fix D1, D4 and D5 if touching it again. Nothing here needs a design decision or an Opus round.
+
+### Delta outcomes
+
+Fixed in f44e9a494 (D1-D5). D1: the Ahmed alibi note no longer mentions the quarry trip. D2: `closingLine` now says "What made Novak a sleeper was a cult burner she carried." D3: the Baptiste travel note reads "Ahmed did not tell you she had never been to the quarry. He would have." D4: `pigeonholeUnfound` now reads "You worked this out by count; the <label> would have shown it directly." (`byCountLine` passes a lower-case `label`); the model test pins it on fixture A and a second case on fixture B (`personal_device`). D5: `tips_more` also shows on `se_intel_c_novak_kit_2`, `baptiste_kit_1` and `ahmed_kit_1` (declared as VARs). Proof: validator `--strict-social --no-graph` 0 errors; dialoguelint, inkcheck and loopcheck clean; board and board-model JS tests pass; bridges deduction-c 56/56, -wrong 25/25, -wary 20/20, -release 21/21, sc1-board 59/59, no re-runs. D6 and D7 left as info.

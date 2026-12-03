@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: Access Review",
+  "description": "A deduction showcase: an authorised physical test at an optics firm. Clone a badge, trace wallet payments, read the network and pair the client's own tracker, then refer only those the evidence supports. Shows the physical kit as clue sources, a timed log purge with a recovery, and verdicts that name a next step.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "completion"
+}

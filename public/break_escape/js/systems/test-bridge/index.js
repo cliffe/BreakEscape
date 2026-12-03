@@ -900,8 +900,13 @@ const bridge = {
         return getState(opts);
     },
 
-    /** Just the nearby-interactables scan, if that is all you need. */
+    /**
+     * Just the nearby-interactables scan, if that is all you need. `radius` is in PIXELS (default
+     * 192, six 32 px tiles): scan(40) is a little over one tile, not 40 tiles. Pass
+     * `{ tiles: n }` as the radius to say it in tiles.
+     */
     scan(radius, limit) {
+        if (radius && typeof radius === 'object') radius = (radius.tiles ?? 6) * 32;
         return scanNearby(radius, limit);
     },
 
@@ -974,7 +979,20 @@ const bridge = {
         if (!window.player) return fail('no-player');
         ensureTargetRecorder();
         const moveStartT = performance.now();
-        const checked = (res) => flagTriggeredMove(res, moveStartT);
+        // A walk is not a request to sit on, or shove, furniture. If the route brushed a chair and
+        // the player ended up seated (or mounting), stand them up again; list any chair that moved,
+        // so a caller can see the path went through furniture (it cannot be put back).
+        const chairs0 = (window.chairs || []).filter(c => c && c.active).map(c => [c, c.x, c.y]);
+        const checked = (res) => {
+            const seating = window.seating;
+            if (seating && (seating.isSeated?.() || seating.isMounting?.())) {
+                try { seating.standUp?.(null, { step: false }); res.satOnFurniture = true; } catch (e) { /* leave seated */ }
+            }
+            const moved = chairs0.filter(([c, cx, cy]) => c.active && Math.hypot(c.x - cx, c.y - cy) > 8)
+                .map(([c]) => c.scenarioData?.id || c.objectId || c.name || 'chair');
+            if (moved.length) res.movedFurniture = moved;
+            return flagTriggeredMove(res, moveStartT);
+        };
 
         const onScreen = isWorldPointOnScreen(x, y);
         let via;
