@@ -302,3 +302,35 @@ edit and a Haiku run of `deduction-a` and `deduction-a-wrong` showing green shou
 - **M2 closed.** `closeAny` in the fixture A bridge helpers (`bridge-deduction-a.jsonl`, `-a-wrong`, `-a-out`) now also closes an open `.game-display-dialog` by clicking its own `.game-modal-close` X. No bridge unit tests exist for the helper. Live: `deduction-a` 42/42 PASS and `deduction-a-wrong` 26/26 PASS (`run-suite.sh`, port 3071, one at a time). The first `deduction-a` run was 41/42: a stale A0 assertion (line 11) still expected the old `closeRoute` footer ending "Anyone you haven't named stays free." which c81b72161 had dropped from the scenario; the assertion now matches the scenario text.
 - **n5 closed.** `routeOsint` / `routeMail` are now "your research" / "your mail" (as `placeResearch` / `placeMail`); the model comment and the board-model test follow.
 - **n6 closed.** The E1-d harness removes its temp folder (`rmSync`) right after the module import.
+
+## Round 3 (delta)
+
+Sonnet delta review of 903622549 and e6444518b against the round 2 findings. Read-only apart from this section; `git show` and grep only, no exports.
+
+### Checks
+
+1. **M2 closed.** Every `closeAny` definition in the three A bridges has the display-dialog branch (it clicks the dialog's own `.game-modal-close`, else removes the `.game-confirm-overlay`): `bridge-deduction-a.jsonl` 3 of 3 definitions, `-a-wrong` 2 of 2, `-a-out` 2 of 2 (counts of `closeAny:` against `game-modal-close` match in each file). No panel is left unmapped:
+   - `"display": "panel"` hints in scenarios: `test_social_deduction_a` (`:593`, `:604`, covered above), `test_social_deduction_d` (7, `:920` to `:1729`), `showcase_doom_bar` (`:283`, Pump No. 4), `eh_lodge` (`:382`, not a deduction fixture).
+   - Fixture D: its bridges (`bridge-deduction-d`, `-d-end`, `-d-fail`) only interact with `d_door1` and never with the ticket, bag, umbrella or newspaper objects, so no panel opens and none is left blocking. They define no `closeAny`. B and C have no panel hints, and no bridge uses `display-dialog`.
+   - SC7: `bridge-sc7-*` never interacts with `sc7_pump` (grep finds no reference), so the panel never opens. The pump is primed by the valve, and `bridge-sc7-fall` only asserts the toast. SC1 to SC6 use scenarios without panel hints.
+   - Latent risk, not a finding: if a later bridge interacts with D's tickets or with `sc7_pump`, it will need the same `closeAny` branch.
+2. **n5 closed.** `deduction-strings.js:200-201` `routeOsint` / `routeMail` read "your research" / "your mail", identical to `placeResearch` / `placeMail` (`:150-151`, used at `deduction-model.js:334-335`). The model comment (`:570`) and the board-model test follow.
+3. **n6 closed.** `bf-e1-world.test.mjs:195-198` removes the temp folder in a `finally` after the import, so it is removed even if the import throws. I ran the test (PASS) and the number of `/data/tmp/bf-e1d-*` folders stayed at 5. All five are dated 02:32 to 02:37, before the fix at 02:41, so they are leftovers from earlier runs (clean them with `tools/safe-rm.sh`).
+4. **A0 footer assertion matches.** `bridge-deduction-a.jsonl`'s `footerLine` now ends "... or every guest has a verdict.", identical to `closeRoute` at `scenarios/test_social_deduction_a/scenario.json.erb:940` (c81b72161, the last commit to touch that scenario). No bridge still asserts the old "stays free" text.
+5. **Live results.** The 42/42 and 26/26 totals are consistent: `bridge-deduction-a.jsonl` has 42 `eval` steps and `-a-wrong` has 26. I did not re-run the live suite (it needs the shared keyless server); this is a consistency check of the author's report, not an independent run. `-a-out` was not reported live; it received the same helper edit, and its other steps are unchanged.
+
+### Severity table (round 3)
+
+| ID | Severity | Where | Finding | Outcome |
+|---|---|---|---|---|
+| M2 | Major (R2) | the three A bridges' `closeAny` | Panels block the next move or call | Closed; no other bridge opens a panel |
+| n5 | Nit (R2) | `deduction-strings.js:200-201` | Debrief route names | Closed |
+| n6 | Nit (R2) | `bf-e1-world.test.mjs:185-198` | Temp folder not removed | Closed |
+| r3-1 | Nit (new) | `/data/tmp/bf-e1d-*` | Five leftover folders from pre-fix runs | Open, optional: clean with `tools/safe-rm.sh` |
+| r3-2 | Nit (new) | `bridge-deduction-a-out.jsonl` | No live result recorded for `-a-out` after the helper change | Open, optional: one run |
+
+Counts: 0 blockers, 0 majors, 0 minors, 2 nits (both optional).
+
+### Verdict (round 3)
+
+**The loop closes.** All round 2 findings are fixed and checked; round 3 finds nothing above nit. Deferred from earlier rounds is unchanged from round 2's list.
