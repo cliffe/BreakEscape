@@ -26,6 +26,7 @@
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, the ring's radius) at which every Dreamer tier wakes (was the engine's 160) %>
+<% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
 <% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
 {
@@ -368,7 +369,11 @@
             "x": 7.4,
             "y": 5.8
           },
-          "observations": "The lodge's desk phone."
+          "phoneId": "lodge_phone",
+          "npcIds": [
+            "ded_l_secretary_line"
+          ],
+          "observations": "The lodge's desk phone. Siobhan's desk line is on it."
         },
         {
           "type": "safe",
@@ -2284,6 +2289,7 @@
             "logSource": "door_controller",
             "anomaly": {"rowId": "s7"},
             "flagActionLabel": "Flag it",
+            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
             "flagCue": true,
             "flagActions": [
               {
@@ -2435,6 +2441,7 @@
             "logSource": "vestry_reader",
             "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
+            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
             "flagCue": true,
             "flagActions": [
               {
@@ -2544,7 +2551,7 @@
         "east": "lodge_sea_steps"
       },
       <%# L7 (plan 3, 10.2). Ten hidden hostiles, named by role (DL32(b)), every one `initiallyHidden` and revealed only by a `stakes.onClose` row at Finish.
-          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot, and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands in the far corner, (7.0, 7.6), at least 4 tiles from the hooks, the font and the gate (live run 3: reading hook B woke it), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
+          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands in the far corner, (7.0, 7.6), at least 4 tiles from the hooks, the font and the gate (live run 3: reading hook B woke it), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
           figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
           per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
           male_spy_v2 for the Dreamer (A1), tinted and made see-through by spriteStyle, until the art lands. blockedBy is lodge_ward_up, a client-writable mirror
@@ -2555,7 +2562,7 @@
           "id": "ded_l_robed_doorman_1",
           "displayName": "Robed doorman",
           "npcType": "person",
-          "position": { "x": 4.6, "y": 4.6 },
+          "position": <%= fb_sea_hold ? '{ "x": 2.0, "y": 6.2 }' : '{ "x": 4.6, "y": 4.6 }' %>,
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
@@ -2566,7 +2573,7 @@
           "id": "ded_l_robed_doorman_2",
           "displayName": "Robed doorman",
           "npcType": "person",
-          "position": { "x": 3.6, "y": 6.0 },
+          "position": <%= fb_sea_hold ? '{ "x": 1.6, "y": 7.8 }' : '{ "x": 3.6, "y": 6.0 }' %>,
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
@@ -2577,7 +2584,7 @@
           "id": "ded_l_robed_figure_1",
           "displayName": "Robed figure",
           "npcType": "person",
-          "position": { "x": 5.8, "y": 5.2 },
+          "position": { "x": 5.2, "y": 4.2 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
@@ -2588,7 +2595,7 @@
           "id": "ded_l_robed_figure_2",
           "displayName": "Robed figure",
           "npcType": "person",
-          "position": { "x": 5.0, "y": 6.6 },
+          "position": { "x": 5.6, "y": 2.4 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
@@ -2599,7 +2606,7 @@
           "id": "ded_l_backfire_a",
           "displayName": "Robed figure",
           "npcType": "person",
-          "position": { "x": 6.8, "y": 6.0 },
+          "position": { "x": 3.4, "y": 7.2 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
@@ -2609,7 +2616,7 @@
           "id": "ded_l_backfire_b",
           "displayName": "Robed figure",
           "npcType": "person",
-          "position": { "x": 3.8, "y": 7.6 },
+          "position": { "x": 3.4, "y": 8.4 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",

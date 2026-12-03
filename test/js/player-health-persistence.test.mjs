@@ -89,7 +89,7 @@ test('the unload flush keeps playerHealth when it trims an oversized body', () =
 test('game.js restores savedPlayerHealth and shows it in the hearts', () => {
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     const initAt = game.indexOf('window.playerHealth = initPlayerHealth()');
-    const restoreAt = game.indexOf('window.playerHealth.restore(gameScenario.savedPlayerHealth)');
+    const restoreAt = game.indexOf('window.playerHealth.restore(gameScenario?.savedPlayerHealth)');
     const uiAt = game.indexOf('window.healthUI = new HealthUI()');
     const showAt = game.indexOf('window.healthUI.updateHP(window.playerHealth.getHP()');
     assert.ok(initAt > 0 && restoreAt > initAt && uiAt > restoreAt && showAt > uiAt);
@@ -127,6 +127,29 @@ test('a respawn mark makes the next restore full health, once, for that game onl
     } finally {
         delete globalThis.sessionStorage;
     }
+});
+
+// L7 staged review M1: the server withholds a 0 HP save, so game.js used to skip restore (and the mark's use-up) then.
+test('a respawn mark is used up by a load with no saved HP, so a later reload gets no free heal', () => {
+    const store = memoryStore();
+    globalThis.sessionStorage = store;
+    try {
+        markRespawn(store, 1);
+        const h = quiet(() => initPlayerHealth());
+        assert.equal(quiet(() => h.restore(undefined)), false, 'no saved HP: full health');
+        assert.equal(store.size(), 0, 'the mark is gone');
+        assert.equal(quiet(() => h.restore({ hp: 40, maxHP: 100 })), true, 'the next plain reload restores its 40 HP');
+        assert.equal(h.getHP(), 40);
+    } finally {
+        delete globalThis.sessionStorage;
+    }
+});
+
+test('game.js calls restore unconditionally at load (it uses up the respawn mark), not only when HP was saved', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const at = game.indexOf('window.playerHealth.restore(gameScenario?.savedPlayerHealth)');
+    assert.ok(at > 0);
+    assert.doesNotMatch(game.slice(Math.max(0, at - 120), at), /if \(gameScenario\?\.savedPlayerHealth\)/, 'restore is not behind a saved-HP guard');
 });
 
 test('the KO screen marks the respawn before it syncs and reloads', () => {

@@ -732,6 +732,15 @@ function stageSim(x, globals) {
     };
 }
 // Finish (onClose, server), then the walk in, then the fight in the order the staging allows: returns the groups the player met, in order.
+// L7 follow-ups M2: it also models who is alive AND awake at once. The player stands at a spot per route and per stage: by the stairs, the west door
+// for the first group and then where the previous group stood (a group comes to the player, so the player is near its posts); by the sea door, the
+// arrival and the tide gate (the one object the player must reach). A foe counts as awake when it is revealed, not down and inside its own aggro
+// distance of that spot (the figures' aggro is 6 tiles: they come for the player when their stage opens; the doormen's 3.5 tiles is what keeps them
+// asleep). `peak` is the largest number awake at any step; `alive` counts every revealed foe not down, asleep or not (the Dreamer excluded).
+const TILE_PX = 32;
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const SEA_SPOTS = [{ x: 9, y: 2.5 }, { x: 7.4, y: 3.4 }];
+const STAIR_ARRIVE = { x: 1, y: 2.5 };
 function playFinale(x, globals, { bySea = false } = {}) {
     const close = (() => { const g = { ...globals }; const shown = []; for (const a of x.social.deduction.stakes.onClose) {
         if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
@@ -740,17 +749,31 @@ function playFinale(x, globals, { bySea = false } = {}) {
     } return { g, shown }; })();
     const sim = stageSim(x, { ...close.g, eh_by_sea: bySea });
     sim.shown.push(...close.shown);
+    const under = x.rooms.lodge_undercroft.npcs;
+    const foe = (id) => under.find((n) => n.id === id);
+    const down = new Set(); const groups = []; let peak = 0; let alive = 0;
+    const measure = (spots) => {
+        const live = sim.shown.filter((id) => !/manifest/.test(id) && !down.has(id));
+        alive = Math.max(alive, live.length);
+        for (const spot of spots) {
+            const awake = live.filter((id) => dist(foe(id).position, spot) * TILE_PX <= foe(id).behavior.hostile.aggroDistance).length;
+            peak = Math.max(peak, awake);
+        }
+    };
     sim.enter('lodge_undercroft');
     const crowd = () => sim.shown.filter((id) => !/manifest/.test(id));
-    const down = new Set(); const groups = [];
+    let spots = bySea ? SEA_SPOTS : [STAIR_ARRIVE];
+    measure(spots);
     for (let guard = 0; guard < 6; guard++) {
         // the doormen are met only by the stair; by sea the player never goes to them
         const up = crowd().filter((id) => !down.has(id) && !(bySea && /doorman/.test(id)));
         if (!up.length) break;
         groups.push(up);
-        up.forEach((id) => { down.add(id); sim.ko(id); });
+        measure(spots); // the group is out: the player is at the spot, the group comes
+        if (!bySea) spots = up.map((id) => foe(id).position); // the next group is revealed where this one fell
+        up.forEach((id) => { down.add(id); sim.ko(id); measure(spots); });
     }
-    return { groups, sim, dreamers: sim.shown.filter((id) => /manifest/.test(id)) };
+    return { groups, sim, peak, alive, dreamers: sim.shown.filter((id) => /manifest/.test(id)) };
 }
 const CASES = [];
 for (const r of all) for (const missedFix of [null]) for (const ends of [[false, false], [true, false], [false, true], [true, true]]) {
@@ -811,14 +834,14 @@ test('staged finale: each stage has an immediate tell (a light dip) and a line; 
 // ---- L7 live run 2 and 3 fixes (3 Dec): arrival room, the leash, and the worst-case arithmetic -----------------------------------------
 const UNDER = sc.rooms.lodge_undercroft;
 const HOSTILES = UNDER.npcs.filter((n) => n.behavior && n.behavior.hostile);
-const TILE_PX = 32;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 test('undercroft arrival: every hostile is at least 4 tiles from the vestry stair arrival, nothing wakes on arrival, the Dreamer sleeps while the hooks, font and gate are read', () => {
     const arrive = { x: 1, y: 2.5 }; // the west door row, one tile in (door sprite at tile (0.5, 2.5))
     assert.equal(HOSTILES.length, 10);
     for (const n of HOSTILES) {
         const d = dist(n.position, arrive);
-        assert.ok(d >= 4, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
+        // the doormen hold the stair foot (L7 follow-ups S2): outside their own 3.5-tile wake with a margin, not 4 tiles out
+        if (/doorman/.test(n.id)) assert.ok(d >= n.behavior.hostile.aggroDistance / TILE_PX + 0.2, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
+        else assert.ok(d >= 4, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
         for (const door of [{ x: 0, y: 2.5 }, { x: 10, y: 2.5 }]) assert.ok(dist(n.position, door) >= 3, `${n.id} too near a door`);
         // the ones there at Finish (the doormen and the Dreamer) are asleep on arrival by either door
         if (/robed_figure|backfire/.test(n.id)) continue;
@@ -842,6 +865,77 @@ test('undercroft arrival: every hostile is at least 4 tiles from the vestry stai
     assert.equal(new Set(Object.values(dreamer).map((n) => JSON.stringify(n.position))).size, 1);
     // every foe is slower than the player (MOVEMENT_SPEED 150): a player can always walk out of a fight or a ring
     for (const n of HOSTILES) assert.ok(n.behavior.hostile.chaseSpeed < 150, n.id);
+});
+// ---- L7 follow-ups (S2, S3, M2) ------------------------------------------------------------------------------------------------------
+test('S2 sea hold: the doormen stand at the stair foot, out of reach of everything a sea-door player does, and in reach of the stair side', () => {
+    const doormen = HOSTILES.filter((n) => /doorman/.test(n.id));
+    const gate = UNDER.objects.find((o) => o.id === 'lodge_tide_gate').position;
+    const hookB = UNDER.objects.find((o) => o.id === 'lodge_hook_b').position;
+    const dreamerStand = { x: 5.8, y: 7.6 }; // a player fighting the Dreamer (7.0, 7.6) from the west, knocked back a little
+    for (const n of doormen) {
+        const wake = n.behavior.hostile.aggroDistance / TILE_PX;
+        for (const [what, at] of [['the sea door', { x: 9, y: 2.5 }], ['the tide gate', gate], ['the Dreamer fight', dreamerStand]]) {
+            assert.ok(dist(n.position, at) >= wake + 0.4, `${n.id} would wake at ${what}: ${dist(n.position, at).toFixed(2)} tiles, wake ${wake}`);
+        }
+    }
+    // and the stair side still reaches one of them: reading the second robe hook wakes a doorman
+    assert.ok(doormen.some((n) => dist(n.position, hookB) <= n.behavior.hostile.aggroDistance / TILE_PX), 'a doorman wakes at the stair-side hooks');
+    // the model sees it: the old posts (fb_sea_hold = false) woke a doorman at the tide gate, with the circle's figures on top
+    const old = renderLodge(['<% fb_sea_hold = true %>', '<% fb_sea_hold = false %>']);
+    const oldDoormen = old.rooms.lodge_undercroft.npcs.filter((n) => /doorman/.test(n.id));
+    assert.ok(oldDoormen.some((n) => dist(n.position, gate) * TILE_PX <= n.behavior.hostile.aggroDistance), 'the old posts are in reach of the gate');
+    const rite = all.find((r) => r.crossed.includes('rite'));
+    assert.ok(playFinale(old, { ...rite.globals, deduction_missed: 2 }, { bySea: true }).peak > 2, 'the old posts piled up four by the sea door');
+    assert.ok(playFinale(sc, { ...rite.globals, deduction_missed: 2 }, { bySea: true }).peak <= 2, 'the sea hold keeps it to the circle');
+});
+test('S3: each wave is revealed with a 3-tile gap from the player and outside the sleeping Dreamer\'s wake', () => {
+    const at = (id) => UNDER.npcs.find((n) => n.id === id).position;
+    const dreamerPos = at('ded_l_manifest_dim');
+    const wake = UNDER.npcs.find((n) => n.id === 'ded_l_manifest_dim').behavior.hostile.aggroDistance / TILE_PX;
+    const doormen = ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'].map(at);
+    const figures = ['ded_l_robed_figure_1', 'ded_l_robed_figure_2'].map(at);
+    const sent = ['ded_l_backfire_a', 'ded_l_backfire_b'].map(at);
+    const GAP = 3;
+    // where the player can be when a wave is revealed: either arrival (no doormen, or by the sea door) and where the previous wave stood
+    const wave = [['figures', figures, [STAIR_ARRIVE, SEA_SPOTS[0], ...doormen]], ['backfire', sent, [STAIR_ARRIVE, SEA_SPOTS[0], ...figures]]];
+    for (const [name, posts, player] of wave) for (const p of posts) {
+        for (const q of player) assert.ok(dist(p, q) >= GAP, `${name} at ${JSON.stringify(p)} is ${dist(p, q).toFixed(2)} tiles from ${JSON.stringify(q)}`);
+        assert.ok(dist(p, dreamerPos) >= wake + 0.5, `${name} at ${JSON.stringify(p)} is ${dist(p, dreamerPos).toFixed(2)} tiles from the Dreamer, wake ${wake}`);
+    }
+});
+test('M2: the finale model counts who is alive and awake at once: never more than two awake, by the stairs or the sea door', () => {
+    let n = 0; let peak = 0;
+    for (const { globals } of CASES) for (const bySea of [false, true]) {
+        const run = playFinale(sc, globals, { bySea });
+        assert.ok(run.peak <= 2, `${run.peak} awake at once (sea ${bySea}, missed ${globals.deduction_missed})`);
+        // alive in any state, asleep ones included: at most a pair asleep (the doormen by the sea door) beside a pair awake
+        assert.ok(run.alive <= 4, `${run.alive} alive at once`);
+        peak = Math.max(peak, run.peak); n++;
+    }
+    assert.ok(n > 100 && peak === 2, `${n} runs, peak ${peak}`);
+    // what it does not model: a player who runs about and wakes sleepers on purpose, knockback, or a foe's walk time (positions only; the live runs cover the feel)
+});
+test('blocker: the lodge desk phone dials Siobhan\'s desk line (npcIds and phoneId), so the key-safe code is reachable by its route', () => {
+    const phone = sc.rooms.lodge_foyer.objects.find((o) => o.id === 'lodge_phone');
+    const line = sc.rooms.lodge_foyer.npcs.find((n) => n.id === 'ded_l_secretary_line');
+    assert.equal(line.npcType, 'phone');
+    assert.equal(phone.type, 'phone');
+    // interactions.js opens phone-chat only for a phone with text, voice or npcIds; phone-chat lists the NPCs registered on its phoneId
+    assert.deepEqual(phone.npcIds, ['ded_l_secretary_line']);
+    assert.equal(phone.phoneId, line.phoneId);
+    // the player's own phone lists the handler only: the desk line is not on it, so the lodge phone is the one way to the code
+    const own = sc.startItemsInInventory.find((i) => i.phoneId === 'player_phone');
+    assert.deepEqual(own.npcIds, ['ded_l_handler']);
+    // the code is on the line's gated branch and nowhere else in the opening rooms (the plan's condition 1 stays)
+    const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8');
+    assert.match(ink, /^\+ \{ eh_called_alarm && not deduction_closed \}/m);
+});
+test('the two ops-log terminals say what the flag flow is: Flag it, then CONFIRM', () => {
+    for (const [room, id] of [['lodge_secretary', 'lodge_door_controller'], ['lodge_vestry', 'lodge_vestry_reader']]) {
+        const logs = Object.values(sc.rooms).flatMap((r) => r.objects || []).filter((o) => o.minigameData && o.minigameData.flagActionLabel === 'Flag it');
+        assert.equal(logs.length, 2, `${room} ${id}`);
+        for (const o of logs) assert.match(o.minigameData.instructionText, /press Flag it, then press CONFIRM/);
+    }
 });
 test('undercroft leash: every hostile is leashed to its room (stepping out to the vestry is safe), within the chase range of any floor spot', () => {
     for (const n of HOSTILES) {

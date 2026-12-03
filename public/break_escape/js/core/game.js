@@ -2198,10 +2198,10 @@ export async function create() {
     // Initialize combat systems
     COMBAT_CONFIG.validate();
     window.playerHealth = initPlayerHealth();
-    // HP saved before a reload (m05 E6); a save at 0 HP comes back as full
-    if (gameScenario?.savedPlayerHealth) {
-        window.playerHealth.restore(gameScenario.savedPlayerHealth);
-    }
+    // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
+    // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
+    // so a stale mark cannot give a free full heal on a later reload (L7 staged review M1).
+    window.playerHealth.restore(gameScenario?.savedPlayerHealth);
     // Slow regen out of combat, up to half HP (player-regen.js; scenario playerRegen)
     window.playerRegen?.stop?.();
     window.playerRegen = startPlayerRegen({ scenario: gameScenario, defaults: COMBAT_CONFIG.player.regen,

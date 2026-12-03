@@ -356,7 +356,7 @@ Oduya and Wrona `where` at once (G8); each grant carries `condition: "!globalVar
 (§9). Hargreaves is not on the door log: her print is not enrolled, so the vestry row reads "print not
 enrolled, 21:14" and names nobody (M2). The log's one flagged anomaly is a non-suspect row: the caretaker's
 card at the vestry corridor and the sea door one minute apart (a card is not a person). Both logs are
-ops-log (q11) with `flagCue: true`, so the player is told to flag the odd row (final_R1 R1-O1); the vestry
+ops-log (q11) with `flagCue: true` and an `instructionText` ("Select the row that does not fit, press Flag it, then press CONFIRM."), so the player is told to flag the odd row and that the flag needs a CONFIRM (final_R1 R1-O1); the vestry
 panel's odd row is the unenrolled print at 21:14, and its completion grants Quayle's `where`.
 
 **Gossip (G, rev 7, d16; ring and gate redrawn in rev 8, M3 and M5).** Each suspect has one topic about one
@@ -886,9 +886,9 @@ little punishment for a fumbled approach).
 | Fingerprint kit | Lift Quayle's (sherry glass), Menon's (coffee cup) or Siobhan's (mug) print: any of the three opens the vestry. Kwame's tip names all three alike ("Nobody's cleared the sherry glass, Ravi's cup or Siobhan's mug all night"), so it leans on no one; Menon's enrolment email (§5.1) says why those three |
 | Biometric reader | Vestry gate; its own panel is a clue source and a lesson (n6, below) |
 | RFID cloner | Clone Siobhan's staff card in conversation when she is out of the office (her tea run, or the sign-in sheet lever, §6.1); both need the office loaded, so until G17 is settled this route opens only after the player is in; emulate at the office (m10) |
-| Key safe (PIN) | On the foyer wall; holds a spare staff card with the office's `card_id` (M1). The code comes from the pretext call to Siobhan's desk line (prep: the alarm company's name on the foyer notice board). Nothing else gives it (§5.3 condition 1). Two routes to the office, one lock each: clone the card, or open the safe and use the spare (rev 6: the clone waits on G17; until then the safe is the way in) |
-| Door controller (ops-log) | Office: four `where` cells; flag the caretaker anomaly. `ops_log_terminal`, `logSource: "door_controller"`, `flagCue: true` (q11) |
-| Vestry panel (ops-log) | Vestry: the reader's own rows, from its own source `vestry_reader` (rev 8, m2); flag the unenrolled print; grants Quayle's `where`. `flagCue: true` (q11) |
+| Key safe (PIN) | On the foyer wall; holds a spare staff card with the office's `card_id` (M1). The code comes from the pretext call to Siobhan's desk line (prep: the alarm company's name on the foyer notice board). The lodge phone object carries `phoneId: "lodge_phone"` and `npcIds: ["ded_l_secretary_line"]` (L7 follow-ups, the Part 5 run 2 blocker: without them the engine opened only an Examine card, and the player's own phone lists the handler only); tapping it opens phone-chat on the desk line. Nothing else gives it (§5.3 condition 1). Two routes to the office, one lock each: clone the card, or open the safe and use the spare (rev 6: the clone waits on G17; until then the safe is the way in) |
+| Door controller (ops-log) | Office: four `where` cells; flag the caretaker anomaly (select the row, press Flag it, then CONFIRM). `ops_log_terminal`, `logSource: "door_controller"`, `flagCue: true` (q11) |
+| Vestry panel (ops-log) | Vestry: the reader's own rows, from its own source `vestry_reader` (rev 8, m2); flag the unenrolled print (select the row, press Flag it, then CONFIRM); grants Quayle's `where`. `flagCue: true` (q11) |
 | Hardware keylogger (rev 7, rev 8 M4) | Two, start items. Clip one on Menon's AV-desk dock or Siobhan's keyboard while the owner is away (each an unlocked object beside the locked device); the owner comes back to a locked screen and types the password, which the capture log shows; the player types it into the locked AV laptop or PC (§6.4) |
 | Raffle QR cards (rev 7, rev 8 M6) | Five on Gwen's desk, each made out to one member. Drop a member's card in their room; they take it to the raffle drum by Gwen's desk and scan it; that member's portal login is captured. A bonus route: any member carries any card they see, and the drum serves one at a time (§6.4) |
 | Capture log (rev 7) | A start item: the page-builder captures view (the lab's "Harvested Credentials" tablet, `scenarios/lab_physical_pentest/scenario.json.erb:74-81`), listing every keylogger and QR capture |
@@ -1409,7 +1409,7 @@ robed doormen (read from the same latch). A solved case cannot latch the robes (
 implies the robes. `lodge-tide-sim.test.mjs` checks the four rows over every reachable run, in both call orders; L7 reads these
 strings from `stakes.onClose` and the sim then follows the data. **`onClose` rows read `doom_threshold_*` without the close
 guard on purpose** (they run at Finish, after `deduction_closed` is true; L6 R1 M6): checklist 18's guard applies to everything
-but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2; one since live run 2, see 10.2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen and robed figures stand in the undercroft's west half, 4 or more tiles from the vestry stair's arrival (live run 2), so the sea door still comes in behind them. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1. **Stand-in sprites (L7 R1 Q7):** the doormen and figures use the `*_hacker_hood_down_v2` sheets (a hood is not a robe; whether they fit is the owner's A3 call, from a render on L8's review page), and the Dreamer's four variants use `male_spy_v2`, tinted and made see-through by `spriteStyle`, as a stand-in for the creature (A1).
+but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2; one since live run 2, see 10.2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen stand in the undercroft's south-west corner (L7 follow-ups S2), just outside their own wake from the vestry stair's arrival, and the robed figures sit at least 3 tiles from the player's arrival and 3.5 from the Dreamer (S3), so the sea door still comes in behind them. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1. **Stand-in sprites (L7 R1 Q7):** the doormen and figures use the `*_hacker_hood_down_v2` sheets (a hood is not a robe; whether they fit is the owner's A3 call, from a render on L8's review page), and the Dreamer's four variants use `male_spy_v2`, tinted and made see-through by `spriteStyle`, as a stand-in for the creature (A1).
 **The Dreamer's
 tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`, each with its own
 `behavior.hostile` numbers, revealed by one `onClose` row): doom rev 2 has no `statsWhen` in v1 (its §4.1; the
@@ -1453,12 +1453,15 @@ in 3 to 7 s per engagement), the ring showed only once the crowd was on top, so 
 Live run 3 then lost the risen and the waking tiers too, and reading robe hook B (3.9 tiles from the Dreamer) woke it. Lowering numbers again would not fix the shape, so the
 finale is now **staged**, and every choice is one `<% fb_... %>` switch at the top of `scenario.json.erb` (the sim renders the defaults and flips each one):
 
-1. **The stair foot.** The two doormen (the robes) are revealed at Finish, as before, and hold the foot of the vestry stair (posts (4.6, 4.6) and (3.6, 6.0), 4.2 and
-   4.4 tiles from the arrival, wake at 3.5 tiles). A Finish hint names them ("Two robed doormen hold the foot of the vestry stair.") and, when Wrona's favour is done, a second
-   one signposts the advantage ("The doormen face the stair. The sea door comes in behind them."). By the sea door they are never met.
+1. **The stair foot.** The two doormen (the robes) are revealed at Finish, as before, and hold the foot of the vestry stair (posts (2.0, 6.2) and (1.6, 7.8) in the south-west corner, 3.8 and 5.3 tiles from the arrival, wake at 3.5 tiles; moved
+   from mid-floor (4.6, 4.6) and (3.6, 6.0) in the L7 follow-ups, S2, `fb_sea_hold`). A Finish hint names them ("Two robed doormen hold the foot of the vestry stair.") and, when Wrona's favour is done, a second
+   one signposts the advantage ("The doormen face the stair. The sea door comes in behind them."). By the sea door they are never met: the posts are 4 or more tiles from the tide gate, the sea door and the Dreamer fight, so a sea-door player does not wake them
+   (they wake at the stair-side robe hooks). Live Part 5 run 2 found the old mid-floor posts 3.05 tiles from the gate, so they woke and joined about 9 s in; the
+   sim now models who is awake at once, by the stairs and by the sea door.
 2. **The circle turns.** The circle's own figures (one per unnamed cultist) stay hidden until the stair foot is clear: both doormen down, no doormen (the robes never
    latched: `lodge_stair_held`, set by `onClose`, is false), or the player came in by the sea door. Then a light dip, the line "The chant breaks. The circle turns from the font
-   and comes for you.", and they come for the player (wake 6 tiles, `chaseSpeed` 100, slower than the player's 150, so they are seen crossing the room and can be out-walked).
+   and comes for you.", and they come for the player (the figures stand 3 or more tiles from where the player is when they are revealed, either arrival or where the previous wave
+   stood, and 3.5 or more from the sleeping Dreamer, outside its 3-tile wake: L7 follow-ups S3; the revealed ring is out of the Dreamer's reach) (wake 6 tiles, `chaseSpeed` 100, slower than the player's 150, so they are seen crossing the room and can be out-walked).
 3. **The favours' figures.** The backfire figures (`eh_end_a`, `eh_end_b`) come only when the circle's figures are down (or there were none), with a dip and "More robes step
    out of the dark: the favours you did tonight sent them." These are still the cost of a visible mistake, now a fight of their own.
 4. **The Dreamer, alone.** Every tier stands in the far corner, (7.0, 7.6): 7.9 tiles from the stair arrival, 5.5 from the sea door, at least 4.2 from the hooks, the font and
@@ -1482,8 +1485,11 @@ client from the mirrored globals. `fb_staged = false` renders the old shape (eve
 | `fb_stands_rings` | 2, then 1 | 1 | kept |
 | `fb_ring_windup_ms` | 1500 | **2000** | every tier; margin for a slower reader (an agent polls about once a second) |
 | `fb_dreamer_aggro` | 160 (engine) | **96** | wakes within its ring's radius, not at 5 tiles; hook B no longer wakes it |
+| `fb_sea_hold` | (no switch; posts mid-floor) | **true** | the doormen hold the south-west stair foot, out of reach of the sea door, the gate and the Dreamer fight (S2); false restores the old posts (the sim shows four on the player by the sea door) |
 | `fb_free_ward` | false | false | not needed |
 | `fb_regen` | engine (10 s, 0.5 HP/s, to 50) | **6 s, 1 HP/s, to 60** | a retreat to the vestry gives back 40 HP in under a minute, not 80 s for 40 |
+
+**Owner note, not changed (Part 5 run 2, 3 Dec).** The hasty persona called the worst case "a little too gentle": 0 KOs, a 34.5 s fight, lowest HP 86 (bar run) and 72 (sea door), and nothing in it asked for anything the player had not done. The numbers are unchanged. Whether to raise the worst case (for example `fb_stands_hp`, `fb_crowd_damage` or a second ring) is an owner call: the bar is at most one KO in about 4 minutes, and the run cleared it by a wide margin. The bot punches perfectly and dodges only as fast as its tool round trips; runs by a human took up to three ring hits and 45 HP at the lowest (run C), still no KO.
 
 *Model (one place; `test/js/lodge-tide-sim.test.mjs` recomputes it from the rendered data).* Player: 100 HP. A press throws the combo (`combat-config.js`: jab 10, jab 10,
 cross 25, repeating), so 30 and 40 HP take 3 presses, 80 takes 6, 140 takes 10 and 160 takes 12 (the old model's "20 a punch" undercounted the Dreamer by a third). About one
@@ -1577,7 +1583,7 @@ carry-over: a mirror global, no new carry code).
 | 2 | "Show me" with all five | Q tattoo, W tattoo, H leaf, M DeepOne, O DeepOne | 6 |
 | 3 | Catalogue PC: forum and directory | Q own_name, H own_name, W not_on_forum | 9 |
 | 4 | Kwame's Wrona topic; Wrona's flask on the terrace bench | W terrace, W flask | 11 → nudge: Mei Lin and Tomasz can be decided (both clear) |
-| 5 | Ring Siobhan's desk line from the lodge phone (the alarm engineer pretext; the company name is on the notice board); she gives the key-safe code; open the key safe and take the spare card; office; flag the caretaker swipe (rev 6: the clone route waits on G17) | Q, M, O where (n11) | 14 → **Quayle: Tidemarked.** Accuse her (right) |
+| 5 | Ring Siobhan's desk line from the lodge phone (the alarm engineer pretext; the company name is on the notice board); she gives the key-safe code; open the key safe and take the spare card; office; flag the caretaker swipe (Flag it, then CONFIRM) (rev 6: the clone route waits on G17) | Q, M, O where (n11) | 14 → **Quayle: Tidemarked.** Accuse her (right) |
 | 6 | Oduya goes out for air (or: drop the catalogue in the bar and she takes it to the hall); lockpick her briefcase | O leaf | 15 → **Oduya: Scribe.** Accuse her (right) |
 | 7 | Drop the speaker's clicker in the hall; Menon takes it to the foyer AV cupboard; lockpick his laptop bag | M keys | 16 → Menon clear |
 | 8 | Handler: "I'm ready to go below" (offered: calls made), confirm, "Go below". The debrief opens by itself: all right; the finish line says the night goes on. Finish; the vestry stair opens; solved, so the circle falters (tide under 50); the tide gate; credits | — | 16 of 17 (sigil unheld) |
@@ -1612,7 +1618,7 @@ adds nothing at Finish (§8.2). Below, the Dreamer wakes: harder than a falter, 
 | 2 | Drop Menon's raffle card inside the hall, away from the door; he carries it to the drum in the foyer (his post empties); clip the keylogger on his AV-desk dock while he is away; when he returns his locked screen makes him type his password, and the capture log shows it | (M online by Q, held) | 11 |
 | 3 | Type the captured password into the AV laptop's sign-in | M where, M keys | 13 → Menon clear |
 | 4 | Fetch cake from the bar fridge and drop it on the far side of the bar from Oduya's stool; while she eats, try her phone's PIN (her shop's anniversary from Tidings) | O where, O leaf | 15 → **Oduya: Scribe.** Report her (confirm, "Not yet" first) |
-| 5 | Lift Quayle's print from her sherry glass (Kwame's tip); the vestry; flag the unenrolled row on the panel (its flag cue says what to look for); the robing chest | Q where, Q sigil | 17 → the sigil choice: "have it taken" |
+| 5 | Lift Quayle's print from her sherry glass (Kwame's tip); the vestry; flag the unenrolled row on the panel (Flag it, then CONFIRM; its flag cue says what to look for); the robing chest | Q where, Q sigil | 17 → the sigil choice: "have it taken" |
 | 6 | Vouch for the three innocents; close; Finish; tide about 35 (five right calls and drift, §10.1); the circle falters, one short wave, the gate | — | 17 of 17 |
 
 ### 13.5 A hasty route (d4: faster, weaker)
