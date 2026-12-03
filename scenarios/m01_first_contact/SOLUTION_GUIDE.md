@@ -53,7 +53,7 @@ Phase 0: ESTABLISH ACCESS
 
 Phase 1: SURVEY THE SCENE  [unlocks on entering Main Office]
   → Collect 4+ ambient notes (break room, conference, main office)
-  → Find Maintenance Checklist (reveals IT Room PIN: 2468)
+  → Find Maintenance Checklist (points to Kevin's voicemail on the reception desk phone; the voicemail gives IT Room PIN: 2468)
 
 Phase 2: BUILD THE CASE  [unlocks when Phase 1 complete]
   → Enter IT Room (PIN 2468) → talk to Kevin (lockpick + keycard + password hints)
@@ -99,7 +99,7 @@ Phase 6: CLOSE THE CASE  [unlocks when Phase 5 complete]
 
 | Step | Action | Result |
 |------|--------|--------|
-| 4 | Find **Maintenance Checklist** (Main Office desk) | Learn IT Room PIN: **2468** |
+| 4 | Find **Maintenance Checklist** (Main Office desk), then play Kevin's voicemail on the reception desk phone | Checklist points to the voicemail; the voicemail gives IT Room PIN: **2468** |
 | 5 | Explore Break Room | Collect Coffee Receipt, Anniversary Card (→ date **0419**), Office Gossip |
 | 6 | Explore Conference Room | Collect ZDS Meeting Notes, Campaign Timeline |
 | 7 | Collect 4 notes total from open offices | **Phase 1 complete → Phase 2 unlocks** |
@@ -166,7 +166,7 @@ Phase 6: CLOSE THE CASE  [unlocks when Phase 5 complete]
 
 | Lock | PIN | Clue Location | Clue Text |
 |------|-----|---------------|-----------|
-| IT Room | **2468** | Maintenance Checklist (Main Office) | "IT ROOM PIN: 2468" |
+| IT Room | **2468** | Kevin's voicemail on the reception desk phone (the Maintenance Checklist points to it) | "The IT room PIN has been changed to 2468" |
 | Practice Safe | **1337** | Maintenance Checklist | "Practice safe code: 1337" |
 | Main Filing Cabinet | **2024** | Sticky Note (Main Office) | "Election year = access code" |
 | Patricia's Briefcase | no code (key lock, lockpick) | Lock Pick Kit from Kevin | n/a |
@@ -210,7 +210,7 @@ Phase 1: SURVEY (collect 4 notes + IT code)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   Main Office ─┬─► Break Room ─► 3 notes (receipt, anniversary card, gossip)
                └─► Conference Room ─► 2 notes (ZDS notes, timeline)
-               └─► Main Office ─► Maintenance Checklist [IT code: 2468]
+               └─► Main Office ─► Maintenance Checklist ─► Kevin's voicemail (reception desk phone) [IT code: 2468]
                                             │
                                     [UNLOCKS Phase 2]
 
@@ -373,7 +373,7 @@ After entering Derek's office, reading this file reveals the full frame-up plan.
 |-------------|------------|-------|
 | Get Main Office Key from Sarah | ✅ Yes | Only way to access main office |
 | Collect 4 office notes (Phase 1) | ✅ Yes | Gates Phase 2 |
-| Find IT room code (Maintenance Checklist) | ✅ Yes | Gates Phase 2 |
+| Find IT room code (Maintenance Checklist, then Kevin's voicemail) | ✅ Yes | Gates Phase 2 |
 | Access IT Room (PIN 2468) | ✅ Yes | Need lockpicks and keycard |
 | Talk to Kevin | ✅ Yes | Part of Phase 2 |
 | Talk to Maya | ✅ Yes | Part of Phase 2 (informant briefing) |
