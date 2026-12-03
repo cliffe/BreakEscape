@@ -196,6 +196,18 @@ test('unexplained purposes are the asks no reply explained', () => {
     assert.deepEqual(asks.items.map((i) => i.label), ['Ask their team', 'Send a link']);
 });
 
+test('asksScope picked lists only the asks the player sent and left unexplained', () => {
+    const m = make(null, { ...raw(), asksScope: 'picked' });
+    m.send();
+    spend(m, 4, 'name'); // a reply explains 'name'
+    spend(m, 1, 'role'); // silence explains nothing, but 'role' was sent
+    assert.deepEqual(m.unexplained().map((a) => a.id), ['role']);
+    const asks = m.lastLines().find((l) => l.kind === 'asks');
+    assert.deepEqual(asks.items.map((i) => i.label), ['Ask their team']);
+    // 'link' was never sent, so it is not listed
+    assert.ok(!asks.items.some((i) => i.label === 'Send a link'));
+});
+
 // ── the view ────────────────────────────────────────────────────────────────
 function open(params = {}) {
     while (FW.currentMinigame) FW.forceCloseMinigame();
