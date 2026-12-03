@@ -134,7 +134,7 @@ const TABLE = {
     truthClear: 'The evidence says: <noun> (matched no profile)',
     earlyWrongGuilty: 'You named them before the evidence decided it.',
     earlyWrongClear: 'You cleared them before the evidence decided it.',
-    earlyRight: 'Right call, made before the evidence settled it. <label>, from <place>, would have.',
+    earlyRight: 'Right call, made before the evidence settled it. <label>, from <place>, would have settled it.',
     closedRoute: 'That route had closed after a wrong call.',
     destroyedLine: 'Evidence destroyed: <label>, from <place>.',
     recoveredLater: 'Recovered later.',

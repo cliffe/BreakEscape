@@ -50,7 +50,7 @@
 {"cmd":"moveToNear","id":"sc6_sim_console"}
 {"cmd":"interact","id":"sc6_sim_console"}
 {"cmd":"waitFor","kind":"minigame","timeoutMs":30000}
-{"cmd":"eval","fn":"async () => { /* console before the send: four \"No visit yet\" rows and \"Waiting for results\", all grey */ const __r = await (async () => { const m = await window.__s.cur(); const b = [...m.container.querySelectorAll('.cb-status-badge')]; const t = b.map(e => e.innerText);\n     await window.__s.closeAny(); return b.length === 5 && t.slice(0, 4).every(x => x === 'No visit yet') && t[4] === 'Waiting for results' && b.every(e => /state-unknown/.test(e.className)); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
+{"cmd":"eval","fn":"async () => { /* console before the send: four \"Waiting for a visit...\" rows and \"Results coming in... visits appear here as people open the pack\", all grey */ const __r = await (async () => { const m = await window.__s.cur(); const b = [...m.container.querySelectorAll('.cb-status-badge')]; const t = b.map(e => e.innerText);\n     await window.__s.closeAny(); return b.length === 5 && t.slice(0, 4).every(x => x === 'Waiting for a visit...') && t[4] === 'Results coming in... visits appear here as people open the pack' && b.every(e => /state-unknown/.test(e.className)); })(); if (__r === true) return true; return 'DIAG ' + JSON.stringify({ r: __r, snap: window.__snap && window.__snap() }); }"}
 {"cmd": "note", "message": "The concern form before anything is found: it says there is nothing to report yet"}
 {"cmd": "moveToNear", "id": "sc6_concern_terminal"}
 {"cmd": "moveToNear", "id": "sc6_concern_terminal"}

@@ -74,6 +74,9 @@ export const DEFAULT_TEXT = Object.freeze({
     factsNone: 'Nothing to report yet. What you find in the records shows up here.',
     mustRemoveConclusion: 'Take the conclusion out before you send this. A report is for what you saw, not what you think it means.',
     closeAsk: "Close now and your report so far won't be kept.",
+    // BC3: shown instead when the report is checked and Done is on screen, so a player who has not
+    // pressed Done is told that it has not been sent.
+    closeAskReady: "Your report is ready but not sent yet. Press Done to send it. Close now and it won't be kept.",
     keepGoing: 'Keep going',
     closeAnyway: 'Close anyway'
 });

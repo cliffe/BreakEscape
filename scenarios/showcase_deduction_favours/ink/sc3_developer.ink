@@ -13,18 +13,24 @@ VAR sc3_cupboard_tried = false
 
 === start ===
 Dario Pike: Hi. Headphones are on, but I can still hear you. Mostly. Wave if it's important.
+{ sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed:
+    Dario Pike: Locked out of the IT cupboard? I can sort that. Ask me about my charger.
+}
 -> hub.topics
 
 === hub ===
 Dario Pike: Oh, hello again. The build's running, so I'm all yours for about four minutes.
+{ sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed:
+    Dario Pike: Still got a minute for my charger? Ask me about it.
+}
 -> topics
 
 = topics
-+ [Seen anything odd on the post shelf?] -> ask_shelf
-+ [What are you building?] -> ask_own
 + {sc3_cupboard_tried and se_intel_sc3_developer_desk and not sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed} [Need a hand with anything?] -> ask_favour
 + {sc3_developer_asked and not deduction_favour_sc3_developer} [What was it you needed?] -> code_again
 + {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Here's your box from locker 3.] -> hand_over
++ [Seen anything odd on the post shelf?] -> ask_shelf
++ [What are you building?] -> ask_own
 + [Leave it there.] -> leave
 
 === ask_shelf ===

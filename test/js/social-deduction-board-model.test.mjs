@@ -523,7 +523,7 @@ test('a wrong call decided at the verdict shows alreadyHeld; one made too early 
     const okoro = card(d, 'ded_b_okoro');
     assert.equal(okoro.early, true);
     assert.equal(okoro.outcomeIcon, 'mark-tick');
-    assert.match(okoro.earlyLine, /^Right call, made before the evidence settled it\. .+, from the .+, would have\.$/);
+    assert.match(okoro.earlyLine, /^Right call, made before the evidence settled it\. .+, from the .+, would have settled it\.$/);
     assert.equal(d.noBlame, 'early', 'a right call that was a guess replaces "all right"... and a wrong early call is not a misread');
     assert.equal(d.summary.early, 1);
     assert.match(d.summary.line, /; 1 named before the evidence decided it\.$/);
@@ -1123,4 +1123,25 @@ test('nudge summary guard: hidden while fewer than two cards hold a clue, so it 
     assert.ok(mt.suspects.some((x) => x.nudgeLines.length > 0));
     const f = pub('B', HELD_B4, (s) => { s.deduction.nudge = false; });
     assert.equal(M.buildDeductionModel(f.social, f.globals, {}).nudgeSummary, null);
+});
+
+// BC3: a clue's optional `notClause` is how a negated profile part reads in a "yes" line, so the debrief
+// never prints "no seen elsewhere at nine". Without it the old "no <label>" stays.
+test('BC3: notClause words a negated profile leaf; without it "no <label>" stays', () => {
+    const CASES = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-cases.json'), 'utf8'));
+    const fx = CASES.showcase_deduction_board;
+    const whyLine = (mutate) => {
+        const social = { deduction: clone(fx.deduction), people: fx.people, intelFacts: clone(fx.intelFacts) };
+        if (mutate) mutate(social.deduction);
+        const held = D.cellsOf(social.deduction, social.intelFacts).map((c) => c.fact);
+        const suspects = {};
+        for (const s of social.deduction.suspects) suspects[s] = { held, outcome: s === 'sc1_partner' ? 'right_guilty' : 'right_clear' };
+        social.deduction.reveal = { suspects: {} };
+        const globals = {}; for (const f of held) globals[`se_intel_${f}`] = true;
+        const verdicts = { sc1_partner: { value: 'guilty', kind: 'final' } };
+        const m = M.buildDebriefModel(social, globals, { verdicts, disclosed: true, closed: true });
+        return m.cards.find((c) => c.id === 'sc1_partner').why.map((w) => w.line).join(' | ');
+    };
+    assert.match(whyLine(), /yes, not seen elsewhere at nine/);
+    assert.match(whyLine((d) => { delete d.clues.seen_elsewhere.notClause; }), /yes, no seen elsewhere at nine/);
 });

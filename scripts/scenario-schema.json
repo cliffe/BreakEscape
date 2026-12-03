@@ -1799,7 +1799,8 @@
               "marked": {"type": "boolean"},
               "count": {"type": "integer", "minimum": 1},
               "countLine": {"type": "string"},
-              "clause": {"type": "string"}
+              "clause": {"type": "string"},
+              "notClause": {"type": "string"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false

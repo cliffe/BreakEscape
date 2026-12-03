@@ -59,8 +59,8 @@ There it is. Mark what you're sure of. #trigger_minigame:case-file\|mode=deducti
 -> hub.topics
 
 === advice ===
-You won't find every clue in this house written down.
-Your case file says how many of each there are. Read that as closely as the profile.
+Go back over what you've already looked at. A second look finds what the first one skipped.
+People rush a house like this. Don't.
 -> hub.topics
 
 === study ===

@@ -1260,7 +1260,7 @@ module ValidateSocial
       d.hash_at('verdictNoun').each { |k, v| out << ["verdictNoun.#{k}", v] }
       out.concat(d.slots.map { |s| ["slot '#{s['id']}' label", s['label']] })
       d.clues.each do |id, c|
-        %w[label clause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
+        %w[label clause notClause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
       end
       d.profiles.each do |p|
         %w[label text].each { |k| out << ["profile '#{p['id']}' #{k}", p[k]] }

@@ -416,7 +416,8 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
         const ik = keyOf(leaf.not);
         if (ik === 'has') {
             const c = leaf.not.has;
-            if (truthy) return { text: fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
+            // `notClause` (optional): how the clue reads negated, when "no <label>" would not
+            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);

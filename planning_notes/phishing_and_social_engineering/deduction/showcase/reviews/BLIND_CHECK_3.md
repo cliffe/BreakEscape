@@ -49,3 +49,41 @@ Closing the case: simple once found. Order was refer Callum through HaX ("Yes, r
 (d) Test-rig / give-aways: HaX's phone lines "Don't call Callum yet; it isn't settled" and the toast "You have enough to decide about Callum Reyes" hand over when to stop. The sign-the-rules quiz has an obvious right answer. Duplicate "Task Complete: Send HR the facts" toast fired a second time when I submitted the review.
 
 (e) Best: composing the test email and the debrief's closing paragraph about proportionate, consented testing. Worst: the HR office to IT room doorway (harness crossing issue), and having to wait for the console results with no on-screen indicator that they arrive in stages.
+
+## Polish after blind check 3 (SC1, SC3, SC6)
+
+All three runs were solved and the debriefs agreed, so these are polish only. Nothing here changes a solution, a clue count or a rule.
+
+### SC1 The Last Course
+
+- **Debrief typo ("no seen elsewhere at nine").** Cause: the engine words a negated profile leaf as "no <label>" (`deduction-model.js` `renderLeaf`, `not has` branch), and this clue's label is "seen elsewhere at nine". New optional clue field `notClause` (schema `scripts/scenario-schema.json`, text lint in `scripts/validate_social/deduction.rb`); SC1's `seen_elsewhere` sets "not seen elsewhere at nine". Without the field the old wording stays, so every other case is unchanged. Test: `social-deduction-board-model.test.mjs` "BC3: notClause ...".
+- **Dace's "Any advice?"** (`sc1_inspector.ink` knot `advice`) now says only "Go back over what you've already looked at. A second look finds what the first one skipped. People rush a house like this. Don't." It no longer points at the case file's counts. Bridge `bridge-sc1-board.jsonl` J1.7 regexes updated to match.
+- **"Name the poisoner" live early: no change, the plan intends it.** The call is gated by `sc1_inspector_here` (case sheet 11.3 and `finalCall.requireGlobal`), which the player sets by telling Dace to come ("I'm ready for you. Come now." with a "Not yet" confirm) or which a 240 s timer sets as a fallback (`sc1_car_timer`, case sheet section 6). There is no clue-count or letter gate in the plan, and `requiresAll` already makes the player mark every guest first. Switch if wanted later: the timer's `delayMs`, or `sc1_inspector_here` set only by the confirm (remove the timer).
+
+### SC3 Hot Desk
+
+- **Garbled debrief line ("..., from your research, would have.").** Engine string `earlyRight` in `deduction-strings.js` ended "would have." It now ends "would have settled it." (all cases). `social-deduction-board-model.test.mjs` regex updated.
+- **Favour only on a second talk.** The favour options were in the hub, but a player who had talked before the door try saw them only when the hub was reshown, with no cue. Both askers now say it on their first line after the door try (start and hub: "Locked out of the IT cupboard? ... Ask me about it."; Pike: "Ask me about my charger."), and the favour choices are the first three in `topics`. The choice texts are unchanged, so the SC3 bridges still match. The plan does intend the ask after the door try (every ask at the locked door, BLIND_FIXES_R3 M1/M2).
+- **Admin console dead end.** It is not a red herring: it holds the master-key cupboard's one fact (Osei posts under her own name, `sc3_bookkeeper_handle`, which the clue-count deduction uses), but it read as unfinished. Added a closing block `adm_end`: "That is every account with its own login. Posts from a shared desk login show the desk only, so there is nothing more to find here." Names no suspect and gives no new fact.
+- **Not changed, by design: the free pass makes Wren's favour unnecessary.** The Temporary IT pass arrives about two minutes after the door try (`sc3_it_pass_timer`), so the favour is never needed for the cupboard. That is the wait lane: the player can wait, or pay for speed with a favour whose reward is the same whoever asks. The favour's value is the tip and the lesson, not access.
+
+### SC6 Brightwater Optics
+
+- **Done read as text.** The concern form's Done is a real `button.cf-finish.cf-button.minigame-button` (`concern-form-minigame.js`), so this is the form's styling, not this scenario's labels: it shared the plain blue button look with Check my report and nothing marked it as the final step. Fixes (engine, concern form only): `.cf-finish` is now a full primary button (accent fill, heavy border, offset shadow; `concern-form-minigame.css`); and the "close now?" check, when the report is checked and Done is on screen, says "Your report is ready but not sent yet. Press Done to send it. Close now and it won't be kept." (string `closeAskReady`). Complete-on-close was not done: a close before Done is deliberately an abort, and the exercise station writes `<prefix>done` only from a Done close (`exercise-station-starter.js` header), which other cases rely on. Test: `social-concern-form.test.mjs` "BC3 ...".
+- **Console results in stages, no cue.** Data only (`sc6_sim_console` in the scenario): subtitle now ends "Results come in one visit at a time, so check back."; the four rows read "Waiting for a visit..." until their visit shows; the Result row reads "Results coming in... visits appear here as people open the pack". The six `bridge-sc6*.jsonl` console checks were updated to the new strings.
+- **Duplicate "Task Complete: Send HR the facts".** The task completes once (`completeTask` early-returns for a done task, `objectives-manager.js:793-795`; the one trigger is `t_sc6_concern`). The second toast is the notification hold and replay (`notifications.js`: a toast under 0.3 s old when a panel opens is pulled back and replayed when it closes). Log `sc6.jsonl` shows both toasts ("Task Complete" and "Objective Complete!") at seq 521 and again at seq 571, the second right after the HaX phone chat closed. Cause: HaX's reply to the concern form (`concern_reply`) opened the phone 800 ms after Done, while the toasts were only just on screen (they wait out the 400 ms panel-settle after the form closes), so they were pulled back and replayed after the chat. Fix in data: the event mapping's `delayMs` 800 to 5500, so the toasts have run their 5 s before the phone opens. Not reproduced live (no live games in this pass); the bridge re-run below checks it.
+
+### Ending pattern across showcases (reported, not changed)
+
+SC1 to SC4 end on a bond-visualiser credits screen with `disableClose` and the music event (SHOWCASE_PLAN table row "Ending": "conclusion + credits"; case sheets SC1/SC2/SC3/SC4 `conclusionScreen` bond_visualiser, `disableClose`). SC5 and SC6 use the closable `success` screen with no music or credits ("light case", SC6 sheet 12 and SC5 sheet). So the intended pattern is mixed on purpose: full cases end on non-closable credits (the mission is over, EXIT MISSION only), light cases on a closable success screen. A blind player on SC1/SC3 sees no way back, by design.
+
+### Checks run
+
+Validator `--strict-social --no-graph`: SC1 0 errors, SC3 0 errors, SC6 0 errors (warnings unchanged: SC1 2, SC3 6, SC6 2). Ink compiled; inkcheck and loopcheck clean on the three changed ink files in the asked/not-asked states; dialoguelint no findings. JS tests: see the commit message.
+
+### Bridges to re-run (by the orchestrator, not run here)
+
+- SC1: `bridge-sc1-board.jsonl` (J1.7 advice text changed).
+- SC3: `bridge-sc3-favours.jsonl`, `-favours-checked`, `-favours-lost`, `-favours-backfire`, `-favours-backfire-checked`, `-favours-declined` (new first lines; the choice texts are unchanged; console block added).
+- SC6: `bridge-sc6.jsonl`, `-quick`, `-reload`, `-uncalled`, `-overlap`, `-noreferral` (console labels changed, HaX's concern reply now 5.5 s after Done: any wait for the phone after Done may need a longer timeout).
+- Debrief wording ("would have settled it", "not seen elsewhere at nine") is read by no bridge found by grep; a blind re-check of SC1 and SC3 debriefs covers it.

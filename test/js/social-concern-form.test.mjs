@@ -639,3 +639,19 @@ test('feedback and showIf do not change the record', () => {
     const rec = Model.concernRecord(cfg, ['f_log', 'f_plain']);
     assert.deepEqual(Object.keys(rec).sort(), ['conclusionIds', 'conclusions', 'done', 'factIds', 'facts', 'kinds', 'missingRequired', 'tone']);
 });
+
+test('BC3: the keep-going check says an unsent report is ready when Done is on screen', () => {
+    const s = open(config());
+    begin(s);
+    pick(s, 'f_what', 'f_when', 'f_where');
+    s.requestClose();
+    assert.match($(s, '.cf-close-ask-text').textContent, /won't be kept/);
+    assert.doesNotMatch($(s, '.cf-close-ask-text').textContent, /Press Done/, 'before a check there is no Done to press');
+    const t = open(config());
+    begin(t);
+    pick(t, 'f_what', 'f_when', 'f_where');
+    check(t);
+    assert.ok($(t, '.cf-finish'));
+    t.requestClose();
+    assert.match($(t, '.cf-close-ask-text').textContent, /Press Done to send it/);
+});

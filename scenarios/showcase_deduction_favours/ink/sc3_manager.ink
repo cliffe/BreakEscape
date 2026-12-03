@@ -19,18 +19,24 @@ VAR se_intel_sc3_manager_parcel = false
 
 === start ===
 Wren Halloway: Welcome to Quayside Works! Day member? Take any desk that isn't buried in someone's cables. Cables mean it's claimed.
+{ sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed:
+    Wren Halloway: Locked out of the IT cupboard? My spare keycard's in lost property. Ask me about it.
+}
 -> hub.topics
 
 === hub ===
 Wren Halloway: Back again? The kettle's on. It's always on. I'm not sure it has an off switch.
+{ sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed:
+    Wren Halloway: Any luck with my spare keycard? It's in lost property. Ask me about it.
+}
 -> topics
 
 = topics
-+ [Seen anything odd on the post shelf?] -> ask_shelf
-+ [How's the café plan going?] -> ask_own
 + {sc3_cupboard_tried and se_intel_sc3_manager_desk and not sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed} [Need a hand with anything?] -> ask_favour
 + {sc3_manager_asked and not deduction_favour_sc3_manager} [What was it you needed?] -> code_again
 + {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Here's your spare keycard.] -> hand_over
++ [Seen anything odd on the post shelf?] -> ask_shelf
++ [How's the café plan going?] -> ask_own
 + [Leave it there.] -> leave
 
 === ask_shelf ===

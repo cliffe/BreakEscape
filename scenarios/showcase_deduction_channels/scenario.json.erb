@@ -438,7 +438,7 @@
               "eventPattern": "global_variable_changed:sc6_concern_done",
               "condition": "value === true && !globalVars.deduction_closed",
               "onceOnly": true,
-              "delayMs": 800,
+              "delayMs": 5500,
               "conversationMode": "phone-chat",
               "targetKnot": "concern_reply"
             }
@@ -649,7 +649,7 @@
           "commandBoard": {
             "statusOnly": true,
             "title": "Awareness simulation: design team, quarter 4",
-            "subtitle": "Device and enrolment per visit to the brand-pack page",
+            "subtitle": "Device and enrolment per visit to the brand-pack page. Results come in one visit at a time, so check back.",
             "preseed": [],
             "statusRows": [
               {
@@ -663,7 +663,7 @@
                 ],
                 "default": {
                   "state": "UNKNOWN",
-                  "label": "No visit yet"
+                  "label": "Waiting for a visit..."
                 }
               },
               {
@@ -677,7 +677,7 @@
                 ],
                 "default": {
                   "state": "UNKNOWN",
-                  "label": "No visit yet"
+                  "label": "Waiting for a visit..."
                 }
               },
               {
@@ -691,7 +691,7 @@
                 ],
                 "default": {
                   "state": "UNKNOWN",
-                  "label": "No visit yet"
+                  "label": "Waiting for a visit..."
                 }
               },
               {
@@ -705,7 +705,7 @@
                 ],
                 "default": {
                   "state": "UNKNOWN",
-                  "label": "No visit yet"
+                  "label": "Waiting for a visit..."
                 }
               },
               {
@@ -719,7 +719,7 @@
                 ],
                 "default": {
                   "state": "UNKNOWN",
-                  "label": "Waiting for results"
+                  "label": "Results coming in... visits appear here as people open the pack"
                 }
               }
             ]

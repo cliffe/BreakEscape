@@ -378,8 +378,10 @@ export class ConcernFormMinigame extends SocialOverlayScene {
     _askClose() {
         const box = el('div', 'cf-close-ask');
         box.setAttribute('role', 'alertdialog');
-        box.setAttribute('aria-label', this.text('closeAsk'));
-        box.appendChild(el('p', 'cf-close-ask-text', this.text('closeAsk')));
+        // BC3: a checked report with Done on screen is ready but unsent; say so.
+        const askKey = this.stageEl && this.stageEl.querySelector('.cf-finish') ? 'closeAskReady' : 'closeAsk';
+        box.setAttribute('aria-label', this.text(askKey));
+        box.appendChild(el('p', 'cf-close-ask-text', this.text(askKey)));
         const keep = el('button', 'cf-close-keep minigame-button', this.text('keepGoing'));
         keep.type = 'button';
         const leave = el('button', 'cf-close-leave minigame-button', this.text('closeAnyway'));
