@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>ca14_social_media — dependency graph</h1>
-  <p class="sub">You're on an authorised exercise at Merrin & Sallow Architects, a fictional practice. First you play the attacker's side: look at what one colleague, Dani…</p>
+  <p class="sub">You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">2</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 2</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">3 / 0</td></tr>
     </table>
   </div>
 
@@ -195,9 +195,10 @@
 
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
+  aim_team_photo_aim{{"Lorna's team photo"}}
 
 
-  class aim_red_team_aim,aim_social_inbox_aim aim`,
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -220,10 +221,11 @@
 
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
+  aim_team_photo_aim{{"Lorna's team photo"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_social_inbox_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD
@@ -273,14 +275,26 @@
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_julian_sallow_2("Julian Sallow")
+  rc_kit_sofa_2{"Sofa"}
+  rc_kit_ca14_pc_3{"Lorna's PC"}
+  rc_kit_ca14_journals_4{"Journal stack"}
+  rc_kit_ca14_board_5{"Project board"}
+  rc_npc_julian_sallow_6("Julian Sallow")
+  rc_npc_lorna_easton_7("Lorna Easton")
+  rc_npc_delphine_arvanitis_8("Delphine Arvanitis")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_julian_sallow_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_kit_ca14_pc_3
+  training_room --> rc_kit_ca14_journals_4
+  training_room --> rc_kit_ca14_board_5
+  training_room --> rc_npc_julian_sallow_6
+  training_room --> rc_npc_lorna_easton_7
+  training_room --> rc_npc_delphine_arvanitis_8
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_julian_sallow_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2,rc_kit_ca14_pc_3,rc_kit_ca14_journals_4,rc_kit_ca14_board_5 item
+  class rc_npc_julian_sallow_6,rc_npc_lorna_easton_7,rc_npc_delphine_arvanitis_8 npc
   class node_start start`
     };
     const rendered = {};

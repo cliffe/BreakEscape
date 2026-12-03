@@ -2,7 +2,7 @@
   "scenario_id": "ca01_invoice_fraud",
   "scenario_name": "Invoice fraud: both sides",
   "titleScreenName": "Invoice fraud",
-  "scenario_brief": "Awareness episode E1. You're on a training exercise at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.",
+  "scenario_brief": "Awareness episode E1. You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.",
   "endGoal": "Send the email in Derek's name, then sort the payments inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -346,7 +346,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Brightwell Foods. In scope: one email to Adaeze, Brightwell's finance manager, and the Brightwell payments inbox. Nothing you write leaves the game.",
+      "scopeNote": "Training day at Brightwell Foods. In scope: one email to Adaeze, Brightwell's finance manager, and the Brightwell payments inbox. Nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -376,7 +376,7 @@
         "reportAlwaysVisible": true
       },
       "strings": {
-        "brief": "You're on a training exercise at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
+        "brief": "You're on a training day at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the email you just sent, as the payments team at Brightwell would see it. The lines picked out below are what make it believable.",
         "flipDefenderLine": "The payments team read it between the morning's invoices, with the payment run due at three. Derek's name is on it and the invoice number is real, so changing the payee details looked like the job in front of them. Anyone clearing a payment run acts on the one that checks out.",
@@ -394,7 +394,7 @@
         "defendOnly": "These messages were written by people whose job is to make them look right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": {
           "heading": "Where that email leads",
-          "text": "To a real attacker, the change you sent to the payments inbox is a supplier payment redirected to an account they control. One believable email is all it takes to move a scheduled run. Within hours the money is drawn out and moved on through other accounts, long before the real supplier rings to ask where their payment is. The call back in this exercise is what breaks that chain. Ring a number you already hold before any change to a payee, and the new details never reach the file.\n\nWhen a change like this is saved instead, the run pays the wrong account (£6,412.80 on this invoice), and finance spend the next fortnight chasing the bank and the real supplier to put it right. Before you leave, take a look around the office and have a word with Adaeze."
+          "text": "To a real attacker, the change you sent to the payments inbox is a supplier payment redirected to an account they control. One believable email is all it takes to move a scheduled run. Within hours the money is drawn out and moved on through other accounts, long before the real supplier rings to ask where their payment is. The call back in this training is what breaks that chain. Ring a number you already hold before any change to a payee, and the new details never reach the file.\n\nWhen a change like this is saved instead, the run pays the wrong account (£6,412.80 on this invoice), and finance spend the next fortnight chasing the bank and the real supplier to put it right. Before you leave, take a look around the office and have a word with Adaeze."
         }
       },
       "debrief": {
@@ -584,13 +584,13 @@
           "id": "brief",
           "mailbox": "analyst",
           "from": {
-            "name": "Exercise lead",
-            "address": "lead@exercise.example",
+            "name": "Training lead",
+            "address": "lead@training.example",
             "avatar": "npc_neutral"
           },
           "to": "analyst@brightwellfoods.example",
-          "subject": "Training exercise: Brightwell Foods",
-          "body": "Hello,\n\nThis is the Brightwell Foods training exercise. In scope: this inbox and the people on it. Research the finance team, then write one message. Nothing leaves this account.\n\nExercise lead",
+          "subject": "Training day: Brightwell Foods",
+          "body": "Hello,\n\nThis is the Brightwell Foods training day. In scope: this inbox and the people on it. Research the finance team, then write one message. Nothing leaves this account.\n\nTraining lead",
           "time": "09:02",
           "unread": true,
           "folder": "inbox"
@@ -1027,11 +1027,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Brightwell Foods exercise: first the attacker's brief and research, then the payments inbox.",
+          "observations": "A touch-screen training kiosk for the Brightwell Foods training: first the attacker's brief and research, then the payments inbox.",
           "observationVariants": [
             {
               "condition": "globalVars.episode_e1_invoice_fraud_defend_complete",
-              "value": "A touch-screen training kiosk for the Brightwell Foods exercise. Episode finished."
+              "value": "A touch-screen training kiosk for the Brightwell Foods training. Episode finished."
             }
           ],
           "minigameData": {

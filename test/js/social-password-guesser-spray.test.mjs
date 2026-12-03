@@ -270,7 +270,7 @@ test('E9: a block with no mode runs the target builder exactly as before', () =>
         ['common_1', 'aaa111', 'struck'], ['team', 'Rovers77', 'struck'],
         ['reuse', 'The password from Fishing Forum, tried on the work account', 'opens'], ['passphrase', 'a b c', 'holds']]);
     assert.deepEqual(named.rows, plain.rows.map((r) => r), 'spelling out mode target changes nothing');
-    assert.equal(plain.note, 'No real password is typed or stored here. Every guess is made up for the exercise.');
+    assert.equal(plain.note, 'No real password is typed or stored here. Every guess is made up for this training.');
 });
 
 // ── the scene ────────────────────────────────────────────────────────────────

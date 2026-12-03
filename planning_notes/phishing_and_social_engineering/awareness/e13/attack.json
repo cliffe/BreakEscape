@@ -43,7 +43,7 @@
       { "id": "brief", "mailbox": "supplier",
         "from": { "name": "Gwen Pritchard", "address": "gwen.pritchard@brightwellfoods.example", "avatar": "npc_neutral" },
         "to": "accounts@mossgate-supplies.example",
-        "subject": "Training exercise: write the supplier brief",
+        "subject": "Training day: write the supplier brief",
         "body": "Brightwell Assist is live. For the attacker half, write one supplier brief for the assistant to read, plain or with an instruction hidden in it. Then you'll use the assistant yourself and deal with what lands. The kiosk has the rest.\nGwen Pritchard, IT",
         "time": "09:05", "unread": true, "folder": "inbox" }
     ],

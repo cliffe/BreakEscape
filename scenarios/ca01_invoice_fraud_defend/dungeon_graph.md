@@ -2,7 +2,7 @@
 
 # ca01_invoice_fraud_defend — Scenario Graph Reference
 
-Awareness episode E1, inbox only. You're covering the payments inbox at Brightwell Foods, a fictional food manufacturer, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.
+Awareness episode E1, inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.
 
 ## Scenario Statistics
 
@@ -197,13 +197,21 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_adaeze_okafor_2("Adaeze Okafor")
+  rc_kit_coffee_2{"Coffee station"}
+  rc_kit_cooler_3{"Water cooler"}
+  rc_npc_adaeze_okafor_4("Adaeze Okafor")
+  rc_npc_agnieszka_duda_5("Agnieszka Duda")
+  rc_npc_gwen_pritchard_6("Gwen Pritchard")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_adaeze_okafor_2
+  training_room --> rc_kit_coffee_2
+  training_room --> rc_kit_cooler_3
+  training_room --> rc_npc_adaeze_okafor_4
+  training_room --> rc_npc_agnieszka_duda_5
+  training_room --> rc_npc_gwen_pritchard_6
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_adaeze_okafor_2 npc
+  class rc_training_kiosk_1,rc_kit_coffee_2,rc_kit_cooler_3 item
+  class rc_npc_adaeze_okafor_4,rc_npc_agnieszka_duda_5,rc_npc_gwen_pritchard_6 npc
   class node_start start
 ```
