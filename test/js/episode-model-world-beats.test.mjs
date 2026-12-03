@@ -69,3 +69,21 @@ test('the card sandbox leaves world beats out', async () => {
     const src = (await import('node:fs')).readFileSync(new URL('../../public/break_escape/js/minigames/episode-runner/consequence-sandbox.js', import.meta.url), 'utf8');
     assert.match(src, /\.filter\(\(b\) => !b\.optionGlobal\)/);
 });
+
+test('an unplayed world beat with flipMontageUnplayed says so plainly, untagged as the learner\'s call', () => {
+    const ep = { ...episode, strings: { ...episode.strings, flipMontageUnplayed: { cafe_wifi: 'You never chose a network.' } } };
+    const m = montageProps(ep, { card_a: 'a_bad' }, { ca20_wifi_pick: '', ca20_laptop_pick: 'take_it', ca20_call_pick: '' });
+    const by = Object.fromEntries(m.beats.map((b) => [b.id, b]));
+    assert.equal(by.cafe_wifi.unplayed, true);
+    assert.equal(by.cafe_wifi.taken, false);
+    assert.equal(by.cafe_wifi.line, 'You never chose a network.');
+    assert.equal(by.cafe_wifi.situation, '');
+    // no unplayed text authored for the call: the old stand-in stays, not flagged
+    assert.equal(by.cafe_call.unplayed, undefined);
+    // a played beat and a card beat are untouched
+    assert.equal(by.cafe_laptop.unplayed, undefined);
+    assert.equal(by.card_a.unplayed, undefined);
+    // a played world beat keeps its own line
+    const played = montageProps(ep, null, { ca20_wifi_pick: 'join_it' });
+    assert.equal(played.beats.find((b) => b.id === 'cafe_wifi').line, 'Wi-Fi went badly.');
+});

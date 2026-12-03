@@ -663,6 +663,13 @@
       {
         "id": "nas_integrity_scan",
         "label": "NAS Integrity Scan",
+        "actions": [
+          {
+            "type": "hint",
+            "title": "NAS scan finished",
+            "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console."
+          }
+        ],
         "delayMs": 90000,
         "onceOnly": true,
         "setGlobal": {
@@ -980,6 +987,7 @@
       "patient_bed2_deceased": false,
       "patient_bed4_deceased": false,
       "backup_recovery_source": "",
+      "incident_timeline_read": false,
       "network_rules_reviewed": false,
       "paper_charts_collected": false,
       "vpn_anomaly_identified": false,
@@ -1022,7 +1030,20 @@
       "female_hacker_hood_v2"
     ],
     "savedCurrentRoom": "ward_7",
-    "commandBoard": {},
+    "commandBoard": {
+      "preseed": [
+        {
+          "text": "RESPONSE TEAM ON SITE - nine hours after the declaration.",
+          "type": "response",
+          "timestamp": "Tue 07:30"
+        },
+        {
+          "text": "MAJOR INCIDENT DECLARED - Enterprise IT systems encrypted.",
+          "type": "security",
+          "timestamp": "Mon 22:38"
+        }
+      ]
+    },
     "sessions": {},
     "signedInPcs": [],
     "sessionLockingSupported": false,
