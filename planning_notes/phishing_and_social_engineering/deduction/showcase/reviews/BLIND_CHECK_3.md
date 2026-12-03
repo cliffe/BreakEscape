@@ -114,3 +114,20 @@ Stopped before SC6 at 736 MB free on `/` (`/data` had 3.4 GB free). The SC6 jobs
 
 - **sc3-favours 46/48 (log lines 173 and 187).** Both are the manager and developer hub checks `c[2] === 'What was it you needed?'`. The run was at ca53a42ab, before fe911494e changed them to `c[0]`. The ink confirms the fix: with `*_asked` set and no favour done, the hub lists `What was it you needed?` first, then post shelf, own topic and Leave (4 choices). Nothing new to fix; the next run should be 48/48.
 - **sc3-favours-declined 21/26 (line 147).** Not a pinned string. In the log, seq 104 `mg take "Parcel book"` returned `no-takeable-items` on the open "Reception drawer" container 56 ms after the container minigame appeared (seq 103, 5120 ms wait), so seq 106 `waitFor se_intel_sc3_developer_parcel` timed out (15 s) and the parcel clue was never earned. The board then read 7 of 12 with Pike's parcel cell "Hidden", failing the 11/12 check, and the click, debrief and debrief-text steps (151 to 159) failed as a cascade. The passing jobs (sc3-favours-checked seq 174 to 175) took the book in 117 ms from the same step, so this is a render race on a loaded host (the contents had not been drawn when `take` looked, and no `.loading` marker was showing). The polish text changes cannot reach it: `earlyRight` and `notClause` are not in the bridge's pins ("Right call" is matched, not the tail), and the SC3 ink/scenario edits do not touch the drawer. Fix: the declined bridge now waits for a visible container item (the idiom the backfire bridges use) before the `take`.
+
+## Polish re-run 2
+
+Run at HEAD `4557b7d169d8f4337dbd453dc74f3261f90e874b` (includes fe911494e and 4557b7d16) on a keyless server on :3091, restarted at that HEAD (one job at a time, fresh game per job, `ONLY=<job>` via `tools/playtest/se/run-suite.sh`). Logs: `/data/tmp/scratch/ded-polish-rerun2/<job>/`, driver log `/data/tmp/scratch/ded-polish-rerun2/driver.log`. Disk gate (`df -B1M /data /`, stop under 800 MB) passed before every job; the low point was `/data` at 968 MB free.
+
+| Job | Pass / expected | First failure |
+|---|---|---|
+| sc3-favours | 48 / 48 PASS | none |
+| sc3-favours-declined | 27 / 27 PASS | none |
+| sc6 | 67 / 67 PASS | none |
+| sc6-quick | 45 / 45 PASS | none |
+| sc6-reload | 47 / 47 PASS | none |
+| sc6-uncalled | 44 / 44 PASS | none |
+| sc6-overlap | 46 / 46 PASS | none |
+| sc6-noreferral | 44 / 44 PASS | none |
+
+Both SC3 failures from the previous run are gone: sc3-favours is 48/48 (was 46/48) and sc3-favours-declined is 27/27 (was 21/26). All SC6 jobs pass on this HEAD.
