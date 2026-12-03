@@ -482,3 +482,35 @@ None.
 ## Round 3 outcomes
 
 Round 3 outcomes: loop closed after round 3 (0B/0M). m1 Dace after_close rewritten (deduction_solved VAR, grant before goodbye); m2 route place is now "the garden photo, by elimination"; m3 keypad screen and log say "before you: 21:01"; m4 Lark says "Everyone's photos end up on the house's tablet". Validator 0 errors, dialoguelint none, inkcheck and loopcheck clean. Blind read (fresh Sonnet): Niece 2, Cook 3, Thorne 6, Lark 6; no hard fact; four guest shapes identical.
+
+## R3 live run
+
+Run on the keyless server on :3089 at HEAD `8a7bb08c2` (`git status --short` showed 17 entries before the run, all others' work; none in this file). Logs and screenshots: `/data/tmp/scratch/ded-sc1live/`.
+
+Method. `swap-scenario-game.rb test_social_slice scenarios/showcase_deduction_board` failed twice at bootstrap (games 1446 and 1451): the harness waited 60 s for the page, then the tutorial prompt and the "Continue?" card never cleared. Logs are `attempt1-sc1-board.*`. `new-game.rb showcase_deduction_board` (the method `run-suite.sh` uses) bootstraps cleanly, so every job after that uses it. Each job is one fresh game and one `playtest-session.js` run, scored with `check-bridge.mjs --expect`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1453 | 56/59 | seq 131 (see below) | `sc1-board.log`, `sc1-board.check` |
+| 2 sc1-decline | 1457 | 23/23 | none | `sc1-decline.log` |
+| 3 sc1-reload | 1459 | 32/32 | none | `sc1-reload.log` |
+| 4 sc1-retry | 1461 | 26/26 | none | `sc1-retry.log` |
+
+Job 1 detail. The first open is fine: `interact sc1_case_file` (seq 28 to 31) opens `intel-board`, and `waitBoard` is true (seq 33). Later the bridge walks from the kitchen back into the dining room and tries the case file again. `moveToNear` fails twice with `arrived-but-outside-plain-range` (seq 123, 125; the pathfinder ends about 40 to 70 px short, at (76,169) and (100,142)). The next `interact` (seq 127) gets `no-effect-confirmed` at distance 46. So the board never opens, `waitBoard` is false (seq 131, the first failure), and seq 133 and 247 fail on the missing board. This is not explained yet: the probes below start from the room's start point, not from the kitchen door, so they do not cover this walk. The owner should look at the walk from the kitchen door to the case file.
+
+First-click check (R3-1.5). Scratch bridges in `approach/`, one fresh game each, a `moveTo` to a point N, E or S of the case file, then one `interact sc1_case_file`:
+
+| Approach | Game | Result of the one interact | Board opened |
+|---|---|---|---|
+| north, (116,86) | 1463 | ok, mode `approach-click-acted`; the entity reports distance 35.7 (not in range when reported) | yes (`intel-board`) |
+| east, (138,110) | 1464 | ok, mode `direct`, distance 17.6 | yes |
+| south, (116,134) | 1466 | ok, mode `direct`, distance 5 | yes |
+
+All three open on the first call, from the start of the room. The north case is worth a look: the click acted from 35.7 px away and the probe does not show whether that is the engine's approach-click or a near miss.
+
+Screenshots.
+- Dining table with the case file: `shots/dining-case-file.png` (the case file is on the table, the player stands beside it).
+- Library: `shots/library-room-m09-front-equivalent.png`. `room_m09_front` is not a room in this scenario, so this is `sc1_library`. It shows Dr Edwin Lark (`sc1_doctor`), the leather briefcase (`sc1_briefcase`), the red vanity case (`sc1_vanity_case`) and the study keypad on the wall (`sc1_keypad_outside`).
+- North, east and south approach shots: `approach-north.png`, `approach-east.png`, `approach-south.png` (after the board opens).
+
+Stopped the server on :3089 after the run.
