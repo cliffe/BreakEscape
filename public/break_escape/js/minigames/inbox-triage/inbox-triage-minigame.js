@@ -43,7 +43,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
     genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow } from './triage-scoring.js';
-import { buildTriageMessages } from './triage-messages.js';
+import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import {
     FACTOR_ORDER, NONE_ID, chipIdsFor, chipLabel, redFlagString, skillName, messageScoreLine
@@ -187,6 +187,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         this.messages = built.messages;
         this.skipped = built.skipped;
         this.answers = new Map();
+        this._refreshTruth();
         this.openedAt = new Map();
         this.headerSeen = new Set();
         this.result = null;
@@ -411,6 +412,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             restored += 1;
         }
         if (!restored) return false;
+        this._refreshTruth();
         this.progressEl.textContent = `${this.answers.size} of ${this.messages.length} sorted`;
         if (this.answers.size >= this.messages.length) {
             // The whole round was answered before the reload; finish as the last lock would have.
@@ -590,6 +592,19 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         return (isStr(this.set?.title) && this.set.title) ? this.set.title : this._queueInfo().label;
     }
 
+    /**
+     * m-10: re-resolve each message's truth against the live globals and the answers so far
+     * (truthWhen, see resolveTruth). The authored truth is kept on the record, so a re-run starts
+     * from it. A message with no truthWhen is left alone.
+     */
+    _refreshTruth() {
+        for (const m of this.messages) {
+            if (!Array.isArray(m.truthWhen)) continue;
+            if (!m._truth0) m._truth0 = m.truth;
+            m.truth = resolveTruth({ truth: m._truth0, truthWhen: m.truthWhen }, this.globals, this.answers);
+        }
+    }
+
     _renderBrief() {
         const p = this.briefEl;
         p.textContent = '';
@@ -604,7 +619,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // The email verdict legend is dropped on a call/prompt/voicemail queue (Cut C/D5): those
         // kinds show their own action buttons during the sort; under the hint layer the brief's
         // own "On a call:" / "On a sign-in prompt:" lines explain them, since their hints start hidden.
-        if (!info.dropLegend) {
+        // m-6: set.compactBrief drops the verdict legend, the call/prompt lines and the score line,
+        // leaving the set's own brief plus the short engine notes. The hint layer still defines each
+        // button after a wrong lock or a pause, so nothing is lost.
+        const compact = this.set.compactBrief === true;
+        if (!info.dropLegend && !compact) {
             const dl = el('dl', 'tri-brief-buttons');
             const verdicts = ['trust', 'report', 'delete', ...(this.verifyEnabled ? ['verify'] : [])];
             for (const v of verdicts) dl.append(el('dt', null, verdictAction(v, this.labels).label), el('dd', null, verdictAction(v, this.labels).hint));
@@ -613,7 +632,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // Calls and sign-in prompts have their own buttons (05 N10); say so before the round.
         const kinds = new Set(this.messages.map((m) => kindOf(m)));
         for (const [kind, lead] of [['call', 'On a call'], ['push', 'On a sign-in prompt']]) {
-            if (!kinds.has(kind)) continue;
+            if (compact || !kinds.has(kind)) continue;
             const shown = actionsFor(kind, this.verifyEnabled, this.labels);
             p.appendChild(el('p', `tri-brief-kind tri-brief-${kind}`,
                 `${lead}: ${shown.map((a) => `${a.label} (${a.hint.replace(/\.$/, '').toLowerCase()})`).join('; ')}.`));
@@ -626,7 +645,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // A pre/post check is completion-scored (finishing it is what counts; the breakdown is
         // formative feedback), so the "right call is most of the score" weighting is only true of a
         // scored round (a training round or an episode's defend phase), not the checks (N: checks).
-        if (['pre', 'post'].includes(this.stage)) {
+        if (compact) {
+            // no score line: the Result step explains the weighting
+        } else if (['pre', 'post'].includes(this.stage)) {
             p.appendChild(el('p', 'tri-brief-score', 'Finishing the check is what counts here; the flags you tick shape your feedback.'));
         } else {
             // labels.scoreLine (optional) overrides this, for a set where "flags" collides with the
@@ -1083,6 +1104,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const teamBefore = this.teamEl ? this.teamProtectedCount() : 0;
         this._cancelHintTimer();
         this.answers.set(messageId, answer);
+        this._refreshTruth();
         const answered = this.messages.find((m) => m.id === messageId);
         if (this.awarenessSkin && answer.verdict === 'report' && kindOf(answered) !== 'choice') {
             this._reportWin = messageId;
