@@ -394,3 +394,166 @@ with m11's `--skip-ink` clause withdrawn (n6).
 **Loop:** not closed. Two majors remain, so per AGENTS.md a round 3 is needed. The R2-M1 fix chooses a new
 mechanism (a threshold's `unlock_door` and its validator credit), which is a design decision, so round 3 goes
 to Opus as a delta on §1.1, §3.4–§3.6, §6 (DB3, DB16, DB18) and the §7 showcase.
+
+# Round 3 (delta)
+
+Reviewed: `DOOM_BAR_DESIGN.md` rev 3 at `a4702cb59` against round 2 above. Read-only; code read in
+`/data/be-deduction` on 2026-12-03 (working tree). Findings are appended as each check completes.
+
+**Verdict: revise (small).** The two R2 majors are fixed for an honest player and for layout overlap, and
+every R2 minor is in. Each fix leaves one gap that the code shows: the culvert's "PIN with no `requires`"
+opens to a forged unlock with an empty attempt (R3-M1), and the "within the top 120 px × zoom" guarantee fails
+whenever a timer element exists, because the themed timer box is 88 to 108 px tall, not the anchor's 62
+(R3-M2). Both fixes are one rule each. No blocker; five minors.
+
+## R2 findings: status, checked against the code rev 3 cites
+
+| R2 | Status | Evidence |
+|---|---|---|
+| R2-M1 culvert | **Fixed for the honest path; R3-M1 open** | Server: the runner's `unlock_door` branch calls `unlock_room!` (`deduction_case.rb:579-580`; `game.rb:150-156` adds the room to `unlockedRooms` and saves), so the extracted runner gives a threshold the same. Browser: under `source: 'deduction_server'` the effect clears `doorProperties.locked` on every loaded door into the room and sets `gameScenario.rooms[id].locked = false` (`apply-actions.js:349-370`), so doors created later read it unlocked (`doors.js:525`). A click on an unlocked door goes through the `'unlocked'` handshake (`doors.js:832-842`), which the server grants because the room is in `unlockedRooms` (`game.rb:5255-5259`). Reload: the bootstrap writes `locked: false` for every unlocked room (`game.rb:2731`). A gate really never opens from outside (`door-gates.js:69-75`, `openToPlayer` `:655-660`), so the switch away from `playerMayPassIf` is right. §3.5's wording is right |
+| R2-M1 lints | **Fixed**, refinement n3 | DB20 is checkable from data alone: thresholds are top-level, `room_id` is `unlock_door`'s only key (`action_key_table.json:11`), and `gate_splits?` can be mirrored. The `check_pin_locks` warning it silences is real (`validate_scenario.rb:2648-2653`). DB12's positive-only sum overestimates reach, so its ❌ never fires wrongly (it can only miss cases). The existing split walk (`validate_scenario.rb:7827-7841`) does walk `doom.thresholds` but reads no `room_id`, as §9.2 says |
+| R2-M2 fall-back | **Fixed for overlap and mid-screen; R3-M2 open** | Static render with the real CSS (below): no full-width strip on a wide screen; W1/W2 never intersect the objectives, the timer or the anchor; layout depends only on the objectives' right edge (`hud-lanes.js:491`), so (d) holds |
+| n1 to n14 | **Fixed** | §1.1 bubbles; `--doom-top-clear`; DB18 ❌ with ink; one queue and in-order replay (§3.6); `applyServerWrites` (§3.4); DB3 ink always; `atMaxEnds` cut and DB1 refuses it; `revealsOutcome` with its row (`"doom_add": { "required": ["source"], "optional": ["revealsOutcome"] }` fits the table's `actions` map, `action_key_table.json:2-11`); `hideLabelsUntilNear` one boolean in §1.2, §2.1, §3.7, DB1, Q10 (no per-threshold form left); `doom_level` seeded; `owner:` keyword; `doom-age-game.rb`; held toasts; `pauseIn` text and tests; owners; DB16 for `show_end_screen` |
+
+**The window-blur pause (checked, no finding).** `isVmContextActive` is true for the launcher or flag
+station, the VM Controls overlay, a hidden document, or a blur to outside the page; focus into the page's own
+iframe does not count (`vm-context-pause.js:36-49`, `:63-69`). §3.3 states exactly that. A pause only slows
+the player's own drift, which §3.2 already allows, so keeping it is sound.
+
+**`revealsOutcome` and `hideLabelsUntilNear` (checked, no finding).** Both are fully specified, linted
+(DB10, DB1) and carried where needed (the bootstrap strip lists `hideLabelsUntilNear`; nothing needs
+`revealsOutcome` at runtime).
+
+**`doom-age-game.rb` (checked, minor n1 only).** A `rails runner` edit of one game row is the
+`door-strip-game.rb` pattern (`tools/playtest/door-strip-game.rb:9-13`, `:55-56`) and runs no `db:` task, so it
+does not break the shared-database rule. The `elapsedMs` it raises survives the browser's next sync because
+`merge_scenario_clock!` keeps the larger value (`game.rb:6531-6532`). The scoping guards are not written down
+(n1).
+
+## Static render (R2-M2)
+
+`/data/tmp/scratch/ded-doomR3/render.mjs` and `compact.mjs` load the real `ui-themes.css`, `hud.css`,
+`objectives.css` and `music-widget.css` in headless Chromium, place the objectives panel (expanded), the timer
+(label and clock) and the anchor (music, menu, optionally VM), set `--hud-zoom`, and apply §1.1's rules to the
+measured rects. Fonts fall back to Courier, so widths are approximate; heights are set by borders and padding.
+Key numbers (screen px, theme `general`, the default `:root` theme, `ui-themes.css:29-33`):
+
+| Size, zoom | Objectives right | Timer box | Anchor bottom | Layout | Bar bottom | 120 × zoom |
+|---|---|---|---|---|---|---|
+| 1920x1080, 1 | 336 | 20-108 | 76 | W1 (timer moved to 46-134) | 40 (timer 134) | 120 |
+| 1280x720, 2 | 592 | 40-217 | 152 | W2, bar [772, 1252] | **273** | 240 |
+| 1000x700, 2 | 592 | 40-217 | 152 | W2, bar [600, 972] | **273** | 240 |
+| 1100x700, 3 | 888 | 60-325 | 228 | W3 (anchor already over the objectives) | **407** | 360 |
+| 390x844 compact, 1 | pill | 20-108 | 76 | strip 112-134 | **134** | 120 |
+| as above, no timer | | | 76 | W2 top 80, strip 80-102 | 106 / 102 | 120 |
+
+With `cyberpunk` (`--ui-frame-px: 28px`, `ui-themes.css:125`) every timer bottom is 20 × zoom lower again.
+
+## Findings
+
+### Majors
+
+**R3-M1. The culvert's lock opens to a forged unlock with an empty attempt** (§3.5 "Doors and gates", §7
+showcase "culvert", DB20, §9.3 item 5). The design relies on "PIN with no `requires`, so the pad never opens
+it", quoting the validator's message (`validate_scenario.rb:2650-2653`). The pad indeed never submits fewer
+than `pinLength` digits (`minigames/pin/pin-minigame.js:470`), but the server's check is
+`room['requires'].to_s == attempt.to_s` (`game.rb:5313-5316`). With no `requires`, a `POST unlock` with
+`method: "pin"` and no `attempt` compares `""` with `""` and passes (`games_controller.rb:1244`, `:1257-1258`;
+`unlock_method_matches_lock?` allows `pin` for a PIN lock, `game.rb:5159-5161`, `:5283`). So one request from
+the console opens the doom-gated door at any level, against §3.2's threat model ("pass a threshold without its
+level: impossible" holds for the globals, but the threshold's door is the consequence). Every lodge door a
+threshold opens would inherit this (§9.3 item 5). The object branch has the same comparison
+(`game.rb:5438-5441`), so a threshold's `unlock_object` on a PIN safe with no `requires` has the same hole.
+The key branch (`requires.present? &&`, `:5290`) and `lock_answer_matches?` ("a blank secret or answer never
+opens", `:5164-5170`) already refuse a blank secret. **Fix:** a blank `requires` never opens a `pin` or
+`password` lock, in both branches (`is_valid = room['requires'].present? && …`), owned by DB-C (`game.rb`),
+with a Rails test that an empty and a missing attempt are refused for a door and an object with no
+`requires`, and that a PIN lock with a `requires` is unchanged. The validator's message then becomes true.
+Add the forged empty-attempt unlock to §3.2's table and to the bridge's forged-request step (step 6). The
+alternative, choosing another lock type, is worse: a key lock with no `requires` still opens to a lockpick
+(`game.rb:5294-5299`), and `rfid`, `biometric` and `bluetooth` without an access list trust the client
+(`:5301-5312`).
+
+**R3-M2. The 120 px × zoom guarantee fails whenever a timer element exists** (§1.1 W2, the compact strip,
+"The lanes", DT4 (b)). W2 and the strip put the bar 4 px below the lower of the anchor and the **timer**, and
+§1.1 counts a `.hidden` timer too (`hud.css:523-526`). The design's "about 80 × zoom px" uses the anchor's
+bottom (76 × zoom). But the timer is always themed: the default theme applies to `:root` and sets an 18 px
+frame (`ui-themes.css:29-33`, frame rule `:748-760`), so the timer box is 88 × zoom tall from `top: 20px`
+(`hud.css:500-521`) and ends at 108 × zoom (128 in `cyberpunk`, 28 px frame). The render gives a W2 bar bottom
+of 137 × zoom (273 px at zoom 2) and a compact strip bottom of 134 × zoom, both over the 120 limit, so DT4 (b)
+fails in the default theme for every timer row of its own matrix, and DB-D2 (Sonnet) would have no rule to
+fall back on. W1's moved timer also ends at 134 × zoom, so "every layout ends within the top 120 × zoom px" is
+not true of the notify lane either (it moves down 26 × zoom from today's 108, which is acceptable but should be
+stated). With no timer the guarantee holds (W2 bar 80 to 106, strip 80 to 102). The overlap guarantee (a) holds
+in every case. Nothing in v1 is hurt today (the lodge has no timers, `EH_LODGE_PLAN.md:1710`, and the showcase
+has none), but a SAFETYNET "Exposure" meter in a timed mission (m02, m04 and m07 author `timers`) would hit it.
+**Fix (one rule):**
+- **W2** clears the timer sideways, not from below: its left limit is `max(objectivesRight, timerRight) + 8`
+  whenever the timer's shown rect is lower than the anchor's bottom, and its `top` is always the anchor's
+  bottom + 4. Then the bar ends by 106 × zoom. At 1000x700, zoom 2 (timer to 650, anchor right 972) the bar
+  is 314 px wide (no label), from 156 to 208.
+- **Compact**, with a timer: the strip goes under the timer, and DT4 (b) for compact reads "within
+  `max(120 × zoom, timer bottom + 30 × zoom)`".
+- **(b)** is about the bar's own box. Add "(g) with a timer, the notify lane's top is no lower than the moved
+  timer's bottom + `LANE_GAP`".
+- Fix the worked numbers (the objectives column's right edge at 1000x700, zoom 2, is 592, not 528; W2 is then
+  372 px wide, not 436), and add a themed (`general`) and a `cyberpunk` row to DT4's matrix.
+
+### Minors
+
+- **n1. `doom-age-game.rb` guards.** Write the scoping into §7 so DB-F builds it that way. Take the row lock
+  (`BreakEscape::Game.transaction { g = Game.lock.find(id); … g.save! }`): a live tick or sync saving the same
+  `player_state` at the same moment would otherwise lose one of the two writes. Refuse unless `Rails.env` is
+  development or test, and refuse a game without `player_state['doom']`. Change only `doom.activeMs` and
+  `scenarioClock.elapsedMs`. Create no Mission or Game row (assert the counts, as `door-strip-game.rb:13`,
+  `:55-56` does). Print the before and after values. With these guards it is well within the rule.
+- **n2. W3's size and stacking.** "What changed" says "a pill the width of the music button". §1.1 says
+  "exactly the anchor's width", and the anchor is a flex row of the music, menu and (when shown) VM buttons:
+  132 or 202 × zoom px (`hud.css:580-586`, `ui-themes.css:412-421`, `game-menu.js:109-112`,
+  `vm-controls-widget.js:63-65`). Pick one. Also, W3 arises **only** when the anchor already overlaps the
+  objectives: W2's width under 96 × zoom with an anchor at least 132 × zoom wide means an overlap of at least
+  28 × zoom. So the pill hangs below the anchor into the objectives column, whose z-index is 1300, above the
+  bar's 1030, and is partly hidden. That is a degenerate HUD (zoom about 3 at 1100 px or less), so record it
+  as DT4's baseline rather than design round it. "It touches nothing the music button does not already touch"
+  is not quite true vertically; reword it.
+- **n3. DB20/DB12 "only opener".** Define the opener set DB-E computes: the lock's own non-blank `requires`,
+  any `unlock_door` with that `room_id` anywhere outside `doom.thresholds`, NPC `unlockDoor` mappings, flag
+  rewards, and the deduction lists (DL routes). Add a ⚠️ for a threshold's `unlock_door` carrying a
+  `condition`. The runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is
+  latched, so a false condition then means the room never opens.
+- **n4. The general split-gate gap** (§9.2's last paragraph, `validate_scenario.rb:7832` reads no `room_id`).
+  It is right that it is outside the bar. Put it in the plan owner queue (`PLAN_OWNER_QUEUE.md`) so it is not
+  lost, since every ordinary `unlock_door` into a split room is unguarded today.
+- **n5. The culvert pad.** With no `requires`, the PIN pad still opens, takes 4 digits and answers "Invalid
+  attempt" for every entry. A student may read that as a puzzle. §7 already has DB-F check the click. Make
+  the check concrete: the `lockedHint` shows on the **first** refusal (`doors.js:916-924`), and the walkthrough
+  says the grate is not a code puzzle.
+
+## Is it ready to build? (question 4)
+
+The two majors touch only DB-C (one guard in `game.rb`, with its test), DB-D2 (the W2 and compact rule, DT4)
+and DB-F (the bridge step). Nothing in the contract, the pure model, the browser runtime or the validator
+depends on either. **Packets that can start now, in order:**
+1. **DB-A**, contract freeze, on `opus55`.
+2. **DB-B**, the pure model in JS and Ruby, on Sonnet, after DB-A.
+3. **DB-D1** (browser runtime) and **DB-E** (validator; fold in n3), on Sonnet, in parallel after DB-A.
+4. **DB-C** (server), on Sonnet, after DB-A, **once rev 4 has written R3-M1's guard into its scope**. The
+   guard is one line in each of two branches; DB-H, the Opus server review, checks it.
+
+Held until round 4 closes: **DB-D2** (R3-M2), **DB-F** and **DB-G** (R3-M1, n1, n5). DB-H, DB-I and DB-J as
+planned.
+
+## Severity table (round 3)
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 2 | R3-M1 (empty-attempt unlock of a blank-`requires` PIN lock), R3-M2 (120 × zoom fails with a timer) |
+| Minor | 5 | n1 to n5 |
+
+R2 outcomes: R2-M1 fixed for the honest path, with its forged-request gap carried as R3-M1; R2-M2 fixed for
+overlap and placement, with the height guarantee carried as R3-M2; n1 to n14 fixed.
+
+**Loop:** not closed. Two majors remain, so a round 4 is needed. R3-M1 changes an access check (the server's
+unlock validation), so per AGENTS.md ("Cheaper later rounds") round 4 is an **Opus delta**, not Sonnet, on
+§1.1, DT4, §3.2, §3.5, §7 (showcase, bridge, `doom-age-game.rb`) and DB20.
