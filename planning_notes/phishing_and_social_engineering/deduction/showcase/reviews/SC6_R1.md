@@ -557,3 +557,5 @@ Re-run list (one at a time, keyless port 3087 or higher): `sc6`, `sc6-noreferral
 `sc6-uncalled`; `sc6-reload` only as a regression check. The `panelSettle` steps are now redundant but harmless.
 The fix changes how `moveTo` approaches any point near a tall or wide prop the player stands by (more keyboard
 walks), so the next bridge train should watch other suites' `enter` calls for slower approaches.
+
+R3 re-run 2
