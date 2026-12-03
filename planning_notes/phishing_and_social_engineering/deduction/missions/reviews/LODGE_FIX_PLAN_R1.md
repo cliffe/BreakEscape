@@ -558,3 +558,47 @@ Answered in `LODGE_FIX_PLAN.md` rev 3.
 | n8 | Taken: suitcase trigger stays as the fallback | P7 |
 | n9 | Taken: E0a owns `game.rb`, `games_controller.rb` and its test; E0b the debrief JS and its test; E0a first if they clash | §1, P0 |
 | Tide wording, Call-button hedge, favour-only cells | Folded in: three moves (1.2 to 1.5) in 15 unpaused minutes and a stall at 1.8; hedge dropped; "0 favour-only cells" is a result line | P1, P4, P8 |
+
+## Review round 3 (check)
+
+Delta check of `LODGE_FIX_PLAN.md` rev 3 (2825ea4a0) against "Review round 2" and "Response to R2". Read only: no game, no server, no edit outside
+this file. Code read at `build/deduction` HEAD 2825ea4a0. I did not run the validator on a moved-rows export: `/data` has 1.1 GB free, under the
+brief's 2 GB floor for exports, so the interim-state claim below is argued from the plan's own text and the code, not run.
+
+**Verdict: GO for waves 0 to 2, with one ordering fix to make before wave 1 starts (F1 below, a two-line wording change). Wave 0 can start now.**
+
+### N1: not fully resolved (F1)
+
+Rev 3 takes option (a) but keeps the order "E1's DL8 walk, then D1's `onEarn` move" (P5 :272, :293-295; §1 in-wave order). That order still leaves
+a window with a red lodge. P5's own proof says the walk makes DL8 an error on the pre-move data (Oduya decidable from the opening rooms), and E1
+"proves the walk fails the pre-move data". So the moment E1's walk commit lands, `--no-graph` on the lodge reports an error until D1's commit
+lands. "Straight after" cannot be guaranteed anyway: E1 and D1 are parallel agents in one wave, and H1, S1 and X1 run their "0 errors" proofs
+meanwhile. The §1 claim "so no commit leaves the lodge failing the validator" is therefore false as written.
+
+**F1 (fix).** Reverse it: **D1's `onEarn` move commits first, E1's walk second.** Before the walk, DL8 ignores `onEarn` (that is why F-002 hid), so
+the four-line move cannot raise a DL8 error; after it, the walk lands on data that already passes, and every commit is at 0 errors. E1 still
+proves the walk against the pre-move export (finds F-002) and then against the moved tree (0 guilty from the opening rooms). Edit three places:
+P5 :272 ("right after E1's DL8 walk commits"), P5 :293-295, and §1's in-wave order sentence (and the Response to R2 N1 row). D1 should run
+the validator `--no-graph --skip-ink` after the move to confirm 0 errors with the old DL8 (the one thing I could not run); if some other check
+objects to the moved rows, the fallback is one combined commit of both, by one writer.
+
+### N2: sites are right
+
+At HEAD the cited lines match: `routes_of` implied favour route (`validate_social/deduction.rb:163`), `route_opens?` favour branch (:2238),
+DL30's `favours.key?` escape (:964), DL14's `unlockFact` check (:1179, errors on a missing fact since `d.cells[nil]` is nil, so the relaxation
+for `reward` is needed), and the fixture `via: 'favour'` route (`validator-social-deduction.test.mjs:1252`, test X8). `deduction_routes.rb`
+:195-215 only infers a favour's room, as the plan now says. `lib/` and the README column are in the §1 table. No issue.
+
+### Minors and nits: all folded in
+
+N3 (P8 security note, D2 states it in §5.3), n1 (cite `phone-call-voice.js:122`, backstop named), n2 (README column, E1 wave 1, E2 if a key), n3
+(landing-global-gated line from the phished member, decides nothing, Q2 noted), n4 (`deduction_missed === 0` and `eh_lodge_missed === 0`, with "not
+`>= 1`"), n5 (board `decimals: 1`, "about 2 ft" fallback), n6 (one warning per voiceless call contact, accepted until L9, P1 and P4 proofs), n7
+(task 2 `complete_task` on board first open, task 3 in `onClose`), n8 (suitcase trigger kept as `once` fallback while `lodge_taught_bags` is
+false), n9 (E0a and E0b disjoint, E0a first on a clash), tide wording (three moves, 1.2 to 1.5, stall at 1.8), Call-button hedge dropped,
+"0 favour-only cells" as a result line. All present and consistent with each other.
+
+### Nothing new broken
+
+Checked: P8's data change (D2, wave 2) needs E1's `reward` key and DL14 relaxation, both wave 1, so D2 validates clean. The `onEarn` rows
+(erb:4017-4019) are the four lines the plan says. Wave tables still give one writer per file per wave. The only defect found is F1.
