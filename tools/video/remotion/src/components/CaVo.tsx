@@ -32,7 +32,7 @@ export const CaVo: React.FC<{ edit: any; tl: any; frame: number; w: number; h: n
     const sShot = tl.shots.find((s: any) => frame >= s.startFrame && frame < s.endFrame) || tl.shots[tl.shots.length - 1];
     if (sShot?.type === 'card' && cue.onCard === 'hide') return null;
     // cue.caption_top {aspect: fraction}: this cue's plate top in that aspect (for example lifted clear of the title art under VO1)
-    return <CaptionBox w={w} h={h} text={String(cue.caption ?? cue.text).replace(/\n/g, ' ')} topFrac9x16={edit.caption_top?.['9:16']} topFrac={cue.caption_top?.[aspect]} />;
+    return <CaptionBox w={w} h={h} text={cue.breaks ? String(cue.caption ?? cue.text) : String(cue.caption ?? cue.text).replace(/\n/g, ' ')} breaks={!!cue.breaks} topFrac9x16={edit.caption_top?.['9:16']} topFrac={cue.caption_top?.[aspect]} />;
   }
   // cue.caption === false (any skin): no burned text for this cue, the audio still plays and the .srt keeps it (the product trailer's title plate carries the line)
   if (cue.caption === false) return null;

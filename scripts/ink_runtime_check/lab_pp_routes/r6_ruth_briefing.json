@@ -2,10 +2,11 @@
   "globals": {},
   "steps": [
     { "note": "Briefing: fires brief_heard, then the player walks every sub-hub and leaves" },
-    { "talk": "ruth", "knot": "start", "picks": ["So what am I actually proving", "Tell me about the keylogger", "And dropping a device", "Following staff through the door", "Walk me through the kit", "What's the hi-vis for", "Any locks I need", "And the gadgets", "The cloner and the cable", "What does the drop box do", "And the rogue AP", "What are the ground rules", "Just the one letter", "OK, that's clear"] },
+    { "talk": "ruth", "knot": "start", "picks": ["So what am I actually proving", "Tell me about the keylogger", "And dropping a device", "Following staff through the door", "Walk me through the kit", "What's the hi-vis for", "Any locks I need", "And the gadgets", "The cloner and the cable", "What does the drop box do", "And the rogue AP", "What are the ground rules", "off limits", "Just the one letter", "OK, that's clear"] },
     { "tasks": { "brief_heard": true } },
     { "said": ["Same client as the phishing job", "Three routes in", "Polite beats any lock going", "Optional extra: the records door PIN", "stationery cupboard up the hall", "RFID cloner copies a badge", "Two originals, in fact"] },
     { "choices": { "has": ["On my way."] } },
+    { "unlocked": { "opt_pin": false, "opt_lure": false, "opt_qr": false, "opt_cable": false, "opt_netdrop": false, "opt_scope": false, "opt_safe": false, "opt_clone_in_place": false, "aim:wireless": false, "opt_unlocked": false, "opt_riser": false, "opt_door_admin": false, "opt_reception": false } },
     { "note": "Reopen straight away: one pick and out" },
     { "talk": "ruth", "picks": ["On my way."] },
     { "maxRun": 9 }
