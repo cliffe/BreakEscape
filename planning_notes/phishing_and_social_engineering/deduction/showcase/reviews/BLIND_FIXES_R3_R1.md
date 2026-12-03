@@ -333,3 +333,29 @@ the context budget. The order needs M9's fixes.
 - **Q4 (120 s wait): (a).** The check lane is shorter than the wait (talk, locker room, hand-over), so the wait is
   the fallback, not the main path. 120 s is a fair price, tunable by one number. It only works once M1 and M2 are
   fixed, because otherwise the clock starts in the wrong place, or never.
+
+---
+
+## Response to R1 (plan rev 2)
+
+| # | How rev 2 handles it |
+|---|---|
+| B1 | Accepted. Osei's choice becomes one question about everyone, "Who's been in this week?" (§1.2 step 3). Reception sat empty Mon and Tue; she signed the post in without saying where or which packet; Wren's login sits open on the front desk PC; Dario was at desk 7; Ezra on the van. No member sits at the front desk PC. That rule goes in R3-D's brief and R3-R's checklist. Wren's own small talk makes the claim, and Osei checks it. Osei is already clear by count, so the player can trust her |
+| M1 | Accepted. A top-level trigger on `door_unlock_failed` with `where.connectedRoom: "sc3_it_cupboard"` sets `sc3_cupboard_tried` (step 1). The barks also carry `!deduction_favour_sc3_<role>`. New bridge `-cardholder` checks that a working card triggers nothing |
+| M2 | Accepted with option (a) plus a fallback. Asks happen only after the door (step 2): triggers on `sc3_cupboard_tried` set `*_asked` when the desk fact is held, the barks are the asks, and the small-talk ask stays only as a post-door fallback for a player who read the floor plan late. Every player tries the door before any favour, so the pass and van clocks start for everyone |
+| M3 | Accepted. HaX's door bark names the check without naming anyone ("check their story first: whoever minds the post when reception's empty knows who was in"). Wren's café topic places her away Mon and Tue, and Pike's topic gets a matching week line for parity. Osei's question opens on `sc3_cupboard_tried`, so it is there on any visit after the door |
+| M4 | Accepted. `verdicts.finalCall.requireGlobal: "sc3_parcel_record_seen"` is set by two new triggers (book or scanner, no condition). `strings.notesHow` covers DL43 and `closeRoute` gains the clause. The packet confirms the pod laptop's notes mode with a screenshot (step 5) |
+| M5 | Checked against the code; not reproduced. The server earns Pike's cells before reward and `onBackfire` (`deduction_case.rb:497`, then `:501-504`). The client grants the answer's facts before running the effects (`deduction-runtime.js:1201-1203`), and `tamper()` skips held cells (`:1125`, `:1145`), so Pike's cell is never faded. With Halloway's cell held, the tears land on Osei's (Mon) and then Lunt's (Wed), and that pair has a variant (`:634`). Rev 1's "or" was loose. Rev 2 gives the full pair table (§1.3), the bridge asserts it, and no new variant is added |
+| M6 | Accepted. R3-E1 lists `PUBLIC_KEYS`, the schema (`countsView` enum, `nudge` boolean or `"summary"`, two strings), `OVERRIDABLE_KEYS`, DL1, DL13 (unchanged, correct) and DL12 (widened to `!= true`), plus a Rails test showing `countsView` in the public view |
+| M7 | Accepted. `requireNoConclusion: true`, and a per-chip `feedback` opt-in replaces `mustRemoveConclusion` while that chip is picked. The click chip now reads "Joss and Callum fell for the test, so they're a risk", with its own line (§3.2 item 5) |
+| M8 | Accepted with fix (i). Each fact chip has a `showIf`, a new `factsNone` empty line, chips are worded as the record seen, and `required` is dropped, so no line names the answer. The irrelevant chips get non-blocking per-chip reasons, and a report HR cannot act on gets a debrief note. Owner question Q5 is added |
+| M9 | Accepted. R3-M is folded into R3-SC3 and R3-SC6. R3-D writes text only, to `handovers/R3-D_lines.md`. R3-E is split into E1 (board) and E2 (forms). Waves: D, E1 and E2 first, then SC3 (after D), SC1 (after D and E1) and SC6 (after D and E2). Only SC1 sets `countsView`. Each packet's owned files are listed |
+| m1 | Accepted. The count covers unmarked decidable suspects only. The line is hidden at 0 and while fewer than two cards hold a clue, and `guessLine` is off in summary mode (a model test pins this) |
+| m2 | Accepted. Both barks follow one template that includes the code, and `[What's the locker-room code again?]` becomes `[What was it you needed?]` in both inks |
+| m3 | Accepted. `sc3_manager_parcel` text is now source-neutral |
+| m4 | Accepted. Citations are corrected (labels at `deduction_case.rb:180-189` and `earned_facts.rb:68-74`; `confirm_action` at `apply-actions.js:674-696`; DL8 via `npc_grant_open?`) |
+| m5 | Accepted. The noticeboard is split by condition: the confirm shows only when unposted. Whitlock's bark is dropped, and the temptation moves to the concern form's click chip, where it is a real choice |
+| m6 | Accepted. `t_sc6_review_done` runs `verdict_close` directly and the warning moves to the submit sublabel. The packet checks the debrief shows after the form closes, with z-order as the fallback. `closeOnSubmit` is dropped, and label keys cover only the hard-coded text |
+| m7 | Accepted. Osei's choice is once-only (`sc3_osei_week_told`), and the case sheet's tell audit records the accepted exception |
+| m8 | Accepted. The trigger is top-level (no HaX mapping). Bridges use the harness's timer advance where it has one and keep one real-time run |
+| Q1-Q4 | The reviewer's views are folded in: Q1 (a) on B1, M3 and M4, all met; Q2 (a) with m1's guard, and (b) adds a SHOWCASE_PLAN line; Q3 (a) with the one-step send; Q4 (a), now started correctly for every player. Q5 is new (SC6 chip gating) |
