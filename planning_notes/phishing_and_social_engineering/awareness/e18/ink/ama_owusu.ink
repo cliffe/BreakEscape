@@ -35,7 +35,7 @@ VAR hub_quiet = false
             Ama Owusu: A stolen list from another site opened a few more. The accounts that opened were the predictable ones.
             Ama Owusu: Now it's your seat, and the alerts are arriving: some real, some fakes meant to finish the job.
         - else:
-            Ama Owusu: Welcome to the Merrin & Sallow exercise. I look after security for the practice.
+            Ama Owusu: Welcome to the Merrin & Sallow training day. I look after security for the practice.
             Ama Owusu: Attackers rarely pick one person and crack them.
             Ama Owusu: They scoop up everyone's names and a few words off the website, then try one password across the lot, so nothing locks.
             Ama Owusu: I'll show you on a safe copy, then you take your own seat and tell the real alerts from the fakes.

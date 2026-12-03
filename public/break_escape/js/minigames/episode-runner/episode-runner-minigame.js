@@ -139,7 +139,7 @@ const VOICE_COPY = Object.freeze({ heading: 'Defend', text: 'Now you are the one
 const VOICE_DEFEND_ONLY_COPY = Object.freeze({ heading: 'Defend', text: 'Go through the voicemails and decide what to do with each one. Take your time: there is no trick to it, just the habits that catch these.', button: 'Open the voicemail' });
 // Message kinds read as a work phone (11 E6; push is the authenticator prompt).
 const PHONE_KINDS = new Set(['sms', 'qr', 'push']);
-const FINISHED_TEXT = 'You have finished this exercise. You can close this window.';
+const FINISHED_TEXT = 'You have finished this training. You can close this window.';
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';
@@ -274,7 +274,7 @@ const FACILITATED_STEPPED = new Set();
 
 export class EpisodeRunnerMinigame extends SocialOverlayScene {
     constructor(container, params) {
-        super(container, { title: 'Exercise', ...(params || {}) });
+        super(container, { title: 'Training', ...(params || {}) });
         this.deps = {
             renderStepStrip, renderFlipView, renderDebrief,
             measure: recordTriageResult,
@@ -389,7 +389,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (this.headerElement) this.headerElement.style.display = 'none';
         const root = el('div', 'epr-root');
         root.setAttribute('role', 'region');
-        root.setAttribute('aria-label', 'Exercise');
+        root.setAttribute('aria-label', 'Training');
         applyBrand(root, this.episode.brand);
         const kiosk = !this.facilitated;
         if (this.facilitated) root.classList.add('epr-facilitated');

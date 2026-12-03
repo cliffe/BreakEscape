@@ -659,7 +659,7 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
-        "You're on a training exercise. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
+        "You're on a training day. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
         {'catch': ("You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.",
                    "A senior name on a days-old account is the classic fake. Her real profile is the one you already follow."),
          'miss': ("That second account in a partner's name, new this week with three connections, was the one to doubt.",
@@ -706,7 +706,7 @@ EPISODES = {
                    'keywords': ['Physical security', 'Social engineering', 'Security awareness', 'Tailgating']}],
         'defend': {
             'name': 'Visitor and tailgater: the reception desk',
-            'brief': "You're on a training exercise at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. You're covering the reception desk, and visitors arrive one at a time: some are expected, some are not, and one or two are trying to talk their way in. Handle each one, and check or report anyone who pushes past a check. Checking or reporting when you're unsure is always fine and never marked down.",
             'endGoal': 'Work the reception desk at the training kiosk.',
             'aim': ('reception_desk_aim', 'Cover the reception desk', 'Work through the visitors at the reception desk at the training kiosk.'),
             'task': ('work_reception_desk', 'Work through the reception desk'),
@@ -741,7 +741,7 @@ EPISODES = {
                    'keywords': ['Deepfakes', 'Prompt injection', 'AI assistants', 'Security awareness']}],
         'defend': {
             'name': 'The AI assistant: what comes at you',
-            'brief': "You're on a training exercise at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
             'endGoal': 'Handle the supplier emails, voicemails and video calls at the training kiosk.',
             'aim': ('assistant_inbox_aim', 'Handle what comes at you', 'Go through the supplier emails, voicemails and video calls at the training kiosk.'),
             'task': ('handle_assistant_inbox', 'Handle the messages'),
@@ -828,7 +828,7 @@ EPISODES = {
                    'keywords': ['Malware', 'Ransomware', 'Software updates', 'Security awareness', 'Incident reporting']}],
         'defend': {
             'name': 'Malware and updates: the desk inbox',
-            'brief': "You're on a training exercise at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+            'brief': "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, and some is trying to catch you out. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
             'endGoal': 'Sort the desk inbox at the training kiosk.',
             'aim': ('lock_the_doors_aim', 'Sort the desk inbox', 'Sort the items waiting at the desk at the training kiosk.'),
             'task': ('lock_the_doors', 'Sort the desk inbox'),
@@ -894,7 +894,7 @@ EPISODES = {
                    'keywords': ['Removable media', 'Cloud storage', 'Shadow IT', 'Security awareness']}],
         'defend': {
             'name': 'Shadow IT: the shortcuts',
-            'brief': "You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
+            'brief': "You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.",
             'endGoal': 'Sort the inbox and match the swaps at the training kiosk.',
             'aim': ('shortcuts_aim', 'Sort the shortcuts', 'Sort the USB sticks that turned up and the shortcut messages, and match each shortcut to the approved way at the training kiosk.'),
             'task': ('sort_shortcuts', 'Sort the shortcuts'),
@@ -916,7 +916,7 @@ EPISODES = {
                    'keywords': ['Passwords', 'Passphrases', 'Multi-factor authentication', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Passwords and sign-in: lock the account down',
-            'brief': "You're on a training exercise at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
+            'brief': "You're on a training day at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
             'endGoal': 'Lock the account down at the training kiosk.',
             'aim': ('lock_down_aim', 'Lock your account down', 'Work through the sign-in prompts and password choices at the training kiosk.'),
             'task': ('lock_the_account', 'Lock your account down'),
@@ -995,7 +995,7 @@ EPISODES = {
                    'keywords': ['Social media', 'Open source intelligence', 'Oversharing', 'Security awareness']}],
         'defend': {
             'name': 'Social media: the feed and the inbox',
-            'brief': "You're on a training exercise at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.",
             'endGoal': 'Sort the feed and the inbox at the training kiosk.',
             'aim': ('social_inbox_aim', 'Sort the feed and inbox', 'Go through the messages, the feed drill and your own settings at the training kiosk.'),
             'task': ('sort_social_inbox', 'Sort the feed and inbox'),
@@ -1017,7 +1017,7 @@ EPISODES = {
                    'keywords': ['Phishing', 'Safe web', 'Malware', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Downloads and fake checks: a morning of web pages',
-            'brief': "You're on a training exercise at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
+            'brief': "You're on a training day at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
             'endGoal': "Sort the morning's web pages at the training kiosk.",
             'aim': ('browser_morning_aim', "Work through the morning's web pages", 'Work through the browser screens at the training kiosk.'),
             'task': ('work_browser_morning', 'Work through the web pages'),
@@ -1039,7 +1039,7 @@ EPISODES = {
                    'keywords': ['Passwords', 'Credential stuffing', 'Password spraying', 'Security awareness', 'Multi-factor authentication']}],
         'defend': {
             'name': 'Credential alerts: tell the real from the fake',
-            'brief': "You're on a training exercise at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
+            'brief': "You're on a training day at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
             'endGoal': 'Handle the security alerts at the training kiosk.',
             'aim': ('tell_them_apart_aim', 'Tell the real alerts from the fakes', 'Work through the security alerts at the training kiosk.'),
             'task': ('handle_the_alerts', 'Handle the security alerts'),

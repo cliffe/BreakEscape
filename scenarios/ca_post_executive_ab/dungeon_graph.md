@@ -2,7 +2,7 @@
 
 # ca_post_executive_ab — Scenario Graph Reference
 
-The second of two short checks for executive assistants and PAs at Merrin & Sallow Architects, a fictional practice. Ten new emails and voicemails from a PA's inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for executive assistants and PAs at Merrin & Sallow Architects. Ten new emails and voicemails from a PA's inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

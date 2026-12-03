@@ -2,7 +2,7 @@
   "scenario_id": "ca18_credential_attacks_at_scale",
   "scenario_name": "Credential stuffing and password spraying: both sides",
   "titleScreenName": "Password guessing at scale",
-  "scenario_brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
+  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
   "endGoal": "Run the campaign, then handle the security alerts at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -412,7 +412,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Merrin & Sallow Architects. No real password is ever typed or stored; every account, word and pair is made up.",
+      "scopeNote": "Training day at Merrin & Sallow Architects. No real password is ever typed or stored; every account, word and pair is made up.",
       "stages": [
         "brief",
         "osint",
@@ -535,7 +535,7 @@
         },
         "landedGlobal": "guess_e18_landed",
         "sprayedGlobal": "guess_e18_sprayed",
-        "note": "No real password is typed here; every account, word and pair is made up for the exercise."
+        "note": "No real password is typed here; every account, word and pair is made up for this training."
       },
       "defend": {
         "setId": "e18_atscale_inbox",
@@ -568,7 +568,7 @@
       },
       "strings": {
         "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
-        "brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
         "stages": {
           "osint": {
             "text": "Open the browser and read the practice's public pages. Click a line to add it to your notes. The lines worth noting are the one listing the team, the one showing how staff email addresses are built, and the words the practice uses: a project, its strapline, its street. Five useful facts are there to find. The team list and the address pattern are what the spray needs to aim at anyone, so note those first, and the more you note, the more the campaign has to work with."
@@ -1244,11 +1244,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Merrin & Sallow credential exercise: first a campaign built from the practice's public pages, then the security alerts to handle from your own seat.",
+          "observations": "A touch-screen training kiosk for the Merrin & Sallow credential training: first a campaign built from the practice's public pages, then the security alerts to handle from your own seat.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Merrin & Sallow credential exercise. Episode finished."
+              "value": "A touch-screen training kiosk for the Merrin & Sallow credential training. Episode finished."
             }
           ],
           "minigameData": {

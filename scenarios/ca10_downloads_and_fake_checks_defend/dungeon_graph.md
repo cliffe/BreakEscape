@@ -2,7 +2,7 @@
 
 # ca10_downloads_and_fake_checks_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional company. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.
+You're on a training day at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_niamh_doherty_2("Niamh Doherty")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_niamh_doherty_3("Niamh Doherty")
+  rc_npc_anjali_rao_4("Anjali Rao")
+  rc_npc_darren_price_5("Darren Price")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_niamh_doherty_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_niamh_doherty_3
+  training_room --> rc_npc_anjali_rao_4
+  training_room --> rc_npc_darren_price_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_niamh_doherty_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_niamh_doherty_3,rc_npc_anjali_rao_4,rc_npc_darren_price_5 npc
   class node_start start
 ```

@@ -210,11 +210,11 @@
     "role": "general_staff",
     "company": "merrin_sallow",
     "brand": { "name": "Merrin & Sallow Architects", "logoText": "MERRIN & SALLOW", "accent": "#8a5a2b" },
-    "scopeNote": "Training exercise at Merrin & Sallow Architects. No real password is ever typed or stored; every account, word and pair is made up.",
+    "scopeNote": "Training day at Merrin & Sallow Architects. No real password is ever typed or stored; every account, word and pair is made up.",
     "defend": { "setId": "e18_atscale_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
       "stages": { "osint": { "text": "Open the browser and read the practice's public pages. Click a line to add it to your notes. The lines worth noting are the one listing the team, the one showing how staff email addresses are built, and the words the practice uses: a project, its strapline, its street. Five useful facts are there to find. The team list and the address pattern are what the spray needs to aim at anyone, so note those first, and the more you note, the more the campaign has to work with." } },
       "flipHeading": "Now it's your inbox.",
       "flipGuessIntro": "You watched one password open the predictable accounts across the whole practice, and a stolen one open the accounts where it had been reused. Here is the other end: your own seat, with the alerts starting to arrive.",
@@ -238,8 +238,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e18_credential_attacks_at_scale_defend), which has no osint, guess or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The conceptPanel array is carried over, so all four concept cards show in the defend-only debrief (ENG-09b). The brief here is identical to the 8b generator brief (keep them identical).",
-      "brief": "You're on a training exercise at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
-      "scopeNote": "Training exercise at Merrin & Sallow Architects. In scope: the security alerts you handle after a password-guessing campaign. No real password is ever typed."
+      "brief": "You're on a training day at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.",
+      "scopeNote": "Training day at Merrin & Sallow Architects. In scope: the security alerts you handle after a password-guessing campaign. No real password is ever typed."
     }
   }
 }

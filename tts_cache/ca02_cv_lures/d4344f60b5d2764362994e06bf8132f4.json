@@ -1,13 +1,13 @@
 {
-  "key": "accaa51a7498a3373eed23d009b55fa0",
+  "key": "d4344f60b5d2764362994e06bf8132f4",
   "npc": "fatima_begum",
-  "text": "Welcome to the Tarrowby exercise. Start at the kiosk: research the vacancy and the recruiter, send one application as the attacker, then swap seats and cover the recruitment inbox.",
+  "text": "Welcome to Tarrowby's training day. Start at the kiosk: research the vacancy and the recruiter, send one application as the attacker, then swap seats and cover the recruitment inbox.",
   "voice": "Vindemiatrix",
   "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "ca02_cv_lures",
   "source": "generate",
-  "generated": "2026-12-02",
-  "recorded_at": "2026-12-02T01:16:42Z"
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:00:37Z"
 }

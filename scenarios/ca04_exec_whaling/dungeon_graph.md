@@ -2,7 +2,7 @@
 
 # ca04_exec_whaling — Scenario Graph Reference
 
-Awareness episode E4. You're on an authorised exercise at Merrin & Sallow Architects, a fictional practice. First you're on the red team: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.
+Awareness episode E4. You're on a training day at Merrin & Sallow Architects. First you play the attacker: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_thandiwe_moyo_2("Thandiwe Moyo")
+  rc_kit_sofa_2{"Sofa"}
+  rc_npc_thandiwe_moyo_3("Thandiwe Moyo")
+  rc_npc_lorna_easton_4("Lorna Easton")
+  rc_npc_julian_sallow_5("Julian Sallow")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_thandiwe_moyo_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_npc_thandiwe_moyo_3
+  training_room --> rc_npc_lorna_easton_4
+  training_room --> rc_npc_julian_sallow_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_thandiwe_moyo_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2 item
+  class rc_npc_thandiwe_moyo_3,rc_npc_lorna_easton_4,rc_npc_julian_sallow_5 npc
   class node_start start
 ```
