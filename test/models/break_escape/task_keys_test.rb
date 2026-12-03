@@ -100,6 +100,18 @@ module BreakEscape
       assert_equal 1, game.tasks_completed
     end
 
+    test 'a trusted completion that skips carries serverSkippedTasks beside serverCompletedTasks; a client one does not' do
+      game = build(aims, SERVER_GLOBAL => true)
+      assert game.complete_task!('rite_lost', {}, trusted: true)[:success]
+      body = game.add_server_writes_to_answer!({})
+      assert_equal %w[rite_lost], body[:serverCompletedTasks]
+      assert_equal %w[find_gate close_gate], body[:serverSkippedTasks]
+
+      client = build(aims, SERVER_GLOBAL => true)
+      assert client.complete_task!('rite_lost')[:success]
+      refute client.add_server_writes_to_answer!({}).key?(:serverSkippedTasks), 'the POST answer already says skippedTasks'
+    end
+
     # ---------------------------------------------------------------- refuseWhenServerGlobal
 
     test 'refuseWhenServerGlobal: refused while true, an untrusted skip too, a trusted skip allowed' do

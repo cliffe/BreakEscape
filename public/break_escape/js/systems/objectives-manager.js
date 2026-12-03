@@ -1476,17 +1476,43 @@ export class ObjectivesManager {
     // conclusionScreen.deferToMusic (opt-in): a music ending carries the screen. Skip this one only on
     // a live conclude (replay false) while an ending entry can still fire; otherwise it opens as always,
     // so a refused /conclude or a "Keep going" never leaves the player without a screen.
-    if (screen.deferToMusic === true && !replay && window.musicEndingCanFire?.(window.gameScenario)) {
+    if (screen.deferToMusic === true && !replay) {
+      if (window.musicEndingCanFire?.(window.gameScenario)) {
+        this._deferredScreenAim = aim;
+        return;
+      }
+      // No ending can fire yet, but the task answer can beat the ending's trigger global to the browser
+      // (the answer first, the global a moment later). Wait a short grace; a music ending that fires in it
+      // takes the screen over (musicEndingTookOver), so the player never gets two end screens.
       this._deferredScreenAim = aim;
+      clearTimeout(this._deferGraceTimer);
+      this._deferGraceTimer = setTimeout(() => {
+        this._deferGraceTimer = null;
+        if (!this._deferredScreenAim) return;
+        // the global arrived but its event has not run yet: the ending is coming, keep waiting for it
+        if (window.musicEndingCanFire?.(window.gameScenario)) return;
+        this.openDeferredConclusionScreen();
+      }, ObjectivesManager.DEFER_TO_MUSIC_GRACE_MS);
       return;
     }
     this._openConclusionScreen(aim, screen, replay);
+  }
+
+  /**
+   * deferToMusic: a music ending has started (its condition held). The grace wait is over: the ending owns
+   * the screen. The aim stays deferred, so a refused conclude or "Keep going" still opens it.
+   */
+  musicEndingTookOver() {
+    clearTimeout(this._deferGraceTimer);
+    this._deferGraceTimer = null;
   }
 
   /** deferToMusic: the music ending will not show (refused, or held by "Keep going"), so open the aim's own screen. */
   openDeferredConclusionScreen() {
     const aim = this._deferredScreenAim;
     this._deferredScreenAim = null;
+    clearTimeout(this._deferGraceTimer);
+    this._deferGraceTimer = null;
     if (aim?.conclusionScreen) this._openConclusionScreen(aim, aim.conclusionScreen, false);
   }
 
@@ -1683,6 +1709,9 @@ export class ObjectivesManager {
     console.log('📋 Objectives reset to initial state');
   }
 }
+
+/** conclusionScreen.deferToMusic: how long (ms) an aim screen waits for a music ending whose global has not arrived yet. */
+ObjectivesManager.DEFER_TO_MUSIC_GRACE_MS = 1500;
 
 // Export singleton accessor
 let instance = null;

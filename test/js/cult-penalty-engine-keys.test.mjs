@@ -199,6 +199,8 @@ function world({ globals, conclude = { concluded: true, missing: [], score: 90 }
     window.BondVisualiser.open = (o) => opened.push({ via: o.credits ? 'music' : 'aim', ...o });
     return { m, aim, opened, handlers, fire: (name, data) => handlers.get(name)?.(data), globals: window.gameState.globalVariables, open, asking };
 }
+ObjectivesManager.DEFER_TO_MUSIC_GRACE_MS = 15;
+const graceTick = () => new Promise((r) => setTimeout(r, 60));
 const tick = async () => { for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r)); };
 
 test('deferToMusic: a live win shows the event\'s screen only, in either order', async () => {
@@ -240,15 +242,52 @@ test('deferToMusic: a live LOST shows the event\'s screen only, with no Case clo
     assert.equal(win.opened[0].credits.some((l) => l.text === cm.CASE_CLOSED_LINE), true);
 });
 
-test('deferToMusic: with no entry that can fire (the globals say neither ending), the aim\'s screen opens as today', () => {
+test('deferToMusic: with no entry that can fire (the globals say neither ending), the aim\'s screen opens after the grace', async () => {
     const w = world({ globals: {} });
     w.m.handleMissionConcluded(w.aim);
+    assert.deepEqual(w.opened, [], 'waits the grace first');
+    await graceTick();
     assert.deepEqual(w.opened.map((o) => o.via), ['aim']);
     assert.equal(w.opened[0].headerText, 'CASE CLOSED');
     // a LOST whose lodge_fed is false does not match either entry
     const forged = world({ globals: { lodge_lost: true } });
     forged.m.handleMissionConcluded(forged.aim);
+    await graceTick();
     assert.deepEqual(forged.opened.map((o) => o.via), ['aim']);
+});
+
+test('deferToMusic race: the task answer first, the ending\'s global a moment later, shows ONE screen (the music\'s)', async () => {
+    for (const [name, globals, key] of [['win', { lodge_ending: true }, 'lodge_ending'], ['lost', { lodge_fed: true, lodge_lost: true }, 'lodge_lost']]) {
+        const w = world({ globals: {} });
+        w.m.handleMissionConcluded(w.aim);                        // the answer arrives, no global set yet
+        assert.deepEqual(w.opened, [], `${name}: nothing yet`);
+        Object.assign(w.globals, globals);                        // the global reaches the browser inside the grace
+        w.fire(`global_variable_changed:${key}`, { name: key, value: true });
+        await tick();
+        await graceTick();                                        // the grace passes: the aim's screen must stay shut
+        assert.deepEqual(w.opened.map((o) => o.via), ['music'], `${name}: one screen`);
+    }
+});
+
+test('deferToMusic race: the global set but its event not yet run keeps the aim screen waiting for it', async () => {
+    const w = world({ globals: {} });
+    w.m.handleMissionConcluded(w.aim);
+    w.globals.lodge_ending = true;                                // set, trigger event still to come
+    await graceTick();
+    assert.deepEqual(w.opened, [], 'the grace ends with the ending coming: still waiting');
+    w.fire('global_variable_changed:lodge_ending', { name: 'lodge_ending', value: true });
+    await tick();
+    assert.deepEqual(w.opened.map((o) => o.via), ['music']);
+});
+
+test('deferToMusic race: a refused conclude after the takeover still opens the deferred aim screen', async () => {
+    const w = world({ globals: {}, conclude: { concluded: false, missing: ['task:x'] } });
+    w.m.handleMissionConcluded(w.aim);
+    w.globals.lodge_ending = true;
+    w.fire('global_variable_changed:lodge_ending', { name: 'lodge_ending', value: true });
+    await tick();
+    await graceTick();
+    assert.deepEqual(w.opened.map((o) => o.via), ['aim']);
 });
 
 test('deferToMusic: a screen without the key is never deferred, even while an ending can fire', () => {

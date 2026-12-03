@@ -272,6 +272,8 @@ function switchIfConditionMet(entry, data) {
     // the player is asked first (systems/ending-check.js): the ending music and credits wait
     // for the answer, and "Keep going" holds the ending for the objectives panel's button.
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
+    // deferToMusic: the ending has fired, so the aim's screen stops waiting for it and never opens beside it
+    if (hasEnding) { try { window.objectivesManager?.musicEndingTookOver?.(); } catch (e) { console.warn(`${TAG} takeover note failed:`, e); } }
     if (hasEnding && window.endingCheck?.needsAnswer?.()) {
         if (_endingCheckPending) return;
         _endingCheckPending = true;

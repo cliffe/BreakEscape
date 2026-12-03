@@ -222,7 +222,7 @@ module BreakEscape
     # instance variable on this in-memory row: never stored in player_state, so it never grows or
     # rides a later sync, and the next request's fresh load starts with it empty.
     def server_write_record
-      @server_write_record ||= { globals: [], tasks: [], concluded: nil }
+      @server_write_record ||= { globals: [], tasks: [], skipped: [], concluded: nil }
     end
 
     def record_server_global_writes(names)
@@ -233,6 +233,13 @@ module BreakEscape
     def record_server_completed_task(task_id)
       list = server_write_record[:tasks]
       list << task_id.to_s unless list.include?(task_id.to_s)
+    end
+
+    # Tasks a server completion closed through skipsOnComplete (E-A1): the answer carries them beside
+    # serverCompletedTasks, so the browser marks them skipped before it runs the completion.
+    def record_server_skipped_tasks(ids)
+      list = server_write_record[:skipped] ||= []
+      Array(ids).each { |id| list << id.to_s unless list.include?(id.to_s) }
     end
 
     # The task that concluded the mission during this request, if one did
@@ -266,6 +273,8 @@ module BreakEscape
       body[:serverGlobals] = names.to_h { |name| [name, stored[name]] } if names.any?
       tasks = server_write_record[:tasks]
       body[:serverCompletedTasks] = tasks.dup if tasks.any?
+      skipped = server_write_record[:skipped]
+      body[:serverSkippedTasks] = skipped.dup if skipped&.any?
       # A credit that concluded the mission: the client runs the ending as it would for its own
       # completion (the task id names the aim whose conclusion screen to show)
       concluded = server_write_record[:concluded]
@@ -6042,7 +6051,10 @@ module BreakEscape
       save!
       # A server-side completion (a creditOnPass credit) is one the client did not ask for, so
       # the sync_state or door answer reports it (add_server_writes_to_answer!)
-      record_server_completed_task(task_id) if trusted
+      if trusted
+        record_server_completed_task(task_id)
+        record_server_skipped_tasks(skipped_ids)
+      end
 
       mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
       record_server_mission_concluded(task_id) if trusted && mission_just_concluded
