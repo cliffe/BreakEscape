@@ -41,6 +41,7 @@ function rig({ player = { x: 0, y: 0 }, globals = {}, reaches = () => true, npcA
         hitPlayer: (id, c, amount) => log.push(['hit', id, amount]),
         emit: (name, data) => log.push(['emit', name, data]),
         sound: (key) => log.push(['sound', key]),
+        toast: (m) => log.push(['toast', m]),
         view: {
             tell: (id, s, c, spec, r) => log.push(['tell', id, spec.radiusPx, r]),
             impact: (id) => log.push(['impact', id]),
@@ -64,6 +65,23 @@ const sprite = () => ({ x: 0, y: 0, roomId: 'circle', active: true, scene: {} })
 const SPEC = { radius: 3, windUpMs: 1500, cooldownMs: 9000, damage: 15 };
 const kinds = (log) => log.filter(e => e[0] !== 'sound').map(e => e[0] === 'emit' ? e[1] : e[0]);
 const sounds = (log) => log.filter(e => e[0] === 'sound').map(e => e[1]);
+
+test('hitMessage: toasts once, on the first hit only; a miss does not toast', () => {
+    const r = rig({ player: { x: 0, y: 0 } });
+    const spec = { ...SPEC, hitMessage: 'Get out of the ring!', cooldownMs: 6000 };
+    const sp = sprite();
+    r.sys.tryStart('d', sp, spec);
+    r.advance(1600);
+    assert.deepEqual(r.log.filter(e => e[0] === 'toast'), [['toast', 'Get out of the ring!']]);
+    r.advance(7000);
+    r.sys.tryStart('d', sp, spec);
+    r.advance(1600);
+    assert.equal(r.log.filter(e => e[0] === 'toast').length, 1, 'only the first hit');
+    const m = rig({ player: { x: 500, y: 0 } });
+    m.sys.land('d', sp, normaliseAreaAttack(spec));
+    assert.equal(m.log.filter(e => e[0] === 'toast').length, 0);
+    assert.equal(normaliseAreaAttack({ ...SPEC, hitMessage: '  ' }).hitMessage, null);
+});
 
 test('normalise: absent or unusable blocks are null; values are kept in range', () => {
     assert.equal(normaliseAreaAttack(undefined), null);

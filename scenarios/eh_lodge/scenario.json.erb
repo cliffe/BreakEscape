@@ -2707,7 +2707,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 5, "maxHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up" }<% end %>
+              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
         },
@@ -2726,7 +2726,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up" }
+              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         },
@@ -2745,7 +2745,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up" }
+              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         },
@@ -2764,7 +2764,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up" }
+              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         }

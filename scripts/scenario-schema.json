@@ -5762,6 +5762,7 @@
                         "rings": {"type": "integer", "minimum": 1, "maximum": 2, "description": "2: a second ring winds up as soon as the first lands."},
                         "maxWaves": {"type": "integer", "minimum": 0, "maximum": 50, "description": "0 (default): no limit; 1: one wave only."},
                         "blockedBy": {"type": "string", "description": "A global variable: while true it blocks one ring that would hit, then is set false."},
+                        "hitMessage": {"type": "string", "description": "Optional short toast shown once, the first time this NPC's wave hurts the player (e.g. \"Get out of the ring!\"). The landing flash is red on a hit."},
                         "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."}
                       },
                       "additionalProperties": false

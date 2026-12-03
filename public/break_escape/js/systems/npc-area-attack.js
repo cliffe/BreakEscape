@@ -14,6 +14,7 @@
  *     rings: 1,           // 2: a second ring winds up as soon as the first lands
  *     maxWaves: 0,        // 0: no limit; 1: one wave only
  *     blockedBy: "var",   // a global: while true it blocks one ring that would hit, then is cleared
+ *     hitMessage: null,   // optional: a short toast the first time this NPC's wave hurts you (e.g. "Get out of the ring!")
  *     tellSprite: null    // reserved for the A1/A2 art; the stand-in is the ring and a tint
  *   }
  *
@@ -61,6 +62,8 @@ export const AREA_TRIGGER_MARGIN_TILES = 1;
 // Stand-in tell colours (until the A1/A2 art): a sickly violet ring
 export const AREA_TELL_COLOUR = 0x9b3dff;
 export const AREA_IMPACT_COLOUR = 0xd8b4ff;
+// The landing flash when the wave hurts you: red, so a hit reads differently from a miss
+export const AREA_HIT_COLOUR = 0xff3b3b;
 
 // Sounds: the wind-up, the reduced-motion countdown tick, and one per landing outcome
 export const AREA_SOUNDS = { windup: 'ui_alert_1', tick: 'keypad_beep', hit: 'hit_impact', miss: 'ui_reject', blocked: 'ui_confirm' };
@@ -109,6 +112,7 @@ export function normaliseAreaAttack(raw) {
     rings: Math.round(clamp(num(raw.rings) ?? 1, AREA_ATTACK_LIMITS.rings)),
     maxWaves: Math.round(clamp(num(raw.maxWaves) ?? 0, AREA_ATTACK_LIMITS.maxWaves)),
     blockedBy: typeof raw.blockedBy === 'string' && raw.blockedBy.trim() ? raw.blockedBy.trim() : null,
+    hitMessage: typeof raw.hitMessage === 'string' && raw.hitMessage.trim() ? raw.hitMessage.trim().slice(0, 120) : null,
     tellSprite: typeof raw.tellSprite === 'string' && raw.tellSprite ? raw.tellSprite : null
   };
 }
@@ -184,6 +188,7 @@ export function defaultAreaDeps(scene) {
     },
     hitPlayer: (npcId, centre, amount) => hitPlayer(npcId, centre, amount),
     sound: playSound,
+    toast: (msg) => { try { globalThis.window?.gameAlert?.(msg, 'warning', '', 4000); } catch (e) { /* no toast */ } },
     emit: (name, data) => w().eventDispatcher?.emit?.(name, data),
     view: scene ? new AreaTellView(scene) : null
   };
@@ -255,10 +260,10 @@ export class AreaTellView {
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
   }
 
-  impact(npcId, sprite, centre, spec, reduced) {
+  impact(npcId, sprite, centre, spec, reduced, outcome) {
     this.clear(npcId, sprite);
     const s = this.scene;
-    const flash = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_IMPACT_COLOUR, 0.5);
+    const flash = s.add.circle(centre.x, centre.y, spec.radiusPx, outcome === 'hit' ? AREA_HIT_COLOUR : AREA_IMPACT_COLOUR, outcome === 'hit' ? 0.6 : 0.5);
     flash.setDepth(areaTellDepth());
     if (reduced) {
       s.time.delayedCall(250, () => flash.destroy());
@@ -388,7 +393,6 @@ export class NPCAreaAttacks {
       return 'cancelled';
     }
     const reduced = d.reducedMotion();
-    d.view?.impact(npcId, sprite, centre, spec, reduced);
     const feet = d.playerFeet();
     let outcome = 'miss';
     if (feet && insideArea(centre, feet, spec.radiusPx) && d.reaches(centre, feet)) {
@@ -400,7 +404,12 @@ export class NPCAreaAttacks {
         outcome = 'hit';
       }
     }
+    d.view?.impact(npcId, sprite, centre, spec, reduced, outcome);
     d.sound?.(AREA_SOUNDS[outcome]);
+    if (outcome === 'hit' && spec.hitMessage && !st.toasted) {
+      st.toasted = true;
+      d.toast?.(spec.hitMessage);
+    }
     const wave = { npcId, ring: st.ring, outcome, damage: outcome === 'hit' ? spec.damage : 0 };
     d.emit('hostile_area_wave', wave);
     d.emit(`hostile_area_wave:${npcId}`, wave);
