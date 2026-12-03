@@ -45,6 +45,27 @@ export function labelAnchor(box, gap = 4) {
     return { x: Math.round((box.left + box.right) / 2), y: Math.round(box.top - gap) };
 }
 
+/**
+ * Lifts labels that would overlap an earlier one (left to right) up by a label height, so
+ * receptacles standing close together each keep a readable tag. `items` are
+ * { id, x, y, w, h } with (x, y) the bottom-centre anchor; returns Map id -> adjusted y.
+ */
+export function stackLabels(items, gap = 4) {
+    const placed = [];
+    const out = new Map();
+    for (const it of [...items].sort((a, b) => (a.x - b.x) || (a.id < b.id ? -1 : 1))) {
+        let y = it.y;
+        for (let guard = 0; guard < items.length + 1; guard++) {
+            const hit = placed.find(p => Math.abs(p.x - it.x) < (p.w + it.w) / 2 && Math.abs(p.y - y) < Math.max(p.h, it.h));
+            if (!hit) break;
+            y = hit.y - hit.h - gap;
+        }
+        placed.push({ x: it.x, y, w: it.w, h: it.h });
+        out.set(it.id, y);
+    }
+    return out;
+}
+
 const STYLE_ID = 'receptacle-labels-style';
 const CSS = `
 .receptacle-label-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 9000; pointer-events: none; }
@@ -83,6 +104,7 @@ export function createReceptacleLabels(w = window, doc = (typeof document !== 'u
             const cam = targets.length ? cameraFactsOf(w.game) : null;
             if (!targets.length || !cam || !ensureLayer()) { if (tags.size) hideAll(); return; }
             const seen = new Set();
+            const placed = [];
             for (const t of targets) {
                 const anchor = labelAnchor(clientBoxOf([receptacleBounds(t)], cam));
                 if (!anchor) continue;
@@ -93,9 +115,14 @@ export function createReceptacleLabels(w = window, doc = (typeof document !== 'u
                     layer.appendChild(el);
                     tag = { el, text: '', x: NaN, y: NaN }; tags.set(t.id, tag);
                 }
-                if (tag.text !== t.label) { tag.el.textContent = t.label; tag.text = t.label; }
-                if (tag.x !== anchor.x || tag.y !== anchor.y) {
-                    tag.el.style.left = `${anchor.x}px`; tag.el.style.top = `${anchor.y}px`; tag.x = anchor.x; tag.y = anchor.y;
+                if (tag.text !== t.label) { tag.el.textContent = t.label; tag.text = t.label; tag.w = tag.el.offsetWidth; tag.h = tag.el.offsetHeight; }
+                placed.push({ id: t.id, x: anchor.x, y: anchor.y, w: tag.w || 80, h: tag.h || 26, tag });
+            }
+            const ys = stackLabels(placed);
+            for (const p of placed) {
+                const y = ys.get(p.id);
+                if (p.tag.x !== p.x || p.tag.y !== y) {
+                    p.tag.el.style.left = `${p.x}px`; p.tag.el.style.top = `${y}px`; p.tag.x = p.x; p.tag.y = y;
                 }
             }
             for (const [id, tag] of tags) if (!seen.has(id)) { tag.el.remove(); tags.delete(id); }

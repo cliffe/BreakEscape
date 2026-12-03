@@ -118,6 +118,10 @@ export function receptacleBounds(entry) {
  * The box the tray menu keeps clear of: the union of the in-range receptacles' sprites in
  * client pixels (ca16 M-1). null when there are none or the view is unknown.
  */
-export function receptacleAvoidBox(entries, cam) {
-    return clientBoxOf((entries || []).map(receptacleBounds), cam);
+export function receptacleAvoidBox(entries, cam, labelRoom = LABEL_ROOM_PX) {
+    const box = clientBoxOf((entries || []).map(receptacleBounds), cam);
+    return box ? { ...box, top: box.top - labelRoom } : null;   // the floating labels sit above the sprites
 }
+
+/** Client pixels above the sprites kept clear for the floating labels (two stacked rows). */
+export const LABEL_ROOM_PX = 64;
