@@ -71,7 +71,7 @@ import requests
 from PIL import Image, ImageChops, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from viseme_touchups import (apply_touchups, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
+from viseme_touchups import (apply_touchups, bust_patch_path, hand_cell_shapes, mirror_cells, override_note,  # noqa: E402
                              wants_mirror)  # per-character viseme fixes
 
 API = "https://api.pixellab.ai/v2"
@@ -2380,6 +2380,10 @@ def cmd_pick(args):
     if stage == "bust":
         dest = backup(assets / f"{run.name}_talk_init.png")
         shutil.copy(run.dir / job["outputs"][0], dest)
+        patch = bust_patch_path(run.name)
+        if patch.exists():  # hand-corrected talk init (tools/pixellab_overrides/<key>/bust/)
+            shutil.copy(patch, dest)
+            print(f"installed the corrected talk init {patch}")
         run.state["picks"]["bust"] = vid
         print(f"bust {vid} -> {dest}")
         print(f"next: pixellab_pipeline.py talk {run.name} --variants 2")
