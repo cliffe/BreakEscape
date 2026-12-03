@@ -39,8 +39,8 @@ Report pass or fail per step with the pasted values asked for. Record failures a
    unworn on the hook" (both cultists named right); **only** `ded_l_manifest_dim` is revealed (half see-through, tinted); no doormen, no figures.
 6. **The one wave, and the EP3 warning ring: check by eye.** Let the Dreamer come to you; a wave starts only when it is within about 4 tiles (radius 3 plus one). **Pass:** about 1.5 s
    before the hit a **ring on the floor fills in from the creature** (radius about 3 tiles), the hint "The dark presses in." shows once and
-   the lights dip. Screenshot the ring mid-fill and again as it lands. Step outside the ring before it lands: **Pass:** no damage. Repeat with the
-   player inside (a fresh game or reload): **Pass:** about 10 damage (player 100 HP), once. A second wave never comes (`maxWaves` 1). The lights dip for each wave (`t_lodge_dread_dip` fires every time). Record whether the ring is
+   the lights dip. The wind-up is only 1.5 s, so do not try to time one shot: take a burst of at least four screenshots about 300 ms apart from the moment the Dreamer is within about 4 tiles (one early, one mid-fill, one at the hit, one after), and keep the burst that shows the ring filling; or pause the game at the wind-up if the bridge can. Step outside the ring before it lands: **Pass:** no damage. Repeat with the
+   player inside (a fresh game or reload): **Pass:** about 10 damage (player 100 HP), once. A second wave never comes (`maxWaves` 1). The lights dip once, for the one wave (`t_lodge_dread_dip` fires on every wave, and there is only one here). Record whether the ring is
    clear and readable, where its edge is against the walls, and whether the 1.5 s feels fair. **A wave that lands with no visible ring is a FAIL.**
 7. Punch the Dreamer to the ground (30 HP: two punches). **Pass:** `lodge_dreamer_down` true; the hint "It is down. The gate is yours."
 8. Walk to the tide gate (the brass wheel behind the font, north wall). Open it. **Pass:** `lodge_find_gate` completes on opening the panel; the
@@ -98,16 +98,18 @@ Walk through each of these in a fresh game after Finish, with a screenshot of ea
 the robe hooks and the vestry's robing chest were moved or checked by `check_door_lanes.py` and a sprite-box script, but only a live walk proves it): the vestry's east door, the undercroft's west door
 (stair foot), the undercroft's east door (sea), the sea steps' west door. **Pass:** none needs a sidestep. If one does, say which object.
 
+**Font and gate click check (L7 R2 m-r2-1).** In the undercroft after the Dreamer is down, click the font (about x 6.0, y 3.5), then click the tide gate (about x 7.4, y 3.4), each from a spot where only that one is the nearest. **Pass:** the font opens the font's text and the gate opens the gate's panel, each time, with no wrong one answering. Say which one answered each click. (They are 1.4 tiles apart, outside the 32 px interaction range.)
+
 ## Part 5. The worst case, by a Sonnet persona (L7 R1 M2; Sonnet, not Haiku)
 
 Persona: a **hasty, average player** (the 13.5 persona: pushes on, no care for the ring, no save-scumming, uses punches and the ring warning as a normal player would, does not know the plan).
 Goal: show whether the worst case is winnable and fun before anyone tunes it. **Do not change any number during this run.**
 
 Setup: fresh game, briefing, both backfiring favours done so that both backfire figures exist (`eh_end_a` and `eh_end_b` true: Quayle's cane, fetched while she is a cultist, and Oduya's umbrella), then
-three mistakes (name Menon, Wrona and Hargreaves guilty) so the rite latches (`doom_threshold_rite`), and leave **both cultists unnamed**. Close, debrief, Finish. **Pass (setup):** `ded_l_manifest_stands`,
+three mistakes (name Menon, Wrona and Hargreaves guilty) so the rite latches (`doom_threshold_rite`), and leave **both cultists unnamed**. When the third mistake takes the level to 100 the `rite` mark raises its "Not yet" confirm: press **Not yet** (or the ×), which keeps the case open, then close through the handler as usual (`close()`, `finishDebrief()`); do not press the confirm button, because it closes the case before the favours are named. Close, debrief, Finish. **Pass (setup):** `ded_l_manifest_stands`,
 both doormen, both robed figures and both backfire figures are revealed (nine hostiles, about 400 HP), `eh_lodge_tide` 3. No ward.
 
-Play it from the vestry stair (the worst way in), as a hasty player would: go down, fight, find the gate. Record: **HP at each wave, the number of KOs, the order the hostiles fell, total time from the first
+Play it from the vestry stair (the worst way in), as a hasty player would: go down, fight, find the gate. Read HP and KO state from the test bridge's `getState()` (`player.hp`, `player.maxHp`, `player.isKO`; poll it about once a second and count each fall to `isKO` true, or each respawn at the start, as one KO); if the bridge will not give them, screenshot the HP bar at each wave and count the KOs by the respawn message. Record: **HP at each wave, the number of KOs, the order the hostiles fell, total time from the first
 step down to the gate press, the longest stretch with no safe spot, and a plain verdict on "fun or a slog"** with one line why.
 
 **The bar (agreed before the run).** It **passes** if the player reaches the gate with **at most one KO** in **at most 4 minutes**, and the persona does not call it a slog. Anything more is a **FAIL**: do not tune, report the numbers.

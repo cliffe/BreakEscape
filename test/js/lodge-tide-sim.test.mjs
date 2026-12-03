@@ -582,11 +582,33 @@ test('checklist 18: every trigger on a mark, or reading a doom_threshold_ global
     // its rows must read doom_threshold_rite / _robes to put the doormen and the Dreamer's tier on the stairs. A guard
     // there would make every one of them false (L6 R1 M6).
     const bare = [];
-    // t_lodge_go_down is the other exemption: it fires on entering the undercroft, after the close, and its "behind the circle" line reads the robes latch (L7 R1 m5).
-    walk({ ...sc, triggers: sc.triggers.filter((t) => t.id !== 't_lodge_go_down') }, (o) => {
+    // t_lodge_go_down fires on entering the undercroft, after the close, so only its actions that must read a latch are exempt (L7 R2 n4):
+    // the "behind the circle" line (robes) and the fb_free_ward mirror (rite). Every other action in it, and the rest of the trigger, is still walked.
+    const AFTER_CLOSE = new Set(['globalVars.eh_by_sea && globalVars.doom_threshold_robes === true', 'globalVars.doom_threshold_rite === true']);
+    const goDown = sc.triggers.find((t) => t.id === 't_lodge_go_down');
+    const stripped = { ...goDown, actions: goDown.actions.filter((a) => !AFTER_CLOSE.has(a.condition)) };
+    walk({ ...sc, triggers: sc.triggers.map((t) => (t.id === 't_lodge_go_down' ? stripped : t)) }, (o) => {
         if (typeof o.condition === 'string' && /doom_threshold_/.test(o.condition) && !o.condition.includes(GUARD)) bare.push(o.condition);
     }, 'onClose');
+    for (const a of goDown.actions.filter((x) => AFTER_CLOSE.has(x.condition))) assert.ok(a.type === 'hint' || a.type === 'set_global', 'only a hint or a ward mirror is exempt');
     assert.deepEqual(bare, []);
+});
+
+test('L7 R2 n1: sea steps set eh_by_sea every time; the vestry clears it; the hint is its own once-trigger', () => {
+    const by = sc.triggers.find((t) => t.id === 't_lodge_by_sea');
+    const not = sc.triggers.find((t) => t.id === 't_lodge_not_by_sea');
+    const hint = sc.triggers.find((t) => t.id === 't_lodge_sea_hint');
+    assert.equal(by.on, 'room_entered:lodge_sea_steps'); assert.equal(by.once, false);
+    assert.deepEqual(by.actions.map((a) => [a.type, a.key, a.value]), [['set_global', 'eh_by_sea', true]]);
+    assert.equal(not.on, 'room_entered:lodge_vestry'); assert.equal(not.once, false);
+    assert.deepEqual(not.actions.map((a) => [a.type, a.key, a.value]), [['set_global', 'eh_by_sea', false]]);
+    assert.equal(hint.on, by.on); assert.equal(hint.once, true);
+    // sea peek, vestry, sea door: replay the three entries in order; the flag ends true
+    let flag = false;
+    for (const room of ['lodge_sea_steps', 'lodge_vestry', 'lodge_sea_steps']) {
+        for (const t of [by, not]) if (t.on === `room_entered:${room}`) flag = t.actions[0].value;
+    }
+    assert.equal(flag, true);
 });
 
 test('checklist 20 / DB18: each source is named in one kind of list only, and no ink tag names one', () => {

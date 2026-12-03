@@ -2679,7 +2679,7 @@
           "id": "lodge_font",
           "name": "The font",
           "takeable": false,
-          "position": { "x": 6.6, "y": 3.5 },
+          "position": { "x": 6.0, "y": 3.5 },
           "sprite": "uni_fountain1",
           "observations": "A stone font, brimming with seawater that has no way in. The tide gate's panel is set in the wall beside it."
         },
@@ -5741,12 +5741,15 @@
     {
       "id": "t_lodge_by_sea",
       "on": "room_entered:lodge_sea_steps",
+      "once": false,
+      "_why": "Plan 8.2: eh_by_sea is set on entering the sea steps (not by onClose). L7 R2 n1: not once-only, so a sea peek, then the vestry (which clears the flag), then the sea door sets it again. A flavour line in v1: nothing in the engine lowers a hostile's health from data, so the first strike from behind the circle is the doormen being at the other door, and the line (plan question, L7 report).",
+      "actions": [ { "type": "set_global", "key": "eh_by_sea", "value": true } ]
+    },
+    {
+      "id": "t_lodge_sea_hint",
+      "on": "room_entered:lodge_sea_steps",
       "once": true,
-      "_why": "Plan 8.2: eh_by_sea is set on entering the sea steps (not by onClose). A flavour line in v1: nothing in the engine lowers a hostile's health from data, so the first strike from behind the circle is the doormen being at the other door, and the line (plan question, L7 report).",
-      "actions": [
-        { "type": "set_global", "key": "eh_by_sea", "value": true },
-        { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. The chanting is ahead of you, and it faces the other way." }
-      ]
+      "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. The chanting is ahead of you, and it faces the other way." } ]
     },
     {
       "id": "t_lodge_not_by_sea",
