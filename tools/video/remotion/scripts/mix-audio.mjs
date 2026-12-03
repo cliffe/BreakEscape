@@ -60,7 +60,7 @@ for (const s of tl.shots) {
   const post = isClipAudio ? 0 : (s.audio?.post ?? 0); // L-cut tail (seconds of audio after the picture)
   inputs.push('-ss', String(Math.max(0, src0.in - pre)), '-t', String(s.duration + pre + post), '-i', f);
   const d = s.duration + pre + post, ms = Math.round((s.startSec - pre) * 1000);
-  parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${d},asetpts=PTS-STARTPTS,volume=${gdb}dB,afade=t=in:d=${fade},afade=t=out:st=${(d - fade).toFixed(4)}:d=${fade},adelay=${ms}|${ms}${voDuck ? `,volume='${voDuck}':eval=frame` : ''}[t${n}]`);
+  parts.push(`[${n}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${d},asetpts=PTS-STARTPTS,volume=${gdb}dB${(s.audio?.boosts || []).map((b) => `,volume=${b.gain_db}dB:enable='between(t,${b.from},${b.to})'`).join('')},afade=t=in:d=${fade},afade=t=out:st=${(d - fade).toFixed(4)}:d=${fade},adelay=${ms}|${ms}${voDuck ? `,volume='${voDuck}':eval=frame` : ''}[t${n}]`);
   mixIn.push(`[t${n}]`); used.push(s.id); n++;
 }
 for (const c of voCues) {

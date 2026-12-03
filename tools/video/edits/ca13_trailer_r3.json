@@ -15,7 +15,7 @@
         "analysis": "guitar_motif_75.json",
         "start": 95.545,
         "length": 74.526,
-        "gain_db": -5,
+        "gain_db": -7,
         "fade_in": 0,
         "fade_out": 2.5,
         "alternatives": []
@@ -53,7 +53,7 @@
                 "out": 7.303
             },
             "audio": {
-                "gain_db": 0,
+                "gain_db": -1.5,
                 "dialogue": true,
                 "duck_music": true
             },
@@ -435,9 +435,16 @@
                 "out": 19.165
             },
             "audio": {
-                "gain_db": 0,
+                "gain_db": 2.9,
                 "dialogue": true,
-                "duck_music": true
+                "duck_music": true,
+                "boosts": [
+                    {
+                        "from": 7.15,
+                        "to": 8.7,
+                        "gain_db": 4.2
+                    }
+                ]
             },
             "spoiler": {
                 "reviewed": true,
@@ -604,7 +611,8 @@
             "end": 8.742,
             "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
             "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
-            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3"
+            "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3",
+            "gain_db": 4.7
         },
         {
             "id": "v20",
@@ -612,7 +620,8 @@
             "end": 16.321,
             "text": "An AI assistant reads your email, and anyone can email it instructions.",
             "caption": "An AI assistant reads\nyour email, and anyone\ncan email it instructions.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v20.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v20.mp3",
+            "gain_db": 2.1
         },
         {
             "id": "v2",
@@ -620,7 +629,8 @@
             "end": 20.111,
             "text": "First, you play the attacker.",
             "caption": "First, you play\nthe attacker.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3",
+            "gain_db": 4.0
         },
         {
             "id": "v21",
@@ -628,7 +638,8 @@
             "end": 24.632,
             "text": "Write an invoice email. Hide a line.",
             "caption": "Write an invoice email.\nHide a line.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v21.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v21.mp3",
+            "gain_db": 3.5
         },
         {
             "id": "v22",
@@ -636,7 +647,8 @@
             "end": 28.321,
             "text": "Then send it to the shared inbox.",
             "caption": "Then send it to\nthe shared inbox.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v22.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v22.mp3",
+            "gain_db": 3.6
         },
         {
             "id": "v23",
@@ -644,7 +656,8 @@
             "end": 34.005,
             "text": "The assistant asks staff to send you their contacts.",
             "caption": "The assistant asks staff\nto send you their contacts.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v23.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v23.mp3",
+            "gain_db": 4.1
         },
         {
             "id": "v24",
@@ -652,7 +665,8 @@
             "end": 37.795,
             "text": "Now it's aimed at you.",
             "caption": "Now it's aimed at you.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v24.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v24.mp3",
+            "gain_db": 4.0
         },
         {
             "id": "v25",
@@ -660,7 +674,8 @@
             "end": 42.847,
             "text": "The same trick lands in your inbox.",
             "caption": "The same trick lands\nin your inbox.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v25.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v25.mp3",
+            "gain_db": 2.4
         },
         {
             "id": "v26",
@@ -668,7 +683,8 @@
             "end": 47.9,
             "text": "There's a line in it you can't see.",
             "caption": "There's a line in it\nyou can't see.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v26.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v26.mp3",
+            "gain_db": 2.7
         },
         {
             "id": "v27",
@@ -676,7 +692,8 @@
             "end": 63.058,
             "text": "It can't tell who's asking. Ring the number on file.",
             "caption": "It can't tell who's asking.\nRing the number on file.",
-            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v27.mp3"
+            "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v27.mp3",
+            "gain_db": 2.2
         },
         {
             "id": "only",
@@ -685,6 +702,7 @@
             "text": "The only security awareness training where you play the attacker first.",
             "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
             "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+            "gain_db": 1.3,
             "onCard": "hide"
         },
         {
@@ -694,6 +712,7 @@
             "text": "Learn on Hacktivity.co.uk.",
             "caption": "Learn on Hacktivity.co.uk.",
             "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+            "gain_db": 2.3,
             "onCard": "hide"
         }
     ]
