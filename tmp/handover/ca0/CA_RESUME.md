@@ -2679,3 +2679,16 @@ Browser slots: A and B free unless an agent above holds them.
   (A) Sonnet a0465651e6f209d67: M-1 menu avoid box + receptacle labels, engine only. Branch fix/ca16-r2-menu, worktree b-ca16-menu, browser slot A.
   (B) Sonnet ab456c2461878b930: phase 1 = M-5 copier bin, M-2 warning toasts, m-9/m-12/m-11 scoring and results, the "Two replied" count. Branch fix/ca16-round2, worktree b-ca16-fix2, slot B.
   Phase 2 later (same branch): text trims (sort/report intros, debrief), choice-aware feedback, m-14 gating, replay hook.
+
+## SNAPSHOT 19 (3 Dec, late) — state for post-compaction CA0
+Main a95b02a73 (T523 landed ca16 8fe8ed35a). T521 = ca13 r3 7b76edac9 + ca20 voice cd9c34d80 (BE0 checking/landed: confirm with git log main).
+Sent / held:
+- f3d05abb3 + exercise-voice 166969c63 (fix/ca-exercise-voice, merged T523; js 1231/0, rails 6956 0F, drift 0): HELD for the owner's ca_exercise_pins answer. Merge main again when released.
+- c78cc24a0 (fix/ca16-r2-menu, M-1 labels): held by BE0 after Sonnet review HIGH z-index / LOW teardown. Fixed in 56e28fcf1 (z 1200, labelsBlocked gate, CSS hide under the game menu, resetReceptacleLabels on scene shutdown/destroy). Screenshots 06/09 checked by me. Suites running (task bpm50s6zu: JS + Rails + drift on 56e28fcf1). On green, send 56e28fcf1 to BE0 for T525.
+In flight:
+- ca16 r2 phase 1 dae8cfc96 (fix/ca16-round2, b-ca16-fix2): suites green. Hana override reverted (by design Comply on a genuine call = 30). Copier bin at 18.19,6.5; 6 warning toasts; reply-count placeholders; foldResult:false; single heading.
+  Open gaps (Sonnet a3f2f804386ea3f1b, slot B): Craig re-ask after reload failed in a run with backdated timers (check without backdating); bin drop at the final position; "None replied" wording variant; h0 script expects Finish. Then send its hash.
+- Phase 2 next (same branch): sort/report intros <60 words, debrief trim to outcome cards + "Three things to keep", choice-aware feedback (Reuben→Niamh Trust, Ross export→beat 1, IT wording when the prompt was denied), m-14 card gating on beat globals (coordinate with Look-up 4c), replay hook on Finish.
+Owner-form items (via BE0 v15): ca13_trailer_caption/_paste/_music; ca_exercise_pins; Look-up Q1-Q3; viseme sheets (Ross v2, Samira, Craig, Kofi v2). ca13 r3 review page THdRbEjYo1bqFBz9dD3iBZ (feedback/ca13_r3).
+Later: art hash feat/ca-art-r8 after the viseme yeses, then wire Ross/Craig/Samira into ca16 and Kofi into ca20; Look-up slice 2 after Q2; wt-clean.sh --apply (b-ca16-r2 is the old landed design-r1 worktree); stale e20/ink/zainab_hussain.ink:43 "exercise" draft.
+Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
