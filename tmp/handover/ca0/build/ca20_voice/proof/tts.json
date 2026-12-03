@@ -1,0 +1,65 @@
+{
+ "zainabTtsCountAtLine": 1,
+ "tts": [
+  {
+   "t": 1796267941256,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "61365",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"zainab_hussain\",\"text\":\"Welcome to Tarrowby's remote-working training. I'm out of the office more than I'm in it, so this one's close to my heart.\"}"
+  },
+  {
+   "t": 1796267948778,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "40269",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"zainab_hussain\",\"text\":\"Working on the road is normal and fine. It's the small things that catch people.\"}"
+  },
+  {
+   "t": 1796267965783,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "16245",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"graham_whitfield\",\"text\":\"Best flat white in town, they say.\"}"
+  },
+  {
+   "t": 1796267971786,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "24525",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"agnieszka_duda\",\"text\":\"They've run out of croissants again.\"}"
+  },
+  {
+   "t": 1796267977769,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "15957",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"graham_whitfield\",\"text\":\"Rain's holding off, at least.\"}"
+  },
+  {
+   "t": 1796267983774,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "16581",
+   "hdr": {
+    "cache-control": "no-cache"
+   },
+   "body": "{\"npc_id\":\"yusuf_demir\",\"text\":\"Long queue for a Tuesday.\"}"
+  }
+ ]
+}

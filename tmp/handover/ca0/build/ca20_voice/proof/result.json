@@ -1,0 +1,438 @@
+{
+ "zi": {
+  "ok": true,
+  "id": "zainab_hussain",
+  "mode": "approached-then-interacted",
+  "entity": {
+   "kind": "npc",
+   "id": "zainab_hussain",
+   "name": "Zainab Hussain",
+   "type": "npc",
+   "room": "training_room",
+   "x": 175.9,
+   "y": 90.5,
+   "distance": 29.1,
+   "interactDistance": 6.4,
+   "inRange": true,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "hostile": false,
+    "ko": false,
+    "hasTalked": false,
+    "influence": null,
+    "currentKnot": "start"
+   }
+  },
+  "confirmed": true,
+  "via": "minigame",
+  "opened": {
+   "id": "person-chat",
+   "title": "Zainab Hussain"
+  },
+  "aim": {
+   "x": 175.9,
+   "y": 90.5,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "npc",
+   "id": "zainab_hussain",
+   "name": null,
+   "matches": true
+  }
+ },
+ "zTxt": "Objectives | ◆ | Tell the safe networks and pages from the fakes | ○ | Sort the networks and pages | Zainab Hussain | × | Zainab Hussain | Welcome to Tarrowby's remote-working training. I'm out of the office more than I'm in it, so this one's close to my heart. | Skip [SPACE]",
+ "doorE": {
+  "ok": true,
+  "id": "door:training_room->cafe",
+  "mode": "approached-then-interacted",
+  "entity": {
+   "kind": "door",
+   "id": "door:training_room->cafe",
+   "name": "BeanBarrow",
+   "type": "door",
+   "room": "training_room",
+   "x": 304,
+   "y": 80,
+   "distance": 46.1,
+   "keyDistance": 56.9,
+   "inRange": true,
+   "onScreen": true,
+   "state": {
+    "locked": false,
+    "open": false,
+    "lockType": null,
+    "requires": null,
+    "direction": "east",
+    "connectedRoom": "cafe",
+    "difficulty": null
+   }
+  },
+  "confirmed": true,
+  "via": "event",
+  "events": [
+   "door_opened",
+   "door_unlocked"
+  ],
+  "aim": {
+   "x": 304,
+   "y": 80,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "door",
+   "id": "door:training_room->cafe",
+   "name": "BeanBarrow",
+   "matches": true
+  }
+ },
+ "enter": {
+  "ok": false,
+  "reason": "still-out-of-range",
+  "id": "cafe_espresso",
+  "distance": 210.3,
+  "range": 32,
+  "entity": {
+   "kind": "object",
+   "id": "cafe_espresso",
+   "name": "Espresso machine",
+   "type": "qdc_espresso",
+   "room": "cafe",
+   "x": 563,
+   "y": 67,
+   "clickX": 585,
+   "clickY": 94,
+   "distance": 210.3,
+   "interactDistance": 210.1,
+   "inRange": false,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "locked": null,
+    "lockType": null,
+    "requires": null,
+    "minigame": null,
+    "collected": false,
+    "interactable": true
+   }
+  },
+  "hint": "Player could not get close enough — the target may be behind a collider.",
+  "aim": {
+   "x": 585,
+   "y": 93,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": null
+ },
+ "room2": "cafe",
+ "frames": [
+  {
+   "s": 1,
+   "fresh": [],
+   "tts": 2
+  },
+  {
+   "s": 2,
+   "fresh": [],
+   "tts": 2
+  },
+  {
+   "s": 3,
+   "fresh": [],
+   "tts": 2
+  },
+  {
+   "s": 4,
+   "fresh": [
+    "Graham Whitfield: Best flat white in town, they say."
+   ],
+   "tts": 3
+  },
+  {
+   "s": 5,
+   "fresh": [],
+   "tts": 3
+  },
+  {
+   "s": 6,
+   "fresh": [],
+   "tts": 3
+  },
+  {
+   "s": 7,
+   "fresh": [],
+   "tts": 3
+  },
+  {
+   "s": 8,
+   "fresh": [],
+   "tts": 3
+  },
+  {
+   "s": 9,
+   "fresh": [],
+   "tts": 3
+  },
+  {
+   "s": 10,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 11,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 12,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 13,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 14,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 15,
+   "fresh": [],
+   "tts": 4
+  },
+  {
+   "s": 16,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 17,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 18,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 19,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 20,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 21,
+   "fresh": [],
+   "tts": 5
+  },
+  {
+   "s": 22,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 23,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 24,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 25,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 26,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 27,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 28,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 29,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 30,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 31,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 32,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 33,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 34,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 35,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 36,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 37,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 38,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 39,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 40,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 41,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 42,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 43,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 44,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 45,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 46,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 47,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 48,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 49,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 50,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 51,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 52,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 53,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 54,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 55,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 56,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 57,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 58,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 59,
+   "fresh": [],
+   "tts": 6
+  },
+  {
+   "s": 60,
+   "fresh": [],
+   "tts": 6
+  }
+ ]
+}
