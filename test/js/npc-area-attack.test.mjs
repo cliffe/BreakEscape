@@ -83,6 +83,19 @@ test('hitMessage: toasts once, on the first hit only; a miss does not toast', ()
     assert.equal(normaliseAreaAttack({ ...SPEC, hitMessage: '  ' }).hitMessage, null);
 });
 
+test('hitMessage: several NPCs sharing one message toast it once (a multi-NPC wave), a different message still toasts', () => {
+    const r = rig({ player: { x: 0, y: 0 } });
+    const spec = { ...SPEC, hitMessage: 'Get out of the ring!' };
+    for (const id of ['a', 'b', 'c']) r.sys.land(id, sprite(), normaliseAreaAttack(spec));
+    assert.equal(r.log.filter(e => e[0] === 'toast').length, 0, 'land without a wind-up is cancelled');
+    for (const id of ['a', 'b', 'c']) { const sp = sprite(); r.sys.tryStart(id, sp, spec); }
+    r.advance(1600);
+    assert.deepEqual(r.log.filter(e => e[0] === 'toast'), [['toast', 'Get out of the ring!']], 'one toast for three NPCs');
+    r.sys.tryStart('d', sprite(), { ...spec, hitMessage: 'Something else' });
+    r.advance(1600);
+    assert.equal(r.log.filter(e => e[0] === 'toast').length, 2);
+});
+
 test('normalise: absent or unusable blocks are null; values are kept in range', () => {
     assert.equal(normaliseAreaAttack(undefined), null);
     assert.equal(normaliseAreaAttack({}), null);

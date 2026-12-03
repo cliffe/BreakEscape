@@ -291,6 +291,7 @@ export class NPCAreaAttacks {
   constructor(deps) {
     this.deps = deps;
     this.state = new Map(); // npcId -> { lastLandedAt, waves, winding, ring, timer, centre }
+    this.toasted = new Set(); // hitMessage texts already shown: several NPCs sharing one message toast it once, not once each
   }
 
   stateFor(npcId) {
@@ -406,8 +407,8 @@ export class NPCAreaAttacks {
     }
     d.view?.impact(npcId, sprite, centre, spec, reduced, outcome);
     d.sound?.(AREA_SOUNDS[outcome]);
-    if (outcome === 'hit' && spec.hitMessage && !st.toasted) {
-      st.toasted = true;
+    if (outcome === 'hit' && spec.hitMessage && !this.toasted.has(spec.hitMessage)) {
+      this.toasted.add(spec.hitMessage);
       d.toast?.(spec.hitMessage);
     }
     const wave = { npcId, ring: st.ring, outcome, damage: outcome === 'hit' ? spec.damage : 0 };
