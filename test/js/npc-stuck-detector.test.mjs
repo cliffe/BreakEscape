@@ -34,7 +34,7 @@ const quiet = fn => {
 };
 const mod = await quiet(() => import(pathToFileURL(join(dir, 'npc-behavior.mjs')).href));
 const { NPCBehavior } = mod.default;
-const { NPC_STUCK_MS } = mod;
+const { NPC_STUCK_MS, NPC_HELD_UP_CAP_MS } = mod;
 
 // A patroller on a path from (0, 0) to `to`. changeDirectionInterval is long (the
 // m02 Val workaround) so the older stall re-target stays out of the way.
@@ -161,11 +161,56 @@ test('paused for the player (no patrol updates) does not count as stuck', () => 
 test('the player standing beside the NPC holds it up without a recovery', () => {
     const b = walker();
     window.player = { x: 20, y: 0, body: { center: { x: 20, y: 0 } } };
-    b.run(3 * NPC_STUCK_MS);
+    b.run(NPC_HELD_UP_CAP_MS - 500);         // held up, but under the cap
     assert.equal(b.recoveries.length, 0);
     window.player = { x: 300, y: 300, body: { center: { x: 300, y: 300 } } }; // steps away
     b.run(NPC_STUCK_MS + 200);
     assert.equal(b.recoveries.length, 1);
+});
+
+test('held-up cap: a player who stays beside the NPC for the cap no longer holds the recovery off', () => {
+    const b = walker();
+    const events = [];
+    window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
+    window.player = { x: 20, y: 0, body: { center: { x: 20, y: 0 } } };
+    b.run(NPC_HELD_UP_CAP_MS - 500);
+    assert.equal(b.recoveries.length, 0, 'not released before the cap');
+    assert.equal(events.length, 0);
+    b.run(1000);                              // the cap runs out with the player still beside
+    assert.equal(b.recoveries.length, 1, 'the normal recovery runs at the cap, not NPC_STUCK_MS later');
+    assert.equal(b.recoveries[0].attempt, 1);
+    assert.deepEqual(events.map(e => e[0]), ['npc_held_up_released']);
+    assert.equal(events[0][1].npcId, 'len');
+    b.run(2 * (NPC_STUCK_MS + 200));          // and it escalates to dropping the target
+    assert.equal(b.recoveries.at(-1).attempt, 3);
+    delete window.eventDispatcher;
+});
+
+test('held-up cap: heldUpCapMs on the NPC changes it, false removes it', () => {
+    let b = walker();
+    b.config.heldUpCapMs = 2000;
+    window.player = { x: 20, y: 0, body: { center: { x: 20, y: 0 } } };
+    b.run(1800);
+    assert.equal(b.recoveries.length, 0);
+    b.run(600);
+    assert.equal(b.recoveries.length, 1);
+    b = walker();
+    b.config.heldUpCapMs = false;
+    b.run(3 * NPC_HELD_UP_CAP_MS);
+    assert.equal(b.recoveries.length, 0, 'no cap');
+});
+
+test('held-up cap: the clock restarts when the player steps away and back', () => {
+    const b = walker();
+    const near = { x: 20, y: 0, body: { center: { x: 20, y: 0 } } };
+    const far = { x: 300, y: 300, body: { center: { x: 300, y: 300 } } };
+    window.player = near;
+    b.run(NPC_HELD_UP_CAP_MS - 1000);
+    window.player = far;
+    b.run(1000);                              // away for a beat, under NPC_STUCK_MS
+    window.player = near;
+    b.run(NPC_HELD_UP_CAP_MS - 1000);
+    assert.equal(b.recoveries.length, 0, 'a fresh hold, still under the cap');
 });
 
 test('a path request in flight re-arms the watch', () => {

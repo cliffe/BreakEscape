@@ -201,21 +201,23 @@ flowchart TD
   rc_tr_item_b_3{"Test stick"}
   rc_tr_item_c_4{"Test photo"}
   rc_tr_box_5{"Test box"}
-  rc_tr_folder_6{"test folder"}
-  rc_tr_bin_7{"test waste bin"}
-  rc_npc_anjali_rao_8("Anjali Rao")
+  rc_tr_tray_6{"test tray"}
+  rc_tr_folder_7{"test folder"}
+  rc_tr_bin_8{"test waste bin"}
+  rc_npc_anjali_rao_9("Anjali Rao")
 
   tr_room --> rc_training_kiosk_1
   tr_room --> rc_tr_item_a_2
   tr_room --> rc_tr_item_b_3
   tr_room --> rc_tr_item_c_4
   tr_room --> rc_tr_box_5
-  tr_room --> rc_tr_folder_6
-  tr_room --> rc_tr_bin_7
-  tr_room --> rc_npc_anjali_rao_8
+  tr_room --> rc_tr_tray_6
+  tr_room --> rc_tr_folder_7
+  tr_room --> rc_tr_bin_8
+  tr_room --> rc_npc_anjali_rao_9
 
   class tr_room room
-  class rc_training_kiosk_1,rc_tr_item_a_2,rc_tr_item_b_3,rc_tr_item_c_4,rc_tr_box_5,rc_tr_folder_6,rc_tr_bin_7 item
-  class rc_npc_anjali_rao_8 npc
+  class rc_training_kiosk_1,rc_tr_item_a_2,rc_tr_item_b_3,rc_tr_item_c_4,rc_tr_box_5,rc_tr_tray_6,rc_tr_folder_7,rc_tr_bin_8 item
+  class rc_npc_anjali_rao_9 npc
   class node_start start
 ```

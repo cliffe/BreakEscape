@@ -299,3 +299,34 @@ test('view: a config with no usable board shows a note, not a crash', () => {
 });
 
 test('no console errors', () => { assert.deepEqual(errors, []); });
+
+test('last card summary counts come from the board rows, not typed numbers', () => {
+    const r = raw();
+    r.last.text = '{Quiet} of the {total} numbers did nothing. {Replied} replied, {replied} in all. {quiet} stayed quiet.';
+    const m = make(null, r);
+    m.send();
+    // rows: 1 none, 2 read, 3 reply, 4 reply, 5 none (the reporter), 6 read, 7 none, 8 none -> quiet 5, replied 2, total 8
+    assert.deepEqual(m.summaryCounts(), { quiet: 5, replied: 2, total: 8 });
+    assert.equal(m.lastLines().find((l) => l.kind === 'text').text, 'Five of the eight numbers did nothing. Two replied, two in all. five stayed quiet.');
+    // nobody replied: the sentence says none rather than a stale count
+    const none = raw();
+    none.rows = none.rows.map((row) => (row.state === 'reply' ? { slot: row.slot, state: 'none' } : row));
+    none.last.text = '{Replied} replied.';
+    const m2 = make(null, none);
+    m2.send();
+    assert.equal(m2.summaryText(), 'None replied.');
+    // a textNoReply variant replaces the text only when nobody replied
+    none.last.text = '{Replied} replied.';
+    none.last.textNoReply = 'Nobody replied. {Quiet} stayed quiet.';
+    const m3 = make(null, none);
+    m3.send();
+    assert.equal(m3.summaryText(), 'Nobody replied. Seven stayed quiet.');
+    const some = raw();
+    some.last.text = '{Replied} replied.';
+    some.last.textNoReply = 'Nobody replied.';
+    const m4 = make(null, some);
+    m4.send();
+    assert.equal(m4.summaryText(), 'Two replied.');
+    // plain text with no token is unchanged
+    assert.equal(make().summaryText(), 'Two of eight wrote back.');
+});
