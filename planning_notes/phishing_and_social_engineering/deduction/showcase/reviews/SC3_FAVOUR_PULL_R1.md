@@ -431,3 +431,14 @@ per job, `ONLY=<job> PLAYTEST_PORT=3101 tools/playtest/se/run-suite.sh`. Logs in
 Only sc3-favours-late wrote a LANE_TIMES note into its log. The other jobs' logs and check files contain none.
 sc3-favours-backfire failed on the first run after late passed; per the run order only a late failure was a stop, so the
 rest ran. Disk stayed above 800 MB free on both / and /data before every job.
+
+## FP-P live run 2: sc3-favours-backfire diagnosis and fix
+
+Cause: two stale bridge steps, no scenario, ink or engine bug. (1) After marking Osei Not an agent with a reason, the
+reason popover was still open, so the bridge's single `mg close` (Escape) closed only the popover and the intel board
+stayed open (`stillOpen:true`); every later move, interact and the drawer open were refused as `minigame-active`, which
+is why the wait at line 163 returned false and 12 assertions followed. Fixed by closing with `__s.closeAny()`.
+(2) Line 163 itself asserted `sc3_drawer_open===false`, but the favour reward unlocks the drawer, which fires
+`item_unlocked` and sets `sc3_drawer_open` true by design (the ink reads `sc3_drawer_open or deduction_favour_*`). Live
+value read at that step: master key absent, `sc3_drawer_open=true`. Assertion now `===true` (still no master key).
+Re-run on :3101 (game 1649): sc3-favours-backfire 39/39 PASS. Server on :3101 stopped after.
