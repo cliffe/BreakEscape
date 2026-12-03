@@ -744,6 +744,9 @@ export class NPCBehavior {
                 maxHP: config.hostile?.maxHP,
                 attackCooldown: config.hostile?.attackCooldown,
                 attackRange: config.hostile?.attackRange,
+                // Optional [{ condition, attackDamage, maxHP, ... }], first match wins
+                // (npc-hostile.js configuredHostileStats; doom DB-J)
+                statsWhen: Array.isArray(config.hostile?.statsWhen) ? config.hostile.statsWhen : undefined,
                 // Chase leash (7.1a), opt-in with leash: true: px from the
                 // NPC's post, and whether it still follows the player out of
                 // its room (npc-chase-leash.js). Unleashed NPCs ignore both.

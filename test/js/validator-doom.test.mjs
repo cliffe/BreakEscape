@@ -151,7 +151,9 @@ const warnCases = [
   [13, 'seven thresholds', (j) => { j.doom.thresholds = [11, 20, 30, 40, 50, 60, 70].map((at) => ({ id: `t${at}`, at, label: 'm' })); for (const t of j.doom.thresholds) j.globalVariables[`doom_threshold_t${t.at}`] = false; delete j.globalVariables.doom_threshold_steps; delete j.globalVariables.doom_threshold_flood; j.rooms.culvert.locked = false; }, 'more than six'],
   [13, 'close thresholds', (j) => { j.doom.thresholds[1].at = 42; }, 'closer than 4%'],
   [17, 'driftBelowMarks with drift reaching a mark', (j) => { j.doom.driftBelowMarks = true; j.doom.drift.until = 50; }, 'patience alone'],
-  [19, 'statsWhen', (j) => { j.rooms.hall.objects[0].statsWhen = 'briefed'; }, 'statsWhen is ignored'],
+  [19, 'statsWhen that is not a list', (j) => { j.rooms.hall.objects[0].statsWhen = 'briefed'; }, 'must be a list'],
+  [19, 'a statsWhen row with no condition', (j) => { j.rooms.hall.objects[0].statsWhen = [{ maxHP: 90 }]; }, 'no condition'],
+  [19, 'a statsWhen row that sets nothing', (j) => { j.rooms.hall.objects[0].statsWhen = [{ condition: 'globalVars.briefed' }]; }, 'changes nothing'],
   [20, 'room not locked', (j) => { j.rooms.culvert.locked = false; }, 'not locked'],
   [20, 'unlock_door with a condition', (j) => { j.doom.thresholds[0].actions[0].condition = 'globalVars.briefed'; }, 'condition'],
   [20, 'sole opener of a biometric room', (j) => { j.rooms.culvert.lockType = 'biometric'; }, 'client opens'],
@@ -167,6 +169,12 @@ for (const [n, name, mutate, frag] of warnCases) {
     assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1)}`);
   });
 }
+
+test('DB19: a well-formed statsWhen raises nothing', { skip }, () => {
+  const j = clone();
+  j.rooms.hall.objects[0].statsWhen = [{ condition: 'globalVars.doom_level >= 60', maxHP: 90, attackDamage: 14 }];
+  assert.deepEqual(warns(lint(j), 19), []);
+});
 
 test('DB11: readouts of exactly 8 characters do not warn (rev 5.1)', { skip }, () => {
   const j = clone();

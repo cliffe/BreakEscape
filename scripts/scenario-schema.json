@@ -5679,6 +5679,21 @@
                     "maxHP": {"type": "number", "description": "Hit points (default from combat-config.js)."},
                     "attackCooldown": {"type": "number", "description": "Milliseconds between attacks (default from combat-config.js)."},
                     "attackRange": {"type": "number", "description": "Attack reach in pixels (default from combat-config.js)."},
+                    "statsWhen": {
+                      "type": "array",
+                      "description": "Optional. Rows of { condition, attackDamage, maxHP, attackCooldown, attackRange }; the first row whose condition holds (global-condition syntax, e.g. \"globalVars.doom_level >= 60\") overrides those numbers when the NPC turns hostile and when a reload restores it. No match: the base numbers.",
+                      "items": {
+                        "type": "object",
+                        "required": ["condition"],
+                        "properties": {
+                          "condition": {"type": "string"},
+                          "attackDamage": {"type": "number"},
+                          "maxHP": {"type": "number"},
+                          "attackCooldown": {"type": "number"},
+                          "attackRange": {"type": "number"}
+                        }
+                      }
+                    },
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},

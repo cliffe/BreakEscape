@@ -732,10 +732,28 @@ module ValidateSocial
       [warn_("DB17: driftBelowMarks is true but drift.until (#{drift_until(d)}) reaches the first mark (#{first}): patience alone would cross it")]
     end
 
+    STATS_WHEN_KEYS = %w[attackDamage maxHP attackCooldown attackRange].freeze
+
+    # DB19 (DB-J landed): behavior.hostile.statsWhen is read by the engine; check its rows are usable.
     def self.db19(f)
-      found = false
-      each_hash(f.json) { |h| found ||= h.key?('statsWhen') }
-      found ? [warn_('DB19: statsWhen is ignored in v1; use a hidden variant (design 4.1)')] : []
+      issues = []
+      each_hash(f.json) do |h|
+        next unless h.key?('statsWhen')
+
+        rows = h['statsWhen']
+        unless rows.is_a?(Array)
+          issues << warn_('DB19: statsWhen must be a list of { condition, attackDamage/maxHP/attackCooldown/attackRange } rows; the engine ignores anything else')
+          next
+        end
+        rows.each_with_index do |r, i|
+          if !r.is_a?(Hash) || !r['condition'].is_a?(String) || r['condition'].strip.empty?
+            issues << warn_("DB19: statsWhen[#{i}] has no condition string; the row never matches")
+          elsif STATS_WHEN_KEYS.none? { |k| r[k].is_a?(Numeric) && r[k].positive? }
+            issues << warn_("DB19: statsWhen[#{i}] sets no positive attackDamage, maxHP, attackCooldown or attackRange; it changes nothing")
+          end
+        end
+      end
+      issues
     end
 
     # ---- DB20: a threshold's door ------------------------------------------------------------------------
