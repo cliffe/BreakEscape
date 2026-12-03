@@ -2694,3 +2694,6 @@ Later: art hash feat/ca-art-r8 after the viseme yeses, then wire Ross/Craig/Sami
 Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
 - T526 landed labels 56e28fcf1 (main a0b8bf520). SENT ca16 r2 phase 1 303a2bb7b (main 7accf3b38 merged; js 1234/0, rails 6968 0F): in T528.
 - Phase 2: Sonnet a932cb7e2fc8e78c8 on fix/ca16-round2 from 303a2bb7b, slot B. Covers A text trims, B choice-aware feedback, C m-14 card gating, D replay hook. It merges main before its final checks.
+- Phase 2 first agent hit the guard at 0bcea1c38. Engine built: replayLine, pickCopyText arrays, truthWhen, compactBrief. No scenario text, no proof. Handover in b-ca16-fix2 ca16_r2_HANDOVER.md "Phase 2 progress".
+  Step 1 (running, Sonnet a957c372d7b6789c4): schema entries and unit tests only.
+  Step 2 (queued, after step 1): scenario text A-D in the erb, e16/defend.json and the full_only.json mirror; regenerate the defend shell, then --kit and proof5; live two-route proof on slot B; merge main; final suites; then the hash.
