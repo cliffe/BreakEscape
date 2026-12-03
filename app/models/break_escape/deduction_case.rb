@@ -26,7 +26,7 @@ module BreakEscape
                      tamperText nudge strings markedLabel earlyCollapse].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_DEBRIEF_KEYS = %w[heading].freeze
+    PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
     def deduction_config
