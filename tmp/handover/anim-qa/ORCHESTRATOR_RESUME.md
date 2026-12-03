@@ -58,3 +58,10 @@ Atlas rebuilds are blocked: `import --offline --force` refuses on drift because 
 - cross-punch N investigation: not a mapping/mislabel. The committed N overrides are identical to PixelLab's export north strip, and PixelLab generated that strip turned three-quarters to camera (face, glasses, jacket front). No direction in the export has back-view punch frames to remap (NE/NW are side profiles, S is front). Fix needs generation: after the reset, `fix cliffe_schreuders cross-punch north 0-5 --use ai` ("seen from behind: back of head and brown jacket, no face or glasses") about 10 gens, or rerolls at 1 gen/take; owner's yes required (owner sprite). Evidence: owner-q/cliffe_crosspunch_all_directions.png.
 - T494 landed: main 7cd8c6a31 with the cliffe falling-N fix. Cross-punch N rerolls: BE0 asked the owner; DON'T generate until BE0 relays a yes (CA0 holds 4 gens in reserve until the reset). Merge main before any new work.
 - Cross-punch N: 4 rerolls (t05-t08), t08 back view accepted; atlas_diff 1 strip; evidence owner-q/cliffe_crosspunch_8dir_before_after.png and cliffe_crosspunch_north_all_takes.png. Committed c3a128473.
+- T505 landed and pushed: main = origin/main = 20c92caf2 with the cliffe cross-punch N back view. Animation QA complete apart from the post-reset residual list above.
+
+## Sweep 2 (3 Dec): owner said anim_sweep = all, cap 250 gens (via BE0); send a hash per group as it goes green
+- Merged main 54763fd82 first. Balance 9779 (new cycle), but the cap is 250.
+- sweep2/BRIEF2.md + group-1..6.md (budgets 40,40,40,40,40,30; 20 reserve). Six Sonnet agents launched in parallel; relaunch on hand-back with the same prompt (they resume from group-N-report.md line 1).
+- When a group is complete: `sweep2/rebuild2.sh N <keys>` (serial: never two rebuilds at once, manifest writes), check rebuild-gN/*.diff (only EXPECTED strips), view the fixed strips, commit explicit paths (overrides, atlases png+json, characters.json, sweep2 reports), send the hash to BE0.
+- priya_s taking-punch NW stays open (classifier refusal).
