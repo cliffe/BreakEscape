@@ -29,7 +29,7 @@ writeFileSync(join(root, 'systems', 'social-intel.js'),
     'export function grantFact(fact, opts) { (globalThis.__granted ||= []).push({ fact, opts });'
     + " return { granted: true, label: 'Label ' + fact, readiness: { newlyReady: [] } }; }\n"
     + "export function readyToastText() { return ''; }\nexport function readyToastTitle() { return ''; }\n");
-for (const f of ['display-dashes', 'author-html', 'escape-html', 'lock-scope-refusal', 'flag-wording']) {
+for (const f of ['display-dashes', 'author-html', 'escape-html', 'lock-scope-refusal', 'flag-wording', 'conditional-text']) {
     writeFileSync(join(root, 'utils', `${f}.js`), read(`utils/${f}.js`));
 }
 writeFileSync(join(dir, 'flag-station', 'flag-station-minigame.js'), read('minigames/flag-station/flag-station-minigame.js'));
