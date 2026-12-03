@@ -646,7 +646,7 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         'Brass key: the only one was found on someone else, so Luc Delacroix could not have it.',
         'In the Archive: both were found elsewhere, so Luc Delacroix could not have one.',
         'Wants the Codex: all 3 were found elsewhere, so Luc Delacroix could not have one.',
-        'Brass key: only Luc Delacroix had room left for it. You never found this one; it would have settled it.',
+        'Brass key: only Luc Delacroix had room left for it. You worked this out by count; the brass key would have shown it directly.',
         'Only Luc Delacroix had room left for the remaining marked clues.'
     ]);
     assert.deepEqual(lines[0], { label: 'brass key', how: 'count', line: lines[0].line });
@@ -655,6 +655,13 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         sc.deduction.reveal.suspects.ded_a_delacroix.byCount = [{ clue: 'lecture_hall', how: 'pigeonhole' }];
     });
     assert.equal(card(M.buildDebriefModel(held.social, held.globals, { verdicts: {}, disclosed: true }), 'ded_a_delacroix').byCount[0].line, 'In the lecture hall: only Luc Delacroix had room left for it.');
+    // D4: a second fixture; a deduction by count is not rebuked, and the line names the clue it could have shown directly
+    const b = revealed('B', { suspects: { ded_b_okoro: { held: [], outcome: 'right_clear' } } }, (sc) => {
+        sc.deduction.reveal.suspects.ded_b_okoro.byCount = [{ clue: 'personal_device', how: 'pigeonhole' }];
+    });
+    const bLine = card(M.buildDebriefModel(b.social, b.globals, { verdicts: {}, disclosed: true }), 'ded_b_okoro').byCount[0].line;
+    assert.match(bLine, /^Personal device: only .+ had room left for it\. You worked this out by count; the personal device would have shown it directly\.$/);
+    assert.ok(!/never found|settled it/.test(bLine), bLine);
     // the stated count, for a clear and for a guilty suspect
     const stated = (id, k) => {
         const r = revealed('A', { suspects: { [id]: { held: [], outcome: 'right_clear' } } }, (s) => { s.deduction.guiltyCount = k; s.deduction.reveal.suspects[id].byCount = [{ clue: null, how: 'guiltyCount' }]; });

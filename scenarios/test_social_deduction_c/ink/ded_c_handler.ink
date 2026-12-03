@@ -28,6 +28,9 @@ VAR ded_c_baptiste_wary = false
 VAR se_intel_c_novak_kit_1 = false
 VAR se_intel_c_baptiste_kit_2 = false
 VAR se_intel_c_ahmed_kit_2 = false
+VAR se_intel_c_novak_kit_2 = false
+VAR se_intel_c_baptiste_kit_1 = false
+VAR se_intel_c_ahmed_kit_1 = false
 
 === start ===
 { deduction_closed:
@@ -65,7 +68,7 @@ Not sure where to start? Ask me.
 + {c_keycard_revoked and (c_waiting_ded_c_ahmed or c_out_ded_c_ahmed or c_released_ded_c_ahmed or ded_c_ahmed_wary) and (c_waiting_ded_c_baptiste or c_out_ded_c_baptiste or c_released_ded_c_baptiste or ded_c_baptiste_wary)} [I need the office code.] -> office_code
 + {c_pull_out and not c_leaving and not deduction_closed} [About getting out.] -> pull_out
 + [Where do I start?] -> tips
-+ {se_intel_c_novak_kit_1 or se_intel_c_baptiste_kit_2 or se_intel_c_ahmed_kit_2} [I've checked a kit. What else is there?] -> tips_more
++ {se_intel_c_novak_kit_1 or se_intel_c_baptiste_kit_2 or se_intel_c_ahmed_kit_2 or se_intel_c_novak_kit_2 or se_intel_c_baptiste_kit_1 or se_intel_c_ahmed_kit_1} [I've checked a kit. What else is there?] -> tips_more
 + [What does a sleeper look like again?] -> profile
 + [Talk later.] -> bye
 

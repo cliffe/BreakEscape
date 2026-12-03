@@ -429,7 +429,7 @@ function byCountLine(ctx, entry, s, name, truthStatus, held) {
         const key = def.count === 1 ? S.countOne : def.count === 2 ? S.countTwo : S.countMany;
         return fillString(key, { Label, name, n: def.count });
     }
-    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, name });
+    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, label: Label.toLowerCase(), name });
     if (entry.how === 'markedForced') return fillString(S.markedForced, { name });
     if (entry.how === 'guiltyCount') {
         const kk = ctx.ded.guiltyCount;

@@ -183,7 +183,7 @@ const TABLE = {
     countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
-    pigeonholeUnfound: '<Label>: only <name> had room left for it. You never found this one; it would have settled it.',
+    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; the <label> would have shown it directly.',
     guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
     guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',
     guiltyCountGuilty: 'The case has <k> guilty, and only <name> was left who could be.',
