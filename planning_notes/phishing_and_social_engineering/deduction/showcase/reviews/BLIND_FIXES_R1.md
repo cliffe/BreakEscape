@@ -553,3 +553,118 @@ negation for "sent a pass anyway" (both favours open the cupboard).
 needed. All three are data or ink text with no engine change. R3-M3 moves a `set_global` into `onBackfire`, which
 touches what the server serves, so round 4 is a delta on Opus (under "Cheaper later rounds"). It should check
 R3-M1 to R3-M3, rerun the tell table above, and can close the loop if it finds none.
+
+---
+
+# Round 4 (delta)
+
+Reviewer: Opus, read-only. Plan: `showcase/BLIND_FIXES.md` rev 2.2 at 51e71ded3 (the rev 2.2 changes and the round 3
+findings). Claims checked against the tree at 3393d296f with `git show` only (no exports; `/data` had 544 MB free).
+Game: the deduction showcases; fun and clear, not hard.
+
+**Verdict: ready to build. The loop closes at round 4.** R3-M1 to R3-M3 are closed. No blockers or majors. Three
+minors, one of them a new, cheap-to-close probe tell (R4-m1); none blocks a packet.
+
+## Severity table
+
+| Sev | Count | IDs |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 3 | R4-m1, R4-m2, R4-m3 |
+
+Round 3 outcomes: R3-M1, R3-M2, R3-M3 **fixed**. R3-m1 to R3-m5 **fixed**. None withdrawn.
+
+## 1. R3-M1 to R3-M3, checked
+
+- **R3-M1 fixed.** Both endings' line becomes "The drop parcel left the building with a member you helped." (plan
+  :272-274), replacing today's "...in a taped box." at `scenario.json.erb:111` and `:152`. The audit (plan :243-250) now
+  says "conditioned or not" and "an item-specific line in any shipped field counts", and names `music.events` and their
+  credits, which the bootstrap never filters (`game.rb:2745-2766`).
+- **R3-M2 fixed.** HaX's bark (plan :233-235) and Lunt's choice and reply (:192-194, :235-237) name the event (a member
+  walked out, pages torn), not the item. Grep list (:248) includes `box`, `charger`, `taped`, `keycard`, `card`, `parcel`.
+- **R3-M3 fixed.** The `set_global sc3_developer_left` sits in Pike's `onBackfire` (:219), which never reaches the
+  client: `onBackfire` is not in `PUBLIC_FAVOUR_KEYS` (`deduction_case.rb:28`), and a `set_global` in a server list is
+  consumed by the server and never becomes a client effect (`deduction_case.rb:576-579`, `next`). The client ink branch,
+  `sc3_drop_walked` and the askers' `sc3_drop_away` VAR are gone (:223-224). Halloway's `sc3_manager_left` is declared
+  and mapped identically and never set (:220-222).
+
+## 2. The tell table, re-run against rev 2.2's planned data
+
+| # | Candidate | Separates? | Status |
+|---|---|---|---|
+| 1 | Credits drop-away line | No: names no item, same in both endings | Fixed (R3-M1) |
+| 2 | HaX's `_left` barks (two mappings, one text) | No | Fixed (R3-M2) |
+| 3 | Lunt's choice, reply, refusal, once-guard | No: event words, no gender, no item | Fixed (R3-M2, R3-m2) |
+| 4 | `sc3_<role>_left` declarations, farewell barks, `setVisible` pairs | No in shipped data: same text, keyed on role | Fixed (R3-M3) |
+| 5 | Who can **write** `sc3_<role>_left` on a sync | **Yes, by probe.** See R4-m1 | Minor, new |
+| 6 | Reward shape (guest card vs server `unlock_door`) | No: per NPC, not per guilt; the parity probe lists it | Accepted (R3-m1) |
+| 7 | Public favour keys `item`, `room`, `unlockFact` | No: each asker's own item, known in play | Clean |
+| 8 | Charger box observation "taped shut"; the members' board post "Small box" (`erb:640`, `:1031`) | Only as in-world evidence a player can read and weigh; no shipped line now ties a box to the drop leaving | Clean |
+| 9 | Confirm text, asks, `stakesHidden`, HaX warning, pass barks | No: name-templated or symmetric (pass barks read both favour globals) | Clean |
+| 10 | Debrief notes, `debriefLine`, `twistNote`, `closingLine` | Server-only, post-close (`deduction_case.rb:144-161`) | Clean |
+| 11 | The memo of server-written names (`player_state['serverDeductionGlobals']`, `deduction_case.rb:345-353`) | No: the bootstrap ships chosen keys only (`games_controller.rb:362-407`), never the memo | Clean |
+
+**Invisible until it fires?** Yes, in what ships. Both globals are declared with the same default; nothing on the
+client sets either; Pike's arrives only as `serverGlobals` on the favour answer (`games_controller.rb:2796`, applied by
+`state-sync.js:372-395` through the shared writer, so `global_variable_changed` fires and the mappings run).
+
+**Does it reveal more than the verdict reveals when it fires?** No. It lands in the same answer as `sc3_drop_away` and
+the two tampers, which already say "that favour backfired, so that asker is guilty". That is the designed lesson
+(closing line: "Only what happened afterwards did"). `sc3_developer_left` adds only the asker's role, which the player
+knows (they just did his favour). With no `guiltyCount`, it settles nobody else.
+
+## Minors
+
+**R4-m1. The server's read-only list separates the askers.** `sc3_developer_left` sits in a deduction `set_global`, so
+`deduction_global_names_in` adds it to the server-written names (`deduction_case.rb:327`), and a client sync write to
+it is dropped (`game.rb:981`, `:997-1004`). `sc3_manager_left` is written by nothing on the server, so a client write
+to it is stored. A player who forges `sc3_manager_left = true` and `sc3_developer_left = true` in a sync and reloads
+sees which one stuck (Halloway vanishes on `room_entered`, Pike does not), and so who is guilty. It needs deliberate
+tampering and a reload, but the case already guards forged requests that would reveal guilt (`deduction_case.rb:483-486`,
+R1-S1). **Fix (data, symmetric, server-only):** give Halloway's favour an `onBackfire` that mirrors Pike's
+(`set_global sc3_manager_left`, plus the same `sc3_drop_away`, tamper pair shape optional). It never runs, because she
+is not guilty (`deduction_case.rb:503`), and it makes both names server-written. `onBackfire` is server-only and no
+deduction lint reads it for a clear suspect (`scripts/validate_social/deduction.rb:858-866`, `:1035`, `:1705` only
+collect it). The parity probe should then also assert both `_left` names are in `deduction_global_names_in`.
+
+**R4-m2. The `setVisible` fallback is right for the hide, but loses the farewell; name it in the plan.** The packet
+check can be answered now: a mapping's `setVisible` runs at once with the chat open (`npc-manager.js:2001-2005`, no
+chat check), and the server global is written with `openChat: true` (`state-sync.js:388`), so it fires while Pike's chat
+is still up in the usual case. Lunt's release already hides him with his chat open (`erb:390-401`), but his knot ends
+with `#exit_conversation` (`sc3_courier.ink:49`); Pike's does not. The fallback (hide on `conversation_closed:<npc>`
+with `globalVars.sc3_<role>_left` as the condition, and on `room_entered:sc3_floor`) is sound for the hide;
+`conversation_closed:` mappings are in use (`ca00_first_play`, `ca02_cv_lures`). Two gaps:
+- **The farewell bark.** A bark that fires during an open chat is held, and dropped on release if its NPC was hidden
+  meanwhile (`npc-manager.js:1660-1672`, `bark-release-policy.js`). With the bark on the global change and the hide on
+  the close, the order of the two decides whether the line shows. Fix: put the farewell on the `conversation_closed`
+  mapping itself, with `walkOut` (which "lets the bark play at once", `npc-manager.js:2006-2025`; it falls back to
+  `setVisible` without the walk module), `onceOnly`, for both askers; no farewell mapping on the global change.
+- **A late answer.** If the favour answer lands after the chat has closed, the close mapping has already run with its
+  condition false, and Pike stands on the floor while HaX says he walked out, until the next `room_entered:sc3_floor`.
+  The reward sends the player to the cupboard, so the gap is short. Accept and record it in the case sheet, and have
+  `showcase-favours-backfire` assert the farewell, then the hide, as planned.
+
+**R4-m3. The plan carries its review history.** AGENTS.md:75 asks that each plan version read as written fresh, with
+the history only in the review files. Rev 2.2 keeps three "What changed" tables (plan :24-86) and inline tags such as
+"(R1 m8)". Harmless to the builders, but it doubles the length they read. When the plan is next touched, move the
+tables here and drop the tags. One typo: "and and that both have" (:290).
+
+## 3. Is the plan ready to build?
+
+**Yes.** Nothing blocks the packets.
+- **BF-E1, BF-E2, BF-L:** unchanged since round 2, which cleared them. No commits since `ed23cb2d1` touch their files
+  except `deduction-view.js` (05348f77c, the popover review), which moves E2-c's fieldset from the cited `:303-315` to
+  about `:315-325`; the packet re-reads before editing. DL41 and DL40 are still at `:3552` and `:3575`, and no DL42 to
+  DL44 exists. Some other files have other sessions' uncommitted edits (`validate_scenario.rb`, `deduction_case.rb`,
+  `game.rb`); none is a BF packet's file, but BF-L must commit by explicit path.
+- **BF-SC1 and BF-SC6:** unchanged since round 2; no open findings.
+- **BF-SC3:** ready. Fold in R4-m1 (one `onBackfire` on Halloway's favour) and R4-m2 (the farewell on the close
+  mapping with `walkOut`) while building; both are data. No scenario commits since `ed23cb2d1`.
+- **Disk:** `/data` had 544 MB free at this review, under the brief's 2 GB line. The packets' bridges and validator
+  runs need room; free space first.
+
+## Does the loop close?
+
+**Yes.** Round 4 found no blockers or majors and confirms R3-M1 to R3-M3 closed, so by the review rule the loop stops
+here; round 5 is not needed. R4-m1 to R4-m3 are minors for the BF-SC3 builder (m1, m2) and the next plan edit (m3).
