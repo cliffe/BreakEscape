@@ -1,0 +1,204 @@
+# EP3 review, round 1 (fresh, adversarial)
+
+Commit under review: `58496b103` "Lodge EP3: opt-in area attack with a telegraph (d20)", on `build/deduction`.
+Files: `systems/npc-area-attack.js` (new), `systems/npc-behavior.js` (parseConfig, hostile update),
+`core/game.js` (`window.npcAreaAttacks`), `scripts/scenario-schema.json` (`areaAttack`),
+`test/js/npc-area-attack.test.mjs` (new). Context: `EH_LODGE_PLAN.md` d20, §15 G21, the Dreamer's tiers
+(lines 1366-1391, 1628). Kind of game: the deduction board's lodge (Eldritch Hacker), "fun and educational,
+not hard".
+
+Read-only review. Proof run: `bin/test-js test/js/npc-area-attack.test.mjs` 19/19 pass; validator on a
+scratch copy of `scenarios/probe_ep3` with bad values; mutation runs on a scratch copy of the JS tree
+(`/data/tmp/scratch/ded-EP3R1/mut`). No server started.
+
+**Verdict: not ready for the lodge to use.** One blocker (the ring is drawn under the floor), three majors
+(tier numbers, reduced-motion timing cue, the missing validator rule). The opt-in contract itself is clean.
+
+## Severity table
+
+| # | Sev | Finding | Where |
+|---|---|---|---|
+| B1 | blocker | The telegraph ring and the impact flash are drawn at depth 2, under every floor layer south of y=-64 and always under the light map, so the tell is likely invisible | npc-area-attack.js:161,163,189 |
+| M1 | major | The plan's tier numbers break the 15-per-ring / 30-per-cycle cap; risen and stands are not survivable for a non-dodging player | EH_LODGE_PLAN.md:1628 |
+| M2 | major | Under reduced motion the only "when does it land" cue is a fill alpha step of 0.28 → 0.36 → 0.46; no landing sound on a miss or block | npc-area-attack.js:165-169, 271 |
+| M3 | major | No validator rule (a G21 deliverable): `blockedBy` is not checked as declared or writable; no per-cycle damage cap; schema covers ranges only | scripts/validate_scenario.rb (absent) |
+| m1 | minor | `cancel()` is never called outside the test: a KO'd or hidden NPC's ring keeps filling, tinted, for the rest of the wind-up | npc-area-attack.js:314; grep |
+| m2 | minor | `sprite.destroyed` is not a Phaser 3.60 GameObject flag (unverified here, no Phaser source on disk); a despawned sprite passes the check and a second ring winds up on it | npc-area-attack.js:247,286,305 |
+| m3 | minor | The cooldown runs on `Date.now()` while the wind-up runs on the scene clock: a paused scene still counts down the cooldown | npc-area-attack.js:103, 252 |
+| m4 | minor | Holding the NPC through `npcCombat.npcAttacking` has side effects: guard drops, `armouredWindup` styles shrug punches, a recovery window opens at landing. Probably good, but not documented or tested | npc-area-attack.js:118-119; npc-combat.js:89,98,102-105 |
+| m5 | minor | A player punch during the wind-up wipes the violet tell tint (`flashTint` ends in `clearTint`) | sprite-effects.js:36-40 |
+| m6 | minor | `hitPlayer`'s doc comment promises a knockback; there is none | npc-area-attack.js:136-147 |
+| m7 | minor | `specFor` returns the raw block unclamped if it has a `radiusPx` key | npc-area-attack.js:230 |
+| m8 | minor | Event names: no lint applies, so no fix needed; but no `:<npcId>` suffix, and a pausing mapping on the wind-up cancels every wave | npc-area-attack.js:272,303; npc-attack-guard.js:61-67 |
+| m9 | minor | Test gaps: `AreaTellView`, the reduced-motion shake guard and the hold-in-place are not pinned (mutations pass 19/19) | test/js/npc-area-attack.test.mjs |
+| m10 | minor | The dodge time assumes a straight walk out; a ring wider than the room's free floor can't be dodged | npc-area-attack.js:49-51 |
+| m11 | minor | Wave count and cooldown are lost on reload (plan G21 listed "restore on reload" as a test). Acceptable for v1; record the deferral | npc-area-attack.js:215 |
+
+Counts: **1 blocker, 3 major, 11 minor.**
+
+## 1. Opt-in (clean)
+
+- `parseConfig` (npc-behavior.js:757-760) yields `areaAttack: undefined` unless `config.hostile.areaAttack` is
+  an object; the test runs the real method body (test:257-268). Every other hostile key is unchanged.
+- The hostile update (npc-behavior.js:2976-2986) adds one falsy property read for an NPC without the key,
+  after the existing `pauseToAttack` early return (2970), so the order of existing branches is unchanged.
+- Cost: the behaviour manager throttles updates to every 50 ms (npc-behavior.js:307-310), so `tryStart` runs at
+  about 20 Hz for a keyed NPC, not every frame. It does a Map lookup, a WeakMap lookup (the copied block is a
+  stable object, so it is normalised once), cheap guards, and `feetClear` only once the player is within the
+  ring plus one tile. Fine.
+- A hidden NPC's update never runs (npc-behavior.js:328-329), so the lodge's pre-placed hidden tiers cannot
+  fire a wave before they are revealed. Good, and worth a line in the plan.
+- `npcCombat.update` has no caller (grep), and the hostile update returns before `attemptAttack`
+  (npc-behavior.js:3025) during a wind-up, so a wind-up does not spam the "already attacking" log.
+
+## 2. Fairness
+
+**B1: the ring is probably invisible.** `edge`, `fill` and `flash` are `setDepth(2)` (npc-area-attack.js:161,
+163, 189). Floor tile layers sit at `roomWorldY + 0.1`, where `roomWorldY = position.y + TILE_SIZE * 2`
+(rooms.js:2050, 2086), and the start room is at y=0 (rooms.js:1854). So every floor at or south of the start
+room is at depth 64.1 or more and draws over the ring. A room north of the start has a negative floor depth, and
+there the ring draws over walls and furniture. In a lit room the light map sits at `LIGHT_DEPTH` = 100000
+(constants.js:18), and markers that must stay readable go above it through `overlayDepth()` (constants.js:15-20;
+the LOS cone does this at npc-los.js:509). The lodge's undercroft is the darkest room in the mission. The whole
+fairness argument ("so it can always be dodged", plan:1386-1387) rests on this ring. **Fix:** draw the ring and
+flash at `overlayDepth(<room floor depth> + small)`, or at least above the floor and the light map, and add a
+fake-scene test that pins the depth rule. The author's live check should settle this. (Pre-existing: the
+melee `dangerCircle` in attack-telegraph.js:54 uses depth 1 and has the same problem. Out of scope, but it
+suggests nobody has seen that circle either.)
+
+**Telegraph before damage:** holds. Damage is only applied in `land()`, which only runs from the wind-up timer
+(npc-area-attack.js:273, 277-302). The test pins the order and no hit at 1499 ms (test:96-110).
+
+**Dodge time:** `minimumWindUpMs(r) = r·32/150·1000 + 500` (lines 49-51; `TILE_SIZE` 32, `MOVEMENT_SPEED` 150,
+constants.js:13,39). For r=3 that is 1140 ms, so the default 1500 leaves 860 ms to react; at r=6 it is 1780 ms.
+It is conservative in two ways: the player's feet can't be at the centre (the NPC's body is there), and the
+edge test uses the player's body centre, so half a body over the line is safe. Running (×1.5, player.js:1184)
+only helps. It is optimistic in one way (m10): it assumes a straight walk out. Furniture inside the ring, or a
+room whose free floor is narrower than the ring's 6-tile diameter at r=3, can leave no outside to reach.
+Add a validator warning: radius at most (the room's shorter interior side ÷ 2) − 1 tiles.
+
+**No wall between:** `feetClear` (interaction-walls.js:285-292) blocks across rooms unless an open door joins
+them, then checks walls. Checked both at the start (line 257) and at landing (line 294). A wave reaches through
+an open doorway into the next room, but furniture does not block it. Both are acceptable; say so in the schema
+description.
+
+**Stacking with other hostiles:** the wave goes through `playerHealth.damage` like a punch, with no
+invulnerability window (player-health.js:75-123), so it stacks freely with robed figures' punches. During the
+wind-up the Dreamer itself cannot punch (`npcAttacking` held, npc-combat.js:131), and it resumes after landing.
+
+**M1: the tier numbers.** Plan G21 (line 1628): dim 10 × 1 wave; waking 15 every 9000 ms; risen 20 every 6000;
+stands 25 × 2 rings every 4500. At 100 HP (combat-config.js:48), with the Dreamer's punch at the default 10
+(combat-config.js:69):
+
+| Tier | Plan per cycle (cycle length) | Missed cycles to KO | Capped: 15/ring, ≤30/cycle |
+|---|---|---|---|
+| dim | 10, once | never | 10, once (no change) |
+| waking | 15 (≈10.5 s) | 7 (≈73 s) | 15, cooldown 9000 (no change) |
+| risen | 20 (≈7.5 s) | 5 (≈37 s) | **15**, cooldown 6000-7000 |
+| stands | **50** (≈7.5 s: 4.5 s + two 1.5 s wind-ups) | **2 (≈15 s)** | **15 × 2 = 30**, cooldown **≥ 6000** → 4 cycles (≈36 s) |
+
+Stands as planned KOs a player who hasn't learned to dodge in about two cycles, before counting punches or the
+robed figures. That breaks "fun, not hard" and "even the worst case is beatable" (plan:1391). With the cap, it
+is survivable: each wave is visibly dodgeable (once B1 is fixed), and the ward blocks the first one. **Fix:**
+rewrite the G21 numbers to the capped column, and enforce the cap in the validator (M3) so a later mission
+can't author 40 × 2.
+
+## 3. Robustness
+
+- **Reload mid-wave (m11):** the state Map is memory only (line 215). On reload a running wind-up vanishes
+  (favours the player), the cooldown resets (the next approach starts a wave at once), and `waves` resets, so
+  the dim tier's `maxWaves: 1` re-arms one more 10-point wave. The ward clear goes through the normal globals
+  sync (`clearGlobal` → `stateSync.requestSoon`, lines 121-129; `merge_global_variables!`, game.rb:967-997),
+  so a used ward stays used, unless the global is read-only (see M3). **Acceptable for v1**: the worst case
+  is one extra small wave in the solved case. But G21's test list says "restore on reload", so record the
+  deferral in the plan and the log, not silently.
+- **KO mid-wind-up (m1):** `land()` sees `npcAble` false and fizzles uncounted, clearing the view
+  (lines 286-289; test:209-220). But nothing calls `cancel()` (grep finds only test:223), so for the rest of the
+  wind-up (up to 5 s) the ring keeps filling and the KO'd body stays violet. Wire `cancel` to `npc_ko:<id>`,
+  `npc_hostile_changed` (false) and a hide or despawn (the same three should also cover m2).
+- **Player leaves the room:** the landing re-checks `feetClear`, so a player through a closed door is missed.
+  A player still in a doorway with the door open can be hit (see above).
+- **Paused game:** a Phaser pause freezes the timer and tweens, so the wind-up resumes fairly. The VM/tab-hidden
+  pause and pausing minigames make `strikeAllowed` false and the wave fizzles (npc-attack-guard.js:41-82).
+  The cooldown runs on `Date.now()` (m3), so a long pause hands the Dreamer a ready wave on resume. Move the
+  cooldown to the scene clock.
+- **No resume grace:** melee waits `ATTACK_RESUME_GRACE_MS` (800 ms) after a minigame closes
+  (npc-combat.js:144-146); the area attack does not. Harmless, because the wind-up (≥1140 ms) is longer.
+
+## 4. Accessibility
+
+- **Reduced motion (M2):** the tween is replaced by two alpha steps on the fill (0.28 → 0.36 → 0.46, lines
+  165-169). That is not motion, which is right, but the difference is hard to see, especially in a dark room,
+  so a reduced-motion player gets no readable countdown. **Fix:** step the inner disc's *scale* in discrete
+  jumps (⅓, ⅔, full). A discrete change is not animation. Keep the stroke solid. The camera shake is correctly
+  skipped (line 146), and the 350 ms flash tween becomes a 250 ms static flash (lines 190-194). Good.
+- **Colour-only:** the danger is carried by shape (a ring on the floor) plus the creature's tint, so it is
+  not colour-only. The violet tint (0x9b3dff) is the one colour cue, and m5 wipes it on a punch. Once B1 is
+  fixed, check the ring's contrast on the lodge floor under its lighting. A shape cue over the creature (as the
+  melee telegraph does with its "!" at depth 900, attack-telegraph.js:41-43) would make it unmissable.
+- **Sound:** the wind-up plays `ui_alert_1`, a generic UI alert also used by ui-sounds.js:75, so it doesn't
+  say "wave". Only a hit plays a sound (`hit_impact`, line 143); a miss or a ward block lands silently. Add a
+  landing sound for every outcome (and a ward sound) so the rhythm can be learnt by ear. A2's art packet could
+  bring a proper wind-up sound.
+
+## 5. Tests
+
+Mutation runs on a scratch copy (results as `pass/fail` of 19):
+
+| Mutation | Result |
+|---|---|
+| none | 19/0 |
+| drop the `maxWaves` guard | 18/1 (caught) |
+| `land()` ignores `strikeAllowed` | 18/1 (caught) |
+| never release the NPC at landing | 18/1 (caught) |
+| the view ignores reduced motion (`if (reduced)` → `if (false)`) | **19/0 (not caught)** |
+| the shake ignores reduced motion | **19/0 (not caught)** |
+| the hold drops `setVelocity(0, 0)` | **19/0 (not caught)** |
+
+Reverting the behaviour or game.js hunks fails the source-regex wiring tests (test:246-255), and the module's
+logic (order, radius, wall, cooldown, rings, ward, fizzle) is well covered. Gaps (m9): `AreaTellView` is never
+constructed. Its depth (B1), reduced-motion path, tint save and restore, and `clear` are all unpinned. Add a
+fake-scene test (`add.circle` / `tweens.add` / `time.delayedCall` recorders) and assert the depth rule, no
+tweens under reduced motion, and the tint restored. Also add a behaviour test that the NPC's velocity is zeroed
+while `isWindingUp`.
+
+**Event-name lint:** there is nothing to fix. The only emit-literal lint is office-life V5
+(validate_office_life.rb:52-67, enforced by `validator-office-life-events.test.mjs`, which passes), and
+`hostile_area_windup` / `hostile_area_wave` match none of its stems. I found no other engine event-name list
+in `validate_scenario.rb`. Two suggestions (m8): also emit `hostile_area_wave:<npcId>` (the `npc_ko:<id>`
+convention), so a scenario mapping can target one boss or give the ward its own line by outcome. And warn
+the lodge build: if "The dark presses in." is wired to `hostile_area_windup` as anything that opens a pausing
+minigame or a cutscene (npc-attack-guard.js:61-67), every wave will fizzle. It must be a bark or a
+`lighting_dip`.
+
+## 6. Missing validator rule (M3), and whether it must come first
+
+What exists: the schema (scenario-schema.json:5352-5369) already gives range errors and rejects unknown keys.
+On a scratch probe, `damage: 500` and `radiusPx: 999` each produced a schema error. What doesn't: the same probe
+with `blockedBy: "no_such_global"` and `rings: 2` produced **no** finding. The rule G21 asks for should add:
+
+1. `blockedBy` names a declared global (scenario `globalVariables`) that is **not read-only**. Imported,
+   worn, credit and deduction-owned globals are dropped by `merge_global_variables!` (game.rb:976-978), so a
+   clear would come back on reload and the ward would block forever.
+2. A warning above **15 per ring** or **`damage × rings` > 30**, the lodge's fairness cap.
+3. `areaAttack` on an NPC with no `hostile` block, or with `koImmune` (a wave nobody can stop), as a warning.
+4. A warning when `windUpMs` is below `minimumWindUpMs(radius)` (the runtime raises it silently; say so).
+5. Optional: the room-fit warning from m10.
+
+**Should it come before the lodge uses EP3?** Yes. L7 is the first and only user, and items 1 and 2 are exactly
+the mistakes the lodge plan is set up to make (a ward global, and G21's current numbers break the cap). The
+rule is small (one check plus a JS-free Ruby test); land it with the B1/M2 fixes as EP3's follow-up, before L7
+swaps the stand-in for `areaAttack`.
+
+## Minor detail
+
+- m2: Phaser 3.60 clears `scene` and `active` on destroy. Code across the repo reads `.destroyed`, but it is
+  not set on GameObjects as far as I know (not checked against the Phaser source, which is not on disk). Use
+  `!sprite.active || !sprite.scene`. On a despawned sprite with `rings: 2`, `land()` would wind up the second
+  ring on it (line 305).
+- m4: holding the NPC through `npcAttacking` means `isGuarding` sees `attacking: true` (npc-combat.js:89),
+  so a guarded Dreamer drops its guard while winding up. `isArmoured` (npc-combat.js:98) makes an
+  `armouredWindup` style ignore hit stagger (player-combat.js:767, 786, 812). `endAttack` at landing opens the
+  style's recovery window (npc-combat.js:102-105). For a boss that is a good punish window, but decide it,
+  document it in the module header, and test it.
+- m7: drop the `if (raw.radiusPx) return raw;` shortcut (line 230). The WeakMap already caches.
