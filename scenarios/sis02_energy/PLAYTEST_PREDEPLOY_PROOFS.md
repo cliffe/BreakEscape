@@ -52,3 +52,81 @@ Next step if this must be settled: wrap `window.gameAlert` from page load, befor
 - Session logs: `tools/playtest/sis02_energy-predeploy-session.jsonl`, `tools/playtest/sis01_healthcare-predeploy-session.jsonl`, `tools/playtest/sis02_energy-toast-session.jsonl`.
 - Keyless server on :3002 stopped. No playtest-session process left running.
 - Screenshots: `tmp/screenshots/sis_predeploy_css/`.
+
+## 4. highlightAnomaly (b36d68186)
+
+Commits under test: `b36d68186` (optional `highlightAnomaly`), with `0179baf14` (main merged in) checked out for the runs. The first page load of the sis02 game overlapped the merge window and was closed before any check, so every count below comes from a fresh page load on `0179baf14`. Headless, 1400x1000, keyless server on :3002, sprite pinned to `female_office_worker_v2` and restored after each game.
+
+### sis02, HMI-ENG-02 session log: PASS
+
+Game 15725, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`. Workstation `hmi_eng_02`, minigame `log-filter`.
+
+- `.lf-anomaly-row` count: 0. `.lf-duration-growing` count: 0. Both read before the row was selected.
+- c.ellison row (SID-7841-AO, 2026-03-21 01:47, 04:43+, ACTIVE): class `lf-log-row` only, no amber. Screenshot `sis02-2-ellison-row.png`.
+- Selected by DOM click, detail pane shows FLAG SESSION. Screenshot `sis02-3-ellison-selected.png`.
+- FLAG SESSION opened "CONFIRM SESSION FLAG" ("Press CONFIRM to flag this session, or X to go back."). Screenshot `sis02-4-flag-confirm.png`.
+- CONFIRM closed the dialog. The log window stayed open with "✓ SESSION FLAGGED" in the detail pane, and the status bar line went blank. Open tasks moved on: `call_marcus_initial`, `find_workshop_key` and `unlock_workshop` appeared. Screenshot `sis02-5-after-confirm.png`.
+- Screenshots: `sis02-1-log-table.png` (table before scroll).
+
+### sis01, VPN authentication log: FAIL
+
+Game 15729, started in `it_security_office`, no carries. Terminal `vpn_terminal`, minigame `log-filter`, anomaly keyed `user: m.blake`, `ip: 185.220.101.47`.
+
+- `.lf-anomaly-row` count: 50 of 50 rows (expected 1). `.lf-duration-growing` count: 0.
+- The m.blake row at 08:52 (185.220.101.47, RO, NO) is amber, but so are the other 49 rows, including f.rahman, d.chen and l.foster. Screenshot `sis01-1-vpn-log-blake.png`.
+- Not flagged, as asked.
+
+Cause, from reading the code (not yet fixed): in `isAnomaly` (`log-filter-minigame.js`, around line 704-707), the anomaly has no `status` or `sourceIp`, so `entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp` compares `undefined === undefined` and is true for every row. The VPN rows carry `ip` and `result`, not `sourceIp` and `status`. That clause is in the parent commit (`b36d68186^`) too, so this commit did not add it. I did not run the parent to see whether it also showed 50 rows.
+
+### Clean-up
+
+- Games: 15725 (sis02), 15729 (sis01). Sprite restored on both.
+- Sessions closed. Server on :3002 stopped. No playtest-session process left, and no pid files.
+- Session logs `tools/playtest/sis02_energy-highlight-session.jsonl` and `tools/playtest/sis01_healthcare-highlight-session.jsonl` are kept locally and not committed.
+
+## 5. sis01 single amber row (98aa80a8f6)
+
+Commit under test: `98aa80a8f6` (matcher only highlights the user-keyed anomaly). Same run conditions as section 4: keyless server on :3002, headless, sprite pinned to `female_office_worker_v2`, sprite restored after each game.
+
+### sis01, VPN authentication log: PASS
+
+Game 15730, started in `it_security_office`, no carries. Terminal `vpn_terminal`, minigame `log-filter`.
+
+- `.lf-anomaly-row` count: 1 (expected 1). `.lf-duration-growing` count: 0. The one amber row reads `2025-11-03 08:52 m.blake 185.220.101.47 RO NO ACCEPT`. Screenshot `sis01-single-amber-row.png`.
+- Row selected by DOM click. The detail pane offers [LOOK UP IP], [INVESTIGATE ACCOUNT] and [FLAG LOGIN]. The button label on this log is "FLAG LOGIN", not "FLAG SESSION" as on sis02.
+- [FLAG LOGIN] opened the confirm, and [CONFIRM: FLAG ACTIVE SESSION] succeeded. Screenshot `sis01-single-amber-flag-confirm.png` (before confirm).
+- Flag succeeded: the "Task Complete: Find and flag the suspicious remote login" toast appeared, and "Mission Updated: Investigate the Attack" followed. Screenshot `sis01-single-amber-after-confirm.png`.
+
+### sis02, HMI-ENG-02 session log: PASS
+
+Game 15731, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`, as in section 4. The brief's start room `it_security_office` is the sis01 setup. The HMI-ENG-02 terminal is in the workshop, so this check could not run from that room.
+
+- `.lf-anomaly-row` count: 0 (expected 0). `.lf-duration-growing` count: 0. The log shows 40 rows. No flag was submitted.
+
+### Clean-up
+
+- Games: 15730 (sis01), 15731 (sis02). The sprite restore ran on both and reported nothing to undo. No restore file was written for either game.
+- Session logs: `tools/playtest/sis01_healthcare-single-amber-session.jsonl` and `tools/playtest/sis02_energy-single-amber-session.jsonl` (kept locally, not committed).
+- Keyless server on :3002 stopped. No playtest-session process or pid file left.
+
+## 6. sis02 ENG TOOL HISTORY unmarked (44c35173a)
+
+Commit under test: `44c35173a` (`highlightAnomaly` false also drops the audit-tab amber row and chevron). Run conditions as section 4: keyless server on :3002, headless, 1400x1000, sprite pinned to `female_office_worker_v2` and restored after the game.
+
+### sis02, HMI-ENG-02 session log and ENG TOOL HISTORY: PASS
+
+Game 15732, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`. Workstation `hmi_eng_02`, minigame `log-filter`.
+
+- Session flagged first: c.ellison 01:47 row selected by DOM click, FLAG SESSION, then CONFIRM: FLAG ACTIVE SESSION. The "Task Complete: Find the session on the jump server that shouldn't be there, and flag it" toast appeared. Investigation objectives moved on to "Message Marcus Webb and Investigate", then "Investigate the SIS", then "Isolate the Attacker".
+- ENG TOOL HISTORY tab opened after the flag. `.lf-audit-anomaly-row` count: 0 (expected 0). `.lf-audit-chevron` count: 0 (expected 0). Screenshot `sis02-6-eng-tool-history-tab.png`.
+- c.ellison WRITE_CONFIG row (2026-03-21 03:22, H2_ALARM_THRESHOLD 1.0% to 3.8% vol) selected by DOM click, since the harness's pointer clicks could not reach the audit rows. The COMMAND DETAIL overlay opened with operator c.ellison, old value 1.0% vol, new value 3.8% vol, result OK, session SID-7841-AO and the hydrogen note. Screenshot `sis02-7-write-config-detail.png`.
+- Banner under the tab title: "The safety controller keeps no change log; this is the workstation's own record." Opening the tab and the detail raised no toast and completed no task. The investigation stays open through the flag step and the objectives above, so the tab does not block it.
+- Note: after CONFIRM the log window closed by itself. Section 4 recorded it staying open. The tab was reached by opening HMI-ENG-02 again. Screenshot `sis02-6a-reopened.png` shows the reopened window.
+- Screenshot `sis02-14-debug-after-title-click.png` was taken after a first CONFIRM click landed on the dialog title and did nothing. The real button click came next.
+- Screenshots: `tmp/screenshots/sis_predeploy_highlight/`.
+
+### Clean-up
+
+- Game 15732. Sprite restored (`restore-sprite.sh`).
+- Session closed (79 commands). Session log `tools/playtest/sis02_energy-eng-tool-history-session.jsonl`, kept locally and not committed.
+- Keyless server on :3002 stopped and not listening. No playtest-session process left for this game.
