@@ -537,11 +537,11 @@ test('regression (L4 revert): the area-attack system is built unconditionally; r
     assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');
     assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\);/);
     assert.doesNotMatch(game, /window\.npcAreaAttacks = null/);
-    // The REAL output of Game#filtered_scenario_for_bootstrap for eh_lodge (which has areaAttack NPCs), from
-    // fixtures/lodge_bootstrap.json; test/models/break_escape/lodge_bootstrap_fixture_test.rb keeps it current.
+    // Field names of each room in a real eh_lodge bootstrap (Game#filtered_scenario_for_bootstrap), trimmed once into
+    // fixtures/lodge_bootstrap.json; the Rails test lodge_bootstrap_fixture_test.rb checks the live filter output.
     const bootstrap = JSON.parse(readFileSync(join(here, 'fixtures/lodge_bootstrap.json'), 'utf8'));
     assert.ok(Object.keys(bootstrap.rooms).length > 3, 'the fixture has the lodge rooms');
-    for (const [id, room] of Object.entries(bootstrap.rooms)) assert.equal('npcs' in room, false, `room ${id} sends no npcs`);
+    for (const [id, keys] of Object.entries(bootstrap.rooms)) assert.equal(keys.includes('npcs'), false, `room ${id} sends no npcs`);
     assert.equal(JSON.stringify(bootstrap).includes('areaAttack'), false);
     // A system built with no scenario knowledge still serves an NPC registered later.
     const sys = new NPCAreaAttacks({});
