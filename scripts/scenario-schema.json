@@ -90,15 +90,11 @@
       "description": "Optional [x, y], shares of the wallpaper's width and height where its subject sits. A narrow PC screen (a phone) crops the picture; the crop is centred on this point. Absent centres the picture."
     },
     "resumeSpawn": {
-      "type": "object",
-      "description": "batch-13 (opt-in): where the player respawns in the startRoom after a reload, in startPosition's tile units, e.g. by an awareness kiosk. Applies only to a resumed game and, when whenGlobal is named, only once that global is set (true, non-zero, non-empty). Default (unset): a reload spawns at startPosition, as before.",
-      "properties": {
-        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
-        "y": { "type": "number", "description": "Tile row (0 = top wall)" },
-        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a global that must be set for the respawn to apply (an episode's state global, say)" }
-      },
-      "required": ["x", "y"],
-      "additionalProperties": false
+      "description": "batch-13 (opt-in): where the player respawns after a reload, in startPosition's tile units, e.g. by an awareness kiosk. Applies only to a resumed game and, when whenGlobal is named, only once that global is set (true, non-zero, non-empty). `room` (optional) names another room to boot into, so a reload can start somewhere other than startRoom once a global holds; if the server refuses that room the game falls back to startRoom and startPosition, and the start room's NPCs still register. A list of such objects is allowed: the last whose whenGlobal holds wins. Default (unset): a reload spawns at startPosition in startRoom, as before.",
+      "oneOf": [
+        { "$ref": "#/definitions/spawnPoint" },
+        { "type": "array", "items": { "$ref": "#/definitions/spawnPoint" }, "minItems": 1 }
+      ]
     },
     "startPosition": {
       "type": "object",
@@ -583,16 +579,11 @@
         "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
         "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." },
         "respawnCheckpoint": {
-          "type": "object",
-          "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. Absent: the usual spawn.",
-          "properties": {
-            "room": { "type": "string", "minLength": 1, "description": "A room id of this scenario" },
-            "x": { "type": "number", "description": "Tile column (0 = left wall)" },
-            "y": { "type": "number", "description": "Tile row (0 = top wall; floor starts at row 2)" },
-            "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a declared global that must be set (true, non-zero, non-empty) for the checkpoint to apply. Absent: always applies after a KO Respawn." }
-          },
-          "required": ["room", "x", "y"],
-          "additionalProperties": false
+          "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. May be a list of {room, x, y, whenGlobal}: the last entry whose whenGlobal holds wins (no whenGlobal always holds). Absent: the usual spawn.",
+          "oneOf": [
+            { "$ref": "#/definitions/respawnPoint" },
+            { "type": "array", "items": { "$ref": "#/definitions/respawnPoint" }, "minItems": 1 }
+          ]
         }
       },
       "additionalProperties": false,
@@ -1308,6 +1299,30 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "respawnPoint": {
+      "type": "object",
+      "description": "One combat.respawnCheckpoint entry.",
+      "properties": {
+        "room": { "type": "string", "minLength": 1, "description": "A room id of this scenario" },
+        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
+        "y": { "type": "number", "description": "Tile row (0 = top wall; floor starts at row 2)" },
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a declared global that must be set (true, non-zero, non-empty) for the checkpoint to apply. Absent: always applies after a KO Respawn." }
+      },
+      "required": ["room", "x", "y"],
+      "additionalProperties": false
+    },
+    "spawnPoint": {
+      "type": "object",
+      "description": "One resumeSpawn entry.",
+      "properties": {
+        "room": { "type": "string", "minLength": 1, "description": "Optional: a room id of this scenario to boot into instead of startRoom (x,y are then that room's tiles)" },
+        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
+        "y": { "type": "number", "description": "Tile row (0 = top wall)" },
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a global that must be set for the respawn to apply (an episode's state global, say)" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
     "doomDisplay": {
       "type": "object",
       "description": "How the readout shows the level. percent: round(level / max * 100) + \"%\"; value: the level; unit: level * scale to `decimals` places plus `unit`; band: the label of the last band whose from <= level. Never a countdown. Closed.",
