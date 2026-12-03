@@ -203,9 +203,10 @@ export class MailClientMinigame extends SocialOverlayScene {
     /**
      * A found account's seeded mail is not in the bootstrap (the server withholds it until the account
      * is found). When a listed kind "found" account has none of its seeds in the config, ask GET
-     * /found_mail, add what comes back to the config and mailState, and redraw. Asked once per page
-     * for each set of found accounts (a mailbox that legitimately has no seeds is not re-asked on every
-     * open); a failed ask is forgotten so the next open asks again. A timed seed (deliverAt) starts its
+     * /found_mail, add what comes back to the config and mailState, and redraw. A
+     * non-empty answer is remembered per game and set of found accounts, so it is not asked again; an
+     * empty or failed answer is forgotten (the server may not have seen the gate global yet), so the
+     * next open asks again. A timed seed (deliverAt) starts its
      * countdown here, when it is first loaded after the gate opens, not at the start of the game.
      */
     async _loadFoundMail() {
@@ -224,7 +225,7 @@ export class MailClientMinigame extends SocialOverlayScene {
                 }
                 : null);
         if (!found.length || !ask) return;
-        const key = found.map((a) => a.id).sort().join('|');
+        const key = `${window.breakEscapeConfig?.gameId ?? ''}:${found.map((a) => a.id).sort().join('|')}`;
         const asked = (MailClientMinigame._foundMailAsked ||= new Set());
         if (asked.has(key)) return;
         asked.add(key);
@@ -232,7 +233,9 @@ export class MailClientMinigame extends SocialOverlayScene {
         try { answer = await ask(); } catch (err) { asked.delete(key); console.warn('Could not load the found mailbox', err); return; }
         const fresh = (Array.isArray(answer?.messages) ? answer.messages : [])
             .filter((m) => m && typeof m === 'object' && m.id && m.mailbox && !seeds.some((x) => x && x.id === m.id));
-        if (!fresh.length || !this.root) return;
+        // An empty answer may only mean the server has not seen the gate global yet: ask again next open.
+        if (!fresh.length) { asked.delete(key); return; }
+        if (!this.root) return;
         cfg.seededMessages = [...seeds, ...fresh];
         seedMailState(this.mailState, { seededMessages: fresh }, this.params.now ?? 0);
         const timed = fresh.filter((m) => m.deliverAt);

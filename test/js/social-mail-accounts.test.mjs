@@ -474,24 +474,29 @@ test('no server ask when the account is not listed or its seeds are already in t
     assert.equal(asks, 0);
 });
 
-test('an empty found mailbox is asked for once per page, not on every open', async () => {
+async function openFoundMailbox(withheld, answer, counter) {
+    const host = document.getElementById('host');
+    host.textContent = '';
+    window.gameState = { globalVariables: { acct_jed_pc: true } };
+    const scene = new MailClientMinigame(host, {
+        mailClient: withheld, social: social(), mailState: data.emptyMailState(), accountIds: ['guest', 'jed_pc'],
+        fetchFoundMail: async () => { counter.asks += 1; return answer; }
+    });
+    window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
+    scene.init();
+    scene.start();
+    await new Promise((r) => setTimeout(r, 0));
+    scene.cleanup();
+}
+
+test('an empty found-mailbox answer is asked again on the next open; a non-empty one is not', async () => {
+    const jedSeeds = config().seededMessages.filter((m) => m.mailbox === 'jed');
+    const without = () => { const c = config(); c.seededMessages = c.seededMessages.filter((m) => m.mailbox !== 'jed'); return c; };
     MailClientMinigame._foundMailAsked = new Set();
-    const withheld = config();
-    withheld.seededMessages = withheld.seededMessages.filter((m) => m.mailbox !== 'jed');
-    let asks = 0;
-    for (let i = 0; i < 3; i += 1) {
-        const host = document.getElementById('host');
-        host.textContent = '';
-        window.gameState = { globalVariables: { acct_jed_pc: true } };
-        const scene = new MailClientMinigame(host, {
-            mailClient: withheld, social: social(), mailState: data.emptyMailState(), accountIds: ['guest', 'jed_pc'],
-            fetchFoundMail: async () => { asks += 1; return { messages: [] }; }
-        });
-        window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
-        scene.init();
-        scene.start();
-        await new Promise((r) => setTimeout(r, 0));
-        scene.cleanup();
-    }
-    assert.equal(asks, 1);
+    const empty = { asks: 0 };
+    for (let i = 0; i < 3; i += 1) await openFoundMailbox(without(), { messages: [] }, empty);
+    assert.equal(empty.asks, 3);
+    const full = { asks: 0 };
+    for (let i = 0; i < 3; i += 1) await openFoundMailbox(without(), { messages: jedSeeds }, full);
+    assert.equal(full.asks, 1);
 });

@@ -1,9 +1,10 @@
 module BreakEscape
   # Found-account mail (SE mail client, social.mailClient): a mailbox whose every account is
   # kind "found" (each with an `unlockedBy` global) is earned, not given. A kind "created" account
-  # (freemail) also has an `unlockedBy`, but the player makes it at once and its mail is never withheld. Its seeded messages stay out of the bootstrap until the
-  # server's own copy of that global is true, then GET /found_mail serves them. A deduction claim by
-  # mail (via: mail) is refused when every message that grants the fact sits in a mailbox the player
+  # (freemail) also has an `unlockedBy`, but the player makes it at once, so its mail is never
+  # withheld. A gated mailbox's seeded messages stay out of the bootstrap until the server's own
+  # copy of that global is true, then GET /found_mail serves them. A deduction claim by mail
+  # (via: mail) is refused when every message that grants the fact sits in a mailbox the player
   # has not reached. Reads existing state only: nothing here is written to player_state or synced.
   module FoundMail
     extend ActiveSupport::Concern
