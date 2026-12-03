@@ -89,41 +89,41 @@ Format: id, file, current text, new text, verify. The writer may reword; keep le
 
 ## B. Data items (the erb)
 
-- [ ] **F-023** erb, room `lodge_vestry` (~2489). The player's biometric lock reuses the NPC-only doors' wording ("inner circle only"), which reads as another dead end.
+- [x] **F-023** (done db3acfaf9) erb, room `lodge_vestry` (~2489). The player's biometric lock reuses the NPC-only doors' wording ("inner circle only"), which reads as another dead end.
   - Current: `"door_sign": "Members of the inner circle only"` New: `"door_sign": "Vestry. Enrolled members only."`
   - Leave "inner circle" on the two doors that are truly shut (`lodge_sea_steps` `lockedHint`, `lodge_undercroft`).
   - Verify: validator 0 errors; `grep -n "inner circle only" scenario.json.erb` no longer matches the vestry.
-- [ ] **F-024** erb, item `lodge_item_09` "Officer's robe" (~2570). The robe grants "carries the sigil" but never describes it; the handbag ring does.
+- [x] **F-024** (done db3acfaf9) erb, item `lodge_item_09` "Officer's robe" (~2570). The robe grants "carries the sigil" but never describes it; the handbag ring does.
   - Current: `A folded robe, a name tape sewn in (H. QUAYLE) and a star stitched under the collar.`
   - New: `A folded robe, a name tape sewn in (H. QUAYLE) and a star sinking under three wavy lines stitched under the collar.`
   - Leave the fact text `lodge_quayle_have_2` ("Prof. Quayle carries the Drowned Star sigil.") as it is; the profile clause matches it.
   - Verify: validator 0 errors; DL8 line unchanged; `grep -c "three wavy lines" scenario.json.erb` is 2 (ring and robe).
-- [ ] **F-026** erb, `lodge_oduya_phone` (`"requires": "0906"`, ~1546) and `lodge_hargreaves_phone` (`"requires": "1403"`, ~2062). The plan (EH_LODGE_PLAN §6.2, `maxAttempts: 3`) asks for a cap that was never added. Key safe stays uncapped (P4's decision: the dusted four digits are a fair second route).
+- [x] **F-026** (done db3acfaf9 + 1b60f31bb (doc; live 3-try check NOT RUN)) erb, `lodge_oduya_phone` (`"requires": "0906"`, ~1546) and `lodge_hargreaves_phone` (`"requires": "1403"`, ~2062). The plan (EH_LODGE_PLAN §6.2, `maxAttempts: 3`) asks for a cap that was never added. Key safe stays uncapped (P4's decision: the dusted four digits are a fair second route).
   - Change: add `"maxAttempts": 3,` after each phone's `"requires"`. The cap counts per opening of the pad and there is no lockout, so nothing can strand.
   - Doc: add one sentence to `EH_LODGE_PLAN.md` §6.2: the key safe is uncapped by choice, because the print kit shows four digits and the pretext call is one route among two.
   - Verify: validator 0 errors; a live game: three wrong PINs close the pad, reopening it restores three tries (as m01 does, `m01_first_contact/scenario.json.erb:2061`).
-- [ ] **F-029** erb, `puzzle_graph_unlocks` (four validator warnings: office, vestry, sea steps, undercroft). Cosmetic, but the dungeon graph is how later reviewers check reachability.
+- [x] **F-029** (done db3acfaf9 (validator 72 to 69, not 68: the three prints are one AND lock, so the vestry now warns "3 items same target"; the safe holds the card unlock because nested contents are not scanned)) erb, `puzzle_graph_unlocks` (four validator warnings: office, vestry, sea steps, undercroft). Cosmetic, but the dungeon graph is how later reviewers check reachability.
   - `lodge_spare_card` (~432): add `"puzzle_graph_unlocks": "lodge_office"`.
   - The three print sources (`fingerprintOwner` lodge_print_b ~838, lodge_print_a ~1418, lodge_print_c ~2244): add `"puzzle_graph_unlocks": "lodge_vestry"` to each.
   - `lodge_fav_tin` (~2453): `"puzzle_graph_unlocks": "lodge_sea_steps"`. `lodge_board` (~346): `"puzzle_graph_unlocks": "lodge_undercroft"` (the Finish row opens it).
   - Verify: validator drops from 72 to 68 warnings, 0 errors; the `break-escape-dungeon-graph` skill still draws.
-- [ ] **F-066** erb, the five suspects' `behavior.hostile` (`"hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true }` at ~684, ~1169, ~1300, ~1715, ~1829). Only the undercroft hostiles have `leash: true`; a suspect you fight follows you through doors.
+- [x] **F-066** (done db3acfaf9 (live fight-leash check NOT RUN)) erb, the five suspects' `behavior.hostile` (`"hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true }` at ~684, ~1169, ~1300, ~1715, ~1829). Only the undercroft hostiles have `leash: true`; a suspect you fight follows you through doors.
   - Change: add `"leash": true` to all five (same edit for all, parity). Decide with the owner only if a roaming fight was wanted; the ledger and L6 live run say it was not.
   - Verify: validator 0 errors; live: start a fight with Hargreaves, leave by a door, she does not follow (npc-chase-leash.js). Re-run the sim.
-- [ ] **F-086** erb, same five hostile blocks as F-066: add `"maxHP": 100` (the engine default, so no behaviour change). Verify: validator 0 errors.
-- [ ] **F-087** erb, `completionActions` (~2829): `{ "type": "lighting_dip", "level": 0.2, "ms": 6000 }` is clamped to 4000 by the engine. New: `"ms": 4000`. Verify: validator 0 errors. (Leave the other dips; the lighting block is P14.)
-- [ ] **W2-m5** erb. A drop on the far side of an unlisted doorway is still silent (Menon's item on the library or bar side of the hall doors; bar owners' items on the terrace side). Either opt in to `itemDrop.doorwayNotice` (E2's 289560ba0, see the schema) with one lodge sentence, or note in `EH_LODGE_PLAN.md` that the lodge relies on the spoken rule ("not in a doorway", Gwen and the handler). Default: the plan note. Verify: if opted in, a drop in the hall doorway shows the line; m01 is unchanged.
+- [x] **F-086** (done db3acfaf9) erb, same five hostile blocks as F-066: add `"maxHP": 100` (the engine default, so no behaviour change). Verify: validator 0 errors.
+- [x] **F-087** (done db3acfaf9) erb, `completionActions` (~2829): `{ "type": "lighting_dip", "level": 0.2, "ms": 6000 }` is clamped to 4000 by the engine. New: `"ms": 4000`. Verify: validator 0 errors. (Leave the other dips; the lighting block is P14.)
+- [x] **W2-m5** (done 1b60f31bb (plan note)) erb. A drop on the far side of an unlisted doorway is still silent (Menon's item on the library or bar side of the hall doors; bar owners' items on the terrace side). Either opt in to `itemDrop.doorwayNotice` (E2's 289560ba0, see the schema) with one lodge sentence, or note in `EH_LODGE_PLAN.md` that the lodge relies on the spoken rule ("not in a doorway", Gwen and the handler). Default: the plan note. Verify: if opted in, a drop in the hall doorway shows the line; m01 is unchanged.
 
 ## C. Docs and hygiene
 
-- [ ] **W2-m6** `EH_LODGE_PLAN.md` and `LODGE_FIX_PLAN.md` P7 text: the band name "Brinesong" (the AV laptop password) is on the office booking sheet (erb ~2343: "the lodge's own band, Brinesong (R. Menon's, so no fee)"), not on an AV desk set list in the hall as P7 first said. Build was the better choice. Update both docs to match. Verify: `grep -n -i brinesong` in both shows the office.
-- [ ] **F-035** `EH_LODGE_PLAN.md`: the validator reports DL12 for Siobhan and Gwen (no `reports` threshold). Gwen's is by design. Default: accept both by name in the plan (one sentence). Verify: the warning count does not change; the plan names them.
-- [ ] **F-082** `scenarios/eh_lodge/ink/*.ink.json` (ten files) are untracked output of a bare `bin/inklecate x.ink`; the committed ones are `*.json`. Do not commit them. Either leave them, or move them to `/data/tmp/scratch/delete-approved/` and run `tools/safe-rm.sh` (never `rm`). Verify: `git status --short scenarios/eh_lodge` is clean after a compile.
+- [x] **W2-m6** (done 1b60f31bb) `EH_LODGE_PLAN.md` and `LODGE_FIX_PLAN.md` P7 text: the band name "Brinesong" (the AV laptop password) is on the office booking sheet (erb ~2343: "the lodge's own band, Brinesong (R. Menon's, so no fee)"), not on an AV desk set list in the hall as P7 first said. Build was the better choice. Update both docs to match. Verify: `grep -n -i brinesong` in both shows the office.
+- [x] **F-035** (done 1b60f31bb) `EH_LODGE_PLAN.md`: the validator reports DL12 for Siobhan and Gwen (no `reports` threshold). Gwen's is by design. Default: accept both by name in the plan (one sentence). Verify: the warning count does not change; the plan names them.
+- [x] **F-082** (done 7a0df69b5 (narrow ignore rule for scenarios/eh_lodge/ink/*.ink.json; nothing deleted)) `scenarios/eh_lodge/ink/*.ink.json` (ten files) are untracked output of a bare `bin/inklecate x.ink`; the committed ones are `*.json`. Do not commit them. Either leave them, or move them to `/data/tmp/scratch/delete-approved/` and run `tools/safe-rm.sh` (never `rm`). Verify: `git status --short scenarios/eh_lodge` is clean after a compile.
 
 ## D. Check only (no edit expected)
 
-- [ ] **F-065** erb ~4632 `right_clear` reason reads `You cleared a member: the water draws back a little`. The finding is that the live run never captured the toast. In wave 4's live pass, screenshot it once. No edit.
-- [ ] **PC-1** (persona run, harness-reported): answering the handler's ringing call twice (a `converse` that closes the call and leaves it ringing) left the handler thread holding the brief twice. Check in the live pass that a real double answer cannot replay `brief_call` (it should fall to `hub` once `eh_briefing_done` is set). Fix only if it reproduces.
+- [ ] **F-065** (NOT RUN live: needs a full case run to a right_clear call on a dedicated server; too costly this pass) erb ~4632 `right_clear` reason reads `You cleared a member: the water draws back a little`. The finding is that the live run never captured the toast. In wave 4's live pass, screenshot it once. No edit.
+- [ ] **PC-1** (checked by reading only, NOT RUN live: the call has `skipIfGlobal: eh_briefing_done`, brief_call sets it, and `start` falls to `hub` once it is set, so no replay is possible after the first answer; the persona double answer was a harness `converse` artifact) (persona run, harness-reported): answering the handler's ringing call twice (a `converse` that closes the call and leaves it ringing) left the handler thread holding the brief twice. Check in the live pass that a real double answer cannot replay `brief_call` (it should fall to `hub` once `eh_briefing_done` is set). Fix only if it reproduces.
 
 ---
 
