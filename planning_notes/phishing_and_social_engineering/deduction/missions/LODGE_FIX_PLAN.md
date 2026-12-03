@@ -593,3 +593,29 @@ Run on port 3100 (keyless), HEAD 189a3d95272007c178a6d68181509c273c70c6bc, one f
 - **P5, P9, P11 (ending), P12 (finale): not run.** No missed cultist walk, no circle screenshot, no doorman or combat check.
 
 Verifier (`verify-run.rb`, run through `bin/rails runner`): game 1620 "progress recorded", 1 task completed (`lodge_answer_handler`), globals `eh_briefing_done`, `lodge_vestry_print`; game 1622 "progress recorded", 2 tasks completed (`lodge_read_profiles`, `lodge_answer_handler`), globals include `trig_fired:t_lodge_board_read`. Both report 0 rooms beyond the first, 0 objects unlocked, 0 flags submitted.
+
+### Wave 2 live proofs (Haiku, port 3100, written by D2)
+
+Port **3100**. One fresh game each (`swap-scenario-game.rb`), one at a time, `PLAYTEST_PORT=3100`. D2 commits, in order: d8eea79b8 P4,
+1c08f826d P5, dd50f1ec3 P7, 502112227 review fixes, 66d81ba65 P8, e075b006a F-089. Run after S2's and X1's ink lands.
+
+1. **P4.** Fresh game, go straight to the lodge phone and Call Siobhan's desk line without visiting the notice board: the generic claim
+   is refused and the call ends. Call again at once: the line rings out. Walk into another room and back: the call connects again.
+   Read the notice board (the Saltgate line is on its own line), call: the named claim works and the code arrives. Call after the code: the
+   cold ask is gone.
+2. **P5.** Drop a member's raffle card in their room, let them scan it at the drum: the toast "<name> signed in at the drum. Your capture
+   log has it." shows once, alike for all five. Land the forum lure: Siobhan's aside shows on the next room entry, not in the composer.
+   Close the case after the forum lure landed: the credits carry the MFA line.
+3. **P7.** Meet Gwen, take the first lost-property item: the handler's bag message arrives before any bag is touched. Touch a bag first
+   instead: the suitcase trigger still sends it, once. Watch each owner's carry (dwell 10 s at the accepts object). Open the door
+   controller: the readers line shows. Brinesong is on the booking sheet in the office; Menon's tip names the hall coffee cup.
+4. **Review fixes.** Name two cultists, leave three alone: no "You stood up for ..." credit. Vouch one innocent: that one credit shows. The
+   board shows no summary nudge line.
+5. **P8.** Meet one member, take one topic: the favour is offered without any `unlockFact`. Do all five favours: the tips arrive, no
+   cell is earned (board shows no decided card). Vouch Wrona, do his favour, close: the sea door opens. Skip it and close: "The sea door
+   stays chained" shows.
+6. **F-089.** Drop an owner's lever item on the doorway between their room and the next (Menon: hall and foyer; Quayle and Hargreaves:
+   library and hall; Oduya and Wrona: bar and hall): the owner sets off for it within about 3 s.
+
+Known: `lodge-tide-sim` test 62 reads `ded_l_secretary_line.ink` and fails while X1/S2's uncommitted edit of it is in the tree; it passed
+(66/66) at d8eea79b8, 1c08f826d and dd50f1ec3.
