@@ -107,7 +107,8 @@ All six are `koImmune: true` (as Gwen, Kwame and Siobhan, `erb:159`, `:1265`, `:
 Sprites come from the cyber awareness course cast (standing rule D53), all with seated frames (`sit_east`), chosen to vary
 ethnicity and age against the lodge cast (which uses the generic `_v2` sheets): net-mender `hamza_iqbal`, clerk
 `thandiwe_moyo`, treasurer `nilesh_solanki`, IT volunteer `jun_watanabe`, AV technician `lerato_dlamini`, caterer
-`camila_ospina`. None of the six is a named campaign story NPC's sprite key (checked against m01-m10 and eh_*). Ages are checked on the
+`camila_ospina`. `hamza_iqbal`, `camila_ospina`, `nilesh_solanki` and `jun_watanabe` appear in no m01-m10 or eh_* scenario;
+`thandiwe_moyo` (m05) and `lerato_dlamini` (m06) are also used there, so check at build that neither is a named story NPC's key. Ages are checked on the
 atlas previews at build, and a pick swaps within the unused course cast (`anjali_rao`, `chidi_okeke`, `lorna_easton`,
 `yasmin_chaudhry`, `ama_owusu`) if two read alike.
 
