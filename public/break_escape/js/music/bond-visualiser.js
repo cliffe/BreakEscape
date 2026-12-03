@@ -1721,6 +1721,9 @@ function _startCredits(lines) {
                     row.style.margin = '0.25em auto';
                     row.textContent = displayDashes(line);
                     label.appendChild(row);
+                    // Rows are blocks, so this space never shows, but textContent (screen
+                    // readers, tests) would otherwise run the lines together: "could get.A".
+                    label.appendChild(document.createTextNode(' '));
                     if (_themeDef.logCredits) addLog('> ' + displayDashes(line));
                 }
                 holdMs = cardHoldMs(item.lines.length);
