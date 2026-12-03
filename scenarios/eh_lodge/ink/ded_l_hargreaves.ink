@@ -10,10 +10,21 @@
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
 // preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
 // (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
+// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
+// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
+// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
+// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 VAR deduction_verdict_ded_l_hargreaves = ""
 VAR deduction_outcome_ded_l_hargreaves = ""
 VAR deduction_favour_ded_l_hargreaves = false
 VAR deduction_closed = false
+VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
+VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
+VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
@@ -131,6 +142,9 @@ Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
 Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
+{ deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:
+    Narrator: A favour is only a favour. Your call on her is still open.
+}
 -> hub.topics
 
 === hargreaves_worry ===
@@ -140,14 +154,19 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 
 === hargreaves_trust_ask ===
 + [Not yet. Let me find my feet first.] -> hargreaves_not_yet
-+ [I'll put in a word with Siobhan.] -> hargreaves_trust_confirm
++ [Vouch for her. That's my call on her.] -> hargreaves_trust_confirm
 
 === hargreaves_trust_confirm ===
-Narrator: Vouch for Mei Lin? If you're wrong, she walks into the circle.
+{ doom_threshold_rite:
+    Narrator: Vouching is your call on Mei Lin, and it's final. You can't name her later. If she's one of the circle, she walks into it. The water can't rise any higher, but the circle gets one more voice.
+- else:
+    Narrator: Vouching is your call on Mei Lin, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard.
+}
 + [Not yet.] -> hargreaves_not_yet
 + [Vouch for her.] -> hargreaves_trust_go
 
 === hargreaves_trust_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
 {
 - deduction_outcome_ded_l_hargreaves == "right_clear":
@@ -157,6 +176,17 @@ Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
 - else:
     Mei Lin Hargreaves: Thank you so much.
 }
+{
+- deduction_outcome_ded_l_hargreaves == "right_clear":
+    Narrator: Mei Lin Hargreaves is clean. The water draws back a little.
+- deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
+    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
+- deduction_outcome_ded_l_hargreaves == "missed_guilty":
+    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The tide comes in hard.
+}
+{ deduction_outcome_ded_l_hargreaves == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
+}
 -> hub.topics
 
 === hargreaves_not_yet ===
@@ -164,7 +194,11 @@ Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
 -> hub.topics
 
 === hargreaves_accuse ===
-Narrator: Name Mei Lin as one of the circle, to her face? It can't be taken back.
+{ doom_threshold_rite:
+    Narrator: Name Mei Lin as one of the circle, to her face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+- else:
+    Narrator: Name Mei Lin as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+}
 + [Not yet.] -> hargreaves_accuse_off
 + [Say it.] -> hargreaves_accuse_go
 
@@ -173,6 +207,7 @@ Mei Lin Hargreaves: What I am? A PhD student. Is that bad? #delivery: rattled
 -> hub.topics
 
 === hargreaves_accuse_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_hargreaves == "right_guilty":
@@ -181,6 +216,17 @@ Narrator: You tell her what you've found. #verdict:accuse
     Mei Lin Hargreaves: What? I study cults, I'm not in one! I can't believe this. #delivery: shocked, close to tears
 - else:
     Mei Lin Hargreaves: I don't want to talk to you any more.
+}
+{
+- deduction_outcome_ded_l_hargreaves == "right_guilty":
+    Narrator: Mei Lin Hargreaves is one of the circle. One fewer voice at the rite. She won't help you again.
+- deduction_outcome_ded_l_hargreaves == "wrong_guilty" and tide_capped:
+    Narrator: Mei Lin Hargreaves was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
+- deduction_outcome_ded_l_hargreaves == "wrong_guilty":
+    Narrator: Mei Lin Hargreaves was never one of them. The circle has heard someone's asking, and the tide comes in hard. She won't help you again.
+}
+{ deduction_outcome_ded_l_hargreaves == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
 }
 Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
 -> hub.topics

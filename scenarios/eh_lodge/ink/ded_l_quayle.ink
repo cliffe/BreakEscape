@@ -15,10 +15,21 @@
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
 // preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
 // (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
+// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
+// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
+// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
+// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 VAR deduction_verdict_ded_l_quayle = ""
 VAR deduction_outcome_ded_l_quayle = ""
 VAR deduction_favour_ded_l_quayle = false
 VAR deduction_closed = false
+VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
+VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
+VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_quayle_questions = 0
 VAR ded_l_quayle_wary = false
@@ -140,6 +151,9 @@ Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
+{ deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
+    Narrator: A favour is only a favour. Your call on her is still open.
+}
 -> hub.topics
 
 === quayle_worry ===
@@ -149,14 +163,19 @@ Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind 
 
 === quayle_trust_ask ===
 + [Not yet. Let me think about it.] -> quayle_not_yet
-+ [I'll speak up for you.] -> quayle_trust_confirm
++ [Vouch for her. That's my call on her.] -> quayle_trust_confirm
 
 === quayle_trust_confirm ===
-Narrator: Vouch for Harriet? If you're wrong, she walks into the circle.
+{ doom_threshold_rite:
+    Narrator: Vouching is your call on Harriet, and it's final. You can't name her later. If she's one of the circle, she walks into it. The water can't rise any higher, but the circle gets one more voice.
+- else:
+    Narrator: Vouching is your call on Harriet, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard.
+}
 + [Not yet.] -> quayle_not_yet
 + [Vouch for her.] -> quayle_trust_go
 
 === quayle_trust_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 {
 - deduction_outcome_ded_l_quayle == "right_clear":
@@ -166,6 +185,17 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 - else:
     Prof. Harriet Quayle: Thank you. I'll hold you to that.
 }
+{
+- deduction_outcome_ded_l_quayle == "right_clear":
+    Narrator: Prof. Harriet Quayle is clean. The water draws back a little.
+- deduction_outcome_ded_l_quayle == "missed_guilty" and tide_capped:
+    Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
+- deduction_outcome_ded_l_quayle == "missed_guilty":
+    Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The tide comes in hard.
+}
+{ deduction_outcome_ded_l_quayle == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
+}
 -> hub.topics
 
 === quayle_not_yet ===
@@ -173,7 +203,11 @@ Prof. Harriet Quayle: Of course. Take your time. The tide always does.
 -> hub.topics
 
 === quayle_accuse ===
-Narrator: Name Harriet as one of the circle, to her face? It can't be taken back.
+{ doom_threshold_rite:
+    Narrator: Name Harriet as one of the circle, to her face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+- else:
+    Narrator: Name Harriet as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+}
 + [Not yet.] -> quayle_accuse_off
 + [Say it.] -> quayle_accuse_go
 
@@ -182,6 +216,7 @@ Prof. Harriet Quayle: Do finish your sentences, or don't start them. #delivery: 
 -> hub.topics
 
 === quayle_accuse_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_quayle == "right_guilty":
@@ -190,6 +225,17 @@ Narrator: You tell her what you've found. #verdict:accuse
     Prof. Harriet Quayle: Eleven years I've kept this Society afloat. Get out of my library. #delivery: cold fury
 - else:
     Prof. Harriet Quayle: I see. Then we've nothing more to say.
+}
+{
+- deduction_outcome_ded_l_quayle == "right_guilty":
+    Narrator: Prof. Harriet Quayle is one of the circle. One fewer voice at the rite. She won't help you again.
+- deduction_outcome_ded_l_quayle == "wrong_guilty" and tide_capped:
+    Narrator: Prof. Harriet Quayle was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
+- deduction_outcome_ded_l_quayle == "wrong_guilty":
+    Narrator: Prof. Harriet Quayle was never one of them. The circle has heard someone's asking, and the tide comes in hard. She won't help you again.
+}
+{ deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
 }
 Prof. Harriet Quayle: Good evening. #exit_conversation
 -> hub.topics

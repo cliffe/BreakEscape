@@ -10,10 +10,21 @@
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
 // preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
 // (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
+// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
+// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
+// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
+// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 VAR deduction_verdict_ded_l_wrona = ""
 VAR deduction_outcome_ded_l_wrona = ""
 VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
+VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
+VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
+VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
@@ -131,6 +142,9 @@ Tomasz Wrona: Good. A pilot pays his debts. Listen.
 Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
+{ deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
+    Narrator: A favour is only a favour. Your call on him is still open.
+}
 -> hub.topics
 
 === wrona_worry ===
@@ -140,14 +154,19 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_ask ===
 + [Not yet. Let me see how the night goes.] -> wrona_not_yet
-+ [I'll cover for you.] -> wrona_trust_confirm
++ [Vouch for him. That's my call on him.] -> wrona_trust_confirm
 
 === wrona_trust_confirm ===
-Narrator: Vouch for Tomasz? If you're wrong, he walks into the circle.
+{ doom_threshold_rite:
+    Narrator: Vouching is your call on Tomasz, and it's final. You can't name him later. If he's one of the circle, he walks into it. The water can't rise any higher, but the circle gets one more voice.
+- else:
+    Narrator: Vouching is your call on Tomasz, and it's final. You can't name him later. If he's one of the circle, he walks into it, and the tide comes in hard.
+}
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
 
 === wrona_trust_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trust
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
@@ -157,6 +176,17 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
 - else:
     Tomasz Wrona: Thank you. I owe you.
 }
+{
+- deduction_outcome_ded_l_wrona == "right_clear":
+    Narrator: Tomasz Wrona is clean. The water draws back a little.
+- deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
+    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+- deduction_outcome_ded_l_wrona == "missed_guilty":
+    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide comes in hard.
+}
+{ deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
+}
 -> hub.topics
 
 === wrona_not_yet ===
@@ -164,7 +194,11 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 -> hub.topics
 
 === wrona_accuse ===
-Narrator: Name Tomasz as one of the circle, to his face? It can't be taken back.
+{ doom_threshold_rite:
+    Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+- else:
+    Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+}
 + [Not yet.] -> wrona_accuse_off
 + [Say it.] -> wrona_accuse_go
 
@@ -173,6 +207,7 @@ Tomasz Wrona: Say what you mean, or say nothing. The sea teaches that. #delivery
 -> hub.topics
 
 === wrona_accuse_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell him what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_wrona == "right_guilty":
@@ -181,6 +216,17 @@ Narrator: You tell him what you've found. #verdict:accuse
     Tomasz Wrona: Thirty years I keep this harbour safe. And you call me that? Go away from me. #delivery: angry, wounded
 - else:
     Tomasz Wrona: Then we are finished talking.
+}
+{
+- deduction_outcome_ded_l_wrona == "right_guilty":
+    Narrator: Tomasz Wrona is one of the circle. One fewer voice at the rite. He won't help you again.
+- deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
+    Narrator: Tomasz Wrona was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+- deduction_outcome_ded_l_wrona == "wrong_guilty":
+    Narrator: Tomasz Wrona was never one of them. The circle has heard someone's asking, and the tide comes in hard. He won't help you again.
+}
+{ deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
 }
 Tomasz Wrona: Goodbye. #exit_conversation
 -> hub.topics

@@ -9,10 +9,21 @@
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
 // preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
 // (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
+// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
+// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
+// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
+// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 VAR deduction_verdict_ded_l_menon = ""
 VAR deduction_outcome_ded_l_menon = ""
 VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
+VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
+VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
+VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
+VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_menon_questions = 0
 VAR ded_l_menon_wary = false
@@ -130,6 +141,9 @@ Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
+{ deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
+    Narrator: A favour is only a favour. Your call on him is still open.
+}
 -> hub.topics
 
 === menon_worry ===
@@ -139,14 +153,19 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 
 === menon_trust_ask ===
 + [Not yet. Give me a bit.] -> menon_not_yet
-+ [I'll keep it quiet for you.] -> menon_trust_confirm
++ [Vouch for him. That's my call on him.] -> menon_trust_confirm
 
 === menon_trust_confirm ===
-Narrator: Vouch for Ravi? If you're wrong, he walks into the circle.
+{ doom_threshold_rite:
+    Narrator: Vouching is your call on Ravi, and it's final. You can't name him later. If he's one of the circle, he walks into it. The water can't rise any higher, but the circle gets one more voice.
+- else:
+    Narrator: Vouching is your call on Ravi, and it's final. You can't name him later. If he's one of the circle, he walks into it, and the tide comes in hard.
+}
 + [Not yet.] -> menon_not_yet
 + [Vouch for him.] -> menon_trust_go
 
 === menon_trust_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell him his secret's safe with you. #verdict:trust
 {
 - deduction_outcome_ded_l_menon == "right_clear":
@@ -156,6 +175,17 @@ Narrator: You tell him his secret's safe with you. #verdict:trust
 - else:
     Ravi Menon: Thanks. I owe you one.
 }
+{
+- deduction_outcome_ded_l_menon == "right_clear":
+    Narrator: Ravi Menon is clean. The water draws back a little.
+- deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
+    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
+- deduction_outcome_ded_l_menon == "missed_guilty":
+    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide comes in hard.
+}
+{ deduction_outcome_ded_l_menon == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
+}
 -> hub.topics
 
 === menon_not_yet ===
@@ -163,7 +193,11 @@ Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
 -> hub.topics
 
 === menon_accuse ===
-Narrator: Name Ravi as one of the circle, to his face? It can't be taken back.
+{ doom_threshold_rite:
+    Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+- else:
+    Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
+}
 + [Not yet.] -> menon_accuse_off
 + [Say it.] -> menon_accuse_go
 
@@ -172,6 +206,7 @@ Ravi Menon: Know what I am? Tired, mostly. Was that it? #delivery: uneasy laugh
 -> hub.topics
 
 === menon_accuse_go ===
+~ temp tide_capped = doom_threshold_rite
 Narrator: You tell him what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_menon == "right_guilty":
@@ -180,6 +215,17 @@ Narrator: You tell him what you've found. #verdict:accuse
     Ravi Menon: I fix their projector for free and this is what I get? Unbelievable. #delivery: hurt and angry
 - else:
     Ravi Menon: Right. Okay. I'm done talking.
+}
+{
+- deduction_outcome_ded_l_menon == "right_guilty":
+    Narrator: Ravi Menon is one of the circle. One fewer voice at the rite. He won't help you again.
+- deduction_outcome_ded_l_menon == "wrong_guilty" and tide_capped:
+    Narrator: Ravi Menon was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
+- deduction_outcome_ded_l_menon == "wrong_guilty":
+    Narrator: Ravi Menon was never one of them. The circle has heard someone's asking, and the tide comes in hard. He won't help you again.
+}
+{ deduction_outcome_ded_l_menon == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
+    Narrator: There's no getting every call right now. The rest still count.
 }
 Ravi Menon: We're done. #exit_conversation
 -> hub.topics
