@@ -392,7 +392,7 @@ export function installDeductionRuntime({
             matchMark(s, value);
             verdictToast(s, kind, answer, earlyOpen, source);
             // A fight verdict's lose_ally keeps its global and text at once; only the walk-out waits (d17)
-            await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc) } : undefined);
+            await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc, true) } : undefined);
             maybeCloseHint();
             return { recorded: true, outcome: answer.outcome };
         }
@@ -949,7 +949,9 @@ export function installDeductionRuntime({
     on('game_loaded', () => {
         const effects = scenario.deductionEffects;
         reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
-        Promise.resolve(runEffects(effects)).then(() => runWaitingTamper()).then(() => flushPending())
+        // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
+        const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
+        Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
             .then(() => { if (installed && closedNotFinished()) openDebrief(); });
     });
     on('mission_concluded', () => {
@@ -1001,10 +1003,28 @@ export function installDeductionRuntime({
     // A fight verdict's `lose_ally` must not walk the suspect out mid-fight. applyActions asks deferLeave; the
     // walk-out is saved as `ded_fl:<npc>` (it survives a reload) and runs when the fight is over without a
     // knockout (calmed, or the player left the room). A knockout drops it: she is down, not walking away.
-    function deferWalkOut(s, npc) {
+    // `ded_fl:<npc>` is written only once the NPC is actually hostile (R1 m3): a live fight verdict is recorded before the
+    // swing lands, so until then the walk-out waits in memory (flPending) and is promoted when she turns hostile.
+    const flPending = new Set();
+    const isFightVerdict = (s) => truthy(`${PREFIX.fight}${s}`) || kase.verdicts?.[s]?.kind === 'ko';
+    function deferWalkOut(s, npc, live) {
         if (npc !== s || koNow(s)) return false;
-        writeState(`${PREFIX.fl}${s}`, true);
+        if (hostileNow(s)) { writeState(`${PREFIX.fl}${s}`, true); return true; }
+        if (!live) return false; // a replay with nobody fighting: the fight is over, she walks out now
+        flPending.add(s);
         return true;
+    }
+    function promoteWalkOut(s) {
+        if (!flPending.has(s)) return;
+        flPending.delete(s);
+        if (installed && !koNow(s)) writeState(`${PREFIX.fl}${s}`, true);
+    }
+    /** Where the NPC is now (its runtime position), not its registry home room (R1 m2). */
+    const npcRoomNow = (s) => window.npcBehaviorManager?.getBehavior?.(s)?.roomId ?? window.npcManager?.getNPC?.(s)?.roomId ?? null;
+    function playerGone(s) {
+        const here = npcRoomNow(s);
+        const mine = window.currentPlayerRoom;
+        return !!(here && mine && here !== mine);
     }
     function settleWalkOut(s, { keepWhileHostile = false } = {}) {
         const key = `${PREFIX.fl}${s}`;
@@ -1034,9 +1054,13 @@ export function installDeductionRuntime({
     /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
     function lateFight(s) {
         try {
-            if (hostileNow(s) || koNow(s)) return;
-            window.npcHostileSystem?.setNPCHostile?.(s, true);
-            window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            if (!hostileNow(s) && !koNow(s)) {
+                window.npcHostileSystem?.setNPCHostile?.(s, true);
+                window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            }
+            // The answer came after the limit: if the player has already gone, there is no later room change to settle it (R1 m3)
+            promoteWalkOut(s);
+            if (playerGone(s)) settleWalkOut(s);
         } catch (e) { /* the verdict stands either way */ }
     }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
@@ -1226,9 +1250,19 @@ export function installDeductionRuntime({
         for (const s of suspects) if (nudgedRaw(s) === 'pending') showNudge(s);
     }
 
-    on('npc_ko', (data) => { onKO(data); if (data && truthy(`${PREFIX.fl}${data.npcId}`)) writeState(`${PREFIX.fl}${data.npcId}`, null); });
-    on('npc_hostile_state_changed', (data) => { if (data && data.isHostile === false && suspects.includes(data.npcId)) settleWalkOut(data.npcId); });
-    for (const s of suspects) on(`npc_attacked:${s}`, (data) => onFirstPunch(s, data));
+    // The key goes first so an exception in onKO cannot leave a walk-out behind (R1 m5)
+    on('npc_ko', (data) => {
+        const id = data && data.npcId;
+        flPending.delete(id);
+        if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
+        onKO(data);
+    });
+    on('npc_hostile_state_changed', (data) => {
+        if (!data || !suspects.includes(data.npcId)) return;
+        if (data.isHostile === true) promoteWalkOut(data.npcId);
+        else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
+    });
+    for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
     on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); settleWalkOuts({ keepWhileHostile: true }); });
     on('room_entered', (data) => {
         if (!installed) return;
@@ -1236,8 +1270,8 @@ export function installDeductionRuntime({
         // the player left a fight: the deferred walk-out runs (d17)
         for (const s of suspects) {
             if (!truthy(`${PREFIX.fl}${s}`)) continue;
-            const home = window.npcManager?.getNPC?.(s)?.roomId;
-            if (data && data.roomId && home && data.roomId !== home) settleWalkOut(s);
+            const here = npcRoomNow(s);
+            if (data && data.roomId && here && data.roomId !== here) settleWalkOut(s);
         }
     });
     on('item_picked_up:*', onPickup);
