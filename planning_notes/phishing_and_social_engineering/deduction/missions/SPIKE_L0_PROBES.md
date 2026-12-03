@@ -232,3 +232,30 @@ Incidental: mc's card went to `drum_b` in the neighbouring room rather than its 
 145 s, 4.75 s against about 1.5 s for the others). The target is chosen nearest to the item with no room filter
 (`npc-needs.js:3492-3494`), but I did not trace why the farther drum won; with one drum in the foyer this does not
 arise in the lodge.
+
+## P8: the tide at the verdict, the close and Finish
+
+**Verdict: PASS** (two games on `scenarios/probe_lodge_p8`, a copy of `showcase_doom_bar_case` with every outcome-list
+`doom_add` (including an added `onRightClear` one), the sluice mark's `confirm_action` and each mark's handler line (a
+`hint`) carrying `globalVars.deduction_closed !== true`; `onClose` sets a flag only if `doom_level >= 98`). Games made
+with `swap-scenario-game.rb` (no refusal); driven through the bridge, with the case calls made by the client's own
+`window.deductionRuntime` (`recordVerdict`, `close`, `finishDebrief`) and rises by `__test.doom.add`.
+
+- **Game A (wrong call, then a close at 98).** Hesketh accused wrongly: 10 to 45 at the verdict answer
+  (`wrong_guilty`, the `gallery` mark crossed, its line shown). A browser top-up to 98 (`warden` crossed, line shown).
+  Close: Rowe `missed_guilty` (his list holds `wrong_call`, +35). After the close and after Finish: server level 98 and
+  client 98, unchanged; no `wrong_call` applied; no confirm; no end screen; `onClose` flag true (it read 98). A further
+  non-case rise to 100 after the close crossed `sluice`: the mark latched (`crossed` held it, `doom_threshold_sluice`
+  true), `doomEffects` was empty, no confirm and no line. Reload: level 100, closed, no confirm.
+- **Game B (nobody named, level 98).** Both unnamed: Hesketh `right_clear`, Rowe `missed_guilty`, each list holding a
+  `wrong_call` that would have taken 98 to 100 and offered the sluice confirm. Close and Finish: level 98 server and
+  client, no confirm, no line, `onClose` flag true. Reload: 98, closed, no confirm.
+- **Control:** unguarded, the close does rise: `tools/playtest/showcase/bridge-sc7c-wrong.jsonl` (C7) has Finish take
+  45 to 80 through `onMissedGuilty`.
+
+Plan changes: none to the design. L6 and DB-I are unblocked by P8; keep checklist row 18 as written. Notes for the
+L6 simulator: (1) `onRightClear` holds `doom_add` fine, so the unnamed innocent's list needs the guard too (the plan
+already says "every outcome-list `doom_add`"); (2) a mark crossed after the close latches in `crossed` and sets its
+`doom_threshold_*` global, so triggers on the global (not on `doom_threshold:<id>`) would still fire: keep the
+guard on those triggers, as row 18 says. Engine limit: none found. Not tested: a stale confirm from a second tab (DA-1),
+and a close in the middle of a pending effect.
