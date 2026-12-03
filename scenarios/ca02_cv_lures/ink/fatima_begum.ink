@@ -54,7 +54,7 @@ VAR hub_quiet = false
         { phish_recruiter_contact_attempts > 0:
             Fatima Begum: Your application has gone to the recruitment inbox. Now take the other seat at the kiosk and sort the inbox the way it would land on a normal day.
         - else:
-            Fatima Begum: Welcome to the Tarrowby exercise. Start at the kiosk: research the vacancy and the recruiter, send one application as the attacker, then swap seats and cover the recruitment inbox.
+            Fatima Begum: Welcome to Tarrowby's training day. Start at the kiosk: research the vacancy and the recruiter, send one application as the attacker, then swap seats and cover the recruitment inbox.
         }
     }
     }

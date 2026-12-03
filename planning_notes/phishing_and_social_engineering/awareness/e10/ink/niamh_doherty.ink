@@ -32,7 +32,7 @@ VAR hub_quiet = false
             Niamh Doherty: Good, the page is built and the email's away to Leo.
             Niamh Doherty: Now take the other seat: here's a morning of the web the way it really turns up, and you sort it.
         - else:
-            Niamh Doherty: Welcome back to the Quayholt exercise. Last time it was sign-in pages; this time it's the whole web.
+            Niamh Doherty: Welcome back to Quayholt's training day. Last time it was sign-in pages; this time it's the whole web.
             Niamh Doherty: Fake downloads, 'verify you are human' boxes, pop-ups that want you to call.
             Niamh Doherty: Leila from the service desk will show you the three habits, then the kiosk takes you through a morning of them.
         }

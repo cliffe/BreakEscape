@@ -49,7 +49,7 @@ VAR hub_quiet = false
         { phish_mobile_staff_attempts > 0:
             Chidi Okeke: Your message has gone over to Kaylee. Now take the other seat and go through a Tarrowby work phone, the way it would land on your break.
         - else:
-            Chidi Okeke: Welcome to the Tarrowby exercise. Start at the kiosk: look at what's public, write one message, then swap seats and go through the work phone it lands on.
+            Chidi Okeke: Welcome to Tarrowby's training day. Start at the kiosk: look at what's public, write one message, then swap seats and go through the work phone it lands on.
         }
     }
     }

@@ -53,7 +53,7 @@ VAR hub_quiet = false
         { phish_order_colleague_attempts > 0:
             Niamh Doherty: Good, the email's away to Leo. Now take the other seat and sort a morning of the web the way it really turns up.
         - else:
-            Niamh Doherty: Welcome back to the Quayholt exercise. Last time it was sign-in pages, this time it's the whole web.
+            Niamh Doherty: Welcome back to Quayholt's training day. Last time it was sign-in pages, this time it's the whole web.
             Niamh Doherty: The kiosk takes you through a morning of fake downloads, 'verify you are human' boxes and pop-ups that want you to call.
         }
     }

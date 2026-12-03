@@ -28,7 +28,7 @@ VAR hub_quiet = false
             Julian Sallow: Once connected, a fake in a partner's name can approach the rest of us, and any later scam borrows her standing.
         }
     - else:
-        Julian Sallow: You're on a training exercise. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.
+        Julian Sallow: You're on a training day. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.
     }
 }
 + [Thanks, Julian.]

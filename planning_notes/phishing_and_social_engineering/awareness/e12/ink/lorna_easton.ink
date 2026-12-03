@@ -31,7 +31,7 @@ VAR hub_quiet = false
             Lorna Easton: However that went at the door, now you're the one being asked. Same visitors, your desk.
             Lorna Easton: Sign people in, walk them up, and if someone won't be checked, that's your answer.
         - else:
-            Lorna Easton: Welcome to the Merrin & Sallow exercise. Jo's set the attacker's scope; I'll see you right.
+            Lorna Easton: Welcome to the Merrin & Sallow training day. Jo's set the attacker's scope; I'll see you right.
             Lorna Easton: Try the front desk first in the hi-vis, then take the reception seat yourself. Nothing here leaves the game.
         }
     }
