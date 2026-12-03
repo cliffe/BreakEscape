@@ -1783,6 +1783,13 @@ export function handleObjectInteraction(sprite) {
 
     // Handle Coverage Decision Form (MG-05 sis03)
     if (sprite.scenarioData.type === 'coverage_decision_form') {
+        // The same stage gate as the generic one below (this branch returns before it): inert unless set
+        const formGate = sprite.scenarioData.minigameData && sprite.scenarioData.minigameData.requiresGlobal;
+        if (typeof formGate === 'string' && formGate &&
+            !(window.gameState && window.gameState.globalVariables && window.gameState.globalVariables[formGate] === true)) {
+            window.gameAlert(sprite.scenarioData.minigameData.lockedMessage || 'This is not available yet.', 'info', sprite.scenarioData.name || 'Locked', 3500);
+            return;
+        }
         if (window.startCoverageDecisionFormMinigame) {
             window.startCoverageDecisionFormMinigame(sprite);
         } else {

@@ -205,7 +205,8 @@ function runtimeCall(fn, type) {
  *   take_off       { itemId? }:      takes the worn item off
  *   remove_world_item { item, roomId?, roomIds? } — takes the learner's dropped object back
  *   start_patrol / resume_patrol { npc, speed? } — an NPC's authored patrol starts or resumes
- *   hint           { message, title? }: shows an informational alert to the player, for a time set by its length
+ *   hint           { message, title?, display? }: shows an informational alert to the player, for a time set by its length;
+ *                    display "panel" opens the examine panel instead (a repeat click adds "already in your case file")
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
@@ -244,6 +245,26 @@ function findObjectData(id) {
     return null;
 }
 
+// A `hint` with "display": "panel" opens the examine panel instead of a toast (BF-E1 E1-a).
+function hasPanelHint(actions) {
+    return actions.some(a => a && a.type === 'hint' && a.display === 'panel' && a.message);
+}
+
+// True when the list grants at least one fact and every fact it grants is already held (its
+// se_intel_ global is true). Conditions are not read: a list is one object's clue set.
+function factsAlreadyHeld(actions) {
+    const globals = (typeof window !== 'undefined' && window.gameState?.globalVariables) || {};
+    const ids = [];
+    for (const a of actions) {
+        if (!a) continue;
+        if (a.type === 'grant_fact' && typeof a.fact === 'string' && a.fact) ids.push(a.fact);
+        else if (a.type === 'grant_facts' && Array.isArray(a.facts)) ids.push(...a.facts.filter(f => typeof f === 'string' && f));
+    }
+    return ids.length > 0 && ids.every(id => globals[id.startsWith('se_intel_') ? id : `se_intel_${id}`] === true);
+}
+
+const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
+
 // objectId: the scenario id of the object whose interaction runs these actions (its
 // triggerOnInteract, directly or through a confirm_action); remove_item sends it as used_on.
 // objectData: that object's scenario data, so a remove_item can tell whether its USB policy gates the
@@ -260,6 +281,9 @@ export function applyActions(actions, options = {}) {
     if (!Array.isArray(actions) || actions.length === 0) return gives;
 
     let stopped = false;   // a gated remove took over the rest of the list
+    // Hint panel line (BF-E1 E1-a): read before any action in the list runs, so a grant earlier in
+    // the list cannot make its own facts look already held. Only for a list with a panel hint.
+    const clueHeld = hasPanelHint(actions) ? factsAlreadyHeld(actions) : false;
     for (const [index, action] of actions.entries()) {
         if (stopped) break;
         if (action && action.condition !== undefined) {
@@ -371,6 +395,18 @@ export function applyActions(actions, options = {}) {
 
             case 'hint':
                 if (action.message) {
+                    if (action.display === 'panel' && typeof window.gameDisplay === 'function') {
+                        // The examine layout (interactions.js gameDisplayParts): title, the object's
+                        // observations in <em>, the message, and a line when the clues were already held.
+                        const obs = objectData && typeof objectData.observations === 'string' ? objectData.observations : '';
+                        const msg = String(action.message);
+                        const held = clueHeld
+                            ? (window.deductionStrings?.clueAlreadyHeld || CLUE_ALREADY_HELD) : '';
+                        const body = (obs && obs !== msg ? `<em>${authorHtml(obs)}</em>\n\n` : '') + authorHtml(msg) +
+                            (held ? `\n\n${authorHtml(held)}` : '');
+                        window.gameDisplay(body, authorHtml(action.title || objectData?.name || 'Intelligence Received'), { html: true });
+                        break;
+                    }
                     // A hint is a sentence or two to read, so it lasts by length like the
                     // refusal hints (utils/locked-hint.js hintToastMs: 300 ms a word, 6 to
                     // 12 s). It used to last 5 s whatever its length, and a 21 word pointer

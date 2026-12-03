@@ -114,6 +114,10 @@
       "type": "string",
       "description": "When to show the scenario brief (e.g. 'on_resume')"
     },
+    "ambientConsumables": {
+      "type": "boolean",
+      "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). Default true. For a mystery whose props must not look like leads."
+    },
     "disableAttacks": {
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
@@ -1518,6 +1522,7 @@
         "key": { "type": "string" },
         "condition": { "type": "string", "minLength": 1, "description": "Any action: run it only while this holds, read when the action is reached. globalVars terms (globalVars.x, !globalVars.x, or a comparison with true, false, null, a number or a quoted string) joined by && and ||, no parentheses. Anything else never holds. Read by the client only: the server ignores it." },
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
+        "display": { "type": "string", "enum": ["panel"], "description": "hint: \"panel\" opens the examine panel (title, the object's observations, the message) instead of a toast; a repeat click adds a line when every fact the same list grants is already held. Without it the hint is a toast." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
         "facts": { "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
         "place": { "description": "grant_facts: where the clues came from, for the one 'Case file' toast (apply-actions.js)." },
@@ -6446,7 +6451,7 @@
     "item": {
       "type": "object",
       "required": ["type", "name"],
-      "properties": {"onPairSetGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "minigameData": { "type": "object", "x-free-data": true }, "commandBoard": { "type": "object", "description": "command_board: the board's config, read by command-board-minigame.js from the object's scenarioData. Not free data: a \"_\" key at this level is an author note and is stripped before it ships (train 510); the entry lists inside are free data.", "properties": { "title": { "type": "string" }, "subtitle": { "type": "string" }, "extendBuiltIn": { "type": "boolean" }, "preseed": { "type": "array", "x-free-data": true }, "statusRows": { "type": "array", "x-free-data": true }, "timeline": { "type": "array", "x-free-data": true } }, "patternProperties": { "^_": {} }, "additionalProperties": true }, 
+      "properties": {"onPairSetGlobal": { "type": "object", "additionalProperties": true, "x-id-map": true }, "minigameData": { "type": "object", "x-free-data": true }, "commandBoard": { "type": "object", "description": "command_board: the board's config, read by command-board-minigame.js from the object's scenarioData. Not free data: a \"_\" key at this level is an author note and is stripped before it ships (train 510); the entry lists inside are free data.", "properties": { "title": { "type": "string" }, "subtitle": { "type": "string" }, "extendBuiltIn": { "type": "boolean" }, "statusOnly": { "type": "boolean", "description": "true: no incident timeline column and no LOG ACTION / POST bar; the status list takes the full width. Default false." }, "preseed": { "type": "array", "x-free-data": true }, "statusRows": { "type": "array", "x-free-data": true }, "timeline": { "type": "array", "x-free-data": true } }, "patternProperties": { "^_": {} }, "additionalProperties": true }, 
         "type": {
           "type": "string",
           "description": "Sprite name for this item. Any valid sprite asset name is accepted. Certain types have special engine behaviour: 'pc' (file container), 'safe'/'suitcase'/'briefcase'/'bin'/'bin1' (locked containers), 'vm-launcher' (VM terminal), 'launch-device' (launch/abort prop), 'flag-station' (flag submission), 'lockpick'/'key'/'keycard'/'rfid_cloner'/'pin-cracker'/'bluetooth_scanner'/'fingerprint_kit' (security tools), 'phone_friendface' (a Friendface phone: opens the social feed; see owner), 'code_device' (MFA plan S8a: a code generator that shows its owner's current six-digit sign-in code while held; needs owner, an account NPC; one per account), 'helpdesk_form' (MFA plan S8b: a desktop icon, in a sign-in PC's contents, that opens the request form of the helpdesks entry named by desk; needs no sprite), 'notes'/'notes2'/'notes4'/'notes5'/'text_file'/'chalkboard' (readable content). Can be combined with 'observations' for any sprite."
