@@ -2647,3 +2647,13 @@ Gotcha: agents hand back mid-PixelLab-job; TaskStop old one before launching con
   4 m-9 Comply-on-genuine scores 70 = Delete/Deny; m-12 "Risks stopped 2 of 5" vs 6 msgs, 25% unexplained, "See result" skips the sort's Result step; m-11 duplicate "What gave them away:" heading
   5 feedback aware of earlier choices: link repeated Trust (Reuben -> Niamh), tie Ross's export to beat 1; IT message wording when prompt already denied; m-14 cards claim "where choices led"/"Craig floated a theory" even when beats skipped (gate on globals); replay hook on Finish (F6)
   Overlaps Look-up slices 3b/4 (debrief honesty, skip routes): coordinate — slice 4c owns conclusion/sendOff gating; ca16 round 2 should only fix m-14 card wording if 4c doesn't cover it.
+
+## SNAPSHOT 18 (3 Dec, pre-compaction) — running agents
+- a1e77681d42bc417d Sonnet: ca20 proof5 drift fix on fix/ca20-pt-priya (b-ca20-pt); its Rails run pending. On pass: hash to BE0 (BE0 asked for it), then voice Zainab l.79, then ca20 cafe chatter.
+- a2daa7b106741e1a6 Sonnet: ca13 r3 per-cue VO gain (CaVo.tsx gain_db) + re-render + measure + review copies. Then CA0: frames check, build ca13 r3 review page (video-review skill), send link to BE0, then video-only hash.
+- a1e4e3a5bd078e737 Sonnet: ca03/ca11 leftovers finish + suites (b-ca-leftovers). Then hash to BE0.
+- a786a3b572c3ac42c Sonnet: spoken "exercise" lines + annual "fictional" on fix/ca-exercise-voice (off f3d05abb3, held for owner pins yes). Then hash.
+- ab03b5bdb51e36d98 Sonnet: ca16 minor fixes on fix/ca16-pt-tom. Then queued ca16 round 2 (above).
+Pending owner (BE0 form): Q2 kiosk wording (default a) -> slice 2; pins yes for f3d05abb3; viseme sheets Ross v2 / Samira / Craig / Kofi v2 -> one art hash (feat/ca-art-r8) then wire into ca16 + ca20; Look-up Q1/Q3 defaults (no gate, no objectives for legacy beats).
+Look-up: slice 1 a857a49d6 + proof e0cd69e17 done; slice 2 waits on Q2; slices 3a/3b can be planned now? (3a needs slice 1 only + slice 0 times; slice order is fixed 0,1,2,3a... per plan — keep order).
+Browser slots: A and B free unless an agent above holds them.
