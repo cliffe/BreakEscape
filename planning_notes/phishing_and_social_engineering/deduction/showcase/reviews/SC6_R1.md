@@ -507,3 +507,53 @@ Logs: `/data/tmp/scratch/ded-r3live-sc6b/<job>/<job>.log` (check output in `<job
 Note on the run driver: the wrapper's exit-status echo was wrong (it captured `date`'s status), so the table files are the source of truth for pass or fail.
 
 Nothing was edited, committed or trimmed in code, scenarios or bridges.
+
+## SC6 root cause (2026-12-03, fix in 2b2c42d0d)
+
+**What opens the panel, and when.** The test bridge's own `enter`, at its align step. In every failing run the
+gateway panel was shut and stayed shut through the settle step (sc6-quick seq 190-191: `panelSettle(1500)` true,
+no dialog open). The next command, `enter sc6_hr_office` (seq 192-193), returned `alignVia: "pointer"`,
+`startFeet` equal to `alignedFeet` (52,-461) and `crossReason: "blocking-ui"`, and from seq 197 every command saw
+the gateway panel with "Noted: already in your case file.", a fresh open. The settle step could not help: the
+panel opens after it, inside `enter`.
+
+Mechanism (code):
+
+- `enterRoom` aligns on `near = (door.x, door.y - 40)` for a south door (`test-bridge/index.js`, the `switch
+  (door.direction)` in `enterRoom`): (48,-520) for the IT room's south door at (48,-480).
+- `moveTo` asks `interactableNear(48,-520)` whether a click there would act on something; if not, it sends a
+  plain pointer click. `interactableNear` judged reach centre to centre: player sprite (52,-492) to console
+  origin (64,-544) is 53 px, over `INTERACTION_RANGE` (32), so it said "plain move".
+- The engine's reach is `isObjectInInteractionRange` (`interactions.js`), which measures to the nearest part of
+  a wide or tall prop (`interaction-reach.js` `reachX`/`reachY`): 16 px here (the log's `interactDistance: 16.6`).
+  So the console is in reach, and the pointerdown handler (`core/game.js`,
+  `gatherInteractablesNearClick`) gathers it because the tap is 29 px from its origin (inside `TAP_SLOP` 32).
+  One gathered item acts at once (`nearbyInteractables[0].onSelect()`), so the console's `triggerOnInteract`
+  ran and `gameDisplay` opened the panel. The player did not move, and the cross click hit the dialog.
+
+The bridge already had the engine-matching test (`reachOf`, used for claimants); `interactableNear` did not
+use it. Fix: `interactableNear` now uses `reachOf`, so the align point counts as a console tap and `moveTo`
+walks there on the keys (`pointer-then-keyboard(avoids-click-trigger)`). Test:
+`test-bridge-click-target.test.mjs`, "interactableNear uses the engine's reach..." (fails on the old centre
+measure; all 12 `test-bridge-*` files pass).
+
+**Why the variants' concern-done was false.** The concern form never opened. With the panel up, `moveToNear`
+and `interact sc6_concern_terminal` returned `blocking-ui` (sc6-quick seq 196-203), `waitFor minigame` timed
+out (seq 205), every form click had `no-active-minigame` (seq 207-215), and the player never left
+`sc6_it_room`. Lines 241 and 243 ("reading 'container'") read the current minigame, which was null: cascade.
+The main `sc6` run's line 293 is the same open, from the `enter` at seq 278 after the gateway-again step.
+`sc6-reload` passed because it has no gateway step, so the player never stands under the console before an
+`enter`.
+
+**Could a real player hit it?** Not as a defect. A player standing at the console who taps the floor within
+32 px of it gets the console: that is the engine's tap slop for in-reach things, by design, and the panel
+closes with its X. Nothing reopens a panel by itself. No engine change.
+
+**Proof.** One live run, keyless :3092 at 2b2c42d0d, `ONLY=sc6-quick`: 45/45 PASS (game 1518). The
+IT-room-to-HR `enter` (seq 193) went `pointer-then-keyboard(avoids-click-trigger)` and crossed. Log:
+`/data/tmp/scratch/ded-sc6root/sc6-quick/`.
+
+Re-run list (one at a time, keyless port 3087 or higher): `sc6`, `sc6-noreferral`, `sc6-overlap`,
+`sc6-uncalled`; `sc6-reload` only as a regression check. The `panelSettle` steps are now redundant but harmless.
+The fix changes how `moveTo` approaches any point near a tall or wide prop the player stands by (more keyboard
+walks), so the next bridge train should watch other suites' `enter` calls for slower approaches.
