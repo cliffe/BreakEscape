@@ -2,7 +2,7 @@
 
 # ca11_misdirected_data_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Carrholme Services, a fictional firm, covering the Care Laundry desk this morning. Items are waiting in the inbox: some routine, some for someone else to handle, one or two made to trick you. Sort them, and check or report anything that doesn't sit right.
+You're at Carrholme Services, covering the Care Laundry desk. First you send Monday's overtime figures again, properly. Then items are waiting in the inbox: some routine, some for someone else to handle, one made to trick you. Sort them, and check or report anything that doesn't sit right.
 
 ## Scenario Statistics
 
@@ -197,13 +197,17 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_tomasz_wi_niewski_2("Tomasz Wiśniewski")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_tomasz_wi_niewski_3("Tomasz Wiśniewski")
+  rc_npc_yusuf_demir_4("Yusuf Demir")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_tomasz_wi_niewski_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_tomasz_wi_niewski_3
+  training_room --> rc_npc_yusuf_demir_4
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_tomasz_wi_niewski_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_tomasz_wi_niewski_3,rc_npc_yusuf_demir_4 npc
   class node_start start
 ```
