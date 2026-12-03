@@ -565,3 +565,11 @@ Screenshots (game 1485, `bridge` `shots.jsonl`, `tutorial: decline`):
 - Library (`sc1_library`, `room_uni_special`): `/data/tmp/scratch/ded-sc1live2/shots/library-room-m09-front-equivalent.png`. Visible: the keypad on the north wall beside the north door (small, top left of the room), the library desk with its tablet on the left, the leather briefcase and the red vanity case on the east wall, and Dr Lark (the figure at the table's south side). The keypad is small at this scale; a close crop would make it clearer.
 
 Server stopped. Job bridges: `tools/playtest/showcase/bridge-sc1-{board,decline,reload,retry}.jsonl` (unchanged).
+
+## R3 re-run 2
+
+Run after commit `31227df21` (SC1 board bridge: seq 133 and seq 247 updated). HEAD at the start: `31227df21`. Keyless server on :3089, started at that HEAD and stopped after the run. Method as in R3 re-run: `new-game.rb showcase_deduction_board`, fresh game, `playtest-session.js` then `check-bridge.mjs --expect`, sc1-board only. Disk before the job: `/data` 3398 MB free, `/` 1031 MB free. Logs: `/data/tmp/scratch/ded-sc1live3/`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1489 | 59/59 | none | `sc1-board.log`, `sc1-board.check` |
