@@ -346,6 +346,7 @@
           "id": "lodge_board",
           "name": "Case board",
           "takeable": false,
+          "puzzle_graph_unlocks": "lodge_undercroft",
           "position": {
             "x": 2.8,
             "y": 3
@@ -426,6 +427,7 @@
           "locked": true,
           "lockType": "pin",
           "requires": "3917",
+          "puzzle_graph_unlocks": "lodge_office",
           "contents": [
             {
               "type": "keycard",
@@ -681,7 +683,7 @@
           "spriteSheet": "male_nerd_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "itemsHeld": [
             {
               "type": "cable",
@@ -836,6 +838,7 @@
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_b",
+          "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "R. Menon",
           "fingerprintDifficulty": "easy"
         },
@@ -1166,7 +1169,7 @@
           "spriteSheet": "female_blowse_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "itemsHeld": [
             {
               "type": "book",
@@ -1297,7 +1300,7 @@
           "spriteSheet": "male_security_guard_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "itemsHeld": [
             {
               "type": "lamp",
@@ -1416,6 +1419,7 @@
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_a",
+          "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "H. Quayle",
           "fingerprintDifficulty": "easy"
         },
@@ -1544,6 +1548,7 @@
           "locked": true,
           "lockType": "pin",
           "requires": "0906",
+          "maxAttempts": 3,
           "contents": [
             {
               "type": "notes",
@@ -1712,7 +1717,7 @@
           "spriteSheet": "female_scientist_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "itemsHeld": [
             {
               "type": "id_badge",
@@ -1826,7 +1831,7 @@
           "spriteSheet": "female_telecom_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true, "maxHP": 100 } },
           "itemsHeld": [
             {
               "type": "key-ring",
@@ -2060,6 +2065,7 @@
           "locked": true,
           "lockType": "pin",
           "requires": "1403",
+          "maxAttempts": 3,
           "contents": [
             {
               "type": "notes",
@@ -2242,6 +2248,7 @@
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_c",
+          "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "S. Doyle",
           "fingerprintDifficulty": "easy"
         },
@@ -2451,6 +2458,7 @@
         {
           "type": "bag",
           "id": "lodge_fav_tin",
+          "puzzle_graph_unlocks": "lodge_sea_steps",
           "sprite": "qdc_collection_tin1",
           "onPickup": {
             "setVariable": {
@@ -2486,7 +2494,7 @@
     },
     "lodge_vestry": {
       "type": "room_closet",
-      "door_sign": "Members of the inner circle only",
+      "door_sign": "Vestry. Enrolled members only.",
       "locked": true,
       "lockType": "biometric",
       "requires": ["lodge_print_a", "lodge_print_b", "lodge_print_c"],
@@ -2567,7 +2575,7 @@
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
-              "text": "A folded robe, a name tape sewn in (H. QUAYLE) and a star stitched under the collar."
+              "text": "A folded robe, a name tape sewn in (H. QUAYLE) and a star sinking under three wavy lines stitched under the collar."
             }
           ]
         },
@@ -2826,7 +2834,7 @@
               { "type": "set_global", "key": "lodge_rite_ended", "value": true },
               { "type": "set_global", "key": "lodge_ending", "value": true },
               { "type": "complete_task", "taskId": "lodge_close_gate" },
-              { "type": "lighting_dip", "level": 0.2, "ms": 6000 }
+              { "type": "lighting_dip", "level": 0.2, "ms": 4000 }
             ]
           }
         }
