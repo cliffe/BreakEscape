@@ -1539,7 +1539,8 @@ export class ObjectivesManager {
     if (window.objectivesPanel?.foldToast?.('New tasks', headline)) return;
     if (window.gameAlert) {
       const MAX_LISTED = 3;
-      const names = tasks.slice(0, MAX_LISTED).map(t => t.title).join(', ');
+      // "Optional: " in a title repeats the headline when every task is optional
+      const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
       window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated');
     }

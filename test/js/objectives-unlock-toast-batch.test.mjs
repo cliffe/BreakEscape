@@ -152,4 +152,5 @@ test('lab_physical_pentest: several unlocks in one mapping give one toast', { sk
     assert.equal(unlockToasts().length, 1);
     assert.match(unlockToasts()[0].message, /^4 new optional tasks: /);
     assert.match(unlockToasts()[0].message, / and 1 more$/);
+    assert.doesNotMatch(unlockToasts()[0].message, /Optional:/, 'the "Optional: " prefix is dropped from the list');
 });
