@@ -3564,7 +3564,9 @@ module ValidateSocial
 
     # The server writes deduction_* globals only when it has a value: before that the global is absent (the server's
     # globals, and the client's when undeclared), so `=== ''` is never true and `!== ''` always is. Ink reads its VAR
-    # default and is not checked here.
+    # default and is not checked here. An error, not a warning: a client holding '' and a server holding no key
+    # made the same condition true on one side and false on the other (eh_lodge, fixed 817083f47), and the
+    # truthiness test it asks for is the same on both sides.
     EMPTY_CMP = /globalVars\.(deduction_\w+)\s*([!=]==?)\s*(?:''|"")|(?:''|"")\s*([!=]==?)\s*globalVars\.(deduction_\w+)/.freeze
 
     def self.dl37(d)
@@ -3578,7 +3580,7 @@ module ValidateSocial
               g = g1 || g2
               fix = (op1 || op2).start_with?('=') ? "!globalVars.#{g}" : "globalVars.#{g}"
               where = h['id'] || owner || h['type'] || 'the scenario'
-              out << warn_("DL37: '#{where}' #{k} compares '#{g}' to '': the server writes it only with a value, so before " \
+              out << err("DL37: '#{where}' #{k} compares '#{g}' to '': the server writes it only with a value, so before " \
                            "that it is absent, not ''; write #{fix}")
             end
           end
