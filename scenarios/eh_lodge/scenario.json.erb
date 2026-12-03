@@ -3998,6 +3998,7 @@
         "retry": 0,
         "_L7": "The end game (plan 8.2, 10.2, 10.3). Run at the debrief's Finish, after disclosure has written deduction_closed and deduction_solved, so the rows read the latched marks without the close guard (L6 R1 M6) and every condition is in the server grammar (N1: globalVars.name, ! , === !== >= <= > <, && ||). Exactly one of the four manifestation rows matches by construction (the sim reads these strings). The last action sets lodge_gone_below, which opens the aim 'Stop the rite'. The lodge_ward_up mirror is a client trigger on entering the undercroft (AA2: a global a deduction list sets is server-owned, and the ward's clear is a client write).",
         "onClose": [
+          { "type": "complete_task", "taskId": "lodge_ready_below" },
           { "type": "unlock_door", "room_id": "lodge_vestry" },
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
@@ -4137,7 +4138,8 @@
         }
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
-      "nudge": true,
+      "countsView": "grid",
+      "nudge": "summary",
       "strings": {
         "stakesCostly": "Stakes: a wrong call will change what you can do next. Every innocent you name, every cultist you vouch for, and every fight you start brings the tide in sooner.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
@@ -4870,9 +4872,28 @@
       "order": 0,
       "tasks": [
         {
+          "taskId": "lodge_answer_handler",
+          "title": "Answer your handler",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "lodge_read_profiles",
+          "title": "Read the profiles on the case board",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "lodge_ready_below",
+          "title": "Tell your handler you're ready to go below",
+          "type": "manual",
+          "status": "active"
+        },
+        {
           "taskId": "lodge_case_solved",
           "title": "Get every call right",
           "type": "manual",
+          "optional": true,
           "status": "active"
         }
       ]
@@ -5641,6 +5662,20 @@
           "source": "word_out"
         }
       ]
+    },
+    {
+      "id": "t_lodge_brief_answered",
+      "on": "global_variable_changed:eh_briefing_done",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "lodge_answer_handler" } ]
+    },
+    {
+      "id": "t_lodge_board_read",
+      "on": "object_interacted",
+      "where": { "objectType": "case-file" },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
     {
       "id": "t_lodge_taught_bags",
