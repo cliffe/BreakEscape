@@ -156,11 +156,18 @@ module ValidateSocial
         end
       end
 
-      # *Routes of a fact*: its authored routes, plus a favour route when its suspect has a favours entry
+      # `social.deduction.favourGrants`: "cells" (absent: a favour earns its suspect's cells) or "reward" (only its
+      # own reward and backfire, so a favour is no route to a cell)
+      def favour_cells?
+        ded['favourGrants'] != 'reward'
+      end
+
+      # *Routes of a fact*: its authored routes, plus a favour route when its suspect has a favours entry and
+      # favours grant cells
       def routes_of(fact)
         cell = cells[fact] || {}
         list = Array(cell['routes']).select { |r| r.is_a?(Hash) }
-        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if hash_at('favours').key?(cell['suspect'])
+        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if favour_cells? && hash_at('favours').key?(cell['suspect'])
         list
       end
 
@@ -961,12 +968,17 @@ module ValidateSocial
       favours = d.hash_at('favours')
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
-        ok = server_earned(d).include?(f) || favours.key?(cell['suspect']) || routes.any? { |r| route_resolves?(d, f, r, grants) }
+        ok = server_earned(d).include?(f) || (d.favour_cells? && favours.key?(cell['suspect'])) || routes.any? { |r| route_resolves?(d, f, r, grants) }
         issues << err("DL30: cell '#{f}' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts") unless ok
         grants.select { |_, _, g| g == f }.each do |via, id, _|
           next if routes.any? { |r| r['via'] == via && r['id'] == id }
 
           issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
+        end
+        routes.select { |r| r['via'] == 'favour' }.each do |r|
+          next if d.favour_cells?
+
+          issues << err("DL30: cell '#{f}' has a favour route for '#{r['id']}', but favourGrants is \"reward\": a favour then earns no cells")
         end
         routes.select { |r| r['via'] == 'trigger' }.each do |r|
           next unless route_room(d, r) == ROUTES::NONE
@@ -1176,7 +1188,10 @@ module ValidateSocial
 
         issues << err("DL14: favours key '#{s}' is not a suspect") unless d.suspects.include?(s)
         uf = f['unlockFact']
-        issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
+        # favourGrants "reward" may leave unlockFact out (the favour is then offered once the suspect is met)
+        unless uf.nil? && !d.favour_cells?
+          issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
+        end
         room = rooms[f['room']]
         issues << err("DL14: favour of '#{s}' names room '#{f['room']}', which is not a room") unless room
         issues.concat(removable(d, "favour of '#{s}' names item '#{f['item']}'", f['item'])) if f.key?('item')
@@ -1791,6 +1806,8 @@ module ValidateSocial
     # ---- DL14 (C2b's part): ⚠️ a favour whose room also holds another route to that suspect's cells ---------
 
     def self.dl14_favour_rooms(d)
+      return [] unless d.favour_cells?
+
       d.hash_at('favours').filter_map do |s, f|
         next unless f.is_a?(Hash) && text?(f['room'])
 
@@ -2236,6 +2253,8 @@ module ValidateSocial
 
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
       if route['via'] == 'favour'
+        return false unless d.favour_cells?
+
         fav = d.hash_at('favours')[route['id']] || {}
         return held && held.include?(fav['unlockFact']) && rooms.include?(route_room(d, route))
       end

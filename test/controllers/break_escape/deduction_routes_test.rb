@@ -759,6 +759,36 @@ module BreakEscape
       assert_response :ok
     end
 
+    test 'P8: favourGrants "reward" earns no cells and runs reward, item removal and backfire; absent or "cells" is unchanged' do
+      reward_game = lambda do |grants|
+        s = flag_scenario
+        cfg = case_config(verdict_when: 'final')
+        cfg['favourGrants'] = grants if grants
+        s['social']['deduction'] = cfg
+        s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                             'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+        game_for(s, 'encounteredNPCs' => %w[ded_a ded_b], 'inventory' => [{ 'type' => 'mug', 'name' => 'Mug', 'id' => 'mug' }])
+      end
+      game = reward_game.call('reward')
+      body = ded(game, 'favour', suspect: 'ded_b')
+      assert_response :ok
+      assert_empty body['facts'], 'reward: no cells'
+      assert_equal true, body.dig('serverGlobals', 'b_helped')
+      assert_nil body.dig('serverGlobals', 'b_flagged'), 'reward: no onEarn from the favour'
+      assert_empty Array(game.reload.player_state.dig('deduction', 'earned'))
+      guilty = ded(game, 'favour', suspect: 'ded_a')
+      assert_equal true, guilty.dig('serverGlobals', 'a_backfired')
+      assert_equal %w[remove_item unlock_door unlock_object], guilty['effects'].first['actions'].map { |a| a['type'] }
+      assert_empty guilty['facts']
+      assert_empty Array(game.reload.player_state.dig('deduction', 'earned'))
+      assert_equal %w[ded_b ded_a], game.player_state.dig('deduction', 'favours')
+
+      [nil, 'cells'].each do |grants|
+        g = reward_game.call(grants)
+        assert_includes ded(g, 'favour', suspect: 'ded_b')['facts'].keys, 'c_b_office', "favourGrants #{grants.inspect}"
+      end
+    end
+
     test 'm6: a favour is refused once the case is closed' do
       game = ded_game(verdict_when: 'final')
       ded(game, 'close', {})

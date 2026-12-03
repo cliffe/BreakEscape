@@ -1966,6 +1966,7 @@
         },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary"]}], "description": "true: a per-card nudge; false: none; \"summary\": one nameless line counting unmarked suspects you could settle"},
+        "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid"], "description": "Opt-in clue counts view: pips and found names only; absent is the sentence view"},
         "strings": {
           "type": "object",

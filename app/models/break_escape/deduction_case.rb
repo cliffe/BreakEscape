@@ -474,7 +474,8 @@ module BreakEscape
       rec = deduction_record!
       rec['favours'] ||= []
       token = "f:#{s}"
-      cells = deduction_cell_ids.select { |c| BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(c, 'deduction', 'suspect') == s }
+      # `favourGrants: "reward"` (opt-in): a favour pays only its own reward and backfire, never the suspect's cells
+      cells = deduction_favour_cells(s)
       if rec['favours'].include?(s)
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }
@@ -504,6 +505,13 @@ module BreakEscape
       effects = run_deduction_actions!(actions, token)
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    def deduction_favour_cells(suspect)
+      return [] if deduction_config['favourGrants'] == 'reward'
+
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      deduction_cell_ids.select { |c| facts.dig(c, 'deduction', 'suspect') == suspect }
     end
 
     def deduction_favour_offered?(suspect, favour)

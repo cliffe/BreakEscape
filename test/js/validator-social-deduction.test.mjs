@@ -1442,6 +1442,25 @@ test('favour/ DL14: room, item, unlockFact, the notes and key bans, the favour-r
   expectOnly(r[10], 14, "favours key 'ded_b_tomas' is not a suspect", [[14, "favour of 'ded_b_tomas' unlocks 'b_haddad_access', which is not a cell of that suspect"]]);
 });
 
+test('P8 favourGrants: "reward" drops the favour route, relaxes DL14 for no unlockFact, and bans a via favour route; absent is unchanged', { skip }, () => {
+  const reward = (f = () => {}) => (j) => { ded(j).favourGrants = 'reward'; f(ded(j).favours.ded_b_haddad); };
+  const r = lintAll([
+    onFix('favour', FV, reward((x) => { delete x.unlockFact; })),
+    onFix('favour', FV, reward()),
+    onFix('favour', FV, (j) => { delete ded(j).favours.ded_b_haddad.unlockFact; }),
+    onFix('favour', FV, reward((x) => { x.unlockFact = 'b_okoro_access'; })),
+    onFix('favour', FV, (j) => { ded(j).favourGrants = 'cells'; }),
+    onFix('favour', FV, (j) => { ded(j).favourGrants = 'reward'; ded(j).favours.ded_b_haddad.unlockFact = 'b_haddad_access'; j.social.intelFacts.b_haddad_grievance.deduction.routes = [{ via: 'favour', id: 'ded_b_haddad' }]; }),
+  ]);
+  assert.deepEqual(r[0], [], 'reward with no unlockFact is clean');
+  // the favour room check is moot under reward and an opening unlockFact makes no collapse route
+  assert.deepEqual(r[1], [], 'reward keeps the unlockFact harmlessly');
+  expectOnly(r[2], 14, "favour of 'ded_b_haddad' unlocks '', which is not a cell of that suspect");
+  expectOnly(r[3], 14, "favour of 'ded_b_haddad' unlocks 'b_okoro_access', which is not a cell of that suspect");
+  assert.deepEqual(r[4], [], '"cells" is the default');
+  assert.ok(r[5].some((x) => rule(x) === 30 && x.includes('has a favour route for')), r[5].join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make
