@@ -18,8 +18,10 @@
 //   (KA2-5): the wording says "verdict", not "named". Verdicts are synced at conversation open, so a verdict
 //   made in this same chat shows only after a reopen (accepted).
 // - KEEP IN SYNC (KA2-6): the 18 `se_intel_a_*` VARs and clue_count() below must equal the clue facts
-//   (those with a `deduction.clue`) in scenario.json.erb `social.facts`; add a fact there and here together. close_check says how many guests are still unnamed (the five verdict
-//   globals), and says plainly when none is named.
+//   (those with a `deduction.clue`) in scenario.json.erb `social.facts`; add a fact there and here together.
+// - close_check says how many guests have no verdict yet (unnamed_count, the five verdict globals), and
+//   says plainly when none has one. unnamed_count counts Okafor as named once she is confronted or seized
+//   in key_seen (KA3-2), so the call shows in that same chat after a 5th verdict.
 // - close_check and thrown_out: warned closes, each with a "Not yet" sibling (DL12). #unlock_door and
 //   #set_global come before #verdict_close on the line (DL12).
 VAR a_key_sighted = false
@@ -112,7 +114,9 @@ CONST SANCTUM_MIN_CLUES = 8
 
 === function unnamed_count ===
 ~ temp n = 0
-{ deduction_verdict_ded_a_okafor == "":
+// Okafor's confront or seize in key_seen is a verdict the runtime has already recorded, though the
+// global only reaches this chat on a reopen: count her as named at once.
+{ deduction_verdict_ded_a_okafor == "" and a_key_choice != "confront" and a_key_choice != "seize":
     ~ n = n + 1
 }
 { deduction_verdict_ded_a_venn == "":
@@ -169,16 +173,26 @@ Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a 
 { deduction_closed:
     -> after_close
 }
-That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. There's only one. Your call.
+That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. What do you want to do?
 + [Leave her be and watch where she goes]
     ~ a_key_choice = "follow"
     Watching, then. She still needs naming before the night is out.
     -> hub
-+ [Confront her now. This can't be taken back.]
++ [Confront her now.] -> key_confront_confirm
++ [Have it taken off her at the door tonight.] -> key_seize_confirm
+
+=== key_confront_confirm ===
+Face her down? That can't be taken back.
++ [Not yet] -> key_seen
++ [Confront her]
     ~ a_key_choice = "confront"
     Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
     -> key_after
-+ [Have it taken off her at the door tonight. This can't be taken back.]
+
+=== key_seize_confirm ===
+Have it taken at the door? That can't be taken back.
++ [Not yet] -> key_seen
++ [Have it taken]
     ~ a_key_choice = "seize"
     Consider it done. She won't leave the building with it. #verdict:act:ded_a_okafor
     -> key_after
@@ -190,10 +204,12 @@ That's the brass key on the lecture hall feed, and Okafor is slipping it into he
 Once you go in, you can't come back out to question anyone.
 { unnamed_count():
 - 5: You haven't made a call on anyone yet; they'd all walk free.
-    Marks on the case board are only your notes: to name a guest, accuse them to their face.
 - 1: One guest has no verdict yet, and would walk free.
 - 0: Every guest has a verdict.
 - else: {unnamed_count()} guests have no verdict yet, and would walk free.
+}
+{ unnamed_count() > 0:
+    Marks on the case board are only your notes: to name a guest, accuse them to their face.
 }
 + [Not yet, I want to check something]
     Take your time. The candles will keep.

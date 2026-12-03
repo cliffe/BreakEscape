@@ -836,3 +836,23 @@ Scope: commit 171b36d59 ("Fixture A: KA2 fixes"), fixture A only. Read-only delt
 | **Total** | **0** | **7** | **7** |
 
 Verdict: not clean. There is one major, KA3-1, and it is test-only: the game-side fixes for KA2-1, KA2-2, KA2-4, KA2-5 and KA2-6 hold. Next is a Sonnet delta round after KA3-1 (and ideally KA3-2 to KA3-5) are fixed and the three fixture-A bridges are rerun. The loop can close if that round finds no major.
+
+## Round 3 (Opus delta) outcomes
+
+Fixer: Fixture A batch, commit `Fixture A: R3 fixes (W4 check really runs, 5th-verdict call, SIM, bridges A0/A4)`.
+
+| Finding | Status | Note |
+|---|---|---|
+| KA3-1 | Fixed | `bridge-deduction-a-wrong.jsonl:42` is now an object, so the W4 "no sanctum choice under 8 clues" check runs (26 evals). Proved it asserts: with `SANCTUM_MIN_CLUES` lowered to 0 in the ink (scratch run, restored after) that eval returns false. The earlier "grantFact/granted" wording in the KA2-3 outcome row was wrong: W4 earns its clues on a real route (intern, badge log, desk, and Marsh's phone SIM once the archive is entered), nothing forced, and the negative check is the one eval at W4 before the archive trip. |
+| KA3-2 | Fixed | `unnamed_count` counts Okafor as named once `a_key_choice` is `confront` or `seize`, so the call shows in the same chat after a 5th verdict given in `key_seen`. Header bullets split (KA3-7). |
+| KA3-3 | Moved | DL14 has no accept mechanism (a warning only, `deduction.rb` `dl14_favour_rooms`), and any route tied to the phone item sits in the cloakroom, the favour room. So the SIM clue no longer comes from picking the phone up. The trigger `t_a_phone_marsh` is now `room_entered:a_archive` with `has_marsh_phone` held: the call log is read once the player carries the phone out of the cloakroom. A first try on `a_hall` made the opening rooms decide Marsh (DL8 error), so it is the archive. Why: the favour errand no longer hands over the clue, so "don't do favours for someone you haven't cleared" still costs something, while the clue stays truth-only and always earnable. Validator: DL14 warning gone, 0 errors. |
+| KA3-4 | Fixed | The phone's `observations` mention the pay-as-you-go SIM and one number in the call log (no `text`, no verdict). |
+| KA3-5 | Fixed | A0 footer text now matches `closeRoute`; A4 polls for the five nudges (8 s), and the nudge texts changed (Marsh now by card, Okafor by count). W2 in the wrong-path bridge now asserts the phone pickup alone does not grant, and W4 asserts the SIM is held. |
+| KA3-6 | Fixed | `closeRoute` says "or every guest has a verdict". |
+| KA3-7 | Fixed | See KA3-2. |
+
+Also (whole-feature review engine fixes 887738097 and 6c043b6f6): `onClose` gains the "The sanctum" hint, `debrief.finishGoesOnLine` carries the same altar line, and the badge log has `flagCue: true`.
+
+Also applied in the same commit (final_R1.md "Pre-mission outcomes"): R1-F6 (`key_seen` asks "What do you want to do?" and sends Confront and Have it taken through a one-step confirm with "Not yet" first; both DL40 warnings gone) and R1-F7 (the notes line shows whenever `unnamed_count() > 0`). The A bridges only pick "Leave her be", so they needed no confirm step; nudge assertions now match the guest name only (the how-line is changing) and poll for the toasts.
+
+Proof (final code): validator `--strict-social --no-graph` 0 errors, 5 warnings; dialoguelint none; inkcheck and loopcheck clean on start, hub, key_seen, both confirm knots, close_check. Bridges, port 3046, each twice in a row: deduction-a 41/41 x2, deduction-a-wrong 26/26 x2, deduction-a-out 14/14 x2. Earlier on the pre-F6 code: wrong-path run 1 failed 20/26 at W4 "Go in" and out run 1 failed 10/14 under load; both passed on the rerun.
