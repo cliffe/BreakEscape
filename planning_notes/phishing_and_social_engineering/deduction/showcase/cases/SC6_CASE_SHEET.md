@@ -612,7 +612,7 @@ Files `tools/playtest/se/bridge-showcase-channels.jsonl` (job 1), `-quick` (1b),
    desk-pass pretext: assert the banner "Held as a draft for HR. Nothing went to the team.", the list's hold notice
    (`replies.missed`: "held for HR sign-off, not delivered"), nothing set (R1 F1). Send it again: assert `hints[0]`. Send brand pack + the
    Harbour value: assert a miss. Send brand pack + the Lumen value: the banner "Released by HR and sent…", after about 5 s the `landed` reply,
-   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the device-enrolment check on the HR office console" (engine fix pending (P10-R2 R2-1): the engine shows one toast per cell), all four
+   `sc6_pack_visited` true, **one** toast "Noted: 4 clues from the device-enrolment check on the HR office console", all four
    `device` cells on the board (server-held, §0.6). Assert `window.submitSECapture` was never called (spy,
    `mail-bridge.js:81-87`) and `se_landing_pages` is unset.
 6. Open the console at once: assert the four rows turn from "No visit yet" to their device rows about one a second
