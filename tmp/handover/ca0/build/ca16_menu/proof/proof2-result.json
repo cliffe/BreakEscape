@@ -1,0 +1,299 @@
+{
+ "pickup": {
+  "ok": true,
+  "id": "tr_item_a",
+  "mode": "approach-click-acted",
+  "entity": {
+   "kind": "object",
+   "id": "tr_item_a",
+   "name": "Test mug",
+   "type": "tr_item_a",
+   "room": "tr_room",
+   "x": 80,
+   "y": 134,
+   "clickX": 88.5,
+   "clickY": 141,
+   "distance": 90.1,
+   "interactDistance": 90.1,
+   "inRange": false,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "locked": null,
+    "lockType": null,
+    "requires": null,
+    "minigame": null,
+    "collected": false,
+    "interactable": true
+   }
+  },
+  "confirmed": true,
+  "via": "engine-record",
+  "aim": {
+   "x": 88,
+   "y": 140,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "object",
+   "id": "tr_item_a",
+   "name": "Test mug",
+   "matches": true
+  }
+ },
+ "holding": {
+  "labels": [
+   "Test box",
+   "test tray",
+   "test folder",
+   "test waste bin"
+  ],
+  "layerZ": "1200",
+  "minigame": false,
+  "minigameType": null,
+  "containerZ": null,
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 109,
+   "y": 150
+  },
+  "room": "tr_room"
+ },
+ "chatOpen": {
+  "ok": true,
+  "id": "tr_host",
+  "mode": "approached-then-interacted",
+  "entity": {
+   "kind": "npc",
+   "id": "tr_host",
+   "name": "Anjali Rao",
+   "type": "npc",
+   "room": "tr_room",
+   "x": 176,
+   "y": 71.4,
+   "distance": 26.3,
+   "interactDistance": 19.2,
+   "inRange": true,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "hostile": false,
+    "ko": false,
+    "hasTalked": false,
+    "influence": null,
+    "currentKnot": "start"
+   }
+  },
+  "confirmed": true,
+  "via": "minigame",
+  "opened": {
+   "id": "person-chat",
+   "title": "Anjali Rao"
+  },
+  "aim": {
+   "x": 176,
+   "y": 71.4,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "npc",
+   "id": "tr_host",
+   "name": null,
+   "matches": true
+  }
+ },
+ "chat": {
+  "labels": [],
+  "layerZ": "1200",
+  "minigame": true,
+  "minigameType": "PersonChatMinigame",
+  "containerZ": "1500",
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 156,
+   "y": 88
+  },
+  "room": "tr_room"
+ },
+ "chatState": {
+  "speaker": "Anjali Rao"
+ },
+ "chatClose": {
+  "ok": true,
+  "stillOpen": false,
+  "nowActive": null,
+  "returnedToContainer": false
+ },
+ "afterChat": {
+  "labels": [
+   "test tray",
+   "Test box",
+   "test folder",
+   "test waste bin"
+  ],
+  "layerZ": "1200",
+  "minigame": false,
+  "minigameType": null,
+  "containerZ": null,
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 156,
+   "y": 88
+  },
+  "room": "tr_room"
+ },
+ "kioskOpen": {
+  "ok": true,
+  "id": "training_kiosk",
+  "mode": "approach-click-acted",
+  "entity": {
+   "kind": "object",
+   "id": "training_kiosk",
+   "name": "Training kiosk",
+   "type": "kiosk",
+   "room": "tr_room",
+   "x": 238,
+   "y": 98,
+   "clickX": 251.5,
+   "clickY": 119,
+   "distance": 82.8,
+   "interactDistance": 65.4,
+   "inRange": false,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "locked": false,
+    "lockType": null,
+    "requires": null,
+    "minigame": null,
+    "collected": false,
+    "interactable": true
+   }
+  },
+  "confirmed": true,
+  "via": "minigame",
+  "opened": {
+   "id": "episode-runner",
+   "title": "Training kiosk"
+  },
+  "aim": {
+   "x": 252,
+   "y": 118,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "object",
+   "id": "training_kiosk",
+   "name": "Training kiosk",
+   "matches": true
+  }
+ },
+ "kiosk": {
+  "labels": [],
+  "layerZ": "1200",
+  "minigame": true,
+  "minigameType": "EpisodeRunnerMinigame",
+  "containerZ": "1500",
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 216,
+   "y": 93
+  },
+  "room": "tr_room"
+ },
+ "kioskClose": {
+  "ok": true,
+  "stillOpen": false,
+  "nowActive": null,
+  "returnedToContainer": false
+ },
+ "afterKiosk": {
+  "labels": [
+   "test folder",
+   "test waste bin",
+   "test tray",
+   "Test box"
+  ],
+  "layerZ": "1200",
+  "minigame": false,
+  "minigameType": null,
+  "containerZ": null,
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 216,
+   "y": 93
+  },
+  "room": "tr_room"
+ },
+ "menu": {
+  "labels": [
+   "test folder",
+   "test waste bin",
+   "test tray",
+   "Test box"
+  ],
+  "layerZ": "1200",
+  "minigame": false,
+  "minigameType": null,
+  "containerZ": null,
+  "gameMenuOpen": true,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 216,
+   "y": 93
+  },
+  "room": "tr_room"
+ },
+ "afterMenu": {
+  "labels": [
+   "test folder",
+   "test waste bin",
+   "test tray",
+   "Test box"
+  ],
+  "layerZ": "1200",
+  "minigame": false,
+  "minigameType": null,
+  "containerZ": null,
+  "gameMenuOpen": false,
+  "held": [
+   null,
+   "tr_item_a"
+  ],
+  "player": {
+   "x": 216,
+   "y": 93
+  },
+  "room": "tr_room"
+ },
+ "errs": []
+}
