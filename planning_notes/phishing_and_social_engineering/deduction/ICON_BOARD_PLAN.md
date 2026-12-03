@@ -113,9 +113,11 @@ the answer it diffs the snapshot with a small local helper in `deduction-runtime
 URL with rewritten imports, or a temp copy; `social-deduction-runtime`, `-runtime-events`, `-runtime-hunks`,
 `deduction-fight-gate`), and a `doom-bar.js` import would break them. It keeps per suspect, in memory only: outcome,
 `truth.profile`, the call-time held set, and the new entries with `quiet !== true` (all of them if several; verdict
-answers carry no `applied` flag, `doom-bar.js:253-256`). Known limit: when the tide is at the wall, a new entry
-identical to the last one (same source, amount and level) is not seen as new, so that call shows no chip; the header
-readout still shows the wall.
+answers carry no `applied` flag, `doom-bar.js:253-256`). Known limit, shared with `newEntries` (`doom-bar.js:53`):
+an entry is missed only when all three `recent` entries before and after the call are identical (same source, amount
+and level, which can happen at the wall); one equal to just the last entry is still seen. That call shows no chip,
+and the header readout still shows the wall. A parity test runs the local helper and `newEntries` over the same
+generated pairs and requires equal results.
 
 **On the row.** As soon as the call lands (lodge calls happen in dialogue, so: the next board open in the session),
 an outcome stamp replaces the mark control and a result strip appears under the row. Only the newest strip is
@@ -182,23 +184,34 @@ Counting what is left is the best-liked step, but a player who is never shown it
 praises a method they never used. The board teaches it through what it shows, with a visible cue whenever a hint
 arrives:
 
-- **Full rows look full.** A row whose tiles are all found gets a `row-full` frame and a small lock badge on its
-  last tile ("Full: k of k" in its accessible name and Words caption). It can visibly take no other sign.
-- **Supply pips say how many exist.** A header icon whose pips are all filled gets the tick badge ("all found").
-  Nothing on the board ever says which row holds a missing one: that step stays the player's.
-- **A one-time count tip.** The first time any row becomes full while some pip is still empty, the full row's frame
-  pulses once (reduced-motion: a static outline), a lightbulb icon lights in the key's corner, and a tip card opens
-  under the key: "A full row has no room left. The dots show how many of each sign exist, so a sign not found yet
-  must be in a row that still has room." It names no one and does not say which sign. It closes with X or Escape
-  and stays re-readable from the lightbulb. It is shown once per game, kept with the board's existing `ded_seen:`
-  writes as one boolean (`ded_seen:tip_count`).
-- **The ready chip after the tip.** A new `nudge` value `"afterTip"` shows the nameless "x N ready" chip (§1.1) only
-  once the count tip has been seen. When the chip first appears it pulses once and the live region says "Some rows
-  can be settled now." The lodge moves from `nudge: false` to `"afterTip"`. Cases with `"summary"` show the chip from
-  the start, as today.
-- **The debrief matches play.** Debrief notes that tell the player "you worked this out by count" are reworded to
-  say it could be settled by count ("only one row had room left for it"), since not every player counted. C8 rewords
-  the lodge's notes; other cases' notes are checked in their C packets.
+- **Full rows look full.** A row whose tiles are all found (destroyed tiles count as not found) gets the `row-full`
+  frame: one PNG with the lock drawn in its corner, not a separate badge. "Full: k of k" goes into its accessible
+  name and Words caption. It can visibly take no other sign.
+- **Supply pips say how many exist.** A header icon whose pips are all filled gets the tick badge ("all found"). A
+  copy on a destroyed tile is not found, so a tamper keeps that icon unticked. Nothing on the board ever says which
+  row holds a missing one: that step stays the player's.
+- **A one-time count tip** (`countTip`, default true in the icon view). It fires when a row *becomes* full during
+  play while some pip is still empty: rows already full on the first board open do not fire it, and it waits for the
+  next fill. Then the full row's frame pulses once (reduced-motion: a static outline), a lightbulb lights in the
+  key's corner, and a tip card opens under the key: "A full row has no room left. The dots show how many of each
+  sign exist, so a sign not found yet must be in a row that still has room." It names no one and no sign, closes with
+  X or Escape, and stays re-readable from the lightbulb. "Seen" means shown, not dismissed. B3 adds
+  `markTipSeen('count')`, which reads first and writes `ded_tip:count = true` through `writeState` only if unset
+  (idempotent). It uses its own prefix, not `ded_seen:`, because `getState()` builds `seen` from every `ded_seen:`
+  key (`deduction-runtime.js:733`) and would list it as a fact.
+- **The ready chip: one switch.** The chip's trigger is the `nudge` value alone:
+  `false` (no chip), `true` (per-card, text view only), `"summary"` (from the start, as today), `"afterTip"` (once
+  `ded_tip:count` is set) and `"afterFull"` (on the first row-full pulse, without waiting for the tip). When the chip
+  first appears it pulses once and the live region says "Some rows can be settled now." The text view treats
+  `"afterTip"` and `"afterFull"` like `false`. The owner's options map as follows: (a) chip after the tip = `nudge:
+  "afterTip"`, `countTip: true` (the default until the owner answers, and the lodge's setting); (b) cues only =
+  `nudge: false`, `countTip: false`; (c) cues and the tip, no chip = `nudge: false`, `countTip: true`; and the
+  variant, the chip on the row-full pulse alone = `"afterFull"`. A lodge player who never fills a row never sees the
+  tip and, under (a), never sees the chip.
+- **The debrief matches play.** The engine's default lines that praise counting are reworded by A1 so a player who
+  never counted is not praised for it: `truthGuiltyCount` (`deduction-strings.js:137`, "you named them by the
+  count") and `pigeonholeUnfound` (`:210`, "You worked this out by count") say instead that the count settles it.
+  C8 rewords the lodge's own notes in the same way; other cases' notes are checked in their C packets.
 
 ## 2. Data model
 
@@ -206,6 +219,7 @@ arrives:
 
 | Key | Meaning |
 |---|---|
+| `deduction.countTip` | Boolean; the one-time count tip (§1.9). Default true in the icon view; ignored in the text view |
 | `deduction.boardView` | `"icons"` or `"text"`. Absent means text until the flip (§6 step 4) |
 | `clues.<id>.icon` | Icon id, `^[a-z0-9-]+(/none)?$`; `/none` adds the in-tile slash, for authored negative clues only |
 | `clues.<id>.short` | Plain text, at most 16 characters, for the Words caption; falls back to `label` |
@@ -215,7 +229,7 @@ arrives:
 
 Reused as they are: `suspects`, `slots` and `perSuspect` (rows, tile counts); cells in `intelFacts` (tiles);
 `clues.count` (pips); `rule` with `clause` / `notClause` (key and sentences); `marked` and `markedLabel` (star);
-`verdictNoun` (words); `nudge` (the ready chip, plus the new value `"afterTip"`, §1.9). `text` stays schema-required and feeds the text view and the debrief.
+`verdictNoun` (words); `nudge` (the ready chip, with the new values `"afterTip"` and `"afterFull"`, §1.9); new `countTip` (boolean, default true in the icon view). `text` stays schema-required and feeds the text view and the debrief.
 
 ### 2.2 Key grammar (exact)
 
@@ -244,7 +258,7 @@ positively (Q4). DL23 then needs the rewritten profile `text` to name the positi
 
 ### 2.4 Server
 
-`deduction_eval.rb`, the grading, the client case and the doom view do not change. The one edit: `boardView` joins
+`deduction_eval.rb`, the grading, the client case and the doom view do not change. The one edit: `boardView` and `countTip` join
 `PUBLIC_KEYS` (`deduction_case.rb:24-25`); `clues`, `slots` and `profiles` already pass whole, so `icon` and `short`
 ride along. Leak check: these keys describe clues the client already sees; the board reads only held cells, the case
 view and the doom view's `recent`.
@@ -371,7 +385,7 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
   small `doom` block with reveal "now", and a bridge `bridge-deduction-icons.jsonl`. No Hacktivity test loads the
   deduction fixtures today; if one comes to, add this case to its fixture list.
 - **JS model** (new `social-deduction-board-icons-model.test.mjs`, built from that scenario): the grammar and
-  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards and `"afterTip"`; full rows and the all-found tick; the count tip shown once per game, only when a row fills while a pip is empty, never naming a row's owner or a sign; the Sherlock
+  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards and `"afterTip"`; full rows and the all-found tick; the count tip shown once per game, only when a row becomes full during play while a pip is empty (not for rows full at first open), never naming a row's owner or a sign; `ded_tip:count` absent from `getState().seen`; destroyed tiles keep a sign unticked; each `nudge` value in both views; the Sherlock
   click once per change in the suspect's own held cells and only after a mark; every strip row in §1.5 from a canned
   verdict answer, including an ink call with no board mark, a `guiltyCount` call, a right call on undecided evidence
   (case e, never "Settled by the count"), a picked line that does not fit while another does, and the reload form;
@@ -412,12 +426,12 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
 
 | Packet | Files it owns | Needs |
 |---|---|---|
-| A1 Model and strings | `deduction-model.js` (`iconBoard` block), `systems/deduction-strings.js`, model and soundness tests | §9 |
+| A1 Model and strings | `deduction-model.js` (`iconBoard` block, and the `nudge` parsing at :126 for `"afterTip"` / `"afterFull"`, text view as `false`), `systems/deduction-strings.js` (new strings; the :137 and :210 rewords), model and soundness tests | §9 |
 | A2 Placeholder art | `tools/make_deduction_icons.py`, `assets/icons/deduction/*.png` (the §4 names) | §4 |
 | A3 Final art | the same PNG names, after A2 | Q3 |
 | B1 View and CSS | new `deduction-icon-view.js`; `deduction-view.js` (dispatch in `DeductionBoard.render` :571, `getTestState` :725); new `css/intel-board-deduction-icons.css` and its `<link>` beside `intel-board-minigame.js:772`; view test; harness copy lists | §9 |
-| B2 Schema, validator, server | `scripts/scenario-schema.json`, `scripts/validate_social/deduction.rb`, `deduction_case.rb` PUBLIC_KEYS, their tests | none |
-| B3 Runtime and toast | `deduction-runtime.js` (snapshot in the job, a local diff helper with no new import, in-memory last call per suspect; the :557 toast), `apply-actions.js` :335 and :781, `notifications.js` (`options.icon`), the notifications test | §9 |
+| B2 Schema, validator, server | `scripts/scenario-schema.json` (incl. the `nudge` enum at :1994 and `countTip`), `scripts/validate_social/deduction.rb` (incl. DL1's `nudge` check at :389-390), `deduction_case.rb` PUBLIC_KEYS (`countTip` too), their tests (DL1 accepting the new values) | none |
+| B3 Runtime and toast | `deduction-runtime.js` (snapshot in the job, a local diff helper with no new import, in-memory last call per suspect, the parity test, `markTipSeen`; the :557 toast), `apply-actions.js` :335 and :781, `notifications.js` (`options.icon`), the notifications test | §9 |
 | C1..C8 Scenario data | one case each: SC1 to SC6, SC7c, the lodge (ink, mapping, TTS) | A2, B2 |
 | C9 Icon test scenario | `scenarios/test_social_deduction_icons/*`, its bridge | A2, B2 |
 | D1 Bridges and proofs | `bridge-sc1-board.jsonl`, the SC7c and lodge proofs, screenshots | B1, B3, C1, C7, C8, C9 |
