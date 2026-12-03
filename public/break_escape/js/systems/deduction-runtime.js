@@ -1045,11 +1045,19 @@ export function installDeductionRuntime({
     const hostileNow = (s) => { try { return window.npcHostileSystem?.isNPCHostile?.(s) === true; } catch (e) { return false; } };
     let fightAsking = null;
     const fightPending = new Set(); // suspects whose fight request has not settled (EP1-R2-2)
-    /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; else "pass". */
+    const holdToasted = new Set(); // suspects whose "Waiting for an answer." toast was shown for this pending fight (EP1-R3-2)
+    /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; "hold" while
+     *  that suspect's fight request is still pending (combat drops them from the swing and lands the rest); else "pass". */
     function fightGate(s) {
         if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
         if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
-        return 'confirm';
+        return fightPending.has(s) ? 'hold' : 'confirm';
+    }
+    /** A punch at a held suspect: one short toast per pending fight, never a second confirm (EP1-R3-2). */
+    function fightHeld(s) {
+        if (holdToasted.has(s)) return;
+        holdToasted.add(s);
+        warn(S.fightWaiting);
     }
     /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
     function lateFight(s) {
@@ -1065,6 +1073,7 @@ export function installDeductionRuntime({
     }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
     async function startFight(s) {
+        if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
         if (fightGate(s) !== 'confirm') return { started: false, reason: 'pass' };
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         const ask = window.gameConfirm;
@@ -1096,7 +1105,8 @@ export function installDeductionRuntime({
                 if (!(answer && answer.recorded)) dropMark();
                 return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen, 'fight');
             });
-            job.then(() => fightPending.delete(s), () => fightPending.delete(s));
+            const settled = () => { fightPending.delete(s); holdToasted.delete(s); };
+            job.then(settled, settled);
             // No time limit on the server is no fight (R1-2); a late recorded answer still updates the case
             let timer = null;
             const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, limit: true }), verdictLimitMs); });
@@ -1108,7 +1118,8 @@ export function installDeductionRuntime({
                     if (late && late.recorded) lateFight(s);
                     else if (!(late && late.error && keepsEntry(late.error))) dropMark();
                 }, () => {});
-                warn(S.fightRefused);
+                // Not "refused": the answer may still arrive as recorded (EP1-R3-1)
+                warn(S.fightSlow);
                 return { started: false, reason: 'limit' };
             }
             if (out && out.recorded === true) return { started: true, outcome: out.outcome };
@@ -1286,6 +1297,7 @@ export function installDeductionRuntime({
     const runtime = {
         recordVerdict,
         fightGate,
+        fightHeld,
         startFight,
         claimCell,
         claimRoute,

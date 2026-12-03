@@ -107,6 +107,8 @@ const TABLE = {
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',
     fightRefused: "You can't start that now.",
+    fightSlow: 'No answer yet. If it goes through, the fight starts.',
+    fightWaiting: 'Waiting for an answer.',
     debriefNamedByFight: 'Named by starting a fight.',
     verdictLineFight: 'Verdict: <noun>. <how>',
     // confirmations (live region)

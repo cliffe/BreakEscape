@@ -504,6 +504,13 @@ export class PlayerCombat {
     // fresh hit lands on that suspect only. No deduction runtime (no case), no gate: unchanged (§4.10).
     const ded = window.deductionRuntime;
     if (hits.length && ded && typeof ded.fightGate === 'function') {
+      // A suspect whose fight request is still pending is held: dropped from the swing, the rest lands as normal (EP1-R3-2)
+      for (let i = hits.length - 1; i >= 0; i--) {
+        if (!hits[i].isHostile && ded.fightGate(hits[i].npcId) === 'hold') {
+          if (typeof ded.fightHeld === 'function') ded.fightHeld(hits[i].npcId);
+          hits.splice(i, 1);
+        }
+      }
       const gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
       if (gated.length) {
         const away = (h) => {

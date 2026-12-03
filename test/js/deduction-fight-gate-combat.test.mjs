@@ -61,16 +61,19 @@ function punch(sprites) {
     quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
 }
 // A stub deduction runtime: the gate from a set of suspects, startFight answering as told
+const held = new Set();
+const heldNotices = [];
 function stubRuntime(suspects, answer) {
     const asked = [];
     let resolveFight;
     window.deductionRuntime = {
-        fightGate: (id) => (suspects.has(id) && !sys.isNPCHostile(id) ? 'confirm' : 'pass'),
+        fightGate: (id) => (held.has(id) ? 'hold' : suspects.has(id) && !sys.isNPCHostile(id) ? 'confirm' : 'pass'),
+        fightHeld: (id) => heldNotices.push(id),
         startFight: (id) => { asked.push(id); return answer === 'wait' ? new Promise((r) => { resolveFight = r; }) : Promise.resolve(answer); }
     };
     return { asked, resolve: (v) => resolveFight(v) };
 }
-const reset = () => { emitted.length = 0; delete window.deductionRuntime; };
+const reset = () => { held.clear(); heldNotices.length = 0; emitted.length = 0; delete window.deductionRuntime; };
 const named = (id) => emitted.filter((e) => e.type.includes(id)).map((e) => e.type);
 
 test('no case (no deduction runtime): a calm NPC turns hostile and is hurt at once, as before (m01 Derek)', () => {
@@ -216,4 +219,18 @@ test('EP1-R2-1: real cone, the suspect stepped 40 px away during the confirm: ho
     assert.deepEqual(damaged, []);
     assert.equal(sys.isNPCHostile('ded_i'), true);
     assert.deepEqual(named('npc_attacked:ded_i'), ['npc_attacked:ded_i']);
+});
+
+test('EP1-R3-2: a suspect whose fight is pending is dropped from the swing; a hostile NPC beside them is still hit, no new confirm', () => {
+    reset();
+    for (const id of ['ded_p', 'foe']) npcs.set(id, { id });
+    sys.setNPCHostile('foe', true);
+    const f = stubRuntime(new Set(['ded_p']), 'wait');
+    held.add('ded_p');
+    punch([['ded_p', 8], ['foe', 20]]);
+    assert.deepEqual(damaged, ['foe']);
+    assert.deepEqual(f.asked, []);
+    assert.deepEqual(heldNotices, ['ded_p']);
+    assert.equal(sys.isNPCHostile('ded_p'), false);
+    assert.equal(named('npc_attacked:ded_p').length, 0);
 });

@@ -285,8 +285,9 @@ test('EP1-R1-2: a hung verdict request gives up at the limit: "You can\'t start 
     const asked = confirmWith([true, false]);
     const out = await t.rt.startFight('ded_x');
     assert.deepEqual(out, { started: false, reason: 'limit' });
-    assert.equal(t.toasts.at(-1)[0], S.fightRefused);
-    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    assert.equal(t.toasts.at(-1)[0], S.fightSlow, 'EP1-R3-1: the limit toast does not say no');
+    assert.notEqual(S.fightSlow, S.fightRefused);
+    assert.equal(t.rt.fightGate('ded_x'), 'hold', 'EP1-R3-2: pending means held, not a second confirm');
     assert.equal(t.g['ded_fight:ded_x'], true, 'the mark is kept while the answer may still come');
     assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'asking' });
     assert.equal(asked.length, 1, 'single-flight: no second confirm while the request is pending');
@@ -679,4 +680,19 @@ test('d17 m5: the KO handler clears the key before onKO runs (the clear is its f
     assert.equal(L.t.g['ded_fl:ded_x'], undefined);
     assert.deepEqual(L.walked, []);
     L.t.rt.uninstall();
+});
+
+test('EP1-R3-2: fightHeld toasts "Waiting for an answer." once per pending fight; the gate is "confirm" again after it settles', async () => {
+    const t = setup({ hostile: calm(), slow: true });
+    confirmWith([true]);
+    assert.equal((await t.rt.startFight('ded_x')).reason, 'limit');
+    const before = t.toasts.length;
+    t.rt.fightHeld('ded_x');
+    t.rt.fightHeld('ded_x');
+    assert.equal(t.toasts.length, before + 1);
+    assert.equal(t.toasts.at(-1)[0], S.fightWaiting);
+    assert.equal(t.rt.fightGate('ded_y'), 'confirm', 'another suspect is not held');
+    t.release();
+    await settle(30);
+    t.rt.uninstall();
 });

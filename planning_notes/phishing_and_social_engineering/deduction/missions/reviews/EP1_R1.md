@@ -494,3 +494,10 @@ while the board says "started a fight". This is rare. **Fix:** in the not-record
   emits npc_attacked … (exercised, not earned)". Since R2-4 that is false.
 - The D bridge stores `window.__d.punch` but never reports it. Since a punch that misses now fails the step,
   it is only diagnostic. Either drop it or put it in the step's return detail, as SC2's `ck` does.
+
+### Fixes (R3 minors)
+
+- **EP1-R3-1 (fixed).** The time-limit path now toasts a new string, `fightSlow` ("No answer yet. If it goes through, the fight starts."), not `fightRefused`. Refusal, offline and no-answer paths keep `fightRefused` (`deduction-runtime.js` startFight, `deduction-strings.js`). The hung-request test asserts `S.fightSlow`.
+- **EP1-R3-2 (fixed).** `fightGate(s)` returns `'hold'` while that suspect's fight request is pending (the `fightPending` set). `startFight` answers `'asking'` for a held suspect. `checkForHits` drops held, non-hostile suspects from the swing and lands the rest as normal; the runtime's new `fightHeld(s)` shows "Waiting for an answer." once per pending fight (cleared when the request settles). Tests: a combat test with a pending suspect beside a hostile NPC (the hostile takes damage, the suspect does not, no new confirm, one notice), and a runtime test for the once-only toast and the gate returning to `'confirm'` elsewhere.
+- Untouched: R3-3 and R3-4 (trivials), and the d17 walk-out deferral (4fc8430a9, 7c101340b). Note: `deduction-fight-gate-combat.test.mjs` cannot load in the shared tree while another session's uncommitted `npc-hostile.js` edit (statsWhen, an import the test's data-URL loader cannot resolve) is present; it was run against HEAD's `npc-hostile.js` from a scratch copy (11 of 11 pass).
+- Live check wanted: with a throttled or hung `/verdict` request, punch the pending suspect and a hostile beside them; see the "No answer yet" toast at the limit and "Waiting for an answer." on the next punch.
