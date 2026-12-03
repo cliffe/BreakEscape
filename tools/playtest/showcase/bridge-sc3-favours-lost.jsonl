@@ -27,19 +27,19 @@
 {"cmd": "moveToNear", "id": "door:sc3_floor->sc3_it_cupboard"}
 {"cmd": "interact", "id": "door:sc3_floor->sc3_it_cupboard"}
 {"cmd": "eval", "fn": "async () => { const S = window.__s; const ok = await S.waitG('sc3_cupboard_tried', true, 20000); window.__passT = Date.now(); await S.sleep(800); await S.closeAny(); return ok && !S.inv('Temporary IT pass') && S.g().sc3_it_pass_sent === false && window.__test.getState().room === 'sc3_floor'; }"}
-{"cmd": "eval", "fn": "async () => { const S = window.__s; const w = await S.waitBark(\"^Locked out\\\\? My spare keycard's in lost property\\\\. Locker room, code 4417\\\\. Bring it back and you can keep a guest card\\\\.$\", 15000); const p = await S.waitBark(\"^Locked out\\\\? My charger's in locker 3\\\\. Locker room, code 4417\\\\. Bring it back and I'll let you in\\\\.$\", 15000); const h = await S.waitHax(\"I've asked IT for a pass\\\\. Two minutes\\\\. Or take an offer, but check their story: whoever minds the post knows who's been in\\\\.\", 20000); const G = S.g(); return w && p && h && G.sc3_manager_asked === true && G.sc3_developer_asked === true && !/Two minutes, give or take/.test(S.hax()) && !/Wren|Halloway|Dario|Pike|Osei|Mabel|Ezra|Lunt/.test(S.hax().split('Or take an offer')[1] || ''); }"}
+{"cmd": "eval", "fn": "async () => { const S = window.__s; const w = await S.waitBark(\"^Locked out\\\\? My spare keycard's in lost property\\\\. Locker room, code 4417\\\\. Bring it back and I'll get the parcel book's drawer opened\\\\.$\", 15000); const p = await S.waitBark(\"^Locked out\\\\? My charger's in locker 3\\\\. Locker room, code 4417\\\\. Bring it back and I'll get the parcel book's drawer opened\\\\.$\", 15000); const h = await S.waitHax(\"Pass from IT in two minutes\\\\. An offer's quicker but costs the pass\\\\. Check their story: whoever minds the post knows who's been in\\\\.\", 20000); const G = S.g(); return w && p && h && G.sc3_manager_asked === true && G.sc3_developer_asked === true && !/Two minutes, give or take/.test(S.hax()) && !/Wren|Halloway|Dario|Pike|Osei|Mabel|Ezra|Lunt/.test(S.hax().split(\"An offer's quicker\")[1] || ''); }"}
 {"cmd": "moveToNear", "id": "sc3_developer"}
 {"cmd": "moveToNear", "id": "sc3_developer"}
 {"cmd": "interact", "id": "sc3_developer"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { await window.__s.hub(); window.__lines=[]; if(!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); return window.__s.g().sc3_developer_asked===true && /4417/.test(L) && /My charger\\. It's in locker 3, locker room, code 4417\\. Bring it back and I'll let you in\\./.test(L); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.hub(); window.__lines=[]; if(!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); return window.__s.g().sc3_developer_asked===true && /4417/.test(L) && /My charger\\. It's in locker 3, locker room, code 4417\\. Bring it back and I'll get the parcel book's drawer opened\\./.test(L) && /Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours\\./.test(L); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "moveToNear", "id": "sc3_manager"}
 {"cmd": "moveToNear", "id": "sc3_manager"}
 {"cmd": "interact", "id": "sc3_manager"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { await window.__s.hub(); window.__lines=[]; if(!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); return window.__s.g().sc3_manager_asked===true && /4417/.test(L) && /My spare keycard\\. It's in lost property, locker room, code 4417\\. Bring it back and you can keep a guest card\\./.test(L); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.hub(); window.__lines=[]; if(!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); return window.__s.g().sc3_manager_asked===true && /4417/.test(L) && /My spare keycard\\. It's in lost property, locker room, code 4417\\. Bring it back and I'll get the parcel book's drawer opened\\./.test(L) && /Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours\\./.test(L); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "moveToNear", "id": "door:sc3_floor->sc3_lockers"}
@@ -81,7 +81,7 @@
 {"cmd": "interact", "id": "sc3_manager"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
 {"cmd": "eval", "fn": "async () => { await window.__s.hub(); if(!(await window.__s.pick(\"Here's your spare keycard\"))) return false; if(!(await window.__s.pick('Hand it over\\\\. I can.t take this back'))) return false; if(!(await window.__s.waitG('deduction_favour_sc3_manager',true,30000))) return false; await window.__s.hub(); return true; }"}
-{"cmd": "eval", "fn": "async () => { await window.__s.sleep(3000); const H=window.deductionRuntime.getState().held; const dec=window.deductionRuntime.getState().decidable||[]; const G=window.__s.g(); return ['sc3_manager_desk','sc3_manager_handle','sc3_manager_parcel'].every(f=>H.includes(f)) && dec.includes('sc3_manager') && G.sc3_manager_left===false && G.deduction_favour_sc3_manager===true && window.__s.inv('Guest card'); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.sleep(3000); const H=window.deductionRuntime.getState().held; const dec=window.deductionRuntime.getState().decidable||[]; const G=window.__s.g(); return ['sc3_manager_desk','sc3_manager_handle','sc3_manager_parcel'].every(f=>H.includes(f)) && dec.includes('sc3_manager') && G.sc3_manager_left===false && G.deduction_favour_sc3_manager===true && G.sc3_pass_off===true && !window.__s.inv('Guest card'); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { await window.__s.sleep(3000); const r=await window.__test.roomContents('sc3_floor'); const p=(r.objects||[]).find(x=>x.id==='sc3_corner_pedestal'); return (await window.__s.npcVisible('sc3_manager')) && !!p && p.locked===true; }"}

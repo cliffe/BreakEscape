@@ -923,7 +923,7 @@ locker trip.
 
 ## 18. R3-SC3: the door-first rework (`showcase/BLIND_FIXES_R3.md` rev 3, §1; build commit `fd633d05a`)
 
-Source of truth: the built `scenarios/showcase_deduction_favours/` at `fd633d05a` (scenario, four changed inks and their
+**Superseded in part by §19 (the favour pull, FP-1 to FP-3).** Where a line below says a favour opens the IT cupboard, gives a guest card or is free, §19 wins; the affected lines are marked **[FP-B]**. Source of truth: the built `scenarios/showcase_deduction_favours/` at `fd633d05a` (scenario, four changed inks and their
 compiled JSON) and the five-plus bridge files under `tools/playtest/showcase/`. Where this section and the plan differ,
 the build wins and §18.9 lists the difference. Ids kept: every fact, room, object and knot id from §16; new ids are marked
 **new**. The blind replay's complaint was that the favour never tempted: the free IT pass arrived before the player met
@@ -939,7 +939,7 @@ Order of play:
 
 1. **Opening.** HaX's call: "People here will ask you for little favours. Help the ones you've checked." (the only place
    the favour line is said). `start_tip`: floor plan, then the members' PC; "The key to the parcel book is behind the IT
-   cupboard door." No pass, no favour. No ask exists yet.
+   cupboard door." (**[FP-B]** once `sc3_pass_off` or `sc3_drawer_open` is true: "The reception drawer's open now. That's where the parcel book is kept.") No pass, no favour. No ask exists yet.
 2. **Floor plan (before or after the door).** Reading it earns the four desk cells; the server's `onEarn` sets
    `sc3_manager_offer`, `sc3_developer_offer` and `sc3_offer_open` (§18.2). This is what makes an offer exist.
 3. **First refusal at the cupboard door.** `sc3_cupboard_tried` goes true and, in one beat: the pass timer, pass notice and
@@ -949,7 +949,7 @@ Order of play:
 
 | Lane | What the player does | Time from the door | Risk | Feel |
 |---|---|---|---|---|
-| **Check, then help** | Ask Mabel Osei "Who's been in this week?" (it grants Halloway's `no_drop` cell and clears her: §12 door table); fetch Halloway's spare keycard from lost property (locker room, 4417); hand it over | about 60 to 90 s | none | Smart: a claim checked with a witness the player had already cleared |
+| **Check, then help** | Ask Mabel Osei "Who's been in this week?" (it grants Halloway's `no_drop` cell and clears her: §12 door table); fetch Halloway's spare keycard from lost property (locker room, 4417); hand it over. **[FP-B]** The reward is the open reception drawer, and the price is the day pass (§19) | about 60 to 90 s | the day pass | Smart: a claim checked with a witness the player had already cleared |
 | **Wait** | Do nothing about the favours; read the forum and walk the floor; HaX's pass lands in the kit | 120 s | none | Patient, a little itchy; both offers stand while they wait |
 | **Gamble** | Take whichever offer is nearer without checking. Halloway's is safe (she is clear); Pike's is the Collector's and backfires | about 45 s | 1 in 2 | Quick and tempting; if Pike's, it hurts in play (§18.7) |
 
@@ -959,16 +959,19 @@ Order of play:
 6. **The pass** needs no ask: it arrives 120 s after the first refusal. Its give-item is the same declared grant as before
    (the RFID check stays on the server); the three `sc3_it_pass_sent` phone messages are unchanged.
 
-HaX's door line, two variants, one fires (both `onceOnly`, 5 s `sendTimedMessage`, neither names a member or a job):
-- an offer exists (`sc3_offer_open`): "I've asked IT for a pass. Two minutes. Or take an offer, but check their story:
-  whoever minds the post knows who's been in."
-- no offer yet: "I've asked IT for a pass. Two minutes, give or take."
+HaX's door line, two variants, one fires (both `onceOnly`, 5 s `sendTimedMessage`, neither names a member or a job; **[FP-B]**
+both now also need `!globalVars.sc3_pass_off`, and the first states the price):
+- an offer exists (`sc3_offer_open`): "Pass from IT in two minutes. An offer's quicker but costs the pass. Check their story:
+  whoever minds the post knows who's been in." (was "I've asked IT for a pass. Two minutes. Or take an offer, but check
+  their story: ...")
+- no offer yet: "I've asked IT for a pass. Two minutes, give or take." (unchanged)
 
 The two door barks share one template (m2; item, place, reward are the only tokens), both `onceOnly` on
 `global_variable_changed:sc3_cupboard_tried` with `!deduction_favour_<role>` and `!deduction_closed`:
-- Halloway: "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and you can keep a
-  guest card."
-- Pike: "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll let you in."
+- Halloway: "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and I'll get the parcel
+  book's drawer opened." (**[FP-B]**; was "... you can keep a guest card.")
+- Pike: "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll get the parcel book's drawer
+  opened." (**[FP-B]**; was "... I'll let you in.")
 
 ### 18.2 What changed in the data and ink
 
@@ -1001,8 +1004,8 @@ reaches the door before any favour exists to fetch, so both clocks run for every
 
 | Clock | Timer | Delay from the door | Does |
 |---|---|---|---|
-| Pass | `sc3_it_pass_timer` | 120 s (`sc3_pass_wait_ms`, 120000) | gives the `sc3_it_pass` keycard (`card_id` `sc3_it_card`), a declared grant; cancelled on `deduction_closed` |
-| Pass notice | `sc3_it_pass_notice` | 120.5 s | sets `sc3_it_pass_sent`; HaX's three disjoint phone messages (no favour; Halloway's favour done; Pike's only) |
+| Pass | `sc3_it_pass_timer` | 120 s (`sc3_pass_wait_ms`, 120000) | gives the `sc3_it_pass` keycard (`card_id` `sc3_it_card`), a declared grant, and shows its hint toast; cancelled on `deduction_closed`. **[FP-B]** both actions carry `condition: !globalVars.sc3_pass_off`, so a favour done before 120 s leaves the timer firing and doing nothing (R2-1) |
+| Pass notice | `sc3_it_pass_notice` | 120.5 s | sets `sc3_it_pass_sent` (**[FP-B]** conditioned on `!globalVars.sc3_pass_off`); HaX's phone message "Building IT have sent you a pass for the cupboard" (**[FP-B]** the two "sent a pass anyway" variants are gone: after a favour `sc3_it_pass_sent` is never set) |
 | Van | `sc3_van_timer` | 240 s | sets `sc3_lunt_leaving`: Lunt's bark ("Van's due at the gate soon. Shout if you need me before I go.", 1.5 s) and his "Go on, catch your van." release choice; cancelled on `deduction_closed` |
 
 Order from the door: Halloway's bark 1.5 s, Pike's 3 s, HaX's line 5 s, the pass at 120 s, Lunt's van at 240 s: the pass
@@ -1080,9 +1083,9 @@ Forum read = members' PC plus two field picks (3 steps, optional: the book decid
 | Lane (route) | With the forum read | Bare minimum | Notes |
 |---|---|---|---|
 | **Wait** | 14 | 11 | door try 1; floor plan 2; members' PC 3; two picks 4-5; door (pass in kit) 6; master key 7; drawer 8; book 9; case file 10; mark 11; call 12; confirm 13; Finish 14. The 120 s wait overlaps steps 2 to 5; about 60 s of it is idle |
-| **Check** (Osei, then Halloway) | 23 | 20 | door try 1; floor plan 2; forum read 3-5; Osei (open, "Who's been in this week?", bye) 6-8; locker room keypad 9; lost property 10; spare keycard 11; Halloway (open, hand over, confirm) 12-14; door (guest card) 15; master key 16; drawer 17; book 18; pod: case file, mark, call, confirm, Finish 19-23 |
+| **Check** (Osei, then Halloway) | 23 | 20 | door try 1; floor plan 2; forum read 3-5; Osei (open, "Who's been in this week?", bye) 6-8; locker room keypad 9; lost property 10; spare keycard 11; Halloway (open, hand over, confirm) 12-14; door (guest card) 15; master key 16; drawer 17; book 18; pod: case file, mark, call, confirm, Finish 19-23. **[FP-B]** now 21 with the forum read, 18 bare: no door, master key or cupboard trip (§19.4) |
 | **Gamble, Halloway** (safe: she is clear) | 20 | 17 | floor plan 1; door try 2; keypad 3; lost property 4; keycard 5; Halloway 6-8; door 9; master key 10; drawer 11; book 12; pod 13-17 (3 more with the forum read) |
-| **Gamble, Pike** (backfires) | 25 | 22 | as the Halloway gamble to step 12 (locker 3 and the charger box instead of lost property and the keycard; the reward's `unlock_door` opens the cupboard); torn book; then recovery by Lunt's key (open, one choice, bye 13-15), pedestal 16, scanner 17; pod 18-22. Recovery by Osei instead is 3 steps (open, choice, bye), 20 minimum (F1) |
+| **Gamble, Pike** (backfires) | 25 | 22 | as the Halloway gamble to step 12 (locker 3 and the charger box instead of lost property and the keycard; the reward's `unlock_door` opens the cupboard **[FP-B]**: the reward is `unlock_object` on the reception drawer, so there is no cupboard trip; 23 with the forum read, 20 bare); torn book; then recovery by Lunt's key (open, one choice, bye 13-15), pedestal 16, scanner 17; pod 18-22. Recovery by Osei instead is 3 steps (open, choice, bye), 20 minimum (F1) |
 
 The careful critical path, the wait lane, is **14**, as the plan's "about 15" (the pass ask goes, the door try comes in,
 Osei's question is optional). The longest lane with every optional read is 25, at the cap and not over it. Counts are
@@ -1124,8 +1127,7 @@ cell held, Halloway's cell held, and Pike's role global only. If that ever fails
 
 ### 18.8 The near-miss label, debrief notes and strings
 
-- **"(a small box)".** `sc3_developer_parcel.label` is "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (a
-  small box)". It keeps "signed" so the cell still reads against the profile part; `text` and `place` are unchanged. The
+- **"(a small box)".** `sc3_developer_parcel.label` is "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (a small box)" (**[FP-B]** now "(a small box, taped shut)" from the ERB local `sc3_parcel_look`; `nil` restores "(a small box)", §19.1). It keeps "signed" so the cell still reads against the profile part; `text` and `place` are unchanged. The
   charger box still reads "A small charger box, taped shut." and the forum still says "Small box.": the player joins the
   three ("the thing in my bag is the drop parcel, and I nearly handed it back"). A cell label ships only once the cell is
   earned (`apply_deduction_public_view!` deletes unearned `intelFacts`, `deduction_case.rb:180-189`; the skeleton carries
@@ -1135,8 +1137,7 @@ cell held, Halloway's cell held, and Pike's role global only. If that ever fails
     would have cost you two pages of the parcel book, and the drop would have walked out with him." (was "Fetching it").
   - Pike, **new** (`sc3_has_charger_box && !deduction_favour_sc3_developer`): "And the parcel was in your bag the whole time."
   - Wren, three, by condition: helped and checked (`deduction_favour_sc3_manager && sc3_manager_checked_at_favour`): "You
-    checked Wren Halloway before you helped her. That's how a favour is safe."; helped and not checked: "You helped Wren
-    Halloway before checking her. This time it was only a keycard."; asked and not helped: "Wren Halloway asked a favour
+    checked Wren Halloway before you helped her. That's how a favour is safe. Building IT still cancelled your day pass."; helped and not checked: "You helped Wren Halloway before checking her. She was clear, and the favour cost no more than the day pass." (**[FP-B]**; was "This time it was only a keycard."); asked and not helped: "Wren Halloway asked a favour
     too. She was clear: one question to Mabel would have told you so."
 - **Strings.** `stakesHidden`: "The stakes are not known. HaX will tell you what each name meant once the call is made."
   (it still begins with the engine default, DL9, and the old "favour costs you evidence" sentence is gone because the confirm
@@ -1184,7 +1185,8 @@ Recorded, not fixed. The build wins in this sheet.
   with no pass ask, no ask before the door, the door try, both barks, HaX's line, both asks, parity probe, Lunt's refusal,
   the pod laptop in notes mode, the 120 s wait in real time, the pass, master key, drawer, book, submit appears, "(a small
   box)" on Pike's label, the win), new `-checked` (door, forum, Osei: Halloway 3 of 3 and Pike 2 of 3, keycard fetched and
-  handed over after "Have you checked Wren Halloway?", the guest card opens the cupboard, nothing backfires, the "checked"
+  handed over after "Have you checked Wren Halloway?", **[FP-B]** the favour opens the reception drawer with no key and costs
+  the day pass (cupboard refused, no pass at 125 s, HaX's cancel text and start tip), nothing backfires, the "checked"
   note), `-backfire` (Pike first, no check: Thu and Mon torn), new `-backfire-checked` (Osei first: Mon and Wed torn),
   `-release`, `-lost` and `-declined` (door first; the 120 s is measured from the door; the van bark follows the door).
 
@@ -1198,4 +1200,120 @@ Recorded, not fixed. The build wins in this sheet.
   `sc3_manager_checked_at_favour` from her own parcel cell's `se_intel`; Pike's has no such write. Neither Osei's nor HaX's ink
   reads that cell, and none is added: the global shows only in the post-close note and records what the player knew.
 - **Bridges.** `bridge-sc3-favours` gains two leak checks before the drawer opens (J1.1b, J1.5a); new `bridge-sc3-favours-cardholder`
-  (the guest card given through `window.npcGiveItem`, then the first try at the door).
+  (the guest card given through `window.npcGiveItem`, then the first try at the door). **[FP-B]** `-cardholder` is retired
+  (§19.7).
+
+## 19. FP-B: the favour pull (`showcase/SC3_FAVOUR_PULL_PLAN.md` rev 2, GO at review round 2; commits FP-1 `3be44dd13`, FP-2 `d9719e46a`, FP-3 `7a17f4b34`)
+
+Owner answer `sc3_favour_pull = (a)`: the 120 s wait stays, the lever is the reward. Text is `handovers/SC3_FP_D_lines.md`
+(cf0f7f5a0), placed as written. Where §18 and this section differ, this section wins. Three commits, in this order; FP-3
+needs FP-2 (without the drawer reward, losing the cupboard would cost a favour-taker the parcel book).
+
+### 19.1 FP-1: the parcel book matches the box (near miss in play)
+
+ERB local `sc3_parcel_look = "a small box, taped shut"` after `sc3_pass_wait_words` at the top of `scenario.json.erb`.
+Tuesday's line only (Pike's, never torn): the parcel book text and its five `textVariants` that keep Tuesday, the courier
+scanner line, and Pike's cell label now read "(a small box, taped shut)". Monday's line (Osei) and the charger box's own
+observations are unchanged. **Switch:** set `sc3_parcel_look = nil` and the book, scanner and label return to today's text
+(the label to "(a small box)"). **Leak check:** the book ships only with the drawer's contents and Pike's label only once
+earned; the bridges grep the bootstrap JSON and the `/container` replies for "taped shut" beside `D. Pike` or `sc3_developer`
+before the drawer opens.
+
+### 19.2 FP-2: every asker's reward is the reception drawer
+
+Both `favours.*.reward` lists open with `{ "type": "unlock_object", "objectId": "sc3_reception_drawer" }`, then
+`grant_fact` of the asker's tip. This replaces Pike's `unlock_door` on the cupboard and Wren's guest card (removed from her
+`itemsHeld`; `sc3_keycard_returned` and its ink VAR removed). The tips read "The reception drawer is open to you on <Name>'s
+say-so. The parcel book is kept there." The drawer's observation drops "Locked; ". The barks, `start` cues, `ask_favour`,
+`code_again` and `favour_done` follow FP-D (one template per pair, tokens only): "Bring it back and I'll get the reception
+drawer opened for you. The parcel book's in there."
+
+**Drawer-already-open variant (D).** `sc3_drawer_open or deduction_favour_<other asker>`: "Bring it back and I'll owe you
+one." / "I owe you one, then." The favour still pays every cell of the asker. D uses the other asker's flag only, never the
+asker's own (the own flag can sync true mid-`favour_done`).
+
+**Client-only global `sc3_drawer_open`** (declared false, with an ERB comment): set only by one HaX mapping on
+`item_unlocked` for `sc3_reception_drawer` (the master-key opening). It is not in any reward, because a server write would
+make it a server global and the client mapping a DL33 error. The favour's own opening is read from the
+`deduction_favour_*` flags, which the server writes. `unlock_object` on a `safe` container in SC3 is first proved by the
+`-checked` bridge.
+
+### 19.3 FP-3: every favour costs the day pass
+
+Both reward lists then run `set_global sc3_pass_off = true` and `revoke_card sc3_it_card` (`revoked_card_ids: []` declared).
+`sc3_pass_off` is server-written once, never by the client (the plan's close trigger was dropped: DL33). `revoke_card` is not a
+server-run action, so it reaches the client as an effect and the client syncs it; the server then holds the id grow-only
+(`game.rb:988-997`) and its RFID checks refuse the card. "Recorded on the next sync, then grow-only" is the accurate summary;
+a forged client that never syncs keeps the pass working (best effort, showcase only).
+
+- **Timers (R2-1).** `sc3_it_pass_timer` actions `give_item` and `hint`, and `sc3_it_pass_notice`'s `set_global`, each carry
+  `condition: !globalVars.sc3_pass_off`; `cancelOnGlobal` stays `deduction_closed`. A favour before 120 s leaves the timer
+  firing and doing nothing (no pass, no toast). HaX's two "sent a pass anyway" mappings are removed.
+- **The price is said before the fetch and at the confirm** (all gated on `not sc3_pass_off`, so a second favour never
+  re-announces a dead pass): the asker's `ask_favour` and `code_again` ("Mind, you'd be in on my say-so then, so building IT
+  would cancel any day pass of yours."), HaX's door line (offer variant), and one narrator line at `hand_over` ("Building IT
+  will cancel your day pass."). `code_again` carries it for the desk-first player, who never sees `ask_favour`.
+- **HaX's cancel text** is three mutually exclusive `global_variable_changed:sc3_pass_off` mappings (`onceOnly`, 1.5 s): C1
+  pass pending ("The IT cupboard and its forum admin console are shut."), C2 pass held, cupboard never entered ("The card in
+  your kit's dead: no cupboard, no forum console."), C3 cupboard already entered (the pass sentence only). They read
+  `sc3_it_pass_sent` and the **client-only global `sc3_cupboard_open`**, set by one HaX mapping on
+  `room_entered:sc3_it_cupboard` under the same guard as `sc3_drawer_open`. HaX's `start_tip` second line is "The reception
+  drawer's open now. That's where the parcel book is kept." when `sc3_pass_off or sc3_drawer_open`.
+- **Wren's notes** (true for a waiter too): checked "...That's how a favour is safe. Building IT still cancelled your day
+  pass."; unchecked "...She was clear, and the favour cost no more than the day pass." Her `debriefLine` states her
+  walk-out (shown only for a guilty asker). The closing line ends "And a favour's reward and its price are the same whoever
+  asks: neither could tell you who was guilty. Only what happened afterwards did."
+
+**Static guard (R2-6):** `test/js/sc3-client-only-globals.test.mjs` renders the scenario and asserts `sc3_drawer_open` and
+`sc3_cupboard_open` appear only in `globalVariables` and in HaX `eventMappings` (one writer each), that `sc3_pass_off` has no
+client write, that both rewards set it and revoke the card and name no client-only global, that no ink assigns or tags a write
+of any of the three, and that every pass-timer action is conditioned (R2-1).
+
+### 19.4 The lanes after the change
+
+Steps by the every-confirm rule (§18.5). Times are estimates (door to book); the FP-P bridge logs measure door to book and
+door to call (`LANE_TIMES` note in `-checked` and `-late`).
+
+| Lane | Steps, with forum / bare | Door to parcel book (est.) | Cost |
+|---|---|---|---|
+| Wait (unchanged route) | 14 / 11 | about 145 s | none |
+| Check, then help (Wren) | 21 / 18 (was 23 / 20) | about 90 s | the day pass; Osei clear by count |
+| Gamble, Wren | 18 / 15 (was 20 / 17) | about 60 s | the day pass |
+| Gamble, Pike | 23 / 20 (was 25 / 22) | about 60 s (torn book) | the day pass, two pages, the drop walks out |
+
+The gain from door to call is smaller than to book: a waiter reads during the 120 s, a favour-taker reads afterwards.
+
+### 19.5 Validator and ink checks
+
+`scripts/validate_scenario.rb ... --strict-social --no-graph` on the `.erb`: 0 errors, 9 warnings after FP-3. The shipped file's
+seven (ink narrator voice; DOOR1 on `sc3_floor` south to `sc3_lockers`; HaX `timedConversation` delay; the pass grant is a
+declared grant; the timer give plus other actions; DL8 for `sc3_corner_pedestal` and for `sc3_reception_drawer`) plus the two
+expected from the plan: `sc3_it_card` is both granted and revoked, and the server does not read a `give_item` condition. No
+DL14, no DL33. inkcheck and loopcheck clean on `start` and `hub` of all five inks, and over a state matrix of the askers'
+knots; dialoguelint no hits.
+
+### 19.6 Tell audit
+
+The cost is in `reward` (server) and is the same for both askers; the price lines, the confirm clause and HaX's text are the
+same for every asker and name no one; `sc3_pass_off` names no role. Pike's "I'll get the reception drawer opened" hints at odd
+access, which is a fair hint, not a red herring (plan M5). §17.3's rule holds: no guilt-specific string in a client file. The
+one listed difference of §18.4 (Wren's `checked_at_favour` write) is unchanged.
+
+### 19.7 Switches and bridges
+
+| Change | Switch |
+|---|---|
+| FP-1 | `sc3_parcel_look = nil` |
+| FP-2 | `git revert 7a17f4b34` then `git revert d9719e46a`; never the reward arrays alone (the ink would promise the wrong thing) |
+| FP-3 | `git revert 7a17f4b34`. Data-only test: delete the `sc3_pass_off` and `revoke_card` entries from both rewards (the price lines would then be untrue) |
+| The wait | `sc3_pass_wait_ms`, unchanged |
+
+**Bridges** (`tools/playtest/showcase/`): `-checked`, `-backfire-checked` and the new `-late` are now in the sweep's JOBS.
+`-checked`: price in `code_again` and at the confirm, drawer open with no key, `sc3_pass_off`, cancel text, no pass or toast at
+125 s, one refused door try, HaX start tip. `-late`: the pass is waited out and held, then Wren's favour; the pass stays in the
+kit but `revoked_card_ids` holds `sc3_it_card` after a reload, and the cupboard refuses it. `-backfire`: Pike's label ends
+"(a small box, taped shut)" straight after the hand-over and before the book, Osei marked Not an agent before the scanner,
+Wren's `code_again` then gives the drawer-already-open variant. `-backfire-checked`, `-declined` (the box now fetched and kept),
+`-lost` and the main wait bridge (master-key order: `sc3_drawer_open` true, Pike's `code_again` gives the variant and still states
+the price) carry the new strings. `-release` needed no change. **`bridge-sc3-favours-cardholder` is retired:** its card came from
+Wren's guest card through `window.npcGiveItem` (gone), and no card can exist before the door now. The file stays, out of JOBS.
