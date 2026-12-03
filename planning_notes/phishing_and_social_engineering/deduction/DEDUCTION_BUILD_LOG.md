@@ -443,3 +443,112 @@ For the wave 2 review:
 - BC3 polish round 2; blind fixes R3 round 2; L6 minors n1-n3 with the next plan edit.
 - Lodge live check owed: GET /found_mail (mailbox withheld before the earn, served after).
 - Validator gap `scripts/validate_scenario.rb:7832` (split-room `unlock_door` routes unchecked): owner is main/BE0, reported with slice 3.
+
+## 2026-12-03 late: commits after 5bcd8fb19
+
+Covers `git log --oneline 5bcd8fb19..HEAD` (105 commits, oldest 9ab3afbb0, newest 62d78c6e6). Four of them (62d78c6e6, 5c91c7009, 5a0db8635, 9c0b33950) were not in the first listing taken for this entry (101 commits). Facts are from the commit messages and the files they touch.
+
+### Engine, validator and test-bridge
+- 9ab3afbb0 validator: a top-level trigger's condition may use `||` (scripts/validate_scenario.rb; validator-social-triggers test).
+- fb0d185f1 E1 F-049: a declared `has_<type>` VAR is synced when the NPC holds that item type (validator; has-type-sync test).
+- 189a3d952 E1 DL8 walk (F-002): an opening fact whose onEarn sets an account's unlockedBy counts as reaching that mailbox's highlight grants; lodge 0 validator errors on the moved onEarn rows (3 before the move).
+- f0f65a497 E1 P8: `social.deduction.favourGrants` ("reward" pays only the favour's tip and backfire; absent or "cells" unchanged); README, schema, validator routes_of/route_opens?/DL30/DL14, Rails and JS tests.
+- ddf3e004b E1 P10: the debrief lists the profiles the player's own held set met (old saves fall back to the full truth); Rails and JS tests.
+- d1eca53df E2 follow-up (R1 B1, m1, m2): old.reload so the old-save branch runs; P10 'A and B' profile join; lodge P10 Rails test.
+- db0ccd279 E2 m7: DL8 route walk and mailbox walk repeat to a fixed point; test.
+- 289560ba0 E2 F-089: opt-in `itemDrop.doorwayNotice`; absent means unchanged; schema and item-drop test.
+- 941e76676 E0b F-093: every way of leaving the deduction debrief runs Finish once (scene cleanup hook); test over seven dismissal routes.
+- 9c0b33950 Debrief: no `matched X, not Y` line when the suspect also fits the profile the player marked (intel-board deduction-model.js; board model test).
+- 41cb0ef2b playtest bootstrap: leaveConfirms applies only where the deduction runtime or doom bar is installed (playtest-scenario skill scripts, bootstrap test).
+- 2356baf98 test-bridge: take waits briefly for container items when the container minigame is up but not yet drawn; test.
+- 62d78c6e6 Test bridge: `__test.pickLock(target)` opens the lockpicking minigame, completes it via completeLockpick and waits for the unlock event; node tests.
+- 5a0db8635 Respawn: the title screen skips the Continue click after a KO respawn (main.js, title-screen-minigame.js, player-health.js); KO_RESPAWN_PROPOSAL.md; respawn-title-skip test.
+- 5c91c7009 eh_lodge: vestry reader log rows name the vestry (door) as their Location, not the log object's own name (scenario.json.erb).
+- 804112736 P0: lodge office RFID door test (key safe PIN, take card, unlock office); RFID comment no longer says client-trusted (app/models/break_escape/game.rb).
+- 7b3a92a87 Board: summary nudge line readable contrast (intel-board-deduction.css).
+- 821cc1cc6 gate5: validator tray-sprite check: a takeable:false item in contents is a desktop entry, not a tray slot (275e95ef2).
+- 588dafc06 gate5: npc-hostility-persistence wiring check anchors on `if (stillHostile)` (0ad4d2801).
+- c6d042c75 gate5: four tests stub utils/conditional-text.js for the apply-actions rebuild.
+- 944d02698 Tests: ca20 fixture for DOOR1; fight-styles anchor after the punch knockback setting.
+- 55276dbd4 Tests: lodge-tide-sim desk-line anchor after 450715219.
+
+### Combat and doom bar
+- e9193f417 combat: opt-in `combat.holdWhileConfirm` (hostiles hold attacks while a game confirm is open); test.
+- 47e748c5e combat: opt-in `combat.punchKnockbackPx` (per-scenario punch knockback); schema also carries `combat.holdWhileConfirm`.
+- 663261c17 doom bar: the delta chip shows the bar's own units (-1.5 ft), fades after 2.5 s and clears on the next change; tests.
+- acffaf57b Doom code findings: DB12 prints as DB12; pause edge retried when a tick is in flight; held marks silent after close; schema unit example without the space (tests).
+- e8f476920 Doom docs: match the code after 3 Dec changes (DOOM_BAR_DESIGN.md, doom/CONTRACT.md, doom/schema_fragment.json).
+- 2b2eb900d Build log: doom minors queue cleared (all closed in 00833900d).
+
+### Lodge fix plan (LODGE_FIX_PLAN, eh_lodge): plan revisions and plan reviews
+- 30f5ce270 LODGE_FIX_PLAN R1: adversarial review of rev 1 (1 blocker, 9 major, 16 minor, 2 nits); verdict revise before wave 1; wave 0 may proceed.
+- a2f52e338 LODGE_FIX_PLAN rev 1: ordered fix packets (blocker F-001 first), wave ownership, owner questions; folds in LODGE_BLIND_1 and the follow-up live check.
+- 180d88094 rev 2: answers R1 (favours pay tips not cells; tide tenths and 0.5/min drift; voiceless ring; no counter task; data-only F-002; opt-in drop feedback; signposting budget; combat tuning first; full writer table).
+- 61c599b0c R1 review round 2 (rev 2 delta): 0 blockers, 1 major, revise to rev 3; 483027bf5 corrects the round 2 counts.
+- 2825ea4a0 rev 3: answers R1 round 2 (onEarn move after E1's DL8 walk; E1 real validator sites; lure acknowledgement line; board tenths; task completions; wave-0 disjoint files).
+- c2e87ad2b R1 review round 3 (check) of rev 3: GO with one ordering fix.
+
+### Lodge fix packets (commits by series label)
+- Wave 0: 33f704a53 LF-D1 P6 (EH_LODGE_PLAN kit list drops the cloner until G17; wave-1 live proof rows on port 3100); 804112736 (P0, above).
+- LF-D1 (data): 73f0a6d33 P1/P4 (handler rings on load via timedConversation brief_call, untilAnswered, no voice block; tide shows tenths and drifts 0.5 a minute, cap 35 unchanged; brass board mirrors tenths; declared call_answer_seconds, call_is_callback, lodge_alarm_firm_seen, lodge_desk_wary); 7ef689093 P5 (onEarn moves to the where facts: acct_lodge_menon, acct_lodge_oduya); 91b666797 P2/P3 (board countsView grid and nudge summary; lodge_members_night gets four tasks); 9645623a2 P9 (circle hints, credits and Codex margin keyed on the missed count); 02c6e0a06 P11 (onClose moves each missed cultist out of the lodge; five 'voice is in the chant' hints); b941f1b31 P12 (t_lodge_stair_wake fires on every stair entry while the doormen hold it; combat block punchKnockbackPx 24 and holdWhileConfirm).
+- LF-D2 (data): 66d81ba65 P8 (favourGrants reward; the five favours' unlockFacts dropped; chained sea-door hint at the close); dd50f1ec3 P7 (bag lever taught at Gwen's first lost-property hand-over; carry dwell 10 s for the five owners; Menon's tip names the hall coffee cup); 1c08f826d P5 (raffle capture toasts F-090; Siobhan's forum-lure aside; MFA credit line; Wrona's pickup bark); d8eea79b8 P4 (notice board sets lodge_alarm_firm_seen; Siobhan's desk_call entry rings out while lodge_desk_wary); e075b006a F-089 (noticeRooms on the five owners' interests); 502112227 wave-1 review fixes (M1 right-vouch credits need the stored vouch; M4 lodge nudge false).
+- LF-H1 / LF-H2 (handler): 631cacff4 LF-H1 wave 1 (P1 brief_call and brief, P2 tip, P3 close line and F-028 order, P4 notice-board pointer, P6 no cloner, m3 board status line); c607cc271 LF-H2 (the rite spoken in the brief's tide line, still six lines); 6f123cade LF-H2 wave 2 (P8 favour advice: a tip or a tool, never an answer; F-045; F-030; R1 m3 brief_call hook first; uncounted status lines in hub and close_check).
+- LF-S1 / LF-S2 / LF-X1 / LF-W2 (suspects, desk line, Gwen): e6a4c4daf LF-S1 (Kwame's glasses name the professor's sherry glass; tattoo line; Gwen's witness line, R1 m1 and m2); 80a5016a0 LF-S1 P9/P11 text for D1 (PN/handovers/LF-S1_TEXT_FOR_D1.md); c8466723f LF-S1 P13 (named-greeting parity: right_guilty branch for Menon, Wrona, Hargreaves, 35 spoken lines each; favour tip as a Narrator beat in all five; Quayle's sigil-taken greeting; F-052); 44ebac410 LF-X1 P4 (Siobhan's desk line as a pretext call, F-013/F-005); 450715219 LF-S2 (desk line hides every claim after deduction_closed; R1 m6); 6d5295dcd LF-S2 suspects wave 2 (R1 M2 vouched greeting; P8 favour asked after one topic; P5 once-only lure line in all five; F-042; F-044); 0d017e04d LF-W2 (Gwen's opener teaches the lost-property rule once, F-038, F-040, F-041, F-042, F-044, F-046).
+
+### Lodge reviews, QA and plans
+- 2fa8cecc6 LODGE_DESIGN_R1: full design review of the lodge mission (1 blocker, 8 majors, 10 minors).
+- 02bb1a5a1 LODGE_DIALOGUE_R1: npc-dialog-review of the lodge inks (0 blockers, 5 majors, 14 minors).
+- 7ceed41fe eh_lodge QA walkthrough (critical path, graph reconciliation, dependency problems).
+- 752da999f LODGE_WAVE1_R1: review of the wave 1 build (1 blocker, 4 majors, 9 minors; wave 2 can start).
+- 2f25689ae LODGE_WAVE2_R1: review of the wave 2 build (3 majors, 8 minors; persona play-through after M1, M2, m2 and the wave 2 live proofs).
+- 01f4eddca LODGE_WAVE2_R1 M1/M2: forum lure told as a landed lure; three bystanders share once-only lodge_lure_gossip_heard.
+- 67f49a36b LODGE_WAVE2_R1 remaining fixes: gossip global declared; forum aside text and foyer/office arrival; Kwame _3 bag triggers; desk-line defender credit; cultists on both handler branches.
+- 6bf1cf699 MINORS_BATCH_R1 review.
+- 30b1018a2 Fun audit 2026-12-03: player-facing review of the deduction feature (12-item backlog).
+- 0afe4aa94 L10-0: lodge findings ledger (open findings by severity, fixed claims checked).
+- 5fa91cc11 L10: plan for final reviews, playtests and packaging of the lodge.
+- fd0dfe5bf L7l: lodge lighting pass plan; 41ac95686 L7L lighting plan review R1; 866df06f9 L7L lighting plan rev 2.
+- d7bdde6d2 L9: eh_lodge TTS audit and plan.
+- 9c14c7e89 L8: art-needs list for the lodge (stand-ins ranked) and 20 new art prompts (missions/art_prompts/eh_lodge_*).
+
+### SC3 favour pull
+- 6004263bb SC3_FAVOUR_PULL_PLAN: favour pull design (owner answer (a)): parcel-book near miss, drawer reward for every asker, day-pass price on every favour.
+- f9f3ce468 FP-R: SC3 favour pull plan review R1 (2 blockers, 7 should-fix, 6 minor).
+- 3a4130312 FP: plan rev 2 (answers R1: B1 no close trigger, B2 revoke_card, price before the fetch, true lines in every order, JOBS, locker door as wave-5 entry).
+- 9cb75310d FP: plan rev 2 review round 2 (GO; 3 should-fix, 5 minor).
+- cf0f7f5a0 FP-D: SC3 favour pull lines (round 2 folded in).
+- 3be44dd13 FP-1: SC3 parcel book, scanner and Pike's label describe Tuesday's packet as a small box, taped shut (switch: sc3_parcel_look).
+- d9719e46a FP-2: every asker's reward is the reception drawer (server unlock_object), replacing the cupboard door and Wren's guest card; drawer-already-open variant; client-only sc3_drawer_open.
+- 7a17f4b34 FP-3: every favour costs the day pass (server set_global sc3_pass_off and revoke_card sc3_it_card); price said before the fetch and at the confirm; HaX cancel texts; client-only global guard test.
+- 95bdeef0a FP-B: SC3 bridges for the favour pull (new -late; -checked and -backfire-checked into the sweep; -cardholder retired); SC3 case sheet 18 notes and new 19.
+- b7f0441fe FP-P: SC3 start-tip bridge check reads only the tip just asked for; test.
+- 26554b067 SC3 backfire bridge: the favour-opened drawer sets sc3_drawer_open true (assertion was stale); review note.
+- 7f5617d78 SC3 backfire bridge: board closed with closeAny (the reason popover eats the first Escape).
+
+### Showcases (SC1 to SC7) and blind checks
+- 72a0246b3 SC1 reload bridge: R2 bootstrap answers the reopened debrief's ending warning (leaveConfirms false); finding in SC1_R1.
+- 0502159e3 Blind check 4: SC1, SC3, SC6 first-time playthroughs.
+- 2c40abd4c Blind check 4 fixes: F1 bridge reports a confirm over an open minigame; F2 IT pass toast; F3 mailClient.doneClosesClient (SC6); F4 Thorne's at-nine line and debrief note.
+- 08b66e952 BLIND_CHECK_3: polish re-run 2 table at 4557b7d16 (SC3 and SC6 jobs pass).
+- b002a8539 SC7 blind playtest 1: doom bar and doom bar case.
+- fb1cb3625 SC7 R1: sweep of 3 Dec notes; sc7c-wrong C7 cause (silent mark after close) and sc7-doom cold start; both pass on re-run.
+- e116b91af SC7 sc7c-wrong C7: the warden mark latches silently once the case is closed (6c6268408, acffaf57b); the bridge asserts no 'oilskins' toast.
+- 3baf6d873 showcase: status audit 2026-12-03 (table of SC1 to SC7 verdicts, bridges, validator, door lanes, re-run and blind-check list).
+- ef92181c3 Showcase status: regression sweep table (sc1 to sc7c) at 8041127 and 1c08f826 on port 3096.
+- 1e0d80525 Slice 4 hand-off note (draft); 228592aa5 Slice 4 shared-code review R1: verdict land with follow-ups; validator over 246 scenarios, no new errors.
+
+### Live proofs and playthroughs
+- fec02df91 L7 live: follow-up live check (items 1 to 6, server 3087); stair re-entry does not wake the doormen after a reload; sea-door item blocked at the office door.
+- 33f704a53 LODGE_FIX_PLAN wave-1 live proof rows on port 3100 (also above).
+- d153b20a7 LF wave 1 live proof: results on port 3100 at 189a3d952 (opening, board, desk line; finale and ending not run).
+- 68ea1ff31 LF-D2: wave 2 live-proof steps in the lodge fix plan.
+- ad13c8ef3 LODGE_FIX_PLAN: wave 2 live proof results (port 3100, HEAD 67f49a36b).
+- ee4ac1482 LODGE_BLIND_1: blind playtest report for eh_lodge.
+- 699bc89c6 LODGE_PERSONA_CAREFUL_1: careful first-timer play-through of eh_lodge (solved 5/5, finale won, two KOs).
+- c51dd9d3f FP-P live run: sc3-favours-checked fails at seq 139 (28/29); the rest of the order not run.
+- 96163c86a FP-P live run 2 (7 jobs on :3101 at b7f0441fe; late 36/36; backfire 26/38, then the rest pass).
+
+### Decisions recorded in these commits
+- 6004263bb: owner answer (a) for the favour pull design.
+- 180d88094: favours pay tips, not cells; tide shows tenths with a 0.5/min drift.
+- 73f0a6d33: the handler rings on load with no voice block (one validator warning accepted until L9).
