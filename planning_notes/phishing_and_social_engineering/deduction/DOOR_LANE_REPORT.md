@@ -71,7 +71,7 @@ hall_1x2gu, room_aes_ops, room_archive_1x2gu, room_aw_brightwell, room_aw_carrho
 - **Door positions.** N/S doors sit at x 48 (left) or w-48 (right) by grid parity (`systems/doors.js:108-118`, `scripts/check_door_alignment.py`
   `door()`), or are spaced along the wall for an array connection; E/W doors sit at y 80, or are spaced for an array. The table
   says which of those positions are blocked, so "blocked at right" is fine for a scenario whose door lands on the left. The
-  scenario check (`scripts/check_door_lanes.py <scenario>`, and validator warning DL1) uses the position the room actually gets.
+  scenario check (`scripts/check_door_lanes.py <scenario>`, and validator warning DOOR1) uses the position the room actually gets.
 - **Known cases.** `room_aes_dock` S: free 10 px (blocked). `room_pnw_ops` S: free 4 px (blocked). `room_aes_security` and
   `room_se_engagement`: clear at every position except `room_aes_security` south-right (rects `(260,290,25x10)` and
   `(254,200,32x10)`); the showcase scenario's gallery used its left door, which is clear. Every door of `eh_lodge` is clear.

@@ -7618,7 +7618,7 @@ def check_door_lanes(erb_path, repo_root)
   return issues if res.nil? || res['error'] # a render failure is the door alignment check's to report
 
   Array(res['blocked']).each do |b|
-    issues << "⚠️ WARNING: DL1: Room '#{b['room']}' (#{b['type']}) has a door on its #{b['side']} side to '#{b['to']}' " \
+    issues << "⚠️ WARNING: DOOR1: Room '#{b['room']}' (#{b['type']}) has a door on its #{b['side']} side to '#{b['to']}' " \
               "whose lane is blocked: collision rectangles in the map leave a free gap of #{b['free'].round} px, narrower " \
               "than the player's #{b['need']} px body, so the player gets stuck in the doorway. Use a different room type " \
               "for this door side or move the door (see scripts/check_door_lanes.py --maps)."

@@ -6,7 +6,7 @@ require 'tmpdir'
 require 'open3'
 require 'fileutils'
 
-# DL1: a door on a room-map side whose collision rectangles leave a gap narrower than the player's
+# DOOR1: a door on a room-map side whose collision rectangles leave a gap narrower than the player's
 # body (18 px wide, 10 px tall) is a warning. room_aes_dock and room_pnw_ops south were stuck doorways
 # in live runs (3 Dec); room_aes_security and room_se_engagement are clear.
 class ValidateDoorLanesTest < ActiveSupport::TestCase
@@ -70,10 +70,10 @@ class ValidateDoorLanesTest < ActiveSupport::TestCase
     end
   end
 
-  test 'the validator warns DL1 for a blocked door and not for a clear one' do
+  test 'the validator warns DOOR1 for a blocked door and not for a clear one' do
     out = validate(scenario('room_aes_dock'))
-    assert_match(/WARNING: DL1: Room 'tr_room' \(room_aes_dock\) has a door on its south side to 'tr_b'/, out)
-    assert_no_match(/DL1/, validate(scenario('room_se_engagement')))
+    assert_match(/WARNING: DOOR1: Room 'tr_room' \(room_aes_dock\) has a door on its south side to 'tr_b'/, out)
+    assert_no_match(/DOOR1/, validate(scenario('room_se_engagement')))
   end
 
   test 'a side the scenario does not use is not checked' do
