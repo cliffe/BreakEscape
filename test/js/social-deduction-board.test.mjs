@@ -261,10 +261,11 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('tabindex'), '-1');
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').textContent, 'Cultist');
     assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick'), null);
-    const slot = card(scene, 'ded_a_okafor').querySelector('.ded-marks + .ded-extra.ded-extra-reserved');
-    assert.ok(slot, 'the picker\'s slot is already there, right after the verdict radios, before any mark');
-    assert.equal(slot.children.length, 0, 'and empty, so nothing is read out');
-    assert.ok(Number(slot.style.getPropertyValue('--ded-parts-rows')) > 0, 'sized for the longest parts list');
+    assert.equal(scene.container.querySelector('.ded-extra'), null, 'no slot is reserved before a mark: nothing is in the card but the radios');
+    assert.equal(scene.container.querySelector('.ded-extra-reserved'), null);
+    const css = readFileSync(join(here, '../../public/break_escape/css/intel-board-deduction.css'), 'utf8');
+    assert.ok(!/ded-extra-reserved|--ded-parts-rows/.test(css), 'the stylesheet reserves no height for the picker');
+    assert.match(css, /\.ded-popover \{[^}]*position: absolute/, 'the popover is absolutely positioned');
 
     ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
     await tick();
@@ -272,13 +273,30 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     assert.equal(ctl(scene, 'mark-guilty', 'ded_a_okafor').getAttribute('aria-checked'), 'true');
     const picker = card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick');
     assert.equal(picker.getAttribute('role'), 'radiogroup');
-    assert.ok(picker.parentNode.matches('.ded-marks + .ded-extra'), 'the picker opens inside the same slot, in DOM order after the verdict radios');
+    assert.ok(picker.parentNode.matches('.ded-verdict-row > .ded-marks + .ded-extra.ded-popover'), 'the picker opens as a popover anchored to the verdict row, in DOM order after the verdict radios');
+    assert.equal(picker.parentNode.getAttribute('role'), 'group');
+    assert.equal(picker.parentNode.getAttribute('aria-label'), picker.getAttribute('aria-label'), 'the popover keeps the picker label');
+    assert.equal(document.activeElement, picker.querySelector('.ded-radio.is-on, .ded-radio'), 'focus moves into the popover');
+    // Esc closes it and returns focus to the verdict button, without closing the board
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'Esc closes the popover');
+    assert.equal(document.activeElement, ctl(scene, 'mark-guilty', 'ded_a_okafor'), 'focus returns to the verdict button');
+    assert.ok(scene.container.querySelector('.ded-root'), 'the board stays open');
+    // a click on the chosen mark opens it again; a click outside closes it
+    ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
+    await tick();
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover .ded-profile-pick'), 'clicking the chosen mark reopens the popover');
+    scene.container.querySelector('.ded-title').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'a click outside closes it');
+    ctl(scene, 'mark-guilty', 'ded_a_okafor').click();
+    await tick();
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover'));
     assert.ok(scene.container.querySelector('.ded-intro'), 'the intro stays after the first mark, so no row moves (it goes on the next visit)');
     ctl(scene, 'profile-courier', 'ded_a_okafor').click();
     await tick();
     assert.deepEqual(globals['ded_mark:ded_a_okafor'], { mark: 'guilty', profile: 'courier', because: [] });
     assert.match(scene.container.querySelector('.ded-live').textContent, /^Marked .+: Cultist \(Courier\)\.$/);
-    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-profile-pick + .ded-parts'), 'the chosen profile\'s parts, repeated unticked');
+    assert.ok(card(scene, 'ded_a_okafor').querySelector('.ded-popover .ded-profile-pick + .ded-parts'), 'the chosen profile\'s parts, repeated unticked, inside the popover');
 
     ctl(scene, 'mark-clear', 'ded_a_venn').click();
     await tick();

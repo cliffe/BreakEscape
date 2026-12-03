@@ -972,3 +972,23 @@ test('PM2-1 / PM2-3: the nudge text depends only on its how, never on guilt or a
     for (const [how, rec] of Object.entries(seen)) assert.equal(rec.lines.size, 1, `how ${how}: one text for ${[...rec.statuses]}: ${[...rec.lines]}`);
     assert.ok(seen.count && seen.count.statuses.has('guilty') && seen.count.statuses.has('clear'), 'the sweep sees both guilty and clear count decisions');
 });
+
+test('the profile label in brackets only when it differs from the verdict label (no "Poisoner (Poisoner)")', () => {
+    const p = pub('B', ['b_okoro_access'], (s) => { s.deduction.verdictNoun = { guilty: 'Insider', clear: 'No further action' }; });
+    p.globals['ded_mark:ded_b_okoro'] = { mark: 'guilty', profile: 'insider', because: [] };
+    const m = M.buildDeductionModel(p.social, p.globals, {});
+    assert.equal(m.suspects[1].confirmations.guilty.insider, 'Marked Erik Lindqvist: Insider.');
+    const q = pub('B', [], (s) => { s.deduction.verdictNoun = { guilty: 'Refer to HR', clear: 'No further action' }; });
+    assert.equal(M.buildDeductionModel(q.social, q.globals, {}).suspects[1].confirmations.guilty.insider, 'Marked Erik Lindqvist: Refer to HR (Insider).');
+});
+
+test('EP1-R1: the board\'s locked line and verdict line say "started a fight" for a fight, "knocked out" otherwise', () => {
+    const cv = { verdicts: { ded_a_okafor: { value: 'guilty', kind: 'ko' } } };
+    const lockedOf = (extra) => {
+        const p = pub('A', [], (s) => { s.deduction.verdicts.allowed = ['accuse', 'ko', 'trust']; });
+        const m = M.buildDeductionModel(p.social, { ...p.globals, ...extra }, cv);
+        return [m.suspects[0].lockedText, m.suspects[0].verdictLine];
+    };
+    assert.deepEqual(lockedOf({ 'ded_fight:ded_a_okafor': true }), ['Verdict given: Cultist (started a fight)', 'Verdict: Cultist (started a fight)']);
+    assert.deepEqual(lockedOf({}), ['Verdict given: Cultist (knocked out)', 'Verdict: Cultist (knocked out)']);
+});

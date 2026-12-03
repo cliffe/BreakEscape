@@ -58,13 +58,14 @@ function outcomeRow(word, good) {
 }
 
 /** A radio group with a roving tabindex: Tab enters on the checked one, the arrow keys move and select. */
-function radioGroup({ label, suspect, options, checked, onPick, cls }) {
+function radioGroup({ label, suspect, options, checked, onPick, onReclick, cls }) {
     const group = h('div', { class: `ded-radios ${cls || ''}`.trim(), role: 'radiogroup', 'aria-label': label });
+    let viaArrow = false;
     const btns = options.map((o) => {
         const on = o.value === checked;
         const b = h('button', { type: 'button', class: `ded-radio${on ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(on),
             tabindex: on || (checked == null && o === options[0]) ? '0' : '-1', 'data-suspect': suspect, 'data-control': o.control, text: o.label });
-        b.addEventListener('click', () => { if (!on) onPick(o.value); });
+        b.addEventListener('click', () => { if (!on) onPick(o.value, { viaArrow }); else if (onReclick) onReclick(o.value); });
         return b;
     });
     btns.forEach((b, i) => b.addEventListener('keydown', (e) => {
@@ -73,7 +74,8 @@ function radioGroup({ label, suspect, options, checked, onPick, cls }) {
         e.preventDefault();
         const next = btns[(i + step + btns.length) % btns.length];
         next.focus();
-        next.click();
+        viaArrow = true;
+        try { next.click(); } finally { viaArrow = false; }
     }));
     btns.forEach((b) => group.appendChild(b));
     return group;
@@ -130,6 +132,101 @@ function partsList(parts, withLead) {
     return box;
 }
 
+// ---------------------------------------------------------------- the verdict popover
+
+/** The popover state lives on the board's body, which outlives every re-render: { suspect, focus, off }. */
+function popState(root) {
+    if (!root._dedPop) root._dedPop = { suspect: null, focus: false, off: null };
+    return root._dedPop;
+}
+
+function teardownPop(root) {
+    const pop = root._dedPop;
+    if (pop && pop.off) { pop.off(); pop.off = null; }
+}
+
+/** Does this mark have anything to open? Guilty with several profiles, or clear with a clue held. */
+function popoverFor(model, s, mark) {
+    if (mark === 'guilty') return model.profiles.length > 1;
+    if (mark === 'clear') return s.slots.some((y) => y.cells.some((c) => c.state === 'shown'));
+    return false;
+}
+
+/**
+ * After a render: place the open popover (flip it above its row when there is no room below, and cap its
+ * height to the room there is), move focus into it when it was opened by a pick or click, and listen for
+ * Esc and a click outside. The popover is absolutely positioned, so nothing below it moves.
+ */
+export function settlePopover(root) {
+    const pop = popState(root);
+    teardownPop(root);
+    const box = pop.suspect ? root.querySelector(`.ded-popover[data-suspect="${pop.suspect}"]`) : null;
+    if (!box) { pop.suspect = null; return; }
+    const row = box.parentNode;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 0;
+    const area = root.getBoundingClientRect();
+    const top = Math.max(area.top, 0);
+    const bottom = vh ? Math.min(area.bottom || vh, vh) : (area.bottom || 0);
+    box.classList.remove('ded-popover-up');
+    box.style.maxHeight = '';
+    const rr = row.getBoundingClientRect();
+    const need = box.scrollHeight + 4;
+    const below = bottom - rr.bottom;
+    const above = rr.top - top;
+    if (bottom > top && need > below && above > below) {
+        box.classList.add('ded-popover-up');
+        if (need > above) box.style.maxHeight = `${Math.max(88, Math.floor(above - 4))}px`;
+    } else if (bottom > top && need > below) {
+        box.style.maxHeight = `${Math.max(88, Math.floor(below - 4))}px`;
+    }
+    const mark = row.querySelector('.ded-marks .ded-radio.is-on');
+    const close = (refocus) => {
+        teardownPop(root);
+        pop.suspect = null;
+        const card = row.closest('.ded-card');
+        box.remove();
+        if (card) card.classList.remove('ded-card-pop');
+        if (refocus && mark && mark.isConnected) mark.focus();
+    };
+    const onKey = (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        close(true);
+    };
+    const onDown = (e) => { if (!row.contains(e.target)) close(false); };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('click', onDown, true);
+    pop.off = () => {
+        document.removeEventListener('keydown', onKey, true);
+        document.removeEventListener('pointerdown', onDown, true);
+        document.removeEventListener('click', onDown, true);
+    };
+    if (pop.focus) {
+        pop.focus = false;
+        const first = box.querySelector('.ded-radio.is-on, .ded-radio, input');
+        if (first) first.focus();
+    }
+}
+
+/** Close an open popover (the board's Esc reaches here first). True when one was open. */
+export function closePopover(root) {
+    const pop = root && root._dedPop;
+    if (!pop || !pop.suspect) return false;
+    const box = root.querySelector(`.ded-popover[data-suspect="${pop.suspect}"]`);
+    teardownPop(root);
+    pop.suspect = null;
+    if (box) {
+        const card = box.closest('.ded-card');
+        const mark = box.parentNode.querySelector('.ded-marks .ded-radio.is-on');
+        box.remove();
+        if (card) card.classList.remove('ded-card-pop');
+        if (mark) mark.focus();
+    }
+    return true;
+}
+
 function headshot(suspectId, social) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
@@ -140,7 +237,7 @@ function headshot(suspectId, social) {
     return box;
 }
 
-function suspectCard(s, model, social, handlers) {
+function suspectCard(s, model, social, handlers, pop) {
     const L = model.labels;
     const card = h('li', { class: 'ded-card', 'data-suspect': s.id },
         h('div', { class: 'ded-card-head' }, headshot(s.id, social),
@@ -168,24 +265,33 @@ function suspectCard(s, model, social, handlers) {
         // Where the board cannot make the call, the marks are notes: a pencil and "Your note:" before the
         // buttons, and the notes look (blind playtests read the bare buttons as the calls).
         if (model.notesMode) card.appendChild(h('p', { class: 'ded-notes-label' }, icon('pencil'), h('span', { text: L.notesLabel })));
-        card.appendChild(radioGroup({
+        // The verdict row: the three marks, and (after a pick or a click on the chosen mark) a popover
+        // anchored under it that holds the profile picker, its parts or the clear reasons. The popover is
+        // absolutely positioned over the card, so no space is reserved and nothing below it moves.
+        const row = h('div', { class: 'ded-verdict-row' });
+        const open = pop.suspect === s.id && popoverFor(model, s, s.mark);
+        row.appendChild(radioGroup({
             label: model.notesMode ? `${s.name}: ${L.notesLabel}` : s.name, suspect: s.id, cls: model.notesMode ? 'ded-marks ded-marks-notes' : 'ded-marks', checked: s.mark,
             options: [
                 { value: 'undecided', label: L.markUndecided, control: 'mark-undecided' },
                 { value: 'guilty', label: L.markGuilty, control: 'mark-guilty' },
                 { value: 'clear', label: L.markClear, control: 'mark-clear' }
             ],
-            onPick: (v) => handlers.mark(s.id, v)
+            onPick: (v, o) => {
+                pop.suspect = popoverFor(model, s, v) ? s.id : null;
+                pop.focus = !(o && o.viaArrow);
+                handlers.mark(s.id, v);
+            },
+            onReclick: (v) => {
+                if (!popoverFor(model, s, v)) return;
+                pop.suspect = pop.suspect === s.id ? null : s.id;
+                pop.focus = pop.suspect === s.id;
+                handlers.refresh();
+            }
         }));
-        // One wrapper always follows the verdict radios, so the picker and the clear reasons open inside it.
-        // With several profiles it reserves the picker's height (and the longest parts list), so the cards
-        // below do not move when a suspect is marked guilty.
-        const extra = h('div', { class: `ded-extra${model.profiles.length > 1 ? ' ded-extra-reserved' : ''}` });
-        if (model.profiles.length > 1) {
-            const rows = Math.max(0, ...model.profiles.map((p) => (p.parts ? p.parts.items.length * 2 - 1 : 0)));
-            extra.style.setProperty('--ded-parts-rows', String(rows));
-        }
-        if (s.mark === 'guilty' && model.profiles.length > 1) {
+        const extra = open ? h('div', { class: 'ded-extra ded-popover', 'data-suspect': s.id, role: 'group' }) : null;
+        if (extra && s.mark === 'guilty') {
+            extra.setAttribute('aria-label', L.profilePicker);
             extra.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
             extra.appendChild(radioGroup({
                 label: L.profilePicker, suspect: s.id, cls: model.notesMode ? 'ded-profile-pick ded-marks-notes' : 'ded-profile-pick', checked: s.profile,
@@ -195,22 +301,22 @@ function suspectCard(s, model, social, handlers) {
             const chosen = model.profiles.find((p) => p.id === s.profile);
             if (chosen && chosen.parts) extra.appendChild(partsList(chosen.parts, false));
         }
-        if (s.mark === 'clear') {
+        if (extra && s.mark === 'clear') {
             const held = s.slots.flatMap((y) => y.cells).filter((c) => c.state === 'shown');
-            if (held.length) {
-                const fs = h('fieldset', { class: 'ded-reasons' }, h('legend', { text: L.clearReasons }));
-                for (const c of held) {
-                    const box = h('input', { type: 'checkbox', 'data-suspect': s.id, 'data-control': `reason-${c.fact}`, checked: s.because.includes(c.fact) });
-                    box.addEventListener('change', () => {
-                        const because = held.filter((x) => (x.fact === c.fact ? box.checked : s.because.includes(x.fact))).map((x) => x.fact);
-                        handlers.mark(s.id, 'clear', { because });
-                    });
-                    fs.appendChild(h('label', { class: 'ded-reason' }, box, h('span', { text: c.label })));
-                }
-                extra.appendChild(fs);
+            extra.setAttribute('aria-label', L.clearReasons);
+            const fs = h('fieldset', { class: 'ded-reasons' }, h('legend', { text: L.clearReasons }));
+            for (const c of held) {
+                const box = h('input', { type: 'checkbox', 'data-suspect': s.id, 'data-control': `reason-${c.fact}`, checked: s.because.includes(c.fact) });
+                box.addEventListener('change', () => {
+                    const because = held.filter((x) => (x.fact === c.fact ? box.checked : s.because.includes(x.fact))).map((x) => x.fact);
+                    handlers.mark(s.id, 'clear', { because });
+                });
+                fs.appendChild(h('label', { class: 'ded-reason' }, box, h('span', { text: c.label })));
             }
+            extra.appendChild(fs);
         }
-        card.appendChild(extra);
+        if (extra) { row.appendChild(extra); card.classList.add('ded-card-pop'); }
+        card.appendChild(row);
     }
     for (const line of s.nudgeLines || []) card.appendChild(h('p', { class: 'ded-nudge', text: line }));
     if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
@@ -223,8 +329,10 @@ function suspectCard(s, model, social, handlers) {
  * makeCall(), viewDebrief(), retryDue }. Returns { destroy, getState }.
  */
 export function renderDeductionBoard(root, model, handlers) {
+    teardownPop(root);
     root.textContent = '';
     const L = model.labels;
+    const pop = popState(root);
     if (model.introLine) root.appendChild(h('p', { class: 'se-notice ded-intro', text: model.introLine }));
     root.appendChild(profileCard(model));
     if (model.clearsByDefaultLine && !model.closed) root.appendChild(h('p', { class: 'se-notice ded-clears', text: model.clearsByDefaultLine }));
@@ -234,7 +342,7 @@ export function renderDeductionBoard(root, model, handlers) {
         root.appendChild(h('p', { class: 'ded-notes', 'data-marked': String(!!model.notesMarkedLine) },
             icon('pencil'), h('span', { text: model.notesMarkedLine || model.notesLine })));
     }
-    root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers))));
+    root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers, pop))));
 
     const foot = h('footer', { class: 'ded-foot' });
     if (model.footerLine) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
@@ -249,7 +357,7 @@ export function renderDeductionBoard(root, model, handlers) {
         foot.appendChild(b);
     }
     if (foot.childNodes.length) root.appendChild(foot);
-    return { destroy: () => { root.textContent = ''; }, getState: () => ({ view: 'board' }) };
+    return { destroy: () => { teardownPop(root); pop.suspect = null; root.textContent = ''; }, getState: () => ({ view: 'board' }) };
 }
 
 /** The final call's confirm: a modal panel in the shared confirm look, focus on "Go back". */
@@ -415,6 +523,7 @@ export class DeductionBoard {
     showView(view) {
         if (!DEDUCTION_VIEWS.includes(view)) return false;
         this._closeConfirm();
+        if (view !== 'board') teardownPop(this.body);
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
         this._busy = false;
         this.view = view;
@@ -438,6 +547,7 @@ export class DeductionBoard {
 
     render() {
         const key = this._focusKey();
+        const scrollTop = this.body.scrollTop; // the rebuild empties the body, which would drop the scroll position
         const cv = this.caseView();
         const S = this.S;
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() });
@@ -458,12 +568,15 @@ export class DeductionBoard {
             renderDeductionBoard(this.body, this.model, {
                 S, social: this.social, retryDue: cv.retry === 'due',
                 mark: (s, m, o) => this.setMark(s, m, o),
+                refresh: () => this.render(),
                 makeCall: () => this.makeCall(),
                 viewDebrief: () => this.showView('debrief')
             });
         }
         this.body.setAttribute('aria-label', txt(this.title.textContent));
         this._restoreFocus(key);
+        this.body.scrollTop = scrollTop;
+        if (this.view === 'board') settlePopover(this.body);
     }
 
     // ── marks ──
@@ -549,6 +662,7 @@ export class DeductionBoard {
 
     /** × and Esc (when no layer is open) reach here through the scene's requestClose(). */
     requestClose() {
+        if (this.view === 'board' && closePopover(this.body)) return;
         if (this.view === 'retry') { this.decline(); return; }
         if (this.view === 'debrief') { this.finish(); return; }
         this.markSeen();
@@ -600,6 +714,7 @@ export class DeductionBoard {
     }
 
     destroy() {
+        teardownPop(this.body);
         this._closeConfirm();
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
     }
