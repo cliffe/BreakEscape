@@ -514,3 +514,16 @@ Checks: validator `--strict-social --no-graph` on `showcase_deduction_favours`: 
 ### Re-run list (port 3091)
 
 `sc3-favours`, `sc3-favours-declined`, `sc3-favours-checked`, `sc3-favours-backfire-checked` (the last two by hand with `/data/tmp/scratch/ded-r3live/run-unlisted.sh`). Not needed: cardholder, backfire, lost, release (passed).
+
+## R3 re-run
+
+HEAD `ed0f52b76243edbdc0ea78efe639b702d5772b44` (37a060004 is an ancestor). Keyless server on :3091 restarted at this HEAD; a fresh game per job.
+
+| Job | Pass/expected | First failure | Log |
+|---|---|---|---|
+| `sc3-favours` | 48/48 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours/sc3-favours.log` |
+| `sc3-favours-declined` | 26/26 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours-checked` | 28/28 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-checked/sc3-favours-checked.log` |
+| `sc3-favours-backfire-checked` | 24/24 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-backfire-checked/sc3-favours-backfire-checked.log` |
+
+No code, scenario or bridge was edited.
