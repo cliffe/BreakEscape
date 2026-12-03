@@ -262,7 +262,12 @@
       "outcomeQuoteSection",
       "outcomeQuotes",
       "submittedVar",
-      "headerOrg"
+      "headerOrg",
+      "sectionDefaults",
+      "refLabel",
+      "managerLabel",
+      "submitLabel",
+      "submittedLabel"
     ]
   },
   "claims_management_system": {

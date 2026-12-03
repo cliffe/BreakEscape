@@ -2850,7 +2850,11 @@ module ValidateSocial
 
     # The form's own rules, shared by an episode and a social.exercises entry. `kinds` (a list of ids
     # or { id, label }) replaces the default four; a chip's kind must be one of them.
-    def self.concern_form_config_checks(f)
+    #
+    # `declared` is the scenario's declared globals (a Hash keyed by name), passed by the exercise
+    # lint, which has the scenario. With it, a chip's `showIf` must name a declared global. The episode
+    # caller passes none and skips that one check; the showIf shape and `feedback` are checked either way.
+    def self.concern_form_config_checks(f, declared = nil)
       return [err('concernForm must be an object { factChips, conclusionChips?, guidance?, minFacts? }')] unless f.is_a?(Hash)
 
       issues = []
@@ -2884,6 +2888,7 @@ module ValidateSocial
           issues << err("#{cw}.kind '#{c['kind']}' is not one of #{kinds.join(', ')}") unless kinds.include?(c['kind'])
           issues << err("concernForm.factChips: id '#{c['id']}' is used more than once") if ids.include?(c['id'])
           ids << c['id']
+          issues.concat(concern_chip_extras_checks(c, cw, declared))
         end
       else
         issues << err('concernForm.factChips must be a non-empty array; the learner builds the report from facts')
@@ -2900,6 +2905,7 @@ module ValidateSocial
         end
         issues << err("concernForm.conclusionChips: id '#{c['id']}' is also used by another chip") if ids.include?(c['id'])
         ids << c['id']
+        issues.concat(concern_chip_extras_checks(c, "concernForm.conclusionChips[#{c['id']}]", declared))
       end
       if f.key?('minFacts')
         min = f['minFacts']
@@ -2910,6 +2916,27 @@ module ValidateSocial
           issues << err("concernForm.minFacts #{min} is more than the #{fact_count} fact chips, so no report could be complete")
         end
       end
+      issues
+    end
+
+    # A chip's opt-in `showIf` (a global's name, or a { name: value } object) and `feedback` (a
+    # non-empty string). A showIf name must be a declared global when the caller knows them.
+    def self.concern_chip_extras_checks(c, where, declared)
+      issues = []
+      if c.key?('showIf')
+        si = c['showIf']
+        names = nil
+        names = [si] if si.is_a?(String) && !Mail.blank?(si)
+        names = si.keys if si.is_a?(Hash) && !si.empty? && si.keys.all? { |k| k.is_a?(String) && !Mail.blank?(k) }
+        if names.nil?
+          issues << err("#{where}.showIf must be a global's name or a { name: value } object")
+        elsif declared.is_a?(Hash)
+          names.each do |name|
+            issues << err("#{where}.showIf names '#{name}', which is not declared in globalVariables; the chip would never show") unless declared.key?(name)
+          end
+        end
+      end
+      issues << err("#{where}.feedback must be a non-empty string") if c.key?('feedback') && (!c['feedback'].is_a?(String) || Mail.blank?(c['feedback']))
       issues
     end
 
