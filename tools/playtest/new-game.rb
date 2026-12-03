@@ -481,11 +481,13 @@ if complete_opts.any? || flag_opts.any?
     head_start_notes << "submit-flag #{fid} -> station=#{station && (station['id'] || station['name'])} flagIds=#{ids.first(2).join('|')} rewards=[#{applied.join('; ')}] tasks_completed=#{outcome[:completed_tasks].inspect} tasks_updated=#{outcome[:updated_tasks].inspect}"
   end
   g.save!
-  capture_opts.each do |spec|
-    head_start_notes << CaptureSeed.apply!(g, spec)
-  rescue ArgumentError => e
-    abort e.message
-  end
+end
+
+# --capture: after every other edit, so a capture's proof facts are not overwritten.
+capture_opts.each do |spec|
+  head_start_notes << CaptureSeed.apply!(g, spec)
+rescue ArgumentError => e
+  abort e.message
 end
 
 # Seed a full RFID cloner (test only; sync-delta live proof case B, SYNC_DELTAS_PLAN
