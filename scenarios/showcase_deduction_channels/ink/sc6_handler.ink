@@ -1,6 +1,7 @@
 // SC6 "Referral": Agent HaX (phone handler). Structure per SC6_CASE_SHEET.md section 11.2.
 // Phone lines: no self-prefix. Every choice that acts reads deduction_closed. The referral is marked locally
 // (sc6_referred_<s>) because deduction_verdict_<s> arrives from the server after the choice list is built.
+// A name drops off the referral list once referred (the local sc6_referred_<s> or the server's verdict).
 // Synced scenario global.
 VAR sc6_briefed = false
 // Synced scenario global.
@@ -74,10 +75,10 @@ Anyone you name goes to HR for interview, and that can't be taken back. Who are 
 + [Not yet. I'll come back to it.]
     Fine. The list's on my hub when you want it. #exit_conversation
     -> hub.topics
-+ {not deduction_closed} [Refer Callum Reyes] -> ref_designer
-+ {not deduction_closed} [Refer Joss Amari] -> ref_intern
-+ {not deduction_closed} [Refer Fern Whitlock] -> ref_lead
-+ {not deduction_closed} [Refer Ollie Baird] -> ref_admin
++ {not deduction_closed and not sc6_referred_sc6_designer and deduction_verdict_sc6_designer == ""} [Refer Callum Reyes] -> ref_designer
++ {not deduction_closed and not sc6_referred_sc6_intern and deduction_verdict_sc6_intern == ""} [Refer Joss Amari] -> ref_intern
++ {not deduction_closed and not sc6_referred_sc6_lead and deduction_verdict_sc6_lead == ""} [Refer Fern Whitlock] -> ref_lead
++ {not deduction_closed and not sc6_referred_sc6_admin and deduction_verdict_sc6_admin == ""} [Refer Ollie Baird] -> ref_admin
 + [That's everyone] -> ref_done
 
 === ref_designer ===
