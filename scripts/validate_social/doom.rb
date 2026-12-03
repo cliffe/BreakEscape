@@ -923,18 +923,15 @@ module ValidateSocial
     # Every condition string a SERVER evaluates (see server_read_globals).
     def self.server_conditions(json)
       conds = []
-      rooms(json).each_value do |r|
-        Array(r['doors']).grep(Hash).each do |door|
-          conds.concat(condition_strings(door['gate'])) if door['gate'].is_a?(Hash)
-        end
-      end
+      # A door gate's own `condition` string is not scanned: nothing evaluates it (gates use activeIf in
+      # door-gates.js; the server reads only playerMayPassIf, which server_read_globals adds by name).
       conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
       thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
       conds
     end
 
     # Globals a SERVER-evaluated condition reads: a conclusion aim's concludeRequires.globals, a gate's
-    # playerMayPassIf and conditions, every condition in social.deduction (list actions, debrief notes, stakes,
+    # playerMayPassIf, a found-mail account's unlockedBy (withholds its seeded messages), every condition in social.deduction (list actions, debrief notes, stakes,
     # onClose, favours) and in a threshold's own actions (all run by the server, never the browser), and an
     # objective's unlockCondition.globalVariable (the server reads it on reload, in unlock_condition_met?).
     def self.server_read_globals(json)
@@ -950,6 +947,9 @@ module ValidateSocial
           names << gate['playerMayPassIf'] if gate.is_a?(Hash) && text?(gate['playerMayPassIf'])
         end
       end
+      mail = json['social'].is_a?(Hash) ? json['social']['mailClient'] : nil
+      accounts = mail.is_a?(Hash) ? mail['accounts'] : nil
+      Array(accounts).grep(Hash).each { |acct| names << acct['unlockedBy'] if text?(acct['unlockedBy']) }
       server_conditions(json).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
       names
     end
@@ -966,7 +966,8 @@ module ValidateSocial
       [start_of(d) + fall, 0].max
     end
 
-    DOOM_LEVEL_CMP = /globalVars\.doom_level\s*(<=|>=|===|!==|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)/.freeze
+    # `globalVars.doom_level <op> N`, or a bare `globalVars.doom_level` (truthy: != 0) or `!globalVars.doom_level` (== 0).
+    DOOM_LEVEL_CMP = /(!\s*)?globalVars\.doom_level\b(?:\s*(<=|>=|===|!==|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)|(?!\s*(?:[<>=]|!=)))/.freeze
 
     # A server-evaluated condition on doom_level itself passes when the level is moved. If client-run rises (or
     # falls) can move it the way the comparison needs, a console passes it with no ink or event reached.
@@ -977,11 +978,21 @@ module ValidateSocial
       lo = client_floor(d, f)
       hi = client_reach(d, f)
       st = start_of(d)
+      drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
+      drift_only = [drift_only, max_of(d)].min if max_of(d)
       server_conditions(f.json).uniq.flat_map do |c|
-        c.scan(DOOM_LEVEL_CMP).filter_map do |op, num|
+        c.scan(DOOM_LEVEL_CMP).filter_map do |bang, op, num|
+          if op.nil?
+            op = bang ? '==' : '!='
+            num = '0'
+          elsif bang
+            next
+          end
           n = num.to_f
           passes = ->(v) { { '<' => v < n, '<=' => v <= n, '>' => v > n, '>=' => v >= n, '==' => v == n, '===' => v == n, '!=' => v != n, '!==' => v != n }[op] }
           next if passes.call(st)
+          # Drift only rises and is server time: a rising-side comparison drift alone passes is a time gate.
+          next if !%w[< <=].include?(op) && drift_only > st && passes.call(drift_only)
 
           reachable = case op
                       when '<', '<=' then lo < st && passes.call(lo)

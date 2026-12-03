@@ -632,7 +632,7 @@ const levelCond = (cond, extra = {}) => {
   j.globalVariables.doom_level = 50;
   j.doom.drift = { perMinute: 0.5, from: 'briefed', until: 50 };
   Object.assign(j.doom.sources, extra);
-  j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['n'], condition: cond } }];
+  j.social.deduction.stakes.onWrongGuilty.push({ type: 'unlock_door', room_id: 'culvert', condition: cond });
   return j;
 };
 test('DB21 level: a fall passes `doom_level < 40` (client-run fall), error', { skip }, () => {
@@ -662,7 +662,69 @@ test('DB21 level credit: a condition the start already passes is not a client mo
 });
 test('DB21 level: a deduction unlock_door condition on doom_level is caught too', { skip }, () => {
   const j = levelCond('globalVars.doom_level < 40', { calm: { amount: -20, reason: 'Calm' } });
-  j.rooms.hall.doors = [];
-  j.social.deduction.stakes.onWrongGuilty.push({ type: 'unlock_door', room_id: 'culvert', condition: 'globalVars.doom_level < 40' });
   assert.ok(errs(lint(j), 21).some((s) => s.includes('reads doom_level')));
+});
+test('DB21 level: a threshold action condition on doom_level is caught too', { skip }, () => {
+  const j = levelCond('globalVars.doom_level < 40', { calm: { amount: -20, reason: 'Calm' } });
+  j.social.deduction.stakes.onWrongGuilty = [];
+  j.doom.thresholds[0].actions.push({ type: 'hint', text: 'x', condition: 'globalVars.doom_level < 40' });
+  assert.ok(errs(lint(j), 21).some((s) => s.includes('reads doom_level')));
+});
+test('DB21 level: a door gate `condition` string is not scanned (nothing evaluates it)', { skip }, () => {
+  const j = levelCond('globalVars.doom_level < 0', { calm: { amount: -20, reason: 'Calm' } });
+  j.social.deduction.stakes.onWrongGuilty = [];
+  j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['n'], condition: 'globalVars.doom_level < 40' } }];
+  assert.ok(!errs(lint(j), 21).some((s) => s.includes('reads doom_level')));
+});
+// M1: drift alone reaching the level is a time gate, not a console move.
+const driftLevel = (cond, extra = {}) => {
+  const j = levelCond(cond);
+  j.doom.sources = { ...extra };
+  j.doom.drift.until = 80;
+  return j;
+};
+test('DB21 level credit: drift alone passes `doom_level >= 60`, no client rise, clean', { skip }, () => {
+  const hit = errs(lint(driftLevel('globalVars.doom_level >= 60')), 21);
+  assert.ok(!hit.some((s) => s.includes('reads doom_level')), JSON.stringify(hit));
+});
+test('DB21 level: a +10 client source takes `doom_level >= 85` past what drift (to 80) reaches, error', { skip }, () => {
+  const hit = errs(lint(driftLevel('globalVars.doom_level >= 85', { surge2: { amount: 10, reason: 'Up' } })), 21);
+  assert.ok(hit.some((s) => s.includes('reads doom_level') && s.includes('rises')), JSON.stringify(hit));
+});
+test('DB21 level credit: drift to 80 and no client rise leaves `doom_level >= 85` clean', { skip }, () => {
+  const hit = errs(lint(driftLevel('globalVars.doom_level >= 85')), 21);
+  assert.ok(!hit.some((s) => s.includes('reads doom_level')), JSON.stringify(hit));
+});
+// L5: bare truthiness.
+test('DB21 level: bare `globalVars.doom_level` (!== 0) is already passed at start 50, clean', { skip }, () => {
+  const hit = errs(lint(levelCond('globalVars.doom_level', { calm: { amount: -20, reason: 'Calm' } })), 21);
+  assert.ok(!hit.some((s) => s.includes('reads doom_level')), JSON.stringify(hit));
+});
+test('DB21 level: `!globalVars.doom_level` (== 0) is passed by a client fall to 0, error', { skip }, () => {
+  const hit = errs(lint(levelCond('!globalVars.doom_level', { calm: { amount: -50, reason: 'Calm' } })), 21);
+  assert.ok(hit.some((s) => s.includes('reads doom_level') && s.includes('falls')), JSON.stringify(hit));
+});
+test('DB21 level credit: `!globalVars.doom_level` with a fall that cannot reach 0 is clean', { skip }, () => {
+  const hit = errs(lint(levelCond('!globalVars.doom_level', { calm: { amount: -20, reason: 'Calm' } })), 21);
+  assert.ok(!hit.some((s) => s.includes('reads doom_level')), JSON.stringify(hit));
+});
+test('DB21 level: bare `globalVars.doom_level` from start 0 is passed by a client rise, error', { skip }, () => {
+  const j = levelCond('globalVars.doom_level', { surge2: { amount: 20, reason: 'Up' } });
+  j.doom.start = 0;
+  j.globalVariables.doom_level = 0;
+  j.doom.drift.until = 0;
+  assert.ok(errs(lint(j), 21).some((s) => s.includes('reads doom_level') && s.includes('rises')));
+});
+// M2: a found-mail account's unlockedBy is read by the server.
+test('DB21 gap: a found-mail account unlockedBy reads a threshold set_global (server-evaluated)', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 70, reason: 'Alarm' };
+  j.social.mailClient = { accounts: [{ id: 'boss', kind: 'found', unlockedBy: 'vault_open' }] };
+  const hit = errs(lint(j), 21).filter((s) => /'flood'/.test(s));
+  assert.ok(hit.some((s) => s.includes('read by a server-evaluated condition')), JSON.stringify(hit));
+});
+test('DB21 gap credit: an empty unlockedBy adds no server-read global', { skip }, () => {
+  const j = clone();
+  j.social.mailClient = { accounts: [{ id: 'boss', kind: 'found', unlockedBy: '' }] };
+  assert.deepEqual(errs(lint(j), 21), []);
 });
