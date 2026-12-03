@@ -500,3 +500,19 @@ test('R5 m2 reload: calm, reload, then ink re-hostile while hidden gives no cue;
     assert.equal(b2.hostile, true);
     assert.deepEqual(switches.slice(before), ['threat'], 'exactly one cue, at the reveal');
 });
+
+test('a reveal for an NPC whose room is not loaded is recorded, saved and applied when it registers', () => {
+    // SC7 DB-G diagnosis 3: the Warden lives in a room the player has not entered. The reveal has no
+    // NPC entry and no sprite to change, so the only trace of it is the visibility record.
+    const c = setup(['a']);
+    assert.equal(window.npcManager.getNPC('w'), null, 'not registered: a reader of the NPC entry sees nothing');
+    c.bm.setNPCVisible('w', true);
+    assert.deepEqual(c.m.exportNpcVisibility(), { w: true }, 'the record is the evidence');
+    assert.equal(c.m.isHiddenByMapping('w'), false);
+    const saved = JSON.parse(JSON.stringify(c.m.exportNpcVisibility()));
+    const after = setup(['a']);
+    after.m.restoreNpcVisibility(saved);
+    after.m.npcs.set('w', { id: 'w', npcType: 'person', isVisible: false });   // the room loads later
+    after.m.restoreNpcVisibility({ w: true, x: true });
+    assert.equal(after.m.exportNpcVisibility().w, true);
+});
