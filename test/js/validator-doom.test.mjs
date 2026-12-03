@@ -1,0 +1,226 @@
+// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB20 (DOOM_BAR_DESIGN.md section 6). Each rule has a
+// good scenario (the clean fixture below raises nothing) and one change that trips it. ValidateSocial.check runs
+// in-process in one Ruby process per call.
+// Run with: bin/test-js test/js/validator-doom.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+const env = { ...process.env, LANG: 'C.UTF-8' };
+
+function lintAll(list) {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil) }
+    puts JSON.generate(out)`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+const lint = (j) => lintAll([j])[0];
+const rule = (s) => Number((s.match(/: DB(\d+): /) || [])[1]);
+const only = (issues, n) => issues.filter((s) => rule(s) === n);
+const errs = (issues, n) => only(issues, n).filter((s) => s.startsWith('❌'));
+const warns = (issues, n) => only(issues, n).filter((s) => s.startsWith('⚠️'));
+
+const good = {
+  scenario_brief: 'Doom fixture',
+  startRoom: 'hall',
+  globalVariables: { doom_level: 10, doom_threshold_steps: false, doom_threshold_flood: false, briefed: true, vault_open: false },
+  doom: {
+    label: 'Tide', max: 100, start: 10, style: 'tide', showWhen: 'briefed', hideLabelsUntilNear: false,
+    display: { format: 'percent' },
+    drift: { perMinute: 0.5, from: 'briefed', until: 30, pauseIn: ['vm'] },
+    sources: {
+      wrong_call: { amount: 20, reason: 'Wrong call', repeat: 3 },
+      right_call: { amount: 5, reason: 'Right call', repeat: 6 },
+      bell_rung: { amount: 8, reason: 'You rang the bell' },
+    },
+    thresholds: [
+      { id: 'steps', at: 40, label: 'The steps flood', actions: [{ type: 'unlock_door', room_id: 'culvert' }] },
+      { id: 'flood', at: 80, label: 'The undercroft floods', actions: [{ type: 'set_global', key: 'vault_open', value: true }] },
+    ],
+  },
+  rooms: {
+    hall: {
+      type: 'room_office', connections: { north: 'culvert' },
+      objects: [{ type: 'bell', name: 'Bell', takeable: false, observations: 'a bell',
+        triggerOnInteract: [{ type: 'doom_add', source: 'bell_rung' }, { type: 'doom_add', source: 'wrong_call' }, { type: 'doom_add', source: 'right_call' }] }],
+    },
+    culvert: { type: 'room_office', locked: true, lockType: 'pin', connections: { south: 'hall' }, objects: [] },
+  },
+};
+const clone = () => structuredClone(good);
+
+test('the clean fixture raises no doom issue', { skip }, () => {
+  assert.deepEqual(lint(good).filter((s) => /DOOM:/.test(s)), []);
+});
+
+test('a scenario with no doom block, doom_add or statsWhen gives no doom issue', { skip }, () => {
+  const j = clone();
+  delete j.doom;
+  delete j.globalVariables.doom_level;
+  delete j.globalVariables.doom_threshold_steps;
+  delete j.globalVariables.doom_threshold_flood;
+  j.rooms.hall.objects = [];
+  j.rooms.culvert.locked = false;
+  assert.deepEqual(lint(j).filter((s) => /DOOM:/.test(s)), []);
+});
+
+// [rule, name, mutate, expected message fragment]
+const errCases = [
+  [1, 'doom not an object', (j) => { j.doom = 5; }, 'must be an object'],
+  [1, 'max zero', (j) => { j.doom.max = 0; }, 'max must be a positive integer'],
+  [1, 'max over 1000', (j) => { j.doom.max = 1001; }, 'max must be a positive integer'],
+  [1, 'start not below max', (j) => { j.doom.start = 100; j.globalVariables.doom_level = 100; }, 'start must be an integer'],
+  [1, 'label too long', (j) => { j.doom.label = 'x'.repeat(25); }, 'label must be 1 to 24'],
+  [1, 'bad style', (j) => { j.doom.style = 'fire'; }, "style 'fire'"],
+  [1, 'bad display format', (j) => { j.doom.display.format = 'bar'; }, "display.format 'bar'"],
+  [1, 'showWhen undeclared', (j) => { j.doom.showWhen = 'nope'; }, 'showWhen'],
+  [1, 'hideLabelsUntilNear not boolean', (j) => { j.doom.hideLabelsUntilNear = 'yes'; }, 'hideLabelsUntilNear'],
+  [1, 'atMaxEnds key', (j) => { j.doom.atMaxEnds = true; }, "unknown key 'atMaxEnds'"],
+  [2, 'at not above start', (j) => { j.doom.thresholds[0].at = 10; }, 'is outside'],
+  [2, 'at above max', (j) => { j.doom.thresholds[1].at = 101; }, 'is outside'],
+  [2, 'duplicate id', (j) => { j.doom.thresholds[1].id = 'steps'; }, 'used twice'],
+  [2, 'bad id pattern', (j) => { j.doom.thresholds[0].id = 'Steps'; }, 'must match'],
+  [2, 'descending', (j) => { j.doom.thresholds[0].at = 90; }, 'ascending'],
+  [2, 'equal levels', (j) => { j.doom.thresholds[1].at = 40; }, 'shares level'],
+  [3, 'unknown source', (j) => { j.rooms.hall.objects[0].triggerOnInteract[0].source = 'ghost'; }, "'ghost'"],
+  [3, 'doom_add with no doom block', (j) => { delete j.doom; }, 'no `doom` block'],
+  [4, 'zero amount', (j) => { j.doom.sources.bell_rung.amount = 0; }, 'non-zero integer'],
+  [4, 'amount over max', (j) => { j.doom.sources.bell_rung.amount = 101; }, 'non-zero integer'],
+  [4, 'repeat 21', (j) => { j.doom.sources.wrong_call.repeat = 21; }, 'repeat must be'],
+  [4, 'toast not boolean', (j) => { j.doom.sources.bell_rung.toast = 'no'; }, 'toast must be a boolean'],
+  [7, 'doom_level undeclared', (j) => { delete j.globalVariables.doom_level; }, 'doom_level'],
+  [7, 'doom_level not at start', (j) => { j.globalVariables.doom_level = 0; }, 'not doom.start'],
+  [7, 'threshold global not false', (j) => { j.globalVariables.doom_threshold_steps = true; }, 'declared false'],
+  [7, 'read of a global naming no threshold', (j) => { j.rooms.hall.objects[0].observations = 'globalVars.doom_threshold_ghost'; }, 'names no threshold'],
+  [8, 'set_global of doom_level', (j) => { j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'set_global', key: 'doom_level', value: 99 }); }, 'only the server writes'],
+  [8, "set_global of a threshold's own key elsewhere", (j) => { j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'set_global', key: 'vault_open', value: true }); }, 'only the server writes'],
+  [8, 'authored doom_ran', (j) => { j.rooms.hall.objects[0].observations = 'doom_ran:doom:steps'; }, 'bookkeeping'],
+  [9, 'give_item in a threshold', (j) => { j.doom.thresholds[1].actions.push({ type: 'give_item', item: { type: 'key' } }); }, "'give_item'"],
+  [9, 'doom_add in a threshold', (j) => { j.doom.thresholds[1].actions.push({ type: 'doom_add', source: 'bell_rung' }); }, "'doom_add'"],
+  [9, 'unknown key on an action', (j) => { j.doom.thresholds[1].actions[0].bogus = 1; }, "unknown key 'bogus'"],
+  [11, 'threshold with no label', (j) => { delete j.doom.thresholds[0].label; }, 'has no label'],
+  [11, 'band display with no bands', (j) => { j.doom.display = { format: 'band' }; }, 'needs display.bands'],
+  [11, 'first band not at 0', (j) => { j.doom.display = { format: 'band', bands: [{ from: 5, label: 'Low' }] }; }, 'first band'],
+  [14, 'perMinute zero', (j) => { j.doom.drift.perMinute = 0; }, 'perMinute must be a positive'],
+  [14, 'until above max', (j) => { j.doom.drift.until = 200; }, 'drift.until'],
+  [14, 'from undeclared', (j) => { j.doom.drift.from = 'nope'; }, 'drift.from'],
+  [14, 'bad pauseIn', (j) => { j.doom.drift.pauseIn = ['sleep']; }, 'pauseIn'],
+  [16, 'bare show_end_screen', (j) => { j.doom.thresholds[1].actions.push({ type: 'show_end_screen' }); }, 'without a confirm_action'],
+  [16, 'bare fail_mission', (j) => { j.doom.thresholds[1].actions.push({ type: 'fail_mission', reason: 'x' }); }, 'without a confirm_action'],
+  [16, 'confirm with no cancel label', (j) => { j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'End?', onConfirm: [{ type: 'show_end_screen' }] }); j.objectives = [{ aimId: 'a', missionConclusion: true }]; }, 'no cancelLabel'],
+  [16, 'confirm offering show_end_screen with no second route', (j) => { j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'End?', cancelLabel: 'Wait', onConfirm: [{ type: 'show_end_screen' }] }); }, 'no other end screen'],
+  [16, 'confirm offering verdict_close with no second route', (j) => { j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'Close?', cancelLabel: 'Wait', onConfirm: [{ type: 'verdict_close' }] }); }, 'no other close route'],
+  [18, 'a source in a deduction list and a trigger', (j) => {
+    j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'bell_rung', at: 'verdict' }] } } };
+  }, 'two sources'],
+  [20, 'unknown room', (j) => { j.doom.thresholds[0].actions[0].room_id = 'ghost'; }, 'does not exist'],
+  [20, 'unlock_door inside onConfirm', (j) => { j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'Open?', cancelLabel: 'No', onConfirm: [{ type: 'unlock_door', room_id: 'culvert' }] }); }, "onConfirm"],
+  [20, 'only opener unreachable', (j) => { j.doom.thresholds[0].at = 100; j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } }; j.doom.drift.perMinute = 0.1; j.doom.drift.until = 20; }, 'can never open'],
+  [20, 'split-gated target', (j) => { j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: 'briefed' } }]; j.rooms.hall.objects.push({ type: 'rfid_cloner', name: 'Cloner' }); }, 'split gated'],
+];
+for (const [n, name, mutate, frag] of errCases) {
+  test(`DB${n} error: ${name}`, { skip }, () => {
+    const j = clone();
+    mutate(j);
+    const hit = errs(lint(j), n);
+    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1)}`);
+  });
+}
+
+const warnCases = [
+  [4, 'a fall in a client-run list', (j) => { j.doom.sources.ward = { amount: -5, reason: 'Lamp' }; j.rooms.hall.objects[0].triggerOnInteract[0].source = 'ward'; }, 'client-run'],
+  [5, 'drift reaches an ending quickly', (j) => { j.doom.drift = { perMinute: 5, until: 80 }; j.doom.thresholds[1].actions = [{ type: 'confirm_action', text: 'End?', cancelLabel: 'No', onConfirm: [{ type: 'fail_mission', reason: 'x' }] }]; }, 'drift alone reaches'],
+  [6, 'fast drift', (j) => { j.doom.drift.perMinute = 4; }, 'not very slow'],
+  [11, 'a long unit readout', (j) => { j.doom.display = { format: 'unit', unit: ' metres deep', scale: 1 }; }, 'cuts the rest'],
+  [12, 'unused source', (j) => { j.doom.sources.spare = { amount: 1, reason: 'x' }; }, 'nothing uses it'],
+  [12, 'unreachable threshold', (j) => { j.doom.thresholds[1].at = 100; j.doom.sources.wrong_call.repeat = 1; j.doom.sources.right_call.repeat = 1; j.doom.drift.until = 20; }, 'cannot be reached'],
+  [13, 'seven thresholds', (j) => { j.doom.thresholds = [11, 20, 30, 40, 50, 60, 70].map((at) => ({ id: `t${at}`, at, label: 'm' })); for (const t of j.doom.thresholds) j.globalVariables[`doom_threshold_t${t.at}`] = false; delete j.globalVariables.doom_threshold_steps; delete j.globalVariables.doom_threshold_flood; j.rooms.culvert.locked = false; }, 'more than six'],
+  [13, 'close thresholds', (j) => { j.doom.thresholds[1].at = 42; }, 'closer than 4%'],
+  [17, 'driftBelowMarks with drift reaching a mark', (j) => { j.doom.driftBelowMarks = true; j.doom.drift.until = 50; }, 'patience alone'],
+  [19, 'statsWhen', (j) => { j.rooms.hall.objects[0].statsWhen = 'briefed'; }, 'statsWhen is ignored'],
+  [20, 'room not locked', (j) => { j.rooms.culvert.locked = false; }, 'not locked'],
+  [20, 'unlock_door with a condition', (j) => { j.doom.thresholds[0].actions[0].condition = 'globalVars.briefed'; }, 'condition'],
+  [20, 'sole opener of a biometric room', (j) => { j.rooms.culvert.lockType = 'biometric'; }, 'client opens'],
+  [20, 'an rfid room with an access list (rev 5.1, independent of only-opener)', (j) => { j.rooms.culvert.lockType = 'rfid'; j.rooms.culvert.access = ['card_a']; j.rooms.culvert.requires = 'card_a'; }, 'admitted card'],
+  [11, 'a band label over 8 characters', (j) => { j.doom.display = { format: 'band', bands: [{ from: 0, label: 'Ankle deep' }] }; }, 'shows 8'],
+  [20, 'sole opener of a key room when a lockpick exists', (j) => { j.rooms.culvert.lockType = 'key'; j.rooms.hall.objects.push({ type: 'lockpick', name: 'Pick', takeable: true }); }, 'lockpick'],
+];
+for (const [n, name, mutate, frag] of warnCases) {
+  test(`DB${n} warning: ${name}`, { skip }, () => {
+    const j = clone();
+    mutate(j);
+    const hit = warns(lint(j), n);
+    assert.ok(hit.some((s) => s.includes(frag)), `${frag}\n${JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1)}`);
+  });
+}
+
+test('DB11: readouts of exactly 8 characters do not warn (rev 5.1)', { skip }, () => {
+  const j = clone();
+  j.doom.display = { format: 'band', bands: [{ from: 0, label: 'Ankles!!' }] };
+  assert.deepEqual(warns(lint(j), 11), []);
+});
+
+test('DB20 credit: an rfid lock with no access list and no requires is safe, and a lock with a PIN is not a sole opener', { skip }, () => {
+  const j = clone();
+  j.rooms.culvert.lockType = 'rfid';
+  assert.deepEqual(warns(lint(j), 20), []);
+  const k = clone();
+  k.rooms.culvert.requires = '1234';
+  assert.deepEqual(warns(lint(k), 20), []);
+});
+
+test("DB20 credit: check_pin_locks' no-PIN warning is skipped for a threshold's room only", { skip }, () => {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    j = JSON.parse($stdin.read)
+    a = check_pin_locks(j).grep(/no 'requires' PIN/).size
+    j['doom']['thresholds'][0]['actions'] = []
+    b = check_pin_locks(j).grep(/no 'requires' PIN/).size
+    puts JSON.generate([a, b])`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(good) });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [0, 1]);
+});
+
+test('DB10: under reveal end a verdict-time rise that differs between twin lists is an error, or a warning with revealsOutcome', { skip }, () => {
+  const mk = (flag) => {
+    const j = clone();
+    j.social = { deduction: { suspects: ['a'], verdicts: { reveal: 'end' }, stakes: {
+      onRightGuilty: [{ type: 'doom_add', source: 'right_call', at: 'verdict' }],
+      onWrongGuilty: [{ type: 'doom_add', source: 'wrong_call', at: 'verdict', ...(flag ? { revealsOutcome: true } : {}) }],
+    } } };
+    return j;
+  };
+  assert.ok(errs(lint(mk(false)), 10).length >= 1);
+  assert.equal(errs(lint(mk(true)), 10).length, 0);
+  assert.ok(warns(lint(mk(true)), 10).length >= 1);
+});
+
+test('DB15: a wrong outcome that does not cost more than the right one warns', { skip }, () => {
+  const mk = (wrongSource) => {
+    const j = clone();
+    j.doom.sources.small = { amount: 2, reason: 'Small' };
+    j.social = { deduction: { suspects: ['a'], stakes: {
+      onRightGuilty: [{ type: 'doom_add', source: 'right_call' }],
+      onWrongGuilty: [{ type: 'doom_add', source: wrongSource }],
+    } } };
+    return j;
+  };
+  assert.deepEqual(warns(lint(mk('wrong_call')), 15), []);
+  assert.ok(warns(lint(mk('small')), 15).length >= 1);
+});
+
+test('DB3: an ink #doom_add tag is checked even without a doom block', { skip }, () => {
+  // the ink half reads the NPC's story file; one fixture ink file under the repo is enough
+  const j = clone();
+  delete j.doom;
+  j.rooms.hall.objects = [];
+  j.rooms.hall.npcs = [{ id: 'n', displayName: 'N', storyPath: 'test/js/fixtures/doom/story.json', npcType: 'person', position: { x: 1, y: 1 } }];
+  const issues = lint(j);
+  assert.ok(errs(issues, 3).some((s) => s.includes('no `doom` block')), JSON.stringify(issues));
+});

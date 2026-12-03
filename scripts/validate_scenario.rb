@@ -2632,6 +2632,7 @@ end
 # ─────────────────────────────────────────────────────────────
 def check_pin_locks(json_data)
   issues = []
+  doom_openers = ValidateSocial::Doom.threshold_rooms(json_data) # DB20: a threshold's unlock_door opens its room
   walk = lambda do |node, path|
     case node
     when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
@@ -2648,7 +2649,7 @@ def check_pin_locks(json_data)
         pin = node['requires']
         declared = node['pinLength']
         if pin.nil? || pin.to_s.empty?
-          if node['locked']
+          if node['locked'] && !doom_openers.include?(path.sub(%r{\Arooms/}, ''))
             issues << "⚠️ WARNING: #{where} is a locked PIN lock with no 'requires' PIN. The server checks guesses " \
                       "against an empty PIN, so the pad never opens it; only an unlock_door event or flag reward can."
           end
