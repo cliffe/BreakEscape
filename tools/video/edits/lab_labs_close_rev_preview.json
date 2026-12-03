@@ -2,7 +2,13 @@
  "mission": "lab_physical_pentest",
  "fps": 30,
  "music": {
-  "none": true
+  "track": "SpyAction/Cold Bond Circuit.mp3",
+  "analysis": "cold_bond_circuit.json",
+  "start": 79.393,
+  "length": 4.033,
+  "gain_db": 0,
+  "fade_in": 0,
+  "fade_out": 2
  },
  "beat": {
   "bpm": 85.98,
