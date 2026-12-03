@@ -67,3 +67,33 @@ Notes against the walkthrough:
 - The network map is not reached. Ravi's pass opened the RFID door with no problem (enter via door id after moveToNear).
 - Harness: Ravi's room id is ravi_anand, and it only resolves once you are in his room. Not a game fault.
 - Harness: VPN rows are not controls, so clickText fails on them. Clicking the row via DOM works.
+
+## Part 3a (continued)
+
+Scripted set-up, not blind. Game 15297, port 3002, sprite female_office_worker_v2. Browser session closed. Game and server left running. The sprite is not restored yet, because 3b continues this game and restores it at the end.
+
+**Stopped in:** major_incident_room, just after leaving Dr Hartley's hub. Player is standing in the room, not at a minigame.
+
+**Open at stop:** only "Authorise Network Isolation" (authorise_isolation_panel). Done in this continuation: review the network rules (one rule opened), Ravi's sign-off ("Get IT Security sign-off"), Brief Ravi, the VPN flag, David's clinical sign-off, and "Decide with Helen when the ICO hears".
+
+**Steps done in this continuation:**
+- Page load started the player in ward_7 (start-room spawn after reload, as the memory note says). Globals and inventory were intact. Walked back through the RFID north door with the visitor card.
+- VPN log: flagged m.blake 08:52 from 185.220.101.47 (RO, MFA NO). An earlier DOM click had selected the m.blake 08:22 row from 82.15.4.29 instead. The game replied "NOT THIS ONE, nothing has been escalated" and set nothing, which is correct. This was my mistake, not a game fault. A student could make the same click, so the row order is worth a look.
+- Ravi: the form was already signed when I came back, and the extra line ("One thing still bothers me... Start at the top.") had already played. I then asked "Did any of this show up before last night?" and got the PowerShell alert on FINWKS-047 answer. Closed with "I'll leave you to it".
+- Network map: opened the Ward 5 rule only. "Risk paths reviewed" appeared. Did not open Fleet or Ward 7, and did not sever. Closed with the X.
+- David Osei: HC-001 verdict "It doesn't hold". Asked whether that means not isolating ("No. It means isolating is the only real separation we've got."). Asked for the clinical sign-off, and answered the isolation-cost question with "The other wards lose the EHR copy". He signed.
+- Safety Case Extract (major_incident_room_notes_7) read.
+- IG Briefing (ig_breach_briefing) read before Helen. The walkthrough does not list this as a step, but the argument with Helen depends on it.
+- Helen Carver: argued that the ICO should hear now, citing the IG briefing. She agreed and sent a provisional report. "Decide with Helen when the ICO hears" completed.
+- Dr Fiona Hartley (harness id `dr_hartley`): asked the isolation worry (chose the printouts and phone-check answer), patient disclosure (chose "Now. Write to them and say what we know."), the data question, and the ICO question ("We don't know yet"). Also asked about the deadline and who else must hear. Left with "I'll let you get on". No toast fired on her hub.
+
+**Differences from the walkthrough:**
+1. The signed forms do not land in inventory. Both forms went into the Notepad as pages, and the toasts read "Added ... to your notes". Inventory is still only the visitor card and Notepad. The walkthrough says "lands in inventory".
+2. Helen's provisional report says "we're isolating within the hour", but isolation has not happened yet. A student might read that as the plan being fixed. Probably intended.
+3. Hartley's tasks did not tick on her hub. The walkthrough says her disclosure and ransom tasks tick only after the sever, so this matches.
+4. Harness only: Hartley's id is `dr_hartley`. `fiona_hartley` is unknown to the game.
+5. The incident timeline on the Command Board shows "Tue 07:xx" entries under a "Mon 22:38" declaration. Not checked against the walkthrough.
+
+**Not done, as instructed:** confirming isolation or severing the link, the backup console, the manufacturer binder, the drug library terminal, and Priya.
+
+**For 3b:** start from major_incident_room. Both forms are in the Notepad. Open task is authorise_isolation_panel. The Ward 5 rule is already opened, so SEVER should be available. Restore the sprite at the end with `tools/playtest/restore-sprite.sh 15297`. Session log: `tools/playtest/sis01-15297-part3a-session.jsonl`.
