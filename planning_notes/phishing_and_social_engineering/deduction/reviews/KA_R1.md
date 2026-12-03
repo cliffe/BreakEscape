@@ -981,10 +981,10 @@ Scope: commits 3ea2caeb1 ("Fixture A: R4 fixes") and fcc58c91f (O4b narrowed), f
     - It points to a room, not a guest.
     - The cue goes with "this item holds a clue", not with guilt. Ishikawa's coat grants clearing clues the same way, and the catalogue holds no clue at all. There is still no `text` key, so no phone-chat reroute.
   - After the close, the trigger is off (`!deduction_closed`), so the pointer is then out of date. It is phrased as a suggestion and the case is over, so this is accepted and not counted.
-- **KA4-3: fixed.** On Go in, the player sees HaX's altar line (`ded_a_handler.ink:240`), then the neutral Finish line, then the hint once.
+- **KA4-3: fixed.** On Go in, the player sees HaX's altar line (`ded_a_handler.ink:241`), then the neutral Finish line, then the hint once.
 - **KA4-4: accepted, as recorded.** The DL8 warning is still the only SOCIAL warning.
 - **KA4-5: fixed.**
-  - Both confirms offer "Not yet" first and send it to `key_choice_again` ("Your call on the key, then?", 6 words), which goes to `key_choice` (`ded_a_handler.ink:187-205`). The narration is not replayed.
+  - Both confirms offer "Not yet" first and send it to `key_choice_again` ("Your call on the key, then?", 6 words), which goes to `key_choice` (`ded_a_handler.ink:187-205`; `key_choice` at `:179`). The narration is not replayed.
   - "Leave her be" is still first in `key_choice`, and the calls can be asked again any number of times.
   - Every pass round the loop stops at a player choice, so it cannot spin on its own. loopcheck is clean on `key_seen`, `key_choice`, `key_choice_again` and both confirms ("no runtime errors over 200 steps × 6 strategies").
 
@@ -1028,7 +1028,7 @@ Scope: commits 3ea2caeb1 ("Fixture A: R4 fixes") and fcc58c91f (O4b narrowed), f
 
 | ID | Severity | File:line | Finding | Smallest fix |
 |---|---|---|---|---|
-| KA5-1 | minor | `tools/playtest/se/bridge-deduction-a.jsonl:110-111` (A6 Finish) | The conditional hint is now proved absent on Get out (O4b), but nothing proves it is still present on Go in. A bad or inverted condition would silently drop the only sanctum pointer after Finish, and no bridge would notice. The new Finish line is asserted on neither bridge either. | In the A6 Finish eval, add `window.__ded.toasts('The sanctum is open').length===1`. Optionally, in the A6 debrief eval, add `/Finish closes the case file\./.test(txt)`. |
+| KA5-1 | minor | `tools/playtest/se/bridge-deduction-a.jsonl:111-112` (A6 Finish) | The conditional hint is now proved absent on Get out (O4b), but nothing proves it is still present on Go in. A bad or inverted condition would silently drop the only sanctum pointer after Finish, and no bridge would notice. The new Finish line is asserted on neither bridge either. | In the A6 Finish eval, add `window.__ded.toasts('The sanctum is open').length===1`. Optionally, in the A6 debrief eval, add `/Finish closes the case file\./.test(txt)`. |
 | KA5-2 | trivial | `deduction-runtime.js:895` | Finish ignores a failed `syncConfirmed()` and still posts. If that one sync failed while the finish request got through, the server could read a stale `a_got_out` and show the hint on Get out. This needs a single-request network blip. The close request's own `syncPoll` and the sync timer have long since sent the global by then. | Accept: engine-wide, not fixture A's. |
 
 ### Counts (Round 5)
