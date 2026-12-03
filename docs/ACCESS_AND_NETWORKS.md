@@ -487,6 +487,7 @@ Client only:
 
 **Events.** (all emitted on `window.eventDispatcher`)
 - `door_gate_opened`, `door_gate_closed`, `door_gate_player_opened` (credential/clone presented), `door_gate_exit_opened` (player leaving): `{ roomId, connectedRoom, direction }` (door-gates.js:409-413 `_afterToggle`; names at 438, 523, 557, 642).
+  - A gate also emits `door_gate_closed` once when it registers (each load, each new gate), with `initial: true` added to the payload and no toggle behind it. It exists so a scenario global that mirrors the gate (set on `door_gate_opened`, saved with the game) is reset when the gate is rebuilt shut: no `game_loaded` mapping needed. A mapping that means "the door just shut" (a bark, a once-only step) must test `!data.initial`. Mappings that set a mirror global to false can ignore the flag.
 - `door_gate_denied`: `{ roomId, connectedRoom, direction, answerFollowUp? }` (`systems/doors.js:777-787`).
 - `door_gate_guard_turned_back`: `{ roomId, connectedRoom, direction, x, y, npcId, beforeUse }` (door-gates.js:745, 760).
 - `npc_held_up_released`: `{ npcId, source }`. Fired when the held-up cap (8 s, `heldUpCapMs` on the NPC's behaviour or the gate; `false` removes it) lets an NPC carry on although the player is still beside them. `source` is `'stuck'` (npc-behavior.js stuck watch) or `'gate'` (door-gates.js: the gate opens for its guard, the player stays barred).

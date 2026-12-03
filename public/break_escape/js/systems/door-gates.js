@@ -90,7 +90,10 @@
  * Events: door_gate_opened / door_gate_closed / door_gate_denied, each with
  * { roomId, connectedRoom, direction }. door_gate_opened/closed carry `inert: true` when the
  * gate was outside its live window at the moment of that toggle (so the two can differ if the
- * window changes mid-hold). door_gate_guard_turned_back also carries x, y (the registering
+ * window changes mid-hold). A gate also emits door_gate_closed once when it registers (each
+ * load), with `initial: true` and no toggle behind it, so a global that mirrors the gate
+ * resets to shut after a reload; a listener that means a real close tests `!data.initial`.
+ * door_gate_guard_turned_back also carries x, y (the registering
  * sprite's position) and cx, cy (the doorway's centre, 16 px off for a side gate).
  *
  * NPCs and an inert gate: outside its window a gate stays openFor-only for NPC walkers (it
@@ -297,6 +300,7 @@ export class DoorGates {
         const cfg = normaliseGate(rawGate);
         const { key, side, cx, cy } = this._doorway(props, sprite);
         let g = this.groups.get(key);
+        const isNew = !g && !!cfg;
         if (!g) {
             if (!cfg) {
                 if (!this.pending.has(key)) this.pending.set(key, new Set());
@@ -345,7 +349,21 @@ export class DoorGates {
             }
         }
         this._applyBodies(g, now);
+        if (isNew) this._announceInitialState(g);
         return true;
+    }
+
+    /**
+     * A new gate is built shut. Say so once, as door_gate_closed with `initial: true`, so a
+     * scenario global that mirrors the gate (set on door_gate_opened, saved with the game)
+     * is put back in step when the room loads, with no game_loaded line of its own. Only
+     * the event is sent: nothing toggled, so no sight-occlusion refresh. A listener that
+     * means "the door just shut" can skip it with `!data.initial`.
+     */
+    _announceInitialState(g) {
+        const data = { roomId: g.roomId, connectedRoom: g.connectedRoom, direction: g.direction, initial: true };
+        if (this.isInert(g)) data.inert = true;
+        W().eventDispatcher?.emit?.('door_gate_closed', data);
     }
 
     /** One sprite joins its doorway's gate: the shared fields, the config and the animation. */

@@ -43,6 +43,7 @@ function setup(gate = { openFor: ['guard'], openRadius: 56, holdMs: 2500, player
     const b = mkSprite('vault', 'lobby', 'south');
     assert.equal(gates.register(a, gate), true);
     assert.equal(gates.register(b, null), true);   // joins by position
+    events.length = 0;   // the initial door_gate_closed on registration has its own tests
     return { gates, a, b, guard, behaviour, events, pmCalls };
 }
 
@@ -414,4 +415,67 @@ test('unmarkDoor forgets an N/S doorway in both rooms, and an E/W corridor', () 
     pm.unmarkDoor(500, 50, 'east');
     assert.equal(pm.openSideDoorCorridors.length, 0);
     assert.equal(pm.openDoorways.length, 1);
+});
+
+// A gate is built shut and says so once when it registers, so a scenario global that mirrors
+// the gate (saved with the game) is put back in step after a reload.
+test('registering a gate emits one door_gate_closed with initial: true', () => {
+    const events = [];
+    window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
+    window.gameState = { globalVariables: {} };
+    window.pathfindingManager = { markDoorWalkable() {}, unmarkDoor() {}, rebuildWorldGrid() {} };
+    const mk = (roomId, connectedRoom, direction) => ({
+        x: 100, y: 100, active: true, body: { enable: true },
+        doorProperties: { roomId, connectedRoom, direction, worldX: 100, worldY: 100, open: false }
+    });
+    const gates = new DoorGates();
+    // The far room's sprite loads first and waits: nothing yet
+    assert.equal(gates.register(mk('vault', 'lobby', 'south'), null), false);
+    assert.equal(events.length, 0);
+    // The configured sprite registers: one event, carrying that sprite's rooms and the flag
+    assert.equal(gates.register(mk('lobby', 'vault', 'north'), { openFor: ['guard'] }), true);
+    assert.deepEqual(events, [['door_gate_closed', { roomId: 'lobby', connectedRoom: 'vault', direction: 'north', initial: true }]]);
+    // Re-registering the same doorway (a room rebuilt, a second sprite) adds no second event
+    assert.equal(gates.register(mk('lobby', 'vault', 'north'), { openFor: ['guard'] }), true);
+    assert.equal(gates.register(mk('vault', 'lobby', 'south'), null), true);
+    assert.equal(events.length, 1);
+    // A plain door is no gate and says nothing
+    const plain = new DoorGates();
+    assert.equal(plain.register({ x: 5, y: 5, doorProperties: { worldX: 5, worldY: 5 } }, null), false);
+    assert.equal(events.length, 1);
+    // A fresh registry (a reload) says it again
+    const reloaded = new DoorGates();
+    reloaded.register(mk('lobby', 'vault', 'north'), { openFor: ['guard'] });
+    assert.equal(events.length, 2);
+});
+
+test('the initial door_gate_closed does not toggle the gate; a real close carries no initial flag', () => {
+    const { gates, a, events } = setup();
+    const g = gates.groupsFor('lobby')[0];
+    assert.equal(g.open, false);
+    gates.open(g, 1000);
+    gates.close(g, 5000);
+    const names = events.map(e => e[0]);
+    assert.deepEqual(names, ['door_gate_opened', 'door_gate_closed']);
+    assert.equal('initial' in events[1][1], false);
+    // A listener that wants a real close tests !data.initial
+    const real = (d) => !d.initial;
+    assert.equal(real(events[1][1]), true);
+    assert.equal(real({ initial: true }), false);
+});
+
+test('an inert gate marks its initial event inert as every toggle does', () => {
+    const events = [];
+    window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };
+    window.gameState = { globalVariables: { on: false } };
+    window.pathfindingManager = { markDoorWalkable() {}, unmarkDoor() {}, rebuildWorldGrid() {} };
+    window.parseActionCondition = () => (globals) => globals.on === true;   // the window is shut while `on` is false
+    const gates = new DoorGates();
+    const s = { x: 100, y: 100, active: true, body: { enable: true },
+        doorProperties: { roomId: 'lobby', connectedRoom: 'vault', direction: 'north', worldX: 100, worldY: 100, open: false } };
+    gates.register(s, { openFor: ['guard'], activeIf: 'globalVars.on' });
+    delete window.parseActionCondition;
+    assert.equal(events.length, 1);
+    assert.equal(events[0][1].initial, true);
+    assert.equal(events[0][1].inert, true);
 });
