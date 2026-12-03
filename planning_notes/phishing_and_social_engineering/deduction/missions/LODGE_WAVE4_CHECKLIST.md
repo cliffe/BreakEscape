@@ -43,47 +43,47 @@ ledger's majors and blocker were not re-derived here.
 
 Format: id, file, current text, new text, verify. The writer may reword; keep length close and keep the voice.
 
-- [ ] **F-039** `ded_l_handler.ink`, knot `circle_warned`. The toast says "Word's got round that someone's asking questions" and the knot then repeats it.
+- [x] **F-039** `ded_l_handler.ink`, knot `circle_warned`. The toast says "Word's got round that someone's asking questions" and the knot then repeats it. Done 267c12394: "So they'll start tidying up after themselves. Mind how you go."
   - Current: `Word's out. The circle knows someone's asking. Mind how you go.`
   - New: `Expect them to be tidier from here. Mind how you go.`
   - Verify: compile, inkcheck from `circle_warned` with `wrong_said` false; the wrong-name branch above it is untouched.
-- [ ] **F-045 (data half)** `scenario.json.erb`, two strings. The handler's own close warning was fixed in 6f123cade (now "Any of the circle you haven't named will be down there"); these two still say the untrue version. Only an unnamed cultist stands in the circle.
+- [x] **F-045 (data half)** `scenario.json.erb`, two strings. The handler's own close warning was fixed in 6f123cade (now "Any of the circle you haven't named will be down there"); these two still say the untrue version. Only an unnamed cultist stands in the circle. Done 267c12394 (both erb strings). EH_LODGE_PLAN.md's four hits left to D4 (its file).
   - Current (~4104, `closeRoute`): `How this case closes: message your handler when you're ready to go below. Anyone you haven't named stays in the circle.`
   - New: `How this case closes: message your handler when you're ready to go below. Any of the circle you haven't named will be standing in it.`
   - Current (~4653, the tide offer): `The water's in the undercroft. Go down now? Anyone you haven't named stands in the circle.`
   - New: `The water's in the undercroft. Go down now? Any of the circle you haven't named will be standing in it.`
   - Also change the same sentence in `EH_LODGE_PLAN.md` (`grep -n "haven't named"`: four hits near :289, :1052, :1140, :1249). Verify: `grep -n "haven't named" scenarios/eh_lodge/scenario.json.erb` returns nothing; sim test passes.
-- [ ] **F-043** `scenario.json.erb`, raffle-scan `bark` and phone `bark`. Same words in five mouths. Keep each the same length. Check the raffle prize named on the drum before Menon's line (reviewer wrote it from "the projector").
+- [x] **F-043** `scenario.json.erb`, raffle-scan `bark` and phone `bark`. Same words in five mouths. Keep each the same length. Check the raffle prize named on the drum before Menon's line (reviewer wrote it from "the projector"). Done 267c12394. The drum prize is a signed first edition, not the projector: Menon "Scanned. I'd have preferred a decent HDMI cable.", Oduya (the bookseller) "Scanned. I'll be checking it's a true first edition.", Hargreaves "Scanned! A signed first edition, imagine!"; Wrona, Quayle and the phone as proposed. `Fingers crossed` count is now 0.
   - Current, all five (~806 Menon, ~1285 Oduya, ~1400 Wrona, ~1814 Quayle, ~1943 Hargreaves): `Scanned. Fingers crossed for that first edition.`
   - New: Menon `Scanned. If I win the projector, I'm giving it back.` Oduya unchanged. Wrona `Scanned. I never win anything ashore.` Quayle `Scanned. The committee will say I fixed it.` Hargreaves `Scanned! I never win anything!`
   - Current, Hargreaves's phone (~1902): `That's my phone. Please leave it be.` New: `Um, that's my phone. Could you not?` (Oduya's phone bark at ~1244 keeps the current line.)
   - Verify: `grep -c "Fingers crossed" scenario.json.erb` is 1; the validator stays at 0 errors.
-- [ ] **F-044** `ded_l_handler.ink`, three spoken lines still have semicolons (TTS strips them, which orphans a clip if fixed after the freeze). All other ink is clean.
+- [x] **F-044** `ded_l_handler.ink`, three spoken lines still have semicolons (TTS strips them, which orphans a clip if fixed after the freeze). All other ink is clean. Done 267c12394.
   - Current: `- Start by talking. Ask members about themselves first; once they're chatting, they'll tell you about each other.` New: `- Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.`
   - Current: `Read the profiles on the board closely. Some signs are shared; check exactly what each profile asks for.` New: `Read the profiles on the board closely. Some signs are shared, so check exactly what each profile asks for.`
   - Current: `People do tell callers things. Contractors leave their names on everything; try the notice board.` New: `People do tell callers things. Contractors leave their names on everything. Try the notice board.`
   - Leave the player choice in `ded_l_secretary_line.ink` (`[My engineer's at the panel; he needs the spare card to test the loop.]`): it is not spoken and the sim test anchors on its condition.
   - Verify: `grep -n ';' ded_l_*.ink` outside `//` comments, `~` lines and choice brackets returns nothing.
-- [ ] **W2-m4** `ded_l_handler.ink`, twice (the call `brief_call` and the text `start`). "their rite" has no antecedent: "the circle" is named only a line earlier as "a cultist of the circle".
+- [x] **W2-m4** `ded_l_handler.ink`, twice (the call `brief_call` and the text `start`). "their rite" has no antecedent: "the circle" is named only a line earlier as "a cultist of the circle". Done 267c12394.
   - Current: `The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast.`
   - New: `The tide's coming in slowly on its own, and the circle's rite rides it. Every wrong name brings it in fast.`
   - Verify: both spots changed (`grep -c "circle's rite"` is 2); the brief stays six fact lines; sim test (it quotes the brief) passes.
-- [ ] **F-047** `ded_l_wrona.ink`. His Polish voice is marked in one line only. Use one marker (a fronted time phrase, fewer contractions) in three lines in all.
+- [x] **F-047** `ded_l_wrona.ink`. His Polish voice is marked in one line only. Use one marker (a fronted time phrase, fewer contractions) in three lines in all. Done 267c12394. Kwame's bar line now opens "As for tonight, they are drinking like the sea is coming for them." (replaced, not added).
   - Current: `Tomasz Wrona: Thirty years. The rocks have not moved. The captains still argue.` New: `Tomasz Wrona: Thirty years I do this. The rocks have not moved. The captains still argue.`
   - Current and new for the worry line: see F-048 (it carries the second marker). The third marked line is the existing `Thirty years I keep this harbour safe.`
   - Kwame is the least marked voice in the cast: the writer may add one line of his own idiom in the barman's `kwame_talk_bar`. No text is proposed here; skip if nothing fits. Verify: dialoguelint line counts per file unchanged (replace, do not add).
-- [ ] **F-048** off-screen intentions that an unbounded night never delivers.
+- [x] **F-048** off-screen intentions that an unbounded night never delivers. Done 267c12394 as proposed.
   - `ded_l_oduya.ink` current: `A buyer of mine is coming by later. He's nervous about paperwork, and about me.` New: `A buyer of mine may come by. He's nervous about paperwork, and about me.`
   - `ded_l_wrona.ink` current: `The harbour office may ring to check on me. On call, you understand. They worry I've had a drink.` New: `The harbour office might ring to check on me. Tonight I am on call, you understand. They worry I have had a drink.`
   - `ded_l_quayle.ink` current: `Since you ask. I'm standing down as chair, after the vote of thanks tonight. Don't spread it about, or Gwen will bake.` New: `Since you ask. I'm standing down as chair at the end of the night. Don't spread it about, or Gwen will bake.`
   - Verify: parity counts unchanged; inkcheck on each worry knot.
-- [ ] **F-083 (Gwen)** `ded_l_steward.ink`, `start`. "love" is in the first and third spoken lines.
+- [x] **F-083 (Gwen)** `ded_l_steward.ink`, `start`. "love" is in the first and third spoken lines. Done 267c12394.
   - Current: `Gwen Pryce: And I keep everyone's lost property, love. Folk come for their own things.` New: `Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.`
   - Verify: compile; her warned greeting keeps its own "love" (it is a different line).
-- [ ] **F-083 (Siobhan, optional)** `ded_l_secretary.ink:17`. The loo directions echo a test fixture.
+- [x] **F-083 (Siobhan, optional)** `ded_l_secretary.ink:17`. The loo directions echo a test fixture. Done 267c12394: no loo on the map, so "ask Gwen in the foyer. She'll point you." (Gwen already points Mei Lin to it).
   - Current: `Secretary's office. If you're after the loo, it's back through the foyer and second left.` New (writer to confirm against the map): `Secretary's office. If you're after the loo, it's back through the foyer, and Gwen will point you.`
   - Skip if the map makes a better direction obvious.
-- [ ] **W1-nit** `scenario.json.erb` (~2899), the credits line for the cane. Every other Quayle line says "Prof.".
+- [x] **W1-nit** `scenario.json.erb` (~2899), the credits line for the cane. Every other Quayle line says "Prof.". Done 267c12394.
   - Current: `You fetched Harriet Quayle's cane, and the rite had its focus back.` New: `You fetched Prof. Harriet Quayle's cane, and the rite had its focus back.`
   - Verify: `grep -n "Harriet Quayle's cane"` shows the new text; validator 0 errors.
 
