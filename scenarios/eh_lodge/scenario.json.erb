@@ -4098,7 +4098,7 @@
 <% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
 <% end %><% end %><% if fb_doormen >= 1 %>          { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "globalVars.doom_threshold_robes === true" },
           { "type": "set_global", "key": "lodge_stair_held", "value": true, "condition": "globalVars.doom_threshold_robes === true" },
-          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. The stair is out of their reach: catch your breath there.", "condition": "globalVars.doom_threshold_robes === true" },
+          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. They do not follow you up the stair: step back into the vestry to catch your breath.", "condition": "globalVars.doom_threshold_robes === true" },
           { "type": "hint", "title": "The sea door", "message": "The doormen face the stair. The sea door comes in behind them.", "condition": "globalVars.doom_threshold_robes === true && globalVars.eh_sea_door_known" },
 <% end %><% unless fb_staged %>          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "globalVars.eh_end_a" },
           { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" },
@@ -4633,7 +4633,7 @@
       }
     ]
   },
-  "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": { "room": "lodge_undercroft", "x": 1.5, "y": 3, "whenGlobal": "lodge_gone_below" } },
+  "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" } },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
@@ -4669,14 +4669,14 @@
         "id": "rite", "at": 100, "label": "The rite begins", "icon": "skull",
         "actions": [
           {
-            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_menon === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_oduya === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_wrona === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_hargreaves === ''",
+            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
             "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Anyone of the circle you haven't named will be standing in it.",
             "cancelLabel": "Name someone first",
             "confirmLabel": "Go below",
             "onConfirm": [ { "type": "verdict_close" } ]
           },
           {
-            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle !== '' && globalVars.deduction_verdict_ded_l_menon !== '' && globalVars.deduction_verdict_ded_l_oduya !== '' && globalVars.deduction_verdict_ded_l_wrona !== '' && globalVars.deduction_verdict_ded_l_hargreaves !== ''",
+            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle && globalVars.deduction_verdict_ded_l_menon && globalVars.deduction_verdict_ded_l_oduya && globalVars.deduction_verdict_ded_l_wrona && globalVars.deduction_verdict_ded_l_hargreaves",
             "text": "The water's in the undercroft. Every member has a verdict. Nothing up here can change now.",
             "cancelLabel": "One moment",
             "confirmLabel": "Go below",

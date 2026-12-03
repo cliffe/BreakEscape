@@ -585,12 +585,12 @@ test('checklist 18: every outcome doom_add, the vouched line, the rite confirm a
     const [unjudged, judged] = doom.thresholds.find((t) => t.id === 'rite').actions;
     assert.equal(doom.thresholds.find((t) => t.id === 'rite').actions.length, 2);
     assert.equal(unjudged.type, 'confirm_action');
-    assert.equal(unjudged.condition, `globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_menon === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_oduya === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_wrona === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_hargreaves === ''`);
+    assert.equal(unjudged.condition, `globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves`);
     assert.equal(unjudged.cancelLabel, 'Name someone first');
     assert.equal(unjudged.confirmLabel, 'Go below');
     assert.deepEqual(unjudged.onConfirm, [{ type: 'verdict_close' }]);
     assert.equal(judged.type, 'confirm_action');
-    assert.equal(judged.condition, `globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle !== '' && globalVars.deduction_verdict_ded_l_menon !== '' && globalVars.deduction_verdict_ded_l_oduya !== '' && globalVars.deduction_verdict_ded_l_wrona !== '' && globalVars.deduction_verdict_ded_l_hargreaves !== ''`);
+    assert.equal(judged.condition, `globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle && globalVars.deduction_verdict_ded_l_menon && globalVars.deduction_verdict_ded_l_oduya && globalVars.deduction_verdict_ded_l_wrona && globalVars.deduction_verdict_ded_l_hargreaves`);
     assert.equal(judged.cancelLabel, 'One moment');
     assert.equal(judged.confirmLabel, 'Go below');
     assert.deepEqual(judged.onConfirm, [{ type: 'verdict_close' }]);
@@ -883,7 +883,7 @@ test('staged finale: each stage has an immediate tell (a light dip) and a line; 
     // signposts: the doormen at Finish, the sea door's advantage when it is known, the ward on arrival
     const hint = (g) => runOnClose(g).hints;
     const rite = all.find((r) => r.crossed.includes('rite'));
-    assert.ok(hint(rite.globals).includes('Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. The stair is out of their reach: catch your breath there.'));
+    assert.ok(hint(rite.globals).includes('Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. They do not follow you up the stair: step back into the vestry to catch your breath.'));
     assert.ok(!hint(rite.globals).some((h) => /comes in behind them/.test(h)));
     assert.ok(hint({ ...rite.globals, eh_sea_door_known: true }).some((h) => /comes in behind them/.test(h)));
     assert.ok(sc.triggers.find((t) => t.id === 't_lodge_go_down').actions.some((a) => a.condition === 'globalVars.eh_player_warded' && a.type === 'hint'));
@@ -1060,4 +1060,27 @@ test('the credits status row does not say COMPLETE: the cyber theme default is o
     assert.equal(ev.statusText, 'CLOSED');
     const aim = JSON.stringify(sc.objectives);
     assert.match(aim, /"bondVisualiserOpts":\{"headerText":"CASE CLOSED","statusText":"CLOSED"\}/);
+});
+
+test('respawn checkpoint is the vestry, outside every hostile\'s room, so a KO is never followed by a hit', () => {
+    const cp = sc.combat.respawnCheckpoint;
+    assert.equal(cp.room, 'lodge_vestry');
+    assert.ok(cp.x > 0 && cp.x < 10 && cp.y > 0 && cp.y < 10);
+    for (const n of HOSTILES) assert.equal(n.behavior.hostile.leash, true, `${n.id} leashed to the undercroft`);
+});
+
+test('rite prompt: a suspect with no verdict key at all (the server never wrote one) still gets the "Name someone first" variant, never "Every member has a verdict"', () => {
+    const rite = sc.doom.thresholds.find((t) => t.id === 'rite');
+    const [nameFirst, allJudged] = rite.actions;
+    assert.equal(nameFirst.cancelLabel, 'Name someone first');
+    const none = {}; // server globals before any verdict: keys absent
+    assert.equal(evaluateActionCondition(nameFirst.condition, none), true);
+    assert.equal(evaluateActionCondition(allJudged.condition, none), false);
+    const some = { deduction_verdict_ded_l_quayle: 'guilty' };
+    assert.equal(evaluateActionCondition(nameFirst.condition, some), true);
+    assert.equal(evaluateActionCondition(allJudged.condition, some), false);
+    const all = Object.fromEntries(['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'].map((s) => [`deduction_verdict_ded_l_${s}`, 'clear']));
+    assert.equal(evaluateActionCondition(nameFirst.condition, all), false);
+    assert.equal(evaluateActionCondition(allJudged.condition, all), true);
+    assert.equal(evaluateActionCondition(nameFirst.condition, { ...all, deduction_closed: true }), false);
 });
