@@ -4805,7 +4805,7 @@ What the scenario file also needs, around the case:
 
 - **Globals**, declared in `globalVariables` (DL13): `se_intel_<fact>` for every fact (false), `deduction_closed`, `deduction_wrong_calls`, `deduction_verdict_<s>` and `deduction_outcome_<s>` (empty strings), `deduction_decidable_<s>` (false) and `deduction_favour_<s>` for each suspect with a favour, and any global your own actions set.
 - **A case-file object** to open the board, with `minigameData.mode: "deduction"` and, for a final call, `allowSubmit: true`.
-- **A cue on any log that grants on a flag.** A case log (a `log-filter` or `ops-log` object) whose flagged row grants a clue needs `"flagCue": true` or its own `instructionText` in its `minigameData`. Without one, the player gets no cue about what to flag. The cue is off by default, so a log that does neither plays as before.
+- **A cue on any log that grants on a flag.** A case log (a `log-filter` or `ops-log` object) whose flagged row grants a clue gets a status-bar cue by default ("Select the entry that doesn't fit, then …"), so the player knows what to flag. It shows on any log with an `anomaly` (a flag target); your own `instructionText` in `minigameData` replaces the default wording, and `"flagCue": false` opts out. A log with no `anomaly` never shows the cue. (On by default since the owner's 3 Dec choice; `DEFAULT_FLAG_CUE` in each minigame is the one-line switch.)
 - **The task** that `solvedTask` names, in `objectives`, and `scoring: "tasks"` in `mission.json` if you use `scoreLine`.
 - **Ink** for each suspect, with the grant tags and `#verdict` tags (see `README_ink_best_practices.md`, "Deduction Tags").
 
