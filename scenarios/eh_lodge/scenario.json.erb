@@ -2957,7 +2957,7 @@
             {
               "via": "mail",
               "room": "lodge_foyer",
-              "place": "Menon's mailbox, after the forum host's renewal lure on the guest PC",
+              "place": "Menon's mailbox, which opens after signing in as him on the members' portal PC",
               "_why": "the mailbox is read on the foyer guest PC; DL8 infers no room for mail"
             },
             {"via": "trigger", "id": "t_lodge_21", "place": "Ravi Menon's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
@@ -3072,8 +3072,8 @@
           {
             "via": "mail",
             "room": "lodge_office",
-            "place": "Oduya's mailbox, after the collector's lure",
-            "_why": "her private address is only on the membership roll in the secretary's office, so the lure waits for it (G2)"
+            "place": "Oduya's mailbox, which opens after signing in as her on the members' portal PC",
+            "_why": "the mailbox is read in the secretary's office; DL8 infers no room for mail"
           }
         ]
         }
@@ -4057,7 +4057,7 @@
         ],
         "outcome": {
           "setGlobal": {
-            "acct_lodge_menon": true
+            "lodge_lure_forum_landed": true
           }
         }
       },
@@ -4140,7 +4140,7 @@
         ],
         "outcome": {
           "setGlobal": {
-            "acct_lodge_oduya": true
+            "lodge_lure_collector_landed": true
           }
         }
       }
@@ -4246,6 +4246,8 @@
     "lodge_siobhan_dock_set": false,
     "acct_lodge_menon": false,
     "acct_lodge_oduya": false,
+    "lodge_lure_forum_landed": false,
+    "lodge_lure_collector_landed": false,
     "phish_lodge_lure_forum_attempts": 0,
     "phish_lodge_lure_collector_attempts": 0,
     "lodge_portal_quayle": false,
