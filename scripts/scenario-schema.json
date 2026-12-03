@@ -1471,6 +1471,10 @@
         "buttonName": {
           "type": "string",
           "description": "Default \"{label}: {readout}, details\"."
+        },
+        "summedTitle": {
+          "type": "string",
+          "description": "A toast that folds several entries: default \"{title} by {amount}\" (title is the rise or fall title)."
         }
       }
     },

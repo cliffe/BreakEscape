@@ -24,6 +24,7 @@ export const TICK_MS = 60000;
 export const RISE_FOLD_MS = 1500;
 export const RETRY_BASE_MS = 1000;
 export const RETRY_MAX_MS = 30000;
+export const RETRY_MAX_TRIES = 5; // a 5xx is retried this many times, then dropped (the next load replays it from doom_sent)
 export const PREFIX = { sent: 'doom_sent:', ran: 'doom_ran:' };
 const SYNC_OK_EVENT = 'break-escape:sync-ok';
 
@@ -64,14 +65,14 @@ export function newEntries(prev, next) {
  *                                   `savedDoom` ({ level, crossed, recent, effects, applied })
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
- * @param {number} [opts.tickMs], [opts.riseFoldMs], [opts.retryBaseMs], [opts.retryMaxMs]  timings (tests shorten them)
+ * @param {number} [opts.tickMs], [opts.riseFoldMs], [opts.retryBaseMs], [opts.retryMaxMs], [opts.retryMaxTries]  timings (tests shorten them)
  * @param {Function} [opts.vmActive] () => boolean, default isVmContextActive (tests stub it)
  * @param {Function} [opts.currentMinigame] () => the open minigame or null, default MinigameFramework.currentMinigame
  * @returns {Object|null} the handle, also set on window.doomBar
  */
 export function installDoomBar({
     scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, riseFoldMs = RISE_FOLD_MS,
-    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, vmActive = null, currentMinigame = null
+    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null
 } = {}) {
     const cfg = scenario?.doom;
     if (!isObj(cfg)) return null;
@@ -136,7 +137,8 @@ export function installDoomBar({
             if (!group.length) continue;
             const amount = group.reduce((s, r) => s + (Number(r.amount) || 0), 0);
             const reasons = group.map((r) => r.reason).filter((r) => typeof r === 'string' && r);
-            alertText(reasons.join(' '), fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label }), 'info');
+            const title = fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label });
+            alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info');
         }
     }
     function flushRises() {
@@ -203,7 +205,10 @@ export function installDoomBar({
             if (fresh) {
                 if (typeof clientTs === 'number') appliedTs = clientTs;
                 const previous = view.level;
-                const entries = newEntries(view.recent, d.recent);
+                let entries = newEntries(view.recent, d.recent);
+                // A doom/add answer that applied a source always adds one entry. newEntries cannot tell a repeat of
+                // the last three identical entries (a rise at the wall) from no change, so the answer's own flag wins.
+                if (!entries.length && answer.applied === true && Array.isArray(d.recent) && d.recent.length) entries = [d.recent[d.recent.length - 1]];
                 noteApplied(d.applied);
                 view = {
                     level: typeof d.level === 'number' ? d.level : view.level,
@@ -257,6 +262,14 @@ export function installDoomBar({
                     answer = await transport.post('/doom/add', { source: job.source, n: job.n });
                 } catch (e) {
                     if (!installed) return;
+                    const serverFault = typeof e?.status === 'number' && e.status >= 500;
+                    if (serverFault && attempt >= retryMaxTries) {
+                        // A deterministic 5xx must not hold every later rise for the session: drop it quietly.
+                        // doom_sent keeps the count, so the next load replays it (replayLost).
+                        console.warn(`[doom] doom/add ${job.source} #${job.n} failed ${attempt + 1} times (${e.status}); dropped`);
+                        queue.shift(); queued.delete(`${job.source}:${job.n}`); attempt = 0;
+                        continue;
+                    }
                     if (isNetworkFailure(e)) {
                         const wait = Math.min(retryMaxMs, retryBaseMs * (2 ** attempt));
                         attempt += 1;

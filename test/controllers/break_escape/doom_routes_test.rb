@@ -45,10 +45,38 @@ module BreakEscape
       assert_equal 'You rang the bell', body.dig('doom', 'recent', 0, 'reason')
 
       replay = add(game, 'bell', 1)
-      assert_equal({ 'applied' => false, 'reason' => 'done' }, replay)
-      assert_equal({ 'applied' => false, 'reason' => 'used' }, add(game, 'bell', 2))
-      assert_equal({ 'applied' => false, 'reason' => 'unknown' }, add(game, 'nope', 1))
+      assert_equal({ 'applied' => false, 'reason' => 'done' }, replay.slice('applied', 'reason'))
+      assert_equal({ 'applied' => false, 'reason' => 'used' }, add(game, 'bell', 2).slice('applied', 'reason'))
+      assert_equal({ 'applied' => false, 'reason' => 'unknown' }, add(game, 'nope', 1).slice('applied', 'reason'))
       assert_equal 20, stored(game).dig('globalVariables', 'doom_level')
+    end
+
+    test 'C-m1: a rise at max and a fall at 0 still answer with the view and the new entry' do
+      game = game_for
+      Game.find(game.id).tap { |g| g.player_state['doom']['added'] = 90; g.player_state['doom']['crossed'] = %w[gallery warden sluice]; g.save! }
+      body = add(game, 'bell', 1) # 10 + 90 + 10, clamped at 100
+      assert_equal true, body['applied']
+      assert_equal 100, body.dig('doom', 'level')
+      assert_equal 'You rang the bell', body.dig('doom', 'recent').last['reason']
+      assert_equal({ 'bell' => 1 }, body.dig('doom', 'applied'))
+
+      floor = game_for
+      Game.find(floor.id).tap { |g| g.player_state['doom']['added'] = -10; g.save! }
+      body = add(floor, 'lamp', 1) # already at 0
+      assert_equal true, body['applied']
+      assert_equal 0, body.dig('doom', 'level')
+      assert_equal 'The lamp holds it back', body.dig('doom', 'recent').last['reason']
+    end
+
+    test 'C-m1: a repeated n ("done", a retry after a committed 5xx) and a refusal answer with the view too' do
+      game = game_for
+      add(game, 'bell', 1)
+      replay = add(game, 'bell', 1)
+      assert_equal({ 'applied' => false, 'reason' => 'done' }, replay.slice('applied', 'reason'))
+      assert_equal 20, replay.dig('doom', 'level')
+      assert_equal 'You rang the bell', replay.dig('doom', 'recent').last['reason']
+      assert_equal({ 'bell' => 1 }, replay.dig('doom', 'applied'))
+      assert_equal 20, add(game, 'bell', 2).dig('doom', 'level') # 'used'
     end
 
     test 'bad bodies are 422 bad_request' do
@@ -65,7 +93,7 @@ module BreakEscape
       s = DoomScenario.scenario(with_case: true)
       s['social']['deduction']['stakes']['onWrongGuilty'] = [{ 'type' => 'doom_add', 'source' => 'wrong_call' }]
       game = game_for(s)
-      assert_equal({ 'applied' => false, 'reason' => 'server' }, add(game, 'wrong_call', 1))
+      assert_equal({ 'applied' => false, 'reason' => 'server' }, add(game, 'wrong_call', 1).slice('applied', 'reason'))
       assert_equal ['wrong_call'], stored(game)['serverDoom']['serverOnly']
       assert_equal 10, Game.find(game.id).doom_level
     end
@@ -92,6 +120,7 @@ module BreakEscape
       assert_equal %w[unlock_door hint], effect['actions'].map { |a| a['type'] }
       ps = stored(game)
       assert_includes ps['unlockedRooms'], 'culvert'
+      assert_equal 'completed', Game.find(game.id).task_status('doom_task') # the threshold's trusted complete_task ran
       assert_equal ['gallery'], ps['doom']['crossed']
       assert_equal 1, ps['doom']['effects'].length
 
@@ -194,11 +223,18 @@ module BreakEscape
       travel_to(Time.zone.parse('2026-12-03 10:00:00')) do
         put sync_state_game_url(game), params: { globalVariables: { pump_read: true } }, as: :json
         tick(game)
+      end
+      travel_to(Time.zone.parse('2026-12-03 10:00:30')) do
+        tick(game)
+        tick(game) # spam at the same instant: gaps of 0
         tick(game)
         tick(game)
       end
-      travel_to(Time.zone.parse('2026-12-03 10:05:00')) { tick(game) }
-      assert_equal 0, stored(game)['doom']['activeMs']
+      assert_equal 30_000, stored(game)['doom']['activeMs']
+      travel_to(Time.zone.parse('2026-12-03 10:01:00')) { tick(game) }
+      assert_equal 60_000, stored(game)['doom']['activeMs']
+      travel_to(Time.zone.parse('2026-12-03 10:06:00')) { tick(game) } # 300 s: past the 90 s cap, adds nothing
+      assert_equal 60_000, stored(game)['doom']['activeMs']
     end
 
     test 'a tick that crosses a mark loads the scenario and runs the list' do
@@ -216,6 +252,7 @@ module BreakEscape
         assert_equal 'doom:gallery', body['doomEffects'].first['token']
       end
       assert_includes stored(game)['unlockedRooms'], 'culvert'
+      assert_equal 'completed', Game.find(game.id).task_status('doom_task') # the narrow row runs the trusted complete_task too
     end
 
     test 'the sanity cap holds activeMs near the saved scenario clock' do
@@ -263,30 +300,29 @@ module BreakEscape
     end
 
     # ------------------------------------------------------------------ bootstrap (DT10)
-    test 'DT10: the bootstrap and the scenario route carry the public view only, plus savedDoom' do
+    test 'DT10: the bootstrap (the scenario route) carries the public view only, plus savedDoom' do
       game = game_for
       add(game, 'valve', 1)
       add(game, 'valve', 2)
-      [scenario_game_url(game)].each do |url|
-        get url, as: :json
-        assert_response :success
-        view = response.parsed_body['doom']
-        assert_equal 'Tide', view['label']
-        assert_equal({ 'on' => true, 'pauseIn' => ['vm'] }, view['drift'])
-        assert_equal %w[gallery warden sluice], view['thresholds'].map { |t| t['id'] }
-        view['thresholds'].each { |t| assert_equal %w[at id label], t.keys.sort & %w[at id label] }
-        assert_not view.key?('sources')
-        json = view.to_json # the toast travels only in the crossing's effect (savedDoom), never in the public view
-        assert_not_includes json, 'The grate gives way.'
-        assert_not_includes json, 'perMinute'
-        assert_not_includes json, 'unlock_door'
-        saved = response.parsed_body['savedDoom']
-        assert_equal 50, saved['level']
-        assert_equal ['gallery'], saved['crossed']
-        assert_equal 'doom:gallery', saved['effects'].first['token']
-        assert_equal 'The grate gives way.', saved['effects'].first['toast']
-        assert_equal({ 'valve' => 2 }, saved['applied'])
-      end
+      get scenario_game_url(game), as: :json
+      assert_response :success
+      view = response.parsed_body['doom']
+      assert_equal 'Tide', view['label']
+      assert_equal({ 'on' => true, 'pauseIn' => ['vm'] }, view['drift'])
+      assert_equal %w[gallery warden sluice], view['thresholds'].map { |t| t['id'] }
+      view['thresholds'].each { |t| assert_equal %w[at id label], t.keys.sort & %w[at id label] }
+      assert_not view.key?('sources')
+      assert_not_includes view.to_json, 'The grate gives way.' # the toast travels only in the crossing's effect (savedDoom)
+      outside = response.parsed_body.except('savedDoom').to_json # the whole bootstrap bar savedDoom
+      ['The grate gives way.', 'perMinute', 'unlock_door', 'Wrong valve', 'doom_add'].each { |t| assert_not_includes outside, t }
+      inside = response.parsed_body['savedDoom'].except('effects', 'recent').to_json # `recent` carries reasons by design
+      %w[perMinute unlock_door].each { |t| assert_not_includes inside, t }
+      saved = response.parsed_body['savedDoom']
+      assert_equal 50, saved['level']
+      assert_equal ['gallery'], saved['crossed']
+      assert_equal 'doom:gallery', saved['effects'].first['token']
+      assert_equal 'The grate gives way.', saved['effects'].first['toast']
+      assert_equal({ 'valve' => 2 }, saved['applied'])
     end
 
     test 'an effect the browser marked run leaves the record on the next doom request' do
@@ -331,7 +367,7 @@ module BreakEscape
         post unlock_game_url(game), params: { targetType: 'object', targetId: 'shut_box', attempt: attempt, method: 'pin' }, as: :json
         assert_not_includes stored(game)['unlockedObjects'], 'shut_box', "object #{attempt.inspect}"
       end
-      post unlock_game_url(game), params: { targetType: 'object', targetId: 'open_box', attempt: '', method: 'unlocked' }, as: :json
+      post unlock_game_url(game), params: { targetType: 'object', targetId: 'open_box', attempt: '', method: 'pin' }, as: :json # 'pin' reaches T518's blank-requires branch
       assert_response :success
       assert_equal true, response.parsed_body['success']
       # the threshold still opens the culvert

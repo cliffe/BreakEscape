@@ -44,7 +44,7 @@ module BreakEscape
       end
 
       # `player_state['serverDoom']`: start, max, drift config, thresholds, serverOnly ids and each
-      # source's [amount, repeat]. [] / nil without the block.
+      # source's [amount, repeat, reason, quiet?]. nil without the block.
       def doom_memo_in(data)
         cfg = doom_config_in(data)
         return nil unless cfg
@@ -174,7 +174,7 @@ module BreakEscape
       self.class.doom_seed_defaults_in(data).each { |key, value| globals[key] = value unless globals.key?(key) }
     end
 
-    # DoomModel's config: the memo, with each source's reason read from the scenario where it is loaded.
+    # DoomModel's config: the memo's source tuples (amount, repeat, reason, quiet?) as the model's source hashes.
     def doom_model_config
       memo = doom_memo
       return nil unless memo
@@ -211,11 +211,12 @@ module BreakEscape
       end
 
       doom_after_change!(config, rec, before, res[:newly_crossed])
+      server_write_record[:doom] = true # an applied entry always reaches the browser, even at the wall (level unchanged)
       { applied: true, reason: nil }
     end
 
     # After an apply or a tick: the level global, the crossings, and the flag that adds the doom view to
-    # this request's answer. Returns true when the level or a crossing changed.
+    # this request's answer. Returns true when the level or a crossing changed (an apply flags the answer itself).
     def doom_after_change!(config, rec, level_before, newly_crossed)
       level = DoomModel.level_of(config, rec)
       changed = level != level_before || newly_crossed.any?
@@ -231,7 +232,7 @@ module BreakEscape
     # then its list through the shared runner under the token `doom:<id>`.
     def run_doom_threshold!(id)
       write_server_globals!("#{THRESHOLD_PREFIX}#{id}" => true)
-      ensure_scenario_data_loaded! # the narrow tick row has no scenario_data
+      ensure_scenario_data_loaded! # the narrow tick row lacks scenario_data (and every other missing column loads too; only on a crossing)
       threshold = self.class.doom_thresholds_in(self.class.doom_config_in(scenario_data) || {}).find { |t| t['id'] == id }
       return unless threshold
 
@@ -281,6 +282,7 @@ module BreakEscape
       end
 
       result = apply_doom_source!(source, n: n)
+      server_write_record[:doom] = true # every 200 carries the view: a "done" retry whose first attempt committed gets its toast data
       save!
       body = { applied: result[:applied] }
       body[:reason] = result[:reason] if result[:reason]

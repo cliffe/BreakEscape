@@ -33,6 +33,7 @@ module DoomScenario
     s['doom'] = doom_block
     s['globalVariables'] = { 'doom_level' => doom_block['start'] || 0, 'doom_threshold_gallery' => false, 'doom_threshold_warden' => false,
                              'doom_threshold_sluice' => false, 'gallery_wet' => false, 'pump_read' => false }
+    s['objectives'] = [{ 'aimId' => 'aim_doom', 'title' => 'Hold the tide', 'tasks' => [{ 'taskId' => 'doom_task', 'title' => 'Reach the gallery', 'type' => 'manual' }] }]
     s['rooms']['lobby']['connections']['east'] = 'culvert'
     s['rooms']['culvert'] = { 'type' => 'room_office', 'connections' => { 'west' => 'lobby' }, 'locked' => true,
                               'lockType' => 'pin', 'objects' => [] }

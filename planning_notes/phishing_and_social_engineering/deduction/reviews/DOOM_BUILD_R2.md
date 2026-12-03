@@ -248,3 +248,38 @@ once at 10:05:00 (a 300 s gap, past the cap). `activeMs 0` would hold even if ga
 ## Outcomes
 
 To be filled by the orchestrator after the fix round.
+
+### Minors fix round (2026-12-03)
+
+Each test below was checked to fail with only its fix removed (scratch copy of the one changed file, loaded over
+the app or into a scratch copy of the test, in `/data/tmp/scratch/ded-DBfix/`; no export, no worktree).
+
+- **C-m1 fixed.** `apply_doom_source!` flags the answer on every apply, and `doom_add!` flags every 200
+  ("done", "used", refusals too), so the view and `applied` always travel. Client: an answer with `applied: true`
+  whose entries `newEntries` cannot tell from the last three (a rise at the wall) now counts its last `recent`
+  entry as new (this also closes R1 D-m3's identical-entries case). Tests: two in `doom_routes_test.rb` (max and 0;
+  "done"/"used"), one in `doom-bar.test.mjs`. With the `doom.rb` flag lines removed: 2 fail. With the client
+  fallback removed: 1 fails. Three existing expectations now `slice('applied', 'reason')`.
+- **C-m2 fixed.** `DoomScenario` has an `objectives` aim with `doom_task`. `complete_task` is asserted
+  `completed` on the add path and the narrow-row tick path, with no `respond_to?` guard.
+- **C-m3 fixed.** DT10 scans the whole bootstrap except `savedDoom` for the toast, `perMinute`, `unlock_door`,
+  `Wrong valve` and `doom_add`, and `savedDoom` except `effects`/`recent` for `perMinute` and `unlock_door`.
+  The pointless one-URL loop is gone and the test is renamed.
+- **C-m4 fixed.** DT14's open-object row posts `method: 'pin'`, so it reaches T518's branch.
+- **C-m5 fixed.** The spam test ticks at t, then four times at t+30 s, then t+60 s, and expects `activeMs` 30,000,
+  60,000, then 60,000 after a 300 s gap. With `GRACE_MS` raised, it fails.
+- **D-m1' fixed.** A 5xx is retried `retryMaxTries` (default 5, `RETRY_MAX_TRIES`) times with back-off, then
+  dropped with a `console.warn` and no toast; the queue moves on. `doom_sent` keeps the count, so the next load
+  replays it. Pure network failures (no status) still hold and resume on `online`. Two tests; with the bound
+  removed both fail.
+- **D-m2' fixed.** New strings row `summedTitle` (`{title} by {amount}`), used only when a toast folds more than
+  one entry, in `doom-strings.js` and `scenario-schema.json` (`doomStrings`, a closed object). One test; the
+  held-toast test now expects `Tide rises by 65`.
+- **C-n1, C-n3 fixed** (comments). **C-n2** left: harmless, as the review says.
+- **Still open:** D-m5 (`WORLD_TAGS`, DB-E's file) and D-m6 (design table row). D-m3's `rev` ordering part
+  (the clientTs rule dropping an older-stamped add answer) is a contract change and stays open. A 5xx drop at
+  n leaves a gap the server meets as a later n for the same source; the next-load replay resends the dropped n.
+- **Not mutation-checked:** DT14 `method: 'pin'` (T518 lives in `game.rb`, not a file this round changes) and
+  the C-m3 widening (the public strip already removes those keys, so it guards a future regression).
+- **Proof:** `doom_routes_test.rb` (24), `doom_model_test.rb`, the 15 deduction files: 296 runs, 5495 assertions,
+  0 failures. `doom-bar`, `doom-model`, `doom-bar-ui` JS tests pass.

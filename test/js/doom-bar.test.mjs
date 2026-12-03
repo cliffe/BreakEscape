@@ -536,7 +536,7 @@ test('before showWhen, levels and effects still move but toasts are held; when i
     dispatcher.emit('global_variable_changed:briefing_done', { name: 'briefing_done', value: true });
     assert.equal(h.isShown(), true);
     const titles = alerts.map((a) => a.title);
-    assert.deepEqual(titles, ['Tide rises', 'The circle stirs', 'The bells ring']);
+    assert.deepEqual(titles, ['Tide rises by 65', 'The circle stirs', 'The bells ring']);
     assert.equal(alerts[0].text, 'First reason. Second reason.');
     assert.ok(emitted.slice(before).some(([e]) => e === 'doom_shown'));
     // not shown a second time
@@ -591,6 +591,61 @@ test('a rise and a fall in one fold window are two toasts, each titled by its ow
     assert.equal(alerts.length, 2);
     assert.deepEqual(alerts.map((a) => a.text).sort(), ['Down.', 'Up.']);
     assert.notEqual(alerts[0].title, alerts[1].title);
+    h.uninstall();
+});
+
+test('C-m1: a rise at the wall (level unchanged, the last three identical) still toasts; a "done" answer toasts nothing', async () => {
+    reset();
+    const sync = wired();
+    const e = { source: 'bell', amount: 10, reason: 'Rang.', level: 100 };
+    const h = install(DOOM, { scenario: { savedDoom: { level: 100, crossed: [], recent: [e, e, e], effects: [], applied: { bell: 4 } } } });
+    sync.applyServerWrites({ applied: true, doom: { level: 100, crossed: [], recent: [e, e, e], applied: { bell: 5 } } }, 1);
+    await sleep(60);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].text, 'Rang.');
+    sync.applyServerWrites({ applied: false, reason: 'done', doom: { level: 100, crossed: [], recent: [e, e, e], applied: { bell: 5 } } }, 2);
+    await sleep(60);
+    assert.equal(alerts.length, 1, 'a "done" answer is not a new rise');
+    h.uninstall();
+});
+
+test('bounded 5xx retries: after the tries it drops the request with a log and the queue moves on', async () => {
+    reset();
+    wired();
+    const api = stubApi({ failFirst: 99, status: 500 });
+    const h = install(DOOM, { api, opts: { retryMaxTries: 3 } });
+    h.addSource('a');
+    await sleep(150);
+    assert.deepEqual(api.log.calls.map(([, b]) => `${b.source}:${b.n}`), ['a:1', 'a:1', 'a:1', 'a:1'], 'the first send and 3 retries');
+    assert.equal(h.queueLength(), 0, 'the request is dropped, not held for good');
+    assert.ok(warns.some((w) => /doom\/add a #1 failed 4 times \(500\); dropped/.test(w)));
+    h.uninstall();
+});
+
+test('a dropped 5xx does not block later requests', async () => {
+    reset();
+    wired();
+    const api = stubApi({ failFirst: 3, status: 502 });
+    const h = install(DOOM, { api, opts: { retryMaxTries: 2 } });
+    h.addSource('a');
+    h.addSource('b');
+    await sleep(150);
+    assert.deepEqual(api.log.calls.map(([, b]) => `${b.source}:${b.n}`), ['a:1', 'a:1', 'a:1', 'b:1']);
+    assert.equal(h.queueLength(), 0);
+    h.uninstall();
+});
+
+test('a toast that folds several entries names the summed amount (summedTitle)', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    sync.applyServerWrites(verdictAnswer(15, [], [{ source: 'a', amount: 5, reason: 'One.', level: 15 }]), 1);
+    sync.applyServerWrites(verdictAnswer(20, [], [{ source: 'a', amount: 5, reason: 'One.', level: 15 }, { source: 'b', amount: 5, reason: 'Two.', level: 20 }]), 2);
+    await sleep(60);
+    assert.equal(alerts[0].title, 'Tide rises by 10');
+    sync.applyServerWrites(verdictAnswer(25, [], [{ source: 'b', amount: 5, reason: 'Two.', level: 20 }, { source: 'c', amount: 5, reason: 'Three.', level: 25 }]), 3);
+    await sleep(60);
+    assert.equal(alerts[1].title, 'Tide rises', 'a single entry keeps the plain title');
     h.uninstall();
 });
 

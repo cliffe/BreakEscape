@@ -1,11 +1,11 @@
 /**
  * The doom bar's engine-owned strings (DOOM_BAR_DESIGN.md section 1.5).
  *
- * Pure: no imports, no DOM, no side effects at load. A mission overrides any of the eight rows through
+ * Pure: no imports, no DOM, no side effects at load. A mission overrides any of the nine rows through
  * `doom.strings`; a key that is not one of them is ignored. Placeholders are `{name}`.
  */
 
-export const DOOM_STRING_KEYS = ['riseTitle', 'fallTitle', 'passedTitle', 'cardNext', 'cardPassed', 'cardRecent', 'collapsed', 'buttonName'];
+export const DOOM_STRING_KEYS = ['riseTitle', 'fallTitle', 'passedTitle', 'cardNext', 'cardPassed', 'cardRecent', 'collapsed', 'buttonName', 'summedTitle'];
 
 const TABLE = {
     riseTitle: '{label} rises',
@@ -15,10 +15,11 @@ const TABLE = {
     cardPassed: 'Passed',
     cardRecent: 'Recent',
     collapsed: '{label}: {readout}',
-    buttonName: '{label}: {readout}, details'
+    buttonName: '{label}: {readout}, details',
+    summedTitle: '{title} by {amount}' // a toast that folds several entries
 };
 
-/** The table with the mission's overrides (non-empty strings on the eight known keys only). */
+/** The table with the mission's overrides (non-empty strings on the nine known keys only). */
 export function doomStrings(overrides) {
     const out = { ...TABLE };
     if (overrides && typeof overrides === 'object' && !Array.isArray(overrides)) {
