@@ -344,7 +344,7 @@ Delta review of `missions/LODGE_FIX_PLAN.md` rev 2 (180d88094) against this file
 server, no edit outside this file. Code read at `build/deduction` HEAD 0502159e3 (line numbers at that HEAD). The lodge validator ran clean at
 baseline (`--no-graph --skip-ink`: 0 errors, 70 warnings). Engine claims were checked in code; the results are below.
 
-**Counts:** 0 blockers, 1 major, 6 minor, 2 nits.
+**Counts:** 0 blockers, 1 major, 8 minor (N2, N3, n2, n3, n4, n6, n7, n8), 3 nits (n1, n5, n9).
 
 **Verdict: REVISE to rev 3 (one major, a small ordering fix), then GO.** Every R1 finding is resolved in substance, and the three riskiest changes
 (favourGrants, the tide numbers, the M3 skip) check out in code. The one major is an ordering bug in the wave table that makes wave 1's
@@ -535,6 +535,6 @@ debrief JS and its test) so the "one writer per file" rule holds; if E0b touches
 
 ### Verdict
 
-**REVISE to rev 3: 0 blockers, 1 major (N1), 3 minors that touch the build (N2, n4, n7), the rest nits.** Rev 3 needs N1's ordering fix and the
+**REVISE to rev 3: 0 blockers, 1 major (N1), minors that touch the build (N2, n4, n7), the rest small.** Rev 3 needs N1's ordering fix and the
 E1 scope in N2; the others can go in as one-line edits. No other R1 finding needs rework. Once N1 is fixed, **GO** for waves 0 to 2 without
 another full review round; a quick delta check of the N1 and N2 edits is enough.
