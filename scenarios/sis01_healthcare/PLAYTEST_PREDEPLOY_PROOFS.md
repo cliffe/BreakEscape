@@ -53,3 +53,24 @@ Notes for the reviewer:
 - The toast's stated text is "NAS scan finished". The DOM check matches that exact phrase.
 
 Re-run for a screenshot: the toast only fires once per game and lasts about 5 s, so a screenshot needs a fresh game, the same route, and a poll that fires the screenshot within a second of the toast appearing.
+
+## 7. Pre-deploy re-check on 22ace830c
+
+Branch sis01-predeploy-fixes at main 22ace830c plus docs commit c4cd137c2b. Port 3002, keyless server, headless, one browser session at a time. Games: 15823 (checks 1 to 5), 15824 (ending head start, check 6). Session logs: tools/playtest/sis01-recheck-game15823-session.jsonl and -game15824-session.jsonl. Screenshots: tmp/screenshots/sis01_recheck/. Progress: tmp/handover/sis_predeploy/RECHECK_PROGRESS.md.
+
+Result: checks 1, 2, 4 and 5 PASS. Check 3 FAIL as specified (the mission has no multi-exchange phone). Check 6 FAIL (not reached in this run). No console error or window error recorded in either game.
+
+| Check | Result | Evidence |
+|---|---|---|
+| 1. Server, game, start room, objectives | PASS | Keyless server on :3002. Game 15823 created with SPRITE_PINNED female_office_worker_v2. Start room ward_7 renders. Objectives panel shows bed4_estimate, collect_mar_charts, pump_dose_check. |
+| 2. Person-chat (Sarah, David) | PASS | Opening briefing: six lines advanced one per continue. Sarah: four choices (Bed 4, what should I do first, is anything else affected, come back), with multi-line replies and no repeated line. David: HC-001 claim, then four choices with two to three lines each. Auto-advance with no input was not timed separately. |
+| 3. Phone chat, 2 or more exchanges | FAIL (cannot be met as written) | The only phone object is ward_desk_phone, a one-way voicemail from Ravi. It opens a contact list, then a single transcript. There is no second exchange to take. Not a regression: the voicemail renders correctly. |
+| 4. Infusion pump, KEEP MY ENTRY on 2 | PASS | Entered 2. Conflict modal "DOSE BELOW LIBRARY MINIMUM" (Library min 20, paper prescription 2.0). KEEP MY ENTRY shows "PRESCRIPTION MATCHED - 2.0 mg/hr" (tmp/screenshots/sis01_recheck/pump-4-keep.png). |
+| 5. VPN log and FLAG LOGIN | PASS | Exactly 1 .lf-anomaly-row (m.blake 2025-11-03 08:52, 185.220.101.47, RO, MFA NO). FLAG LOGIN then CONFIRM: FLAG ACTIVE SESSION set vpn_anomaly_identified and ravi_vpn_briefed. |
+| 6. Debrief and credits | FAIL (not reached) | Game 15824 head start (start room major_incident_room, debrief_started and sign-offs set with --set). Priya (dr_sharma) opens with "I'm ready". The debrief ran 19 turns (HC-001 and HC-003 answered) and was still in person-chat when the run stopped. No credits were seen. The run stopped on budget, not on a game defect. Remaining questions and credits still need a run. |
+
+Notes for the reviewer:
+- Pump coordinates: the brief's keypad positions are canvas-relative. Digit 2 is at canvas (537,208) and CONFIRM at (539,433). Screen coordinates are offset by about (308,245).
+- The Ravi converse looped: my choice regex matched "Remind me about the VPN login" on every pass, so Ravi repeated one line eight times. This was the harness choice, not a game fault. Sarah and David were run with explicit choices and showed no repeats.
+- The 15824 head start skips the SIEM and the sign-offs, so the debrief reads state the player did not earn. Only check 6's route is affected.
+- Shutdown: session 15823 and 15824 stopped, sprites restored for both, and the :3002 server stopped (port closed).
