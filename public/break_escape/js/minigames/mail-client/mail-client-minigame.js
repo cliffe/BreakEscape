@@ -1230,7 +1230,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         if (typeof highlight.grants === 'string' && highlight.grants) {
             // Lazy import keeps social-intel off the shell's static graph (as the runner is).
             import('../../systems/social-intel.js').then((m) => {
-                try { m.grantFact(highlight.grants, { source: highlight.id || 'highlight' }); this._refresh(); }
+                try { m.grantFact(highlight.grants, { source: window.deductionRuntime ? 'mail' : (highlight.id || 'highlight') }); this._refresh(); }
                 catch (err) { console.error('mail grantFact failed:', err); }
             }).catch((err) => console.error('mail could not load social-intel:', err));
         } else if (typeof highlight.text === 'string') {

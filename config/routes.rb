@@ -40,6 +40,12 @@ BreakEscape::Engine.routes.draw do
       post 'mfa/prompt',     to: 'games#mfa_prompt', as: 'mfa_prompt'   # Ask the owner to approve a push (S8a)
       get  'mfa/phone',      to: 'games#mfa_phone', as: 'mfa_phone'     # Requests waiting on a held phone (S8a)
       post 'mfa/approve',    to: 'games#mfa_approve', as: 'mfa_approve' # Approve or deny from a held phone (S8a)
+      post 'deduction/fact', to: 'games#deduction_fact', as: 'deduction_fact' # Earn a deduction cell (P10-S1, deduction plan §5.14)
+      post 'deduction/verdict', to: 'games#deduction_verdict', as: 'deduction_verdict' # Record a verdict (P10-S2, §5.14)
+      post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
+      post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
+      post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
+      post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
       # S8b unit 13: helpdesk recovery
       post 'helpdesk/request', to: 'games#helpdesk_request', as: 'helpdesk_request' # A desk resets a password or second step (S8b)
       post 'login'           # Sign in at a sign-in PC (password, or claim the owner's open session)

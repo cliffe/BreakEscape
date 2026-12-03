@@ -1,0 +1,293 @@
+{
+  "_why": "P10-U1b runtime data for fixture B (plan §9), built from test/js/fixtures/social_deduction/atoms.js caseOf(B): the bootstrap's public view (skeleton, no cell entry, no solution) with the row's verdicts and stakes lists; `cells` is what the route stub holds; `solution` is for the stub's reveal only. U2 reads these.",
+  "social": {
+    "people": [
+      {
+        "id": "ded_b_okoro",
+        "name": "Okoro"
+      },
+      {
+        "id": "ded_b_lindqvist",
+        "name": "Lindqvist"
+      },
+      {
+        "id": "ded_b_haddad",
+        "name": "Haddad"
+      },
+      {
+        "id": "ded_b_morgan",
+        "name": "Morgan"
+      }
+    ],
+    "intelFacts": {},
+    "deduction": {
+      "title": "Fixture B",
+      "suspects": [
+        "ded_b_okoro",
+        "ded_b_lindqvist",
+        "ded_b_haddad",
+        "ded_b_morgan"
+      ],
+      "slots": [
+        {
+          "id": "access",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "device",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "grievance",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "access_out_of_role": {
+          "slot": "access",
+          "count": 2,
+          "marked": false,
+          "label": "went in outside their role",
+          "clause": "went into the server room outside their role"
+        },
+        "access_in_role": {
+          "slot": "access",
+          "count": 2,
+          "marked": false,
+          "label": "went in for their own work"
+        },
+        "personal_device": {
+          "slot": "device",
+          "count": 2,
+          "marked": false,
+          "label": "personal device"
+        },
+        "no_personal_device": {
+          "slot": "device",
+          "count": 2,
+          "marked": false,
+          "label": "no personal device"
+        },
+        "grievance": {
+          "slot": "grievance",
+          "count": 2,
+          "marked": false,
+          "label": "grievance this month",
+          "clause": "raised a grievance in the last month"
+        },
+        "no_grievance": {
+          "slot": "grievance",
+          "count": 2,
+          "marked": false,
+          "label": "no grievance"
+        }
+      },
+      "profiles": [
+        {
+          "id": "insider",
+          "label": "Insider",
+          "text": "Went into the server room outside their role, had a personal device on the staff network, and raised a grievance in the last month.",
+          "rule": {
+            "all": [
+              {
+                "has": "access_out_of_role"
+              },
+              {
+                "has": "personal_device"
+              },
+              {
+                "has": "grievance"
+              }
+            ]
+          }
+        }
+      ],
+      "skeleton": {
+        "b_okoro_access": {
+          "suspect": "ded_b_okoro",
+          "slot": "access"
+        },
+        "b_lindqvist_access": {
+          "suspect": "ded_b_lindqvist",
+          "slot": "access"
+        },
+        "b_haddad_access": {
+          "suspect": "ded_b_haddad",
+          "slot": "access"
+        },
+        "b_morgan_access": {
+          "suspect": "ded_b_morgan",
+          "slot": "access"
+        },
+        "b_okoro_device": {
+          "suspect": "ded_b_okoro",
+          "slot": "device"
+        },
+        "b_lindqvist_device": {
+          "suspect": "ded_b_lindqvist",
+          "slot": "device"
+        },
+        "b_haddad_device": {
+          "suspect": "ded_b_haddad",
+          "slot": "device"
+        },
+        "b_morgan_device": {
+          "suspect": "ded_b_morgan",
+          "slot": "device"
+        },
+        "b_okoro_grievance": {
+          "suspect": "ded_b_okoro",
+          "slot": "grievance"
+        },
+        "b_lindqvist_grievance": {
+          "suspect": "ded_b_lindqvist",
+          "slot": "grievance"
+        },
+        "b_haddad_grievance": {
+          "suspect": "ded_b_haddad",
+          "slot": "grievance"
+        },
+        "b_morgan_grievance": {
+          "suspect": "ded_b_morgan",
+          "slot": "grievance"
+        }
+      },
+      "verdicts": {
+        "allowed": [
+          "report"
+        ],
+        "when": "final",
+        "reveal": "end"
+      },
+      "stakes": {
+        "disclosure": "disclosed",
+        "rigidity": "light",
+        "solvedTask": "b_case_solved",
+        "onRightGuilty": [
+          {
+            "type": "set_global",
+            "key": "b_insider_named",
+            "value": true
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "set_global",
+            "key": "b_wrong_name",
+            "value": true
+          }
+        ],
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "b_case_closed"
+          }
+        ]
+      }
+    }
+  },
+  "cells": {
+    "b_okoro_access": {
+      "label": "b_okoro_access",
+      "subject": "ded_b_okoro",
+      "deduction": {
+        "suspect": "ded_b_okoro",
+        "clue": "access_out_of_role"
+      }
+    },
+    "b_lindqvist_access": {
+      "label": "b_lindqvist_access",
+      "subject": "ded_b_lindqvist",
+      "deduction": {
+        "suspect": "ded_b_lindqvist",
+        "clue": "access_out_of_role"
+      }
+    },
+    "b_haddad_access": {
+      "label": "b_haddad_access",
+      "subject": "ded_b_haddad",
+      "deduction": {
+        "suspect": "ded_b_haddad",
+        "clue": "access_in_role"
+      }
+    },
+    "b_morgan_access": {
+      "label": "b_morgan_access",
+      "subject": "ded_b_morgan",
+      "deduction": {
+        "suspect": "ded_b_morgan",
+        "clue": "access_in_role"
+      }
+    },
+    "b_okoro_device": {
+      "label": "b_okoro_device",
+      "subject": "ded_b_okoro",
+      "deduction": {
+        "suspect": "ded_b_okoro",
+        "clue": "personal_device"
+      }
+    },
+    "b_lindqvist_device": {
+      "label": "b_lindqvist_device",
+      "subject": "ded_b_lindqvist",
+      "deduction": {
+        "suspect": "ded_b_lindqvist",
+        "clue": "no_personal_device"
+      }
+    },
+    "b_haddad_device": {
+      "label": "b_haddad_device",
+      "subject": "ded_b_haddad",
+      "deduction": {
+        "suspect": "ded_b_haddad",
+        "clue": "personal_device"
+      }
+    },
+    "b_morgan_device": {
+      "label": "b_morgan_device",
+      "subject": "ded_b_morgan",
+      "deduction": {
+        "suspect": "ded_b_morgan",
+        "clue": "no_personal_device"
+      }
+    },
+    "b_okoro_grievance": {
+      "label": "b_okoro_grievance",
+      "subject": "ded_b_okoro",
+      "deduction": {
+        "suspect": "ded_b_okoro",
+        "clue": "grievance"
+      }
+    },
+    "b_lindqvist_grievance": {
+      "label": "b_lindqvist_grievance",
+      "subject": "ded_b_lindqvist",
+      "deduction": {
+        "suspect": "ded_b_lindqvist",
+        "clue": "grievance"
+      }
+    },
+    "b_haddad_grievance": {
+      "label": "b_haddad_grievance",
+      "subject": "ded_b_haddad",
+      "deduction": {
+        "suspect": "ded_b_haddad",
+        "clue": "no_grievance"
+      }
+    },
+    "b_morgan_grievance": {
+      "label": "b_morgan_grievance",
+      "subject": "ded_b_morgan",
+      "deduction": {
+        "suspect": "ded_b_morgan",
+        "clue": "no_grievance"
+      }
+    }
+  },
+  "solution": {
+    "ded_b_okoro": "insider",
+    "ded_b_lindqvist": null,
+    "ded_b_haddad": null,
+    "ded_b_morgan": null
+  }
+}

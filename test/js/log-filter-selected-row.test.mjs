@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
+const WRITE_GLOBAL_STUB = 'export const writeGlobal = (n, v) => { const g = window.gameState.globalVariables; g[n] = v; (globalThis.__written ||= []).push([n, v]); return { changed: true }; };';
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 
 // Minimal DOM: enough for the minigame's render paths
@@ -42,7 +43,8 @@ const base = dataUrl('export class MinigameScene { constructor(c, p) { this.cont
 let src = readFileSync(join(js, 'minigames/log-filter/log-filter-minigame.js'), 'utf8');
 src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
          .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
-         .split(`'../../utils/scroll-cue.js'`).join(`'${dataUrl('export const attachScrollCue = () => ({ update() {}, destroy() {}, cue: null });')}'`);
+         .split(`'../../utils/scroll-cue.js'`).join(`'${dataUrl('export const attachScrollCue = () => ({ update() {}, destroy() {}, cue: null });')}'`)
+    .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`);
 const { LogFilterMinigame } = await import(dataUrl(src));
 
 const vpnData = () => ({

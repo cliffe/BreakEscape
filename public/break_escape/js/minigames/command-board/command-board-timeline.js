@@ -251,9 +251,33 @@ export const BUILTIN_TIMELINE = [
     }
 ];
 
+/**
+ * Fact form: { id, fact } with no text. Shown once se_intel_<fact> is true; the line is the
+ * fact entry's "timeline" (else "text") in the live social.intelFacts, read when drawn.
+ */
+function compileFactTimelineDefinition(def) {
+    const fact = def.fact.replace(/^se_intel_/, '');
+    const name = `se_intel_${fact}`;
+    return {
+        id: String(def.id),
+        watch: [name],
+        decidedOnChange: def.decidedOnChange === true,
+        when: (g) => !!g && g[name] === true,
+        text: () => {
+            const entry = (typeof window !== 'undefined' ? window.gameScenario : null)?.social?.intelFacts?.[fact];
+            if (!entry) return '';
+            if (typeof entry.timeline === 'string') return entry.timeline;
+            return typeof entry.text === 'string' ? entry.text : '';
+        },
+        type: def.type || 'response'
+    };
+}
+
 /** Turn a scenario's timeline definition into the built-in shape. */
 export function compileTimelineDefinition(def) {
-    if (!def || typeof def !== 'object' || !def.id || !def.text) return null;
+    if (!def || typeof def !== 'object' || !def.id) return null;
+    if (!def.text && typeof def.fact === 'string' && def.fact) return compileFactTimelineDefinition(def);
+    if (!def.text) return null;
     const watch = def.watch ? (Array.isArray(def.watch) ? def.watch : [def.watch]) : globalsInCondition(def.condition);
     return {
         id: String(def.id),

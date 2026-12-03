@@ -63,6 +63,8 @@ import { writeGlobal as writeMailGlobal } from '../systems/global-writer.js';
 import '../systems/mail-runner.js';  // Registers the ink-job runner on the mail scheduler (P1-J); self-installs on import after mailScheduler
 import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  // HUD/bark for delivered mail (P1-F)
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
+import { installScenarioTriggers } from '../systems/scenario-triggers.js';  // Top-level `triggers` (deduction plan 5.2); null without the array
+import { installDeductionRuntime } from '../systems/deduction-runtime.js';  // The deduction runtime (plan 5.5); null without social.deduction
 import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js';  // aw9: the chosen avatar wins, the portrait follows
 import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions (access model 5.3; sets window.pcSessions)
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
@@ -1915,6 +1917,15 @@ export async function create() {
     // Readiness slots that wait on a global (needsGlobal) re-check when it changes. A
     // scenario with no such slot (every shipped mission) installs nothing.
     watchReadinessGlobals({ scenario: gameScenario });
+    // Deduction plan 4.10: each installer returns null, touching nothing, when its switch is absent
+    // (a non-empty top-level `triggers` array; `social.deduction`). Both before the game_loaded emit.
+    // The two calls are lifted and evaluated by test/js/social-deduction-runtime.test.mjs (T9).
+    try {
+        installScenarioTriggers({ scenario: gameScenario, dispatcher: window.eventDispatcher, applyActions: (...a) => window.applyActions?.(...a) });
+        installDeductionRuntime({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+    } catch (error) {
+        console.error('Failed to install scenario triggers or the deduction runtime:', error);
+    }
     // A delivered reply or timed message raises the mail notification (01 N14,
     // 00 S9): appended silently when a client is open on that mailbox, a toast
     // otherwise. Hooked once per page (P1-F, P1-C follow-up).

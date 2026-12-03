@@ -149,6 +149,7 @@ export class NPCPathfindingManager {
         this.worldGrid       = null;
         this.worldPathfinder = null;
         this.worldGridBounds = null; // {minX, minY, cols, rows, step}
+        this.gridSeq         = 0;    // bumped each time rebuildWorldGrid installs a new grid
         this._worldGridDebugGraphics = null;
 
         // East/West doors use a teleport mechanism and sit inside the wall geometry,
@@ -437,6 +438,7 @@ export class NPCPathfindingManager {
         // a stall, a door frame) with the 18x10 feet collider.
         pf.disableCornerCutting();
         this.worldPathfinder = pf;
+        this.gridSeq++;   // a new grid was installed (the needs system compares it; a failed build leaves it)
 
         const blocked = grid.reduce((n, row) => n + row.filter(v => v === 1).length, 0);
         console.log(`✅ World grid rebuilt: ${bounds.cols}×${bounds.rows} @${bounds.step}px — ${blocked} blocked, ${this.openSideDoorCorridors.length} side-door corridors, ${this.openNSDoors.length} N/S door corner blocks`);

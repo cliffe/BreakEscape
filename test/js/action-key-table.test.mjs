@@ -115,6 +115,17 @@ test('the older action lists report the same findings as warnings', { skip }, ()
   assert.equal(out.join('\n').includes('explode'), false, 'an unknown type in an old list is left to check_interaction_warnings');
 });
 
+test('grant_fact keeps `fact` required: authored source never holds the route form (W1 R2 E3-1)', { skip }, () => {
+  assert.deepEqual(table.grant_fact.required, ['fact']);
+  const m = check(base([{ type: 'grant_fact' }, { type: 'grant_fact', route: 1 }, { type: 'grant_fact', fact: 'f' }]));
+  assert.equal(errors(m).filter((s) => /grant_fact.*missing required key 'fact'/.test(s)).length, 2, m.join('\n'));
+  const s = base([]);
+  s.rooms.open_plan.objects.push({ id: 'door', type: 'x', triggerOnInteract: [{ type: 'grant_fact' }] });
+  const o = check(s);
+  assert.equal(errors(o).length, 0);
+  assert.match(o.join('\n'), /WARNING.*triggerOnInteract\[0\]' \(grant_fact\) is missing required key 'fact'/);
+});
+
 test('remove_world_item must name a declared droppable item in declared rooms; patrol actions a declared npc', { skip }, () => {
   const out = check(base([
     { type: 'remove_world_item', item: 'phantom' },

@@ -631,6 +631,14 @@ for (const f of ['utils/display-dashes.js', 'utils/overlay-open.js', 'ui/modal-s
 const notif = await import(pathToFileURL(join(notifDir, 'systems/notifications.js')).href);
 
 test('pickup toast raised before the tool opens: hidden while it is open, shown once after it closes (fast and slow answers)', async () => {
+    // Drain what the previous test left: a pickup toast ("Work phone") held for a panel that never
+    // opened sits in notifications.js's held queue and would render into this test's container when
+    // its poll next fires. With no panel up and none expected it releases within one hold poll
+    // (300 ms), so let that happen first, on a body nobody watches.
+    document.body.innerHTML = '<div id="notification-container"></div>';
+    window.MinigameFramework = { currentMinigame: null, startMinigame() {} };
+    notif.clearExpectedPanel();
+    await new Promise(r => setTimeout(r, 900));
     for (const answerMs of [50, 400]) {
         document.body.innerHTML = '<div id="notification-container"></div><div id="lab-popup" style="display:none"></div>';
         // startMinigame kept: the tools the previous test picked up open a moment after it ends

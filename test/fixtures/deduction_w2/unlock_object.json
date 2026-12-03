@@ -1,0 +1,22 @@
+{
+  "success": true,
+  "type": "object",
+  "hasContents": true,
+  "contents": [
+    {
+      "id": "memo",
+      "name": "Memo",
+      "type": "notes",
+      "takeable": true,
+      "revealsFacts": [
+        "c_a_item"
+      ],
+      "triggerOnInteract": [
+        {
+          "fact": "c_b_trig",
+          "type": "grant_fact"
+        }
+      ]
+    }
+  ]
+}

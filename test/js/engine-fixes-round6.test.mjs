@@ -137,6 +137,10 @@ test('m06 M2: a bark repeating a line the open thread shows is not shown', () =>
 // ---------------------------------------------------------------- m06 M3
 
 const phoneSrc = read('minigames/phone-chat/phone-chat-minigame.js');
+// The phone's _pushSetGlobalsToStory calls the shared helper in chat-helpers.js; lift the real one
+// (the module itself needs browser imports) so these lifted methods run it.
+const pushSetGlobalsToStory = new Function(
+    `return ${read('minigames/helpers/chat-helpers.js').match(/export function pushSetGlobalsToStory[\s\S]*?\n}\n/)[0].replace('export ', '')}`)();
 
 function phoneUnderTest({ closeDuringChoice }) {
     const [params, body] = methodParts(phoneSrc, 'handleChoice');
@@ -181,7 +185,7 @@ function phoneUnderTest({ closeDuringChoice }) {
     // partitionSlowTags and _pushSetGlobalsToStory
     for (const name of ['_saveStoryStateFor', '_keepOutputAfterTeardown', '_tagOptions', '_applyLineTags', '_pushSetGlobalsToStory']) {
         const [p, b] = methodParts(phoneSrc, name);
-        self[name] = new Function('processGameActionTags', 'partitionSlowTags', `return function(${p.join(',')}) { ${b} }`)(processGameActionTags, partitionSlowTags);
+        self[name] = new Function('processGameActionTags', 'partitionSlowTags', 'pushSetGlobalsToStory', `return function(${p.join(',')}) { ${b} }`)(processGameActionTags, partitionSlowTags, pushSetGlobalsToStory);
     }
     return { self, npc, history, tagsRun, run: (i) => handleChoice(processGameActionTags, phoneStepLines, () => Promise.resolve(), stepDeliveries, deliveryFromTags).call(self, i) };
 }

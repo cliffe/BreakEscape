@@ -910,10 +910,15 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             const info = this._fact(fact);
             const factText = info?.text || block.text || fact;
             const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
-            if (res.granted) {
+            // A withheld deduction cell answers { pending: true }: the runtime has claimed it and the
+            // server decides, so the player still sees the same "Noted" (nothing else in the result differs).
+            if (res.granted || res.pending) {
                 outcome = 'noted';
                 text = `Noted: ${factText}`;
-                this._collected.push(fact);
+                // Once per block (F6, milestone R1): a second click while the server still answers a
+                // withheld cell gets `pending` again; it is the same note, not a second one. (grantFact
+                // does not hand back the claim promise, so a refusal is not seen here; the runtime warns.)
+                if (!this._collected.includes(fact)) this._collected.push(fact);
                 this._flash = block.id;
                 // The grant_fact action toasts this; the browser calls grantFact
                 // itself, so the same line has to fire here (P2-T F4).

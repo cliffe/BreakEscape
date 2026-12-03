@@ -1,0 +1,233 @@
+/**
+ * The deduction board's fixed strings (deduction plan §6.3).
+ *
+ * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
+ * view read the one table, so every player-facing engine string lives here. The text is neutral: the
+ * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
+ * `deduction.strings` map). Eleven rows may be overridden; a key that is not one of them is ignored.
+ *
+ * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
+ * Every string is rendered with `textContent` by the view (§6.4).
+ */
+
+// The eleven rows with a "Mission override" column in §6.3, by the key the mission uses.
+export const OVERRIDABLE_KEYS = [
+    'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
+    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut'
+];
+
+const TABLE = {
+    // profiles
+    profilesHeading: 'What to look for',
+    profilesIntro: 'Any one profile is enough. A profile may fit nobody, or more than one.',
+    profilesIntroCount: 'Any one profile is enough. In this case, <k> of the suspects fit a profile.',
+    profilesIntroCountOne: 'Any one profile is enough. In this case, one suspect fits a profile.',
+    profilesIntroCountNone: 'Any one profile is enough. In this case, none of the suspects fits a profile.',
+    partsAnyTwo: '<Label> if either is true:',
+    partsAnyMany: '<Label> if any of these is true:',
+    partsOr: 'or',
+    partsAnd: 'and',
+    // counts
+    countsHeading: 'Clues in this case (guilty or not)',
+    countsSummary: 'Clue counts (<n>)',
+    remainingLine: 'Still hidden here: <n> clues, <whose>. Not yet found: <clues>.',
+    remainingLineOne: 'Still hidden here: 1 clue, <whose>. Not yet found: <clues>.',
+    remainingBoth: 'both <name>',
+    remainingAll: 'all <name>',
+    countLine: '<Label>: <n> in this case.',
+    countFound: 'Found: <names>.',
+    countFoundAll: 'Found: <names> (all found).',
+    countNone: 'Found: none yet.',
+    // stakes
+    stakesStrict: 'Stakes: one wrong or missed call loses the mission.',
+    stakesCostly: 'Stakes: a wrong call will change what you can do next.',
+    stakesLight: 'Stakes: a wrong call shows in the debrief. It does not change what you can do.',
+    stakesScoreSuffix: ' A wrong or missed call also costs part of your score.',
+    stakesHidden: 'The stakes are not known.',
+    // cells
+    cellHidden: 'Hidden',
+    cellDestroyed: 'Evidence destroyed',
+    cellRecovered: '<label> (recovered)',
+    cellRecoveredAria: '<slot label>: <label>, recovered',
+    cellNew: 'New',
+    // progress and grant toasts
+    progressMany: '<n> of <total> clues found',
+    progressOne: '<n> of <total> clue found',
+    cardDestroyed: ' <k> evidence destroyed.',
+    toastTitle: 'Case file',
+    grantOne: 'Noted: 1 clue from <place>',
+    grantMany: 'Noted: <n> clues from <place>',
+    grantOneNoPlace: 'Noted: 1 clue',
+    grantManyNoPlace: 'Noted: <n> clues',
+    // marking
+    markedWord: 'marked',
+    markUndecided: 'Undecided',
+    profilePicker: 'Which profile?',
+    clearReasons: 'What rules them out? (optional)',
+    clearsByDefault: 'Leaving someone unnamed clears them.',
+    lockedMark: 'Verdict given: <noun> (<kind word>)',
+    lockedNone: 'Verdict given: Not named',
+    nudge: 'You have enough to decide about <name>.',
+    nudgeHowCount: 'Check the counts.',
+    nudgeHowCard: "Check what's on their card.",
+    nudgeMarked: 'Check your mark against the profiles.',
+    // final call
+    finalUndecided: 'Anyone still Undecided will be cleared.',
+    finalGuessing: 'You are guessing on: <names>.',
+    finalRests: 'Every mark rests on the evidence.',
+    finalConfirm: 'This closes the case.',
+    makeCall: 'Make the call',
+    confirmCall: 'Confirm the call',
+    goBack: 'Go back',
+    markEveryone: 'Mark every suspect first. Still undecided: <names>.',
+    // first punch
+    firstPunch: 'Knocking out a suspect counts as accusing them.',
+    firstPunchAttacksOn: "Knocking out a suspect counts as accusing them. It can't be undone.",
+    firstPunchStrict: ' A wrong one loses the mission.',
+    // confirmations (live region)
+    confirmGuilty: 'Marked <name>: <noun> (<profile label>).',
+    confirmClear: 'Marked <name>: <noun>.',
+    confirmUndecided: 'Marked <name>: Undecided.',
+    // reveal-now outcome toasts
+    toastRightGuilty: 'Right call: <name> matched the <profile label> profile.',
+    toastWrongGuilty: 'Wrong call: <name> matched no profile.',
+    toastMissed: 'Missed: <name> matched the <profile label> profile.',
+    toastRightClear: 'Rightly cleared: <name> matched no profile.',
+    toastRightEarly: "Right call, but the evidence hadn't decided it yet.",
+    verdictRecorded: "Verdict recorded: <name>, <kind word>. You'll see how it stood when the case closes.",
+    boardIntro: 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.',
+    // truth and early calls (debrief)
+    truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
+    truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
+    truthClear: 'The evidence says: <noun> (matched no profile)',
+    earlyWrongGuilty: 'You named them before the evidence decided it.',
+    earlyWrongClear: 'You cleared them before the evidence decided it.',
+    earlyRight: 'Right call, made before the evidence settled it. <label>, from <place>, would have.',
+    closedRoute: 'That route had closed after a wrong call.',
+    destroyedLine: 'Evidence destroyed: <label>, from <place>.',
+    recoveredLater: 'Recovered later.',
+    notRecovered: 'Not recovered.',
+    savedLine: 'Saved before the stop: <label>, from <place>.',
+    favourNoLine: 'You helped <name> before checking them.',
+    tamperDefault: 'Someone has been at the evidence: <name>, <slot label>. It may turn up elsewhere.',
+    toastFinishStopped: 'The case file could not be closed yet. Open the case file to try again.',
+    toastFinishStays: "The case file stays open on the debrief. Finish it when you're ready.",
+    toastLoading: 'Opening the case file…',
+    summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>, <reasoned> with a reason',
+    summaryEarly: '; <early> named before the evidence decided it',
+    otherProfile: 'Right call, but they matched <truth profile label>, not <marked profile label>.',
+    noteBecause: ', because of <labels>',
+    placeUnknown: 'the scene',
+    reachFailed: "Couldn't reach the case file. Try again.",
+    verdictNoted: 'Your call is noted; it will be filed when the connection is back.',
+    placeResearch: 'your research',
+    placeMail: 'your mail',
+    placeFavour: "<name>'s favour",
+    // verdict words
+    verdictLine: 'Verdict: <noun> (<kind word>)',
+    notNamed: 'Not named',
+    kindAccuse: 'accused',
+    kindReport: 'reported',
+    kindKo: 'knocked out',
+    kindAct: 'acted on',
+    kindTrust: 'vouched for',
+    kindFinal: 'final call',
+    outcomeRightGuilty: 'Right call',
+    outcomeWrongGuilty: 'Wrong call',
+    outcomeMissedGuilty: 'Missed: guilty but not named',
+    outcomeRightClear: 'Rightly cleared',
+    outcomeNotNamedInnocent: 'Not named (innocent)',
+    // debrief headings
+    debriefHeading: 'How the case stood',
+    headingHeld: 'What you held',
+    headingWhy: 'Why',
+    headingNote: 'Your note',
+    headingAlreadyHeld: 'You already held what settled it',
+    headingSettling: 'The clue that would have settled it',
+    ruledOut: 'This would have ruled them out: <label>, from <place>.',
+    fromWord: 'from',
+    viewDebrief: 'View the debrief',
+    finish: 'Finish',
+    // retry
+    retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',
+    retryAgain: 'Try again',
+    retryDecline: 'See the debrief',
+    retrySmall: 'Seeing the debrief ends your chance to try again.',
+    // why lines
+    whyYes: '<profile>: yes, <clause>',
+    whyNo: '<profile>: no, <clause>',
+    whyNoClue: 'no <label>',
+    markedMany: '<k> marked clues (<labels>)',
+    markedOne: '1 marked clue (<label>)',
+    markedNone: 'no marked clues',
+    markedRoom: ', and no room for <n> more',
+    // elimination by count
+    countOne: '<Label>: the only one was found on someone else, so <name> could not have it.',
+    countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
+    countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
+    pigeonhole: '<Label>: only <name> had room left for it.',
+    guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
+    guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',
+    guiltyCountGuilty: 'The case has <k> guilty, and only <name> was left who could be.',
+    guiltyCountGuiltyOne: 'The case has one guilty, and only <name> was left who could be.',
+    markedForced: 'Only <name> had room left for the remaining marked clues.',
+    // no-blame lines
+    noBlameEarly: 'Some calls came before the evidence had decided them. Checking the board until a suspect is settled is the habit that avoids a guess.',
+    noBlameMissedClue: 'A missed clue is not a mistake in judgement. The debrief shows where the evidence was.',
+    noBlameRuleMisread: 'The evidence was there. Checking each profile line against it is the habit that catches this.',
+    noBlameAllRight: 'Every call matched the evidence.',
+    noBlameWorkedOut: 'You had worked it out. Naming them is the step that turns evidence into a result.',
+    // close hint default
+    closeHint: "Everyone has a verdict. Close the case when you're ready."
+};
+
+/** The table with the mission's overrides applied. Only the eleven overridable keys, only non-empty strings. */
+export function deductionStrings(overrides) {
+    const out = { ...TABLE };
+    if (overrides && typeof overrides === 'object') {
+        for (const k of OVERRIDABLE_KEYS) {
+            const v = overrides[k];
+            if (typeof v === 'string' && v.trim()) out[k] = v;
+        }
+    }
+    return out;
+}
+
+/** Replace each `<key>` for which `vars` has a value; any other placeholder is left as written. */
+export function fillString(template, vars) {
+    const v = vars || {};
+    return String(template).replace(/<([^<>]+)>/g, (whole, key) => (Object.prototype.hasOwnProperty.call(v, key) && v[key] != null ? String(v[key]) : whole));
+}
+
+/** The kind word of a verdict kind ('accuse' to "accused"); '' for an unknown kind. */
+export function kindWord(S, kind) {
+    const key = { accuse: 'kindAccuse', report: 'kindReport', ko: 'kindKo', act: 'kindAct', trust: 'kindTrust', final: 'kindFinal' }[kind];
+    return key ? S[key] : '';
+}
+
+/** "Dr Okafor's"; a name ending in s takes the bare apostrophe. */
+export function possessive(name) {
+    return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
+
+/** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */
+export function grantNotice(S, n, place) {
+    const withPlace = typeof place === 'string' && place.trim() !== '';
+    const key = n === 1 ? (withPlace ? 'grantOne' : 'grantOneNoPlace') : (withPlace ? 'grantMany' : 'grantManyNoPlace');
+    return fillString(S[key], { n, place });
+}
+
+/** The first-punch warning; a strict case adds its suffix. */
+export function firstPunchNotice(S, strict, attacksOn) {
+    return (attacksOn ? S.firstPunchAttacksOn : S.firstPunch) + (strict ? S.firstPunchStrict : '');
+}
+
+/**
+ * A reveal-now outcome toast: outcome is 'right_guilty' | 'wrong_guilty' | 'missed_guilty' | 'right_clear';
+ * `early` marks a right call made while the suspect was still undetermined.
+ */
+export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
+    if (early && (outcome === 'right_guilty' || outcome === 'right_clear')) return S.toastRightEarly;
+    const key = { right_guilty: 'toastRightGuilty', wrong_guilty: 'toastWrongGuilty', missed_guilty: 'toastMissed', right_clear: 'toastRightClear' }[outcome];
+    return key ? fillString(S[key], { name, 'profile label': profileLabel }) : '';
+}

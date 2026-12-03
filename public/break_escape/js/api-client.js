@@ -129,11 +129,12 @@ export class ApiClient {
     if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded) && typeof window !== 'undefined') {
       window.stateSync?.applyServerWrites?.(answer, clientTs);
     }
-    // A flag lock's rewards ride on the answer: a grant_fact reward carries the fact's entry (the
-    // bootstrap withholds it until earned), so hand it to the shared action executor as the flag
-    // station does. Other reward types are not touched here.
+    // A flag lock's rewards ride on the answer: a grant_fact reward carries the fact's entry, and a
+    // deduction case's grant_facts its `entries` (EQ13; the bootstrap withholds them until earned), so
+    // hand them to the shared action executor as the flag station does. Other reward types are not
+    // touched here.
     if (answer && Array.isArray(answer.rewards) && typeof window !== 'undefined') {
-      const facts = answer.rewards.filter(r => r && r.type === 'grant_fact');
+      const facts = answer.rewards.filter(r => r && (r.type === 'grant_fact' || r.type === 'grant_facts'));
       if (facts.length) {
         try {
           const { applyActions } = await import('./systems/apply-actions.js');
@@ -181,7 +182,15 @@ export class ApiClient {
   // { index, post, fact: { id, entry } | null, site, person, done } or { post: null, done }.
   // `objectId`: where the use was, null for the NPC's phone (user decision q33)
   static async feedPost(npcId, objectId = null) {
-    return this.post('/feed_post', { npc_id: npcId, object_id: typeof objectId === 'string' ? objectId : null });
+    // In a deduction case a feed post can earn a cell, whose globals ride on the answer (plan 5.5):
+    // applied as /unlock applies them, with a clientTs taken at dispatch, only while the runtime is in.
+    const inCase = typeof window !== 'undefined' && !!window.deductionRuntime;
+    const clientTs = inCase ? window.stateSync?.nextClientTs?.() : undefined;
+    const answer = await this.post('/feed_post', { npc_id: npcId, object_id: typeof objectId === 'string' ? objectId : null });
+    if (inCase && answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded)) {
+      window.stateSync?.applyServerWrites?.(answer, clientTs);
+    }
+    return answer;
   }
 
   // Sign in at a sign-in PC (access model 5.3, 6). `fields` is { username, password }

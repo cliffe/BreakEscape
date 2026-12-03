@@ -97,6 +97,18 @@ class ValidateCrackingTest < ActiveSupport::TestCase
     assert_empty errors(s), 'a fact outside any recipe item or reward is not affected'
   end
 
+  test 'R2-4: a deduction cell with declared routes may have a second award path; the same fact outside a case may not' do
+    s = base
+    s['rooms']['office']['objects'] << { 'id' => 'desk', 'type' => 'notes', 'name' => 'Desk', 'readable' => true,
+                                         'onRead' => [{ 'type' => 'grant_fact', 'fact' => 'pet' }] }
+    s['social']['deduction'] = { 'suspects' => %w[dana eli] }
+    s['social']['intelFacts']['pet']['deduction'] = { 'suspect' => 'dana',
+                                                      'routes' => [{ 'via' => 'object', 'id' => 'desk' }, { 'via' => 'osint' }] }
+    assert_empty errors(s), errors(s).join("\n")
+    s['social'].delete('deduction')
+    assert_error(s, 'also by')
+  end
+
   test 'a scenario with no hash record is silent' do
     assert_empty check({ 'rooms' => {} })
     assert_empty check('credentials' => { 'x' => { 'kind' => 'password' } })

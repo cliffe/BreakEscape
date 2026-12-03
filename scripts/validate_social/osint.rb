@@ -332,6 +332,26 @@ module ValidateSocial
       out
     end
 
+    # A fact the deduction case awards (social.deduction present): a cell with routes, a cell whose suspect has a
+    # favours entry (the favour route), or a fact a grant_fact / grant_facts action inside social.deduction names
+    # (a favour's reward). The deduction lints check those paths (DL18, DL30), so this check leaves them alone.
+    # Without social.deduction nothing changes (deduction plan invariant 6).
+    def self.deduction_routed?(ctx, fid, fact)
+      ded = ctx.social.is_a?(Hash) ? ctx.social['deduction'] : nil
+      return false unless ded.is_a?(Hash)
+
+      cell = fact['deduction']
+      favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
+      return true if cell.is_a?(Hash) && (Array(cell['routes']).any? { |r| r.is_a?(Hash) } || favours.key?(cell['suspect']))
+
+      named = []
+      walk(ded, '') do |h, _|
+        named << h['fact'] if h['type'] == 'grant_fact'
+        named.concat(Array(h['facts'])) if h['type'] == 'grant_facts'
+      end
+      named.include?(fid)
+    end
+
     def self.award_paths(ctx, osint)
       issues = []
       hl = highlight_grants(ctx)
@@ -354,7 +374,7 @@ module ValidateSocial
           end
           issues << err("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a #{hl.key?(fid) ? 'mail highlight' : 'pretext call'}; each fact has one award path") if outside
           issues << warn_("fact '#{fid}' is granted by OSINT element '#{e[:id]}' and also by a grant_fact action (#{actions[fid].first}); two award paths") if actions.key?(fid)
-        elsif !outside
+        elsif !outside && !deduction_routed?(ctx, fid, f)
           if actions.key?(fid)
             issues << warn_("fact '#{fid}' is granted only by a grant_fact action (#{actions[fid].first}), not by an OSINT element; fine for a stand-in, but the lab needs one OSINT element per fact")
           else

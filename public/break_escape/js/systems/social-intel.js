@@ -189,10 +189,11 @@ export function evidenceNoteTitle(subject, fact) {
  * @param {Object} [opts.engine]    the calling story's engine (for the writer)
  * @param {string} [opts.npcId]
  * @param {string} [opts.source]    label for the intel_collected event
- * @returns {{ granted: boolean, id: string, label?: string, subject?: string,
+ * @param {string} [opts.objectId]  the object whose triggerOnInteract granted it (a cell claim's route)
+ * @returns {{ granted: boolean, pending?: boolean, id: string, label?: string, subject?: string,
  *            readiness?: Object }}
  */
-export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario' } = {}) {
+export function grantFact(id, { scenario = null, engine = null, npcId = null, source = 'scenario', objectId = null } = {}) {
     if (typeof id !== 'string' || !id) return { granted: false, id };
     const bare = id.startsWith(INTEL_PREFIX) ? id.slice(INTEL_PREFIX.length) : id;
     const globals = globalsOf();
@@ -201,6 +202,21 @@ export function grantFact(id, { scenario = null, engine = null, npcId = null, so
     const social = socialOf(scenario)?.social || null;
     const facts = social?.intelFacts || null;
     const fact = facts ? facts[bare] : null;
+
+    // A deduction cell the server still withholds (deduction plan 4.2, 5.5): its skeleton row is
+    // here, its entry is not. The runtime claims it from the caller's route; the fact shows only
+    // once the server answers. A scenario with no skeleton never reaches this.
+    const skeleton = social?.deduction?.skeleton;
+    if (!fact && skeleton && Object.prototype.hasOwnProperty.call(skeleton, bare) && globals[intelGlobal(bare)] !== true) {
+        const rt = (typeof window !== 'undefined') ? window.deductionRuntime : null;
+        const claim = (rt && typeof rt.claimFor === 'function') ? rt.claimFor({ source, npcId, objectId }) : null;
+        if (!rt || typeof rt.claimCell !== 'function' || !claim) {
+            console.warn(`[social-intel] Cell "${bare}": no claim for source "${source}"; not granted`);
+            return { granted: false, id: bare };
+        }
+        rt.claimCell(bare, claim, { source, npcId, objectId });
+        return { granted: false, pending: true, id: bare };
+    }
     if (facts && !fact) {
         console.warn(`[social-intel] Unknown fact "${bare}": not granted`);
         return { granted: false, id: bare };

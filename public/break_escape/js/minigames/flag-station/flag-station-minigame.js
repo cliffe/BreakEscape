@@ -841,6 +841,10 @@ export class FlagStationMinigame extends MinigameScene {
         try {
             const payload = { flag: flagValue, stationId: this.stationId };
             console.log('[FlagDebug] submitFlag payload:', payload);
+            // In a deduction case a case answer's server writes are applied below with a clientTs
+            // taken here, at dispatch (deduction plan 5.5); nothing changes without the runtime.
+            const inCase = !!window.deductionRuntime;
+            const clientTs = inCase ? window.stateSync?.nextClientTs?.() : undefined;
             const response = await fetch(`/break_escape/games/${this.gameId}/flags`, {
                 method: 'POST',
                 headers: {
@@ -928,6 +932,11 @@ export class FlagStationMinigame extends MinigameScene {
                     
                     // Emit events for rewards
                     this.processRewardEvents(data.rewards);
+                }
+
+                // A case answer's server writes, after the reward's fact grants (deduction plan 5.5)
+                if (inCase && (data.serverGlobals || data.serverCompletedTasks || data.serverMissionConcluded)) {
+                    window.stateSync?.applyServerWrites?.(data, clientTs);
                 }
                 
                 // Clear the input only if it still holds the flag we submitted: the

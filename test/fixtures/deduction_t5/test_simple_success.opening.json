@@ -1,0 +1,111 @@
+{
+  "status": 200,
+  "bootstrap": {
+    "rooms": {
+      "test_room": {
+        "type": "room_office",
+        "connections": {},
+        "door_sign": "Test Room"
+      }
+    },
+    "player": {
+      "displayName": "TestAgent",
+      "spriteSheet": "female_hacker_hood_v2"
+    },
+    "endGoal": "Interact with the Mission Terminal to complete the mission.",
+    "startRoom": "test_room",
+    "objectives": [
+      {
+        "aimId": "complete_mission",
+        "order": 0,
+        "tasks": [
+          {
+            "type": "custom",
+            "title": "Activate the Mission Terminal",
+            "status": "active",
+            "taskId": "activate_terminal"
+          }
+        ],
+        "title": "Complete the Mission",
+        "status": "active",
+        "description": "Interact with the Mission Terminal.",
+        "conclusionScreen": {
+          "type": "end_screen"
+        },
+        "missionConclusion": true
+      }
+    ],
+    "formatVersion": 3,
+    "scenario_brief": "TEST: Simple Success\n\nThis is a minimal 1-room scenario for testing basic objective completion and end-screen display.\n\nInteract with the Mission Terminal to complete the objective and trigger the success screen.",
+    "characterSprites": [
+      "female_hacker_hood_v2"
+    ],
+    "savedCurrentRoom": "test_room",
+    "sessions": {},
+    "signedInPcs": [],
+    "sessionLockingSupported": false,
+    "credentialsDeclared": false,
+    "footholds": [],
+    "gainedFootholds": [],
+    "npcFrustration": {},
+    "feedPosts": {},
+    "lockoutPcs": []
+  },
+  "playerState": {
+    "notes": [],
+    "health": 100,
+    "opsUsed": [],
+    "cachedAt": [],
+    "sessions": {},
+    "crackRuns": {},
+    "footholds": {},
+    "inventory": [],
+    "lockSteps": {},
+    "pinDusted": {},
+    "mfaPending": {},
+    "mfaPrompts": {},
+    "copiedItems": [],
+    "currentRoom": "test_room",
+    "earnedFacts": [],
+    "mfaAccounts": {},
+    "opsFindings": {},
+    "room_states": {},
+    "signedInPcs": [],
+    "crackStarted": {},
+    "droppedItems": [],
+    "feedRevealed": {},
+    "plantedItems": [],
+    "sePhishSends": {},
+    "serverClones": {},
+    "sharedLogins": [],
+    "guestSessions": {},
+    "keyringGained": {},
+    "loginFailures": {},
+    "loginLockouts": [],
+    "npcStepGrants": {},
+    "opsDiscovered": {},
+    "unlockedRooms": [],
+    "npcFrustration": {},
+    "pending_events": [],
+    "seLandingPages": {},
+    "crackedAccounts": [],
+    "credentialClock": {},
+    "encounteredNPCs": [],
+    "gainedFootholds": [],
+    "globalVariables": {},
+    "guestSessionsAt": {},
+    "npc_given_items": {},
+    "submitted_flags": [],
+    "unlockedObjects": [],
+    "wearableGlobals": [],
+    "biometricSamples": [],
+    "biometricUnlocks": [],
+    "bluetoothDevices": [],
+    "endedCredentials": [],
+    "harvestedAccounts": [],
+    "serverCompletedOnly": [],
+    "serverCreditGlobals": [],
+    "credentialEndGlobals": {},
+    "flag_rewards_claimed": []
+  }
+}

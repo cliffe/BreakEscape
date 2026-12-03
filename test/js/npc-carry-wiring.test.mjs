@@ -236,3 +236,23 @@ test('a refused koDrop removes the floor copy and reinstates the held record (re
     assert.ok(rec._needsCarried.office_mugs, 'held record reinstated');
     assert.ok(rec.itemsHeld.some(i => i.id === 'office_mugs'), 'back in the hand');
 });
+
+test('a refused carry undoes the pick-up and tells the needs system, once', async () => {
+    const { world, rec } = setup({ refuse: true });
+    const told = [];
+    window.npcNeedsSystem = { onCarryRefused: (npcId, itemId) => { told.push([npcId, itemId]); } };
+    world.pickUp('grace', 'office_mugs');
+    await flush();
+    assert.deepEqual(told, [['grace', 'office_mugs']]);
+    assert.ok(window.rooms.office.objects.office_mugs, 'back in its origin room');
+    assert.ok(!rec.itemsHeld.some(i => i.id === 'office_mugs'));
+});
+
+test('a transport failure (null) is not a refusal and does not tell the needs system', async () => {
+    const { world } = setup({ transport: true });
+    const told = [];
+    window.npcNeedsSystem = { onCarryRefused: () => { told.push(1); } };
+    world.pickUp('grace', 'office_mugs');
+    await flush();
+    assert.equal(told.length, 0);
+});

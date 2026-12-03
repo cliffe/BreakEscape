@@ -638,7 +638,10 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
-        optional: ['minigameId', 'title', 'logType', 'anomaly', 'threatIntel', 'accountHistory', 'flagActionLabel', 'flagConfirmTitle', 'flagConfirmBody', 'flagConfirmBodyClosed', 'additionalTabs', 'requireAllTabs', 'stateOverrides', 'flagActions', 'completionActions', 'progressActions', 'nextTabPrompt', 'nextTabButton', 'completeBanner']
+        optional: ['minigameId', 'title', 'logType', 'anomaly', 'threatIntel', 'accountHistory', 'flagActionLabel', 'flagConfirmTitle', 'flagConfirmBody', 'flagConfirmBodyClosed',
+            // deduction fixture C added these two: the minigame already reads them (log-filter-minigame.js:205-206)
+            'flagRejectedBody', 'instructionText',
+            'additionalTabs', 'requireAllTabs', 'stateOverrides', 'flagActions', 'completionActions', 'progressActions', 'nextTabPrompt', 'nextTabButton', 'completeBanner']
     }, 'the log-filter entry is unchanged');
 
     // ApiClient.logRows builds the URL (api-client.js run against a fake fetch)

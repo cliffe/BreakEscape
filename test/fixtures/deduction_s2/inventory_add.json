@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "facts": {
+    "c_a_item": {
+      "text": "ded_a item text",
+      "label": "ded_a item",
+      "subject": "ded_a",
+      "deduction": {
+        "clue": "clue_item",
+        "routes": [],
+        "suspect": "ded_a"
+      }
+    },
+    "plain_fact": {
+      "text": "Not a cell.",
+      "label": "Plain"
+    }
+  }
+}

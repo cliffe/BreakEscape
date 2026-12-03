@@ -32,11 +32,13 @@ export function baseObjects() {
     ];
 }
 
-export function workWorld({ npcs = { dana: { pos: { x: 100, y: 100 }, rec: dana() } }, objects = baseObjects(), globals = {}, chatter, seed = 'work' } = {}) {
+// System and requiredGlobalsHold default to the branch module's. The trace diff (tools/playtest/
+// needs-trace-diff.mjs) passes a base copy of both, so a base run does not load the branch's logic.
+export function workWorld({ npcs = { dana: { pos: { x: 100, y: 100 }, rec: dana() } }, objects = baseObjects(), globals = {}, chatter, seed = 'work', System = NPCNeedsSystem, requiredGlobalsHold: globalsHold = requiredGlobalsHold } = {}) {
     const w = makeWorld({ npcs, objects });
     const g = { share_down: false, printer_jammed: false, dana_pc_off: false, coffee_off: false, ...globals };
     const reports = [];
-    w.world.globalHolds = cond => requiredGlobalsHold(cond, g);
+    w.world.globalHolds = cond => globalsHold(cond, g);
     w.world.globalValue = name => g[name];
     w.world.workRules = npcWork;
     w.world.useVerdict = (npcId, need, obj) => {
@@ -46,7 +48,7 @@ export function workWorld({ npcs = { dana: { pos: { x: 100, y: 100 }, rec: dana(
     };
     w.world.reportUse = (npcId, r) => reports.push({ npcId, ...r });
     if (chatter) w.world.chatterConfig = () => chatter;
-    const sys = new NPCNeedsSystem(w.world, { seed, manualClock: true });
+    const sys = new System(w.world, { seed, manualClock: true });
     w.attach(sys);
     const set = (name, value) => { g[name] = value; sys.onGlobalChanged(name); };
     const evs = prefix => w.calls.emits.filter(e => e.name.startsWith(prefix));

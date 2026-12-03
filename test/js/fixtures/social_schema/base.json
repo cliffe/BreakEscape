@@ -187,7 +187,18 @@
             "label": "Ms Pierce",
             "kind": "generic"
           }
-        ]
+        ],
+        "deduction": {
+          "suspect": "pierce",
+          "clue": "holds_role",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_pierce",
+              "place": "the staff list"
+            }
+          ]
+        }
       }
     },
     "templates": {
@@ -1355,6 +1366,151 @@
       "bar": true,
       "number": false,
       "pip": true
+    },
+    "deduction": {
+      "title": "Night shift",
+      "verdictNoun": {
+        "guilty": "Insider",
+        "clear": "Not the insider"
+      },
+      "suspects": [
+        "pierce",
+        "baker"
+      ],
+      "slots": [
+        {
+          "id": "role",
+          "label": "Role",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "holds_role": {
+          "slot": "role",
+          "label": "has the role",
+          "marked": false,
+          "count": 1,
+          "clause": "holds the role"
+        }
+      },
+      "profiles": [
+        {
+          "id": "insider",
+          "label": "Insider",
+          "text": "Holds the role.",
+          "rule": {
+            "all": [
+              {
+                "has": "holds_role"
+              }
+            ]
+          },
+          "parts": {
+            "join": "all",
+            "items": [
+              "holds the role"
+            ]
+          }
+        }
+      ],
+      "guiltyCount": 1,
+      "solution": {
+        "pierce": "insider",
+        "baker": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "report",
+          "trust"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": false,
+          "requireGlobal": null
+        }
+      },
+      "closeHint": "Every contact has a verdict.",
+      "closeRoute": "Use the exit phone.",
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Anyone you name is looked into.",
+        "twistNote": null,
+        "onRightGuilty": [
+          {
+            "type": "set_global",
+            "key": "done",
+            "value": true,
+            "at": "close",
+            "cost": false
+          }
+        ],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "suspects": {
+          "baker": {
+            "onWrongGuilty": []
+          }
+        },
+        "escalation": [
+          {
+            "wrongCount": 2,
+            "actions": []
+          }
+        ],
+        "solvedTask": "solved",
+        "scoreLine": false,
+        "onClose": [],
+        "retry": 0
+      },
+      "onEarn": {
+        "pierce_role": [
+          {
+            "type": "set_global",
+            "key": "seen",
+            "value": true
+          }
+        ]
+      },
+      "favours": {
+        "baker": {
+          "unlockFact": "pierce_role",
+          "room": "office",
+          "item": "key",
+          "reward": [],
+          "onBackfire": [],
+          "debriefLine": "He asked."
+        }
+      },
+      "tamperText": "Someone has been at the evidence.",
+      "nudge": true,
+      "strings": {
+        "stakesStrict": "Stakes: one wrong call loses the mission.",
+        "verdictRecorded": "Verdict recorded."
+      },
+      "markedLabel": "marked",
+      "earlyCollapse": {
+        "maxGuilty": 0,
+        "minOpen": 0.5
+      },
+      "allowEarly": [],
+      "debrief": {
+        "heading": "How the case stood",
+        "closingLine": "Done.",
+        "notes": [
+          {
+            "suspect": "pierce",
+            "condition": "globalVars.done",
+            "text": "A note."
+          }
+        ]
+      },
+      "_why": "fixture"
     }
   }
 }

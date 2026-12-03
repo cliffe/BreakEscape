@@ -19,8 +19,9 @@ require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::
 
 module ValidateSocial
   # raw: the rendered JSON text, when the caller has it (P2-W), so lints can tell a \u escape
-  # written in the source from a raw character.
-  Context = Struct.new(:json, :repo_root, :valid_item_types, :imports, :social, :raw, keyword_init: true) do
+  # written in the source from a raw character. scenario_dir: the folder holding the scenario's
+  # .json.erb (and its ink), when the caller has it; nil in in-process tests that give none.
+  Context = Struct.new(:json, :repo_root, :valid_item_types, :imports, :social, :raw, :scenario_dir, keyword_init: true) do
     # Globals the scenario declares itself: globalVariables minus carry-over imports
     # (prepare_carry_over_globals merges those in before the other checks run).
     def own_globals
@@ -58,9 +59,10 @@ module ValidateSocial
   # json: the rendered scenario. imports: the importGlobals list (entries), when the
   # caller has merged them into globalVariables. valid_item_types: Set of asset file
   # stems (nil skips the sprite lint).
-  def self.check(json, repo_root:, valid_item_types: nil, imports: nil, raw: nil)
+  def self.check(json, repo_root:, valid_item_types: nil, imports: nil, raw: nil, scenario_dir: nil)
     ctx = Context.new(json: json, repo_root: repo_root, valid_item_types: valid_item_types,
-                      imports: imports || json['importGlobals'], social: json['social'], raw: raw)
+                      imports: imports || json['importGlobals'], social: json['social'], raw: raw,
+                      scenario_dir: scenario_dir)
     issues = []
     issues.concat(aim_unlock_keys(ctx))
     issues.concat(duplicate_object_ids(ctx))
@@ -68,6 +70,8 @@ module ValidateSocial
     issues.concat(Options.locked_hints(json)) # engine-wide option; nothing shipped authors it
     issues.concat(Exercises.check(ctx)) # exercise stations and openMinigame mappings; needs no social block
     issues.concat(DmApp.check(ctx)) # phone `app` blocks, NPC handle and profile; silent unless a scenario sets them
+    issues.concat(Triggers.check(ctx)) # top-level `triggers` (DL16) and DL25/DL26 over every object; needs no social block
+    issues.concat(Deduction.check(ctx)) # social.deduction and deduction boards (DL20); silent unless a case or a board exists
     return issues unless json['social'].is_a?(Hash)
 
     issues.concat(declared_globals(ctx))
@@ -609,3 +613,9 @@ require_relative 'validate_social/exercises'
 
 # Direct messages on phone-chat: the device `app` block, NPC handle and profile (run for every scenario, not an AREA)
 require_relative 'validate_social/dm_app'
+
+# Scenario triggers (DL16) and the triggerOnInteract grant lints DL25, DL26 (run for every scenario, not an AREA)
+require_relative 'validate_social/triggers'
+
+# The deduction board lints (deduction plan §8; run for every scenario, not an AREA, so DL20 sees a board with no social block)
+require_relative 'validate_social/deduction'

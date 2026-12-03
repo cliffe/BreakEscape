@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
 const js = join(root, 'public/break_escape/js');
+const WRITE_GLOBAL_STUB = 'export const writeGlobal = (n, v) => { const g = window.gameState.globalVariables; g[n] = v; (globalThis.__written ||= []).push([n, v]); return { changed: true }; };';
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 
 globalThis.window = { gameState: { globalVariables: {} } };
@@ -18,7 +19,9 @@ const base = dataUrl('export class MinigameScene { constructor(c, p) { this.cont
 let src = readFileSync(join(js, 'minigames/forensic-data-platform/forensic-data-platform-minigame.js'), 'utf8');
 src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
          .split(`'../../utils/display-dashes.js'`).join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
-         .split(`'../../utils/escape-html.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`);
+         .split(`'../../utils/escape-html.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/escape-html.js'), 'utf8'))}'`)
+         .split(`'../../utils/global-condition.js'`).join(`'${dataUrl(readFileSync(join(js, 'utils/global-condition.js'), 'utf8'))}'`)
+         .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`);
 const { ForensicDataPlatformMinigame } = await import(dataUrl(src));
 
 // The sis03 scenario file, rendered just enough to parse: ERB tags out, // comment lines out.

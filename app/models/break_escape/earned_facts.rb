@@ -18,8 +18,19 @@ module BreakEscape
     # Sorted, unique fact ids the player has earned. Reads only; a pre-S7 state with no keys is empty.
     def earned_fact_ids
       ids = Array(player_state['earnedFacts']).grep(String)
-      ids.concat(start_item_fact_ids)
-      ids.concat(served_feed_fact_ids)
+      start_ids = start_item_fact_ids
+      feed = served_feed_fact_ids
+      # P10-S1 (deduction plan §5.14): in a case a cell is earned only through the record's `earned`
+      # (fade-checked), so a post served after its cell faded does not count; `earned` joins the union
+      # and stays outside EARNED_FACTS_CAP. Without a case the record never exists and nothing changes.
+      if deduction_case?
+        cells = deduction_cell_ids
+        feed -= cells unless cells.empty?
+        start_ids -= cells # m8: a start item never earns a cell; only the record's `earned` does
+        ids.concat(deduction_earned_cells)
+      end
+      ids.concat(start_ids)
+      ids.concat(feed)
       ids.reject(&:empty?).uniq.sort
     end
 
@@ -28,6 +39,14 @@ module BreakEscape
     # caller's save! writes the state. Returns the ids newly added.
     def stamp_earned_facts!(ids)
       known = known_intel_fact_ids
+      # P10-S1: in a case, cell ids go to earn_cells! (fade check, the record's `earned`, outside the
+      # cap) and never onto earnedFacts
+      earned_cells = []
+      if deduction_case?
+        cells = deduction_cell_ids
+        cell_ids, ids = Array(ids).partition { |id| cells.include?(id.to_s) }
+        earned_cells = earn_cells!(cell_ids.map(&:to_s))
+      end
       held = player_state['earnedFacts'] = Array(player_state['earnedFacts']).grep(String)
       added = []
       Array(ids).each do |id|
@@ -39,7 +58,7 @@ module BreakEscape
         held << id
         added << id
       end
-      added
+      earned_cells + added
     end
 
     # S7 review R1-S1: deletes from the bootstrap's social.intelFacts every fact that an item's
@@ -73,28 +92,39 @@ module BreakEscape
 
     private
 
-    # Every fact id named by any revealsFacts or by a flagRewards grant_fact, anywhere in the
+    # Every fact id named by any revealsFacts or by a flagRewards grant_fact (or, in a case, grant_facts), anywhere in the
     # scenario (rooms, NPC holdings, stations, containers, start items).
     def award_source_fact_ids
       ids = Set.new
+      cased = deduction_case?
       walk = lambda do |node, key|
         case node
         when Hash
           if key == 'flagRewards' # the hash form { "<flag>": { type: grant_fact, ... } }
-            node.each_value { |r| ids << r['fact'] if r.is_a?(Hash) && r['type'] == 'grant_fact' && r['fact'].is_a?(String) }
+            node.each_value { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
           end
           node.each { |k, v| walk.call(v, k) }
         when Array
           if key == 'revealsFacts'
             node.each { |f| ids << f if f.is_a?(String) && !f.empty? }
           elsif key == 'flagRewards'
-            node.each { |r| ids << r['fact'] if r.is_a?(Hash) && r['type'] == 'grant_fact' && r['fact'].is_a?(String) }
+            node.each { |r| flag_reward_fact_ids(r, cased).each { |f| ids << f } }
           end
           node.each { |v| walk.call(v, key) }
         end
       end
       walk.call(scenario_data.except('social'), nil) if scenario_data.is_a?(Hash)
       ids.to_a
+    end
+
+    # The fact ids one flagRewards entry awards: a grant_fact's fact, and in a deduction case (EQ13) a
+    # grant_facts' facts too (process_flag_rewards earns those only in a case; §4.10 invariant 6).
+    def flag_reward_fact_ids(reward, cased)
+      return [] unless reward.is_a?(Hash)
+      return [reward['fact']] if reward['type'] == 'grant_fact' && reward['fact'].is_a?(String)
+      return Array(reward['facts']).grep(String) if cased && reward['type'] == 'grant_facts'
+
+      []
     end
 
     # The stamp add_inventory_item!(item, fact_source: true) uses. Reads the STORED copy

@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: social deduction A, open evening",
+  "description": "Fixture for the deduction board in the Eldritch Hacker framing: five guests at a society's open evening, three profiles, a favour, a camera sighting, a forum post, combat, and a warned close before the sanctum. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}
