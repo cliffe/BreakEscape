@@ -633,3 +633,23 @@ Code and log reading only; no live games. Base `906832d43`.
 **Bridge changes.** `bridge-sc7c-wrong.jsonl`: a `drain` step after C4, so the C4 note (toast list in order) is logged. `bridge-sc7-doom.jsonl`: a `screenshot` step after D10 (the player is inside `sc7_sluice` once the culvert is open), writing `/data/tmp/scratch/ded-dbg4/sluice-room-doom.png`. The sc7c-wrong bridge also reaches the sluice (C6) but the doom bridge was chosen.
 
 **Re-run list (port 3087 or higher, not 3085 or 3086):** `bridge-sc7c-wrong` (expect 14 of 14; read the C4 note from the log), `bridge-sc7-doom` (expect 24 of 24 plus the sluice screenshot), and `bridge-sc7c-right` as a regression check (18 of 18). Run `test/js/doom-bar.test.mjs` and `doom-bar-ui.test.mjs` first.
+
+## DB-G re-run 4
+
+Live re-run on port 3089 (keyless, `PLAYTEST_PORT=3089`), one fresh game per job from `swap-scenario-game.rb test_social_deduction_d`. Run at HEAD `5d947f953` (`git rev-parse HEAD` at server start; `git status --short` showed 31 entries then, all other sessions' work). HEAD had moved to `b6fd713cd` by the time the jobs finished (committed 05:41, after the last job at 05:37), so these results are for `5d947f953`. Logs and checks in `/data/tmp/scratch/ded-dbg5/`.
+
+| Job | Game | Result | First failure | Log |
+|---|---|---|---|---|
+| `doom-bar.test.mjs` (Node 22) | n/a | 43 of 43 PASS (`bin/test-js` PASS) | none | n/a |
+| `doom-bar-ui.test.mjs` (Node 22) | n/a | 29 of 29 PASS (`bin/test-js` PASS) | none | n/a |
+| `bridge-sc7c-wrong` (`showcase_doom_bar_case`) | 1435 | 14 of 14 PASS | none | `/data/tmp/scratch/ded-dbg5/sc7c-wrong/sc7c-wrong.log` |
+| `bridge-sc7-doom` (`showcase_doom_bar`) | 1437 | 23 of 24 | line 103 (seq 103), `reloaded: page reloaded, bridge back`: `page.evaluate: Execution context was destroyed` (warn at line 101, the `waitFor` for `!window.__preReload && isReady()` at seq 100 failed on the same navigation) | `/data/tmp/scratch/ded-dbg5/sc7-doom/sc7-doom.log` |
+| `bridge-sc7c-right` (`showcase_doom_bar_case`) | 1439 | 18 of 18 PASS | none | `/data/tmp/scratch/ded-dbg5/sc7c-right/sc7c-right.log` |
+
+**C4 note (sc7c-wrong, drained log, seq 44 to 47).** `C4 rise toast true; panels open: 0; all toasts in order: ["Water rises | Wrong keeper named: the other goes back up and opens the last gate","The culvert grate gives | The water has forced the culvert grate. The short way to the sluice room is open."]`. The cause toast is first, as H-m7 requires. This is the run that failed C4 in re-run 3.
+
+**Screenshot.** `bridge-sc7-doom` step 46 wrote `/data/tmp/scratch/ded-dbg4/sluice-room-doom.png` (130,459 bytes, 05:37, new this run). The bridge writes it there; the file is not under `ded-dbg5`. Taken from the doom run that stopped at seq 103, so the reload step had already run before the screenshot; the image is valid but was not checked by eye.
+
+**Disk.** Before each job `/data` had 3213 to 3309 MB free and `/` had 1067 to 1074 MB free (both above 800).
+
+**Open.** The sc7-doom reload step (seq 100 to 103) is a harness timing race: the page navigated while the harness was evaluating in it, and the bridge's own `waitFor` did not survive. It is not a game assertion failure. A re-run on a fresh game would show whether it recurs; not done here, to keep to the job list.
