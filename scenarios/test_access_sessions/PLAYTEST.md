@@ -364,7 +364,7 @@ where Amara Okoye's PC `amara_pc` is. She locks her screen every time she leaves
    `lockedLook` false. `screenTransitions()` is empty.
 2. The drop label. Two start items are droppable ("Parcel for Amara", "Dirty Mugs"). Read the
    hover labels:
-   `{"cmd":"eval","fn":"() => [...document.querySelectorAll('.inventory-item')].map(img => { img.dispatchEvent(new MouseEvent('mouseenter')); const t = document.getElementById('hud-info-label')?.textContent; img.dispatchEvent(new MouseEvent('mouseleave')); return t; })"}`
+   `{"cmd":"eval","fn":"() => [...document.querySelectorAll('.inventory-item')].map(img => { const slot = img.closest('.inventory-slot'); slot.dispatchEvent(new MouseEvent('mouseenter')); const t = document.getElementById('hud-info-label')?.textContent; slot.dispatchEvent(new MouseEvent('mouseleave')); return t; })"}`
    They read "Parcel for Amara" and "Dirty Mugs": plain names, like every other item (the drop is
    offered by the click menu, not the label). `{"cmd":"openInventoryItem","item":"parcel"}`
    replies with `menu.items` "Drop here" and "Examine"; close it with
