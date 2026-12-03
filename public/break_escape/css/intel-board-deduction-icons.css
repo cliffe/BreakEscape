@@ -347,6 +347,12 @@
 }
 .ded-root .ded-tilepop-text { flex: 1 1 auto; }
 
+/* 48 px art makes the key about 430 px tall; sticky it would cover half a 1000 px board. Desktop lets it scroll away
+   (the phone keeps its one-line sticky bar, below). */
+@media (min-width: 700px) {
+    .ded-root .ded-key { position: static; }
+}
+
 /* wide desktop: the board shows the art at 2x (96 px icons in 120 px tiles, the 60 px frame art at exactly 2x). A six-slot row is then
    about 148 + 6 x 124 + gaps + marks = 1100 px, which is why this starts at a 1600 px viewport and not lower. */
 @media (min-width: 1600px) {
