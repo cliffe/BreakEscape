@@ -6,6 +6,8 @@ action oriented player is free to skip some of this by guessing." And the tide n
 doom/tide progress should provide useful feedback." Read at `c2f87a630`. `erb` = `scenarios/eh_lodge/scenario.json.erb`,
 `sc3` = `scenarios/showcase_deduction_favours/scenario.json.erb`. Packets re-read every cited line before editing.
 
+**Story wording:** this plan's new lodge strings (the fed stage's name, the brief and `briefText` sentence, `doom.description`, the mark labels, the way-out prompt, the cause lines, the LOST and tide-band credits, the suspects' mark beats, the rite confirm) take their final wording from `missions/DAGON_STORY_PLAN.md` §2.9 (Dagon, not the Dreamer).
+
 ## 1. Why the worst case is winnable today
 
 - Lodge: 2 cultists (Quayle, Oduya), 3 innocents (Menon, Wrona, Hargreaves). All-wrong (both vouched, three named) hits
