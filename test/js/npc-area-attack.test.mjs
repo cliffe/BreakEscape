@@ -531,3 +531,17 @@ test('R2-m4: keepTint leaves a punch flash alone until it ends, then puts the te
         assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR, 'the tell tint is back after the flash');
     } finally { delete globalThis.window.spriteEffects; }
 });
+
+test('regression (L4 revert): the area-attack system is built unconditionally; room NPCs arrive only via the lazy room fetch, so the bootstrap scenario never shows hostile.areaAttack', () => {
+    const game = readFileSync(join(js, 'core/game.js'), 'utf8');
+    assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');
+    assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\);/);
+    assert.doesNotMatch(game, /window\.npcAreaAttacks = null/);
+    // Bootstrap shape (Game#filtered_scenario_for_bootstrap): rooms carry navigation fields, no npcs.
+    const bootstrap = { rooms: { lodge: { type: 'room_office', connections: {}, hasPresentNpc: true } } };
+    assert.equal(JSON.stringify(bootstrap).includes('areaAttack'), false);
+    // A system built with no scenario knowledge still serves an NPC registered later.
+    const sys = new NPCAreaAttacks({});
+    assert.equal(sys.stateFor('late_room_npc').waves, 0);
+    assert.ok(sys.state.has('late_room_npc'));
+});
