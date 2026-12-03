@@ -28,3 +28,13 @@
 - samira_nawaz, craig_pickering, kofi_mensah: NOT started, a set of 4 does not fit in 1.75 (floor 0.25). Do after the 3 Dec reset.
 - Output: tmp/handover/ca0/art_r8/talk_inits/ross_garside/{t01-t04,contact}.png (contact = bust b01 then t01-t04, 2x nearest-neighbour, review only).
 - Contact sheet check (Ross): facing matches the bust on all four, none cropped. t03 and t04 grew a moustache (the bust has none) and t03 has a yellow fringe down the right edge; t04 also reads older/off-model. t01 and t02 are on-model. Nothing chosen.
+
+## Session 4 (3 Dec, after the quota reset). Merged main at start.
+Note: get_balance now reports a 10000-generation plan allowance (Tier 3), no longer the old ~34 pool; costs below are measured from the balance drop. Balance at start 10000.
+- Task A, Ross (owner picked t02 = bust b06): `pick ross_garside bust b06` installed public/break_escape/assets/characters/ross_garside_talk_init.png (free). Facing right, as b06.
+- Talk stage: none needed. `visemes --from-talk` runs from the bust (bust as first and last frame), so no `talk` sheet was made (it stays the fallback; not generated).
+- Boxes: mouth 55,24,65,27 (lips y25, nostrils y22), eyes 52,14,70,18; dry-run previews checked. visemes --from-talk: 15 runs, 15 generations, balance 9985. Blink by inpaint (i01): 6 generations, balance 9979.
+- Picks (final, `--top 23 --chin wide_open=2 --blink i01`): teeth=wide_open_t01_f1, round=round_t03_f3, small_open=small_open_t01_f3, medium_open=medium_open_t02_f2, wide_open=wide_open_t02_f1, blink=inpaint i01. Three trial picks were compared (scratchpad). No frames repaired by hand, no overrides.
+- Frame check at 8x vs rest: same face and moustache as b06, no crop, no stray pixels outside the lower face (nose still, --top 23). Weak points: round and small_open read only slightly different from rest (48 and 54 px changed), this face is small in the full-body bust; teeth is a subtle parted-lip shape, not a clear row of teeth; the 3 takes gave no clearer round. wide_open is clearly open (77 px, chin dropped 2). Blink is two black lids lines, drawn-on look but clean.
+- Headshot: the skill makes it only at `import` (32px crop of the walk character's south frame), and Ross has no walk character yet. Not made. It comes with stage 3-6.
+- Files: tmp/handover/ca0/art_r8/ross_visemes/ross_visemes_contact.png (labelled cells: rest, teeth, round, small_open, medium_open, wide_open, blink), ross_visemes_anim.gif (labelled, made-up line); installed sheet public/break_escape/assets/characters/ross_garside_visemes.{png,json}. Not imported into assets/characters beyond talk_init + visemes; no scenario wiring.
