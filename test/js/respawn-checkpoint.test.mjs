@@ -47,8 +47,15 @@ test('game.js reads the mark before initPlayerHealth uses it up, and spawns in t
   const g = readFileSync(join(js, 'game.js'), 'utf8');
   assert.ok(g.indexOf('peekRespawnMark()') < g.indexOf('window.playerHealth = initPlayerHealth()'));
   assert.match(g, /respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
-  assert.match(g, /const startRoomId = checkpoint \? checkpoint\.room : gameScenario\.startRoom;/);
+  assert.match(g, /let startRoomId = checkpoint \? checkpoint\.room : gameScenario\.startRoom;/);
   assert.match(g, /const startingRoom = rooms\[startRoomId\];/);
+});
+
+test('game.js falls back to startRoom when the checkpoint room is refused, and registers the start room NPCs', () => {
+  const g = readFileSync(join(js, 'game.js'), 'utf8');
+  assert.match(g, /if \(!response\.ok && checkpoint\) \{[\s\S]*checkpoint = null;[\s\S]*startRoomId = gameScenario\.startRoom;/);
+  assert.match(g, /if \(checkpoint && gameScenario\.startRoom && gameScenario\.startRoom !== startRoomId && window\.npcLazyLoader\)/);
+  assert.match(g, /loadNPCsForRoom\(gameScenario\.startRoom, sd\)/);
 });
 
 const ruby = spawnSync('ruby', ['--version']);

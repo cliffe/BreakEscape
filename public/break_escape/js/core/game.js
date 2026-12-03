@@ -2243,9 +2243,9 @@ export async function create() {
     // Load starting room via API endpoint
     const roomPositions = calculateRoomPositions(this);
     // combat.respawnCheckpoint (opt-in): after a KO Respawn boot into that room, not startRoom
-    const checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
-    const startRoomId = checkpoint ? checkpoint.room : gameScenario.startRoom;
-    const startingRoomPosition = roomPositions[startRoomId];
+    let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    let startRoomId = checkpoint ? checkpoint.room : gameScenario.startRoom;
+    let startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
         console.error('Failed to get starting room position');
@@ -2261,8 +2261,18 @@ export async function create() {
         }
         
         console.log(`Loading starting room ${startRoomId} from API...`);
-        const response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-        
+        let response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+
+        // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
+        // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
+        if (!response.ok && checkpoint) {
+            console.warn(`respawnCheckpoint room ${startRoomId} refused (${response.status}); using startRoom`);
+            checkpoint = null;
+            startRoomId = gameScenario.startRoom;
+            startingRoomPosition = roomPositions[startRoomId];
+            response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+        }
+
         if (!response.ok) {
             console.error(`Failed to load starting room: ${response.status} ${response.statusText}`);
             return;
@@ -2287,6 +2297,18 @@ export async function create() {
             } catch (error) {
                 console.error(`Failed to load NPCs for starting room ${startRoomId}:`, error);
                 // Continue with room creation even if NPC loading fails
+            }
+        }
+
+        // respawnCheckpoint: the start room is not built, but its NPC definitions still register
+        // (phone contacts such as a handler live there; they are not re-registered on entry)
+        if (checkpoint && gameScenario.startRoom && gameScenario.startRoom !== startRoomId && window.npcLazyLoader) {
+            try {
+                const sr = await fetch(`/break_escape/games/${gameId}/room/${gameScenario.startRoom}`);
+                const sd = sr.ok ? (await sr.json()).room : null;
+                if (sd) await window.npcLazyLoader.loadNPCsForRoom(gameScenario.startRoom, sd);
+            } catch (error) {
+                console.error('Failed to register the start room NPCs for the respawn checkpoint:', error);
             }
         }
 
