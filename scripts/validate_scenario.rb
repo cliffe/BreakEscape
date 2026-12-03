@@ -3870,6 +3870,14 @@ def check_common_issues(json_data, valid_item_types = nil)
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"
       end
+      # The inventory tray loads assets/objects/<sprite or type>.png. A type that only has numbered
+      # variants (bag1.png ... but no bag.png) draws in the room yet shows a broken image with its
+      # name in green when carried, so a carried item needs a sprite naming a real picture.
+      carried = item['takeable'] == true || in_contents || item_path.include?('/itemsHeld[')
+      tray_key = item['sprite'].is_a?(String) && !item['sprite'].empty? ? item['sprite'] : t
+      if carried && (exact_match || variant_match) && !valid_item_types.include?(tray_key)
+        issues << "⚠️ WARNING: '#{item_path}' (type '#{t}') has no assets/objects/#{tray_key}.png, so its inventory slot shows a broken image. Add \"sprite\": one of the numbered pictures or another existing one."
+      end
     end
     item['contents']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/contents[#{i}]", true) }
     item['itemsHeld']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/itemsHeld[#{i}]") }
