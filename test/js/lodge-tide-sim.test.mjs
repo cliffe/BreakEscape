@@ -516,7 +516,9 @@ test('every hostile in the undercroft is hidden, named by role, and revealed onl
     assert.equal(aim.missionConclusion, true);
     assert.deepEqual(aim.tasks.map((t) => t.taskId), ['lodge_go_down', 'lodge_find_gate', 'lodge_close_gate']);
     assert.equal(sc.objectives.filter((o) => o.missionConclusion).length, 1, 'the tide gate is the one conclusion');
-    assert.ok(!onClose.some((a) => a.type === 'complete_task'), 'no onClose action completes a task: Finish shows no ending warning (5.3 condition 5)');
+    // LODGE_FIX_PLAN P3: onClose completes the case aim's own "ready to go below" task; none of the conclusion aim's tasks (5.3 condition 5: Finish shows no ending warning)
+    const conclusionTasks = aim.tasks.map((t) => t.taskId);
+    assert.ok(!onClose.some((a) => a.type === 'complete_task' && conclusionTasks.includes(a.taskId)), 'no onClose action completes a conclusion task: Finish shows no ending warning (5.3 condition 5)');
     assert.ok(!onClose.some((a) => a.key === 'lodge_ending' || a.key === 'lodge_rite_ended'));
     assert.equal(sc.globalVariables.lodge_gone_below, false);
 });
@@ -540,7 +542,7 @@ test('credits: one entry on lodge_ending; a line per member per outcome (DL32(c)
         assert.equal(band.length, 1, `tide ${tide}`);
         assert.equal(lines.filter((l) => /^Your handler/.test(l.text) && evaluateActionCondition(l.condition, g)).length, 1);
     }
-    assert.deepEqual(lines.filter((l) => /circle/.test(l.text) && /deduction_solved/.test(l.condition || '')).length, 2);
+    assert.deepEqual(lines.filter((l) => /circle/.test(l.text) && /eh_lodge_missed/.test(l.condition || '')).length, 2); // P9: keyed on the missed count, not on solved
     assert.deepEqual(sc.exportGlobals, ['eh_lodge_wrong_calls', 'eh_lodge_missed', 'eh_lodge_solved', 'eh_lodge_tide']);
 });
 
