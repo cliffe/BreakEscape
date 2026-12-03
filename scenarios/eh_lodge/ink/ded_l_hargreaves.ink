@@ -24,7 +24,7 @@ VAR lodge_got_notebook = false
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
-VAR hargreaves_lure_heard = false
+VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR hargreaves_caught = false
 
 === start ===
@@ -42,9 +42,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     - else:
         Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
     }
-- lodge_lure_forum_landed and not hargreaves_lure_heard:
-    ~ hargreaves_lure_heard = true
-    Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed
+- lodge_lure_forum_landed and not lodge_lure_gossip_heard:
+    ~ lodge_lure_gossip_heard = true
+    Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_hargreaves == "clear":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:

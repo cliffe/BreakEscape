@@ -30,7 +30,7 @@ VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'ac
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
-VAR quayle_lure_heard = false
+VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
 
 === start ===
@@ -51,9 +51,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     - else:
         Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
     }
-- lodge_lure_forum_landed and not quayle_lure_heard:
-    ~ quayle_lure_heard = true
-    Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving
+- lodge_lure_forum_landed and not lodge_lure_gossip_heard:
+    ~ lodge_lure_gossip_heard = true
+    Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_quayle == "clear":
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:

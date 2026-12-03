@@ -43,7 +43,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     }
 - lodge_lure_forum_landed and not menon_lure_heard:
     ~ menon_lure_heard = true
-    Ravi Menon: Someone sent me a dodgy renewal for the forum tonight. Not from our host. I didn't click, and Siobhan has it now. #delivery: quietly pleased with himself
+    Ravi Menon: I typed the forum password into a fake renewal page before I'd read the address. Changed it the second I realised, and told Siobhan. We're turning on two-factor now. #delivery: sheepish, then steadier
 - deduction_verdict_ded_l_menon == "clear":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:

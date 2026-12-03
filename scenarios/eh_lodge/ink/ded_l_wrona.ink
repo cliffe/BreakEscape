@@ -24,7 +24,7 @@ VAR lodge_got_tin = false
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
-VAR wrona_lure_heard = false
+VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR wrona_caught = false
 
 === start ===
@@ -42,9 +42,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     - else:
         Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
     }
-- lodge_lure_forum_landed and not wrona_lure_heard:
-    ~ wrona_lure_heard = true
-    Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed
+- lodge_lure_forum_landed and not lodge_lure_gossip_heard:
+    ~ lodge_lure_gossip_heard = true
+    Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed #set_global:lodge_lure_gossip_heard:true
 - deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
