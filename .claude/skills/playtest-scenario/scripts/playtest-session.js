@@ -81,7 +81,7 @@ const { lockOutcome, padGone, attemptSnapshot, awaitAttempt } = require('./lock-
 const { redactTyped, isFlagTyped, stateSecrets, scrub } = require('./typed-redact');
 const { createVmSteps } = require('./vm-steps');
 const { completeConfiguration } = require('./config-gate');
-const { nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
+const { pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
 const { installToastCapture } = require('./toast-capture');
 const { createResponseCapture } = require('./response-capture');
 const endingGuard = require('./ending-overlay-guard');
@@ -754,6 +754,12 @@ const vmSteps = createVmSteps({
      * `stoppedAtChoice` (choices are real story decisions, so converse never
      * makes one nobody named). `explore:true` opts in to taking unvisited
      * options itself; `close:true` closes the conversation at a stop.
+     * Several matches: the first one not yet chosen in this call wins, so
+     * ["Passwords","devices","File it"] walks a sticky hub's topics; once all
+     * matches were chosen, the first again. `ordered:true` makes pattern i serve
+     * only the i-th named pick (strict "walk me through these, in this order").
+     * A conversation cut off by the repeated-line limit with choices still up
+     * stays open and returns awaitingChoice:true plus `choices`.
      * `maxTurns` bounds it so a genuine dialogue loop in a scenario surfaces as
      * a finding, not a hang.
      */
@@ -773,6 +779,10 @@ const vmSteps = createVmSteps({
       await page.evaluate(() => window.__test.waitForDialogue({ timeoutMs: 10000 })).catch(() => {});
 
       const seen = new Set();
+      const chosenLabels = new Set(); // labels taken via a named pattern in this call
+      const ordered = c.ordered === true;
+      let namedPicks = 0;
+      let awaitingChoice = null; // choices still on screen when the stale-line cut-off fired
       const seenLines = new Set();
       let staleLines = 0;
       let lastLine = null;
@@ -827,7 +837,15 @@ const vmSteps = createVmSteps({
             transcript.push(line);
             lastLine = line;
           }
-          if (staleLines >= 8) { exhaustedBranches = true; break; }
+          if (staleLines >= 8) {
+            exhaustedBranches = true;
+            // A hub that keeps re-telling lines may still be open with choices up (sticky options):
+            // leave it open for the caller rather than closing a conversation the game kept open.
+            if (d.awaitingChoice && (d.choices || []).length) {
+              awaitingChoice = { speaker: d.speaker || null, options: d.choices.map((ch, i) => `${i + 1}. ${ch.text || ''}`) };
+            }
+            break;
+          }
         }
 
         if (d.awaitingChoice && (d.choices || []).length) {
@@ -835,7 +853,8 @@ const vmSteps = createVmSteps({
           // Preference order: an explicit pattern; then an option not taken
           // before. Hub conversations keep offering the same options, so always
           // taking the first one loops forever — exhaust the branches instead.
-          let idx = labels.findIndex(l => patterns.some(rx => new RegExp(rx, 'i').test(l)));
+          let idx = pickConverseChoice({ labels, patterns, chosen: chosenLabels, ordered, namedPicks });
+          const named = idx >= 0;
           if (idx < 0 && !explore) {
             // Never commit a choice the caller did not name: choices are real
             // story decisions (m01 took the fight option with Derek). Stop here,
@@ -860,6 +879,7 @@ const vmSteps = createVmSteps({
             break;
           }
           seen.add(labels[idx]);
+          if (named) { chosenLabels.add(labels[idx]); namedPicks += 1; }
           picked.push(labels[idx]);
           await page.evaluate(n => window.__test.minigame.chooseIndex(n), idx + 1);
         } else if (d.canContinue) {
@@ -905,13 +925,32 @@ const vmSteps = createVmSteps({
         await pause(speed.dialogue);
       }
 
+      // The cut-off can land mid-topic, on a line with a Continue still pending while the hub's
+      // choices come a few lines later: read on (bounded) to the next choice rather than close a
+      // conversation the game kept open. Only text already shown is stepped through; nothing is chosen.
+      if (exhaustedBranches && !awaitingChoice && !pendingChoice) {
+        for (let k = 0; k < 15 && !awaitingChoice; k++) {
+          const live = await page.evaluate(() => {
+            const st = window.MinigameFramework && window.MinigameFramework.currentMinigame ? window.__test.minigame.getState() : null;
+            return st && st.dialogue ? st.dialogue : null;
+          }).catch(() => null);
+          if (!live) break;
+          if (live.awaitingChoice && (live.choices || []).length) {
+            awaitingChoice = { speaker: live.speaker || null, options: live.choices.map((ch, n) => `${n + 1}. ${ch.text || ''}`) };
+          } else if (live.canContinue) {
+            await page.evaluate(() => window.__test.minigame.continue());
+            await pause(speed.dialogue);
+          } else break;
+        }
+      }
+
       // Always leave the main world usable, whatever happened above, except
       // when stopped at an unnamed choice: that conversation stays open for the
       // caller to answer (close:true closes it anyway).
       // A minigame the conversation itself opened (a clone read, a lock, a container)
       // is left open too: closing it would throw away what the line just handed over.
       const nowActiveId = await page.evaluate(() => window.__test.getState().activeMinigame?.id || null);
-      const ending = converseEnding({ pendingChoice: !!pendingChoice, closeAsked: c.close === true, activeMinigameId: nowActiveId });
+      const ending = converseEnding({ pendingChoice: !!pendingChoice, awaitingChoice: !!awaitingChoice, closeAsked: c.close === true, activeMinigameId: nowActiveId });
       const keepOpen = ending === 'leave-choice';
       const openedMinigame = ending === 'leave-minigame' ? nowActiveId : null;
       const closed = keepOpen ? { leftOpen: true } : openedMinigame ? { leftOpen: true, minigame: openedMinigame }
@@ -935,6 +974,8 @@ const vmSteps = createVmSteps({
         repeatedChoice: repeatedPick || undefined,
         error: repeatedPick ? `converse: choice "${repeatedPick.choice}" taken ${repeatedPick.times} times with the same line on screen; stopped (loop guard). Name a different choice, or use "explore":true.` : undefined,
         stoppedAtChoice: pendingChoice || undefined,
+        awaitingChoice: awaitingChoice ? true : undefined,
+        choices: awaitingChoice ? awaitingChoice.options : undefined,
         openedMinigame: openedMinigame || undefined,
         turns,
         exhaustedBranches,
@@ -954,6 +995,9 @@ const vmSteps = createVmSteps({
           : !keepOpen && pendingChoice
           ? 'Reached a choice nobody named and closed the conversation without answering it (close:true). Nothing was '
             + 'chosen. Run converse again with "choices":["<regex>"] to answer it, or "explore":true to let it pick.'
+          : awaitingChoice && keepOpen
+          ? 'Lines started repeating (exhaustedBranches) but the hub still offers choices, so converse left it open, as the game does '
+            + '(awaitingChoice:true, options in choices). Name another option, or pass "close":true to leave.'
           : keepOpen
           ? 'Stopped at a choice nobody named (ok:false on purpose); the conversation is still open. Answer it with '
             + '{"cmd":"converse","choices":["<regex of the option>"]} (no id continues the open dialogue), '

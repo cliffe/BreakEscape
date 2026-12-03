@@ -90,6 +90,7 @@
       "flagConfirmTitle",
       "flagConfirmBody",
       "flagConfirmBodyClosed",
+      "flagConfirmStep",
       "flagRejectedBody",
       "instructionText",
       "flagCue",

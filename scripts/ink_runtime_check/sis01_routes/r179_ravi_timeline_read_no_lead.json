@@ -1,0 +1,42 @@
+{
+ "steps": [
+  {
+   "note": "Ravi full route: the player has already read the incident timeline, so the 'one thing still bothers me' lead does not play."
+  },
+  {
+   "set": {
+    "siem_escalated": true,
+    "vpn_anomaly_identified": true,
+    "incident_timeline_read": true
+   }
+  },
+  {
+   "talk": "ravi",
+   "picks": [
+    "I'll leave you to it"
+   ]
+  },
+  {
+   "said": [
+    "Here's the change form"
+   ],
+   "notSaid": [
+    "How did his password get out",
+    "draft timeline"
+   ]
+  },
+  {
+   "notSaid": [
+    "phishing"
+   ]
+  },
+  {
+   "expect": {
+    "itsec_authorised": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -429,3 +429,74 @@ test('T2-7: a client that does not offer the created account is left unchanged',
         b.cleanup();
     }
 });
+
+test('a found account whose seeds the bootstrap withheld loads them from the server once it is listed', async () => {
+    MailClientMinigame._foundMailAsked = new Set();
+    const withheld = config();
+    const jedSeeds = withheld.seededMessages.filter((m) => m.mailbox === 'jed');
+    assert.ok(jedSeeds.length > 0, 'fixture has jed seeds');
+    withheld.seededMessages = withheld.seededMessages.filter((m) => m.mailbox !== 'jed');
+    let asks = 0;
+    const host = document.getElementById('host');
+    host.textContent = '';
+    window.gameState = { globalVariables: { acct_jed_pc: true } };
+    const scene = new MailClientMinigame(host, {
+        mailClient: withheld, social: social(), mailState: data.emptyMailState(), accountIds: ['guest', 'jed_pc'],
+        fetchFoundMail: async () => { asks += 1; return { messages: jedSeeds }; }
+    });
+    window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
+    scene.init();
+    scene.start();
+    try {
+        assert.equal(asks, 1);
+        await new Promise((r) => setTimeout(r, 0));
+        pick(host.querySelector('.mail-account-select'), 'jed_pc');
+        assert.deepEqual(mail(scene).messages.map((x) => x.id), jedSeeds.filter((m) => m.folder !== 'sent').map((m) => m.id));
+        assert.equal(withheld.seededMessages.filter((m) => m.mailbox === 'jed').length, jedSeeds.length);
+    } finally { scene.cleanup(); }
+});
+
+test('no server ask when the account is not listed or its seeds are already in the config', () => {
+    let asks = 0;
+    for (const globals of [{}, { acct_jed_pc: true }]) {
+        const host = document.getElementById('host');
+        host.textContent = '';
+        window.gameState = { globalVariables: globals };
+        const scene = new MailClientMinigame(host, {
+            mailClient: config(), social: social(), mailState: data.emptyMailState(), accountIds: ['guest', 'jed_pc'],
+            fetchFoundMail: async () => { asks += 1; return { messages: [] }; }
+        });
+        window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
+        scene.init();
+        scene.start();
+        scene.cleanup();
+    }
+    assert.equal(asks, 0);
+});
+
+async function openFoundMailbox(withheld, answer, counter) {
+    const host = document.getElementById('host');
+    host.textContent = '';
+    window.gameState = { globalVariables: { acct_jed_pc: true } };
+    const scene = new MailClientMinigame(host, {
+        mailClient: withheld, social: social(), mailState: data.emptyMailState(), accountIds: ['guest', 'jed_pc'],
+        fetchFoundMail: async () => { counter.asks += 1; return answer; }
+    });
+    window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
+    scene.init();
+    scene.start();
+    await new Promise((r) => setTimeout(r, 0));
+    scene.cleanup();
+}
+
+test('an empty found-mailbox answer is asked again on the next open; a non-empty one is not', async () => {
+    const jedSeeds = config().seededMessages.filter((m) => m.mailbox === 'jed');
+    const without = () => { const c = config(); c.seededMessages = c.seededMessages.filter((m) => m.mailbox !== 'jed'); return c; };
+    MailClientMinigame._foundMailAsked = new Set();
+    const empty = { asks: 0 };
+    for (let i = 0; i < 3; i += 1) await openFoundMailbox(without(), { messages: [] }, empty);
+    assert.equal(empty.asks, 3);
+    const full = { asks: 0 };
+    for (let i = 0; i < 3; i += 1) await openFoundMailbox(without(), { messages: jedSeeds }, full);
+    assert.equal(full.asks, 1);
+});

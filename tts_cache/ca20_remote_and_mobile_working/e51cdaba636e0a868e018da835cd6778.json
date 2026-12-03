@@ -1,0 +1,14 @@
+{
+  "key": "e51cdaba636e0a868e018da835cd6778",
+  "npc": "yusuf_demir",
+  "text": "One wrong recipient and people's details are out, and that's a breach to report. The quicker it's flagged, the less the harm.",
+  "delivery": "steady, matter-of-fact",
+  "voice": "Alnilam",
+  "style": "A customer waiting in the queue, in his 40s, British Turkish, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:52:15Z"
+}

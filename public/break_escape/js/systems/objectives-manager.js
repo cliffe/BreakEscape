@@ -166,6 +166,12 @@ export class ObjectivesManager {
           this.taskIndex[taskId].status = state.status;
         }
         this.taskIndex[taskId].currentCount = state.progress || 0;
+        // The server's completion record replaces the saved progress, so a finished collect_items
+        // task comes back with 0. A completed task has met its target: read it as full.
+        const restored = this.taskIndex[taskId];
+        if (restored.status === 'completed' && restored.type === 'collect_items' && restored.targetCount > (restored.currentCount || 0)) {
+          restored.currentCount = restored.targetCount;
+        }
         this.taskIndex[taskId].completedAt = state.completedAt;
         if (state.skippedAt) this.taskIndex[taskId].skippedAt = state.skippedAt;
         // Restore submittedFlags for submit_flags tasks

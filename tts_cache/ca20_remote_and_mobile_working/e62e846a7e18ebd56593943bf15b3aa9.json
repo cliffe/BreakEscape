@@ -1,0 +1,14 @@
+{
+  "key": "e62e846a7e18ebd56593943bf15b3aa9",
+  "npc": "zainab_hussain",
+  "text": "Stronger signal, and the same name he already knew. Nobody checks who runs a network.",
+  "delivery": "explaining the attacker's thinking, plain and unhurried",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:49:21Z"
+}

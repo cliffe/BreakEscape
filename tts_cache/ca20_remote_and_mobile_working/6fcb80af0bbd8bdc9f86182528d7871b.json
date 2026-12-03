@@ -1,0 +1,14 @@
+{
+  "key": "6fcb80af0bbd8bdc9f86182528d7871b",
+  "npc": "graham_whitfield",
+  "text": "Right you are. Sent.",
+  "delivery": "cheerful, unbothered",
+  "voice": "Umbriel",
+  "style": "A regular at the café, a neighbour from the next street, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:51:06Z"
+}

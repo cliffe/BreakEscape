@@ -57,7 +57,8 @@ function cli(scenario, ...flags) {
 }
 
 test('a clean mail and board scenario raises nothing', { skip }, () => {
-  assert.deepEqual(lint('sm_clean'), []);
+  // a found gate the client can set is a best-effort warning (its own test below), never an error
+  assert.deepEqual(lint('sm_clean').filter((s) => !/best-effort gate/.test(s)), []);
 });
 
 test('a board that does not declare se_board_state is flagged (N-1)', { skip }, () => {
@@ -467,4 +468,12 @@ test('replies.byChoice: template ids are checked against social.templates and re
   // an object with neither landed nor missed is flagged
   const neither = run({ replies: { byChoice: { pretext_invoice: {} } } }, tpls);
   assert.equal(neither.filter((s) => /byChoice\.pretext_invoice has neither a landed nor a missed reply/.test(s)).length, 1, neither.join('\n'));
+});
+
+test('a found account whose unlockedBy the client can set draws a best-effort gate warning', { skip }, () => {
+  const issues = lint('sm_clean');
+  const w = issues.filter((s) => /best-effort gate/.test(s));
+  assert.equal(w.length, 1, issues.join('\n'));
+  assert.match(w[0], /^⚠️.*accounts\[jed_pc\].*the client can set 'acct_jed_pc'/);
+  assert.equal(issues.filter((s) => s.startsWith('❌')).length, 0);
 });

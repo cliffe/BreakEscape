@@ -740,7 +740,11 @@ export async function attachPretext(minigame, { chat, judge: injected = null } =
     const mergedSpec = mergeSpec(spec, service.getCharacterConfig?.(spec.character));
     const { pretext_say, pretext_ask } = makePretextExternals({
         service, spec: mergedSpec, session, ctx, judge: resolved,
-        onChange: () => minigame.ui?.refreshPretext?.(),
+        onChange: () => {
+            minigame.ui?.refreshPretext?.();
+            // The tells row stamps each new row with where its bubble sits; save that once.
+            if (minigame.ui?._chatInfluence?.anchored === true) persistSession(session);
+        },
         openHelpdesk: (deskId) => openHelpdeskForm(minigame, deskId)
     });
     engine.bindExternalFunction('pretext_say', pretext_say);

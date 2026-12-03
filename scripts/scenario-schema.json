@@ -3758,6 +3758,11 @@
                 "additionalProperties": {"type": "string"}
               }
             },
+            "flipMontageUnplayed": {
+              "type": "object",
+              "description": "ca20: for a mistake beat played in the world (world.optionGlobal), the montage line shown when the learner never reached it, { <beatId>: string }. It must say plainly that the choice was not made, then what the unsafe route leads to; the beat is tagged 'Not reached' and never as the learner's own call.",
+              "additionalProperties": {"type": "string"}
+            },
             "flipMontageWorld": {
               "type": "array",
               "description": "ca16 E2: montage beats drawn from the world, appended after the card beats. Each entry is shown only when its own condition (action-condition grammar) holds; then the first option whose condition holds supplies the line. Ids must not clash with mistake beat ids",
