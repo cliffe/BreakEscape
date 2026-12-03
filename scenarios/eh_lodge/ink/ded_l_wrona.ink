@@ -154,13 +154,13 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 
 === wrona_trust_ask ===
 + [Not yet. Let me see how the night goes.] -> wrona_not_yet
-+ [Vouch for him. That's my call on him.] -> wrona_trust_confirm
++ [I'll vouch for you.] -> wrona_trust_confirm
 
 === wrona_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Tomasz, and it's final. You can't name him later. If he's one of the circle, he walks into it. The water can't rise any higher, but the circle gets one more voice.
+    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Tomasz, and it's final. You can't name him later. If he's one of the circle, he walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the tide comes in hard.
 }
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
@@ -185,7 +185,7 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
     Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide comes in hard.
 }
 { deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 -> hub.topics
 
@@ -195,7 +195,7 @@ Tomasz Wrona: Fine. The tide does not hurry either.
 
 === wrona_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+    Narrator: Name Tomasz as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
 - else:
     Narrator: Name Tomasz as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
 }
@@ -226,7 +226,7 @@ Narrator: You tell him what you've found. #verdict:accuse
     Narrator: Tomasz Wrona was never one of them, and the tide comes in hard. He won't help you again.
 }
 { deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 Tomasz Wrona: Goodbye. #exit_conversation
 -> hub.topics

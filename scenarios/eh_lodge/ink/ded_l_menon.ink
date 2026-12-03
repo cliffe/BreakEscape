@@ -153,13 +153,13 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 
 === menon_trust_ask ===
 + [Not yet. Give me a bit.] -> menon_not_yet
-+ [Vouch for him. That's my call on him.] -> menon_trust_confirm
++ [I'll vouch for you.] -> menon_trust_confirm
 
 === menon_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Ravi, and it's final. You can't name him later. If he's one of the circle, he walks into it. The water can't rise any higher, but the circle gets one more voice.
+    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Ravi, and it's final. You can't name him later. If he's one of the circle, he walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the tide comes in hard.
 }
 + [Not yet.] -> menon_not_yet
 + [Vouch for him.] -> menon_trust_go
@@ -184,7 +184,7 @@ Narrator: You tell him his secret's safe with you. #verdict:trust
     Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide comes in hard.
 }
 { deduction_outcome_ded_l_menon == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 -> hub.topics
 
@@ -194,7 +194,7 @@ Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
 
 === menon_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+    Narrator: Name Ravi as one of the circle, to his face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
 - else:
     Narrator: Name Ravi as one of the circle, to his face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
 }
@@ -225,7 +225,7 @@ Narrator: You tell him what you've found. #verdict:accuse
     Narrator: Ravi Menon was never one of them, and the tide comes in hard. He won't help you again.
 }
 { deduction_outcome_ded_l_menon == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 Ravi Menon: We're done. #exit_conversation
 -> hub.topics

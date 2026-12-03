@@ -154,13 +154,13 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 
 === hargreaves_trust_ask ===
 + [Not yet. Let me find my feet first.] -> hargreaves_not_yet
-+ [Vouch for her. That's my call on her.] -> hargreaves_trust_confirm
++ [I'll vouch for you.] -> hargreaves_trust_confirm
 
 === hargreaves_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Mei Lin, and it's final. You can't name her later. If she's one of the circle, she walks into it. The water can't rise any higher, but the circle gets one more voice.
+    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Mei Lin, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
 }
 + [Not yet.] -> hargreaves_not_yet
 + [Vouch for her.] -> hargreaves_trust_go
@@ -185,7 +185,7 @@ Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
     Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The tide comes in hard.
 }
 { deduction_outcome_ded_l_hargreaves == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 -> hub.topics
 
@@ -195,7 +195,7 @@ Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
 
 === hargreaves_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Mei Lin as one of the circle, to her face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+    Narrator: Name Mei Lin as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
 - else:
     Narrator: Name Mei Lin as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
 }
@@ -226,7 +226,7 @@ Narrator: You tell her what you've found. #verdict:accuse
     Narrator: Mei Lin Hargreaves was never one of them, and the tide comes in hard. She won't help you again.
 }
 { deduction_outcome_ded_l_hargreaves == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
 -> hub.topics

@@ -8,9 +8,8 @@
 //   the "Go on." reply (LODGE_WAVE1_R1 m3). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set
 //   eh_briefing_done (the tide bar's showWhen and drift start) by tag and by ~.
-// - hub: a status line on each change of who has a verdict, with no count (budget rule 2), and the notes
-//   reminder while anyone has none, then the
-//   choices, the safe one first, then the sigil and the close (F-028). "Where do I start?" is the nudge; it says
+// - hub: a status line on each change of who has a verdict, with no count (budget rule 2), then the
+//   choices (the notes reminder lives in the brief and strings.notesHow, FREEZE_R1 m3), the safe one first, then the sigil and the close (F-028). "Where do I start?" is the nudge; it says
 //   how to look, never who is ready (P2). "How does the kit work?" re-asks every tool line. "I want to name
 //   someone." reports (a confirm per member, "Not yet" first).
 // - sigil: offered once the sigil cell is held and Harriet has no verdict (§8.3). BOARD_HINT_R1 A4: the knot no
@@ -142,9 +141,6 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
     - 5: Nobody's named yet.
     - else: Some faces on the board still have no verdict.
     }
-    { last_unnamed > 0:
-        Marks on the board are only notes. Only what you say to someone, or report to me, counts.
-    }
 }
 // The rite mark (LODGE_RECKLESS_FIX_R1 M2): said once, no deadline. Past the cap the tide can't rise.
 { doom_threshold_rite and not rite_said:
@@ -158,7 +154,7 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 { not favour_warned and (deduction_favour_ded_l_quayle or deduction_favour_ded_l_menon or deduction_favour_ded_l_oduya or deduction_favour_ded_l_wrona or deduction_favour_ded_l_hargreaves):
     ~ favour_warned = true
     I see someone's put you to work. Careful whom you oblige.
-    Every favour you do the circle's people buys them company below: more robes waiting when the tide turns.
+    Do a favour for one of the circle, and there'll be one more robe waiting below.
 }
 -> choices
 
@@ -319,7 +315,7 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
             That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -340,7 +336,7 @@ Report Ravi Menon as a cultist? I'll act on it.
             That's a wrong one. Ravi Menon was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -361,7 +357,7 @@ Report Delphine Oduya as a cultist? I'll act on it.
             That's a wrong one. Delphine Oduya was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -382,7 +378,7 @@ Report Tomasz Wrona as a cultist? I'll act on it.
             That's a wrong one. Tomasz Wrona was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -403,7 +399,7 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
             That's a wrong one. Mei Lin Hargreaves was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -425,7 +421,7 @@ Check it against the board, then tell me what you want done.
 + [Have it taken off them before the rite.] -> sigil_take
 
 === sigil_confront ===
-Name her to her face? It can't be taken back.
+Have it put to her, in your name? It can't be taken back.
 + [Not yet.] -> sigil_again
 + [Confront her.]
     ~ named_quayle = true
@@ -440,7 +436,7 @@ Name her to her face? It can't be taken back.
             That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -461,7 +457,7 @@ Have her stopped at the vestry? It counts as naming her.
             That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            There's no getting every call right now. The rest still count.
+            Getting every call right is off the table now. The rest still count.
         }
     }
     -> hub.choices
@@ -472,20 +468,19 @@ Your call, then.
 
 === close_check ===
 { not calls_made() and not doom_threshold_rite:
-    Name someone first. Anyone you leave alone tonight stands where they stand.
+    Make a call first. Name someone, or vouch for them. I'm not sending you down on nothing.
     -> hub.choices
 }
 Once you go below, there's no coming back up to ask questions. Any of the circle you haven't named will be down there.
-{ unnamed_count():
-- 0: Every member has a verdict.
-- else: Some faces on the board still have no verdict. Leaving someone alone can be the right call.
+{ unnamed_count() > 0:
+    Some faces on the board still have no verdict. Leaving someone alone can be the right call.
 }
 // The choice before "Go below" matches the rite prompt's buttons (R1 M2): no deadline either way.
 + {unnamed_count() == 0} [One moment.]
     { doom_threshold_rite:
         Take it. Nothing up here can change now, and the rite isn't going anywhere.
     - else:
-        Take it. Nothing you find now changes a call. The tide's still coming in, mind.
+        Take it. Nothing you find now changes a call.
     }
     -> hub.choices
 + {unnamed_count() > 0 and doom_threshold_rite} [Name someone first.]
@@ -498,9 +493,9 @@ Once you go below, there's no coming back up to ask questions. Any of the circle
 
 === go_below ===
 { eh_sea_door_known:
-    Tomasz's sea door will open too: you could come at them from behind.
+    Tomasz's sea door will open too, so you can come at them from behind.
 }
-Your case file will open on my debrief. When you've read it, the way down will open. #verdict_close
+My debrief has your case file. Read it, and the way down opens. #verdict_close
 -> after_close
 
 === after_close ===

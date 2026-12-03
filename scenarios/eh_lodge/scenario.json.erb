@@ -2934,9 +2934,9 @@
           { "text": "You fetched Delphine Oduya's umbrella, and the buyer's money paid for one more voice.", "style": "warning", "condition": "globalVars.eh_end_b === true" },
           { "text": "Tomasz Wrona showed you the sea door, and you knew the way in from the water.", "style": "entry", "condition": "globalVars.eh_sea_door_known === true" },
           { "text": "Mei Lin Hargreaves's charm went down the stair with you.", "style": "entry", "condition": "globalVars.eh_player_warded === true" },
-          { "text": "Your handler: Slack water. Whatever it was, the sea has it back.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
-          { "text": "Your handler: It came in early, and it has gone out again. I will write that down and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Your handler: Full tide, and you walked out of it. I would rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
+          { "text": "Your handler: Whatever it was, the sea has it back.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
+          { "text": "Your handler: It's gone out again, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
+          { "text": "Your handler: You walked out of it, all the same. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
         ]
       }
     ]
@@ -4092,7 +4092,7 @@
           { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "globalVars.deduction_missed === 0" },
           { "type": "hint", "title": "Below", "message": "Something below is waking.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
           { "type": "hint", "title": "Below", "message": "Something below has risen. The stairs are wet.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
-          { "type": "hint", "title": "Below", "message": "Something below is standing. The water is at the top of the gauge, and every bad call that brought it there is down here with it.", "condition": "globalVars.doom_threshold_rite === true" },
+          { "type": "hint", "title": "Below", "message": "Something below is standing. The water is at the top of the gauge.", "condition": "globalVars.doom_threshold_rite === true" },
 
 <% unless fb_staged %><% if fb_figures >= 1 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
@@ -4119,7 +4119,7 @@
           { "type": "set_global", "key": "lodge_gone_below", "value": true }
         ]
       },
-      "closeRoute": "How this case closes: message your handler when you're ready to go below. Any of the circle you haven't named will be standing in it.",
+      "closeRoute": "How this case closes: message your handler when you're ready to go below. Any of the circle you haven't named will be down there.",
       "closeHint": "Every member has a verdict. The case is decided: nothing you find now changes a call. Message your handler when you're ready to go below.",
       "onEarn": {
         "lodge_menon_where": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true } ],
@@ -4670,7 +4670,7 @@
         "actions": [
           {
             "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
-            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Anyone of the circle you haven't named will be standing in it.",
+            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Any of the circle you haven't named will be down there.",
             "cancelLabel": "Name someone first",
             "confirmLabel": "Go below",
             "onConfirm": [ { "type": "verdict_close" } ]
@@ -5070,7 +5070,7 @@
       "_why": "P5 / LODGE_WAVE2_R1: Siobhan's defender aside after the forum lure lands, shown only when the player walks into the foyer (or the office, next trigger) so it never arrives while she is behind the locked office door, and never inside the composer. A defender reporting, never 'you've been caught'. Shown once between the two triggers via lodge_lure_aside_shown.",
       "actions": [
         { "type": "set_global", "key": "lodge_lure_aside_shown", "value": true },
-        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me — exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
+        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me, which was exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
       ]
     },
     {
@@ -5081,7 +5081,7 @@
       "_why": "P5 / LODGE_WAVE2_R1: the office twin of t_lodge_forum_lure_aside; same text, shared once-guard.",
       "actions": [
         { "type": "set_global", "key": "lodge_lure_aside_shown", "value": true },
-        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me — exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
+        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me, which was exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
       ]
     },
     {
@@ -6193,16 +6193,16 @@
       "_why": "Plan 10.2 staging, beat 2: the circle's own figures (one per unnamed cultist) step out only once the stair foot is clear. The dip is the telegraph that shows at once (a hint can wait behind the two toasts on screen).",
       "actions": [
 <% if fb_figures >= 1 %>        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.deduction_missed >= 1" },
-        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle === 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle !== 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon === 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon !== 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya === 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya !== 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona === 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona !== 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves === 'clear'" },
-        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves !== 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. You spoke for her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. Nobody named her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle !== 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. You spoke for him upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. Nobody named him upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon !== 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. You spoke for her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. Nobody named her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya !== 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. You spoke for him upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. Nobody named him upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona !== 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. You spoke for her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. Nobody named her upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves !== 'clear'" },
         { "type": "hint", "title": "The circle", "message": "The chant breaks. The circle turns from the font and comes for you.", "condition": "globalVars.deduction_missed >= 1" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>        { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
@@ -6235,7 +6235,7 @@
       "_why": "Plan 10.2 staging, beat 3: a favour that backfired (eh_end_a, eh_end_b, server-written) sends its robed figure, after the circle's own are down. Read on the client from the mirrored globals.",
       "actions": [
         { "type": "lighting_dip", "level": 0.6, "ms": 1200 },
-        { "type": "hint", "title": "The favours", "message": "More robes step out of the dark: the favours you did tonight sent them.", "condition": "globalVars.eh_end_a || globalVars.eh_end_b" },
+        { "type": "hint", "title": "The favours", "message": "More robes step out of the dark. A favour you did tonight sent them.", "condition": "globalVars.eh_end_a || globalVars.eh_end_b" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "globalVars.eh_end_a" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" }
       ]
@@ -6265,7 +6265,7 @@
       "on": "global_variable_changed:lodge_dreamer_down",
       "where": { "value": true },
       "once": true,
-      "actions": [ { "type": "hint", "title": "Your handler", "message": "It is down. The gate is yours." } ]
+      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. The gate's yours." } ]
     }
   ]
 }

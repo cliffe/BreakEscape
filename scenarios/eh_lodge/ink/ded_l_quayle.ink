@@ -163,13 +163,13 @@ Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind 
 
 === quayle_trust_ask ===
 + [Not yet. Let me think about it.] -> quayle_not_yet
-+ [Vouch for her. That's my call on her.] -> quayle_trust_confirm
++ [I'll vouch for you.] -> quayle_trust_confirm
 
 === quayle_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Harriet, and it's final. You can't name her later. If she's one of the circle, she walks into it. The water can't rise any higher, but the circle gets one more voice.
+    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Harriet, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
 }
 + [Not yet.] -> quayle_not_yet
 + [Vouch for her.] -> quayle_trust_go
@@ -194,7 +194,7 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
     Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The tide comes in hard.
 }
 { deduction_outcome_ded_l_quayle == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 -> hub.topics
 
@@ -204,7 +204,7 @@ Prof. Harriet Quayle: Of course. Take your time. The tide always does.
 
 === quayle_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Harriet as one of the circle, to her face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+    Narrator: Name Harriet as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
 - else:
     Narrator: Name Harriet as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
 }
@@ -235,7 +235,7 @@ Narrator: You tell her what you've found. #verdict:accuse
     Narrator: Prof. Harriet Quayle was never one of them, and the tide comes in hard. She won't help you again.
 }
 { deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 Prof. Harriet Quayle: Good evening. #exit_conversation
 -> hub.topics

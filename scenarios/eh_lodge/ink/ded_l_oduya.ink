@@ -154,13 +154,13 @@ Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 
 === oduya_trust_ask ===
 + [Not yet. I'd like to know you better first.] -> oduya_not_yet
-+ [Vouch for her. That's my call on her.] -> oduya_trust_confirm
++ [I'll vouch for you.] -> oduya_trust_confirm
 
 === oduya_trust_confirm ===
 { doom_threshold_rite:
-    Narrator: Vouching is your call on Delphine, and it's final. You can't name her later. If she's one of the circle, she walks into it. The water can't rise any higher, but the circle gets one more voice.
+    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Delphine, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
 }
 + [Not yet.] -> oduya_not_yet
 + [Vouch for her.] -> oduya_trust_go
@@ -185,7 +185,7 @@ Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
     Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The tide comes in hard.
 }
 { deduction_outcome_ded_l_oduya == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 -> hub.topics
 
@@ -195,7 +195,7 @@ Delphine Oduya: Of course. Good things are worth waiting for. Ask any collector.
 
 === oduya_accuse ===
 { doom_threshold_rite:
-    Narrator: Name Delphine as one of the circle, to her face? It's final. If you're wrong, the water can't rise any higher, but the circle will hear of it.
+    Narrator: Name Delphine as one of the circle, to her face? It's final. The water can't rise any higher, but if you're wrong, the circle will hear of it.
 - else:
     Narrator: Name Delphine as one of the circle, to her face? It's final. If you're wrong, the circle hears of it, and the tide comes in hard.
 }
@@ -226,7 +226,7 @@ Narrator: You tell her what you've found. #verdict:accuse
     Narrator: Delphine Oduya was never one of them, and the tide comes in hard. She won't help you again.
 }
 { deduction_outcome_ded_l_oduya == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: There's no getting every call right now. The rest still count.
+    Narrator: Getting every call right is off the table now. The rest still count.
 }
 Delphine Oduya: Good night. #exit_conversation
 -> hub.topics
