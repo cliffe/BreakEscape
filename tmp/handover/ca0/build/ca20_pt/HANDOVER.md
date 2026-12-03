@@ -34,3 +34,15 @@ validator ca20 0 errors, defend 0 errors; mapping drift 0 failures; ink routes 6
 - test/fixtures/files/ops_unchanged/core_ca20_*.json contain the old Haverbridge text: a Rails test may need these
   regenerated or may fail; check when the full suite runs.
 - Commit defend dungeon_graph.{html,md} (changed by validator, defend is my scenario).
+
+## Update (live proof round, merged main 54763fd82)
+- Merged main cleanly. ops_unchanged core_ca20_*.json left UNCHANGED on purpose: each fixture embeds its own scenario snapshot,
+  replay passes (4 runs, 0 failures), and a recapture also pulls in unrelated drift (cafe_open etc.), so it is not just the
+  Haverbridge text. Never recapture to make a diff pass.
+- Live proof (port 3490, lock a, games 15299, 15305 abandoned, 15307 seed-only, 15312), screenshots in proof/:
+  a2 kiosk-only "Not reached" x3, no "Your call" on those; b1 laptop beat "Your call" after a real lock-and-walk in the cafe
+  (seeded --start-room cafe --set ca20_cafe_open=true --carry-npc zainab_hussain; exercised, not earned);
+  c1/c3 Haverbridge key-card cue and Report feedback; d1/d2 selected state (gold 2px border, filled tick, Next choice lit):
+  already strong, no change; e1/e2 espresso: toast "You pour a coffee.", Coffee in inventory, drink plays item_interact_1 then
+  drink_gulp, toast "You drink the coffee.": works, no change.
+- No code changes in this round. No spoken line changed beyond zainab_hussain line 79 (approved, not voiced).
