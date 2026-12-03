@@ -129,6 +129,11 @@ module BreakEscape
           shipped = body[list].find { |x| x['id'] == src }['actions'][0]
           assert_equal [], shipped['facts']
           assert_equal 0, shipped['route']
+          # the numbered copy and cell_grants agree: the route claim is granted and the cell earned (X3 R4-3)
+          post deduction_fact_game_url(game), params: { via: list.chomp('s'), id: src, n: 0 }, as: :json
+          assert_response :success
+          assert response.parsed_body['granted'], "claim refused: #{response.parsed_body}"
+          assert_includes game.reload.player_state.dig('deduction', 'earned'), cell
         end
       end
     end

@@ -30,7 +30,8 @@ module ValidateSocial
       work works worked keep kept know knew known like seen saw look looked back down once still
     ].freeze
     # Name prefixes only: stripped from a suspect's name words (DL32), never from clue words ("her sister's car")
-    HONORIFICS = %w[dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor].freeze
+    HONORIFICS = %w[dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor
+                  inspector insp detective det sergeant sgt captain capt constable agent].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
@@ -97,6 +98,7 @@ module ValidateSocial
       issues.concat(dl38(d))
       issues.concat(dl39(d))
       issues.concat(dl40(d))
+      issues.concat(dl41(d))
       issues
     end
 
@@ -1137,6 +1139,10 @@ module ValidateSocial
       each_hash(d.json) do |h|
         case h['type']
         when 'deduction_tamper'
+          # a string or object `facts` ships as written and the client reads arrays only: it would fade nothing (X27)
+          if h.key?('facts') && !h['facts'].is_a?(Array)
+            issues << err("DL14: deduction_tamper 'facts' must be an array of cell ids, not #{h['facts'].class.name.downcase}: the client fades nothing")
+          end
           strings(h['facts']).each { |f| issues << err("DL14: deduction_tamper names '#{f}', which is not a cell") unless d.cells.key?(f) }
         when 'remove_item'
           strings(h['item']).each { |i| issues.concat(removable(d, "remove_item names '#{i}'", i)) }
@@ -1579,8 +1585,8 @@ module ValidateSocial
 
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
-          # an honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
-          parts = name.split.reject { |w| HONORIFICS.include?(w.downcase.delete('.')) || TIE_STOPWORDS.include?(w.downcase.delete('.')) }
+          # a leading honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
+          parts = name_words(name)
           names = [s, name, parts.first, parts.last].grep(String).reject(&:empty?).map(&:downcase).uniq
           said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
           next unless said
@@ -1594,6 +1600,14 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # A name's words less its leading honorifics ("Dr", "Det Sgt"): not one from the middle or the end, and no stop word
+    # (a surname "Still" or "Back" is a name word; lints_extra X26)
+    def self.name_words(name)
+      words = name.split
+      words.shift while words.size > 1 && HONORIFICS.include?(words.first.downcase.delete('.'))
+      words
     end
 
     # The content words of a clue label (four letters or more, less the stop list): what can tie a suspect to it
@@ -3535,6 +3549,29 @@ module ValidateSocial
       out
     end
 
+    # ---- lints_extra X24: DL41, an ink clue list out of step with the case's clue facts ------------------------------
+
+    # An ink file that calls clue_count() keeps a hand-written list: one `VAR se_intel_<fact>` per clue fact. When the
+    # list and the scenario's clue facts (the social.intelFacts with a `deduction.clue`) differ, the count is wrong
+    # (a fact added to the scenario and not the ink never counts; a stale VAR never moves).
+    def self.dl41(d)
+      want = d.cells.select { |_, c| c['clue'].is_a?(String) }.keys.to_set
+      stories(d).filter_map do |path, n|
+        src = story_source(d, path)
+        next unless src.match?(/\bclue_count\s*\(/)
+
+        have = src.scan(/^\s*VAR\s+se_intel_(\w+)/).flatten.to_set
+        next if have == want
+
+        miss = (want - have).to_a.sort
+        stale = (have - want).to_a.sort
+        bits = []
+        bits << "no VAR for clue fact#{'s' if miss.size > 1} #{miss.join(', ')}" unless miss.empty?
+        bits << "VAR#{'s' if stale.size > 1} #{stale.map { |f| "se_intel_#{f}" }.join(', ')} for no clue fact" unless stale.empty?
+        warn_("DL41: NPC '#{n['id']}' ink calls clue_count() but its se_intel_* VARs differ from the scenario's clue facts: #{bits.join('; ')}")
+      end
+    end
+
     # ---- lints_extra X21: DL40, an ink call with no confirm --------------------------------------------------------
 
     # A choice that makes a call (a #verdict tag, or a write of a global a verdict trigger or mapping reads) should sit
@@ -3570,11 +3607,20 @@ module ValidateSocial
         if event =~ /\Aglobal_variable_changed:(\w+)\z/
           # only a change to the event global fires it; its condition terms merely guard
           out << Regexp.last_match(1)
+        elsif event =~ /\Aglobal_variable_changed:(\w+)\*\z/
+          # a prefix wildcard (lints_extra X25): a change to any global that starts with it fires the trigger. Kept
+          # as 'prefix*' in the set; call_write matches a written global by its prefix
+          out << "#{Regexp.last_match(1)}*"
         else
           h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
         end
       end
       out.reject { |g| g.start_with?('deduction_') }.to_set
+    end
+
+    # Whether the written global g is one the verdict reads: named outright, or under a 'prefix*' entry
+    def self.verdict_global?(globals, g)
+      globals.include?(g) || globals.any? { |x| x.end_with?('*') && g.start_with?(x.chomp('*')) }
     end
 
     def self.verdict_in?(node)
@@ -3588,10 +3634,10 @@ module ValidateSocial
       return nil if globals.empty?
 
       text.scan(/#\s*set_global\s*:\s*(\w+)(?:\s*:\s*([^#\s]+))?/).each do |g, v|
-        return g if globals.include?(g) && !%w[false 0 "" ''].include?(v.to_s.strip)
+        return g if verdict_global?(globals, g) && !%w[false 0 "" ''].include?(v.to_s.strip)
       end
       m = text.match(/\A~\s*(\w+)\s*=(?!=)\s*(.+)\z/)
-      m && globals.include?(m[1]) && !%w[false 0 "" ''].include?(m[2].strip) ? m[1] : nil
+      m && verdict_global?(globals, m[1]) && !%w[false 0 "" ''].include?(m[2].strip) ? m[1] : nil
     end
 
     # A choice is confirmed when its menu's first option is "Not yet" and it is not that option

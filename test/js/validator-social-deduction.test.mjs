@@ -1657,3 +1657,84 @@ puts JSON.generate({ out: cases.map { |c| check_recurring_bugs(c, ${JSON.stringi
   const starters = [pref.match(/DEFAULT_SPRITE = '(\w+)'/)[1], ...pref.match(/HOOD_STARTERS = %w\[([^\]]+)\]/)[1].trim().split(/\s+/)];
   for (const s of starters) assert.ok(list.includes(s) && list.includes(s.replace(/_v2$/, '')), `${s} missing from PLAYER_STARTER_SPRITES`);
 });
+
+// ---- lints_extra X24 to X29 (Lints X24-X29) ----------------------------------------------------------------------
+test('X24 DL41: an ink clue_count() list of se_intel_* VARs must equal the scenario clue facts', { skip }, () => {
+  const clues = Object.entries(B().social.intelFacts).filter(([, f]) => f.deduction && f.deduction.clue).map(([id]) => id);
+  assert.ok(clues.length >= 3, 'the fixture has clue facts');
+  const withVars = (ids) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, ids.map((id) => `VAR se_intel_${id} = false\n`).join('') + '=== function clue_count ===\n~ return 0\n\n=== probe ===\n{clue_count()}\n-> END\n\n' + readFileSync(f, 'utf8'));
+  };
+  const r = lintAll([
+    { json: B(), inkEdit: withVars(clues) },
+    { json: B(), inkEdit: withVars(clues.slice(1)) },
+    { json: B(), inkEdit: withVars([...clues, 'b_stale_fact']) },
+    { json: B() },
+  ]);
+  assert.ok(!r[0].some((s) => s.includes('DL41')), 'a list that matches is quiet: ' + r[0].join('\n'));
+  expectOnly(r[1], 41, `DL41: NPC 'ded_b_security_manager' ink calls clue_count() but its se_intel_* VARs differ from the scenario's clue facts: no VAR for clue fact ${clues[0]}`, [], []);
+  expectOnly(r[2], 41, 'VAR se_intel_b_stale_fact for no clue fact');
+  assert.ok(!r[3].some((s) => s.includes('DL41')), 'an ink that never calls clue_count has no list to keep');
+});
+
+test('X25 DL40: a prefix-wildcard verdict event makes every global under the prefix a call; a guard global is none', { skip }, () => {
+  const wild = (j) => {
+    j.globalVariables.b_flag_morgan = false;
+    j.globalVariables.b_ready = false;
+    j.triggers.push({ id: 't_b_wild', on: 'global_variable_changed:b_flag_*', where: { value: true }, condition: 'globalVars.b_ready',
+      actions: [{ type: 'verdict', suspect: 'ded_b_morgan', value: 'clear', kind: 'trust' }] });
+  };
+  const set = (g) => appendInk('ded_b_security_manager', { after: '+ [I\'m still looking.] -> END\n', add: `+ [Go]\n    #set_global:${g}:true\n    -> go_on\n` });
+  const r = lintAll([
+    { json: mut(wild, T), fixture: 'trust', inkEdit: set('b_flag_morgan') },
+    { json: mut(wild, T), fixture: 'trust', inkEdit: set('b_ready') },
+  ]);
+  assert.ok(r[0].some((s) => rule(s) === 40 && s.includes("sets 'b_flag_morgan', which a verdict reads")), 'a write under the prefix fires it: ' + r[0].join('\n'));
+  assert.ok(!r[1].some((s) => rule(s) === 40), 'the guard global does not: ' + r[1].join('\n'));
+});
+
+test('X26 DL32: a surname that is a stop word is a name word; only a leading honorific is dropped', { skip }, () => {
+  const named = (name, text) => (j) => {
+    j.social.people.find((p) => p.id === 'ded_b_okoro').name = name;
+    j.rooms.b_office.objects.push({ type: 'notes', id: 'b_desk_note', name: 'Memo', takeable: false, observations: text });
+  };
+  const r = lintAll([
+    { json: mut(named('Ngozi Still', 'Ask Still about her role on the rota.')) },
+    { json: mut(named('Insp Ngozi Okoro', 'Insp Hale checked every role on the rota.')) },
+    { json: mut(named('Det Sgt Ngozi Okoro', 'Okoro badged in outside her role again.')) },
+  ]);
+  expectOnly(r[0], 32, "object 'b_desk_note'.observations names Still with 'role'");
+  assert.deepEqual(r[1], [], 'a leading "Insp" ties nothing: ' + r[1].join('\n'));
+  expectOnly(r[2], 32, "names Okoro with 'role'");
+});
+
+test('X27 DL14: deduction_tamper with a non-array facts is an error; an array is quiet', { skip }, () => {
+  const cell = Object.keys(B().social.intelFacts).find((id) => B().social.intelFacts[id].deduction);
+  const tamper = (facts) => (j) => j.triggers.push({ id: 't_b_tamper', on: 'global_variable_changed:b_briefed', where: { value: true },
+    actions: [{ type: 'deduction_tamper', facts }] });
+  const r = lintAll([{ json: mut(tamper(cell)) }, { json: mut(tamper({ [cell]: true })) }, { json: mut(tamper([cell])) }]);
+  for (const i of [0, 1]) assert.ok(r[i].some((s) => s.startsWith('❌') && s.includes("DL14: deduction_tamper 'facts' must be an array")), r[i].join('\n'));
+  assert.ok(!r[2].some((s) => s.includes("deduction_tamper 'facts' must be")), r[2].join('\n'));
+});
+
+test('X28: social.deduction null is "no case": silent without a board, DL20 with one', { skip }, () => {
+  const r = lintAll([
+    { json: { rooms: {}, social: { deduction: null } } },
+    { json: mut((j) => { j.social.deduction = null; }) },
+  ]);
+  assert.deepEqual(r[0], []);
+  assert.ok(r[1].some((s) => s.includes("DL20: case-file 'b_board' is a deduction board but the scenario has no social.deduction")), r[1].join('\n'));
+  assert.ok(!r[1].some((s) => s.includes('DL1:')), 'null is not the DL1 shape error: ' + r[1].join('\n'));
+});
+
+test('X29 DL39: a flagRewards list under social is walked too (the schema flags the key itself)', { skip }, () => {
+  const j = mut((x) => {
+    x.social.intelFacts.b_vpn_note = { text: 'The VPN log shows a late login.', label: 'VPN log', source: 'vpn_station' };
+    x.globalVariables.se_intel_b_vpn_note = false;
+    x.social.flagRewards = [{ type: 'grant_facts', facts: ['b_vpn_note'], place: 'the VPN station' }];
+    x.triggers.push({ id: 't_b_vpn', on: 'global_variable_changed:b_briefed', where: { value: true }, actions: [{ type: 'grant_fact', fact: 'b_vpn_note' }] });
+  });
+  const [r] = lintAll([{ json: j }]);
+  assert.ok(r.some((s) => rule(s) === 39 && s.includes("fact 'b_vpn_note' is a flag reward")), r.join('\n'));
+});

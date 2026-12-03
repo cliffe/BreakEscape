@@ -84,6 +84,11 @@ module BreakEscape
         shipped = objects_of(body).find { |o| o['id'] == 'desk' }['triggerOnInteract'][2]['onConfirm'][0]
         assert_equal [], shipped['facts']
         assert_kind_of Integer, shipped['route']
+        # the route claim is granted and the cell earned (X3 R4-3)
+        post deduction_fact_game_url(game), params: { via: 'object', id: 'desk', n: shipped['route'] }, as: :json
+        assert_response :success
+        assert response.parsed_body['granted'], "claim refused: #{response.parsed_body}"
+        assert_includes game.reload.player_state.dig('deduction', 'earned'), 'c_a_means'
       end
     end
 

@@ -28,6 +28,16 @@ module BreakEscape
       assert game.gate_splits?('playerMayPassIf' => 'deduction_wrong_calls')
     end
 
+    # X3 R4-1: run_deduction_actions! reads a grant_facts `facts` through fact_ids, so a string or object earns its cell
+    [['a string', 'c_a_means'], ['an object', { 'c_a_means' => true }], ['an array', ['c_a_means']]].each do |label, facts|
+      test "run_deduction_actions! earns the cell of #{label} facts on a grant_facts" do
+        game = create(case_scenario)
+        effects = game.send(:run_deduction_actions!, [{ 'type' => 'grant_facts', 'facts' => facts }], 'test')
+        assert_includes game.player_state.dig('deduction', 'earned'), 'c_a_means'
+        assert_equal ['c_a_means'], effects.first['actions'].first['entries'].keys
+      end
+    end
+
     test 'the sync row: memo absent and scenario_data unloaded reads [] and writes nothing' do
       game = create(case_scenario)
       game.player_state.delete('serverDeductionGlobals')
@@ -50,6 +60,21 @@ module BreakEscape
       assert_equal({ 'mission_failed' => 'x', 'deduction_closed' => true }, narrow.player_state['globalVariables'])
       assert_not narrow.player_state.key?('serverDeductionGlobals')
       assert_not narrow.player_state.key?('deduction')
+    end
+
+    test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
+      s = case_scenario
+      s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',
+                                                 'closingLine' => 'Secret closing.')
+      s['social']['deduction']['stakes']['twistNote'] = 'secret twist'
+      game = create(s)
+      view = game.send(:deduction_public_view, game.deduction_config)
+      assert_equal 'Goes on line.', view.dig('debrief', 'finishGoesOnLine')
+      assert_equal 'Ends line.', view.dig('debrief', 'finishEndsLine')
+      assert_equal 'Debrief', view.dig('debrief', 'heading')
+      %w[notes closingLine].each { |k| assert_not view['debrief'].key?(k), "debrief.#{k} must stay server-side" }
+      assert_not view['stakes'].key?('twistNote')
+      assert_not_includes view.to_json, 'Secret closing.'
     end
   end
 end
