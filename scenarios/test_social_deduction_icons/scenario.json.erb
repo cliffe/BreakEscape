@@ -1,0 +1,1232 @@
+<%# Icon board test scenario C9 (ICON_BOARD_PLAN section 7 and 11.5): boardView "icons", every rule shape the key can draw
+    (not, any inside all, a top-level any, markedAtLeast with showMarked), a oneOrMore slot, a /none tile, a tamper and a
+    small tide doom block with reveal "now". The moments objects (one per find route) are in the hall and the study:
+    the diary (a trigger grant), the lodge safe (a container take), Mo Pike (an ink #grant_fact), the safe key log (one
+    route claim for three suspects), the forged slip (a route the server refuses), the alarm button (a hostile for the
+    mid-fight hold) and the shredder (the tamper). Not part of the campaign. %>
+{
+  "scenario_brief": "The lodge's ledger has gone missing from the safe. Five members could have taken it. A member who fits any one of these profiles is a cultist:\nFixer: Was in the study, and carries a sigil ring or a signed parcel.\nLookout: Had the safe key, and was not in the hall.\nDevotee: Carries three or more cult signs.\nStray: Carries a torn leaf, or was on the terrace with a ledger book.\n\nA cult sign is marked on the board. Name the wrong member and the tide comes up the lodge steps.\n\nMake the call on the case file in the hall.",
+  "show_scenario_brief": "once",
+  "ambientConsumables": false,
+  "startRoom": "c9_hall",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Inspector",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator, a lodge on a tide night.",
+      "language": "en-GB"
+    }
+  },
+  "creditsOverlay": {
+    "ticker": [
+      "THE LODGE LEDGER",
+      "ICON BOARD TEST"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "c9_case",
+      "title": "The Lodge Ledger",
+      "description": "Find out which members are cultists, then make the call on the case file.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "bond_visualiser",
+        "bondVisualiserOpts": {
+          "headerText": "CASE CLOSED"
+        }
+      },
+      "tasks": [
+        {
+          "taskId": "c9_case_solved",
+          "title": "Name the cultists, and only them",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "c9_case_closed",
+          "title": "Make the call",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:c9_ending",
+        "condition": "!globalVars.mission_failed",
+        "playlist": "victory",
+        "outcome": "contained",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "closingCard": {
+          "lines": [
+            "The lodge went quiet.",
+            "The ledger came home."
+          ]
+        },
+        "credits": [
+          {
+            "text": "THE LODGE LEDGER",
+            "style": "title"
+          },
+          {
+            "text": "CASE CLOSED",
+            "style": "subtitle"
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "se_intel_c9_ash_where": false,
+    "se_intel_c9_birch_where": false,
+    "se_intel_c9_cedar_where": false,
+    "se_intel_c9_dune_where": false,
+    "se_intel_c9_elm_where": false,
+    "se_intel_c9_ash_key": false,
+    "se_intel_c9_cedar_key": false,
+    "se_intel_c9_elm_key": false,
+    "se_intel_c9_birch_key": false,
+    "se_intel_c9_dune_key": false,
+    "se_intel_c9_ash_carry_1": false,
+    "se_intel_c9_ash_carry_2": false,
+    "se_intel_c9_birch_carry_1": false,
+    "se_intel_c9_cedar_carry_1": false,
+    "se_intel_c9_dune_carry_1": false,
+    "se_intel_c9_dune_carry_2": false,
+    "se_intel_c9_dune_carry_3": false,
+    "se_intel_c9_elm_carry_1": false,
+    "se_intel_c9_elm_carry_2": false,
+    "deduction_verdict_c9_ash": "",
+    "deduction_verdict_c9_birch": "",
+    "deduction_verdict_c9_cedar": "",
+    "deduction_verdict_c9_dune": "",
+    "deduction_verdict_c9_elm": "",
+    "deduction_outcome_c9_ash": "",
+    "deduction_outcome_c9_birch": "",
+    "deduction_outcome_c9_cedar": "",
+    "deduction_outcome_c9_dune": "",
+    "deduction_outcome_c9_elm": "",
+    "deduction_decidable_c9_ash": false,
+    "deduction_decidable_c9_birch": false,
+    "deduction_decidable_c9_cedar": false,
+    "deduction_decidable_c9_dune": false,
+    "deduction_decidable_c9_elm": false,
+    "deduction_faded_c9_dune_carry_3": false,
+    "c9_slip_void": true,
+    "doom_level": 10,
+    "doom_threshold_tide": false,
+    "deduction_closed": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "mission_failed": "",
+    "c9_shred_go": false,
+    "c9_ending": false,
+    "c9_tide_high": false
+  },
+  "doom": {
+    "label": "Tide",
+    "description": "The tide on the lodge steps. Wrong calls bring it up.",
+    "style": "tide",
+    "max": 100,
+    "start": 10,
+    "display": {
+      "format": "unit",
+      "unit": "ft",
+      "scale": 0.1,
+      "decimals": 1
+    },
+    "expectMinutes": 10,
+    "sources": {
+      "wrong_call": {
+        "amount": 35,
+        "reason": "Wrong member named: the real culprit walks",
+        "repeat": 2
+      },
+      "right_call": {
+        "amount": 5,
+        "reason": "Right member named: the tide still settles"
+      }
+    },
+    "thresholds": [
+      {
+        "id": "tide",
+        "at": 40,
+        "label": "The tide reaches the steps",
+        "icon": "door",
+        "toast": "The tide is over the lodge steps.",
+        "actions": [
+          {
+            "type": "set_global",
+            "key": "c9_tide_high",
+            "value": true
+          }
+        ]
+      }
+    ]
+  },
+  "triggers": [
+    {
+      "id": "t_c9_diary",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "c9_diary"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "c9_birch_where"
+          ],
+          "place": "the diary on the hall table"
+        }
+      ]
+    },
+    {
+      "id": "t_c9_receipt",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "c9_receipt"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "c9_dune_carry_2"
+          ],
+          "place": "the receipt in the safe"
+        }
+      ]
+    },
+    {
+      "id": "t_c9_page",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "c9_torn_page"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "c9_dune_carry_3"
+          ],
+          "place": "the torn page by the shredder"
+        }
+      ]
+    },
+    {
+      "id": "t_c9_shred",
+      "on": "global_variable_changed:c9_shred_go",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "once": true,
+      "actions": [
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "c9_dune_carry_3"
+          ],
+          "text": "The shredder chews a page of the archive.",
+          "emptyText": "The shredder runs empty: you already have that page."
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "c9_hall": {
+      "type": "room_meeting",
+      "door_sign": "Hall",
+      "connections": {
+        "north": "c9_study"
+      },
+      "npcs": [
+        {
+          "id": "c9_ash",
+          "displayName": "Ash Rowan",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "spriteSheet": "lorna_easton",
+          "spriteTalk": "assets/characters/lorna_easton_talk.png",
+          "spriteVisemes": "assets/characters/lorna_easton_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "ash"
+        },
+        {
+          "id": "c9_birch",
+          "displayName": "Bea Birch",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "spriteSheet": "julian_sallow",
+          "spriteTalk": "assets/characters/julian_sallow_talk.png",
+          "spriteVisemes": "assets/characters/julian_sallow_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "birch"
+        },
+        {
+          "id": "c9_dune",
+          "displayName": "Dee Dune",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "margaret_sorensen",
+          "spriteTalk": "assets/characters/margaret_sorensen_talk.png",
+          "spriteVisemes": "assets/characters/margaret_sorensen_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "dune"
+        },
+        {
+          "id": "c9_clerk",
+          "displayName": "Mo Pike",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4.5
+          },
+          "spriteSheet": "abena_asante",
+          "spriteTalk": "assets/characters/abena_asante_talk.png",
+          "spriteVisemes": "assets/characters/abena_asante_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_clerk.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "c9_guard",
+          "displayName": "Lodge guard",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 4.5
+          },
+          "spriteSheet": "ama_owusu",
+          "spriteTalk": "assets/characters/ama_owusu_talk.png",
+          "spriteVisemes": "assets/characters/ama_owusu_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "guard",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "c9_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "Your notes on the five lodge members. Make the call here.",
+          "position": {
+            "x": 4,
+            "y": 3.5
+          },
+          "minigameData": {
+            "mode": "deduction"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "c9_diary",
+          "name": "Diary",
+          "takeable": true,
+          "readable": true,
+          "observations": "A diary left on the hall table.",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "text": "Diary: 'Birch was in the study when the lights dipped, with the door shut.'"
+        },
+        {
+          "type": "notes",
+          "id": "c9_decoy_slip",
+          "name": "Forged slip",
+          "takeable": false,
+          "readable": false,
+          "observations": "A slip pinned to the board. The writing looks wrong.",
+          "position": {
+            "x": 2,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "A forged slip",
+              "display": "panel",
+              "message": "A slip claims Cedar was somewhere else. The lodge voided it: nothing here is a clue."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "c9_cedar_where"
+              ],
+              "place": "the forged slip"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c9_alarm",
+          "name": "Alarm button",
+          "takeable": false,
+          "readable": false,
+          "observations": "A red alarm button on the wall. Pressing it calls the guard.",
+          "position": {
+            "x": 8,
+            "y": 2.5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "reveal_hostiles",
+              "npcs": [
+                "c9_guard"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "c9_study": {
+      "type": "room_ceo",
+      "door_sign": "Study",
+      "connections": {
+        "south": "c9_hall"
+      },
+      "npcs": [
+        {
+          "id": "c9_cedar",
+          "displayName": "Cal Cedar",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 7
+          },
+          "spriteSheet": "graham_whitfield",
+          "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+          "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "cedar"
+        },
+        {
+          "id": "c9_elm",
+          "displayName": "Eve Elm",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "spriteSheet": "lord",
+          "spriteTalk": "assets/characters/lord_talk.png",
+          "spriteVisemes": "assets/characters/lord_visemes.png",
+          "storyPath": "scenarios/test_social_deduction_icons/ink/c9_people.json",
+          "currentKnot": "elm"
+        }
+      ],
+      "objects": [
+        {
+          "type": "suitcase",
+          "id": "c9_safe",
+          "name": "Lodge safe",
+          "takeable": false,
+          "locked": false,
+          "observations": "An open lodge safe.",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "contents": [
+            {
+              "type": "notes",
+              "id": "c9_receipt",
+              "name": "Parcel receipt",
+              "takeable": true,
+              "readable": true,
+              "text": "Receipt: one parcel, signed for by D. Dune."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c9_door_log",
+          "name": "Safe key log",
+          "takeable": false,
+          "readable": false,
+          "observations": "The key log beside the safe.",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Safe key log",
+              "display": "panel",
+              "message": "Keys issued: B. Birch, D. Dune. Not issued: R. Rowan, C. Cedar, E. Elm."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "c9_ash_key",
+                "c9_cedar_key",
+                "c9_elm_key"
+              ],
+              "place": "the safe key log"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c9_archive",
+          "name": "Archive shelf",
+          "takeable": false,
+          "readable": false,
+          "observations": "The lodge archive: what each member keeps on them.",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "The archive",
+              "display": "panel",
+              "message": "The archive lists what each member keeps on them, and where they were."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "c9_ash_where",
+                "c9_cedar_where",
+                "c9_dune_where",
+                "c9_birch_key",
+                "c9_dune_key",
+                "c9_ash_carry_1",
+                "c9_ash_carry_2",
+                "c9_birch_carry_1",
+                "c9_cedar_carry_1",
+                "c9_dune_carry_1",
+                "c9_elm_carry_1",
+                "c9_elm_carry_2"
+              ],
+              "place": "the archive shelf"
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "c9_torn_page",
+          "name": "Torn page",
+          "takeable": true,
+          "readable": true,
+          "observations": "A page torn from the archive, caught by the shredder.",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "text": "Torn page: 'D. Dune, hip flask, silver, lodge crest.'"
+        },
+        {
+          "type": "notes",
+          "id": "c9_shredder",
+          "name": "Shredder",
+          "takeable": false,
+          "readable": false,
+          "observations": "A paper shredder, still warm.",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "triggerOnInteract": [
+            {
+              "type": "set_global",
+              "key": "c9_shred_go",
+              "value": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "c9_clerk",
+        "name": "Mo Pike",
+        "role": "Lodge clerk"
+      },
+      {
+        "id": "c9_ash",
+        "name": "Ash Rowan",
+        "role": "Lodge member"
+      },
+      {
+        "id": "c9_birch",
+        "name": "Bea Birch",
+        "role": "Lodge member"
+      },
+      {
+        "id": "c9_cedar",
+        "name": "Cal Cedar",
+        "role": "Lodge member"
+      },
+      {
+        "id": "c9_dune",
+        "name": "Dee Dune",
+        "role": "Lodge member"
+      },
+      {
+        "id": "c9_elm",
+        "name": "Eve Elm",
+        "role": "Lodge member"
+      }
+    ],
+    "intelFacts": {
+      "c9_ash_where": {
+        "text": "Rowan was working in the study all evening.",
+        "label": "Rowan: in the study",
+        "subject": "c9_ash",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_ash",
+          "clue": "in_study",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_birch_where": {
+        "text": "Birch was in the study when the lights dipped.",
+        "label": "Birch: in the study",
+        "subject": "c9_birch",
+        "source": "c9_diary",
+        "deduction": {
+          "suspect": "c9_birch",
+          "clue": "in_study",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_c9_diary",
+              "place": "the diary on the hall table"
+            }
+          ]
+        }
+      },
+      "c9_cedar_where": {
+        "text": "Cedar spent the evening on the terrace.",
+        "label": "Cedar: on the terrace",
+        "subject": "c9_cedar",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_cedar",
+          "clue": "on_terrace",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            },
+            {
+              "via": "object",
+              "id": "c9_decoy_slip",
+              "place": "the forged slip",
+              "closedBy": "c9_slip_void"
+            }
+          ]
+        }
+      },
+      "c9_dune_where": {
+        "text": "Dune never left the hall.",
+        "label": "Dune: in the hall",
+        "subject": "c9_dune",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_dune",
+          "clue": "in_hall",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_elm_where": {
+        "text": "Elm was out on the terrace by the glass doors.",
+        "label": "Elm: on the terrace",
+        "subject": "c9_elm",
+        "source": "c9_clerk",
+        "deduction": {
+          "suspect": "c9_elm",
+          "clue": "on_terrace",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "c9_clerk"
+            }
+          ]
+        }
+      },
+      "c9_ash_key": {
+        "text": "The safe key log shows no key issued to Rowan.",
+        "label": "Rowan: no safe key",
+        "subject": "c9_ash",
+        "source": "c9_door_log",
+        "deduction": {
+          "suspect": "c9_ash",
+          "clue": "no_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_door_log",
+              "place": "the door log in the study"
+            }
+          ]
+        }
+      },
+      "c9_cedar_key": {
+        "text": "The safe key log shows no key issued to Cedar.",
+        "label": "Cedar: no safe key",
+        "subject": "c9_cedar",
+        "source": "c9_door_log",
+        "deduction": {
+          "suspect": "c9_cedar",
+          "clue": "no_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_door_log",
+              "place": "the door log in the study"
+            }
+          ]
+        }
+      },
+      "c9_elm_key": {
+        "text": "The safe key log shows no key issued to Elm.",
+        "label": "Elm: no safe key",
+        "subject": "c9_elm",
+        "source": "c9_door_log",
+        "deduction": {
+          "suspect": "c9_elm",
+          "clue": "no_key",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_door_log",
+              "place": "the door log in the study"
+            }
+          ]
+        }
+      },
+      "c9_birch_key": {
+        "text": "Birch signed the safe key out at eight.",
+        "label": "Birch: had the safe key",
+        "subject": "c9_birch",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_birch",
+          "clue": "key_out",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_dune_key": {
+        "text": "Dune signed the safe key out at nine.",
+        "label": "Dune: had the safe key",
+        "subject": "c9_dune",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_dune",
+          "clue": "key_out",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_ash_carry_1": {
+        "text": "Rowan wears a sigil ring.",
+        "label": "Rowan: a sigil ring",
+        "subject": "c9_ash",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_ash",
+          "clue": "ring",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_ash_carry_2": {
+        "text": "Rowan carries a ledger book.",
+        "label": "Rowan: a ledger book",
+        "subject": "c9_ash",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_ash",
+          "clue": "book",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_birch_carry_1": {
+        "text": "Birch has a hip flask.",
+        "label": "Birch: a hip flask",
+        "subject": "c9_birch",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_birch",
+          "clue": "flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_cedar_carry_1": {
+        "text": "Cedar has a hip flask.",
+        "label": "Cedar: a hip flask",
+        "subject": "c9_cedar",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_cedar",
+          "clue": "flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_dune_carry_1": {
+        "text": "Dune wears a sigil ring.",
+        "label": "Dune: a sigil ring",
+        "subject": "c9_dune",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_dune",
+          "clue": "ring",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_dune_carry_2": {
+        "text": "Dune signed for a parcel at the lodge.",
+        "label": "Dune: a signed parcel",
+        "subject": "c9_dune",
+        "source": "c9_receipt",
+        "deduction": {
+          "suspect": "c9_dune",
+          "clue": "parcel",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_c9_receipt",
+              "place": "the receipt in the safe"
+            }
+          ]
+        }
+      },
+      "c9_dune_carry_3": {
+        "text": "Dune has a hip flask.",
+        "label": "Dune: a hip flask",
+        "subject": "c9_dune",
+        "source": "c9_clerk",
+        "deduction": {
+          "suspect": "c9_dune",
+          "clue": "flask",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "c9_clerk",
+              "closedBy": "deduction_faded_c9_dune_carry_3"
+            },
+            {
+              "via": "trigger",
+              "id": "t_c9_page",
+              "place": "the torn page by the shredder"
+            }
+          ]
+        }
+      },
+      "c9_elm_carry_1": {
+        "text": "Elm carries a ledger book.",
+        "label": "Elm: a ledger book",
+        "subject": "c9_elm",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_elm",
+          "clue": "book",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      },
+      "c9_elm_carry_2": {
+        "text": "Elm holds a torn leaf from the ledger.",
+        "label": "Elm: a torn leaf",
+        "subject": "c9_elm",
+        "source": "c9_archive",
+        "deduction": {
+          "suspect": "c9_elm",
+          "clue": "leaf",
+          "routes": [
+            {
+              "via": "object",
+              "id": "c9_archive",
+              "place": "the archive shelf"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "The Lodge Ledger",
+      "boardView": "icons",
+      "verdictNoun": {
+        "guilty": "Lodge cultist",
+        "clear": "Not a cultist"
+      },
+      "suspects": [
+        "c9_ash",
+        "c9_birch",
+        "c9_cedar",
+        "c9_dune",
+        "c9_elm"
+      ],
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where tonight",
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
+        },
+        {
+          "id": "key",
+          "label": "The safe key",
+          "perSuspect": "exactlyOne",
+          "icon": "slot-access",
+          "short": "Key"
+        },
+        {
+          "id": "carry",
+          "label": "What they carry",
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Carry"
+        }
+      ],
+      "clues": {
+        "in_study": {
+          "icon": "desk",
+          "short": "In the study",
+          "slot": "where",
+          "label": "in the study",
+          "count": 2,
+          "clause": "was in the study"
+        },
+        "in_hall": {
+          "icon": "hall",
+          "short": "In the hall",
+          "slot": "where",
+          "label": "in the hall",
+          "count": 1,
+          "clause": "was in the hall"
+        },
+        "on_terrace": {
+          "icon": "terrace",
+          "short": "On the terrace",
+          "slot": "where",
+          "label": "on the terrace",
+          "count": 2,
+          "clause": "was on the terrace"
+        },
+        "key_out": {
+          "icon": "key",
+          "short": "Had the key",
+          "slot": "key",
+          "label": "had the safe key",
+          "count": 2,
+          "clause": "had the safe key"
+        },
+        "no_key": {
+          "icon": "key/none",
+          "short": "No key",
+          "slot": "key",
+          "label": "no safe key",
+          "count": 3
+        },
+        "ring": {
+          "icon": "ring",
+          "short": "Sigil ring",
+          "slot": "carry",
+          "label": "a sigil ring",
+          "count": 2,
+          "marked": true,
+          "clause": "carries a sigil ring"
+        },
+        "parcel": {
+          "icon": "parcel-signed",
+          "short": "Signed parcel",
+          "slot": "carry",
+          "label": "a signed parcel",
+          "count": 1,
+          "marked": true,
+          "clause": "carries a signed parcel"
+        },
+        "flask": {
+          "icon": "flask",
+          "short": "Hip flask",
+          "slot": "carry",
+          "label": "a hip flask",
+          "count": 3,
+          "marked": true,
+          "clause": "carries a hip flask"
+        },
+        "book": {
+          "icon": "book",
+          "short": "Ledger book",
+          "slot": "carry",
+          "label": "a ledger book",
+          "count": 2,
+          "clause": "carries a ledger book"
+        },
+        "leaf": {
+          "icon": "leaf",
+          "short": "Torn leaf",
+          "slot": "carry",
+          "label": "a torn leaf",
+          "count": 1,
+          "clause": "carries a torn leaf"
+        }
+      },
+      "profiles": [
+        {
+          "id": "fixer",
+          "label": "Fixer",
+          "text": "Was in the study, and carries a sigil ring or a signed parcel.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Was in the study",
+              "carries a sigil ring or a signed parcel"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "in_study"
+              },
+              {
+                "any": [
+                  {
+                    "has": "ring"
+                  },
+                  {
+                    "has": "parcel"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "lookout",
+          "label": "Lookout",
+          "text": "Had the safe key, and was not in the hall.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Had the safe key",
+              "was not in the hall"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "key_out"
+              },
+              {
+                "not": {
+                  "has": "in_hall"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "devotee",
+          "label": "Devotee",
+          "text": "Carries three or more cult signs.",
+          "rule": {
+            "markedAtLeast": 3
+          }
+        },
+        {
+          "id": "stray",
+          "label": "Stray",
+          "text": "Carries a torn leaf, or was on the terrace with a ledger book.",
+          "parts": {
+            "join": "any",
+            "items": [
+              "Carries a torn leaf",
+              "was on the terrace with a ledger book"
+            ]
+          },
+          "rule": {
+            "any": [
+              {
+                "has": "leaf"
+              },
+              {
+                "all": [
+                  {
+                    "has": "on_terrace"
+                  },
+                  {
+                    "has": "book"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "c9_ash": "fixer",
+        "c9_birch": "lookout",
+        "c9_cedar": null,
+        "c9_dune": "devotee",
+        "c9_elm": "stray"
+      },
+      "allowEarly": [
+        "c9_ash",
+        "c9_birch",
+        "c9_cedar",
+        "c9_dune",
+        "c9_elm"
+      ],
+      "_why": "DL8: a test fixture. Every route is open from the start so a bridge can reach any cell and the moments can fire from any suspect; the case is not meant to hold the player back.",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse",
+          "ko"
+        ],
+        "when": "anytime",
+        "reveal": "now"
+      },
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "briefText": "Name the wrong member and the tide comes up the lodge steps.",
+        "onRightGuilty": [
+          {
+            "type": "doom_add",
+            "source": "right_call"
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "doom_add",
+            "source": "wrong_call"
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "doom_add",
+            "source": "wrong_call"
+          }
+        ],
+        "onRightClear": [],
+        "solvedTask": "c9_case_solved",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "c9_case_closed"
+          },
+          {
+            "type": "set_global",
+            "key": "c9_ending",
+            "value": true
+          }
+        ]
+      },
+      "closeHint": "Every member has a verdict. Tell Mo Pike you have made your call.",
+      "closeRoute": "How this case closes: tell Mo Pike you have made your call. A member you have not named goes free.",
+      "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
+      "nudge": "summary",
+      "showMarked": true,
+      "markedLabel": "cult sign",
+      "debrief": {
+        "closingLine": "Four profiles, four rule shapes: a missing sign, either-or, a bracket and a count of marks. A member in the hall with the key matched none of them."
+      }
+    }
+  }
+}
