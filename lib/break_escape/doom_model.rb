@@ -79,8 +79,9 @@ module BreakEscape
       end
       return refusal('used') if done >= src[:repeat]
 
-      start = config['start']
-      state['added'] = [config['max'], [0, start + state['added'] + src[:amount]].max].min - start
+      # Clamp the level (drift included), so a fall under drift is never lost.
+      lvl = level_of(config, state)
+      state['added'] = [config['max'], [0, lvl + src[:amount]].max].min - config['start'] - drift_of(config, state)
       state['applied'][source_id] = done + 1
       state['recent'] << { 'source' => source_id, 'amount' => src[:amount], 'reason' => src[:reason],
                            'level' => level_of(config, state) }

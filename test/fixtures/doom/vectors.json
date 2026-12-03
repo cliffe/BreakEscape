@@ -1334,6 +1334,238 @@
      }
     }
    ]
+  },
+  {
+   "id": "fall_below_start_under_drift",
+   "about": "R1 M2: the level is clamped, drift included. Start 10, drift 20 (level 30), a -35 fall reaches 0 (added -30); the old start+added clamp stopped at 20. Drift then stays at its own cap and the level stays 0.",
+   "config": {
+    "start": 10,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 30
+    },
+    "sources": {
+     "deep": {
+      "amount": -35,
+      "repeat": 1,
+      "reason": "Deep ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "deep",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": -30,
+      "level": 0,
+      "recent": [
+       {
+        "source": "deep",
+        "amount": -35,
+        "reason": "Deep ward",
+        "level": 0
+       }
+      ]
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "drift": 20,
+      "level": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "fall_under_drift_no_rises",
+   "about": "R1 M2: start 0, until 25, drift at 20, no rises, a -15 fall: the level falls to 5 (the old clamp left it at 20 while the toast said it fell).",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 25
+    },
+    "sources": {
+     "ward": {
+      "amount": -15,
+      "repeat": 1,
+      "reason": "Ward lit"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": -15,
+      "level": 5
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "drift": 21,
+      "level": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "rise_at_max_under_drift_then_fall",
+   "about": "R1 M2: a rise past max under drift keeps no hidden reserve: the level is 100 and added 80, +15 more changes nothing, and a -15 fall then reads 85.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 20
+    },
+    "sources": {
+     "big": {
+      "amount": 90,
+      "repeat": 1,
+      "reason": "Big"
+     },
+     "more": {
+      "amount": 15,
+      "repeat": 1,
+      "reason": "More"
+     },
+     "ward": {
+      "amount": -15,
+      "repeat": 1,
+      "reason": "Ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "big",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 80,
+      "level": 100
+     }
+    },
+    {
+     "do": "add",
+     "source": "more",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 80,
+      "level": 100
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 65,
+      "level": 85
+     }
+    }
+   ]
+  },
+  {
+   "id": "server_run_unknown",
+   "about": "R1 m4, F12: a server-run apply of an undeclared source is a no-op (unknown) and changes nothing. (bad_request is the controller's 422, DB-C's test, not the model's.)",
+   "config": {
+    "start": 5,
+    "max": 100,
+    "sources": {
+     "bell": {
+      "amount": 10,
+      "repeat": 1,
+      "reason": "Bell"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "nope",
+     "server": true,
+     "expect": {
+      "applied": false,
+      "reason": "unknown",
+      "level": 5,
+      "added": 0,
+      "appliedCounts": {}
+     }
+    }
+   ]
+  },
+  {
+   "id": "tick_gap_zero_no_clock",
+   "about": "R1 m3, m4: a tick at the same time as the last adds nothing; a tick with no elapsedMs (absent clock) has no cap, even far past a 5-minute run.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 3000000,
+    "lastTickAt": 9000000
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 9000000,
+     "expect": {
+      "activeMs": 3000000,
+      "level": 50
+     }
+    },
+    {
+     "do": "tick",
+     "now": 9060000,
+     "expect": {
+      "activeMs": 3060000,
+      "level": 51
+     }
+    }
+   ]
   }
  ]
 }

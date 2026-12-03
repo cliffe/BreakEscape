@@ -1,9 +1,9 @@
 {
-  "_comment": "Doom bar contract, frozen by DB-A (DOOM_BAR_DESIGN.md rev 3, a4702cb59; doom/CONTRACT.md section 2). DB-E lands each part in scripts/scenario-schema.json unchanged: `properties` merges into the top-level properties, `definitions` into definitions, `actionTypeEnumAdd` is appended to definitions.action.properties.type.enum, `actionPropertiesAdd` merges into definitions.action.properties, and `actionTypeOnlyAdd` merges into definitions.action['x-type-only']. Cross-field rules (start < max, threshold `at` range and order, amounts within max, until within start..max, declared globals) are validator rules DB1 to DB20, not schema. Any change comes back through CONTRACT.md.",
+  "_comment": "Doom bar contract, frozen by DB-A (DOOM_BAR_DESIGN.md rev 5, dbcfd29a8, checked by review R1; doom/CONTRACT.md section 2). DB-E lands each part in scripts/scenario-schema.json unchanged: `properties` merges into the top-level properties, `definitions` into definitions, `actionTypeEnumAdd` (doom_add, plus start_patrol and resume_patrol, which a threshold may use at the top level: R1 M1) is appended to definitions.action.properties.type.enum, `actionPropertiesAdd` merges into definitions.action.properties, and `actionTypeOnlyAdd` merges into definitions.action['x-type-only']. Cross-field rules (start < max, threshold `at` range and order, amounts within max, until within start..max, declared globals) are validator rules DB1 to DB20, not schema. Any change comes back through CONTRACT.md.",
   "properties": {
     "doom": {
       "type": "object",
-      "description": "Doom bar (DOOM_BAR_DESIGN.md): one server-owned meter shown at the top of the HUD. The top-level switch: without this object nothing of the doom bar runs. The server owns the level (start + authored rises + capped drift); thresholds latch once. Closed. Keys starting with _ are notes.",
+      "description": "Doom bar (DOOM_BAR_DESIGN.md): one server-owned meter shown on the right-hand rail of the HUD. The top-level switch: without this object nothing of the doom bar runs. The server owns the level (start + authored rises + capped drift); thresholds latch once. Closed. Keys starting with _ are notes.",
       "required": ["label", "max"],
       "patternProperties": { "^_": {} },
       "additionalProperties": false,
@@ -128,7 +128,7 @@
       }
     }
   },
-  "actionTypeEnumAdd": ["doom_add"],
+  "actionTypeEnumAdd": ["doom_add", "start_patrol", "resume_patrol"],
   "actionPropertiesAdd": {
     "source": { "type": "string", "description": "doom_add: a source id declared in doom.sources." },
     "revealsOutcome": { "type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it." }

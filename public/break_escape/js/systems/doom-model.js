@@ -69,7 +69,9 @@ export function applySource(config, state, sourceId, n) {
         if (n <= done) return none('done');
     }
     if (done >= src.repeat) return none('used');
-    state.added = Math.min(config.max, Math.max(0, config.start + state.added + src.amount)) - config.start;
+    // Clamp the level (drift included), so a fall under drift is never lost: added = clamp(level + amount) - start - drift.
+    const lvl = levelOf(config, state);
+    state.added = Math.min(config.max, Math.max(0, lvl + src.amount)) - config.start - driftOf(config, state);
     state.applied[sourceId] = done + 1;
     state.recent.push({ source: sourceId, amount: src.amount, reason: src.reason, level: levelOf(config, state) });
     while (state.recent.length > 3) state.recent.shift();

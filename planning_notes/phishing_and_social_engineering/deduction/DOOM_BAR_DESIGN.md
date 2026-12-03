@@ -727,7 +727,7 @@ reseed it (m6). It is never accepted from a sync body.
 
 | Key | Value | Bound |
 |---|---|---|
-| `added` | sum of applied source amounts (integer, may be negative) | `start + added` clamped to `0..max` at each apply |
+| `added` | sum of applied source amounts (integer, may be negative) | the level (`start + added + drift`) clamped to `0..max` at each apply: `added = clamp(level + amount, 0, max) - start - drift` (R1 M2) |
 | `applied` | `{ source_id => count }` | one key per declared source, each `<= repeat` |
 | `recent` | the last three `{ source, amount, reason, level }` | 3 (reason copied at apply, so the card needs no scenario read) |
 | `activeMs` | server-measured play time counting toward drift (§3.3) | `<= MAX_SCENARIO_CLOCK_ELAPSED_MS` |

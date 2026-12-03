@@ -53,3 +53,12 @@ The doom-free Rails files DB-C must keep green and unchanged (DT5, D9's runner e
 | Train check summary | _pending: the gate's `train/summary.txt`_ |
 
 The orchestrator fills these three rows from the gate when it finishes.
+
+## DT7 is a paired run (DB-A review R1 m7)
+
+DT7 must not diff against `2f8fbf66f` itself: scenarios and validator files change before DB-E for reasons that
+have nothing to do with doom. Run DT0's commands on clean `git archive` exports of **DB-E's commit and of its
+parent** (or of that commit with `scripts/validate_social/doom.rb` and the guarded lines reverted), same
+interpreter, same flags, both modes, and diff those two. DT0 above stays the historical record. Record
+`ruby -v` and the `json-schema` gem version for both runs, because both change message text. At the pin the
+runs used ruby 2.7.0 (the brief's fallback is `RBENV_VERSION=2.7.8`; check which one the validator picks).

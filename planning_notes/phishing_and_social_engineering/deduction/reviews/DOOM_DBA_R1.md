@@ -232,3 +232,26 @@ text.
   threshold effect runs once (mark then run), so a reload after it leaves the patrol stopped.
   `reveal_hostiles` is saved (`apply-actions.js:780-790`, `requestSoon`). DB9 or the authoring notes should
   steer threshold patrols to `patrol.startWhen: "doom_threshold_<id>"`, which is re-read on load.
+
+## Outcomes (fix round, 2026-12-03)
+
+Commit "Doom DB-A R1 fixes: level clamp includes drift; patrol actions; vectors +5".
+
+| # | Outcome |
+|---|---|
+| M1 | Fixed: `start_patrol` and `resume_patrol` added to `actionTypeEnumAdd` in `doom/schema_fragment.json` (DB-E lands it into `scripts/scenario-schema.json`). |
+| M2 | Orchestrator decision: clamp the level, drift included. `added = clamp(level + amount, 0, max) - start - drift`. CONTRACT §5 Apply and design §3.1 table updated; `doom-model.js` `applySource` and `doom_model.rb` `apply_source` changed in that one line. No API change. |
+| m1 | `merge_check.rb` now compares with the baseline (3 errors); all 12 bad cases add one. |
+| m2 | F1's reason corrected in CONTRACT §7 (the gem enforces `propertyNames`; the pattern stays in the validator, DB4). |
+| m3 | CONTRACT §5 Tick step 3: absent `elapsedMs` means no cap; vector `tick_gap_zero_no_clock`. |
+| m4 | 5 cases added: `fall_below_start_under_drift`, `fall_under_drift_no_rises`, `rise_at_max_under_drift_then_fall`, `server_run_unknown`, `tick_gap_zero_no_clock`. `bad_request` is the controller's 422, left to DB-C's test. Now 23 cases, 212 checks; both models pass all; the two size assertions updated. |
+| m5 | Recorded as accepted and approximate, with the optional fix for DB-D1 (CONTRACT §9). |
+| m6 | Schema text now says rev 5, right-hand rail. |
+| m7 | `DT0_BASELINE.md`: DT7 is a paired run; record ruby and json-schema versions. |
+| m8 | CONTRACT §7 line on `serverCompletedOnly` and the sticky `mission_failed`. |
+| m9 | CONTRACT §9: DB-C seeds threshold `set_global` keys at their declared defaults (log-noise). |
+| m10 | CONTRACT §9: a threshold's `start_patrol` is off after a reload (known); steer to `patrol.startWhen: "doom_threshold_<id>"`. |
+| Showcase | CONTRACT §9 for DB-F: "caps at 95" is wrong, the run reaches 100; write "primed above 15". |
+
+Behaviour change in the models: only an apply that follows drift above 0 and either a fall below `start` or a
+rise past `max` differs. With no drift the result is identical to before.

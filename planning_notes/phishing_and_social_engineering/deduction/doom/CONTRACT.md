@@ -123,8 +123,9 @@ the first that holds answers:
 | otherwise | apply, `{ applied: true }` | apply |
 
 `n` must be an integer in `1..1000`; anything else is a `422 { applied: false, reason: "bad_request" }`
-before the checks. Apply: `added = clamp(start + added + amount, 0, max) - start` (so a fall at 0 or a rise
-at `max` is partly lost); `applied[source] += 1` (once, whatever `n` was); append
+before the checks. Apply (R1 M2, clamp the level, drift included): `added = clamp(level + amount, 0, max) - start - drift`, with
+`level` and `drift` as stored before the apply (so a fall is never lost to drift, and a rise past `max` leaves no
+hidden reserve; only the 0 and `max` walls lose amount); `applied[source] += 1` (once, whatever `n` was); append
 `{ source, amount, reason, level }` to `recent` with the **authored** amount and the level after, keeping the
 last three, oldest first.
 
@@ -133,7 +134,8 @@ last three, oldest first.
 1. `gap = now - lastTickAt` if `lastTickAt` is present, else 0; a gap that is not in `1..90000` counts 0.
 2. `lastTickAt = now` (always).
 3. `activeMs = max(activeMs, min(activeMs + gap, scenarioClock.elapsedMs + 300000))` (the sanity cap;
-   `activeMs` never decreases).
+   `activeMs` never decreases). If `scenarioClock.elapsedMs` is absent (no sync has carried the clock yet), there
+   is **no cap**: do not read it as 0 (R1 m3).
 4. If `drift.from` is set and `driftFromMs` is absent: read `globalVariables[from]`, or `fromDefault` when the
    key is absent; if it is truthy (not `nil`, `false`, `0` or `""`), `driftFromMs = activeMs` (after step 3).
    It latches; the global turning false later changes nothing.
@@ -142,13 +144,13 @@ last three, oldest first.
 not in `crossed`, append the id (`newlyCrossed` lists them in that order). A fall never removes an id.
 `crossed` holds at most one entry per threshold (design §3.1's "≤ 6" is DB13's advice, not a hard bound).
 
-**Vectors:** 18 cases, 183 checks, covering the start level, sources and repeat, `n` replays (including
+**Vectors:** 23 cases, 212 checks (18 and 183 at the freeze; R1 added 5 cases and the level clamp), covering the start level, sources and repeat, `n` replays (including
 the out-of-order loss the one-at-a-time queue prevents), `server`/`unknown`, tick gaps (first tick, 90 s
 grace, over-grace, clock going back, ten ticks in a second), two tabs, the sanity cap, `drift.from` (set,
-default, stored false), the lodge's `until`, M1's example (0, `until` 25, drift 20, +30 → 50), a fall under
-drift, clamping, crossings in order and latched, exactly at `at`, crossing by drift, float order and
+default, stored false), the lodge's `until`, M1's example (0, `until` 25, drift 20, +30 → 50), falls under
+drift (including below `start`), a rise at `max` under drift, clamping, crossings in order and latched, exactly at `at`, crossing by drift, float order and
 `recent`. Each step's `expect` is a subset. A reference evaluator written from this section
-(`/data/tmp/scratch/ded-DBA/ref_eval.mjs`) meets all 183 hand-written expectations.
+(`/data/tmp/scratch/ded-DBA/ref_eval.mjs`) met the original 183 hand-written expectations; the models now meet all 212.
 
 ## 6. Wire names
 
@@ -175,7 +177,7 @@ vector or the schema check.
 
 | # | Decision | Why |
 |---|---|---|
-| F1 | Source ids use the threshold id pattern `^[a-z][a-z0-9_]{0,31}$` (validator, DB4) | they appear in `doom_sent:<source>` and `#doom_add:<source>` |
+| F1 | Source ids use the threshold id pattern `^[a-z][a-z0-9_]{0,31}$` (validator, DB4; the schema could do it with `propertyNames`, which the gem enforces, R1 m2) | they appear in `doom_sent:<source>` and `#doom_add:<source>` |
 | F2 | `doom.label`, `doom.max` and a source's `reason` are required; `thresholds` may be empty | DB1 bounds `label`; `recent` and the toast copy `reason` |
 | F3 | `strings` is closed to the eight §1.5 keys | a typo would silently fall back |
 | F4 | `lastTickAt` is absent until the first tick, which adds nothing | one minute lost at most, in the player's favour |
@@ -188,6 +190,32 @@ vector or the schema check.
 | F11 | `crossed` is bounded by the thresholds, not by 6 | DB13 only warns above six |
 | F12 | a server-run apply past `repeat`, or of an unknown source, is a no-op with a log line | a deduction answer must not fail on a doom limit |
 
+Also in force (R1 m8): `serverCompletedOnly` gains every top-level threshold `complete_task` target; the sticky
+`mission_failed` check reads either record (design §3.4, §3.5); design §3 governs anything this file does not
+restate.
+
 ## 8. Changes after the freeze
 
-None yet.
+- **R1 (2026-12-03):** the apply clamps the level, drift included (M2; section 5 "Apply", design §3.1);
+  `start_patrol` and `resume_patrol` join `actionTypeEnumAdd` (M1); absent `elapsedMs` means no cap (m3);
+  5 vectors added (m4). The models changed only in the one `added` line.
+
+## 9. Notes for builders from review R1 (DB-A, 2026-12-03)
+
+- **m1 (proof).** `/data/tmp/scratch/ded-DBA/merge_check.rb` now compares each bad case with the good document's
+  baseline error count (3: the test document lacks `scenario_brief`, `startRoom`, `rooms`), so it can print
+  `NOT CAUGHT`. Re-run: all 12 add at least one error.
+- **m5, pauses (DB-D1).** The server sees only gaps between ticks, so a pause shorter than about 30 s still
+  counts as drift, and a pause that spans a tick drops up to 60 s of active play. Accepted as approximate (the
+  effect is fractions of a unit at slow rates). If DB-D1 wants pauses exact: send a tick when a pause starts, and
+  on resume a tick that only re-bases `lastTickAt`; that changes the tick body from `{}` and goes through section 8.
+- **m9 (DB-C).** A threshold's top-level `set_global` key declared with a non-falsy default logs "Ignored a client
+  write to read-only global" on every load (`game.rb:994-1000`). Seed those keys at their declared defaults beside
+  `doom_level` (design §3.5 n8), or have the validator warn about such defaults.
+- **m10 (runtime, DB-D1 and DB-E/DB9).** Known: a threshold's top-level `start_patrol` is a one-shot effect and is not
+  saved, so after a reload the patrol is off again (`scenario-schema.json` `start_patrol` description). A threshold
+  effect runs once (mark then run) and is not replayed. `reveal_hostiles` is saved. DB9 and the authoring notes
+  should steer threshold-started patrols to `patrol.startWhen: "doom_threshold_<id>"`, which is re-read on load.
+- **For DB-F (showcase).** Design §7's claim that priming the pump "caps the run at 95" is wrong: primed at level
+  10 the fall takes only 10 and the run reaches 100 under either clamp rule (10 + 40 + 10 + 50 - 10 = 100), so
+  `sluice` stays reachable. Write "primed above 15" in the walkthrough note.
