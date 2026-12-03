@@ -32,6 +32,7 @@ VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR lodge_got_umbrella = false
+VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
 VAR oduya_asked = false
 VAR oduya_given = false
 VAR oduya_met = false
@@ -127,6 +128,10 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 ~ oduya_asked = true
 Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
 Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
+{ not lodge_favour_warned:
+    ~ lodge_favour_warned = true
+    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
+}
 -> hub.topics
 
 === oduya_favour_done ===
@@ -139,7 +144,7 @@ Narrator: Give Delphine her umbrella?
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
-Narrator: She leans in and tells you, low. It goes on your board.
+Narrator: She leans in and tells you, low. It goes in your notes.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

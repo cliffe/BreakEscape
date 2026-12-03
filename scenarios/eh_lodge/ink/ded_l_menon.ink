@@ -31,6 +31,7 @@ VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false
 VAR lodge_got_cable = false
+VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
 VAR menon_asked = false
 VAR menon_given = false
 VAR menon_met = false
@@ -126,6 +127,10 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 ~ menon_asked = true
 Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
 Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+{ not lodge_favour_warned:
+    ~ lodge_favour_warned = true
+    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
+}
 -> hub.topics
 
 === menon_favour_done ===
@@ -138,7 +143,7 @@ Narrator: Give Ravi his cable?
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
-Narrator: He leans in and tells you, low. It goes on your board.
+Narrator: He leans in and tells you, low. It goes in your notes.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

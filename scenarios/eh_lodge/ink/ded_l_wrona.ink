@@ -32,6 +32,7 @@ VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_tin = false
+VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
@@ -127,6 +128,10 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 ~ wrona_asked = true
 Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
 Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+{ not lodge_favour_warned:
+    ~ lodge_favour_warned = true
+    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
+}
 -> hub.topics
 
 === wrona_favour_done ===
@@ -139,7 +144,7 @@ Narrator: Give Tomasz his tobacco tin?
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: He leans in and tells you, low. It goes on your board.
+Narrator: He leans in and tells you, low. It goes in your notes.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:

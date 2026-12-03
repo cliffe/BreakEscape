@@ -32,6 +32,7 @@ VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR lodge_got_notebook = false
+VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
@@ -127,6 +128,10 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 ~ hargreaves_asked = true
 Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
 Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
+{ not lodge_favour_warned:
+    ~ lodge_favour_warned = true
+    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
+}
 -> hub.topics
 
 === hargreaves_favour_done ===
@@ -139,7 +144,7 @@ Narrator: Give Mei Lin her notebook?
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
-Narrator: She leans in and tells you, low. It goes on your board.
+Narrator: She leans in and tells you, low. It goes in your notes.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:

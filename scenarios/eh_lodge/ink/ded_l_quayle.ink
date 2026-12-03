@@ -38,6 +38,7 @@ VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR lodge_got_cane = false
 VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
+VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
@@ -136,6 +137,10 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 ~ quayle_asked = true
 Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
 Prof. Harriet Quayle: Bring it here, would you? I'd rather not hobble across the foyer in front of the members.
+{ not lodge_favour_warned:
+    ~ lodge_favour_warned = true
+    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
+}
 -> hub.topics
 
 === quayle_favour_done ===
@@ -148,7 +153,7 @@ Narrator: Give Harriet her cane?
 ~ quayle_given = true
 Narrator: You hand her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
-Narrator: She leans in and tells you, low. It goes on your board.
+Narrator: She leans in and tells you, low. It goes in your notes.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
 { deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

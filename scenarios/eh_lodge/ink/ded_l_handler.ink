@@ -50,7 +50,6 @@ VAR deduction_favour_ded_l_menon = false
 VAR deduction_favour_ded_l_oduya = false
 VAR deduction_favour_ded_l_wrona = false
 VAR deduction_favour_ded_l_hargreaves = false
-VAR favour_warned = false
 VAR named_quayle = false
 VAR named_menon = false
 VAR named_oduya = false
@@ -151,11 +150,7 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
         The rite's begun. Every member has a verdict, so nothing up here can change now. Go below when you're ready.
     }
 }
-{ not favour_warned and (deduction_favour_ded_l_quayle or deduction_favour_ded_l_menon or deduction_favour_ded_l_oduya or deduction_favour_ded_l_wrona or deduction_favour_ded_l_hargreaves):
-    ~ favour_warned = true
-    I see someone's put you to work. Careful whom you oblige.
-    Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+// The favour warning moved into the suspects' favour asks (lodge_favour_warned), so it lands before any favour.
 -> choices
 
 = choices
