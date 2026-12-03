@@ -369,11 +369,16 @@ export function installDeductionRuntime({
     }
 
     function verdictToast(s, kind, answer, earlyOpen, source) {
+        // verdictBeat "ink": the ink line speaks for a verdict made in ink. A fight or KO verdict has no ink beat,
+        // so it still toasts, at once, as a warning (an info toast would wait behind an open chat).
+        const inkBeat = deduction.verdictBeat === 'ink';
+        if (inkBeat && source === 'ink') return;
+        const toast_ = inkBeat ? (text) => toast(text, { type: 'warning', ms: 8000 }) : toast;
         if (revealMode === 'now') {
             const t = isObj(answer.truth) ? answer.truth : {};
-            toast(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
+            toast_(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
         } else if (kind !== 'final' && kind !== 'none') {
-            toast(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': source === 'fight' ? S.kindFight : kindWord(S, kind) }));
+            toast_(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': source === 'fight' ? S.kindFight : kindWord(S, kind) }));
         }
     }
 
@@ -391,6 +396,10 @@ export function installDeductionRuntime({
         if (answer && answer.recorded) {
             matchMark(s, value);
             verdictToast(s, kind, answer, earlyOpen, source);
+            // stakes.solvedTaskLost "verdict": the server skipped the solved task now; mirror it here
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
             // A fight verdict's lose_ally keeps its global and text at once; only the walk-out waits (d17)
             await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc, true) } : undefined);
             maybeCloseHint();

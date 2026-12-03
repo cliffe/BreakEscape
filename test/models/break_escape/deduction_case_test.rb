@@ -72,6 +72,15 @@ module BreakEscape
       assert_not plain.key?('countsView')
     end
 
+    test 'the public view carries verdictBeat when set, and omits it otherwise' do
+      s = case_scenario
+      s['social']['deduction']['verdictBeat'] = 'ink'
+      game = create(s)
+      assert_equal 'ink', game.send(:deduction_public_view, game.deduction_config)['verdictBeat']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('verdictBeat')
+    end
+
     test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
       s = case_scenario
       s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',

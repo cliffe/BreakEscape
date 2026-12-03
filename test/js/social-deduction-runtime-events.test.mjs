@@ -119,6 +119,35 @@ const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' 
 const named = (t, name) => t.writes.filter((w) => w[0] === name);
 const alertText = () => document.children.find((n) => n.attrs.role === 'alert')?.textContent;
 
+// ---- verdictBeat ---------------------------------------------------------------------------------------
+test('verdictBeat "ink": an ink verdict raises no toast; a KO verdict toasts at once as a warning; off, both toast as before', async () => {
+    const answer = { recorded: true, outcome: 'right_guilty', truth: { status: 'guilty' } };
+    const run = async (deduction, via) => {
+        const t = setup({ deduction: { verdicts: { allowed: ['accuse', 'ko'], when: 'anytime', reveal: 'now' }, ...deduction } });
+        t.stub.script('verdict', answer);
+        if (via === 'ink') await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+        else { window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' }); await settle(); }
+        t.rt.uninstall();
+        return t.toasts;
+    };
+    assert.equal((await run({ verdictBeat: 'ink' }, 'ink')).length, 0);
+    const ko = await run({ verdictBeat: 'ink' }, 'ko');
+    assert.equal(ko.length, 1);
+    assert.equal(ko[0][1], 'warning');
+    assert.equal((await run({}, 'ink')).length, 1);
+    assert.equal((await run({}, 'ko'))[0][1], 'info');
+});
+
+test('an answer with skippedTasks skips them through the objectives manager', async () => {
+    const t = setup({ deduction: { verdicts: { allowed: ['accuse'], when: 'anytime', reveal: 'now' } } });
+    const skipped = [];
+    window.objectivesManager = { skipTask: async (id) => { skipped.push(id); } };
+    t.stub.script('verdict', { recorded: true, outcome: 'wrong_guilty', truth: { status: 'clear' }, skippedTasks: ['solve_it'] });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(skipped, ['solve_it']);
+    t.rt.uninstall();
+});
+
 // ---- knockouts --------------------------------------------------------------------------------------
 test('KO: npc_ko for a suspect records a ko verdict under anytime; the mark locks as guilty', async () => {
     const t = setup();

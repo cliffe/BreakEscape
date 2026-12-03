@@ -23,7 +23,7 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings markedLabel earlyCollapse countsView].freeze
+                     tamperText nudge strings markedLabel earlyCollapse countsView verdictBeat].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
@@ -385,10 +385,24 @@ module BreakEscape
           body[:outcome] = outcome
           t = deduction_truth[s] || {}
           body[:truth] = { status: t['status'], profile: t['matched'] }
+          skipped = deduction_skip_solved_task_at_verdict!(outcome)
+          body[:skippedTasks] = skipped if skipped.any?
         end
       end
       save!
       body.merge(case: deduction_client_case, effects: effects).then { |b| { status: :ok, body: b } }
+    end
+
+    # stakes.solvedTaskLost "verdict" (opt-in): a wrong or missed call skips the solved task at once, not only at Finish.
+    # Only with reveal "now" (the answer already names the outcome). Finish's later skip answers "Already skipped".
+    def deduction_skip_solved_task_at_verdict!(outcome)
+      stakes = deduction_config['stakes'].is_a?(Hash) ? deduction_config['stakes'] : {}
+      return [] unless stakes['solvedTaskLost'] == 'verdict' && WRONG_OUTCOMES.include?(outcome)
+
+      id = stakes['solvedTask'].to_s
+      return [] if id.empty?
+
+      skip_task!(id, trusted: true)[:success] ? [id] : []
     end
 
     # POST deduction/close { verdicts?: [{ suspect, value }], ko?: [suspect] } (§5.14 "Close").
