@@ -758,18 +758,6 @@
     {
      "gid": 1288,
      "height": 32,
-     "id": 60,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 22,
-     "x": 582,
-     "y": 240
-    },
-    {
-     "gid": 1288,
-     "height": 32,
      "id": 61,
      "name": "",
      "rotation": 0,

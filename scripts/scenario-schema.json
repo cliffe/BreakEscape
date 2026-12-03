@@ -4104,6 +4104,7 @@
           "additionalProperties": false
         },
         "facilitated": {"type": "boolean"},
+        "foldResult": {"type": "boolean", "description": "Default true: a self-paced episode folds the defend sort's result card into the debrief. false keeps the sort's own result card (a full episode whose debrief comes much later, after world beats)"},
         "stepAway": {"type": "boolean", "description": "EC1 (living office): true shows the step-away panel when the runner reopens after the defend triage: Look up (enabled once kit_defend_done is true) closes the kiosk and emits episode_step_away; Carry on shows the debrief. The debrief keeps the defend answers in the state, and the success screen waits until the debrief closes. A full episode only (never a twin, brief or check); a facilitated run shows Look up on the pause after defend"},
         "stepAways": {
           "type": "array",
