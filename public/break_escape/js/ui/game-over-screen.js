@@ -11,10 +11,15 @@ export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
 
-/** "Knocked out by <name>." when the cause names someone, else the generic line. */
+/**
+ * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
+ * with "The", "A", "An" or "One" reads mid-sentence in lower case ("Knocked out by one of the circle.").
+ */
 export function knockoutMessage(cause) {
   const name = cause && typeof cause.name === 'string' ? cause.name.trim() : '';
-  return name ? `Knocked out by ${name}.` : DEFEATED_TEXT;
+  if (!name) return DEFEATED_TEXT;
+  const mid = name.replace(/^(The|A|An|One)(?= )/, (w) => w.toLowerCase());
+  return `Knocked out by ${mid}.`;
 }
 
 export class GameOverScreen {

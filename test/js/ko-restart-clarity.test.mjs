@@ -63,6 +63,11 @@ test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage(null), DEFEATED_TEXT);
     assert.equal(knockoutMessage({}), 'You have been defeated');
     assert.equal(knockoutMessage({ name: '   ' }), 'You have been defeated');
+    // a role label reads mid-sentence; a person's name is left alone
+    assert.equal(knockoutMessage({ name: 'One of the circle' }), 'Knocked out by one of the circle.');
+    assert.equal(knockoutMessage({ name: 'The Dreamer' }), 'Knocked out by the Dreamer.');
+    assert.equal(knockoutMessage({ name: 'Theo Grant' }), 'Knocked out by Theo Grant.');
+    assert.equal(knockoutMessage({ name: 'Anna Price' }), 'Knocked out by Anna Price.');
 });
 
 test('PLAYER_KO carries the attacker and the screen shows it via textContent', () => {
