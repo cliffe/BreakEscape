@@ -158,3 +158,15 @@ fixtures, showcases or the lodge.
   debrief test and the override-count test. The tests fail when the fix is reverted.
 - Not covered: the strict text (EP1-R1-4), a hung request (EP1-R1-2), reach after the confirm (EP1-R1-3),
   and the bridge (EP1-R1-1).
+
+## Outcomes (fix round, 3 Dec 2026)
+
+- **EP1-R1-1 fixed.** `bridge-deduction-d-fail.jsonl` steps 53-55 now press F until the fight confirm is up (or ask `startFight` as the console), check its text (name, cost, strict line), click "Fight", then assert a `ko` verdict with `ded_fight:ded_d_chen` and Chen hostile. `debugKO` then follows with the verdict unchanged. `deduction-d-fail` passes 42/42 via `run-suite.sh` on port 3065. The same punch pattern in `tools/playtest/showcase/bridge-sc2-ko.jsonl` (Quist) fixed the same way; `sc2-ko` passes 18/18. No other bridge punches a calm suspect (the rest use `debugKO` or emit events only).
+- **R1-2 fixed.** `startFight` races the queued verdict against `verdictLimitMs`; on the limit it warns "You can't start that now." and returns `reason: 'limit'`. A late answer still updates the case.
+- **R1-3 fixed.** After "Fight", `player-combat.js` re-checks cone and wall (`stillInReach`); out of reach, the suspect still turns hostile and `npc_attacked` fires, but no damage lands (`landPunch` skips damage at 0).
+- **R1-4 fixed.** The default confirm gets `firstPunchStrict` appended for `rigidity: "strict"`; a mission's own `fightConfirm` is used as written.
+- **R1-5 fixed (client).** `ded_fight:<s>` is written before the request and cleared on a refused or failed answer. On the time limit it is kept, since the request may still land late.
+- **R1-6 fixed.** A suspect hostile after the confirm returns `reason: 'hostile'` with no toast.
+- **R1-7** left as is.
+- **Fight wording.** New string `kindFight` ("started a fight"): the "Verdict recorded" toast (source `fight`) and the board's locked line and verdict line (`ded_fight:<s>` set) use it instead of "knocked out".
+- Tests: new cases in `deduction-fight-gate.test.mjs` (limit, strict, mark order and clearing, hostile, toast), `deduction-fight-gate-combat.test.mjs` (reach) and `social-deduction-board-model.test.mjs` (locked wording). All pass with the existing gate, combat, runtime, board-model and notification tests. (The board-model edit and its test went into HEAD inside another session's commit.)
