@@ -2675,3 +2675,7 @@ Browser slots: A and B free unless an agent above holds them.
 - Waiting: T520, then merge main into fix/ca16-pt-tom and send its hash.
 - T520 landed (3f47dff6c). SENT ca16 8fe8ed35a (fix/ca16-pt-tom merged main; validator 0/0, proof5 OK, js 1231/0, rails 6956 0F, drift 0), queued T523. T521 = ca13 r3 7b76edac9 + ca20 voice cd9c34d80. f3d05abb3 + 3558a00ab held for pins; they need a merge after ca16 lands.
 - ca16 round 2: Sonnet abd73ae435f70a66f on fix/ca16-round2 (worktree b-ca16-fix2, off 8fe8ed35a), items 1-6 incl. the "Two replied" line; browser slot B. (b-ca16-r2 is the old landed design-r1 worktree: wt-clean candidate.)
+- ca16 r2 first agent stopped at the context guard with nothing built; its handover is b-ca16-fix2 tmp/handover/ca0/ca16_r2_HANDOVER.md (3a534408d). Split:
+  (A) Sonnet a0465651e6f209d67: M-1 menu avoid box + receptacle labels, engine only. Branch fix/ca16-r2-menu, worktree b-ca16-menu, browser slot A.
+  (B) Sonnet ab456c2461878b930: phase 1 = M-5 copier bin, M-2 warning toasts, m-9/m-12/m-11 scoring and results, the "Two replied" count. Branch fix/ca16-round2, worktree b-ca16-fix2, slot B.
+  Phase 2 later (same branch): text trims (sort/report intros, debrief), choice-aware feedback, m-14 gating, replay hook.
