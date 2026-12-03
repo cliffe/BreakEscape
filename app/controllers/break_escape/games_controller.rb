@@ -117,6 +117,7 @@ module BreakEscape
     # dispense reads the inventory to keep one item of each kind held, then saves the whole
     # player_state: unlocked, two parallel dispenses both passed the hold check, and a
     # dispense saved over an inventory POST or sync_state that committed after set_game.
+    around_action :unmask_rollback_failure_around, only: [:sync_state, :doom_tick]
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
@@ -3397,7 +3398,29 @@ module BreakEscape
     # first transaction commits, then with_lock reloads @game's attributes
     # so it operates on the post-commit state instead of a stale copy.
     def with_game_lock
-      @game.with_lock { yield }
+      unmask_rollback_failure { @game.with_lock { yield } }
+    end
+
+    # A request that raises inside its transaction is rolled back, and the rollback restores each saved
+    # record's attributes (restore_transaction_record_state). When that restore itself raises (live run 1:
+    # "undefined method `value' for {}:Hash" on a game finished 0.2 s after a sync_state), Rails lets the
+    # restore error replace the real one: the log showed only the restore error. Ruby keeps the real error
+    # as its #cause, so log it and raise it, and the 500 and its log name the real fault.
+    def unmask_rollback_failure
+      yield
+    rescue NoMethodError => e
+      original = e.cause
+      raise unless original && e.backtrace.to_a.first(15).any? { |line| line.include?('restore_transaction_record_state') }
+
+      Rails.logger.error("[BreakEscape] rollback failed (#{e.class}: #{e.message.lines.first.to_s.strip}) " \
+                         "and masked #{original.class}: #{original.message.to_s[0, 500]}")
+      Rails.logger.error(Array(original.backtrace).first(25).join("\n"))
+      raise original
+    end
+
+    # sync_state and doom_tick open their own narrow-row transaction, so they get the same unmasking.
+    def unmask_rollback_failure_around(&block)
+      unmask_rollback_failure(&block)
     end
 
     # The inventory as the browser may see it: a filtered deep copy, so a held lock (a start
