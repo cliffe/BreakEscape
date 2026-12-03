@@ -323,6 +323,31 @@
                 "message": "Word's got round that someone's asking questions. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
+            },
+            {
+              "_why": "BOARD_HINT_R1 M3: the plain reading is offered, never applied. lodge_hint_offered is a client global (the 20-minute timer or a wrong call sets it); stakes never write it (M1).",
+              "eventPattern": "global_variable_changed:lodge_hint_offered",
+              "condition": "value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "If the profiles read like scripture, ask me. I'll read them plainly.",
+                "targetKnot": "plain_offer"
+              }
+            },
+            {
+              "_why": "A wrong name (server-written deduction_wrong_calls) makes the offer at once.",
+              "eventPattern": "global_variable_changed:deduction_wrong_calls",
+              "condition": "value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "onceOnly": true,
+              "setGlobal": { "lodge_hint_offered": true }
+            },
+            {
+              "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
+              "eventPattern": "global_variable_changed:deduction_missed",
+              "condition": "value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "onceOnly": true,
+              "setGlobal": { "lodge_hint_offered": true }
             }
           ]
         },
@@ -4204,6 +4229,7 @@
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "countsView": "grid",
+      "showMarked": "globalVars.lodge_hint_taken === true",
       "nudge": false,
       "strings": {
         "stakesCostly": "Stakes: a wrong call will change what you can do next. Every innocent you name, every cultist you vouch for, and every fight you start brings the tide in sooner.",
@@ -4667,7 +4693,19 @@
       }
     ]
   },
+  "timers": [
+    {
+      "id": "lodge_hint_offer_t",
+      "_why": "BOARD_HINT_R1 step 4: twenty minutes after the briefing the handler offers the plain reading, unless he already has or it was taken. Wall time, no HUD countdown.",
+      "startOnGlobal": "eh_briefing_done",
+      "delayMs": 1200000,
+      "condition": "!globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+      "setGlobal": { "lodge_hint_offered": true }
+    }
+  ],
   "globalVariables": {
+    "lodge_hint_offered": false,
+    "lodge_hint_taken": false,
     "doom_level": <%= doom_start %>,
     "doom_threshold_stirs": false,
     "doom_threshold_robes": false,
