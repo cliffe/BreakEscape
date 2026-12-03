@@ -2,7 +2,7 @@
 
 # ca02_cv_lures_defend — Scenario Graph Reference
 
-Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, a fictional haulier, and six messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.
+Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_fatima_begum_2("Fatima Begum")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_fatima_begum_3("Fatima Begum")
+  rc_npc_chidi_okeke_4("Chidi Okeke")
+  rc_npc_zainab_hussain_5("Zainab Hussain")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_fatima_begum_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_fatima_begum_3
+  training_room --> rc_npc_chidi_okeke_4
+  training_room --> rc_npc_zainab_hussain_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_fatima_begum_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2 item
+  class rc_npc_fatima_begum_3,rc_npc_chidi_okeke_4,rc_npc_zainab_hussain_5 npc
   class node_start start
 ```

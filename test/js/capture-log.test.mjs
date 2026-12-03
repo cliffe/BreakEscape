@@ -615,7 +615,7 @@ test('S7 R3-2: the awareness banner names cracking only when a cracked password 
     await settle(5);
     assert.equal(banner('signins'), rows.captureBannerText(false));
     assert.doesNotMatch(banner('signins'), /cracked/);
-    assert.match(banner('signins'), /this exercise does not record it\.$/);
+    assert.match(banner('signins'), /this training does not record it\.$/);
     reset({ globals: { se_captures: { lord_qr: structuredClone(K3D_CAPTURES.lord_qr) } }, social: { captures: { revealSecret: false } } });
     stubKeyring({ rev: 'r3', entries: [CRACKED], captures: { lord_qr: { tag: 'password', source: 'phished', account: 'lord' } } });
     await add(HOLDER);

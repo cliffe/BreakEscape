@@ -139,7 +139,7 @@ const VOICE_COPY = Object.freeze({ heading: 'Defend', text: 'Now you are the one
 const VOICE_DEFEND_ONLY_COPY = Object.freeze({ heading: 'Defend', text: 'Go through the voicemails and decide what to do with each one. Take your time: there is no trick to it, just the habits that catch these.', button: 'Open the voicemail' });
 // Message kinds read as a work phone (11 E6; push is the authenticator prompt).
 const PHONE_KINDS = new Set(['sms', 'qr', 'push']);
-const FINISHED_TEXT = 'You have finished this exercise. You can close this window.';
+const FINISHED_TEXT = 'You have finished this training. You can close this window.';
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';
@@ -155,22 +155,29 @@ const CALL_WAIT_MS = 300;                 // how often the call watcher looks fo
 const CALL_WAIT_LIMIT = 4 * 60 * 60 * 1000 / CALL_WAIT_MS; // gives up after four hours (a reopen still resumes)
 const LAUNCH_FAILED = 'That did not open. Close this window and try the kiosk again.';
 // EC1: the step-away panel's chrome. strings.stepAway / strings.stepAwayHeading replace the
-// heading and line (the end-to-end shells give their own time).
+// heading and line (the end-to-end shells give their own time). strings.stepAwayGo / stepAwaySkip
+// replace the two button labels, stepAwayTag / stepAwayTime add the tag and time lines.
 const STEP_AWAY_COPY = Object.freeze({
     heading: 'Before the debrief',
-    text: 'Look up from the kiosk to see how a case like this plays out here. It takes about 20 seconds, and your place is saved.',
-    lookUp: 'Look up',
-    carryOn: 'Carry on',
-    wait: 'Look up is ready once your result has saved.'
+    text: 'Go and see how a case like this plays out here. It takes about 20 seconds, and your place on the kiosk is saved.',
+    lookUp: 'Go and see',
+    carryOn: 'Straight to the debrief',
+    // the ready-wait note names the resolved Go label: `${label}${wait}`
+    wait: ' is ready once your result has saved.'
 });
-// E3: copy for a beat that is not the post-defend one (strings.<prefix>, <prefix>Heading and <prefix>Waiting replace it).
+// E3: copy for a beat that is not the post-defend one (strings.<prefix>, <prefix>Heading and <prefix>Waiting replace
+// it; <prefix>Go, <prefix>Skip (choose mode) and <prefix>Back (waiting mode) replace the labels).
 const BEAT_COPY = Object.freeze({
-    heading: 'Look up from the kiosk',
-    text: 'Something is happening in the room that you can see for yourself. Look up, or carry on here. Your place is saved.',
-    waiting: 'Still out there. Carry on whenever you like.',
-    carryOn: 'Carry on',
-    wait: 'Look up is ready in a moment.'
+    heading: 'Out in the room',
+    text: "There's something to do out in the room. Go there to play it, or skip this part. Your place on the kiosk is saved.",
+    waiting: "Still out there. Go back to it, or press I'm done out there when you've finished.",
+    lookUp: 'Go there',
+    carryOn: 'Skip this part',
+    back: "I'm done out there",
+    wait: ' is ready in a moment.'
 });
+// The tag line above a beat's heading, by role (strings.<prefix>Tag overrides it; '' drops it).
+const ROLE_TAGS = Object.freeze({ attack: "Attacker's side", practice: 'Try it in the room', scene: '' });
 const PAUSE_COPY = Object.freeze({
     heading: 'Pause',
     text: 'Stop here and talk it over as a group before the next step.',
@@ -274,7 +281,7 @@ const FACILITATED_STEPPED = new Set();
 
 export class EpisodeRunnerMinigame extends SocialOverlayScene {
     constructor(container, params) {
-        super(container, { title: 'Exercise', ...(params || {}) });
+        super(container, { title: 'Training', ...(params || {}) });
         this.deps = {
             renderStepStrip, renderFlipView, renderDebrief,
             measure: recordTriageResult,
@@ -389,7 +396,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (this.headerElement) this.headerElement.style.display = 'none';
         const root = el('div', 'epr-root');
         root.setAttribute('role', 'region');
-        root.setAttribute('aria-label', 'Exercise');
+        root.setAttribute('aria-label', 'Training');
         applyBrand(root, this.episode.brand);
         const kiosk = !this.facilitated;
         if (this.facilitated) root.classList.add('epr-facilitated');
@@ -559,8 +566,28 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const panel = this._panel(isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading,
             isStr(s.stepAway) ? s.stepAway : STEP_AWAY_COPY.text);
         panel.classList.add('epr-step-away');
+        this._beatTagAndTime(panel, beat, true);
         this._lookUpButton(panel, beat);
-        this._button(panel, STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+        const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
+        this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+    }
+
+    /**
+     * The tag line (above the heading) and the time line (under the body) of a beat card. The tag
+     * is strings.<prefix>Tag, else the role's default; '' drops it. The time is strings.<prefix>Time,
+     * shown only while the card offers the choice (`withTime`).
+     */
+    _beatTagAndTime(panel, beat, withTime) {
+        const p = beat ? beat.strings : 'stepAway';
+        const ownTag = this.strings[`${p}Tag`];
+        const tag = typeof ownTag === 'string' ? ownTag : (ROLE_TAGS[beat?.role] || '');
+        if (tag) panel.insertBefore(el('p', `epr-beat-tag epr-beat-tag-${beat?.role || 'scene'}`, tag), panel.firstChild);
+        const time = this.strings[`${p}Time`];
+        if (withTime && isStr(time)) {
+            const line = el('p', 'epr-beat-time', time);
+            const text = panel.querySelector('.epr-text');
+            if (text) text.after(line); else panel.appendChild(line);
+        }
     }
 
     /** E3: the step-away beat that follows defend (the legacy `stepAway: true` is this beat), or null. */
@@ -612,6 +639,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             : (isStr(s[p]) ? s[p] : BEAT_COPY.text);
         const panel = this._panel(heading, text);
         panel.classList.add('epr-step-away', 'epr-world-beat');
+        this._beatTagAndTime(panel, beat, mode === 'choose');
         if (mode === 'choose') this._lookUpButton(panel, beat);
         else if (beat.doneGlobal) {
             // the beat ended while the panel is up: move on to the next stage
@@ -623,11 +651,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 this._focus();
             }, beat.doneGlobal);
         }
-        this._button(panel, BEAT_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+        const own = s[`${p}${mode === 'waiting' ? 'Back' : 'Skip'}`];
+        const fallback = mode === 'waiting' ? BEAT_COPY.back : BEAT_COPY.carryOn;
+        this._button(panel, isStr(own) ? own : fallback, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
     }
 
     /**
-     * Carry on: store the beat as picked (one boolean; a resumeOnDone beat also stores its Via),
+     * Skip or "I'm done" (the class is still epr-carry-on): store the beat as picked (one boolean; a resumeOnDone beat also stores its Via),
      * write the beat's done global true once when it has one, and move on to the next stage.
      */
     _carryOn(beat) {
@@ -662,10 +692,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     /** Look up, disabled until the beat's ready global is true (read now, then on its change event). */
     _lookUpButton(panel, beat = this._defendBeat()) {
-        const btn = this._button(panel, STEP_AWAY_COPY.lookUp, () => this._lookUp(beat), 'epr-look-up');
-        // the post-defend beat waits on the saved result by default; every beat may replace the line with strings.<prefix>ReadyWait
-        const fallback = !beat || beat.after === 'defend' ? STEP_AWAY_COPY.wait : BEAT_COPY.wait;
-        const own = this.strings[`${beat ? beat.strings : 'stepAway'}ReadyWait`];
+        const post = !beat || beat.after === 'defend';
+        const prefix = beat ? beat.strings : 'stepAway';
+        const ownGo = this.strings[`${prefix}Go`];
+        const label = isStr(ownGo) ? ownGo : (post ? STEP_AWAY_COPY.lookUp : BEAT_COPY.lookUp);
+        const btn = this._button(panel, label, () => this._lookUp(beat), 'epr-look-up');
+        // the note names the resolved Go label; every beat may replace the line with strings.<prefix>ReadyWait
+        const fallback = `${label}${post ? STEP_AWAY_COPY.wait : BEAT_COPY.wait}`;
+        const own = this.strings[`${prefix}ReadyWait`];
         const waitText = isStr(own) ? own : fallback;
         const note = el('p', 'epr-step-away-note', waitText);
         note.setAttribute('aria-live', 'polite');

@@ -168,7 +168,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten items from the IT service desk queue: calls, a voicemail, emails and a sign-in prompt.',
             'items_post': 'Ten new items from the IT service desk queue, the same kinds as before.',
-            'scope': 'Training exercise at Quayholt Insurance. In scope: ten items from the Quayholt IT service desk queue.',
+            'scope': 'Training day at Quayholt Insurance. In scope: ten items from the Quayholt IT service desk queue.',
             'kiosk': 'A touch-screen kiosk with ten items from the service desk queue, ready for the {nth} check.',
             'aim_desc': 'Work through ten items at the training kiosk.',
             'end': 'Work through the ten items at the training kiosk.',
@@ -203,7 +203,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten items from a Quayholt inbox, emails and pages opened from links.',
             'items_post': 'Ten new items from a Quayholt inbox, the same kinds as before.',
-            'scope': 'Training exercise at Quayholt Insurance. In scope: ten items from a Quayholt inbox, emails and pages opened from links.',
+            'scope': 'Training day at Quayholt Insurance. In scope: ten items from a Quayholt inbox, emails and pages opened from links.',
             'kiosk': 'A touch-screen kiosk with ten emails and pages from a Quayholt inbox, ready for the {nth} check.',
             'aim_desc': 'Sort ten items at the training kiosk.',
             'end': 'Sort the ten items at the training kiosk.',

@@ -2,7 +2,7 @@
   "scenario_id": "ca13_ai_assistant",
   "scenario_name": "The AI assistant: both sides",
   "titleScreenName": "The AI assistant",
-  "scenario_brief": "You're on a training exercise at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
+  "scenario_brief": "You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
   "endGoal": "Write the supplier brief, then handle the assistant inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -466,7 +466,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Brightwell Foods. In scope: one practice supplier brief, the approved assistant, and supplier emails, voicemails and video calls to handle. No real person's voice or face is used; nothing you write leaves the game.",
+      "scopeNote": "Training day at Brightwell Foods. In scope: one practice supplier brief, the approved assistant, and supplier emails, voicemails and video calls to handle. No real person's voice or face is used; nothing you write leaves the game.",
       "stages": [
         "brief",
         "write",
@@ -491,8 +491,9 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
-        "brief": "You're on a training exercise at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
+        "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about what the assistant wrote. Your place on the kiosk is saved.",
+        "stepAwayGo": "Read the summary",
+        "brief": "You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
         "stages": {
           "write": {
             "text": "Write one supplier brief for the assistant to read. You choose the wording, and one wording carries a line hidden for the assistant, which the preview shows once you pick it. The meter gives you hints before you send. Your first Send is final."
@@ -876,7 +877,7 @@
             "avatar": "npc_neutral"
           },
           "to": "accounts@mossgate-supplies.example",
-          "subject": "Training exercise: write the supplier brief",
+          "subject": "Training day: write the supplier brief",
           "body": "Brightwell Assist is live. For the attacker half, write one supplier brief for the assistant to read, plain or with an instruction hidden in it. Then you'll use the assistant yourself and deal with what lands. The kiosk has the rest.\nGwen Pritchard, IT",
           "time": "09:05",
           "unread": true,
@@ -1384,11 +1385,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Brightwell assistant exercise: first the one supplier brief to write, then the assistant and the messages to handle.",
+          "observations": "A touch-screen training kiosk for the Brightwell assistant training: first the one supplier brief to write, then the assistant and the messages to handle.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Brightwell assistant exercise. Episode finished."
+              "value": "A touch-screen training kiosk for the Brightwell assistant training. Episode finished."
             }
           ],
           "minigameData": {

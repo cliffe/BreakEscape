@@ -51,7 +51,7 @@ VAR hub_quiet = false
         { phish_sso_staff_attempts > 0:
             Niamh Doherty: Your email with the link has gone to Hana. Now take the other seat and check the pages that land behind links like yours.
         - else:
-            Niamh Doherty: Welcome to the Quayholt exercise. Start at the kiosk: research us, build a sign-in page and send the link, then swap seats and check the pages yourself.
+            Niamh Doherty: Welcome to Quayholt's training day. Start at the kiosk: research us, build a sign-in page and send the link, then swap seats and check the pages yourself.
         }
     }
     }

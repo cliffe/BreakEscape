@@ -49,7 +49,7 @@ VAR hub_quiet = false
             Nilesh Solanki: Good. One reused password opened his account, no clever cracking at all.
             Nilesh Solanki: Now it's your turn in the seat. Your phone's buzzing, and someone has a password of yours.
         - else:
-            Nilesh Solanki: Welcome to the Tarrowby exercise. Most passwords aren't cracked. They're guessed, reused or handed over.
+            Nilesh Solanki: Welcome to Tarrowby's training day. Most passwords aren't cracked. They're guessed, reused or handed over.
             Nilesh Solanki: Start at the kiosk. I'll show you how, on a made-up colleague, then you shut it down on your own account.
             Nilesh Solanki: Nothing you touch here is a real password.
         }

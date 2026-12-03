@@ -80,10 +80,13 @@ const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
     'privacy', 'sandbox', 'assistant', 'defendProgress', 'debriefSeen']);
 
+/** The roles a beat may carry: the attacker's side, a practice moment in the room, or a plain scene. */
+export const BEAT_ROLES = Object.freeze(['attack', 'practice', 'scene']);
+
 /** The legacy `stepAway: true` as the one post-defend beat it stands for (E3). */
 const LEGACY_BEAT = Object.freeze({
     id: 'found_stick', after: 'defend', event: STEP_AWAY_EVENT, readyGlobal: STEP_AWAY_READY_GLOBAL, doneGlobal: null,
-    pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false
+    pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice'
 });
 
 /**
@@ -93,8 +96,9 @@ const LEGACY_BEAT = Object.freeze({
  * defendOnly (twin) non-check episode has beats; a brief or a check mission has none. A beat is kept when its `after` is a stage this episode runs but
  * not the last, its `pickedKey` is a plain name that no state field uses, and `id`, `after` and
  * `pickedKey` are each unseen so far; the beat after defend must be followed by the debrief and
- * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`.
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone }.
+ * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`. `role` is kept when it is
+ * one of BEAT_ROLES; otherwise it takes the position default (`practice` after defend, `scene` elsewhere).
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -126,7 +130,8 @@ export function stepAwayBeats(episode) {
             doneGlobal, pickedKey,
             strings: isStr(b.strings) ? b.strings : (isDefend ? 'stepAway' : 'worldBeat'),
             facilitated: b.facilitated !== false,
-            resumeOnDone: b.resumeOnDone === true
+            resumeOnDone: b.resumeOnDone === true,
+            role: BEAT_ROLES.includes(b.role) ? b.role : (isDefend ? 'practice' : 'scene')
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));

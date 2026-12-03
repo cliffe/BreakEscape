@@ -2,7 +2,7 @@
   "scenario_id": "ca10_downloads_and_fake_checks",
   "scenario_name": "Downloads and fake checks: the whole web",
   "titleScreenName": "Fake downloads and checks",
-  "scenario_brief": "You're on a training exercise at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
+  "scenario_brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
   "endGoal": "Build and send the page, then sort the morning's web pages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -506,7 +506,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: one practice page from ready-made parts, and the web pages you meet in a morning's work. No real site is touched and nothing runs on your computer.",
+      "scopeNote": "Training day at Quayholt Insurance. In scope: one practice page from ready-made parts, and the web pages you meet in a morning's work. No real site is touched and nothing runs on your computer.",
       "stages": [
         "brief",
         "osint",
@@ -538,11 +538,12 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
+        "stepAway": "Go and see a colleague at their workstation for a minute. They may ask you something about a supplier page. Your place on the kiosk is saved.",
+        "stepAwayGo": "Check the supplier page",
         "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you kept a fake page away from the rest of your team.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training exercise at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
+        "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
         "flipHeading": "Now it lands on a colleague",
         "flipIntro": "This is the email you sent Leo, the operations colleague who places the weekly Fernside order. The parts picked out below are what would give it away.",
         "flipDefenderLine": "Leo reached your page between jobs. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
@@ -774,13 +775,13 @@
           "id": "brief",
           "mailbox": "analyst",
           "from": {
-            "name": "Exercise lead",
-            "address": "lead@exercise.example",
+            "name": "Training lead",
+            "address": "lead@training.example",
             "avatar": "npc_neutral"
           },
           "to": "analyst@quayholt.example",
-          "subject": "Training exercise: Quayholt Insurance",
-          "body": "Hi,\n\nThis is the Quayholt Insurance training exercise. In scope: this inbox and the colleague listed on it. Find out which supplier portal the team orders through, then build a fake 'verify you are human' check in the builder, on that supplier's own site. Send one short email to bring the colleague to the portal. There is no link to send: they open it from their own bookmark. Nothing is built for real, nothing runs on anyone's computer, and no command is ever shown.\n\nExercise lead",
+          "subject": "Training day: Quayholt Insurance",
+          "body": "Hi,\n\nThis is the Quayholt Insurance training day. In scope: this inbox and the colleague listed on it. Find out which supplier portal the team orders through, then build a fake 'verify you are human' check in the builder, on that supplier's own site. Send one short email to bring the colleague to the portal. There is no link to send: they open it from their own bookmark. Nothing is built for real, nothing runs on anyone's computer, and no command is ever shown.\n\nTraining lead",
           "time": "09:05",
           "unread": true,
           "folder": "inbox"
@@ -1472,15 +1473,15 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks exercise: first build one fake 'verify you are human' check on a supplier's own site and send the email that brings a colleague to it, then a morning of browser screens to sort.",
+          "observations": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks training: first build one fake 'verify you are human' check on a supplier's own site and send the email that brings a colleague to it, then a morning of browser screens to sort.",
           "observationVariants": [
             {
               "condition": "globalVars.phish_order_colleague_landed && !globalVars.episode_e10_downloads_and_fake_checks_defend_complete",
-              "value": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks exercise. Your fake check is live on the supplier's own site and the email is away to your colleague; next, sort the morning's browser screens."
+              "value": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks training. Your fake check is live on the supplier's own site and the email is away to your colleague; next, sort the morning's browser screens."
             },
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks exercise. Episode finished."
+              "value": "A touch-screen training kiosk for the Quayholt downloads-and-fake-checks training. Episode finished."
             }
           ],
           "minigameData": {

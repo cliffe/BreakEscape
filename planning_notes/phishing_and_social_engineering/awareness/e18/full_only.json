@@ -47,7 +47,7 @@
     },
     "passphraseDemo": { "words": ["harbour", "ladder", "crimson"], "neverLands": true },
     "landedGlobal": "guess_e18_landed", "sprayedGlobal": "guess_e18_sprayed",
-    "note": "No real password is typed here; every account, word and pair is made up for the exercise."
+    "note": "No real password is typed here; every account, word and pair is made up for this training."
   },
 
   "flipAftermath": {

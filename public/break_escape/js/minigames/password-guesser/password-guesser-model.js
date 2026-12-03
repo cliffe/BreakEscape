@@ -31,7 +31,7 @@ const isStr = (v) => typeof v === 'string' && v.length > 0;
 
 export const DEFAULT_TEXT = Object.freeze({
     heading: 'Guess list',
-    note: 'No real password is typed or stored here. Every guess is made up for the exercise.',
+    note: 'No real password is typed or stored here. Every guess is made up for this training.',
     // E9 F1: the other stages warn that a reload restarts the round; the guesser did not, so a
     // reload mid-run silently reset the tried guesses. This line says so (strings.reloadNote wins).
     reloadNote: 'If you close or reload before you switch the rig off, the guess list starts again from the top.',
@@ -58,7 +58,7 @@ export const DEFAULT_TEXT = Object.freeze({
     found: 'found',
     blocked: 'not run',
     sprayed: 'tried once on every account',
-    noteOrg: 'No real password, list or breach is used here. Every name, word and row is made up for the exercise.',
+    noteOrg: 'No real password, list or breach is used here. Every name, word and row is made up for this training.',
     rosterHeading: 'Who works here',
     rosterIntro: 'The staff list came from the public team page and the shape of the email addresses. No password was needed.',
     rosterNames: 'Names from the team page',

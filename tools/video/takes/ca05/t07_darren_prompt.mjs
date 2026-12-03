@@ -10,6 +10,7 @@
 // Marks: player-sprite, kiosk-open, look_up, bubble-start/end:kit_darren_price (text), bark1_start, bark2_start, bark2_end (bark 1 has no own end: its bubble clears when bark 2 starts),
 //   tts (each POST /tts answer), frame:t+N every 2 s, choice-menu-opened (only if it shows), end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts } from './_ca05.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -22,11 +23,11 @@ export default async (page, bridge, mark) => {
   const tw = watchTts(page, mark);
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
   await sleep(1000);
   const g0 = (await bridge.getState()).globals || {};
   mark('globals-before-look-up', { kit_quiet: g0.kit_quiet, kit_ca05_out: g0.kit_ca05_out, kit_ca05_there: g0.kit_ca05_there });
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let b1 = false, b2 = false, b2end = false, menu = false, next = 2;
   const open = () => page.evaluate(() => !!(window.npcWorldBubbles && window.npcWorldBubbles.says && [...window.npcWorldBubbles.says.values()].some(s => /approve it/.test((s.pages || []).join(' ')))));
   while (Date.now() - t0 < 40000) {

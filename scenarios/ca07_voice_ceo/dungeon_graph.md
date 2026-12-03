@@ -2,7 +2,7 @@
 
 # ca07_voice_ceo — Scenario Graph Reference
 
-Awareness episode E7, the cross-role finale. You're on an authorised exercise at Brightwell Foods, a fictional food manufacturer. First you're on the red team: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.
+Awareness episode E7, the cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,31 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_agnieszka_duda_2("Agnieszka Duda")
+  rc_vm_voice_ravinder_train_2{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_ravinder_cloned_3{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_lindiwe_gate_4{"Voicemail audio (Lindiwe Mokoena)"}
+  rc_kit_coffee_5{"Coffee station"}
+  rc_kit_cooler_6{"Water cooler"}
+  rc_kit_ca07_pc_7{"Graham's PC"}
+  rc_kit_ca07_folder_8{"Folder"}
+  rc_npc_agnieszka_duda_9("Agnieszka Duda")
+  rc_npc_gwen_pritchard_10("Gwen Pritchard")
+  rc_npc_graham_whitfield_11("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_agnieszka_duda_2
+  training_room --> rc_vm_voice_ravinder_train_2
+  training_room --> rc_vm_voice_ravinder_cloned_3
+  training_room --> rc_vm_voice_lindiwe_gate_4
+  training_room --> rc_kit_coffee_5
+  training_room --> rc_kit_cooler_6
+  training_room --> rc_kit_ca07_pc_7
+  training_room --> rc_kit_ca07_folder_8
+  training_room --> rc_npc_agnieszka_duda_9
+  training_room --> rc_npc_gwen_pritchard_10
+  training_room --> rc_npc_graham_whitfield_11
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_agnieszka_duda_2 npc
+  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8 item
+  class rc_npc_agnieszka_duda_9,rc_npc_gwen_pritchard_10,rc_npc_graham_whitfield_11 npc
   class node_start start
 ```

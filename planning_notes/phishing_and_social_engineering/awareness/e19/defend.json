@@ -221,13 +221,13 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Training exercise at Quayholt Insurance. In scope: your own choices at the desk this afternoon, and the desk inbox. Nothing you do here leaves the game, and nothing here is real malware.",
+    "scopeNote": "Training day at Quayholt Insurance. In scope: your own choices at the desk this afternoon, and the desk inbox. Nothing you do here leaves the game, and nothing here is real malware.",
     "defend": { "setId": "e19_lock_the_doors", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on a training exercise at Quayholt Insurance. It is an ordinary Thursday afternoon at a Quayholt desk. First you make the everyday calls anyone makes on a busy afternoon: a restart prompt, a document that wants you to switch something on, a warning from the security software, a file to save. Then you see where each one led by the end of the day. After that you take the desk inbox one item at a time. Only the inbox is scored. This episode shows a ransomware message and plays out where an afternoon's choices lead, your own machine among them; there are no alarms or flashing screens.",
+      "brief": "You're on a training day at Quayholt Insurance. It is an ordinary Thursday afternoon at a Quayholt desk. First you make the everyday calls anyone makes on a busy afternoon: a restart prompt, a document that wants you to switch something on, a warning from the security software, a file to save. Then you see where each one led by the end of the day. After that you take the desk inbox one item at a time. Only the inbox is scored. This episode shows a ransomware message and plays out where an afternoon's choices lead, your own machine among them; there are no alarms or flashing screens.",
       "flipHeading": "Later that afternoon",
       "allPhishRight": "Every problem was caught, with every sign named.",
       "noBlameLine": "Opening the wrong file, or postponing a restart, happens to careful people on a busy afternoon; this is how most incidents start, not a sign anyone was careless. What turns it into harm is silence. Nobody at Quayholt is in trouble for reporting, including their own slip.",
@@ -247,8 +247,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e19_malware_and_updates_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is harmless and unused in the defend-only shell, and flipMontageByChoice is never carried into it). The conceptPanel array is carried over, so all four concept cards show in the defend-only debrief (ENG-09b).",
-      "brief": "You're on a training exercise at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, some is a program or a page trying to get you to open a door, and one is a colleague whose screen has just locked. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: the desk inbox."
+      "brief": "You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, some is a program or a page trying to get you to open a door, and one is a colleague whose screen has just locked. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here.",
+      "scopeNote": "Training day at Quayholt Insurance. In scope: the desk inbox."
     }
   }
 }

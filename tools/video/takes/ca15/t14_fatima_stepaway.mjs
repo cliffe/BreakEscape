@@ -9,6 +9,7 @@
 //     "--hide-hud --zoom-step 1"
 // Marks: kiosk-open, look_up, bubble-start/end:<npc>, bark_start, ask_start, ask_end (bubble gone), frame:t+N every 2 s, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite } from './_ca15.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -20,9 +21,9 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark);
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
   await sleep(1000);
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let bark = false, ask = false, next = 2, askGoneAt = 0;
   while (Date.now() - t0 < 16000) {
     const el = (Date.now() - t0) / 1000;

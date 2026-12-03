@@ -1,0 +1,102 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Wary Dev: the dodge makes him wary, logs no pretext, hides the three pretexts and the parcel; passage is never gated (no exit tag, honest nudge and goodbye stay)"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "appointment",
+    "know them when I see them"
+   ]
+  },
+  {
+   "said": [
+    "Who are you seeing",
+    "Not got a name for me"
+   ]
+  },
+  {
+   "expect": {
+    "kp_dev_wary": true,
+    "kp_reception_pretext": false,
+    "kp_dev_named_host": false
+   }
+  },
+  {
+   "choices": {
+    "has": [
+     "Shouldn't you ring",
+     "Just finding my way round"
+    ],
+    "lacks": [
+     "visitor list",
+     "Parcel delivery",
+     "appointment"
+    ],
+    "count": 2
+   }
+  },
+  {
+   "note": "Re-talk opens on the wary line; the honest nudge still works and logs no pretext"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "Shouldn't you ring"
+   ]
+  },
+  {
+   "said": [
+    "eye on you",
+    "I should, shouldn't I"
+   ]
+  },
+  {
+   "expect": {
+    "kp_reception_pretext": false
+   }
+  },
+  {
+   "choices": {
+    "lacks": [
+     "visitor list",
+     "Parcel delivery",
+     "appointment"
+    ],
+    "count": 1,
+    "last": "Just finding my way round"
+   }
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "Just finding my way round"
+   ]
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "Just finding my way round"
+   ]
+  },
+  {
+   "said": [
+    "eye on you"
+   ],
+   "notSaid": [
+    "Anything I can sort"
+   ]
+  },
+  {
+   "expect": {
+    "kp_reception_pretext": false,
+    "kp_dev_wary": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

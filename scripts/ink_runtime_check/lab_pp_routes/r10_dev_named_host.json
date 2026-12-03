@@ -1,0 +1,44 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "Named host: a real name off the visitor book is waved through with the host call named; Dev is not wary"
+  },
+  {
+   "talk": "dev",
+   "picks": [
+    "appointment",
+    "Gareth Fairbairn"
+   ]
+  },
+  {
+   "said": [
+    "Who are you seeing",
+    "Mr Fairbairn",
+    "ring up to say you're here"
+   ],
+   "notSaid": [
+    "Not got a name"
+   ]
+  },
+  {
+   "expect": {
+    "kp_reception_pretext": true,
+    "kp_dev_wary": false,
+    "kp_dev_named_host": true
+   }
+  },
+  {
+   "choices": {
+    "lacks": [
+     "visitor list",
+     "Parcel delivery",
+     "appointment"
+    ]
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
