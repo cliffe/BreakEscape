@@ -4046,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "a704d730ed77ee4ea08d0ffdf145033e45072457f133d8a1fc90566f49f13837",
+      "sourceHash": "d718e09bdfae729c3ecbd07a1cdd70b7a29f26ef4a71dc4e0d44e9a345257d9f",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4167,7 +4167,7 @@
         "42. ℹ️ Outage: resource 'lw_post_printer' is down while \"lw_post_printer_jammed\" holds; it starts up.",
         "43. ℹ️ Reachable without a foothold: sign-in host 'hot_desk_pc' in open room 'open_plan'",
         "44. ℹ️ Reachable without a foothold: sign-in host 'staff_pc_2' in open room 'open_plan'",
-        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 20, above its cap of 10 (plan section 7). A plan that needs more must say why.",
+        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 22, above its cap of 10 (plan section 7). A plan that needs more must say why.",
         "",
         "NPC habits report (for authors and regression testers; never shown to a tester playing blind):",
         "- hampshire: level high (its own awareness)",
@@ -4181,7 +4181,7 @@
         "ℹ️ Work kieran: lw_post_printer (admitted, down while lw_post_printer_jammed).",
         "ℹ️ Workaround kieran[0] prop_door at 50: opens room 'P1', which stays open for the mission; 2 failed use(s) at perFail 25; tell 1, tell 2, then the workaround; about 40 s of outage; earliest by a modified browser 2 s after the first counted fail.",
         "",
-        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 20/10; office-life items 2/4; small keys 32/64",
+        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 22/10; office-life items 2/4; small keys 34/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -4893,8 +4893,8 @@
           }
         ]
       },
-      "graphMdHash": "9e203132463c44c8d5b91e0e1a7c250472c8fe62d2e122b3228997004c32c914",
-      "graphHtmlHash": "622c2ff6eff6dc73e66b4cc3b5541f9c9d4f98aca46601269bcec4f8f316b71d"
+      "graphMdHash": "4a63eb153c2038b2f44b2eb4a543e640d4107a8d4c28d3bc2957f58fef0f1397",
+      "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
       "sourceHash": "79b48d30475609c4d814a3cdf2a3867e14d0a4d6feb6da673775c4c06260d93f",
