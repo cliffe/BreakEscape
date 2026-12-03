@@ -175,3 +175,52 @@ engine question as "Q: ..." with the step and the trace. Do not include scenario
 - The P8 probe's runner could not walk to Hesketh because the player was stuck in the gallery. That was the probe's
   copy of `showcase_doom_bar_case`; the lodge has no gallery. If the player is stuck anywhere in the lodge, report the
   room, the position and the nearest door.
+
+## Live run 1 (3 Dec, Haiku, server :3087 at f7bbdfd4)
+
+Setup: HEAD f7bbdfd4fe48f53f3da0fceb4c20d9ac1f788845; `git status --short | wc -l` = 10 (untracked `scenarios/eh_lodge/ink/*.ink.json`, owned by others; not touched). Keyless server on 3087 (not 3043, which another agent holds). Games made with `tools/playtest/swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge`; ids 1420, 1428-1449 range (per part). Logs and screenshots: `/data/tmp/scratch/ded-l6live/`. Browser driven through `playtest-session.js` (headless) with `window.__test` and `window.deductionRuntime`. Disk checked before each Part (/data 3.3 to 4.0 GB, / 1.1 GB; both above 0.8 GB). Mid-run, the swap script failed twice because another agent was regenerating `scripts/scenario-schema.json` (empty at 05:24); a retry succeeded.
+
+Results (P = pass, F = fail, S = skipped, N = not run):
+
+| Part | Step | Result | Note |
+|---|---|---|---|
+| 0 | 1 | P | no bar, `doom_level` 23 |
+| 0 | 2 | P | "1 ft"; board "Undercroft: 1 ft. Slack water."; mark labels in `.doom-glyph` data-label, not visible text at rest |
+| 0 | 3 | P | 23 after 3 min walk; 24 held for 2 min in Menon's chat |
+| 1 | 1 | P | 24 to 25 (+1 right_call), no doom card |
+| 1 | 2 | P | 25 to 52, `stirs`, codex margin 1, handler line (delayed about 5 s); word_out 55 (second word_out no change) |
+| 1 | 3 | P | margin 1 from global (lectern text not read) |
+| 1 | 4 | P | 55 to 82, `robes`, margin 2, handler line once; board "4 ft and rising fast." (game 1432) |
+| 1 | 5 | P | 100, confirm "Go below"/"Not yet", "Not yet" focused |
+| 1 | 6 | P | declined, 100, no re-offer over 3 min |
+| 1 | 7 | P | 77 to 74, `stirs`, `robes` kept |
+| 2 | 1 | P | "I'm ready to go below." offered |
+| 2 | 2 | P | choices "1. Not yet." then "2. Go below."; closed; debrief (Case File) opened |
+| 2 | 3 | P | Finish at 100, no rise; reload: 100, closed, no confirm |
+| 2 | 4 | P | 77 closed and finished at 77, board "4 ft" |
+| 2 | 5 | F | 50 with `stirs` latched by word_out, margin 0, no handler line; but "The circle stirs" mark card did show (doc: no card beyond the rise's) |
+| 3 | 1 | P | 77 to 100 from inside the chat; no confirm while chat open; one confirm after the chat closed itself |
+| 3 | 2 | F | EP1 "Not yet" left 77 (P); "Fight" took 100 and the rite confirm was not observed; Hargreaves KO'd the player (HP 0) before any answer |
+| 3 | 3 | P | 100 with phone-chat open (no confirm); one confirm after close |
+| 3 | 4 | N | rite once checked only on steps 1 and 3 |
+| 4 | 1 | F | rite confirm seen 17.5 s after Fight, HP 100; "Go below" closed the case, but Hargreaves stayed hostile and KO'd the player after closing ("You were attacked!"); debrief not opened |
+| 4 | 2 | F (inconclusive) | fight with Quayle; reload restored the player to lodge_foyer (not the library); `ded_fl:ded_l_quayle` not visible in globals; no hostile-restore log line; `game_loaded` only. Setup skipped the briefing in this game (drift not counted) |
+| 5 | 1 | P | 53 with stirs before and after reload; no toasts after reload |
+| 5 | 2 | N | (a) not run; (b) setup, then the reload hit the "RESUME SESSION?" dialog before any confirm, so no answer can be read |
+| 5 | 3 | N | |
+| 5 | 4 | P | no bar before briefing across reload (shown false) |
+| 5 | 5 | N | mid-drift 8 min not run |
+
+First failure per Part (with logs in `/data/tmp/scratch/ded-l6live/`):
+- Part 0: none.
+- Part 1: none.
+- Part 2: step 5, the mark card for the late `word_out` still shows (`p4-s5-wordout.txt`, `p4-session.jsonl`).
+- Part 3: step 2, KO before the rite confirm was seen (`p6-s3-2-fight.txt`, `p6-session.jsonl`).
+- Part 4: step 1, hostile after Go below and KO (`p8-s4-1-after.txt`, `p8-s4-1-hostile.txt`, `p8-session.jsonl`). Step 2 inconclusive (`p9-s4-2-pre.txt`, `p9-s4-2-post.txt`).
+- Part 5: none failed; steps 2, 3, 5 not run (step 2 blocked by the resume dialog on reload, `p11-s5-2b-now.txt`).
+
+Watch item (rite confirm over a running hit): the confirm for game 1443 (`p8-s4-1-confirm-seen.txt`) opened with HP 100 and was answered about 0.5 s later. HP then fell to 80 and then 0 while Hargreaves stayed hostile, so HP was lost behind the modal or after it closed; not separable from this run. No screenshot was taken of the confirm over the fight (the doc asked for one). The 3 Fight-fight in game 1438 (`p6`) gave no screenshot of the rite confirm either.
+
+Screenshots: `p0-s2-board.png`, `p0-s2-bar.png` (HUD bar, 1 ft), `p1-s2-wrongcall-notice-stack.png` (m11 notice stack on the first wrong call), `p1-s5-rite-confirm.png` (rite confirm, "Not yet" focused), `p0-s3-hall-stuck.png`, `p6-s3-2-ep1-confirm.png` (not written; the screenshot call ran), `p6-s3-2-ko.png`.
+
+Q (engine): (1) Part 4 step 1: "Go below" does not end an active fight; the hostile NPC keeps attacking after the close. (2) Part 2 step 5: the mark card appears for a late mark (the trigger guard covers the handler line and margin but not the card). (3) Part 4 step 2: reload restores the room to the last save (foyer) and the hostile state is not visible; `ded_fl` not readable. (4) Part 3 step 2: the rite confirm did not reach the screen before a KO after Fight with no answer.
