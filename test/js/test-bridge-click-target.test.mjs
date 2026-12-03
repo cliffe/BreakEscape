@@ -23,7 +23,7 @@ mkdirSync(join(dir, 'utils'), { recursive: true });
 mkdirSync(join(dir, 'core'), { recursive: true });
 
 // The real modules under test.
-for (const f of ['index.js', 'aim.js']) writeFileSync(join(sysBridge, f), readFileSync(join(bridgeSrc, f), 'utf8'));
+for (const f of ['index.js', 'aim.js', 'pick-lock.js']) writeFileSync(join(sysBridge, f), readFileSync(join(bridgeSrc, f), 'utf8'));
 
 // Engine stubs, steered per test through globalThis.
 const G = 'globalThis';

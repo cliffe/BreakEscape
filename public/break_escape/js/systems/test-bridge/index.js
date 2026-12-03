@@ -52,6 +52,7 @@ import { accessBridge } from './access.js';
 import { networkBridge } from './network.js';
 import { wifiPanelBridge } from './wifi-panel.js';
 import { lockStepBridge } from './lock-step.js';
+import { pickLock as pickLockImpl } from './pick-lock.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
 // never assigns it globally. Used only by moveTo's documented off-screen
@@ -2431,6 +2432,28 @@ const bridge = {
 
     /** The currently open minigame's namespace (see minigames.js). */
     minigame: minigameBridge,
+
+    /**
+     * Open a lock and wait for the unlock: interact(target) if no lockpicking minigame is open,
+     * switch from key mode, completeLockpick (the bridge's documented exception), then wait for
+     * door_unlocked / item_unlocked. See pick-lock.js. PASS (assisted).
+     */
+    pickLock: (target = null, opts = {}) => {
+        const result = pickLockImpl({
+            interact: (id) => bridge.interact(id),
+            active: () => window.MinigameFramework?.currentMinigame || null,
+            summary: activeMinigameSummary,
+            complete: (o) => minigameBridge.completeLockpick(o),
+            waitForMinigame, waitForEvent, waitUntil, sleepFrames,
+            clickSwitch: () => {
+                const btn = document.getElementById('lockpicking-switch-mode-btn');
+                if (!btn || btn.disabled) return false;
+                btn.click();
+                return true;
+            }
+        }, target, opts);
+        return result.then((r) => { logAction('pickLock', { target }, r); return r; });
+    },
 
     /**
      * Per-id access, so a test can be explicit about which minigame it thinks
