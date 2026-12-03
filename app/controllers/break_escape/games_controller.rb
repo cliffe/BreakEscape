@@ -2170,7 +2170,9 @@ module BreakEscape
     def found_mail
       authorize @game if defined?(Pundit)
 
-      render json: { messages: @game.found_mail_for_client }
+      messages = @game.found_mail_for_client
+      filter_requires_recursive(messages) # as the bootstrap copy is (notes are stripped in the model)
+      render json: { messages: messages }
     end
 
     # GET /games/:id/keyring?pc_id=&foothold=&from=&relay=&rev=

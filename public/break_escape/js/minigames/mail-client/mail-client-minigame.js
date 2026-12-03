@@ -202,16 +202,18 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     /**
      * A found account's seeded mail is not in the bootstrap (the server withholds it until the account
-     * is found). When a listed found account has none of its seeds in the config, ask GET /found_mail
-     * once, add what comes back to the config and mailState, and redraw. A failed ask leaves the
-     * mailbox empty; the next open asks again.
+     * is found). When a listed kind "found" account has none of its seeds in the config, ask GET
+     * /found_mail, add what comes back to the config and mailState, and redraw. Asked once per page
+     * for each set of found accounts (a mailbox that legitimately has no seeds is not re-asked on every
+     * open); a failed ask is forgotten so the next open asks again. A timed seed (deliverAt) starts its
+     * countdown here, when it is first loaded after the gate opens, not at the start of the game.
      */
     async _loadFoundMail() {
         const cfg = this.config;
         const seeds = Array.isArray(cfg.seededMessages) ? cfg.seededMessages : [];
-        const need = this.accounts.some((acct) => {
+        const found = this.accounts.filter((acct) => {
             const authored = (cfg.accounts || []).find((a) => a && a.id === acct.id);
-            return authored && typeof authored.unlockedBy === 'string' && authored.unlockedBy
+            return authored && authored.kind === 'found' && typeof authored.unlockedBy === 'string' && authored.unlockedBy
                 && !seeds.some((m) => m && m.mailbox === acct.mailbox);
         });
         const ask = this.params.fetchFoundMail
@@ -221,10 +223,13 @@ export class MailClientMinigame extends SocialOverlayScene {
                     return (window.ApiClient || window.APIClient).get('/found_mail');
                 }
                 : null);
-        if (!need || !ask || this._foundMailAsked) return;
-        this._foundMailAsked = true;
+        if (!found.length || !ask) return;
+        const key = found.map((a) => a.id).sort().join('|');
+        const asked = (MailClientMinigame._foundMailAsked ||= new Set());
+        if (asked.has(key)) return;
+        asked.add(key);
         let answer = null;
-        try { answer = await ask(); } catch (err) { this._foundMailAsked = false; console.warn('Could not load the found mailbox', err); return; }
+        try { answer = await ask(); } catch (err) { asked.delete(key); console.warn('Could not load the found mailbox', err); return; }
         const fresh = (Array.isArray(answer?.messages) ? answer.messages : [])
             .filter((m) => m && typeof m === 'object' && m.id && m.mailbox && !seeds.some((x) => x && x.id === m.id));
         if (!fresh.length || !this.root) return;
@@ -619,6 +624,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader.selectedId = null;
         this.notice = this.account && this.account.id === id ? `Account created: ${this.account.address}` : '';
         this._refresh();
+        this._loadFoundMail(); // a no-op for a created account; asks only for a found one in the list
         if (hadCompose) this.openCompose();
         this.switcher?.focus?.();
         this._changed({ type: 'account-created', id, mailbox: this.account?.mailbox });

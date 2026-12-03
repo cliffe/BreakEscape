@@ -12,7 +12,8 @@ module BreakEscape
     SEEDS = [
       { 'id' => 'welcome', 'mailbox' => 'guest', 'subject' => 'Your new laptop', 'body' => 'Hello',
         'highlights' => [{ 'id' => 'h_a', 'text' => 'Hello', 'grants' => 'c_a_means' }] },
-      { 'id' => 'jed_in1', 'mailbox' => 'jed', 'subject' => 'Payslip', 'body' => 'Hi Jed' },
+      { 'id' => 'jed_in1', 'mailbox' => 'jed', 'subject' => 'Payslip', 'body' => 'Hi Jed',
+        '_note' => 'SENTINEL-MAIL-NOTE', 'highlights' => [{ 'id' => 'h_n', 'text' => 'Hi', '_why' => 'SENTINEL-HL-NOTE' }] },
       { 'id' => 'jed_sent1', 'mailbox' => 'jed', 'folder' => 'sent', 'subject' => 'Ledger handover',
         'body' => 'Handing over', 'highlights' => [{ 'id' => 'h_j', 'text' => 'Handing', 'grants' => 'c_b_office' }] }
     ].freeze
@@ -79,6 +80,30 @@ module BreakEscape
       game.save!
       get found_mail_game_url(game)
       assert_equal %w[jed_in1 jed_sent1], response.parsed_body['messages'].map { |m| m['id'] }
+    end
+
+    test 'found_mail carries no author notes and no lock answers, as the bootstrap copy does not' do
+      game = mail_game(GATE => true)
+      get found_mail_game_url(game)
+      assert_response :success
+      assert_equal %w[jed_in1 jed_sent1], response.parsed_body['messages'].map { |m| m['id'] }
+      assert_not_includes response.body, 'SENTINEL'
+      assert_not_includes response.body, '_note'
+      get scenario_game_url(game)
+      assert_not_includes response.body, 'SENTINEL'
+    end
+
+    test 'a created account (lab freemail shape) never gates its mailbox: its seed stays in the bootstrap' do
+      s = scenario
+      s['globalVariables']['acct_freemail'] = false
+      mail = s['social']['mailClient']
+      mail['accounts'] << { 'id' => 'freemail', 'kind' => 'created', 'unlockedBy' => 'acct_freemail', 'mailbox' => 'fm' }
+      mail['mailboxes'] << { 'id' => 'fm' }
+      mail['seededMessages'] << { 'id' => 'freemail_welcome', 'mailbox' => 'fm', 'subject' => 'Welcome', 'body' => 'Hi' }
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: s)
+      assert_equal %w[welcome freemail_welcome], bootstrap_ids(game)
+      assert_not_includes game.found_mail_gates.keys, 'fm'
+      assert_includes game.found_mail_gates.keys, 'jed'
     end
 
     test 'found_mail ignores a forged mailbox parameter and never serves an ungated mailbox' do
