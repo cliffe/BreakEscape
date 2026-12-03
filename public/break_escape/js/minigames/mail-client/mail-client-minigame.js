@@ -197,6 +197,42 @@ export class MailClientMinigame extends SocialOverlayScene {
             onSaveSelection: (text) => this._saveSelection(text)
         });
         this._refresh();
+        this._loadFoundMail();
+    }
+
+    /**
+     * A found account's seeded mail is not in the bootstrap (the server withholds it until the account
+     * is found). When a listed found account has none of its seeds in the config, ask GET /found_mail
+     * once, add what comes back to the config and mailState, and redraw. A failed ask leaves the
+     * mailbox empty; the next open asks again.
+     */
+    async _loadFoundMail() {
+        const cfg = this.config;
+        const seeds = Array.isArray(cfg.seededMessages) ? cfg.seededMessages : [];
+        const need = this.accounts.some((acct) => {
+            const authored = (cfg.accounts || []).find((a) => a && a.id === acct.id);
+            return authored && typeof authored.unlockedBy === 'string' && authored.unlockedBy
+                && !seeds.some((m) => m && m.mailbox === acct.mailbox);
+        });
+        const ask = this.params.fetchFoundMail
+            || (typeof window !== 'undefined' && (window.ApiClient || window.APIClient)?.get
+                ? async () => {
+                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* ask anyway */ }
+                    return (window.ApiClient || window.APIClient).get('/found_mail');
+                }
+                : null);
+        if (!need || !ask || this._foundMailAsked) return;
+        this._foundMailAsked = true;
+        let answer = null;
+        try { answer = await ask(); } catch (err) { this._foundMailAsked = false; console.warn('Could not load the found mailbox', err); return; }
+        const fresh = (Array.isArray(answer?.messages) ? answer.messages : [])
+            .filter((m) => m && typeof m === 'object' && m.id && m.mailbox && !seeds.some((x) => x && x.id === m.id));
+        if (!fresh.length || !this.root) return;
+        cfg.seededMessages = [...seeds, ...fresh];
+        seedMailState(this.mailState, { seededMessages: fresh }, this.params.now ?? 0);
+        const timed = fresh.filter((m) => m.deliverAt);
+        if (timed.length) this.scheduler?._loadSeeded?.({ seededMessages: timed });
+        this._refresh();
     }
 
     start() {
