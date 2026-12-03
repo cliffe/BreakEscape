@@ -135,9 +135,9 @@ export function installDoomBar({
     let riseBuf = [];
     let riseTimer = null;
 
-    function alertText(text, title, type = 'info', ms = 5000) {
+    function alertText(text, title, type = 'info', ms = 5000, options) {
         if (!text && !title) return;
-        try { window.gameAlert?.(text || title, type, text ? title : '', ms); } catch (e) { /* a toast never stops the runtime */ }
+        try { window.gameAlert?.(text || title, type, text ? title : '', ms, ...(options ? [options] : [])); } catch (e) { /* a toast never stops the runtime */ }
     }
     /** Rises and falls get separate toasts (a +10 and a -10 inside the fold window must not read as one "rises"). */
     function foldRises(list) {
@@ -162,10 +162,11 @@ export function installDoomBar({
         if (!shown) { flushRises(); return; } // held: folded when the bar is first shown
         if (!riseTimer) riseTimer = setTimeout(() => { riseTimer = null; flushRises(); }, riseFoldMs);
     }
-    // type: 'warning' shows at once, even over an open chat, while the cause's info toast waits for the panel to close
-    // (notifications.js HOLDABLE_TYPES). After a cause toast with the player busy the mark queues as 'info' behind it.
-    function markToast(m, type = 'warning') {
-        alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), type, 6000);
+    // A warning shows at once, even over an open chat, while the cause's info toast waits for the panel to close
+    // (notifications.js HOLDABLE_TYPES). Just after a cause toast the mark asks to queue behind whatever is held
+    // ({ after: 'held' }): it stays a warning, and shows right after the cause when the hold releases.
+    function markToast(m, afterCause = false) {
+        alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), 'warning', 6000, afterCause ? { after: 'held' } : undefined);
     }
     function refreshShown() {
         if (!installed || shown) return;
@@ -273,12 +274,11 @@ export function installDoomBar({
             .sort((a, b) => ((thresholdById.get(a) || {}).at || 0) - ((thresholdById.get(b) || {}).at || 0));
         // H-m7: the rises that caused the mark toast before the mark does; with a chat open the cause is held, so the mark waits behind it
         const causeToasted = passed.length && shown ? flushRises() > 0 : false;
-        const markType = causeToasted && !playerIdle() ? 'info' : 'warning';
         for (const id of passed) {
             announced.add(id);
             const t = thresholdById.get(id) || { id, at: 0, label: id };
             const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
-            if (shown) markToast(m, markType); else heldMarks.push(m);
+            if (shown) markToast(m, causeToasted); else heldMarks.push(m);
             emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
             emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }

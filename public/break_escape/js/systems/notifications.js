@@ -24,6 +24,19 @@ export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
 }
 
+/** True while toasts are held: a panel is open or about to open, or the hold queue is not empty yet. */
+export function toastsAreHeld() {
+    return anyPanelOpen() || panelExpected() || heldNotifications.length > 0;
+}
+
+/**
+ * options.after === 'held': a warning (or error) that must follow toasts already held (a doom mark after its cause)
+ * queues in the same hold, keeping its type, style and lane. With nothing held it shows at once, as any warning does.
+ */
+export function shouldQueueBehindHeld(type, options) {
+    return options?.after === 'held' && !HOLDABLE_TYPES.has(type) && toastsAreHeld();
+}
+
 // A panel the caller knows is about to open (a container that auto-opens 500 ms after
 // the unlock toast). Info and success toasts raised in that window wait for the panel
 // instead of being shown, pulled back when it opens and shown again when it closes: that
@@ -258,6 +271,7 @@ export function actionToastDuration(duration, options = {}) {
 // names, observations, task titles and server text, none of which may become markup.
 // options.html === true: the caller built the title and message as HTML on purpose and has
 // escaped every piece of author text in it. options.plainText is accepted and changes nothing.
+// options.after = 'held': a warning or error waits behind toasts already held (same hold queue, order kept, still a warning).
 // options.immediate: skip the queue behind other toasts (action feedback that must not arrive late).
 // options.whole: lift the phone's two-line limit for this toast and nothing else.
 // options.action = { label, onPress }: one optional button after the message. label is a non-empty
@@ -267,7 +281,7 @@ export function actionToastDuration(duration, options = {}) {
 export function showNotification(message, type = 'info', title = '', duration = 5000, options = {}) {
     duration = toastDuration(type, duration);
     duration = actionToastDuration(duration, options);
-    if (shouldHoldNotification(type, anyPanelOpen() || panelExpected())) {
+    if (shouldHoldNotification(type, anyPanelOpen() || panelExpected()) || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).

@@ -72,7 +72,7 @@ function reset(extra = {}) {
         breakEscapeConfig: { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' },
         gameState: { globalVariables: {} },
         eventDispatcher: dispatcher,
-        gameAlert: (text, type, title) => alerts.push({ text, type, title }),
+        gameAlert: (text, type, title, ms, options) => alerts.push({ text, type, title, options }),
         applyActions: async (actions, opts) => { if (applyHook) applyHook(actions, opts); applied.push({ actions, opts }); },
         addEventListener(e, fn) { (winListeners[e] ||= []).push(fn); },
         removeEventListener(e, fn) { winListeners[e] = (winListeners[e] || []).filter((f) => f !== fn); },
@@ -740,19 +740,55 @@ test('H-m7: the rise that caused a mark toasts before the mark does', async () =
     h.uninstall();
 });
 
-test('H-m7: with a chat open the mark queues as info behind the cause (a warning would show first)', async () => {
+// The mark asks to queue behind held toasts ({ after: 'held' }) only when it follows a cause toast in the same answer;
+// it is always a warning. Whether it waits is the toast layer's call (a real hold queue: toast-hold-over-panels.test.mjs).
+const RISE = [{ source: 'w', amount: 25, reason: 'Wrong call.', level: 35 }];
+const markOf = () => alerts.find((a) => /The circle stirs/.test(a.text + a.title));
+
+test('H-m7: a fight (nothing held) with a cause: both toast, the mark is a warning that asks to follow the cause', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], RISE), 1);
+    assert.equal(alerts.length, 2);
+    assert.equal(alerts[0].title, 'Tide rises', 'the cause first');
+    assert.equal(alerts[1].type, 'warning');
+    assert.deepEqual(alerts[1].options, { after: 'held' });
+    h.uninstall();
+});
+
+test('H-m7: an idle player with a cause: still a warning that follows the cause (the predicate is the hold, not the player)', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    window.MinigameFramework.currentMinigame = null;
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], RISE), 1);
+    assert.equal(markOf().type, 'warning');
+    assert.deepEqual(markOf().options, { after: 'held' });
+    h.uninstall();
+});
+
+test('H-m7: a chat open with a cause: the mark stays a warning (no info downgrade) and follows the cause', async () => {
     reset();
     const sync = wired();
     const h = install(DOOM);
     window.MinigameFramework.currentMinigame = { name: 'person-chat' };
-    sync.applyServerWrites(verdictAnswer(35, ['stirs'], [{ source: 'w', amount: 25, reason: 'Wrong call.', level: 35 }]), 1);
-    assert.equal(alerts.length, 2);
-    assert.equal(alerts[0].title, 'Tide rises', 'the cause first');
-    assert.equal(alerts[0].type, 'info');
-    assert.equal(alerts[1].type, 'info', 'the mark is held in the same queue as the cause, so it cannot overtake it');
-    window.MinigameFramework.currentMinigame = null;
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], RISE), 1);
+    assert.equal(alerts[0].title, 'Tide rises');
+    assert.equal(alerts[1].type, 'warning');
+    assert.deepEqual(alerts[1].options, { after: 'held' });
+    h.uninstall();
+});
+
+test('H-m7: a busy player with no cause toast: the mark is a plain warning, shown at once', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
     sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], []), 2);
-    assert.equal(alerts[2].type, 'warning', 'no cause toast with it, or an idle player: the mark stays a warning');
+    const m = alerts.find((a) => a.type === 'warning');
+    assert.ok(m, 'the mark toasts');
+    assert.equal(m.options, undefined, 'no cause, nothing to follow');
     h.uninstall();
 });
 
