@@ -176,10 +176,6 @@
     "deduction_outcome_sc1_partner": "",
     "deduction_outcome_sc1_cook": "",
     "deduction_outcome_sc1_doctor": "",
-    "deduction_decidable_sc1_niece": false,
-    "deduction_decidable_sc1_partner": false,
-    "deduction_decidable_sc1_cook": false,
-    "deduction_decidable_sc1_doctor": false,
     "deduction_solved": false,
     "deduction_wrong_calls": 0,
     "deduction_missed": 0,
@@ -464,8 +460,8 @@
           "takeable": false,
           "observations": "Your notes on the four guests. The call is made here once the inspector arrives.",
           "position": {
-            "x": 4,
-            "y": 4
+            "x": 3,
+            "y": 3
           },
           "minigameData": {
             "mode": "deduction",
@@ -475,7 +471,7 @@
       ]
     },
     "sc1_library": {
-      "type": "room_hq_director",
+      "type": "room_m09_front",
       "door_sign": "Library",
       "connections": {
         "south": "sc1_dining",
@@ -487,7 +483,7 @@
           "displayName": "Dr Edwin Lark",
           "npcType": "person",
           "position": {
-            "x": 7,
+            "x": 6,
             "y": 5
           },
           "spriteSheet": "julian_sallow",
@@ -563,7 +559,7 @@
           "observations": "A leather briefcase with a brass lock. The tag reads R. T. Locked: Mrs Ashdown keeps the house keys.",
           "position": {
             "x": 8,
-            "y": 6
+            "y": 3
           },
           "contents": [
             {
@@ -592,8 +588,8 @@
           "takeable": false,
           "observations": "A small vanity case with a brass lock. The tag reads A. P. Locked: Mrs Ashdown keeps the house keys.",
           "position": {
-            "x": 2,
-            "y": 7
+            "x": 7,
+            "y": 2
           },
           "contents": [
             {
@@ -630,7 +626,7 @@
             }
           ],
           "position": {
-            "x": 3,
+            "x": 2,
             "y": 2
           }
         }
@@ -1179,7 +1175,8 @@
       },
       "closeHint": "Every guest is marked. When the inspector is here, make the call on the case file in the dining room.",
       "closeRoute": "How this case closes: the final call on the case file in the dining room, once Inspector Dace arrives. Mark every guest; anyone you mark Cleared is cleared.",
-      "nudge": true,
+      "nudge": "summary",
+      "countsView": "grid",
       "strings": {
         "notesHow": "The call is made here once Inspector Dace arrives. Until then your marks are notes.",
         "makeCall": "Name the poisoner",

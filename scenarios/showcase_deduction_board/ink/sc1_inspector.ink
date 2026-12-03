@@ -11,10 +11,6 @@ VAR deduction_closed = false
 // Synced scenario global.
 VAR deduction_solved = false
 VAR se_intel_sc1_partner_at_nine = false
-VAR deduction_decidable_sc1_niece = false
-VAR deduction_decidable_sc1_partner = false
-VAR deduction_decidable_sc1_cook = false
-VAR deduction_decidable_sc1_doctor = false
 
 === start ===
 { deduction_closed:
@@ -46,8 +42,8 @@ Make the call on the case file in the dining room, once I'm there.
 
 = topics
 + {not deduction_closed} [What's the study code again?] -> code
-+ {not deduction_closed} [Let me read you my board.] -> board
-+ {not deduction_closed} [Who can I settle yet?] -> nudge
++ {not deduction_closed} [Show me the case file.] -> board
++ {not deduction_closed} [Any advice?] -> advice
 + {sc1_study_seen and not deduction_closed} [I've been in the study.] -> study
 + {not sc1_inspector_here and not deduction_closed} [I'm ready for you. Come now.] -> come_now
 + [Talk later.] -> bye
@@ -59,33 +55,12 @@ Make the call on the case file in the dining room, once I'm there.
 -> hub.topics
 
 === board ===
-Go on, open it. I'm listening. #trigger_minigame:case-file\|mode=deduction
-Right. Keep going.
+There it is. Mark what you're sure of. #trigger_minigame:case-file\|mode=deduction
 -> hub.topics
 
-=== nudge ===
-{ deduction_decidable_sc1_niece:
-    Pellow: settled.
-- else:
-    Pellow: not yet.
-}
-{ deduction_decidable_sc1_partner:
-    Thorne: settled.
-- else:
-    Thorne: not yet.
-}
-{ deduction_decidable_sc1_cook:
-    Kestrel: settled.
-- else:
-    Kestrel: not yet.
-}
-{ deduction_decidable_sc1_doctor:
-    Lark: settled.
-- else:
-    Lark: not yet.
-}
-One more thing. You won't find every clue in this house written down.
-Where the profile says how many did something and you've placed the rest, whoever's left is your answer. Count it.
+=== advice ===
+You won't find every clue in this house written down.
+Your case file says how many of each there are. Read that as closely as the profile.
 -> hub.topics
 
 === study ===
