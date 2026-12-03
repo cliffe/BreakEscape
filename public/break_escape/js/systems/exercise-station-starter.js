@@ -38,7 +38,7 @@ const win = () => (typeof window !== 'undefined' ? window : {});
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
 
-export const STATION_MISSING = 'This station has no exercise to run.';
+export const STATION_MISSING = 'This station has no training to run.';
 
 /** The completion event for a scene: sort-drill -> sort_drill_completed. */
 export function completedEventName(scene) {

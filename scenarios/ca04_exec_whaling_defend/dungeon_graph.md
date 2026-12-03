@@ -2,7 +2,7 @@
 
 # ca04_exec_whaling_defend — Scenario Graph Reference
 
-Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, a fictional practice, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.
+Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_thandiwe_moyo_2("Thandiwe Moyo")
+  rc_kit_sofa_2{"Sofa"}
+  rc_npc_thandiwe_moyo_3("Thandiwe Moyo")
+  rc_npc_lorna_easton_4("Lorna Easton")
+  rc_npc_julian_sallow_5("Julian Sallow")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_thandiwe_moyo_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_npc_thandiwe_moyo_3
+  training_room --> rc_npc_lorna_easton_4
+  training_room --> rc_npc_julian_sallow_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_thandiwe_moyo_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2 item
+  class rc_npc_thandiwe_moyo_3,rc_npc_lorna_easton_4,rc_npc_julian_sallow_5 npc
   class node_start start
 ```

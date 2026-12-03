@@ -14,7 +14,7 @@ import { writeGlobal } from './global-writer.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
-export const EPISODE_MISSING = 'This kiosk has no exercise to run.';
+export const EPISODE_MISSING = 'This kiosk has no training to run.';
 export const STEP_AWAY_HOLD = 'episode-step-away';
 
 /**
@@ -87,7 +87,7 @@ export async function startStepAwayWatchFromState(w = win(), watch = null) {
     const run = watch ?? (await import('../minigames/episode-runner/episode-runner-minigame.js')).watchStepAway;
     run({
         episode, beat,
-        reopen: { title: episode.brand?.name || 'Exercise', episode, state: readState(episode, globals[stateKey(episode.id)]),
+        reopen: { title: episode.brand?.name || 'Training', episode, state: readState(episode, globals[stateKey(episode.id)]),
             requiresKeyboardInput: true, disableClose: true, resume: true, suspended: false },
         globals: () => win().gameState?.globalVariables || null,
         now: () => Date.now(),
@@ -118,7 +118,7 @@ export function startEpisodeRunner(lockable, options = {}) {
     }
     const state = readState(episode, w.gameState?.globalVariables?.[stateKey(episode.id)]);
     const params = {
-        title: lockable?.scenarioData?.name || episode.brand?.name || 'Exercise',
+        title: lockable?.scenarioData?.name || episode.brand?.name || 'Training',
         lockable,
         episode,
         state,

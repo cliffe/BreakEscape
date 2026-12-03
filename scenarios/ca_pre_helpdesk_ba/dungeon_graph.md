@@ -2,7 +2,7 @@
 
 # ca_pre_helpdesk_ba — Scenario Graph Reference
 
-The first of two short checks for IT service desk staff at Quayholt Insurance, a fictional company. Ten items from the IT service desk queue: calls, a voicemail, emails and a sign-in prompt. Decide what to do with each one. Your result is saved so the second check can compare with it.
+The first of two short checks for IT service desk staff at Quayholt Insurance. Ten items from the IT service desk queue: calls, a voicemail, emails and a sign-in prompt. Decide what to do with each one. Your result is saved so the second check can compare with it.
 
 ## Scenario Statistics
 

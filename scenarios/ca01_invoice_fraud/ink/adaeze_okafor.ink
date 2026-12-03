@@ -46,7 +46,7 @@ VAR hub_quiet = false
         { phish_supplier_contact_attempts > 0:
             Adaeze Okafor: Your message has gone. Now take the other seat at the kiosk and read the payments inbox the way it would land on a busy afternoon.
         - else:
-            Adaeze Okafor: Welcome to the Brightwell exercise. Start at the kiosk: research us and our supplier, write one email as the attacker, then swap seats and cover the payments inbox.
+            Adaeze Okafor: Welcome to Brightwell's training day. Start at the kiosk: research us and our supplier, write one email as the attacker, then swap seats and cover the payments inbox.
         }
     }
     }

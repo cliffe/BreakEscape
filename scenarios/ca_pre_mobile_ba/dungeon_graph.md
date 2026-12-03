@@ -2,7 +2,7 @@
 
 # ca_pre_mobile_ba — Scenario Graph Reference
 
-The first of two short checks for staff with a work phone at Tarrowby Logistics, a fictional company. Ten items from a Tarrowby work phone: texts, printed notices with QR codes, and emails. Decide what to do with each one. Your result is saved so the second check can compare with it.
+The first of two short checks for staff with a work phone at Tarrowby Logistics. Ten items from a Tarrowby work phone: texts, printed notices with QR codes, and emails. Decide what to do with each one. Your result is saved so the second check can compare with it.
 
 ## Scenario Statistics
 

@@ -2,7 +2,7 @@
   "scenario_id": "ca12_visitor_tailgater",
   "scenario_name": "Visitor and tailgater: both sides",
   "titleScreenName": "Visitors and tailgating",
-  "scenario_brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
+  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
   "endGoal": "At the training kiosk, run the front-desk pretext, then work the reception desk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -32,7 +32,7 @@
     {
       "aimId": "red_team_aim",
       "title": "Run the front-desk pretext",
-      "description": "Start the exercise at the training kiosk, then take the courier's hi-vis from Jo's kit bag, carry the parcel, and see whether the front desk and the studio door let you through without a badge.",
+      "description": "Start at the training kiosk, then take the courier's hi-vis from Jo's kit bag, carry the parcel, and see whether the front desk and the studio door let you through without a badge.",
       "status": "active",
       "order": 0,
       "tasks": [
@@ -656,7 +656,7 @@
       },
       "variant": "full",
       "durationTargetMin": 15,
-      "scopeNote": "Training exercise at Merrin & Sallow Architects. In scope: one practice approach to the front desk and the studio door as a courier, and six situations to handle on the reception seat. Jo's test is authorised and the costume is handed back afterwards.",
+      "scopeNote": "Training day at Merrin & Sallow Architects. In scope: one practice approach to the front desk and the studio door as a courier, and six situations to handle on the reception seat. Jo's test is authorised and the costume is handed back afterwards.",
       "stages": [
         "brief",
         "osint",
@@ -690,7 +690,7 @@
         "stage": null
       },
       "strings": {
-        "brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
+        "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
         "flipHeading": "Now you're the one on the desk",
         "flipIntro": "This is how your approach looked from Delphine's side of the counter. The lines picked out below are what got the door open.",
         "flipDefenderLine": "Your approach landed. What happened at the door is above; now you're the one on the desk, and the same kinds of visitor are on their way.",
@@ -740,7 +740,7 @@
           },
           {
             "heading": "What Camila tried",
-            "text": "Camila used the same three things as the courier in the exercise: a real name from the practice, a reason to be there, and the confidence to keep walking. She never needed a badge, only for nobody to stop and ask.",
+            "text": "Camila used the same three things as the courier in the training: a real name from the practice, a reason to be there, and the confidence to keep walking. She never needed a badge, only for nobody to stop and ask.",
             "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_visitor_there === true"
           }
         ],
@@ -1933,7 +1933,7 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Merrin & Sallow visitor exercise: first the attacker's brief and the front-desk approach, then the visitors to handle on the reception seat.",
+          "observations": "A touch-screen training kiosk for the Merrin & Sallow visitor training: first the attacker's brief and the front-desk approach, then the visitors to handle on the reception seat.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_done !== true",
@@ -1941,7 +1941,7 @@
             },
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Merrin & Sallow visitor exercise. That's this one finished."
+              "value": "A touch-screen training kiosk for the Merrin & Sallow visitor training. That's this one finished."
             }
           ],
           "minigameData": {

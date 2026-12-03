@@ -233,7 +233,7 @@
     "brand": { "name": "Brightwell Foods", "logoText": "BRIGHTWELL", "accent": "#2f6f5e" },
     "variant": "defendOnly",
     "durationTargetMin": 10,
-    "scopeNote": "Training exercise. In scope: eight messages from across the year at the training kiosk, from three fictional companies. Everything here is practice; nothing you do leaves the game.",
+    "scopeNote": "Training day. In scope: eight messages from across the year at the training kiosk, from three companies. Everything here is practice; nothing you do leaves the game.",
     "stages": ["brief", "defend", "debrief"],
     "conclusionTaskId": "check_annual_edition",
     "defend": {

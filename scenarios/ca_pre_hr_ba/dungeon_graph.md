@@ -2,7 +2,7 @@
 
 # ca_pre_hr_ba — Scenario Graph Reference
 
-The first of two short checks for HR and recruitment staff at Tarrowby Logistics, a fictional company. Ten emails from the Tarrowby recruitment inbox: applications, CVs and messages from colleagues and agencies. Decide what to do with each one. Your result is saved so the second check can compare with it.
+The first of two short checks for HR and recruitment staff at Tarrowby Logistics. Ten emails from the Tarrowby recruitment inbox: applications, CVs and messages from colleagues and agencies. Decide what to do with each one. Your result is saved so the second check can compare with it.
 
 ## Scenario Statistics
 

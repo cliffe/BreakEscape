@@ -4175,7 +4175,7 @@ The first six lines are the shell's own. The last four belong to the attack (`se
   "status": "active", "order": 0,
   "missionConclusion": true,
   "concludeRequires": { "globals": ["episode_e1_stub_defend_done"] },
-  "conclusionScreen": { "type": "success", "title": "Episode done", "body": "You have finished this exercise." },
+  "conclusionScreen": { "type": "success", "title": "Episode done", "body": "You have finished this training." },
   "tasks": [ { "taskId": "finish_episode", "title": "Finish the episode", "type": "custom", "status": "active" } ] }
 ```
 
@@ -4212,7 +4212,7 @@ The host is not decoration. A global cannot complete a task by itself, and `even
 { "type": "kiosk", "id": "ep_kiosk", "minigameData": { "episodeId": "e1_stub" }, ... }
 ```
 
-The only object type that opens an episode. `minigameData` is `{ episodeId }` and nothing else, and the id must equal `social.awarenessEpisode.id`. If the two differ the player gets "This kiosk has no exercise to run." and nothing opens; the validator catches it as an error. A shell has exactly one kiosk (a second could start a second runner on the same state), and a kiosk with no `awarenessEpisode` block is an error. Its sprite is `assets/objects/kiosk.png`. It opens the `episode-runner` overlay (`systems/episode-starter.js`), which shows the step strip and runs the stages in order. Close and Esc are a normal exit, not a failure, and the overlay takes the keyboard while open (Space and E do nothing).
+The only object type that opens an episode. `minigameData` is `{ episodeId }` and nothing else, and the id must equal `social.awarenessEpisode.id`. If the two differ the player gets "This kiosk has no training to run." and nothing opens; the validator catches it as an error. A shell has exactly one kiosk (a second could start a second runner on the same state), and a kiosk with no `awarenessEpisode` block is an error. Its sprite is `assets/objects/kiosk.png`. It opens the `episode-runner` overlay (`systems/episode-starter.js`), which shows the step strip and runs the stages in order. Close and Esc are a normal exit, not a failure, and the overlay takes the keyboard while open (Space and E do nothing).
 
 **Progress.** The runner keeps its place in the declared global `episode_<id>_state`: `{ v, variant, stage, done[], sent, defend }`, ids and numbers only. Reopening the kiosk resumes at the stage the learner left, after a reload too. `sent` holds what the write stage produced (the sent record's id, the template ids, or the call's id and outcome, never message text) until the flip has been shown, then is cleared. A child tool that closes without finishing (mail closed with nothing sent, triage closed before the result) leaves the stage where it was.
 
