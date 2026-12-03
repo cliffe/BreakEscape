@@ -97,3 +97,38 @@ Scripted set-up, not blind. Game 15297, port 3002, sprite female_office_worker_v
 **Not done, as instructed:** confirming isolation or severing the link, the backup console, the manufacturer binder, the drug library terminal, and Priya.
 
 **For 3b:** start from major_incident_room. Both forms are in the Notepad. Open task is authorise_isolation_panel. The Ward 5 rule is already opened, so SEVER should be available. Restore the sprite at the end with `tools/playtest/restore-sprite.sh 15297`. Session log: `tools/playtest/sis01-15297-part3a-session.jsonl`.
+
+## Part 3b (blind finish, game 15297, :3002, session log tools/playtest/sis01-15297-part3b-session.jsonl)
+Progress notes (written as I go):
+- Map: SEVER button then a confirm modal with consequences + dual-authorisation tick list ("Proceeding will honour CLAIM-HC-007"). Clear and satisfying. Toasts: isolation task + objective complete.
+- Ravi after the sever: "That's us cut." Chat hub repeats "What's next?" with the same reply each time (fine). Told me to ask him before using NAS: "I'd want to scan it" -> I chose Scan. Real decision: Monday snapshots gone, Sunday maybe clean, scan "can't find anything new".
+- Drug library terminal: run check -> MORPHINE hash mismatch -> compare to backup -> verification needs two sources (MAR chart, then manufacturer binder in the incident room; the console says where it is). Restore -> "Tell Sarah" task. Sarah's options included the tamper line and "morphine minimum to twenty", she answered "Her chart says two. So the pump would have called the right dose too low." Good, lands the why.
+- Minor: after restore the terminal closed itself with no on-screen result text I could see (only toasts). Two "Can't reach it from here." toasts when my click landed on a chair rather than the console (harness aim, not a finding).
+- Backup console: scan finished by the time I came back (no shout from Ravi seen). NAS (5h, Sunday 21:00, loses Monday) vs Cloud (18h, immutable, Monday 20:00 EHR only) vs Tape (3-5 days). I picked Cloud. Toast: New Objective NCSC Debrief.
+
+### 3b: finish (map sever to credits)
+- After the backup: Helen reacts to my earlier choices (cloud restore, library back, ICO already told) and offers NCSC (yes) and the ransom (I said don't pay; she: "I'd have said the same"). Both optional tasks done; "Restore Safe Clinical Operations" objective completed on the restore choice. Only the debrief left.
+- Priya asks "ready, or something to finish first?" (good: warns before the ending).
+- Debrief, 9 questions. Each reply said why in 1-3 lines and referenced my own earlier actions (kept 2.0 mg/hr, told David HC-001 never held, dual sign-off, cloud restore, don't pay).
+  1. Pump warns dose below minimum -> chose "keep the prescribed rate against the warning". Verdict: "go with the prescription. The library is what they changed." Why: yes.
+  2. Who checks a safety claim against the network -> "whoever changes the network, every time". Yes, why given.
+  3. HC-003 failed or beaten -> "The control failed". Why: "control was there on paper, the audit log had the change, nobody read it." Good. Then "Call that recovery. It doesn't mean the claim held."
+  4. Who decides isolation -> IT sec + clinical engineering. HC-007 explained.
+  5. What traded when choosing backup -> "Speed against how sure we were it was clean". Why given (none of the sources was both).
+  6. How did they get in -> I picked the stolen VPN password alone. Priya: "That's one. The other was a phishing email on FINWKS-047." Option 3 "Both" was the correct one; I got it wrong and it was corrected gently, but no consequence.
+  7. What did the exceptions have in common -> "known risk someone accepted". Why: "name against each and a date, dates came and went". Led to normalisation of deviance, explained in one sentence, with a fix (quarterly Board, check safety case on every network change).
+  Closing: "Nobody died today. Some of that was your decisions and some luck. The review will say which." Good line.
+- Credits: scrolling "review log" lines, one per decision (Ms Okafor stable, Mr Ahmed escalated, drug library restored, isolation dual sign-off, isolation cost, SIEM, VPN anomaly m.blake, HC-001 not supported, HC-003 "claim itself was not reviewed with Clinical Engineering", HC-007 "annual rehearsal lapsed 19 months", Art 34, ransom, backup cloud 18h, Art 33 correct, NIS report, NCSC). Then "SCORE 100 / 100".
+- NO "Strong calls" or "weakest call" lines appeared in the credits I read (polled the overlay for ~2 minutes). The log does note weak spots (HC-003 not reviewed with clin eng; lapsed rehearsal) but as neutral lines.
+- FINDING (minor/major?): 100/100 despite the wrong answer on the entry route and the HC-003 note. Score does not seem to reflect the debrief answers, so it felt generous and not tied to how well I thought I'd done. Also the debrief praised "you told David it never held", which was the scripted agent's choice, not mine (expected for a shared game).
+- Minor: the drug library terminal closed after Restore with no visible result text (only toasts). NAS scan result arrived silently ("I'll shout when it's done" - no shout seen).
+- Time: about 90 tool calls for this third; roughly 60% reading dialogue (debrief ~7 min of lines), 40% doing. Debrief felt like a fair length because each question tied to my own actions.
+
+### Final whole-mission scores (folding in Parts 1 and 2)
+- Fun 4: pump, SIEM, integrity terminal, ICO argument were strong; the final third is dialogue-heavy but the backup/library/ransom choices carry it.
+- Pacing 4: backup + library + Sarah in a tight loop, then a clear single debrief; mid-mission hubs long.
+- Clarity of goals 4-5: objectives and toasts always accurate; console tells you where the binder is; Ravi's NAS hint is easy to miss but the console says "NOT RUN".
+- Openness of decisions 4: sever, scan or not, source, ransom all real; debrief quiz answers have clear best answers.
+- Teaching 5: the debrief says why each time, uses the player's own choices, and ends on normalisation of deviance.
+- Severity: blocker 0; major 0; minor 3 (score 100 ignoring wrong debrief answer and no "Strong calls/weakest call" lines; silent library restore result; silent NAS scan completion).
+- Fun ideas: (1) make the score and a "weakest call" line reflect debrief answers and neutral log notes; (2) a visible toast or Ravi line when the NAS scan finishes; (3) show a result panel after the library restore.
