@@ -1245,6 +1245,16 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
                 "delay": 6000,
                 "message": "Patricia kept her things in the manager's office, so start there."
               }
+            },
+            {
+              "_comment": "Debrief prompt (B2), appended so saved-game indices hold: the abort call leaves the thread ending on a bare call line (answered, or called back after a miss). When that call closes, HaX texts the next step. m01_abort_call_done is set by after_abort, so a plain close of the text thread never fires it; the debrief gates stop it once the debrief is on offer.",
+              "eventPattern": "conversation_closed:agent_0x99",
+              "condition": "globalVars.m01_abort_call_done === true && globalVars.start_debrief_cutscene !== true && globalVars.m01_debrief_offered !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2500,
+                "message": "Call me when you're ready for the debrief. 🦎 Take your time in there first."
+              }
             }
           ]
         },
@@ -2561,6 +2571,7 @@ password_hints = "Common passwords: Marketing123, Campaign2024, Viral_Dynamics_A
     "m01_first_ring_done": false,
     "m01_tour_sent": false,
     "m01_abort_call_rung": false,
+    "m01_abort_call_done": false,
     "m01_debrief_offered": false,
     "ready_for_debrief": false,
 
