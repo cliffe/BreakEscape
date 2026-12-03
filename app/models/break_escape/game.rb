@@ -5318,8 +5318,10 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Lockpick validation result: #{is_valid}"
             is_valid
           when 'rfid'
-            # Without an access list, client-trusted as before; with one, checked
-            # against the cards the server knows are held (access model 4.1, section 6)
+            # Never client-trusted: without an access list the player must hold, in the server's
+            # inventory, an unforged keycard (or recorded clone) named in `requires`; with one, the
+            # held cards are checked against the list (access model 4.1, section 6). A card taken
+            # from a container reaches that inventory through /inventory add (F-084).
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
