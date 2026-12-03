@@ -49,6 +49,7 @@
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
 {"cmd": "eval", "fn": "async () => { return await window.__s.keyOpen(/master/i); }"}
 {"cmd": "waitFor", "kind": "minigame", "id": "container", "timeoutMs": 15000}
+{"cmd": "eval", "fn": "async () => { const t0=Date.now(); while(Date.now()-t0<15000){ const m=window.MinigameFramework.currentMinigame; const el=m&&m.container&&m.container.querySelector('.container-content-item, .desktop-icon'); if(el&&(!m.isTestVisible||m.isTestVisible(el))){ await window.__s.sleep(1200); return true;} await window.__s.sleep(200);} return false; }"}
 {"cmd": "mg", "action": "take", "args": ["Parcel book"]}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_sc3_developer_parcel", "expected": true, "timeoutMs": 15000}
 {"cmd": "eval", "fn": "async () => { await window.__s.sleep(3000); await window.__s.closeAny(); return true; }"}
