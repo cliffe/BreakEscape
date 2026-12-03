@@ -2,20 +2,20 @@
 
 # ca14_social_media — Scenario Graph Reference
 
-You're on an authorised exercise at Merrin & Sallow Architects, a fictional practice. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.
+You're on a training exercise at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
 
@@ -100,9 +100,10 @@ flowchart TD
 
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
+  aim_team_photo_aim{{"Lorna's team photo"}}
 
 
-  class aim_red_team_aim,aim_social_inbox_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -132,10 +133,11 @@ flowchart TD
 
   aim_red_team_aim{{"Pin the public posts and write one message"}}
   aim_social_inbox_aim{{"Sort the feed and inbox"}}
+  aim_team_photo_aim{{"Lorna's team photo"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_social_inbox_aim aim
+  class aim_red_team_aim,aim_social_inbox_aim,aim_team_photo_aim aim
   class training_room room
   class node_start start
 ```
@@ -199,13 +201,25 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_julian_sallow_2("Julian Sallow")
+  rc_kit_sofa_2{"Sofa"}
+  rc_kit_ca14_pc_3{"Lorna's PC"}
+  rc_kit_ca14_journals_4{"Journal stack"}
+  rc_kit_ca14_board_5{"Project board"}
+  rc_npc_julian_sallow_6("Julian Sallow")
+  rc_npc_lorna_easton_7("Lorna Easton")
+  rc_npc_delphine_arvanitis_8("Delphine Arvanitis")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_julian_sallow_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_kit_ca14_pc_3
+  training_room --> rc_kit_ca14_journals_4
+  training_room --> rc_kit_ca14_board_5
+  training_room --> rc_npc_julian_sallow_6
+  training_room --> rc_npc_lorna_easton_7
+  training_room --> rc_npc_delphine_arvanitis_8
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_julian_sallow_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2,rc_kit_ca14_pc_3,rc_kit_ca14_journals_4,rc_kit_ca14_board_5 item
+  class rc_npc_julian_sallow_6,rc_npc_lorna_easton_7,rc_npc_delphine_arvanitis_8 npc
   class node_start start
 ```

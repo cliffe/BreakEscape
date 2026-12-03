@@ -2,7 +2,7 @@
 
 # ca02_cv_lures — Scenario Graph Reference
 
-Awareness episode E2. You're on an authorised exercise at Tarrowby Logistics, a fictional haulier. First you're on the red team: research the open vacancy and the recruiter, then send one job application with a CV attached that looks like any other candidate's. Then you swap seats and cover the recruitment inbox the same kind of message lands in. Only the inbox is scored.
+Awareness episode E2. You're on a training exercise at Tarrowby Logistics. First you play the attacker: research the open vacancy and the recruiter, then send one job application with a CV attached that looks like any other candidate's. Then you swap seats and cover the recruitment inbox the same kind of message lands in. Only the inbox is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_fatima_begum_2("Fatima Begum")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_kit_ca02_pc_3{"Chidi's PC"}
+  rc_kit_ca02_clipboard_4{"Clipboard"}
+  rc_npc_fatima_begum_5("Fatima Begum")
+  rc_npc_chidi_okeke_6("Chidi Okeke")
+  rc_npc_zainab_hussain_7("Zainab Hussain")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_fatima_begum_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_kit_ca02_pc_3
+  training_room --> rc_kit_ca02_clipboard_4
+  training_room --> rc_npc_fatima_begum_5
+  training_room --> rc_npc_chidi_okeke_6
+  training_room --> rc_npc_zainab_hussain_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_fatima_begum_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2,rc_kit_ca02_pc_3,rc_kit_ca02_clipboard_4 item
+  class rc_npc_fatima_begum_5,rc_npc_chidi_okeke_6,rc_npc_zainab_hussain_7 npc
   class node_start start
 ```

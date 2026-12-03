@@ -2,7 +2,7 @@
 
 # ca10_downloads_and_fake_checks — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional company. First you're on the red team: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.
+You're on a training exercise at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.
 
 ## Scenario Statistics
 
@@ -199,13 +199,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_niamh_doherty_2("Niamh Doherty")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_kit_ca10_pc_3{"Darren's workstation"}
+  rc_kit_ca10_journals_4{"Journal stack"}
+  rc_npc_niamh_doherty_5("Niamh Doherty")
+  rc_npc_anjali_rao_6("Anjali Rao")
+  rc_npc_darren_price_7("Darren Price")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_niamh_doherty_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_kit_ca10_pc_3
+  training_room --> rc_kit_ca10_journals_4
+  training_room --> rc_npc_niamh_doherty_5
+  training_room --> rc_npc_anjali_rao_6
+  training_room --> rc_npc_darren_price_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_niamh_doherty_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca10_pc_3,rc_kit_ca10_journals_4 item
+  class rc_npc_niamh_doherty_5,rc_npc_anjali_rao_6,rc_npc_darren_price_7 npc
   class node_start start
 ```

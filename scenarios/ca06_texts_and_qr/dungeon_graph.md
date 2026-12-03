@@ -2,7 +2,7 @@
 
 # ca06_texts_and_qr — Scenario Graph Reference
 
-Awareness episode E6, phone only. You're on an authorised exercise at Tarrowby Logistics, a fictional haulier. First you're on the red team: research the depot, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.
+Awareness episode E6, phone only. You're on a training exercise at Tarrowby Logistics. First you play the attacker: research the depot, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,21 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_chidi_okeke_2("Chidi Okeke")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_kit_ca06_notice_3{"Parking notice"}
+  rc_npc_chidi_okeke_4("Chidi Okeke")
+  rc_npc_fatima_begum_5("Fatima Begum")
+  rc_npc_zainab_hussain_6("Zainab Hussain")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_chidi_okeke_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_kit_ca06_notice_3
+  training_room --> rc_npc_chidi_okeke_4
+  training_room --> rc_npc_fatima_begum_5
+  training_room --> rc_npc_zainab_hussain_6
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_chidi_okeke_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2,rc_kit_ca06_notice_3 item
+  class rc_npc_chidi_okeke_4,rc_npc_fatima_begum_5,rc_npc_zainab_hussain_6 npc
   class node_start start
 ```
