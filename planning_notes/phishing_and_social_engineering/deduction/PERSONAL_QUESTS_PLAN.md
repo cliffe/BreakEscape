@@ -1,4 +1,59 @@
-# Personal Quests plan (owner batch 0312d items 1 and 2), rev 2
+# Personal Quests plan (owner batch 0312d items 1 and 2), rev 3 WIP
+
+**Rev 3 is work in progress (paused 3 Dec).** The §R3 block below records the owner's clarification and the rev 3
+decisions and numbers. The body under it is still rev 2 (`9fd985dd57`) and has not yet been rewritten to match.
+
+## R3. Owner clarification and rev 3 direction (WIP)
+
+Owner (3 Dec, verbatim): "Completing the quest results in the trust decision, not accepting the quest -- i.e. handing the
+fetched item, handing them info, or whatever they asked for. I.e. the quest completion should trigger reveal any
+unrevealed clues for that NPC and then the consequences: the doom/tide increase, etc".
+
+**The reading.** It is the same as BE0's: accepting is free (it opens the objective, and the reminder shows if
+configured); the hand-over is the trust decision; completion reveals every unrevealed cell of that NPC and *then* applies
+the consequence. Three points to make explicit: (1) a cultist gets **no** reward, only the backfire ("helps if innocent,
+backfires if cultist"); (2) the consequence includes an **immediate tide rise** ("the doom/tide increase"), which reverses
+CULT_PENALTY §2's "no tide at the hand-over"; (3) the reminder stays on accept (the owner's earlier words), and the give
+choice repeats it ("Give it to her? Only if you trust her."), because that is now where the decision is made.
+
+**Completion order (server, `do_deduction_favour!` already does it in this order).** `earn_cells!` for all of that
+suspect's cells (the lodge drops `favourGrants: "reward"` and goes back to the default, cells), then `remove_item`, then
+`reward` (authored for innocents only; the cultists' reward lists become empty), then `onBackfire` for a guilty asker.
+The client already grants the facts with one batch toast before the effects (`deduction-runtime.js` `doFavour`). New
+client pacing, E-RO: hold the effects until the revealed row's link card (ICON_BOARD §11.3) has shown, at most 1.5 s.
+- Cultist backfire: tide **+27** (as a wrong name, so the existing warning "weighs ... as much as a wrong name" becomes
+  literally true), plus `eh_end_a`/`eh_end_b` (M + 1, the robed figure below, 50 HP / 4 as now).
+- Innocent boon: today's ward and sea route; the gate tip (`lodge_gate_tip`, `eh_gate_known`) moves from Quayle's reward to
+  Menon's boon; Oduya's laptop tip is dropped (Brinesong has other routes, `erb` notice board and the AV note).
+- **E-BD is withdrawn.** The reveal is the tell by design, and the owner wants the consequence at once.
+
+**Triviality, with numbers** (`DeductionEval.evaluate_all` on the rendered lodge, 17 cells, 5 suspects, 2 cultists,
+`guiltyCount` not shown; script in `/data/tmp/scratch/pq_rev3/`). Helping a suspect decides that suspect for certain.
+Other suspects then fall only by counting from the supply pips:
+- **Help 1:** extra suspects decided, over every state with 0-4 other cells held: mean 0.04-0.25, at most 2. Full
+  collapse: 0% (0.1% for Hargreaves with 4 other cells).
+- **Help 2:** mean extra 0.13-0.99, at most 3. Full collapse with 4 other cells held: 0.6% (Menon+Hargreaves) to 25.4%
+  (Quayle+Wrona); with 2 other cells, at most 4.4%.
+- **Help 3:** full collapse with 2 other cells held reaches 60% (Quayle+Menon+Wrona), and 100% from the start for
+  Quayle+Oduya+Hargreaves.
+- So the case holds at 1-2 completions and collapses at 3. The spill-over is the player's own counting, not cells
+  following, so it cannot be cut without hiding the pips. **Fix: cap completions at 2 per game** (new opt-in case key
+  `favourLimit`, E-FL; server-written `deduction_favour_count`; at the cap the other quests close). This is HotOE's
+  scarcity (L5) and keeps the owner's rule. Two random completions help 0.8 cultists on average (P(none) 0.3, P(one)
+  0.6, P(both) 0.1).
+- DL8 note: with cells granted, a favour is a route again (`val` `route_opens?`). Wrona's cloakroom quest is reachable by
+  pick, and DL8 must count it: one suspect decided clear stays inside `earlyCollapse` (maxGuilty 0, minOpen 0.5). DL8 must
+  also learn `needsOps`/`needsFact` (never met in the opening) and the warded rooms.
+
+**Scoring: recommend doom only.** A backfire costs tide (+27), M + 1 (towards the fed LOST at 5) and a robed figure, but no
+points: the quest tasks stay `scored: false`, as in rev 2. Points come from calls and the case, as today.
+
+**Left to do in rev 3:** rewrite §1, §1.2 (boon/backfire columns), §1.4, §2 (favourGrants, E-BD), §3 (a "favours left: 2"
+chip), §4.4 (DL8 with favour routes), §5 (SC3 already reveals then backfires at once; check whether Pike's drawer reward
+can be empty, i.e. whether the drawer has another route), §7 (drop E-BD; add E-FL, E-RO; tests: the order, the cap, the
+tide sim with quest backfires counted as tide-bearing mistakes), §8 (questions: the cap, scoring, verdict closes, the two
+columns); then fold in the R2 findings.
+
 
 **Plan only, for review rounds.** Rev 2 (3 Dec 2026; rev 1 `de1b9cce0c`). Nothing here is applied. Data cites at
 `3a5ee4d40` on build/deduction; engine cites on `origin/vm/deduction-engine` (`E`, `5f8997b2e`) (`erb` = `scenarios/eh_lodge/scenario.json.erb`,
