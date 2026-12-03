@@ -34,8 +34,8 @@
   "ca_annual_2027_defend"
  ],
  "files": {
-  "scenarios/ca_annual_2027_defend/scenario.json.erb": "7edb93ec1cb310033f16d268a87a0e1357b228714dc3983d4c1f60843ca4eda6",
-  "scenarios/ca_annual_2027_defend/mission.json": "576085c88452ef9b2666f21885afa40c5957d58f24cdd7b644658682f91fca63",
+  "scenarios/ca_annual_2027_defend/scenario.json.erb": "045bb5c5843692cadecc43cfcc78be2a6a1293ef2888b1e397c1ea641878aaeb",
+  "scenarios/ca_annual_2027_defend/mission.json": "572069273d2a0070804255543a6878e2f366b0908bcd27fa1d269f0617bb184b",
   "scenarios/ca_annual_2027_defend/ink/graham_whitfield.ink": "9f6764c819de547e921f95c292fddd28863764e8c81eed33ce04e3cb8b901e43",
   "scenarios/ca_annual_2027_defend/ink/graham_whitfield.json": "ed1f345fb3840107ca7812a0ce5ec1a16eb542d7f54b2d0aa3db1449b7ebd2c7",
   "scenarios/ca_post_data_conduct_ab/scenario.json.erb": "6a712ecce54a4c0e88f79c09d9b15fc61ab76515cdec74905944a9b6da96398c",
