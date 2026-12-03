@@ -225,7 +225,7 @@ Prof. Harriet Quayle: Do finish your sentences, or don't start them. #delivery: 
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_quayle == "right_guilty":
-    Prof. Harriet Quayle: Clever. Rather late, but clever. The tide keeps its own appointments. #delivery: quiet, unbothered
+    Prof. Harriet Quayle: Clever. Rather late, but clever. Father Dagon keeps his own appointments. #delivery: quiet, unbothered
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
     Prof. Harriet Quayle: Eleven years I've kept this Society afloat. Get out of my library. #delivery: cold fury
 - else:

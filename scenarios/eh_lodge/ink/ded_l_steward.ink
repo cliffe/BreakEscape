@@ -49,7 +49,7 @@ Gwen Pryce: If you take something back, leave it well inside their room, not in 
 
 === gwen_talk_night ===
 Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
+Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
 -> hub.topics
 
 === gwen_witness ===
