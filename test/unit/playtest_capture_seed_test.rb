@@ -1,5 +1,5 @@
 require 'test_helper'
-require_relative '../../../../tools/playtest/lib/capture_seed'
+require File.expand_path('../../tools/playtest/lib/capture_seed', __dir__)
 
 # tools/playtest/new-game.rb --capture: a head-start game gets one earned capture through the
 # server's own record_capture!, with its proof facts, so the tablet tile and the secret appear.
