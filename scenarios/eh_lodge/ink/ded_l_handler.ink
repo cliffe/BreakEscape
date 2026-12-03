@@ -2,9 +2,10 @@
 // The handler, a phone contact in the player's phone. Deep, slow, dry and deadpan (d12): a man in his
 // fifties whom nothing uncanny impresses. No speaker prefix on a phone contact's lines; each at most 25 words.
 // An opening-room NPC for DL8: he grants no fact and gives no code.
-// - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Six lines,
+// - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Seven lines,
 //   one fact each (P1 part 2): the hook first (a callback or a slow answer prefixes it, it adds no line), who you
-//   are, the five and the case board, how to name, the tide, and the board's marks are only notes. The joke is
+//   are, the five and the case board, how to name, the tide, the gauge's three marks (CULT_PENALTY §5, DAGON §2.9 C10),
+//   and the board's marks are only notes. The joke is
 //   the "Go on." reply (LODGE_WAVE1_R1 m3). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set
 //   eh_briefing_done (the tide bar's showWhen and drift start) by tag and by ~.
@@ -103,6 +104,7 @@ VAR call_is_callback = false
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
+Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -122,6 +124,7 @@ As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
+Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -468,6 +471,7 @@ Your call, then.
     -> hub.choices
 }
 Once you go below, there's no coming back up to ask questions. Any of the circle you haven't named will be down there.
+Make too many mistakes tonight and there'll be nothing left to stop.
 { unnamed_count() > 0:
     Some faces on the board still have no verdict. Leaving someone alone can be the right call.
 }
