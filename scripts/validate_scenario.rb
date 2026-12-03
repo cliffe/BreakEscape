@@ -3873,7 +3873,9 @@ def check_common_issues(json_data, valid_item_types = nil)
       # The inventory tray loads assets/objects/<sprite or type>.png. A type that only has numbered
       # variants (bag1.png ... but no bag.png) draws in the room yet shows a broken image with its
       # name in green when carried, so a carried item needs a sprite naming a real picture.
-      carried = item['takeable'] == true || in_contents || item_path.include?('/itemsHeld[')
+      # An item in a container's contents is carried unless it says takeable: false: a non-takeable item
+      # there (a PIN-locked folder inside a PC) is a desktop entry the container minigame draws, never a tray slot.
+      carried = item['takeable'] == true || (in_contents && item['takeable'] != false) || item_path.include?('/itemsHeld[')
       tray_key = item['sprite'].is_a?(String) && !item['sprite'].empty? ? item['sprite'] : t
       if carried && (exact_match || variant_match) && !valid_item_types.include?(tray_key)
         issues << "⚠️ WARNING: '#{item_path}' (type '#{t}') has no assets/objects/#{tray_key}.png, so its inventory slot shows a broken image. Add \"sprite\": one of the numbered pictures or another existing one."
