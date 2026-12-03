@@ -18,6 +18,7 @@ import { staticFile } from 'remotion';
  * shot.no_clip (Labs close, no spy): skips the laptop clip and its shade, leaving the dark plate; curtain.morph_at past the shot length keeps the logo on Labs.
  * shot.theme === 'labs' (Labs close, owner 3 Dec): no red hex curtain and no spy clip. The Hacktivity logo is centred (default layout cy 0.5), assembles, and the
  *   Cyber Security Labs -> Games glitch morph plays (curtain.morph_at / morph_frames as above); "Play now" and the URL then glitch in below it in Press Start 2P.
+ *   curtain.morph_reverse: true (labs only) starts on Games and morphs to Labs, then holds on Labs; absent, the morph runs Labs -> Games as before.
  *   Only curtain.logo_at, assemble, morph_at, morph_frames, play, url are read; shot.layout[aspect].{logo, play, url} override the defaults below. Absent theme: unchanged.
  * shot.curtain = { start, fall, cw, ch, seed, logo_at, assemble, morph_at, morph_frames, play, url }.
  */
@@ -40,7 +41,7 @@ export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number;
   const covered = labs ? Infinity : start + fall + 6;
   const o = Math.max(2, Math.round(LW / 240));
   const logoShadow = `drop-shadow(0 ${o * 2}px ${o * 5}px rgba(0,0,0,0.85))`;
-  const logoNode = <LogoMorph W={LW} frame={lf} A={cu.assemble ?? 24} t1={cu.morph_at ?? 57} M={cu.morph_frames ?? 12} />;
+  const logoNode = <LogoMorph W={LW} frame={lf} A={cu.assemble ?? 24} t1={cu.morph_at ?? 57} M={cu.morph_frames ?? 12} reverse={labs && cu.morph_reverse === true} />;
 
   const sz = (f: number) => Math.max(8, Math.round((w * f) / 8) * 8);
   const pl = L.play || (labs ? LABS_PLAY[aspect] || LABS_PLAY['16:9'] : { cx: 0.5, cy: 0.44, size: 0.058 }), ul = L.url || (labs ? LABS_URL[aspect] || LABS_URL['16:9'] : { cx: 0.5, cy: 0.58, size: 0.033 });

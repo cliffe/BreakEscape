@@ -1,0 +1,67 @@
+{
+ "mission": "lab_physical_pentest",
+ "fps": 30,
+ "music": {
+  "track": "SpyAction/Cold Bond Circuit.mp3",
+  "analysis": "cold_bond_circuit.json",
+  "start": 79.393,
+  "length": 4.033,
+  "gain_db": 0,
+  "fade_in": 0,
+  "fade_out": 2
+ },
+ "beat": {
+  "bpm": 85.98,
+  "period": 0.6978,
+  "offset": 0,
+  "note": "window start 17.56 s is a bar start of the analysis (beat 0.115 + 25 x 0.6978); shots are fitted in whole frames near beats, snap is off"
+ },
+ "duck": {
+  "db": -10,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "spoiler_rules": [
+  "no full codes, PINs or passwords",
+  "no captures tablet",
+  "no debrief"
+ ],
+ "aspects": {
+  "16:9": [
+   1920,
+   1080
+  ],
+  "9:16": [
+   1080,
+   1920
+  ],
+  "1:1": [
+   1080,
+   1080
+  ]
+ },
+ "source_size": [
+  1920,
+  1080
+ ],
+ "effects": {
+  "cardJoin": "glitch"
+ },
+ "id": "lab_labs_close_rev_preview",
+ "title": "Labs close preview",
+ "status": "preview of the Labs close preset only",
+ "length": 4.0333,
+ "shots": [
+  {
+   "preset": "hacktivity-close-labs-rev",
+   "join": {
+    "type": "cut"
+   }
+  }
+ ]
+}
