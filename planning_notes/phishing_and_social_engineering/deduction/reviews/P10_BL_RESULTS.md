@@ -9,6 +9,8 @@
 
 | A hasty 2 (game 875, after 3753b8f4f) | 5/5 | yes | no ("counts" to Marsh, guilty, and Delacroix, innocent) | yes | Score 50, 1/2 tasks: under investigation |
 
+| B careful (game 1177, notes mode, R1-F4) | 4/4 (Okoro reported; 3 cleared) | yes | no (all "card") | partly (implicit: every part must match) | Score 100, 2/2 tasks. Board read as notes ("Your marks are notes, not calls. To make a call, report them."); Finish line read "Finish ends the mission." Low tension, as B's light stakes intend |
+
 ## Findings for P10-R2 (not yet acted on)
 - D: the stop warning ("anything here you haven't picked up ... may be gone") never pays off for a hasty player who skips the optional items; no signal of what was lost.
 - D: the board's verdict radios shift when profile rows appear after "Cultist", so a quick clicker can mis-mark the next suspect.
