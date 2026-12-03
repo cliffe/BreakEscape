@@ -1,0 +1,1244 @@
+<%# Eldritch Hacker lodge (EH_LODGE_PLAN rev 8), slice L1: rooms and cast only. Placeholders: bags and phones
+    (L4 fills contents; PINs 0000 are stand-ins), accepts objects (L5), the case (L2), ink (L3), tide (L6),
+    hostiles and the undercroft (L7). Stand-in sprites for every NPC (art is L8). Expected validator findings: "No item opens"
+    lodge_sea_steps and lodge_undercroft (NPC-only RFID, no card with that id exists; plan 3). %>
+{
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at an open evening of a quiet harbour-town society. Look around, talk to people, and find out who belongs to the circle.",
+  "show_scenario_brief": "on_resume",
+  "startRoom": "lodge_foyer",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "startItemsInInventory": [
+    {
+      "type": "lockpick",
+      "name": "Lockpick",
+      "takeable": true,
+      "puzzle_graph_unlocks": [
+        "lodge_cloakroom",
+        "lodge_menon_bag",
+        "lodge_oduya_briefcase",
+        "lodge_wrona_duffel",
+        "lodge_quayle_handbag",
+        "lodge_hargreaves_tote"
+      ],
+      "observations": "A slim set of picks, tucked into your cuff."
+    },
+    {
+      "type": "fingerprint_kit",
+      "name": "Fingerprint Kit",
+      "takeable": true,
+      "observations": "Powder, brush and lifting tape."
+    },
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "ded_l_handler"
+      ],
+      "observations": "Your handler is on speed dial."
+    }
+  ],
+  "rooms": {
+    "lodge_foyer": {
+      "type": "room_reception",
+      "door_sign": "Foyer",
+      "connections": {
+        "north": "lodge_hall",
+        "west": "lodge_office",
+        "east": "lodge_cloakroom"
+      },
+      "npcs": [
+        {
+          "id": "ded_l_steward",
+          "displayName": "Gwen Pryce",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 3.6
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_steward.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "needsHome": {
+            "x": 5,
+            "y": 3.6,
+            "room": "lodge_foyer"
+          },
+          "needs": {
+            "tea": {
+              "decayPerMin": 6,
+              "urgentAt": 40,
+              "initial": 70
+            }
+          },
+          "needsRooms": [
+            "lodge_foyer",
+            "lodge_hall",
+            "lodge_bar"
+          ]
+        },
+        {
+          "id": "ded_l_handler",
+          "displayName": "Handler",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "ded_l_secretary_line",
+          "displayName": "Siobhan's desk line",
+          "npcType": "phone",
+          "phoneId": "lodge_phone",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_board",
+          "name": "Case board",
+          "takeable": false,
+          "position": {
+            "x": 2.8,
+            "y": 3
+          },
+          "observations": "Your notes on the five members. (L2 makes this the deduction case-file.)",
+          "sprite": "hospital_chart_board1"
+        },
+        {
+          "type": "mail_terminal",
+          "id": "lodge_guest_pc",
+          "name": "Guest PC",
+          "takeable": false,
+          "position": {
+            "x": 7.3,
+            "y": 3
+          },
+          "observations": "The lodge's guest terminal, signed out."
+        },
+        {
+          "type": "phone",
+          "id": "lodge_phone",
+          "name": "Lodge phone",
+          "takeable": false,
+          "position": {
+            "x": 7.6,
+            "y": 4.6
+          },
+          "observations": "The lodge's desk phone."
+        },
+        {
+          "type": "safe",
+          "id": "lodge_key_safe",
+          "name": "Key safe",
+          "takeable": false,
+          "position": {
+            "x": 8.4,
+            "y": 5.0
+          },
+          "observations": "A small key safe on the wall.",
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0000",
+          "contents": [
+            {
+              "type": "keycard",
+              "id": "lodge_spare_card",
+              "name": "Spare staff card",
+              "takeable": true,
+              "card_id": "lodge_office_card",
+              "observations": "A spare staff card."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "lodge_notice_board",
+          "name": "Notice board",
+          "takeable": false,
+          "position": {
+            "x": 1.3,
+            "y": 5.2
+          },
+          "observations": "The lodge notice board.",
+          "sprite": "notice_board1",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "(L4: the alarm company's name; a harbour-pilots photo.)"
+        },
+        {
+          "type": "notes",
+          "id": "lodge_tide_board",
+          "name": "Brass tide board",
+          "takeable": false,
+          "position": {
+            "x": 8.4,
+            "y": 6.4
+          },
+          "observations": "A brass board with a swinging pointer. It reads CALM.",
+          "sprite": "wall_clock1",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "CALM"
+        },
+        {
+          "type": "sideboard",
+          "id": "lodge_raffle_drum",
+          "name": "Raffle drum",
+          "takeable": false,
+          "position": {
+            "x": 2.8,
+            "y": 7.0
+          },
+          "observations": "A brass raffle drum for Members' Night.",
+          "sprite": "sideboard1",
+          "affordance": {
+            "accepts": [
+              "lodge_raffle"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1.5
+            }
+          }
+        },
+        {
+          "type": "sideboard",
+          "id": "lodge_visitors_stand",
+          "name": "Visitors' book stand",
+          "takeable": false,
+          "position": {
+            "x": 5.0,
+            "y": 7.0
+          },
+          "observations": "The visitors' book stands by the door.",
+          "sprite": "lectern1",
+          "affordance": {
+            "accepts": [
+              "lodge_sign_in"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1.5
+            }
+          }
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "lodge_av_cupboard",
+          "name": "AV cupboard",
+          "takeable": false,
+          "position": {
+            "x": 7.2,
+            "y": 7.0
+          },
+          "observations": "A tall cupboard of lecture kit.",
+          "sprite": "filing_cabinet_steel1",
+          "affordance": {
+            "accepts": [
+              "lodge_av_kit"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1.5
+            }
+          }
+        }
+      ]
+    },
+    "lodge_hall": {
+      "type": "room_meeting",
+      "door_sign": "Great Hall",
+      "connections": {
+        "north": "lodge_vestry",
+        "south": "lodge_foyer",
+        "west": "lodge_library",
+        "east": "lodge_bar"
+      },
+      "npcs": [
+        {
+          "id": "ded_l_menon",
+          "displayName": "Ravi Menon",
+          "npcType": "person",
+          "position": {
+            "x": 5.5,
+            "y": 3.4
+          },
+          "spriteSheet": "male_nerd_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "x": 5.5,
+            "y": 3.4,
+            "room": "lodge_hall"
+          },
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 8,
+              "urgentAt": 40,
+              "initial": 70
+            },
+            "print": {
+              "decayPerMin": 4,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "social_media": {
+              "decayPerMin": 5,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 60
+            }
+          },
+          "needsRooms": [
+            "lodge_hall",
+            "lodge_foyer",
+            "lodge_library",
+            "lodge_bar"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_lectern",
+          "name": "Lectern",
+          "takeable": false,
+          "position": {
+            "x": 3.2,
+            "y": 1.6
+          },
+          "observations": "The lectern. The lecture is a recording; the slides run themselves.",
+          "sprite": "lectern1"
+        },
+        {
+          "type": "table",
+          "id": "lodge_side_table",
+          "name": "Side table by the lectern",
+          "takeable": false,
+          "position": {
+            "x": 7.6,
+            "y": 5.2
+          },
+          "observations": "A side table by the lectern.",
+          "sprite": "sideboard1",
+          "affordance": {
+            "accepts": [
+              "lodge_chair_papers"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": -1.5,
+              "dy": 0
+            }
+          }
+        },
+        {
+          "type": "table",
+          "id": "lodge_signing_table",
+          "name": "Signing table",
+          "takeable": false,
+          "position": {
+            "x": 6.0,
+            "y": 6.9
+          },
+          "observations": "A table laid for signing.",
+          "sprite": "display_table1",
+          "affordance": {
+            "accepts": [
+              "lodge_signing"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": -1.5,
+              "dy": 0
+            }
+          }
+        },
+        {
+          "type": "table",
+          "id": "lodge_display_case",
+          "name": "Society display case",
+          "takeable": false,
+          "position": {
+            "x": 2.4,
+            "y": 5.2
+          },
+          "observations": "The Society's display case.",
+          "sprite": "display_case3",
+          "affordance": {
+            "accepts": [
+              "lodge_collection"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": 1.5,
+              "dy": 0
+            }
+          }
+        },
+        {
+          "type": "table",
+          "id": "lodge_tide_clock",
+          "name": "Pilots' tide clock",
+          "takeable": false,
+          "position": {
+            "x": 2.4,
+            "y": 6.8
+          },
+          "observations": "The pilots' tide clock by the sea window.",
+          "sprite": "wall_clock1",
+          "affordance": {
+            "accepts": [
+              "lodge_tide_papers"
+            ],
+            "useSeconds": 4,
+            "useFrom": {
+              "dx": 1.5,
+              "dy": 0
+            }
+          }
+        },
+        {
+          "type": "laptop",
+          "id": "lodge_av_laptop",
+          "name": "AV laptop",
+          "takeable": false,
+          "position": {
+            "x": 4.6,
+            "y": 2.4
+          },
+          "observations": "The AV laptop on Menon's desk.",
+          "sprite": "laptop1"
+        },
+        {
+          "type": "pc",
+          "id": "lodge_av_dock",
+          "name": "AV desk keyboard dock",
+          "takeable": false,
+          "position": {
+            "x": 6.4,
+            "y": 2.4
+          },
+          "observations": "A keyboard dock on the AV desk.",
+          "sprite": "keyboard1",
+          "workstation": true,
+          "owner": "ded_l_menon",
+          "lockChance": 1,
+          "interactable": true
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_menon_bag",
+          "name": "Menon's laptop bag",
+          "takeable": false,
+          "position": {
+            "x": 6.0,
+            "y": 4.0
+          },
+          "observations": "A laptop bag under the AV desk.",
+          "sprite": "bag3",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_menon_bag_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "medium",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_menon_bag_placeholder",
+              "name": "Personal effects",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4 fills this bag with the clue the plan gives it.)"
+            }
+          ]
+        }
+      ]
+    },
+    "lodge_bar": {
+      "type": "room_ca20_cafe",
+      "door_sign": "Bar",
+      "connections": {
+        "west": "lodge_hall",
+        "east": "lodge_terrace"
+      },
+      "npcs": [
+        {
+          "id": "ded_l_barman",
+          "displayName": "Kwame Mensah",
+          "npcType": "person",
+          "position": {
+            "x": 5.0,
+            "y": 3.0
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "needsHome": {
+            "x": 5.0,
+            "y": 3.0,
+            "room": "lodge_bar"
+          }
+        },
+        {
+          "id": "ded_l_oduya",
+          "displayName": "Delphine Oduya",
+          "npcType": "person",
+          "position": {
+            "x": 3.4,
+            "y": 5.6
+          },
+          "spriteSheet": "female_blowse_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "x": 3.4,
+            "y": 5.6,
+            "room": "lodge_bar"
+          },
+          "needs": {
+            "fresh_air": {
+              "decayPerMin": 5,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "social_media": {
+              "decayPerMin": 5,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 55
+            }
+          },
+          "needsRooms": [
+            "lodge_bar",
+            "lodge_terrace",
+            "lodge_hall",
+            "lodge_library",
+            "lodge_foyer"
+          ]
+        },
+        {
+          "id": "ded_l_wrona",
+          "displayName": "Tomasz Wrona",
+          "npcType": "person",
+          "position": {
+            "x": 6.4,
+            "y": 5.6
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "x": 6.4,
+            "y": 5.6,
+            "room": "lodge_bar"
+          },
+          "needs": {
+            "fresh_air": {
+              "decayPerMin": 7,
+              "urgentAt": 40,
+              "initial": 50
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 70
+            }
+          },
+          "needsRooms": [
+            "lodge_bar",
+            "lodge_terrace",
+            "lodge_hall",
+            "lodge_foyer"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "undercounter_fridge",
+          "id": "lodge_bar_fridge",
+          "name": "Bar fridge",
+          "takeable": false,
+          "position": {
+            "x": 7.8,
+            "y": 2.2
+          },
+          "observations": "The bar's under-counter fridge.",
+          "sprite": "undercounter_fridge1"
+        },
+        {
+          "type": "notes",
+          "id": "lodge_bar_nibbles",
+          "name": "Bar nibbles",
+          "takeable": false,
+          "position": {
+            "x": 4.6,
+            "y": 4.0
+          },
+          "observations": "A bowl of salted nuts on the bar.",
+          "sprite": "coffee_cups1",
+          "affordance": {
+            "satisfies": [
+              "hunger"
+            ],
+            "restores": 15,
+            "useSeconds": 6,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        },
+        {
+          "type": "kettle",
+          "id": "lodge_bar_kettle",
+          "name": "Kettle",
+          "takeable": false,
+          "position": {
+            "x": 3.0,
+            "y": 2.2
+          },
+          "observations": "A kettle for tea and coffee.",
+          "sprite": "kettle1",
+          "affordance": {
+            "satisfies": [
+              "tea",
+              "caffeine"
+            ],
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_oduya_briefcase",
+          "name": "Oduya's briefcase",
+          "takeable": false,
+          "position": {
+            "x": 2.6,
+            "y": 4.4
+          },
+          "observations": "A briefcase on a bar stool.",
+          "sprite": "briefcase3",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_oduya_briefcase_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "medium",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_oduya_briefcase_placeholder",
+              "name": "Personal effects",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4 fills this bag with the clue the plan gives it.)"
+            }
+          ]
+        },
+        {
+          "type": "phone",
+          "id": "lodge_oduya_phone",
+          "name": "Oduya's phone",
+          "takeable": false,
+          "position": {
+            "x": 2.0,
+            "y": 3.4
+          },
+          "observations": "A phone on charge on the shelf beside her stool.",
+          "sprite": "phone2",
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0000"
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_wrona_duffel",
+          "name": "Wrona's duffel",
+          "takeable": false,
+          "position": {
+            "x": 7.4,
+            "y": 4.4
+          },
+          "observations": "A duffel beside a bar stool.",
+          "sprite": "bag7",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_wrona_duffel_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "medium",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_wrona_duffel_placeholder",
+              "name": "Personal effects",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4 fills this bag with the clue the plan gives it.)"
+            }
+          ]
+        }
+      ]
+    },
+    "lodge_terrace": {
+      "type": "room_lw_kitchen",
+      "door_sign": "Terrace",
+      "connections": {
+        "west": "lodge_bar",
+        "north": "lodge_sea_steps"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_smokers_bench",
+          "name": "Smokers' bench",
+          "takeable": false,
+          "position": {
+            "x": 4.0,
+            "y": 5.0
+          },
+          "observations": "The smokers' bench, facing the harbour.",
+          "sprite": "hospital_chair2",
+          "affordance": {
+            "satisfies": [
+              "fresh_air"
+            ],
+            "restores": 60,
+            "useSeconds": 10,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        }
+      ]
+    },
+    "lodge_library": {
+      "type": "room_break",
+      "door_sign": "Library",
+      "connections": {
+        "east": "lodge_hall"
+      },
+      "npcs": [
+        {
+          "id": "ded_l_quayle",
+          "displayName": "Prof. Harriet Quayle",
+          "npcType": "person",
+          "position": {
+            "x": 3.6,
+            "y": 4.0
+          },
+          "spriteSheet": "female_scientist_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "x": 3.6,
+            "y": 4.0,
+            "room": "lodge_library"
+          },
+          "needs": {
+            "tea": {
+              "decayPerMin": 6,
+              "urgentAt": 40,
+              "initial": 70
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 65
+            }
+          },
+          "needsRooms": [
+            "lodge_library",
+            "lodge_hall",
+            "lodge_bar",
+            "lodge_foyer"
+          ]
+        },
+        {
+          "id": "ded_l_hargreaves",
+          "displayName": "Mei Lin Hargreaves",
+          "npcType": "person",
+          "position": {
+            "x": 6.6,
+            "y": 5.4
+          },
+          "spriteSheet": "female_telecom_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
+          "currentKnot": "start",
+          "needsHome": {
+            "x": 6.6,
+            "y": 5.4,
+            "room": "lodge_library"
+          },
+          "needs": {
+            "caffeine": {
+              "decayPerMin": 8,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "social_media": {
+              "decayPerMin": 5,
+              "urgentAt": 40,
+              "initial": 60
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 75
+            }
+          },
+          "needsRooms": [
+            "lodge_library",
+            "lodge_hall",
+            "lodge_bar",
+            "lodge_foyer"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "lodge_catalogue_pc",
+          "name": "Catalogue PC",
+          "takeable": false,
+          "position": {
+            "x": 4.8,
+            "y": 2.6
+          },
+          "observations": "The library's catalogue terminal.",
+          "minigameData": {}
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_quayle_handbag",
+          "name": "Quayle's handbag",
+          "takeable": false,
+          "position": {
+            "x": 2.8,
+            "y": 5.2
+          },
+          "observations": "A handbag beside the armchair.",
+          "sprite": "bag5",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_quayle_handbag_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "medium",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_quayle_handbag_placeholder",
+              "name": "Personal effects",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4 fills this bag with the clue the plan gives it.)"
+            }
+          ]
+        },
+        {
+          "type": "suitcase",
+          "id": "lodge_hargreaves_tote",
+          "name": "Hargreaves's tote",
+          "takeable": false,
+          "position": {
+            "x": 7.2,
+            "y": 6.6
+          },
+          "observations": "A canvas tote beside the desk.",
+          "sprite": "bag11",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_hargreaves_tote_lock",
+          "keyPins": [
+            45,
+            30,
+            55,
+            35
+          ],
+          "difficulty": "medium",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_hargreaves_tote_placeholder",
+              "name": "Personal effects",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4 fills this bag with the clue the plan gives it.)"
+            }
+          ]
+        },
+        {
+          "type": "phone",
+          "id": "lodge_hargreaves_phone",
+          "name": "Hargreaves's phone",
+          "takeable": false,
+          "position": {
+            "x": 6.0,
+            "y": 6.6
+          },
+          "observations": "A phone on charge on her desk.",
+          "sprite": "phone3",
+          "locked": true,
+          "lockType": "pin",
+          "requires": "0000"
+        },
+        {
+          "type": "photocopier",
+          "id": "lodge_copier",
+          "name": "Copier",
+          "takeable": false,
+          "position": {
+            "x": 4.4,
+            "y": 7.4
+          },
+          "observations": "The library copier.",
+          "sprite": "photocopier1",
+          "affordance": {
+            "satisfies": [
+              "print"
+            ],
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": -1.5
+            }
+          }
+        }
+      ]
+    },
+    "lodge_office": {
+      "type": "room_office",
+      "door_sign": "Secretary's office",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "lodge_office_card",
+      "lockedHint": "The reader wants a lodge staff card.",
+      "connections": {
+        "east": "lodge_foyer"
+      },
+      "needsPrivateTo": [
+        "ded_l_secretary"
+      ],
+      "npcs": [
+        {
+          "id": "ded_l_secretary",
+          "displayName": "Siobhan Doyle",
+          "npcType": "person",
+          "position": {
+            "x": 4.0,
+            "y": 4.4
+          },
+          "spriteSheet": "female_nurse1_v2",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "awareness": "high",
+          "needsHome": "lodge_siobhan_pc",
+          "needs": {
+            "tea": {
+              "decayPerMin": 6,
+              "urgentAt": 40,
+              "initial": 70
+            },
+            "hunger": {
+              "decayPerMin": 2,
+              "urgentAt": 30,
+              "initial": 65
+            }
+          },
+          "needsRooms": [
+            "lodge_office",
+            "lodge_foyer",
+            "lodge_hall",
+            "lodge_bar"
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "pc",
+          "id": "lodge_siobhan_pc",
+          "name": "Siobhan's PC",
+          "takeable": false,
+          "position": {
+            "x": 3.6,
+            "y": 2.6
+          },
+          "observations": "Siobhan's PC, holding the membership roll."
+        },
+        {
+          "type": "pc",
+          "id": "lodge_siobhan_dock",
+          "name": "Siobhan's keyboard",
+          "takeable": false,
+          "position": {
+            "x": 5.4,
+            "y": 2.6
+          },
+          "observations": "Siobhan's keyboard.",
+          "sprite": "keyboard2",
+          "workstation": true,
+          "owner": "ded_l_secretary",
+          "lockChance": 1,
+          "interactable": true
+        },
+        {
+          "type": "safe",
+          "id": "lodge_siobhan_drawer",
+          "name": "Siobhan's desk drawer",
+          "takeable": false,
+          "position": {
+            "x": 6.8,
+            "y": 2.6
+          },
+          "observations": "A desk drawer under the monitor shelf.",
+          "sprite": "filing_cabinet_locked1",
+          "locked": false,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_siobhan_note",
+              "name": "Sticky note",
+              "takeable": true,
+              "readable": true,
+              "text": "(L4: the PC's password, the second route beside the keylogger; R2-m1.)"
+            }
+          ]
+        },
+        {
+          "type": "ops_log_terminal",
+          "id": "lodge_door_log",
+          "name": "Door controller",
+          "takeable": false,
+          "position": {
+            "x": 7.6,
+            "y": 5.0
+          },
+          "observations": "The door controller's log panel.",
+          "minigameData": {
+            "logSource": "door_controller",
+            "flagActionLabel": "Flag it",
+            "flagCue": true,
+            "flagActions": []
+          }
+        }
+      ]
+    },
+    "lodge_cloakroom": {
+      "type": "room_archive_1x2gu",
+      "door_sign": "Cloakroom",
+      "locked": true,
+      "lockType": "key",
+      "requires": "lodge_cloak_lock",
+      "keyPins": [
+        40,
+        30,
+        50,
+        35
+      ],
+      "difficulty": "easy",
+      "connections": {
+        "west": "lodge_foyer"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_coat_rail",
+          "name": "Coat rail",
+          "takeable": false,
+          "position": {
+            "x": 5.0,
+            "y": 2.6
+          },
+          "observations": "Members' coats on numbered hooks. (L2: the favour errand items go here.)",
+          "sprite": "coat_stand1"
+        }
+      ]
+    },
+    "lodge_vestry": {
+      "type": "room_closet",
+      "door_sign": "Members of the inner circle only",
+      "locked": true,
+      "lockType": "biometric",
+      "requires": "lodge_vestry_print",
+      "biometricMatchThreshold": 0.7,
+      "connections": {
+        "south": "lodge_hall",
+        "north": "lodge_undercroft"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "ops_log_terminal",
+          "id": "lodge_vestry_reader",
+          "name": "Vestry reader log",
+          "takeable": false,
+          "position": {
+            "x": 2.6,
+            "y": 4.0
+          },
+          "observations": "The vestry reader's log panel.",
+          "minigameData": {
+            "logSource": "vestry_reader",
+            "flagActionLabel": "Flag it",
+            "flagCue": true,
+            "flagActions": []
+          }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_reader_display",
+          "name": "Reader display",
+          "takeable": false,
+          "position": {
+            "x": 2.6,
+            "y": 5.4
+          },
+          "observations": "The reader's small display.",
+          "sprite": "hq_badge_reader1"
+        },
+        {
+          "type": "safe",
+          "id": "lodge_robing_chest",
+          "name": "Robing chest",
+          "takeable": false,
+          "position": {
+            "x": 7.4,
+            "y": 4.0
+          },
+          "observations": "A chest of officers' robes.",
+          "sprite": "safe3",
+          "locked": false,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_robe",
+              "name": "Officer's robe",
+              "takeable": true,
+              "readable": true,
+              "text": "A folded robe."
+            }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "lodge_codex_lectern",
+          "name": "Codex lectern",
+          "takeable": false,
+          "position": {
+            "x": 7.4,
+            "y": 6.0
+          },
+          "observations": "A lectern holding the Codex.",
+          "sprite": "lectern1"
+        }
+      ]
+    },
+    "lodge_sea_steps": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Sea steps",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "lodge_sea_seal",
+      "lockedHint": "Members of the inner circle only.",
+      "connections": {
+        "south": "lodge_terrace"
+      },
+      "npcs": [],
+      "objects": []
+    },
+    "lodge_undercroft": {
+      "type": "room_closet",
+      "door_sign": "Undercroft",
+      "locked": true,
+      "lockType": "rfid",
+      "requires": "lodge_rite_seal",
+      "lockedHint": "Members of the inner circle only.",
+      "connections": {
+        "south": "lodge_vestry"
+      },
+      "npcs": [],
+      "objects": []
+    }
+  },
+  "gameClock": {
+    "start": "Fri 20:30",
+    "rate": 1
+  },
+  "logSources": {
+    "door_controller": {
+      "title": "Door controller",
+      "events": [
+        "badge_swipe"
+      ],
+      "seedRows": []
+    },
+    "vestry_reader": {
+      "title": "Vestry reader",
+      "events": [
+        "badge_swipe"
+      ],
+      "where": {
+        "objects": [
+          "lodge_vestry_reader"
+        ]
+      },
+      "seedRows": []
+    }
+  }
+}
