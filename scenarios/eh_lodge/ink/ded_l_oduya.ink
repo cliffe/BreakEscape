@@ -6,20 +6,25 @@
 // grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is set by the
 // scenario when she catches the player at her post. lodge_got_umbrella is set by the umbrella's onPickup.
 // Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 VAR deduction_verdict_ded_l_oduya = ""
 VAR deduction_outcome_ded_l_oduya = ""
 VAR deduction_favour_ded_l_oduya = false
 VAR deduction_closed = false
+VAR lodge_lure_collector_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_oduya_questions = 0
 VAR ded_l_oduya_wary = false
 VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
-VAR se_intel_lodge_oduya_where = false
 VAR lodge_got_umbrella = false
 VAR oduya_asked = false
 VAR oduya_given = false
 VAR oduya_met = false
+VAR oduya_lure_heard = false
 VAR oduya_caught = false
 
 === start ===
@@ -33,11 +38,14 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 {
 - ded_l_oduya_named:
     { deduction_outcome_ded_l_oduya == "right_guilty":
-        Delphine Oduya: So I'm on your list. Fair enough; you did your homework. Ask what you like. I'll show you nothing. #delivery: cool, amused
+        Delphine Oduya: So I'm on your list. Fair enough, you did your homework. Ask what you like. I'll show you nothing. #delivery: cool, amused
     - else:
-        Delphine Oduya: So I'm on your list. Ask what you like; I'll show you nothing. #delivery: cool, clipped
+        Delphine Oduya: So I'm on your list. Ask what you like. I'll show you nothing. #delivery: cool, clipped
     }
-- deduction_verdict_ded_l_oduya == "trust":
+- lodge_lure_collector_landed and not oduya_lure_heard:
+    ~ oduya_lure_heard = true
+    Delphine Oduya: A buyer wrote to my private address tonight. Hardly anyone has it. I answered, and now I wish I'd asked who gave it out. #delivery: light, a little uneasy
+- deduction_verdict_ded_l_oduya == "clear":
     Delphine Oduya: My character witness. Sit, have a drink on me.
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
@@ -53,8 +61,8 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 * {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
 + {ded_l_oduya_questions > 0 and not se_intel_lodge_hargreaves_have_1} [Has anyone brought anything interesting tonight?] -> oduya_gossip
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
-+ {se_intel_lodge_oduya_where and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [Can I do anything for you tonight?] -> oduya_favour_ask
-+ {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [I've brought your umbrella.] -> oduya_favour_done
++ {ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
++ {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [I've brought your umbrella.] -> oduya_favour_done
 + {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
 + {oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [About your buyer.] -> oduya_trust_ask
 + {deduction_verdict_ded_l_oduya == "" and not deduction_closed} [I know what you are.] -> oduya_accuse
@@ -69,7 +77,7 @@ Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake 
 === oduya_talk_lecture ===
 ~ ded_l_oduya_questions += 1
 Delphine Oduya: Front row, as a benefactor must. Reefs, coral, and a man very much in love with his boat.
-Delphine Oduya: I clapped at the right moments. I've had practice; I've sat through a great many lectures I paid for.
+Delphine Oduya: I clapped at the right moments. I've had practice. I've sat through a great many lectures I paid for.
 -> hub.topics
 
 === oduya_talk_society ===
@@ -107,13 +115,19 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 === oduya_favour_ask ===
 ~ oduya_asked = true
 Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
-Delphine Oduya: Bring it, and I'll tell you what Ravi's laptop wants for a password. He told the whole bar.
+Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
 -> hub.topics
 
 === oduya_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Delphine her umbrella?
++ [Not yet.] -> oduya_not_yet
++ [Give it to her.] -> oduya_favour_give
+
+=== oduya_favour_give ===
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
-Delphine Oduya: Wonderful. Fair's fair, so here's what I promised.
+Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
 Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
@@ -172,7 +186,7 @@ Delphine Oduya: Good night. #exit_conversation
 -> hub.topics
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the display case; the glass is older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the display case. The glass is older than the Society. #exit_conversation
 -> hub.topics
 
 === caught_bag ===

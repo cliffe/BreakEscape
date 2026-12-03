@@ -6,20 +6,25 @@
 // by the scenario when she catches the player at her post. lodge_got_notebook is set by the notebook's
 // onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
 // DL14). Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 VAR deduction_verdict_ded_l_hargreaves = ""
 VAR deduction_outcome_ded_l_hargreaves = ""
 VAR deduction_favour_ded_l_hargreaves = false
 VAR deduction_closed = false
+VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
 VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_menon_online = false // Synced scenario global
-VAR se_intel_lodge_hargreaves_online = false
 VAR lodge_got_notebook = false
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
+VAR hargreaves_lure_heard = false
 VAR hargreaves_caught = false
 
 === start ===
@@ -37,7 +42,10 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     - else:
         Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
     }
-- deduction_verdict_ded_l_hargreaves == "trust":
+- lodge_lure_forum_landed and not hargreaves_lure_heard:
+    ~ hargreaves_lure_heard = true
+    Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed
+- deduction_verdict_ded_l_hargreaves == "clear":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:
     Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
@@ -53,8 +61,8 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 * {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
 + {ded_l_hargreaves_questions > 0 and not se_intel_lodge_menon_online} [Who runs the forum?] -> hargreaves_gossip
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
-+ {se_intel_lodge_hargreaves_online and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [Do you need help with anything?] -> hargreaves_favour_ask
-+ {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [I've brought your notebook.] -> hargreaves_favour_done
++ {ded_l_hargreaves_questions > 0 and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [Do you need help with anything?] -> hargreaves_favour_ask
++ {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [I've brought your notebook.] -> hargreaves_favour_done
 + {not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
 + {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
 + {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are.] -> hargreaves_accuse
@@ -95,7 +103,7 @@ Mei Lin Hargreaves: No. Not after that. #delivery: cold
 -> hub.topics
 
 === hargreaves_gossip ===
-Mei Lin Hargreaves: Ravi posts as DeepOne. He told me himself when I asked who moderates. #grant_fact:lodge_menon_online
+Mei Lin Hargreaves: Ravi's DeepOne. He told me himself when I asked who moderates. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
 Mei Lin Hargreaves: I'd assumed DeepOne was some ancient professor. Turns out it's a man with a band T-shirt.
 -> hub.topics
@@ -107,16 +115,22 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 === hargreaves_favour_ask ===
 ~ hargreaves_asked = true
 Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
-Mei Lin Hargreaves: Could you get it back for me? I'll give you something for luck. My grandmother's.
+Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
 -> hub.topics
 
 === hargreaves_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Mei Lin her notebook?
++ [Not yet.] -> hargreaves_not_yet
++ [Give it to her.] -> hargreaves_favour_give
+
+=== hargreaves_favour_give ===
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
-Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, a promise is a promise.
-Narrator: She leans in and tells you, low, about her grandmother's charm. It goes on your board.
+Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
+Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:key-ring:lodge_ward_charm
-Mei Lin Hargreaves: Here it is. It's only a keepsake, but it's my favourite.
+Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 -> hub.topics
 
 === hargreaves_worry ===

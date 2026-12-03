@@ -6,27 +6,32 @@
 // when he catches the player at his post. lodge_got_tin is set by the tin's onPickup in the cloakroom.
 // His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).
 // Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 VAR deduction_verdict_ded_l_wrona = ""
 VAR deduction_outcome_ded_l_wrona = ""
 VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
+VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
 VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
-VAR se_intel_lodge_wrona_online = false
 VAR lodge_got_tin = false
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
+VAR wrona_lure_heard = false
 VAR wrona_caught = false
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { wrona_met: -> hub }
 ~ wrona_met = true
-Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit; the stool is sturdier than it looks.
+Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
 -> hub.topics
 
 === hub ===
@@ -37,7 +42,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     - else:
         Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
     }
-- deduction_verdict_ded_l_wrona == "trust":
+- lodge_lure_forum_landed and not wrona_lure_heard:
+    ~ wrona_lure_heard = true
+    Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed
+- deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
     Tomasz Wrona: You. I keep an eye on my bag now. Pilots notice things. #delivery: gruff, slow
@@ -53,8 +61,8 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 * {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
 + {ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {se_intel_lodge_wrona_online and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [Anything I can do for you?] -> wrona_favour_ask
-+ {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [I've brought your tobacco tin.] -> wrona_favour_done
++ {ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
++ {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
 + {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
 + {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
@@ -107,13 +115,19 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 === wrona_favour_ask ===
 ~ wrona_asked = true
 Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
-Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not many know it.
+Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
 -> hub.topics
 
 === wrona_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Tomasz his tobacco tin?
++ [Not yet.] -> wrona_not_yet
++ [Give it to him.] -> wrona_favour_give
+
+=== wrona_favour_give ===
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
-Tomasz Wrona: Good. A pilot keeps his word. Listen.
+Tomasz Wrona: Good. A pilot pays his debts. Listen.
 Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.

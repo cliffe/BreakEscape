@@ -5,20 +5,25 @@
 // seen or heard first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
 // ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
 // lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 VAR deduction_verdict_ded_l_menon = ""
 VAR deduction_outcome_ded_l_menon = ""
 VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
+VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_menon_questions = 0
 VAR ded_l_menon_wary = false
 VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false
-VAR se_intel_lodge_menon_where = false
 VAR lodge_got_cable = false
 VAR menon_asked = false
 VAR menon_given = false
 VAR menon_met = false
+VAR menon_lure_heard = false
 VAR menon_caught = false
 
 === start ===
@@ -36,7 +41,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     - else:
         Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
     }
-- deduction_verdict_ded_l_menon == "trust":
+- lodge_lure_forum_landed and not menon_lure_heard:
+    ~ menon_lure_heard = true
+    Ravi Menon: Someone sent me a dodgy renewal for the forum tonight. Not from our host. I didn't click, and Siobhan has it now. #delivery: quietly pleased with himself
+- deduction_verdict_ded_l_menon == "clear":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
@@ -52,8 +60,8 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 * {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
 + {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
-+ {se_intel_lodge_menon_where and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon == ""} [Need a hand with anything?] -> menon_favour_ask
-+ {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon == ""} [I've brought your cable.] -> menon_favour_done
++ {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
++ {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
 + {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
 + {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
@@ -86,7 +94,7 @@ Ravi Menon: It logs every door. Which is great until somebody asks me to read th
 }
 Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
 ~ se_intel_lodge_menon_online = true
-Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it; the founder did, in 2009.
+Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it. The founder did, in 2009.
 -> hub.topics
 
 === menon_show_refused ===
@@ -106,13 +114,19 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 === menon_favour_ask ===
 ~ menon_asked = true
 Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
-Ravi Menon: Grab it before slide nine dies, and I'll tell you something useful about the vestry door.
+Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
 -> hub.topics
 
 === menon_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Ravi his cable?
++ [Not yet.] -> menon_not_yet
++ [Give it to him.] -> menon_favour_give
+
+=== menon_favour_give ===
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
-Ravi Menon: Legend. Right, as promised. Keep this to yourself.
+Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
 Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.

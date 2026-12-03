@@ -11,21 +11,26 @@
 // (lose_ally leave:false sets ded_l_<s>_named): a cold greeting, show-me closed, gossip still open (§5.1 R2-m10).
 // Backing out of the accusation gets a wary line of its own (<s>_accuse_off). Favours give a keepsake item.
 // lodge_got_cane is set by the cane's onPickup in the cloakroom. Resting point: hub.topics.
+// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
+// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
+// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
+// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 VAR deduction_verdict_ded_l_quayle = ""
 VAR deduction_outcome_ded_l_quayle = ""
 VAR deduction_favour_ded_l_quayle = false
 VAR deduction_closed = false
+VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_quayle_questions = 0
 VAR ded_l_quayle_wary = false
 VAR ded_l_quayle_named = false
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
-VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_cane = false
 VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
+VAR quayle_lure_heard = false
 VAR quayle_caught = false
 
 === start ===
@@ -46,12 +51,15 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     - else:
         Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
     }
-- deduction_verdict_ded_l_quayle == "trust":
+- lodge_lure_forum_landed and not quayle_lure_heard:
+    ~ quayle_lure_heard = true
+    Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving
+- deduction_verdict_ded_l_quayle == "clear":
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:
     Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
 - else:
-    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair; it's mine.|Still here? The lecture hall must be worse than I thought.}
+    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Still here? The lecture hall must be worse than I thought.}
 }
 -> topics
 
@@ -62,8 +70,8 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 * {not se_intel_lodge_quayle_have_1} [What's that on your wrist?] -> quayle_show
 + {ded_l_quayle_questions > 0 and not se_intel_lodge_oduya_online} [Who here posts on the forum?] -> quayle_gossip
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
-+ {se_intel_lodge_quayle_online and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle == ""} [Is there anything I can fetch for you?] -> quayle_favour_ask
-+ {quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle == ""} [I've brought your cane.] -> quayle_favour_done
++ {ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
++ {quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
 + {not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
 + {quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [About your farewell.] -> quayle_trust_ask
 + {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are.] -> quayle_accuse
@@ -104,7 +112,7 @@ Prof. Harriet Quayle: Certainly not. I know what you think of me. #delivery: col
 -> hub.topics
 
 === quayle_gossip ===
-Prof. Harriet Quayle: Delphine posts her sale notices as DeepOne. Ravi lent her the login. Most irregular. #grant_fact:lodge_oduya_online #delivery: disapproving
+Prof. Harriet Quayle: Delphine posts her sale notices as DeepOne. Ravi gave her the password, if you please. Most irregular. #grant_fact:lodge_oduya_online #delivery: disapproving
 ~ se_intel_lodge_oduya_online = true
 Prof. Harriet Quayle: I've read the notices myself, on the library screen. I raised it with the committee. The committee raised its eyebrows.
 -> hub.topics
@@ -116,20 +124,26 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 === quayle_favour_ask ===
 ~ quayle_asked = true
 Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
-Prof. Harriet Quayle: Fetch it, and I'll tell you something about the undercroft that the guidebooks leave out.
+Prof. Harriet Quayle: Bring it here, would you? I'd rather not hobble across the foyer in front of the members.
 -> hub.topics
 
 === quayle_favour_done ===
+// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
+Narrator: Give Harriet her cane?
++ [Not yet.] -> quayle_not_yet
++ [Give it to her.] -> quayle_favour_give
+
+=== quayle_favour_give ===
 ~ quayle_given = true
 Narrator: You hand her the cane. #deduction_favour
-Prof. Harriet Quayle: Thank you. A promise is a promise, so here it is.
+Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
 -> hub.topics
 
 === quayle_worry ===
-Prof. Harriet Quayle: Since you ask. I'm standing down as chair, after the vote of thanks tonight. Don't spread it about; Gwen will bake.
+Prof. Harriet Quayle: Since you ask. I'm standing down as chair, after the vote of thanks tonight. Don't spread it about, or Gwen will bake.
 Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind word from the floor would mean a great deal.
 -> quayle_trust_ask
 
@@ -155,7 +169,7 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 -> hub.topics
 
 === quayle_not_yet ===
-Prof. Harriet Quayle: Of course. Take your time; the tide always does.
+Prof. Harriet Quayle: Of course. Take your time. The tide always does.
 -> hub.topics
 
 === quayle_accuse ===
@@ -181,7 +195,7 @@ Prof. Harriet Quayle: Good evening. #exit_conversation
 -> hub.topics
 
 === quayle_leave ===
-Prof. Harriet Quayle: Mind the third stair on your way out. It has opinions. #exit_conversation
+Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
 -> hub.topics
 
 === caught_bag ===
