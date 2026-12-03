@@ -180,7 +180,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten emails from the Tarrowby recruitment inbox: applications, CVs and messages from colleagues and agencies.',
             'items_post': 'Ten new emails from the Tarrowby recruitment inbox, the same kinds as before.',
-            'scope': 'Training exercise at Tarrowby Logistics. In scope: ten emails from the Tarrowby recruitment inbox.',
+            'scope': 'Training day at Tarrowby Logistics. In scope: ten emails from the Tarrowby recruitment inbox.',
             'kiosk': 'A touch-screen kiosk with ten emails from the recruitment inbox, ready for the {nth} check.',
             'aim_desc': 'Sort ten emails at the training kiosk.',
             'end': 'Sort the ten emails at the training kiosk.',
@@ -218,7 +218,7 @@ EPISODES = {
         'check': {
             'items_pre': "Ten emails and voicemails from a managing partner's PA inbox.",
             'items_post': "Ten new emails and voicemails from a PA's inbox, the same kinds as before.",
-            'scope': "Training exercise at Merrin & Sallow Architects. In scope: ten emails and voicemails in a PA's inbox.",
+            'scope': "Training day at Merrin & Sallow Architects. In scope: ten emails and voicemails in a PA's inbox.",
             'kiosk': "A touch-screen kiosk with ten emails and voicemails from a PA's inbox, ready for the {nth} check.",
             'aim_desc': 'Work through ten items at the training kiosk.',
             'end': 'Work through the ten items at the training kiosk.',

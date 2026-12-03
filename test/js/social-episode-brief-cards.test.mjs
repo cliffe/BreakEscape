@@ -143,7 +143,7 @@ test('three cards: Next and Back move between them, the last button is Got it an
     const saved = window.gameState.globalVariables[M.stateKey(ep.id)];
     assert.deepEqual(saved.done, ['brief']);
     assert.equal(saved.stage, null);
-    assert.ok(text().includes('You have finished this exercise'));
+    assert.ok(text().includes('You have finished this training'));
     assert.deepEqual(errors, []);
 });
 
@@ -243,5 +243,5 @@ test('finishing the brief does not show the already-seen line (it is for a later
     open(ep);
     click('.epr-next'); click('.epr-next'); click('.epr-start');
     assert.ok(!text().includes('Seen this already.'));
-    assert.ok(text().includes('You have finished this exercise'));
+    assert.ok(text().includes('You have finished this training'));
 });

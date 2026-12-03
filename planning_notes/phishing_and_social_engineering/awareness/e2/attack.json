@@ -1,5 +1,5 @@
 {
-  "_note": "E2 malicious-CV attack fragment (wave 4, the opus48 attack half of E2). A fragment of the `social` block; the full-episode shell (wave 4) copies these keys into scenarios/awareness_e2_*/scenario.json.erb and the defend-only/check shells leave the attack out. All companies and people are fictional (BRAND_SET.md, Tarrowby Logistics). The learner, a junior attacker on a Tarrowby training exercise, poses as a job applicant and emails the recruitment lead (phish target `recruiter_contact` = Fatima Begum) a CV from the abstract payload kit (a Word document — the 'enable content' / malicious-CV lure, concept level; no real payload). The lesson is the open inbox: a recruiter opens attachments from strangers for a living, so no trusted-sender spoof is needed. Required factors are `pretextRelevant` (tie the application to the advertised vacancy) and `attachmentPlausible` (attach the CV she expects, not an odd archive). See the hand-off notes below for the globals the shell must declare, the target id and the stored flip tell.",
+  "_note": "E2 malicious-CV attack fragment (wave 4, the opus48 attack half of E2). A fragment of the `social` block; the full-episode shell (wave 4) copies these keys into scenarios/awareness_e2_*/scenario.json.erb and the defend-only/check shells leave the attack out. All companies and people are fictional (BRAND_SET.md, Tarrowby Logistics). The learner, a junior attacker on a Tarrowby training day, poses as a job applicant and emails the recruitment lead (phish target `recruiter_contact` = Fatima Begum) a CV from the abstract payload kit (a Word document — the 'enable content' / malicious-CV lure, concept level; no real payload). The lesson is the open inbox: a recruiter opens attachments from strangers for a living, so no trusted-sender spoof is needed. Required factors are `pretextRelevant` (tie the application to the advertised vacancy) and `attachmentPlausible` (attach the CV she expects, not an odd archive). See the hand-off notes below for the globals the shell must declare, the target id and the stored flip tell.",
 
   "_shellNotes": {
     "target": "recruiter_contact (Fatima Begum, recruitment lead). Open inbox (primedFor.trusts = ['*']): no trusted-sender spoof, the account sends own-From as the applicant persona.",
@@ -102,9 +102,9 @@
     ],
     "seededMessages": [
       { "id": "brief", "mailbox": "analyst",
-        "from": { "name": "Exercise lead", "address": "lead@exercise.example", "avatar": "npc_neutral" },
-        "to": "a.rendell.jobs@mailgrove.example", "subject": "Training exercise: Tarrowby Logistics",
-        "body": "Hello,\n\nThis is the Tarrowby Logistics training exercise. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nExercise lead",
+        "from": { "name": "Training lead", "address": "lead@training.example", "avatar": "npc_neutral" },
+        "to": "a.rendell.jobs@mailgrove.example", "subject": "Training day: Tarrowby Logistics",
+        "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the recruitment team on it. Research the open vacancy and the recruiter, then send one candidate email with a CV attached. Their Office blocks macros in files from outside by default, so whatever you send has to get her to take one more step herself. Nothing leaves this account.\n\nTraining lead",
         "time": "09:04", "unread": true, "folder": "inbox" }
     ],
     "checklistTiming": "onSend",

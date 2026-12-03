@@ -601,11 +601,11 @@
     "role": "executive",
     "company": "merrin_sallow",
     "brand": { "name": "Merrin & Sallow Architects", "logoText": "MERRIN & SALLOW", "accent": "#8a5a2b" },
-    "scopeNote": "Training exercise at Merrin & Sallow Architects. In scope: one email to Catherine Merrin's PA, and the PA's inbox and voicemail. Nothing you write leaves the game.",
+    "scopeNote": "Training day at Merrin & Sallow Architects. In scope: one email to Catherine Merrin's PA, and the PA's inbox and voicemail. Nothing you write leaves the game.",
     "defend": { "setId": "e4_pa_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "You're on a training exercise at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
+      "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: look at what's public about Catherine Merrin, the managing partner, and her trip this week, then write one short email to her PA, Tomás Carvalho, that looks as if it came from her. Then you swap seats: you're Tomás, with emails and voicemails waiting while Catherine travels. Only Tomás's inbox is scored.",
       "flipHeading": "Now you're the PA",
       "flipIntro": "This is the email you just sent, as Tomás saw it on his phone. The lines picked out below are what make it believable.",
       "flipDefenderLine": "Tomás read it between setting up two meetings, with more still to do. It fitted Catherine's week and it sounded like her, so he opened the payment form. When a message fits the week and sounds like the boss, acting on it is the ordinary thing to do.",
@@ -629,8 +629,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e4_exec_whaling_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training exercise at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
-      "scopeNote": "Training exercise at Merrin & Sallow Architects. In scope: the PA's inbox and voicemail."
+      "brief": "You're on a training day at Merrin & Sallow Architects. You're Tomás Carvalho, PA to the managing partner, Catherine Merrin, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, including one that sounds just like her. Sort them, and check or report anything that doesn't sit right. Reporting or checking when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "scopeNote": "Training day at Merrin & Sallow Architects. In scope: the PA's inbox and voicemail."
     }
   }
 }

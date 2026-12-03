@@ -1,5 +1,5 @@
 {
-  "_note": "E5 credential-page attack fragment (P7-U). A fragment of the `social` block; the shell packet (P7-Y2) copies these keys into scenarios/awareness_e5_*/scenario.json.erb. All companies and people are fictional, every host ends .example, nothing is captured (awareness profile has no `capture`). The learner, an attacker on a training exercise testing Quayholt Insurance (BRAND_SET.md `quayholt_insurance`), builds a look-alike single sign-on page in the landing-page builder (design 07), attaches its link to an email, and sends a 'your session has expired' notice to a staff member (phish target `sso_staff` = Hana Novak). The builder judges the page by `linkCredible`; the look-alike domain is the one thing the attacker can never make perfect, which is the lesson the E5 defend set (P7-V) then tests. See the P7-U report 'Docs hand-off' for the globals the shell must declare and the one new cast name for BRAND_SET.",
+  "_note": "E5 credential-page attack fragment (P7-U). A fragment of the `social` block; the shell packet (P7-Y2) copies these keys into scenarios/awareness_e5_*/scenario.json.erb. All companies and people are fictional, every host ends .example, nothing is captured (awareness profile has no `capture`). The learner, an attacker on a training day testing Quayholt Insurance (BRAND_SET.md `quayholt_insurance`), builds a look-alike single sign-on page in the landing-page builder (design 07), attaches its link to an email, and sends a 'your session has expired' notice to a staff member (phish target `sso_staff` = Hana Novak). The builder judges the page by `linkCredible`; the look-alike domain is the one thing the attacker can never make perfect, which is the lesson the E5 defend set (P7-V) then tests. See the P7-U report 'Docs hand-off' for the globals the shell must declare and the one new cast name for BRAND_SET.",
 
   "people": [
     { "id": "hana", "kind": "cast", "address": "hana.novak@quayholt.example",
@@ -81,9 +81,9 @@
     ],
     "seededMessages": [
       { "id": "brief", "mailbox": "analyst",
-        "from": { "name": "Exercise lead", "address": "lead@exercise.example", "avatar": "npc_neutral" },
-        "to": "analyst@quayholt.example", "subject": "Training exercise: Quayholt Insurance",
-        "body": "Hello,\n\nThis is the Quayholt Insurance training exercise. In scope: this inbox and the staff listed on it. Research the single sign-on, build a sign-in page in the builder, then write one message carrying the link. Nothing is collected and no real site is touched.\n\nExercise lead",
+        "from": { "name": "Training lead", "address": "lead@training.example", "avatar": "npc_neutral" },
+        "to": "analyst@quayholt.example", "subject": "Training day: Quayholt Insurance",
+        "body": "Hello,\n\nThis is the Quayholt Insurance training day. In scope: this inbox and the staff listed on it. Research the single sign-on, build a sign-in page in the builder, then write one message carrying the link. Nothing is collected and no real site is touched.\n\nTraining lead",
         "time": "09:05", "unread": true, "folder": "inbox" }
     ],
     "checklistTiming": "onSend",

@@ -922,7 +922,7 @@
       "logoText": "BRIGHTWELL",
       "accent": "#2f6f5e"
     },
-    "scopeNote": "Training exercise at Brightwell Foods. In scope: one email to Adaeze, Brightwell's finance manager, and the Brightwell payments inbox. Nothing you write leaves the game.",
+    "scopeNote": "Training day at Brightwell Foods. In scope: one email to Adaeze, Brightwell's finance manager, and the Brightwell payments inbox. Nothing you write leaves the game.",
     "defend": {
       "setId": "e1_payments_inbox",
       "reportAlwaysVisible": true
@@ -932,7 +932,7 @@
       "noBlameLine": true
     },
     "strings": {
-      "brief": "You're on a training exercise at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
+      "brief": "You're on a training day at Brightwell Foods. First you play the attacker: look at what's public about Brightwell and its supplier Harlow Packaging, then write one email to Adaeze, Brightwell's finance manager, that looks as if it came from Harlow. Then you swap seats and sort a payments inbox like the one your email landed in. Only the inbox is scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the email you just sent, as the payments team at Brightwell would see it. The lines picked out below are what make it believable.",
       "flipDefenderLine": "The payments team read it between the morning's invoices, with the payment run due at three. Derek's name is on it and the invoice number is real, so changing the payee details looked like the job in front of them. Anyone clearing a payment run acts on the one that checks out.",
@@ -950,8 +950,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e1_invoice_fraud_defend), which has no OSINT, write or flip stage. P7-J copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are simply never shown).",
-      "brief": "You're on a training exercise at Brightwell Foods. You're covering the payments inbox this afternoon, and six messages are waiting. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
-      "scopeNote": "Training exercise at Brightwell Foods. In scope: the Brightwell payments inbox."
+      "brief": "You're on a training day at Brightwell Foods. You're covering the payments inbox this afternoon, and six messages are waiting. Some are real and some were built to trick you. Sort them, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "scopeNote": "Training day at Brightwell Foods. In scope: the Brightwell payments inbox."
     }
   }
 }

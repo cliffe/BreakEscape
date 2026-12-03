@@ -293,14 +293,14 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Training exercise at Quayholt Insurance. In scope: one practice page from ready-made parts, and the web pages you meet in a morning's work. No real site is touched and nothing runs on your computer.",
+    "scopeNote": "Training day at Quayholt Insurance. In scope: one practice page from ready-made parts, and the web pages you meet in a morning's work. No real site is touched and nothing runs on your computer.",
     "defend": { "setId": "e10_browser_morning", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you kept a fake page away from the rest of your team.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on a training exercise at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
+      "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",
       "flipHeading": "Now it lands on a colleague",
       "flipIntro": "This is the email you sent Leo, the operations colleague who places the weekly Fernside order. The parts picked out below are what would give it away.",
       "flipDefenderLine": "Leo reached your page between jobs. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
@@ -324,8 +324,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e10_downloads_and_fake_checks_defend), which has no osint, build, write or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown). The conceptPanel array is carried over, so all five concept cards show in the defend-only debrief (ENG-09b). This brief is identical to section 8b's defend-only brief; keep them the same.",
-      "brief": "You're on a training exercise at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: a morning of web pages at a training kiosk. No real site is touched and nothing runs on your computer."
+      "brief": "You're on a training day at Quayholt Insurance. You've a morning of ordinary work to get through, and the web keeps getting in the way: downloads, 'verify you are human' boxes, pop-ups that want you to call. For each page, decide whether to carry on, close and report, or go the trusted way. Nothing here touches a real site or runs on your computer.",
+      "scopeNote": "Training day at Quayholt Insurance. In scope: a morning of web pages at a training kiosk. No real site is touched and nothing runs on your computer."
     }
   }
 }

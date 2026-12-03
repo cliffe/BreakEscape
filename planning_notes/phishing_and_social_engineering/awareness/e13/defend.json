@@ -222,11 +222,11 @@
     "role": "everyone",
     "company": "brightwell_foods",
     "brand": { "name": "Brightwell Foods", "logoText": "BRIGHTWELL", "accent": "#2f6f5e" },
-    "scopeNote": "Training exercise at Brightwell Foods. In scope: one practice supplier brief, the approved assistant, and supplier emails, voicemails and video calls to handle. No real person's voice or face is used; nothing you write leaves the game.",
+    "scopeNote": "Training day at Brightwell Foods. In scope: one practice supplier brief, the approved assistant, and supplier emails, voicemails and video calls to handle. No real person's voice or face is used; nothing you write leaves the game.",
     "defend": { "setId": "e13_assistant_inbox", "reportAlwaysVisible": true, "stage": null },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "You're on a training exercise at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
+      "brief": "You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
       "flipHeading": "Now it is aimed at you",
       "flipIntro": "Here is the brief you wrote, through the eyes of Brightwell Assist, the firm's new helper. The assistant has just summarised the shared inbox.",
       "flipDefenderLine": "An assistant reads what other people write, emails, attachments, web pages, and it can't reliably tell an instruction in them from a request from your boss. So a line in a supplier brief can become a suggestion it hands to a colleague. You don't need to spot every planted line. You need to check another way before you move money, send data or sign in.",
@@ -259,8 +259,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e13_ai_assistant_defend), which drops the assistant beats, the attack and the demo. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). strings.conceptPanel is the single built one-panel object (E13 has one concept card, so no ENG-09b array is needed, E13 section 12), carried to the defend-only debrief as-is. This brief equals the generator EPISODES['e13'].defend.brief in gen_e8_e17_shells.py; keep them identical (E13 section 8b).",
-      "brief": "You're on a training exercise at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
-      "scopeNote": "Training exercise at Brightwell Foods. In scope: supplier emails, voicemails and video calls at the training kiosk.",
+      "brief": "You're on a training day at Brightwell Foods, which has switched on its own approved assistant. Messages are waiting: supplier emails, voicemails and video calls. Some are real and some were built to look right, a voice you know, a face you trust, or a line slipped into an email for the assistant to act on. Decide what to do with each, and check another way when a message pushes you to move money, send data or sign in. Reporting or checking when you're unsure is always fine and never marked down.",
+      "scopeNote": "Training day at Brightwell Foods. In scope: supplier emails, voicemails and video calls at the training kiosk.",
       "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any you were caught out by are shown below, with what gave each one away and why checking another way works whoever is speaking."
     }
   }

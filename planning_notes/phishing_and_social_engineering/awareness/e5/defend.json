@@ -609,11 +609,11 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Training exercise at Quayholt Insurance. In scope: one practice sign-in page put together from ready-made parts, and five pages opened from a Quayholt inbox. The practice page is never published and collects nothing.",
+    "scopeNote": "Training day at Quayholt Insurance. In scope: one practice sign-in page put together from ready-made parts, and five pages opened from a Quayholt inbox. The practice page is never published and collects nothing.",
     "defend": { "setId": "e5_links_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "brief": "You're on a training exercise at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
+      "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
       "flipHeading": "Now it lands on you",
       "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
       "flipDefenderLine": "Hana Novak, the claims handler you sent it to, opened the link between two claims. The page wore the Quayholt look, so she began typing her password. That isn't carelessness: the page was built to pass for the real sign-in, and only the address in the bar gave it away.",
@@ -632,8 +632,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e5_signin_pages_defend), which has no OSINT, write or flip stage. The shell copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared by both variants (the flip strings are never shown).",
-      "brief": "You're on a training exercise at Quayholt Insurance. Five web pages are open, each one reached from a link in a Quayholt inbox. Some are real and some were built to collect your password. For each one, decide whether you'd sign in, and report anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: five pages opened from a Quayholt inbox."
+      "brief": "You're on a training day at Quayholt Insurance. Five web pages are open, each one reached from a link in a Quayholt inbox. Some are real and some were built to collect your password. For each one, decide whether you'd sign in, and report anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+      "scopeNote": "Training day at Quayholt Insurance. In scope: five pages opened from a Quayholt inbox."
     }
   }
 }

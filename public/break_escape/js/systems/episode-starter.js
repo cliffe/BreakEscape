@@ -14,7 +14,7 @@ import { writeGlobal } from './global-writer.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
-export const EPISODE_MISSING = 'This kiosk has no exercise to run.';
+export const EPISODE_MISSING = 'This kiosk has no training to run.';
 export const STEP_AWAY_HOLD = 'episode-step-away';
 
 /**

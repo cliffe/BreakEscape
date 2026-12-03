@@ -293,7 +293,7 @@ test('a consequence stage draws a launch panel with a button, not "Finished", an
     assert.equal(epState().stage, 'mistake');
     const panel = cur().container.querySelector('.epr-panel');
     assert.ok(!panel.classList.contains('epr-finished'));
-    assert.ok(!cur().container.textContent.includes('You have finished this exercise'));
+    assert.ok(!cur().container.textContent.includes('You have finished this training'));
     assert.equal(cur().container.querySelector('.epr-launch').textContent, 'Make the choices');
     assert.equal(cur().container.querySelector('.aw-step[data-stage="mistake"] .aw-step-label').textContent, 'Choices');
     assert.equal(cur().container.querySelector('.aw-step[data-stage="flip"] .aw-step-label').textContent, 'Where it led');

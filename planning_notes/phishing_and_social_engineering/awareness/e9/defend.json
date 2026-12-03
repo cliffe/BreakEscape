@@ -144,7 +144,7 @@
               { "id": "complex", "label": "Your company's name with a capital, a year and a symbol on the end (for example Tarrowby2026!)", "verdict": "trust" },
               { "id": "words", "label": "Three random words strung together (for example otter-ladder-crimson)", "verdict": "report" }
             ],
-            "note": "These are made up for the exercise; no real password is typed or stored. Never use a training example as your real password."
+            "note": "These are made up for this training; no real password is typed or stored. Never use a training example as your real password."
           },
           "truth": {
             "isPhish": true,
@@ -247,14 +247,14 @@
     "role": "general_staff",
     "company": "tarrowby_logistics",
     "brand": { "name": "Tarrowby Logistics", "logoText": "TARROWBY", "accent": "#3b5b8c" },
-    "scopeNote": "Training exercise at Tarrowby Logistics. In scope: a guess list built from one colleague's public details, and your own sign-in choices. No real password is ever typed or stored; the guesses and codes are made up.",
+    "scopeNote": "Training day at Tarrowby Logistics. In scope: a guess list built from one colleague's public details, and your own sign-in choices. No real password is ever typed or stored; the guesses and codes are made up.",
     "defend": { "setId": "e9_lock_it_down", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
       "weakestTells": "The risks most often missed: {names} ({counts} each).",
       "weakestTell": "The risk most often missed: {names} ({counts}).",
-      "brief": "You're on a training exercise at Tarrowby Logistics in the depot office. First you play the attacker: look at what a colleague has put online (click a line to note it), build a guess list from it, and watch how fast a reused password opens his work account. Then it's your own account under attack, and you lock it down. Only the lock-down part is scored.",
+      "brief": "You're on a training day at Tarrowby Logistics in the depot office. First you play the attacker: look at what a colleague has put online (click a line to note it), build a guess list from it, and watch how fast a reused password opens his work account. Then it's your own account under attack, and you lock it down. Only the lock-down part is scored.",
       "flipHeading": "Now it's your phone.",
       "flipGuessIntro": "You watched a reused password open a colleague's account. Here is the other end: your own phone.",
       "flipIntro": "You watched a reused password open a colleague's account. Here is the other end: your own phone, buzzing with sign-in prompts you didn't start, and a message from 'IT' telling you how to make them stop.",
@@ -277,8 +277,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e9_passwords_defend), which has no osint, guess or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (the flip strings are never shown). The conceptPanel array is carried over, so all four concept cards show in the defend-only debrief (ENG-09b).",
-      "brief": "You're on a training exercise at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
-      "scopeNote": "Training exercise at Tarrowby Logistics. In scope: your own sign-in prompts and password choices. No real password is ever typed or stored."
+      "brief": "You're on a training day at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.",
+      "scopeNote": "Training day at Tarrowby Logistics. In scope: your own sign-in prompts and password choices. No real password is ever typed or stored."
     }
   }
 }

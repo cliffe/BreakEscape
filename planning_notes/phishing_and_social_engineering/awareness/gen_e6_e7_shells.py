@@ -461,7 +461,7 @@ EPISODES = {
         'check': {
             'items_pre': 'Ten items from a Tarrowby work phone: texts, printed notices with QR codes, and emails.',
             'items_post': 'Ten new items from a Tarrowby work phone, the same kinds as before.',
-            'scope': 'Training exercise at Tarrowby Logistics. In scope: ten items on a Tarrowby work phone.',
+            'scope': 'Training day at Tarrowby Logistics. In scope: ten items on a Tarrowby work phone.',
             'kiosk': 'A touch-screen kiosk set up as a Tarrowby work phone, with ten items ready for the {nth} check.',
             'aim_desc': 'Go through ten items at the training kiosk.',
             'end': 'Go through the ten items at the training kiosk.',

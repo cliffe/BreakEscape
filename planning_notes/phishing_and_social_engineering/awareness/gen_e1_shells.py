@@ -400,7 +400,7 @@ def check(pair, stage):
         'id': ep_id, **brand_block(),
         'variant': 'full',
         'durationTargetMin': 9,
-        'scopeNote': 'Training exercise at Brightwell Foods. In scope: ten messages from the Brightwell payments inbox.',
+        'scopeNote': 'Training day at Brightwell Foods. In scope: ten messages from the Brightwell payments inbox.',
         'stages': ['check'],
         'conclusionTaskId': 'finish_check',
         'defend': {'setId': form, 'stage': stage, 'reportAlwaysVisible': True},
