@@ -129,7 +129,7 @@ const errCases = [
   }, 'two sources'],
   [20, 'unknown room', (j) => { j.doom.thresholds[0].actions[0].room_id = 'ghost'; }, 'does not exist'],
   [20, 'unlock_door inside onConfirm', (j) => { j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'Open?', cancelLabel: 'No', onConfirm: [{ type: 'unlock_door', room_id: 'culvert' }] }); }, "onConfirm"],
-  [20, 'only opener unreachable', (j) => { j.doom.thresholds[0].at = 100; j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } }; j.doom.drift.perMinute = 0.1; j.doom.drift.until = 20; }, 'can never open'],
+  [12, 'only opener unreachable', (j) => { j.doom.thresholds[0].at = 100; j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } }; j.doom.drift.perMinute = 0.1; j.doom.drift.until = 20; }, 'can never open'],
   [20, 'split-gated target', (j) => { j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: 'briefed' } }]; j.rooms.hall.objects.push({ type: 'rfid_cloner', name: 'Cloner' }); }, 'split gated'],
 ];
 for (const [n, name, mutate, frag] of errCases) {
@@ -373,14 +373,14 @@ test('m1 DB20: a flag reward with target_room is an opener; requires [] is not a
   assert.deepEqual(warns(lint(j), 20).filter((s) => s.includes('lockpick')), []);
 });
 
-test("m2 DB20: another threshold's unlock_door counts only when that threshold is reachable", { skip }, () => {
+test("m2 DB12: another threshold's unlock_door counts only when that threshold is reachable", { skip }, () => {
   const j = clone();
   j.doom.thresholds[0].at = 100;
   j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } };
   j.doom.drift.perMinute = 0.1;
   j.doom.drift.until = 20;
   j.doom.thresholds[1] = { id: 'flood', at: 90, label: 'Flood', actions: [{ type: 'unlock_door', room_id: 'culvert' }] };
-  assert.ok(errs(lint(j), 20).some((s) => s.includes('can never open')), JSON.stringify(lint(j)));
+  assert.ok(errs(lint(j), 12).some((s) => s.includes('can never open')), JSON.stringify(lint(j)));
 });
 
 test('m3 DB8: a confirm set_global read by concludeRequires.globals warns', { skip }, () => {

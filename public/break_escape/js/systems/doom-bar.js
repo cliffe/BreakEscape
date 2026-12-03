@@ -175,7 +175,8 @@ export function installDoomBar({
         const rises = heldRises.splice(0);
         const marks = heldMarks.splice(0).sort((a, b) => a.at - b.at);
         foldRises(rises);
-        for (const m of marks) markToast(m);
+        // The silent-after-close rule (as for a live crossing): a mark held past the case closing never toasts.
+        if (readG('deduction_closed') !== true) for (const m of marks) markToast(m);
         emit('doom_shown', { level: view.level });
     }
 
@@ -418,8 +419,9 @@ export function installDoomBar({
         if (!installed || !drift) return;
         const paused = !!pausedBy();
         if (paused === wasPaused) return;
-        wasPaused = paused;
-        tickNow(paused ? { force: true } : { resume: true }).catch(() => {});
+        // Move wasPaused only once the tick ran: tickNow returns false while another is in flight, and the next
+        // sample must then try this edge again (a lost pause-entry or resume tick would count the pause as drift).
+        tickNow(paused ? { force: true } : { resume: true }).then((ran) => { if (ran) wasPaused = paused; }, () => {});
     }
 
     // ---- wiring (after the gate) -------------------------------------------------------------------

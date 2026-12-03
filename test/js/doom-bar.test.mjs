@@ -938,3 +938,35 @@ test('B1: a reload while it waits leaves no mark, so the saved effect is offered
     assert.equal(applied.length, 1);
     h3.uninstall();
 });
+
+test('a pause edge that lands while a tick is in flight is retried, not lost', async () => {
+    reset();
+    wired();
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push([ep, body]); await sleep(40); return undefined; } };
+    const ctx = { vm: false };
+    const h = install(withDrift(['vm']), { api, opts: { tickMs: 100000, pauseWatchMs: 5, vmActive: () => ctx.vm } });
+    const first = h.tickNow();
+    ctx.vm = true; // the pause begins while that tick is still in flight
+    await first;
+    await sleep(120);
+    assert.deepEqual(bodies, [['/doom/tick', {}], ['/doom/tick', {}]], 'the pause-entry tick went out once the first finished');
+    ctx.vm = false;
+    await sleep(120);
+    assert.deepEqual(bodies[2], ['/doom/tick', { resume: true }], 'and the resume tick follows');
+    h.uninstall();
+});
+
+test('marks held before showWhen stay silent when the case has closed by the time it turns true', async () => {
+    reset();
+    const sync = wired();
+    const h = install({ ...DOOM, showWhen: 'briefing_done' });
+    sync.applyServerWrites(verdictAnswer(65, ['bells'], [{ source: 'a', amount: 55, reason: 'First reason.', level: 65 }], [{ token: 'doom:bells', actions: [{ type: 'hint', message: 'b' }], toast: 'Bells.' }]), 1);
+    await sleep(40);
+    globalsOf().deduction_closed = true;
+    window.gameState.globalVariables.briefing_done = true;
+    dispatcher.emit('global_variable_changed:briefing_done', { name: 'briefing_done', value: true });
+    assert.equal(h.isShown(), true);
+    assert.equal(alerts.filter((a) => a.type === 'warning').length, 0, 'no mark card after close');
+    h.uninstall();
+});

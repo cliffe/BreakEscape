@@ -100,3 +100,9 @@ test('H-m2: a resume tick counts a gap of 0 even inside the grace; a plain one c
     assert.equal(b.activeMs, 0);
     assert.equal(b.lastTickAt, 61000);
 });
+
+test('the schema example for doomDisplay.unit has no leading space (the readout adds one)', () => {
+    const text = readFileSync(new URL('../../scripts/scenario-schema.json', import.meta.url), 'utf8');
+    assert.ok(text.includes('unit format: text after the number, e.g. \\"ft\\"'));
+    assert.ok(!text.includes('e.g. \\" ft\\"'));
+});

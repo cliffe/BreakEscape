@@ -1292,7 +1292,7 @@
         },
         "unit": {
           "type": "string",
-          "description": "unit format: text after the number, e.g. \" ft\"."
+          "description": "unit format: text after the number, e.g. \"ft\" (the readout adds the space)."
         },
         "scale": {
           "type": "number",

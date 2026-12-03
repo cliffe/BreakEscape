@@ -897,7 +897,7 @@ module ValidateSocial
           others = openers(f, room_id).reject { |o| o == "threshold '#{t['id']}'" }
           next unless others.empty?
 
-          issues << err("DB20: #{w} is the only opener of '#{room_id}' and doom.thresholds cannot reach it (DB12); the room can never open") if lost.include?(t['id'])
+          issues << err("DB12: #{w} is the only opener of '#{room_id}' and doom.thresholds cannot reach it; the room can never open") if lost.include?(t['id'])
           type = room['lockType']
           if type == 'key' && lockpick?(f)
             issues << warn_("DB20: #{w} is the only opener of '#{room_id}', a key lock a lockpick opens without the answer; use pin or password with no requires")
