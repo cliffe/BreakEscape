@@ -501,7 +501,7 @@
           "name": "Phone on a hook",
           "takeable": true,
           "position": { "x": 6, "y": 2 },
-          "observations": "A phone in a cracked case, hung on a coat hook. A pay-as-you-go SIM, and one number in the call log.",
+          "observations": "A phone in a cracked case, hung on a coat hook. A pay-as-you-go SIM, and one number in the call log. The log wants a quiet look, say in the archive.",
           "onPickup": { "setVariable": { "has_marsh_phone": true } }
         },
         {
@@ -961,7 +961,7 @@
         "onClose": [
           { "type": "reveal_hostiles", "npcs": ["ded_a_warden"], "condition": "globalVars.deduction_wrong_calls >= 1" },
           { "type": "set_global", "key": "a_case_closed", "value": true },
-          { "type": "hint", "title": "The sanctum", "message": "The sanctum is open. End the evening at the altar." }
+          { "type": "hint", "title": "The sanctum", "message": "The sanctum is open. End the evening at the altar.", "condition": "!globalVars.a_got_out" }
         ]
       },
       "onEarn": {
@@ -1009,7 +1009,7 @@
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them."
       },
       "debrief": {
-        "finishGoesOnLine": "The sanctum is open. End the evening at the altar.",
+        "finishGoesOnLine": "Finish closes the case file.",
         "closingLine": "The key had one owner, and Marsh's marks added up to three. A ward charm cleared Ishikawa, and the badge log cleared Delacroix. Any one profile is enough, and two guests matched different ones, so finding one cultist never ended the case. Counting what was left settled as much as finding it."
       }
     }

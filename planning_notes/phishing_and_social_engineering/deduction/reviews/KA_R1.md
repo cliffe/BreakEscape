@@ -940,3 +940,13 @@ Scope: commit f2818b601 ("Fixture A: R3 fixes"), fixture A only, read-only, no b
 | **Total** | **0** | **5** | **5** |
 
 Verdict: not clean. All seven KA3 findings, R1-F6 and R1-F7 are closed, and there are no regressions in the validator, the ink tools, the 18-clue gate or the JS tests. The one major, KA4-1, comes from the new altar hint and Finish line, which are false on the thrown-out ending. The fix is two small data edits, and it also clears KA4-3. Next: fix KA4-1 (and ideally KA4-2), rerun `deduction-a-out` with the new assertion, then a Sonnet delta round 5. The loop can close there if that round finds no major.
+
+## Round 4 outcomes (Opus delta, KA4 fixes)
+
+- **KA4-1 (major): fixed.** The `onClose` altar hint now carries `"condition": "!globalVars.a_got_out"` (same form as the `globalVars.a_got_out` conditions at `scenario.json.erb:83,249`), and `debrief.finishGoesOnLine` is "Finish closes the case file." (true on both endings). `bridge-deduction-a-out.jsonl` has a new O4b check: no altar line in any toast or on screen after the forced exit.
+- **KA4-2: fixed.** The phone's `observations` end "The log wants a quiet look, say in the archive." (no owner, no `text` key).
+- **KA4-3: fixed by KA4-1.** The altar sentence is now shown once on the Go-in path (HaX's line, then the hint).
+- **KA4-4: accepted.** The validator's DL8 warning ("the opening rooms and 'a_archive' decide every suspect") is expected: in a four-room fixture the archive is the middle game and the sanctum opens only at the close.
+- **KA4-5: fixed.** "Not yet" in both key confirms now goes to `key_choice_again` ("Your call on the key, then?") and then `key_choice`, so the narration is not replayed. `key_seen` ends in `-> key_choice`; the reversible choice is still first.
+- Proof: validator `--strict-social --no-graph` 0 errors; ink compiled; dialoguelint none; inkcheck and loopcheck clean on key_seen, key_choice, key_choice_again, key_confront_confirm, close_check.
+

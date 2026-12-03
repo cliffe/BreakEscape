@@ -174,6 +174,9 @@ Stay sharp, and keep your drink in your hand. Nobody suspects someone holding a 
     -> after_close
 }
 That's the brass key on the lecture hall feed, and Okafor is slipping it into her pocket. What do you want to do?
+-> key_choice
+
+=== key_choice ===
 + [Leave her be and watch where she goes]
     ~ a_key_choice = "follow"
     Watching, then. She still needs naming before the night is out.
@@ -183,7 +186,7 @@ That's the brass key on the lecture hall feed, and Okafor is slipping it into he
 
 === key_confront_confirm ===
 Face her down? That can't be taken back.
-+ [Not yet] -> key_seen
++ [Not yet] -> key_choice_again
 + [Confront her]
     ~ a_key_choice = "confront"
     Then go and face her down. I'll be listening. #verdict:accuse:ded_a_okafor
@@ -191,11 +194,15 @@ Face her down? That can't be taken back.
 
 === key_seize_confirm ===
 Have it taken at the door? That can't be taken back.
-+ [Not yet] -> key_seen
++ [Not yet] -> key_choice_again
 + [Have it taken]
     ~ a_key_choice = "seize"
     Consider it done. She won't leave the building with it. #verdict:act:ded_a_okafor
     -> key_after
+
+=== key_choice_again ===
+Your call on the key, then?
+-> key_choice
 
 === key_after ===
 + [Go on] -> hub
