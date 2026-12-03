@@ -587,7 +587,7 @@ module BreakEscape
             effect['entry'] = entry if entry
           end
         when 'grant_facts'
-          cells = Array(action['facts']) & deduction_cell_ids
+          cells = BreakEscape::DeductionRoutes.fact_ids(action['facts']) & deduction_cell_ids
           if cells.any?
             earn_cells!(cells, fade_check: false)
             effect['entries'] = deduction_cell_entries(cells)
@@ -1063,7 +1063,7 @@ module BreakEscape
 
       case action['type']
       when 'grant_fact' then cells.include?(action['fact'])
-      when 'grant_facts' then Array(action['facts']).any? { |f| cells.include?(f) }
+      when 'grant_facts' then BreakEscape::DeductionRoutes.fact_ids(action['facts']).any? { |f| cells.include?(f) }
       when 'confirm_action' then Array(action['onConfirm']).any? { |a| cell_grant?(a, cells) }
       else false
       end
@@ -1080,7 +1080,7 @@ module BreakEscape
           action.delete('fact')
           action.delete('entry')
         else
-          action['facts'] = Array(action['facts']).reject { |f| cells.include?(f) }
+          action['facts'] = BreakEscape::DeductionRoutes.fact_ids(action['facts']).reject { |f| cells.include?(f) }
           action.delete('entries')
         end
         action['route'] = g['n']
@@ -1096,7 +1096,7 @@ module BreakEscape
         next r unless r['type'] == 'grant_facts'
 
         # A non-array facts (a string) is coerced, as the earning side does, so it is withheld too.
-        kept = Array(r['facts']).reject { |f| cells.include?(f) }
+        kept = BreakEscape::DeductionRoutes.fact_ids(r['facts']).reject { |f| cells.include?(f) }
         kept.empty? ? nil : r.merge('facts' => kept)
       end
       case rewards

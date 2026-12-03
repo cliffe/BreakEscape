@@ -331,6 +331,28 @@ test('X20: facts, place and route are known keys on grant_fact, grant_facts and 
   assert.equal(loud.filter((m) => /unknown field '(facts|place|route)'/.test(m)).length, 3, loud.join('\n'));
 });
 
+// review X3 R3-1: a grant_facts action's facts must be an array of strings; other action types stay loose (X20 above)
+test('X20b schema: a grant_facts action with a string or object facts is a schema error; an array and other types are not', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions' => sch['definitions'], '$ref' => '#/definitions/action' }, a).size })`;
+  const cases = [
+    { type: 'grant_facts', facts: ['f'] },
+    { type: 'grant_facts', facts: 'f' },
+    { type: 'grant_facts', facts: { f: true } },
+    { type: 'grant_facts', facts: [1] },
+    { type: 'deduction_tamper', facts: 'f' },
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop()).map((x) => x > 0);
+  assert.deepEqual(n, [false, true, true, true, false]);
+});
+
 // review R1 F2: facts, place and route carry no JSON-schema type, so another action type is no stricter than before
 test('X20 schema: a wrongly typed facts, place or route on another action type raises no schema error', { skip }, () => {
   const script = `$PROGRAM_NAME = 'x'

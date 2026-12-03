@@ -1181,6 +1181,16 @@
         },
         "required": ["type", "item"]
       },
+      "allOf": [
+        { "not": {
+          "description": "X3 R3-1: a grant_facts action's `facts` is an array of id strings. A string or object reached the client raw before the server coerced it; the validator now refuses it (deduction_tamper and other types stay loose, X20).",
+          "properties": {
+            "type": { "enum": ["grant_facts"] },
+            "facts": { "not": { "type": "array", "items": { "type": "string" } } }
+          },
+          "required": ["type", "facts"]
+        } }
+      ],
       "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"] },
       "properties": {
         "type": {

@@ -116,6 +116,23 @@ module BreakEscape
       assert_equal 2, game.reload.player_state.dig('deduction', 'effects').length
     end
 
+    # X3 R3-1, R3-3: a string or object `facts` on a trigger or timer grant_facts is coerced, numbered and withheld.
+    [['a string', ->(id) { id }], ['an object', ->(id) { { id => true } }]].each do |label, wrap|
+      { 'triggers' => %w[t_desk c_b_trig], 'timers' => %w[tm1 c_b_timer] }.each do |list, (src, cell)|
+        test "#{label} facts on a #{list.chomp('s')} grant_facts never ships its cell id raw (X3 R3-1)" do
+          scenario = DeductionCaseScenario.scenario
+          scenario[list].find { |x| x['id'] == src }['actions'] = [{ 'type' => 'grant_facts', 'facts' => wrap.call(cell) }]
+          game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+          body = bootstrap(game)
+          assert_not_includes JSON.generate(body.except('social')), cell # the public skeleton names every cell
+          assert_empty DeductionCaseScenario.cell_ties(body)
+          shipped = body[list].find { |x| x['id'] == src }['actions'][0]
+          assert_equal [], shipped['facts']
+          assert_equal 0, shipped['route']
+        end
+      end
+    end
+
     test 'no cell tie ships in the bootstrap: triggers, timers, hooks and the playerInventory echo' do
       item = { 'id' => 'card', 'type' => 'keycard', 'name' => 'Card', 'revealsFacts' => %w[c_a_said plain_fact] }
       game = case_game('inventory' => [item])
