@@ -196,3 +196,103 @@ relies on the renamed buttons. Not clean: a round 2 (delta) is needed after the 
   added to `a_camera`, `a_reading_desk` (fixture A) and the seven fixture D objects. DL42 no longer fires on A or D. D keeps its
   DL43 (`d_last_stop`, no `notesHow`), a known warning for that fixture's owner.
 - Tests: bf-e1-world, board-model, board, runtime, validator-social-deduction (+eval): 6 files passed, 0 failed.
+
+## Round 2 (delta)
+
+Reviewer: fresh, read-only (Opus 5.5), delta over fix commit `e366dbea8` against the round 1 findings above. Read with
+`git show` only (no exports, no worktrees, no scratch copies; `/data` had 1.5 GB free).
+
+**Proof run by the reviewer.** `bin/test-js` (Node 22) on `bf-e1-world`, `social-deduction-board-model`,
+`social-deduction-board`, `social-deduction-runtime`, `validator-social-deduction`: 5 files passed, 0 failed. Validator
+`--strict-social --no-graph --skip-ink`: fixture A has no DL42 to DL44 line; fixture D has only DL43 (`d_last_stop`),
+as recorded.
+
+### 1. M1: schema and `OVERRIDABLE_KEYS`
+
+Closed. `OVERRIDABLE_KEYS` (`deduction-strings.js:16-23`) has 19 keys: the twelve, EP1's `fightConfirm`,
+`fightConfirmFight`, `fightConfirmNotYet`, `debriefNamedByFight`, and `makeCall`, `confirmCall`, `clueAlreadyHeld`.
+`#/social/deduction/strings` (`scenario-schema.json:1940-1963`) now lists all 19 (the twelve, the four at `:1955-1958`,
+the three at `:1959-1961`), with `additionalProperties: false` kept. The new F15 test
+(`validator-social-deduction.test.mjs:1170-1181`) imports `OVERRIDABLE_KEYS` itself and sets every row, so it follows
+the code's list and fails on revert (the R1 probe's `additional properties` error contains `#/social`, which the test
+greps). The new `routeOsint` / `routeMail` rows are not overridable, so they need no schema entry.
+
+### 2. m1 to m4 and n2, by reasoning
+
+- **m1 closed.** `recordPlace` (`deduction-model.js:572-578`) takes the first `trigger`/`object` route with a place, or
+  any `osint`/`mail` route; `item` is gone. On revert the four new assertions fail (osint and mail fell to "No record",
+  and `item` with a place was a record). See n5 for the wording.
+- **m2 closed.** The E1-d test drives the real `interactions.js` over stubs (`bf-e1-world.test.mjs:117-135`); removing
+  or inverting the gate makes `started.length` 1 on the first call, so it fails. The harness throws if a stubbed import
+  specifier goes missing, so it cannot silently test a stale module.
+- **m3 closed.** `apply-actions.js:402` uses `resolveObjectField(objectData, 'observations')`, which reads
+  `window.gameState.globalVariables` (`conditional-text.js:107-112`); the import path is right for `systems/`. On
+  revert the second half of the new test still shows "A clean tag." and fails. An object with no observations gives
+  `null`, which the `typeof` check turns into `''`, as before.
+- **m4 closed.** `deduction-view.js:571` adds `!this.model.closed`; `closed` is on the model (`deduction-model.js:299`).
+  The author confirmed the test fails on revert.
+- **n2 closed.** Model-test comment now says nineteen; schema description no longer counts. (The test title still
+  says "A's twelve overridable rows", which is about A's rows and is right.)
+
+### 3. The DL42 fix on fixtures A and D: bridge impact
+
+The panel is `gameDisplay` (`notifications.js:1162-1200`): a full-screen `.game-confirm-overlay` (`position: fixed;
+inset: 0`, `notifications.css:266-270`) that stays up until its X is clicked or Esc. While it is up, the test bridge's
+`interact` and `moveToNear` return `blocking-ui` (`test-bridge/index.js:872-887`, `detectBlockingUi` hits the overlay
+at the canvas centre, `test-bridge/state.js:162-180`), and so does `interactInventory` (`:1945-1946`). The fixture
+bridges' `closeAny` helper only loops `while (window.MinigameFramework.currentMinigame)`, so it never closes a panel
+opened with no minigame up (`t.minigame.close()` would close it first, `test-bridge/minigames.js:606-620`, but is not
+called). Before the fix these objects showed a toast, which blocks nothing.
+
+- **D: no change.** None of `bridge-deduction-d.jsonl`, `-d-end`, `-d-fail` interacts with the seven objects (the
+  seven facts come from the conductor and other routes, e.g. `-d-end.jsonl:99`, `:111`). No D step needs an update.
+- **A: three steps likely fail (M2 below).**
+  - `bridge-deduction-a.jsonl:73-75`: the desk opens the panel; `:74`'s `closeAny` is a no-op; `:75`
+    `moveToNear a_camera` (and `:76` `interact`) hit `blocking-ui`.
+  - `bridge-deduction-a.jsonl:76-77`: the camera opens a second panel; `:77` calls `__ded.call('HaX')` when no
+    minigame is up, which goes through `interactInventory` and is blocked. If HaX's chat opens by itself it works
+    (choices go through the minigame API) and `:78`'s `closeAny` closes the panel first. Nudge toasts are counted by
+    the `gameAlert` spy at call time, so the modal's toast hold should not change `:77`'s count of five.
+  - `bridge-deduction-a-wrong.jsonl:58-60`: the desk panel stays up past `:59`'s `closeAny`, and `:60`'s
+    `call('HaX')` is blocked, so W4 fails.
+  - `bridge-deduction-a-out.jsonl`: does not touch the two objects; unaffected.
+  - Fix: in each H-helper definition (`a.jsonl:3`, `:97`, `:135`; `a-wrong.jsonl:3`, `:84`; `a-out.jsonl:3`, `:38` for
+    consistency) make `closeAny` loop while a minigame **or** `.game-display-dialog` is up. `:74` and `:59` then close the
+    panel; add a `closeAny` before the call in `:77` if the chat does not open by itself. Not run live here (no server
+    in a read-only review); a Haiku run of the three A bridges after the edit is the proof.
+
+### 4. New findings
+
+- **M2 (Major). Fixture A's bridges likely go red** with the new panels (above). `deduction-a` and `deduction-a-wrong`
+  are in `tools/playtest/se/run-suite.sh:56`, so the train check would fail at the next milestone. A bridge edit, not
+  an engine change; the panel behaviour is what DL42 asked for.
+- **n5 (Nit). The debrief's names for osint and mail differ from the board's.** The board's place for an osint or
+  mail route is "your research" / "your mail" (`placeResearch`, `placeMail`, `deduction-strings.js:150-151`, used by
+  `routePlace`, `deduction-model.js:334-335`); the debrief now says "their public profile" / "the message"
+  (`:200-201`). The shipped osint routes are forum posts (`sc2_forum`, `a_lodge_forum`, `sc3_board_public`), which may
+  not be the suspect's own profile. Reusing `placeResearch` / `placeMail` ("your research would have shown it
+  directly") would be consistent and always true. Post-disclosure only; no T10 effect.
+- **n6 (Nit).** The E1-d harness writes a temp folder (`mkdtempSync(join(tmpdir(), 'bf-e1d-'))`) per run and never
+  removes it. A few KB each; on this host it lands in `TMPDIR`.
+
+### Severity table (round 2)
+
+| ID | Severity | file:line | Summary | Outcome / owner |
+|---|---|---|---|---|
+| M1 | Major (R1) | `scenario-schema.json:1940-1963` | All 19 overridable keys in the schema; test follows the code list | Closed |
+| m1 | Minor (R1) | `deduction-model.js:572-578` | osint and mail count as records; item dropped | Closed (see n5) |
+| m2 | Minor (R1) | `bf-e1-world.test.mjs:117-135` | Behaviour test over real `interactions.js` | Closed |
+| m3 | Minor (R1) | `apply-actions.js:402` | Panel resolves `observationVariants` | Closed |
+| m4 | Minor (R1) | `deduction-view.js:571` | No sticky intro once closed | Closed |
+| n2 | Nit (R1) | model test `:195`; schema description | Stale counts | Closed |
+| M2 | Major (new) | `bridge-deduction-a.jsonl:74-77`; `bridge-deduction-a-wrong.jsonl:59-60` | Fixture A panels block the next move/call; `closeAny` ignores display dialogs | Open: fixture A bridge owner |
+| n5 | Nit (new) | `deduction-strings.js:200-201` | Debrief route names differ from the board's | Open, optional: E2 fixer |
+| n6 | Nit (new) | `bf-e1-world.test.mjs` harness | Temp folder not removed | Open, optional |
+
+Counts: 0 blockers, 1 major (new), 0 minors, 2 nits (new); all six round 1 items checked are closed.
+
+### Verdict (round 2)
+
+The round 1 fixes all went in cleanly and their tests are honest. The loop **does not close yet**: M2 is new and
+would turn the train check red. It is a bridge-only fix; after it, a round 3 delta (Sonnet) that checks the bridge
+edit and a Haiku run of `deduction-a` and `deduction-a-wrong` showing green should close the loop.
