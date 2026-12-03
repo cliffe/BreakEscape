@@ -168,3 +168,70 @@ scenarios) run through `ValidateSocial.check` in process with the old and the ne
 identical, and no scenario without `doom` gives a `DOOM:` line (0 in total). The sample list also held 19 directory
 names from a loose `ls` that did not parse (the same `ENOENT` in both arms); they add nothing. Files:
 `corpus_old.json`, `corpus_new.json`, `sample.txt`, `corpus.rb`, `hook.rb`.
+
+## Round 2 (delta, fix commit `212c5c4cb`)
+
+Read-only delta review of `scripts/validate_social/doom.rb`, `test/js/validator-doom.test.mjs` and `doom/CONTRACT.md`
+at `212c5c4cb` (no later commit touches them). Line numbers are `doom.rb` at that commit. Scratch:
+`/data/tmp/scratch/ded-DBE-r2/` (old `doom.rb` from `git show 0841e5763:`, no exports). The shared tree held other
+sessions' uncommitted edits to `validate_social/deduction.rb` and `validate_scenario.rb` during the runs; both arms
+saw the same tree.
+
+**Verdict: the loop closes.** M1 to M4, m1 to m6 and n1 are fixed. Two minors and three nits remain; none
+changes whether a run passes, so they can go in a later tidy-up.
+
+### Proof
+
+- `bin/test-js test/js/validator-doom.test.mjs`: 93 of 93 pass. With the old `doom.rb` loaded over the new
+  one (`RUBYOPT=-r hook.rb`): 80 pass, **13 fail**, exactly the author's list: tests 74 to 76 (M1), 77 (M2),
+  79 to 81 (M3), 83 (M4), 85 (m1), 86 (m2), 87 (m3), 88 (m4), 89 (n1). The 7 that pass on both arms are 78, 82, 84
+  (the quiet and guard cases for M2, M3, M4) and 90 to 93 (m5). The author's note calls all seven "m5 tests"
+  (r2-n1).
+- `bin/rubocop scripts/validate_social/doom.rb`: no offences.
+- Opt-in, five scenarios rendered with `render_erb_to_json` and run through `ValidateSocial.check` with the old
+  and the new `doom.rb` (`optin.rb`): `m01_first_contact` 0 issues, `m05_insider_trading` 0, `eh_lodge` 7,
+  `showcase_deduction_board` 3, `test_gate_tailgate` 0. The outputs are byte-identical across the arms, there are 0
+  `DOOM:` lines, and `threshold_rooms` is empty for each. `eh_lodge`'s `doom_add` note and ink comment still stay
+  quiet, now for a second reason too (m4). One caveat on the author's corpus: 19 of its 49 entries were `ENOENT`
+  or ERB failures (including `m01_first_contact` and `lab_exploitation`, because its ERB fallback parses raw
+  text). This run covers `m01_first_contact` properly.
+
+### The fixes, checked
+
+| Id | Check |
+|---|---|
+| M1 | `outcome_sets` (`:514-525`) concatenates shared and own, in the server's order (`deduction_case.rb:719`, `:829`). This holds both for a suspect with only a shared list and for one with only its own list. Tests 74 to 76 pin it (all fail on the old code) |
+| M2 | `other_close?` (`:666-671`) counts `verdicts.allowed` holding `final`, as `close_routes` does (`validate_social/deduction.rb:3045`; the server reads the same array, `deduction_case.rb:662`). Test 77 pins it. Test 78 keeps a `verdict_close` inside the thresholds from counting |
+| M3 | `server_owned` (`:726-737`) matches `Game#server_owned_global_name?` (`game.rb:205-211`): worn, imported, creditOnPass credit and `se_captures`. The doom names (`doom_level`, `doom_threshold_<id>`, threshold `set_global` keys) equal `Doom.doom_global_names_in` (`app/models/break_escape/doom.rb:84-94`), and the deduction names are added at `:746`. Probe: a creditOnPass `setGlobal` gate gives the ❌. Tests 79 to 81 pin the doom names (r2-m2 covers the rest) |
+| M4 | DB11 (`:592-593`): value, a space, then the unit, with no space when the unit is empty. Both models already render this: `doom-model.js:111` (`d.unit ? ' ' + d.unit : ''`) and `doom_model.rb:121-124` (`d['unit'].to_s.empty?`). Probe readouts from the Ruby model: `10 fathom` (9), `100 ft` (6), `25.00 m` (7), and an empty unit giving the bare number. Test 83 pins the count (and that 8 stays quiet), and test 84 renders both models. CONTRACT §2 now settles the space |
+| m1 | `target_room` wins over `room_id`, and `requires: []` is no answer (`:762-769`). Test 85 |
+| m2 | An unreachable threshold is not an opener (`:774-780`). Test 86 |
+| m3 | `concludeRequires.globals` is read (`:463-464`). Test 87 |
+| m4 | `_` keys are skipped (`:65`). `strip_ink_comments` (`:97-99`) is applied in `ink_texts`, so the gate, DB3, DB8, DB16, DB18 and the `unlock_door` tag scan all ignore comments. Test 88 |
+| m5 | Tests 90 to 93, plus 78 and the M tests. The R1 mutants now die: DB4 pattern, `abs`, DB11 8 to 9, DB16 always-false, DB18 ink half, DB8 halves, DB3 deduction half |
+| m6 | CONTRACT `:45` is corrected and the DT7 record is written (but see r2-n3) |
+| n1 | Fixed (`:548`, `:659`) |
+
+### The Ruby note
+
+**It does not matter for this packet.** There is no rbenv on this machine (`~/.rbenv` is absent and `rbenv` is not
+on the PATH), so `.ruby-version` (2.7.8) and `RBENV_VERSION` are read by nothing. Every run here, including the
+JS tests that spawn `ruby` from the PATH, uses `/usr/bin/ruby` 2.7.0p0 with the system gems (json-schema 6.2.0).
+2.7.0 and 2.7.8 are patch releases of the same language. `doom.rb` uses nothing newer than 2.7 (`filter_map`,
+`to_h` with a block), and rubocop checks against its configured target, not the interpreter.
+`ValidateSocial.check` does not use json-schema at all. BE0's trains, on their own Ruby, see the same pure-data
+output. Only a different json-schema version there could change schema lines, and DB-E's schema change already
+matches the fragment exactly.
+
+### New findings
+
+| Id | Severity | Where | Finding |
+|---|---|---|---|
+| r2-m1 | minor | `doom.rb:536-556` (DB10/DB15 over `outcome_sets`) | The concatenation is right, but a leak in the **shared** list is now reported once per scope. Probe: shared +5/+20 at `verdict`, and suspects `a` and `b` each with an own list holding only a `set_global`. That gives three identical ❌ lines, "for shared", "for a" and "for b". The suspect lines blame a suspect whose own list did not cause the leak. Pass or fail is unchanged. Fix: skip a suspect scope when its own lists add no `doom_add` to that twin pair (its totals then equal the shared ones) |
+| r2-m2 | minor | `test/js/validator-doom.test.mjs` (M3 tests) | Only the doom names in `server_owned` are tested. A mutant that drops the creditOnPass loop, the worn-globals line or `se_captures` survives. The probe shows the credit half works. Add one gate case each for a creditOnPass `setGlobal` name and a worn global |
+| r2-n1 | nit | Outcomes "Proof" paragraph above | The 7 tests that pass on both arms are 3 guard tests for M2, M3 and M4 (78, 82, 84) plus 4 m5 tests (90 to 93), not "seven m5 tests". The 13 failing tests are listed correctly |
+| r2-n2 | nit | `doom.rb:539`, `:669` | A malformed `social.deduction` (an array) raises a `TypeError` from `Hash#dig`. The first one is R1 code, and the fix's `other_close?` adds a second of the same shape. The schema rejects such a scenario first, and `report.run_check('social', …)` (`validate_scenario.rb:9693`) contains the raise, so this costs only the social lines for a broken file. Optional: guard with `is_a?(Hash)` as `outcome_sets` does |
+| r2-n3 | nit | DT7 record above; R1 "`propertyNames`" paragraph; `DEDUCTION_BUILD_BRIEF.md` "Ruby" bullet | The DT7 record states the interpreter correctly (2.7.0p0). R1's own paragraph says "ruby 2.7.8", which was the same `/usr/bin/ruby` 2.7.0p0. The brief's `RBENV_VERSION=2.7.8` advice has no effect on this machine. For the brief's owner: say that `/usr/bin/ruby` 2.7.0p0 is what runs |
+
+Counts: blocker 0, major 0, minor 2, nit 3. **The loop closes.** r2-m1 and r2-m2 can go in DB-E's next touch or a
+tidy-up packet; they do not block landing.
