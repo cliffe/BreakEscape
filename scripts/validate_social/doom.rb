@@ -954,6 +954,49 @@ module ValidateSocial
       names
     end
 
+    # Lowest level client-run sources alone can drive the bar to: the start plus every client-run fall times its
+    # repeat cap, floored at 0.
+    def self.client_floor(d, f)
+      server_only = adds(f).select { |a| a[:ded] }.map { |a| a[:source] }.uniq
+      fall = sources(f).sum do |id, s|
+        next 0 if server_only.include?(id)
+
+        s.is_a?(Hash) && int?(s['amount']) && s['amount'].negative? ? s['amount'] * (int?(s['repeat']) ? s['repeat'] : 1) : 0
+      end
+      [start_of(d) + fall, 0].max
+    end
+
+    DOOM_LEVEL_CMP = /globalVars\.doom_level\s*(<=|>=|===|!==|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)/.freeze
+
+    # A server-evaluated condition on doom_level itself passes when the level is moved. If client-run rises (or
+    # falls) can move it the way the comparison needs, a console passes it with no ink or event reached.
+    def self.db21_level_conditions(f)
+      d = f.doom
+      return [] unless d
+
+      lo = client_floor(d, f)
+      hi = client_reach(d, f)
+      st = start_of(d)
+      server_conditions(f.json).uniq.flat_map do |c|
+        c.scan(DOOM_LEVEL_CMP).filter_map do |op, num|
+          n = num.to_f
+          passes = ->(v) { { '<' => v < n, '<=' => v <= n, '>' => v > n, '>=' => v >= n, '==' => v == n, '===' => v == n, '!=' => v != n, '!==' => v != n }[op] }
+          next if passes.call(st)
+
+          reachable = case op
+                      when '<', '<=' then lo < st && passes.call(lo)
+                      when '>', '>=' then hi > st && passes.call(hi)
+                      when '==', '===' then n.between?(lo, hi) && (lo < st || hi > st)
+                      else lo < st || hi > st
+                      end
+          next unless reachable
+
+          dir = %w[< <=].include?(op) ? "falls (low #{lo})" : %w[> >=].include?(op) ? "rises (high #{hi})" : "falls or rises (#{lo} to #{hi})"
+          err("DB21: server-evaluated condition `#{c.strip}` reads doom_level, and client-run #{dir} can pass it (start #{st}): POST doom/add can satisfy it with no ink or event reached. Name the source in a deduction list (serverOnly), lower its amount or repeat, or condition on a threshold's set_global instead.")
+        end
+      end
+    end
+
     # The server hard-enforces unlocks. A threshold whose actions unlock a door or object, or complete a task,
     # must not be crossable by client-run rises (POST doom/add checks counts, never that the ink or event was
     # reached). The same holds for a threshold whose set_global targets (or doom_threshold_<id>) a server-evaluated
@@ -970,7 +1013,8 @@ module ValidateSocial
       drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
       read = server_read_globals(f.json)
       scoring = scoring_task_ids(f.json)
-      thresholds(f.json).flat_map do |t|
+      level_errs = db21_level_conditions(f)
+      level_errs + thresholds(f.json).flat_map do |t|
         next [] unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
 
         actions = Array(t['actions']).grep(Hash)
