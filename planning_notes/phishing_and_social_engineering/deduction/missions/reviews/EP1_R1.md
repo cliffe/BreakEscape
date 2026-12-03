@@ -348,3 +348,149 @@ it calls `recordVerdict`.
 - **R2-3:** the R1-5 test uses a slow stub and checks the mark at the moment the request goes out; a dropped connection (no status) keeps the mark; a refusal clears it. The hung-request test asserts the mark stays after `limit`.
 - **R2-4:** both bridges lost the console shortcut (a punch that never reaches the suspect fails the step) and now assert hostile and `hp < maxHP` after "Fight". Bridge results are below.
 - **R2-5:** "Not yet" asserts no `ded_fight` global again. **R2-6:** left for the server-side `source` (rare).
+
+## Round 3 (Opus delta)
+
+Delta review of the R2 fixes: a8baa092a (runtime, combat, gate and combat tests, both bridges) and d2abaa75a
+(bridges read `currentHP`). Reviewer: Opus 5.5, 3 Dec 2026, read-only. Line numbers are at 756b12ae1 (the
+EP1 files are unchanged since d2abaa75a). Kind of game: opt-in engine feature; a scenario without
+`social.deduction` must be untouched. No export or worktree was made (`/data` had 1.1 GB free, 935 MB after
+the bridge run). The revert checks swapped the source in memory: a `--import` preload made `readFileSync`
+return `git show a8baa092a^:<file>` for one file.
+
+### Verdict
+
+**Clean of blockers and majors.** R2-1 to R2-5 are closed and the tests behind them are real. R2-6 stays open,
+as agreed, until the server keeps a `source` for each verdict. Two minors and two trivials are new. All of them
+are edge cases of the single-flight window that R2-2 added. Under AGENTS.md's round rules, EP1 can stop here
+(round 3, nothing above minor). The minors can go to a Sonnet fixer, with a Sonnet delta review if wanted.
+
+### Severity table
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 2 | EP1-R3-1, EP1-R3-2 |
+| Trivial | 2 | EP1-R3-3, EP1-R3-4 |
+| Still open from R2 | 1 | EP1-R2-6 (deferred to the server-side `source`) |
+
+### The checks asked for
+
+1. **R2-1: closed.**
+   - `punchOrigin(player)` (`player-combat.js:57-60`) is the only origin. `checkForHits` uses it (`:437`),
+     and so does `stillInReach` (`:69-70`), which calls the prototype's real `bodyOverlapsCone` (`:70`).
+     The wall check still starts at `playerFeet` in both. `stillInReach`'s fallback point is the sprite
+     centre, not the feet, but it only applies when `player.x` is not finite, so that path is dead.
+   - The two new tests (`deduction-fight-gate-combat.test.mjs:177-219`) build a real `PlayerCombat` through
+     `Object.create(PlayerCombat.prototype)`. They stub only `getCurrentModeConfig`, `applyDamage` and the
+     runtime, never the cone.
+   - With `player-combat.js` at a8baa092a^, the "nobody moved" test **fails** (9 of 10 pass). From the
+     sprite centre, all five sample points of the body are about 48 px away, beyond the range of 32 px.
+   - The "stepped 40 px away" test passes on revert, as it should. It guards the other direction: it would
+     catch a `stillInReach` that always says yes.
+2. **R2-2: closed, and the behaviour is right.**
+   - `fightPending` holds a suspect until the job settles (`deduction-runtime.js:1003`, `:1045`, `:1051`).
+     A second punch gets `'asking'` (`:1021`) with no second confirm and no second request.
+   - `dropMark` clears the mark only when no verdict is held (`:1043`). `request` has already put
+     `answer.case` into `kase` (`:243`), so an "already given" refusal keeps the mark, as it should.
+   - A late recorded answer calls `lateFight` (`:1011-1018`, `:1060`): hostile and `npc_attacked`, the same
+     payload as `landPunch` (`player-combat.js:41-48`), and no damage. It skips a suspect who is already
+     hostile or knocked out.
+   - With `deduction-runtime.js` at a8baa092a^, the R2-2 test fails, along with the hung-request and R2-3
+     tests (13 of 16 pass).
+   - **Fairness.** Leaving the original punch out is the right call. The runtime has no sprite or reach. A
+     hit that lands seconds after "You can't start that now." could come from across the room, and R1-3
+     already decided that a hit only lands in reach. The player chose "Fight", the verdict is recorded and
+     costs what the confirm said, and a hostile suspect still has to close the distance, so the player is
+     not ambushed unfairly. The wording around it is the weak spot (R3-1).
+3. **R2-3 and R2-5: closed.**
+   - The R1-5 test checks the mark when the request goes out (`atRequest`). A refusal clears the mark. A
+     dropped connection keeps it, and that case fails on revert. The hung-request test now asserts that the
+     mark is kept and that the next punch returns `'asking'` with one confirm. It also fails on revert.
+   - "Not yet" asserts again that no `ded_fight` global is written (`deduction-fight-gate.test.mjs:179`).
+   - R2-6 is left, as agreed. A dropped connection or a 503 now also leaves a stale mark (`keepsEntry`,
+     `deduction-runtime.js:80-83`). That widens R2-6 a little, but it stays harmless unless the suspect is
+     later knocked out through `onKO`.
+4. **R2-4: closed.**
+   - Both bridges dropped the console `startFight` fallback. A punch that never reaches the suspect now
+     fails the step.
+   - After "Fight", both assert that the suspect is hostile and that `getState(id).currentHP < maxHP`
+     (D step 55, SC2 step 9). Since no fallback is left, the damage can only come from a real punch landing
+     after "Fight".
+   - Run with `PLAYTEST_PORT=3043 ONLY="deduction-d-fail sc2-ko" tools/playtest/se/run-suite.sh`, in the
+     shared tree, which has other sessions' unstaged doom and case edits:
+
+     | Bridge | Passed |
+     |---|---|
+     | `deduction-d-fail` | 42/42 |
+     | `sc2-ko` | 18/18 |
+
+     Logs are in `/data/tmp/scratch/ded-EP1R3/suite/`.
+   - The R2 outcomes say "Bridge results are below", but no results were ever written. The table above
+     fills that gap.
+5. **Opt-in: holds.**
+   - `installDeductionRuntime` returns null without `social.deduction` (`deduction-runtime.js:115-116`). It
+     is installed only at `game.js:1927`.
+   - Twelve scenarios carry a case: the lodge (`eh_lodge`), seven showcases and the four test fixtures.
+     None of m01 to m10 has one.
+   - The `checkForHits` change is a pure refactor (same offsets, 31 and 23).
+   - The m01 Derek path (combat test 1) passes, as do `combat-room-rule`, `punch-cone`,
+     `npc-hostile-config`, `punch-seated-pair` and `combat-input`.
+
+Tests at HEAD, all passing:
+
+| Test | Passed |
+|---|---|
+| `deduction-fight-gate` | 16/16 |
+| `deduction-fight-gate-combat` | 10/10 |
+| `social-deduction-board-model` | 45/45 |
+| `notifications-plain-default` | 17/17 |
+| `social-deduction-runtime` | 53/53 |
+| `social-deduction-runtime-events` | 31/31 |
+| `combat-room-rule` | 17/17 |
+| `punch-cone` | 4/4 |
+| `npc-hostile-config` | 5/5 |
+| `punch-seated-pair` | 3/3 |
+| `combat-input` | 3/3 |
+
+### Findings
+
+#### EP1-R3-1 (minor): the time-limit toast says no, then the fight starts anyway
+
+`deduction-runtime.js:1057-1064`. At the limit the player sees `fightRefused` ("You can't start that now.").
+If the answer then lands as recorded, the next things the player sees are "Verdict recorded: <name>, started
+a fight" and the suspect turning on them. The behaviour is fair (see check 2), but the first message is
+false in that case. **Fix:** a separate string for the limit, e.g. `fightSlow`: "No answer yet. If it goes
+through, the fight starts." The refusal and offline paths keep `fightRefused`. Update the hung-request
+test's toast assertion to match.
+
+#### EP1-R3-2 (minor): while a fight is pending, swings near that suspect are held in silence, hostiles included
+
+`player-combat.js:506-524` with `deduction-runtime.js:1021`. While a fight is pending, `fightGate` still
+returns `'confirm'`. So any swing that hits the pending suspect is held whole: `startFight` returns
+`'asking'` and the `return` at `:524` skips every other hit, including a hostile NPC in the same cone. There
+is no toast either. `ApiClient.post` has no timeout, so a hung request keeps the suspect pending for the rest
+of the session. In that time, punching anyone standing next to them does nothing. Before R2 this window
+could not happen: the confirm was modal, and a second punch opened a second confirm. **Fix:** while a fight
+is pending, `fightGate(s)` returns `'hold'`. Combat drops held suspects from the swing and lands the rest as
+normal. Optionally, a punch at a held suspect gets a short "Waiting for an answer." toast, at most once per
+pending fight. Add one combat test: a pending suspect next to a hostile NPC, where the hostile takes damage
+and the suspect does not.
+
+#### EP1-R3-3 (trivial): after a lost answer the server stored, the next "Fight" is refused while the verdict stands
+
+`deduction-runtime.js:1047-1049`, `:1066-1069`. Suppose the connection drops after the server stored the
+verdict. The mark is kept (R2-3), but `kase` has no verdict until the next sync, so the next punch asks
+again. On "Fight" the server answers "verdict already given" with the case. `kase` now holds the `ko`
+verdict and the mark stays, but the player sees "You can't start that now." and the suspect stays calm,
+while the board says "started a fight". This is rare. **Fix:** in the not-recorded branch, when
+`kase.verdicts[s]?.kind === 'ko'` and the mark is set, treat it as started: call `lateFight(s)` and return
+`{ started: true }`, or skip the warning.
+
+#### EP1-R3-4 (trivial): bridge leftovers
+
+- `tools/playtest/showcase/bridge-sc2-ko.jsonl:4` (the note) still says that if no punch lands, "the console
+  emits npc_attacked … (exercised, not earned)". Since R2-4 that is false.
+- The D bridge stores `window.__d.punch` but never reports it. Since a punch that misses now fails the step,
+  it is only diagnostic. Either drop it or put it in the step's return detail, as SC2's `ck` does.
