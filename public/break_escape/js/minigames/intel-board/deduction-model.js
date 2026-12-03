@@ -125,6 +125,10 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     // FUN_AUDIT item 1(c): a mission that sets nothing gets the leak-free forms (summary nudge, grid counts); "list" and true are opt-in
     const nudgeSummaryOn = ded.nudge === 'summary' || ded.nudge === undefined || ded.nudge === null;
     const gridCounts = ded.countsView !== 'list';
+    // showMarked (boolean or global condition, absent = true): whether the board draws the marked star (markedLabel).
+    // View only: the solver, markedAtLeast and the debrief still read the clue's marked. A closed board always shows it.
+    const starOn = closed || ded.showMarked === undefined || ded.showMarked === null || ded.showMarked === true
+        || (typeof ded.showMarked === 'string' && evaluateActionCondition(ded.showMarked, g));
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -206,7 +210,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 const label = (intel[c.fact] && intel[c.fact].label) || def.label || '';
                 const rec = recoveredSet.has(c.fact);
                 return {
-                    fact: c.fact, state: 'shown', clue: c.clue, label, marked: c.marked === true, recovered: rec, isNew: g[`ded_seen:${c.fact}`] !== true,
+                    fact: c.fact, state: 'shown', clue: c.clue, label, marked: starOn && c.marked === true, recovered: rec, isNew: g[`ded_seen:${c.fact}`] !== true,
                     text: rec ? fillString(S.cellRecovered, { label }) : label,
                     aria: rec ? fillString(S.cellRecoveredAria, { 'slot label': y.label || '', label }) : `${y.label || ''}: ${label}`
                 };
