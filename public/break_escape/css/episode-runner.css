@@ -162,6 +162,28 @@
 .epr-pause .epr-look-up { margin-left: 8px; }
 .epr-step-away-note { margin: 10px 0 0; font-size: 16px; color: #52606d; }
 .epr-step-away-note[hidden] { display: none; }
+/* The beat card's tag line (above the heading) and time line (under the body): pixel font (GNF at
+   16px, nothing smaller), square 2px frames from the kiosk's own tokens, no radius, no shadow,
+   no letter-spacing so the text stays crisp. */
+.epr-beat-tag,
+.epr-beat-time {
+    display: inline-block;
+    box-sizing: border-box;
+    margin: 0 0 8px;
+    padding: 2px 8px;
+    font-family: 'GNF', sans-serif;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: normal;
+    border: 2px solid var(--aw-line);
+    border-radius: 0;
+    box-shadow: none;
+    text-shadow: none;
+    -webkit-font-smoothing: none;
+}
+.epr-beat-tag { display: table; color: var(--aw-accent); border-color: var(--aw-accent); background: #fff; }
+.epr-beat-tag-attack { color: #fff; background: var(--aw-accent); }
+.epr-beat-time { display: table; margin-top: -4px; color: var(--aw-ink); background: #fff; }
 
 /* Facilitated mode (11 N5, P7-I): the group prompt and the pause between stages. Large
    enough to read from across a room on a shared screen. */

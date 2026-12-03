@@ -7,6 +7,7 @@
 // Marks: player-sprite, kiosk-open, panel-hold, press, bubble-start/end (text), l1_bubble, l1_audio_start/end, l2_bubble (full text, pages), l2_audio_start/end (the game's audio edge), toast-seen (text), marker-check,
 //   bubble-pages (whether the bubble text shows the whole line at once), tts, globals-end, end; frame:* stills (l2 bubble, ask cue, toast).
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, checkSprite, watchTts, watchBarkAudio, addCss } from './_ca18.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export const makeSetup = (narrow) => async (page, bridge) => {
   await prepare(page, bridge);
@@ -20,9 +21,9 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const aw = await watchBarkAudio(page, mark); const tw = await watchTts(page, mark);
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   mark('panel-hold', { buttons: await buttons(page) }); mark('frame:panel'); await sleep(800);
-  mark('press'); await pressButton(page, /Look up/);
+  mark('press'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let l1b = null, l2b = null, l2s = null, l2e = null, toast = null, stopAt = null, shots = {};
   const isL2 = (t) => /Kept my old one|changed the season|That'll do/i.test(t.replace(/\s+/g, ' '));
   while (Date.now() - t0 < 40000) {

@@ -5,6 +5,7 @@
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca10_downloads_and_fake_checks t07_darren_prompt "--set episode_e10_downloads_and_fake_checks_state={\"done\":[\"brief\",\"osint\",\"build\",\"write\",\"flip\",\"defend\"]} --set episode_e10_downloads_and_fake_checks_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set episode_e10_downloads_and_fake_checks_defend_percent=100" "--hide-hud --zoom-step 1"
 // Marks: player-sprite, kiosk-open, globals-before-look-up, look_up, bubble-start/end (text), d1_start (data: sSinceLookUp), d1_end, d2_seen (only if D2's bubble opened before the stop: a retake), tts (each POST /tts answer), frame:t+N every 2 s, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts } from './_ca10.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -17,11 +18,11 @@ export default async (page, bridge, mark) => {
   const tw = watchTts(page, mark);
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
   await sleep(1000);
   const g0 = (await bridge.getState()).globals || {};
   mark('globals-before-look-up', { kit_quiet: g0.kit_quiet, kit_ca10_out: g0.kit_ca10_out, kit_ca10_there: g0.kit_ca10_there });
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let tD1 = 0, d1 = false, d1end = false, d2 = false, next = 2;
   const open = () => page.evaluate(() => !!(window.npcWorldBubbles && window.npcWorldBubbles.says && [...window.npcWorldBubbles.says.values()].some(s => /prove I.m human/.test((s.pages || []).join(' ')))));
   while (Date.now() - t0 < 25000) {

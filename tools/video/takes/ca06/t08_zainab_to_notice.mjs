@@ -7,6 +7,7 @@
 //     "--hide-hud --zoom-step 1"
 // Marks: player-sprite, npc-start, kiosk-open, look_up, follow-on, walk-start, arrive, return-start (n/a), back (n/a), bubble-start/end (Z1, Z2), follow-off, cam-summary, npc-end, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite } from './_ca06.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import { followNpc, followPlayer, camState, waitNpcMoved, npcPos } from '../lib/camlib.mjs';
 
 const NPC = 'kit_zainab_hussain';
@@ -73,11 +74,11 @@ export default async (page, bridge, mark) => {
   const smp = startSampler(page);
   try {
     await openKiosk(page, bridge, mark); mark('kiosk-open');
-    if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+    if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
     await sleep(1000);
     mark('follow-on'); await followNpc(page, NPC, { lerp: 0.1 });
     await sleep(600);
-    mark('look_up'); await pressButton(page, /Look up/);
+    mark('look_up'); await pressSel(page, '.epr-look-up');
     if (!(await waitNpcMoved(page, NPC, 24, 15000))) throw new Error('Zainab did not walk to the parking notice within 15 s of Look up');
     mark('walk-start', await npcPos(page, NPC));
     const arr = await settle(page, NPC, 15000);

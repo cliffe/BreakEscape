@@ -5,6 +5,7 @@
 //     "--hide-hud --zoom-step 1"
 // Marks: kiosk-open, kiosk-buttons (both labels), panel-box (bezel x/y/w/h), strip (tab labels), heading (panel headings), body-text (first 160 chars), frame:panel, end.
 import { sleep, prepare, openKiosk, waitButton, buttons, narrowPanel } from './_ca11.mjs';
+import { waitSel, hasSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -14,12 +15,12 @@ export async function setup(page, bridge) {
 
 export async function run(page, bridge, mark, { narrow = false } = {}) {
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('Look up never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('Look up never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(500);
   if (narrow) await narrowPanel(page, '.epr-kiosk-bezel', 560);
   await sleep(300);
   const bt = await buttons(page); mark('kiosk-buttons', { b: bt });
-  if (!bt.some(x => /Look up/.test(JSON.stringify(x))) || !bt.some(x => /Carry on/.test(JSON.stringify(x)))) throw new Error('expected Look up and Carry on: ' + JSON.stringify(bt));
+  if (!(await hasSel(page, '.epr-look-up')) || !(await hasSel(page, '.epr-carry-on'))) throw new Error('expected Look up and Carry on: ' + JSON.stringify(bt));
   mark('panel-box', await page.evaluate(() => { const c = document.querySelector('.epr-kiosk-bezel'); const r = c && c.getBoundingClientRect(); return r ? { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) } : null; }));
   mark('strip', await page.evaluate(() => [...document.querySelectorAll('.epr-kiosk-bezel [class*=tab], .epr-kiosk-bezel [role=tab], .epr-kiosk-bezel nav *')].filter(e => e.offsetParent && e.children.length === 0).map(e => (e.innerText || '').trim()).filter(Boolean).slice(0, 12)));
   mark('heading', await page.evaluate(() => [...document.querySelectorAll('.epr-kiosk-bezel h1, .epr-kiosk-bezel h2, .epr-kiosk-bezel h3, .epr-kiosk-bezel [class*=title], .epr-kiosk-bezel [class*=heading]')].filter(e => e.offsetParent).map(e => (e.innerText || '').trim()).filter(Boolean).slice(0, 8)));

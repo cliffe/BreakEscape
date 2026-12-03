@@ -9,6 +9,7 @@
 //   column-check, ready, pointer-rest(-xy), glide-start, hover2-start/end, hover-start, choice-click, player-echo, reply-line-shown, globals-end, frame:list/hover2/hover/after-click, tts, end.
 // Window (computed by the edit from marks): out = choice-click + 1.0 s, length 6.316 s.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts, watchBarkAudio, talkTo, css } from './_ca13.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import { keyLegs } from '../lib/walklib.mjs';
 import { SPEED } from '../ca01/_ca01.mjs';
 import { stopFollow, camState } from '../lib/camlib.mjs';
@@ -44,8 +45,8 @@ export async function body(page, bridge, mark) {
   const cam0 = await camState(page); mark('cam-before-freeze', { scrollX: Math.round(cam0.scrollX), scrollY: Math.round(cam0.scrollY) });
   mark('cam-freeze', await stopFollow(page));
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
-  await sleep(750); mark('look_up'); await pressButton(page, /Look up/);
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
+  await sleep(750); mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now();
   for (let i = 0; i < 20 && (await bridge.getState()).activeMinigame; i++) await sleep(50);
   const p0 = (await bridge.getState()).player;

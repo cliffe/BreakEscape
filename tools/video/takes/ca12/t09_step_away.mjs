@@ -12,6 +12,7 @@
 // Marks: kiosk-open, frame:step-away-panel, look-up, bubble-start/bubble-end:kit_thandiwe_moyo (A1), frame:a1, frame:t+10/20/30/40 (check
 // Camila's walk), bubble-start/bubble-end:kit_camila_ospina for C1 (a world bubble, not a voice line), frame:c1, choice-menu-opened (if seen), end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles } from './_ca12b.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import { watchVoice } from '../lib/lib.mjs';
 
 export async function setup(page, bridge) {
@@ -25,9 +26,9 @@ export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark);
   const bw = await watchBubbles(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
   await sleep(1800); mark('frame:step-away-panel');
-  mark('look-up'); await pressButton(page, /Look up/);
+  mark('look-up'); await pressSel(page, '.epr-look-up');
   const tLook = Date.now();
   let a1 = false, menu = false, c1 = null;
   while (Date.now() - tLook < 110000) {

@@ -13,6 +13,7 @@
 //   ever right of the tray line), bubble-start/end, audio-start/end:kit_yusuf_demir, bark_start (= audio-start), bark_minus_press, frame:t+N every 1 s, end (bark_start + 7 s).
 // Edit rule (script): in = the later of press and bark_start - 1.8 s; out = bark_start + 5.86 + 0.2.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, watchBarkAudio, watchTts2, spriteCheck } from './_ca11.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 const YUSUF = 'kit_yusuf_demir';
 
@@ -54,9 +55,9 @@ export async function run(page, bridge, mark, { narrow = false } = {}) {
   const bw = await watchBubbles(page, mark); const aw = await watchBarkAudio(page, mark); const tw = watchTts2(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(1000);
-  const tPress = Date.now(); mark('press'); await pressButton(page, /Look up/);
+  const tPress = Date.now(); mark('press'); await pressSel(page, '.epr-look-up');
   let bark = null, pv = false, nextF = 1, lastPos = 0, ax = [];
   while (Date.now() - tPress < 16000) {
     const el = (Date.now() - tPress) / 1000;

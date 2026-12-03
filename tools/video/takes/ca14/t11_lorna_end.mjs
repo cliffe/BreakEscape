@@ -8,6 +8,7 @@
 // Marks: player-sprite, kiosk-open, look_up, l1_start, l2_bubble_start, interact:*, frame:npc-portrait-up, frame:portrait-held (chat still open, line ended: the portrait fully drawn), l2_start/l2_end (the chat's real voice edges), menu-up (if shown),
 //   chat-closed, tts-response (per voiced line), end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchTts, watchBarkAudio, talkTo, closeBeforeMenu } from './_ca14.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import { watchVoice } from '../lib/lib.mjs';
 
 export async function setup(page, bridge) {
@@ -20,8 +21,8 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = await watchTts(page, mark); const aw = await watchBarkAudio(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
-  await sleep(1000); mark('look_up'); await pressButton(page, /Look up/);
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  await sleep(1000); mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let l1 = false, l2 = false;
   while (Date.now() - t0 < 20000 && !l2) {
     await bw.drain(); await aw.drain();

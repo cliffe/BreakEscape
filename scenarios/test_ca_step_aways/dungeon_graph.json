@@ -1,0 +1,25 @@
+{
+  "scenario": "test_ca_step_aways",
+  "start_room": "ep_room",
+  "nodes": [
+    {
+      "id": "ep_room",
+      "label": "Training Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "side_room",
+      "label": "Side Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "ep_room",
+      "to": "side_room",
+      "soft": false
+    }
+  ]
+}

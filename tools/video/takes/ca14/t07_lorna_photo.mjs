@@ -8,6 +8,7 @@
 // Marks: player-sprite, kiosk-open, look_up, bubble-start/end:<npc>, l1_start, l2_start, audio-start/end:<npc> (page clock), tts-response (200 audio/mpeg per line,
 //   bytes > 0), l1_audio_start, l2_audio_start, gap (L1 start to L2 start, s), frame:t+N each second, end (L2 audio end + 1 s).
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchTts, watchBarkAudio } from './_ca14.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export const SEED_STEP_AWAY = ['--set', 'episode_e14_social_media_state={"done":["brief","osint","write","flip","defend"]}', '--set', 'episode_e14_social_media_defend_complete=true', '--set', 'kit_defend_done=true', '--set', 'kit_attack_done=true', '--set', 'kit_quiet=true', '--set', 'episode_e14_social_media_defend_percent=100'];
 
@@ -21,9 +22,9 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = await watchTts(page, mark); const aw = await watchBarkAudio(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(1200); mark('frame:step-away-panel');
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let l1 = null, l2 = null, next = 1;
   while (Date.now() - t0 < 22000) {
     const el = (Date.now() - t0) / 1000; await bw.drain(); await aw.drain();

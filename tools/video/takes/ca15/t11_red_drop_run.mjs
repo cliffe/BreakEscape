@@ -15,6 +15,7 @@
 // Edit windows (from the marks, the script's rows): beat 1 in = picked_up - 0.6; beat 7 in = line87_start - 0.1; beat 8 out = drop_land + 0.6;
 // beat 9 out = find_line_end + 0.4; beat 10 in = note_toast - 0.2.
 import { sleep, prepare, toWorldBeatPanel, pressButton, checkSprite, watchBubbles, interactRetry } from './_ca15.mjs';
+import { pressSel } from '../_stepaway.mjs';
 import { watchVoice, awaitChoice } from '../lib/lib.mjs';
 import { npcPos, triggerNeed } from '../lib/camlib.mjs';
 
@@ -71,7 +72,7 @@ export default async (page, bridge, mark) => {
   // The choice list stays hidden from before the chat opens until line87_end + 2.0 s (beat 7's tail holds on Nilesh's portrait).
   await page.evaluate(() => { const s = document.createElement('style'); s.id = 'be-t11-hide-choices'; s.textContent = '.person-chat-choices-container{visibility:hidden !important}'; document.head.appendChild(s); });
   await sleep(1500);
-  mark('lookup'); await pressButton(page, /^Look up/);
+  mark('lookup'); await pressSel(page, '.epr-look-up');
   const l87 = await vw.waitForLine(/Leave it next door/i, 60000);
   if (!l87) throw new Error('line 87 never voiced; heard: ' + JSON.stringify(vw.lines.map(x => x.text)));
   mark('line87_start', { text: l87.text }, l87.start); mark('line87_end', { durMs: l87.durMs }, l87.end);

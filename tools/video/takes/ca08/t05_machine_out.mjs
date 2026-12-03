@@ -12,6 +12,7 @@
 // Marks: player-sprite, kiosk-open, look_up, ca08-out-set (the screen locks), ca08-there-set (Darren arrived), bubble-start/end:<npc>, tts-response (200 audio/mpeg per bark),
 //   audio-start/end:<npc> (page clock; end with cur < dur = cut), d1_start, d1_sentence1_end (= d1 audio start + 3.84, est), a10_start, frame:* every 1 s, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchTts, watchBarkAudio } from './_ca08.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -23,9 +24,9 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = watchTts(page, mark); const aw = await watchBarkAudio(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(1500); mark('frame:step-away-panel');
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let out = false, there = false, d1 = null, a10 = null, next = 1;
   while (Date.now() - t0 < 24000) {
     const el = (Date.now() - t0) / 1000; await bw.drain(); await aw.drain();

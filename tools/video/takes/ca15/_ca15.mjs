@@ -1,6 +1,7 @@
 // Shared helpers for the ca15 (Shadow IT) take scripts. Generic kiosk/button/bubble helpers come from ../ca12/_ca12b.mjs
 // (the Tarrowby kiosk is the same Merrin & Sallow-style episode runner). Nothing here sets a game global.
 import { sleep, buttons, clickText, pressButton, waitButton, prepare, openKiosk, interactRetry, watchBubbles, waitNpcPortrait, clickEl, waitEl } from '../ca12/_ca12b.mjs';
+import { waitSel } from '../_stepaway.mjs';
 export { sleep, buttons, clickText, pressButton, waitButton, prepare, openKiosk, interactRetry, watchBubbles, waitNpcPortrait, clickEl, waitEl };
 
 /** Click the deepest visible element whose text matches `re` (choice options are elements, not buttons). */
@@ -41,7 +42,7 @@ export async function toWorldBeatPanel(page, bridge, mark = () => {}) {
     if (n < 4) { await pressButton(page, /^Next/); await sleep(900); }
   }
   await pressButton(page, /See where they led/); await sleep(900);
-  if (!(await waitButton(page, /^Look up/, 8000))) throw new Error('Look up button never showed; buttons ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 8000))) throw new Error('Look up button never showed; buttons ' + JSON.stringify(await buttons(page)));
   const h = await page.evaluate(() => /One from the red-team kit|Try the attacker's side/i.test(document.body.innerText));
   if (!h) throw new Error('"One from the red-team kit" heading not visible');
 }

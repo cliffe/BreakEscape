@@ -6,6 +6,7 @@
 // Ends 1.2 s after C1's bubble clears (or at 12 s after Look up at the latest), long before the ask-cue menu (timers run to 45 s); never talks to Chidi.
 // Marks: kiosk-open, look_up, bubble-start/end:<npc> (every bark), c2_start (if C2 barks), c1_start, c1_end, frame:t+N every 2 s, tts-response, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts } from './_ca09.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import { watchVoice } from '../lib/lib.mjs';
 
 export async function setup(page, bridge) {
@@ -20,9 +21,9 @@ export default async (page, bridge, mark) => {
   const tts = await watchTts(page, mark);
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await page.$$eval('button', b => b.filter(x => x.offsetParent).map(x => x.innerText.trim()))));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await page.$$eval('button', b => b.filter(x => x.offsetParent).map(x => x.innerText.trim()))));
   await sleep(1000);
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let c1 = false, c2 = false, c1End = null, next = 2;
   while (Date.now() - t0 < 20000) {
     const el = (Date.now() - t0) / 1000;

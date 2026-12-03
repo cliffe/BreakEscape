@@ -144,6 +144,48 @@ test('E3: worldBeat copy keys take only the Heading, Waiting and ReadyWait suffi
   strs(j).worldBeatOther = 'a prefix no beat names';
   expectIn(lint(j), /strings\.worldBeatOther is not read/);
 });
+test('slice 1: a key belongs to its longest declared prefix (worldBeat and worldBeatCorner both declared)', { skip }, () => {
+  const j = mk(); declare(j, 'b1_done', 'b2_done');
+  ep(j).stepAways = [beat(), beat({ id: 'b2', after: 'write', doneGlobal: 'b2_done', pickedKey: 'cornerPicked', strings: 'worldBeatCorner' })];
+  Object.assign(strs(j), { worldBeat: 'x', worldBeatGo: 'g', worldBeatSkip: 's', worldBeatBack: 'b', worldBeatTag: 't', worldBeatTime: 'm',
+    worldBeatCorner: 'c', worldBeatCornerHeading: 'h', worldBeatCornerGo: 'g', worldBeatCornerTime: 'm', worldBeatCornerSkipConfirmHeading: 'q' });
+  assert.ok(!lint(j).some((m) => /is not read/.test(m)), lint(j).join('\n'));
+  // CornerHeading is not read as worldBeat + the unknown suffix "CornerHeading": it is worldBeatCorner + Heading
+  delete strs(j).worldBeatCorner;
+  assert.ok(!lint(j).some((m) => /strings\.worldBeatCornerHeading is not read/.test(m)));
+  // an unknown suffix under either prefix is reported
+  strs(j).worldBeatCornerColour = 'z';
+  expectIn(lint(j), /strings\.worldBeatCornerColour is not read/);
+  delete strs(j).worldBeatCornerColour;
+  strs(j).worldBeatGoo = 'z';
+  expectIn(lint(j), /strings\.worldBeatGoo is not read/);
+});
+test('slice 1: an attack beat needs resumeOnDone, a doneGlobal and a place before defend; it should name its Go label', { skip }, () => {
+  const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x';
+  ep(j).stepAways = [beat({ role: 'attack', resumeOnDone: true })];
+  expectIn(lint(j), /role is 'attack' with no resumeOnDone/, 0);
+  expectIn(lint(j), /strings\.worldBeatGo/, 1);
+  strs(j).worldBeatGo = 'Plant the box';
+  assert.deepEqual(lint(j).filter((m) => /role is 'attack'|worldBeatGo/.test(m)), []);
+  ep(j).stepAways = [beat({ role: 'attack' })];
+  expectIn(lint(j), /role is 'attack' with no resumeOnDone/);
+  ep(j).stepAways = [beat({ role: 'attack', resumeOnDone: true, doneGlobal: null })];
+  expectIn(lint(j), /role is 'attack' with no doneGlobal/);
+  ep(j).stepAways = [beat({ role: 'attack', after: 'defend', resumeOnDone: true })];
+  expectIn(lint(j), /role is 'attack' after defend/);
+  const [r] = schemaRun([Object.assign(j, {})]);
+  assert.deepEqual(r.social.filter((m) => /role/.test(m)), []);
+  ep(j).stepAways = [beat({ role: 'villain' })];
+  assert.ok(schemaRun([j])[0].social.concat(schemaRun([j])[0].other).some((m) => /role/.test(m)), 'an unknown role fails the schema');
+});
+test('slice 1: a facilitated episode with a facilitated:false beat warns', { skip }, () => {
+  const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x';
+  ep(j).stepAways = [beat({ facilitated: false })];
+  ep(j).facilitated = true;
+  expectIn(lint(j), /the episode is facilitated and this beat has facilitated: false/);
+  ep(j).stepAways = [beat()];
+  expectIn(lint(j), /the episode is facilitated and this beat has facilitated: false/, 0);
+});
 test('E3: after, id and pickedKey rules', { skip }, () => {
   const j = mk(); declare(j, 'b1_done'); strs(j).worldBeat = 'x';
   ep(j).stepAways = [beat({ after: 'nowhere' })];

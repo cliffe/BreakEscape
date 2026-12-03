@@ -1,7 +1,8 @@
 import { sleep, prepare, toWorldBeatPanel, pressButton } from './_ca15.mjs';
+import { pressSel } from '../_stepaway.mjs';
 export async function setup(page, bridge) { await prepare(page, bridge); await toWorldBeatPanel(page, bridge); }
 export default async (page, bridge, mark) => {
-  await pressButton(page, /^Look up/); mark('lookup');
+  await pressSel(page, '.epr-look-up'); mark('lookup');
   const t0 = Date.now(); let last = '';
   while (Date.now() - t0 < 40000) {
     const s = await bridge.getState();

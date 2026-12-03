@@ -7,6 +7,7 @@
 // Marks: player-sprite, kiosk-open, look_up, bark1_start (+N from press), arrival (kit_ca16_there), ask_start (bubble start; the edit's in = audio start - 1.3 s), ask_audio_start,
 //   ask_end, frame:t+N every 2 s, end. The take holds to look_up + 16 s (the slow case is about +14 s).
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchBarkAudio, watchTts2 } from './_ca16.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -21,11 +22,11 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = watchTts2(page, mark); const aw = await watchBarkAudio(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons ' + JSON.stringify(await buttons(page)));
   await sleep(1500); mark('frame:step-away-panel');
   const panel = await page.evaluate(() => { const e = [...document.querySelectorAll('body *')].find(x => x.offsetParent && /Look up from the kiosk/i.test(x.innerText || '') && ![...x.children].some(c => /Look up from the kiosk/i.test(c.innerText || ''))); const p = e && e.closest('.epr-kiosk-bezel, .epr-panel, [class*=epr]'); const r = p && p.getBoundingClientRect(); return { txt: e ? e.innerText.slice(0, 160) : null, cls: p ? String(p.className).slice(0, 60) : null, box: r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null }; });
   mark('panel', panel);
-  mark('look_up'); const tp = Date.now(); await pressButton(page, /Look up/);
+  mark('look_up'); const tp = Date.now(); await pressSel(page, '.epr-look-up');
   let b1 = null, there = false, ask = null, next = 2; const norm = (s) => s.replace(/\s+/g, ' ');
   while (Date.now() - tp < 18000) {
     const el = (Date.now() - tp) / 1000; await bw.drain(); await aw.drain();

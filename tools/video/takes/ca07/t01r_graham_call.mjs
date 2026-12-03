@@ -9,6 +9,7 @@
 // Marks: player-sprite, kiosk-open, look_up, bubble-start/end:kit_graham_whitfield (text), bark1_start, bark2_start, audio-start/end:kit_graham_whitfield (G1, G2), tts, bubble-geom (selector, box, pages),
 //   bubble-check:g1 / g2 (the bubble visible at every 100 ms sample from audio start - 0.1 s to the window's out, one page, line in full), frame:g1, frame:g2, bubble-samples, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts, watchBarkAudio } from './_ca07.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -40,11 +41,11 @@ export default async (page, bridge, mark) => {
   await checkSprite(page, mark);
   await startSampler(page);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
   await sleep(1000);
   const g0 = (await bridge.getState()).globals || {};
   mark('globals-before-look-up', { kit_quiet: g0.kit_quiet, kit_ca07_out: g0.kit_ca07_out, kit_ca07_there: g0.kit_ca07_there });
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let b1 = false, b2 = false, chat = false, next = 2, geom = false, g2end = 0;
   const audio = () => page.evaluate((id) => (window.__audioEvents || []).filter(e => e.npc === id), GID);
   while (Date.now() - t0 < 45000) {

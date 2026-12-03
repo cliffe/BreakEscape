@@ -196,10 +196,10 @@ test('EC1 (a): an opted-in, unfacilitated run shows the step-away panel in place
     assert.ok(epState().stepAwayPanel === true);
     assert.ok(q('.epr-step-away'));
     assert.ok(q('.epr-heading').textContent === 'Before the debrief');
-    assert.ok(q('.epr-step-away .epr-text').textContent === 'Look up from the kiosk to see how a case like this plays out here. It takes about 20 seconds, and your place is saved.');
-    assert.ok(q('.epr-body').textContent.includes('about 20 seconds, and your place is saved'));
-    assert.ok(q('.epr-look-up').textContent === 'Look up');
-    assert.ok(q('.epr-carry-on').textContent === 'Carry on');
+    assert.ok(q('.epr-step-away .epr-text').textContent === 'Go and see how a case like this plays out here. It takes about 20 seconds, and your place on the kiosk is saved.');
+    assert.ok(q('.epr-body').textContent.includes('about 20 seconds, and your place on the kiosk is saved'));
+    assert.ok(q('.epr-look-up').textContent === 'Go and see');
+    assert.ok(q('.epr-carry-on').textContent === 'Straight to the debrief');
     assert.ok(calls.debrief.length === 0, 'no debrief behind the panel');
     assert.ok(q('.epr-cancel') === null);
     assert.ok(!/cancel/i.test(q('.epr-body').textContent), 'no Cancel button');
@@ -308,7 +308,7 @@ test('EC1 (b): Look up is disabled while kit_defend_done is false, even with <pr
     assert.ok(epState().stepAwayReady === false);
     const note = q('.epr-step-away-note');
     assert.ok(note.hidden === false);
-    assert.ok(note.textContent === 'Look up is ready once your result has saved.');
+    assert.ok(note.textContent === 'Go and see is ready once your result has saved.');
     btn.click();
     cur()._lookUp();
     assert.ok(scene() === 'episode-runner', 'nothing closes');
