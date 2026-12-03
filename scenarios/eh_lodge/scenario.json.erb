@@ -539,7 +539,7 @@
             "accepts": [
               "lodge_av_kit"
             ],
-            "useSeconds": 6,
+            "useSeconds": 10,
             "useFrom": {
               "dx": 0,
               "dy": -1.5
@@ -862,7 +862,7 @@
             "accepts": [
               "lodge_chair_papers"
             ],
-            "useSeconds": 6,
+            "useSeconds": 10,
             "useFrom": {
               "dx": -1.5,
               "dy": 0
@@ -884,7 +884,7 @@
             "accepts": [
               "lodge_signing"
             ],
-            "useSeconds": 6,
+            "useSeconds": 10,
             "useFrom": {
               "dx": -1.5,
               "dy": 0
@@ -906,7 +906,7 @@
             "accepts": [
               "lodge_collection"
             ],
-            "useSeconds": 6,
+            "useSeconds": 10,
             "useFrom": {
               "dx": 1.5,
               "dy": 0
@@ -928,7 +928,7 @@
             "accepts": [
               "lodge_tide_papers"
             ],
-            "useSeconds": 6,
+            "useSeconds": 10,
             "useFrom": {
               "dx": 1.5,
               "dy": 0
@@ -2310,6 +2310,19 @@
           ]
         },
         {
+          "type": "notes",
+          "id": "lodge_booking_sheet",
+          "name": "Booking sheet",
+          "takeable": false,
+          "position": {
+            "x": 3.0,
+            "y": 4.4
+          },
+          "observations": "Siobhan's booking sheet for Members' Night.",
+          "readable": true,
+          "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+        },
+        {
           "type": "ops_log_terminal",
           "id": "lodge_door_log",
           "name": "Door controller",
@@ -2318,12 +2331,12 @@
             "x": 7.6,
             "y": 5.0
           },
-          "observations": "The door controller's log panel.",
+          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled.",
           "minigameData": {
             "logSource": "door_controller",
             "anomaly": {"rowId": "s7"},
             "flagActionLabel": "Flag it",
-            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
+            "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
             "flagCue": true,
             "flagActions": [
               {
@@ -3675,7 +3688,7 @@
         "source": "ded_l_quayle"
       },
       "lodge_menon_print_tip": {
-        "text": "Ravi says Kwame never washes his cup till closing, and that his print is on the vestry reader. He would rather you did not ask why.",
+        "text": "Ravi says his coffee cup on the AV desk never gets washed till closing, and that his print is on the vestry reader. He would rather you did not ask why.",
         "label": "Menon: his print",
         "subject": "ded_l_menon",
         "source": "ded_l_menon"
@@ -5766,12 +5779,61 @@
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
     {
+      "id": "t_lodge_taught_bags_lodge_lv_quayle_2",
+      "on": "item_picked_up:checklist",
+      "where": { "itemId": "lodge_lv_quayle_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_menon_2",
+      "on": "item_picked_up:cable",
+      "where": { "itemId": "lodge_lv_menon_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_oduya_2",
+      "on": "item_picked_up:checklist",
+      "where": { "itemId": "lodge_lv_oduya_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_wrona_2",
+      "on": "item_picked_up:clipboard",
+      "where": { "itemId": "lodge_lv_wrona_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_hargreaves_2",
+      "on": "item_picked_up:checklist",
+      "where": { "itemId": "lodge_lv_hargreaves_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_siobhan_2",
+      "on": "item_picked_up:binders",
+      "where": { "itemId": "lodge_lv_siobhan_2" },
+      "once": true,
+      "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
       "id": "t_lodge_taught_bags",
       "on": "object_interacted",
       "where": {
         "objectType": "suitcase"
       },
       "once": true,
+      "condition": "globalVars.lodge_taught_bags !== true",
       "actions": [
         {
           "type": "set_global",
