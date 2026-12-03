@@ -2666,3 +2666,10 @@ Browser slots: A and B free unless an agent above holds them.
 - Asks card lists only sent asks; report-builder intro dedupe PASS. Proof: b-ca16-pt-fixes tmp/handover/ca0/build/ca16_pt/proof/PROOF.md.
 - Next: once T520 lands, merge main into fix/ca16-pt-tom (shared gen_e8_e17_shells.py), rerun the suites, send the hash. Tell BE0 about the brief-line overlap with f3d05abb3.
 - Added to ca16 fix round 2: "What you got" first paragraph says "Two replied" even when nobody replied. Derive the count from the log or reword the line.
+
+## 3 Dec (later)
+- SENT 7b76edac9: ca13 trailer r3, video only, JS 1226/0. Review page https://claude.ai/artifact/THdRbEjYo1bqFBz9dD3iBZ (feedback/ca13_r3, localStorage ca13_r3). BE0 form v15 has ca13_trailer_caption/_paste/_music.
+- SENT cd9c34d80: ca20 Zainab l.79 voiced, plus 67 gap clips; café barks proved live. Its base predates T519, so the train may hit drift against the lab_physical_pentest mappings.
+- fix/ca-exercise-voice: 72cf5f613 failed Rails drift (stale base vs T519). Merged main as 3558a00ab, suites rerunning (task b3h3mslqq). HELD with f3d05abb3 for the pins yes.
+- Minor: planning_notes/.../e20/ink/zainab_hussain.ink:43 is a stale draft that still says "Tarrowby exercise". No generator reads it. Fix it in the next ca20 round.
+- Waiting: T520, then merge main into fix/ca16-pt-tom and send its hash.
