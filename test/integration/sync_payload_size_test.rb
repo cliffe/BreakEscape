@@ -36,12 +36,15 @@ module BreakEscape
       # are still withheld (checked: none in the body).
       # 2026-12-03, feat/lpp-reveal-progress (optional reveals and the N-of-3 route cue): measured
       # 33,712 B (re-measured after the pickup reveals became one objective_aim_completed:authorise
-      # mapping), base raised to that figure (+3,524 B over 30,188 B). Itemised from the rendered scenario (raw JSON,
-      # before the bootstrap's own withholding): the four route toasts now carry three conditioned
-      # variants each, one per "That's N of 3 routes." (+3,203 B, the dominant cost: each variant repeats
-      # the toast text); the reveal mappings appended to ruth_phone (eleven after the pickup ones were folded into one aim-completed mapping; about +1.8 KB); one global,
-      # lw_wireless_known (+26 B); and the objectives (+10 B: opt_* statuses change "active" to "locked",
-      # the wireless gate is a globalVariable). Secrets are still withheld (checked: none in the body).
+      # mapping, and again after room_entered:P1 gained an unlockTask: still 33,712 B), base raised to
+      # that figure. Measured growth over 30,188 B: +3,524 B. The parts below are raw rendered sizes of the
+      # scenario JSON (before the bootstrap's own withholding), so they do not sum exactly to the measured
+      # growth: the four route toasts now carry three conditioned variants each, one per "That's N of 3
+      # routes." (about +3.2 KB, the dominant cost: each variant repeats the toast text); the reveal
+      # mappings on ruth_phone (14 mappings that carry an unlockTask or unlockAim, plus the existing
+      # room_entered:P1 completion, about 1.9 KB raw between them); one global, lw_wireless_known
+      # (+26 B); and the objectives (+10 B: opt_* statuses change "active" to "locked", the wireless
+      # gate is a globalVariable). Secrets are still withheld (checked: none in the body).
       'lab_physical_pentest' => 33_712
     }.freeze
 
