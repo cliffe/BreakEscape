@@ -87,6 +87,7 @@
       "flagConfirmBody",
       "flagConfirmBodyClosed",
       "flagConfirmStep",
+      "highlightAnomaly",
       "flagRejectedBody",
       "instructionText",
       "additionalTabs",

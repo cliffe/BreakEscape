@@ -289,6 +289,49 @@ test('flagConfirmStep: a scenario can replace the step line; absent keeps the ol
     assert.ok(/NEXT STEP: press CONFIRM below/.test(blank.querySelector('.lf-flag-confirm-step').textContent), 'blank falls back');
 });
 
+function lfTable(extra = {}) {
+    window.gameState = { globalVariables: {}, notes: [] };
+    window.npcManager = { setGlobalVariable: () => {} };
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const m = new LogFilterMinigame(host, { sprite: { scenarioData: { minigameData: {
+        logType: 'ics_rdp', ...extra,
+        logEntries: [
+            { timestamp: '2026-03-20 16:22', sessionId: 'SID-1', account: 'm.patel', sourceIp: '10.4.22.11', duration: '00:34', status: 'CLOSED', accessLevel: 'ENGINEER' },
+            { timestamp: '2026-03-20 16:57', sessionId: 'SID-2', account: 'j.nakamura', sourceIp: '10.4.22.8', duration: '00:47', status: 'CLOSED', accessLevel: 'ENGINEER' },
+            { timestamp: '2026-03-21 01:47', sessionId: 'SID-3', account: 'c.ellison', sourceIp: '10.2.4.12', duration: '04:43+', status: 'ACTIVE', accessLevel: 'CONTRACTOR' }
+        ],
+        anomaly: { account: 'c.ellison', sourceIp: '10.2.4.12', timestamp: '2026-03-21 01:47', status: 'ACTIVE', accessLevel: 'CONTRACTOR' }
+    } } } });
+    m.container = host;
+    m._dom = {};
+    const pane = document.createElement('div');
+    host.appendChild(pane);
+    m._renderLogTable(pane);
+    return { m, pane };
+}
+
+test('highlightAnomaly: absent keeps the amber anomaly row; false drops it but the row still flags', () => {
+    const on = lfTable();
+    assert.equal(on.pane.querySelectorAll('.lf-anomaly-row').length, 1, 'default: the anomaly row is pre-highlighted');
+    assert.equal(on.pane.querySelectorAll('.lf-duration-growing').length, 1, 'default: its growing duration is marked');
+    const off = lfTable({ highlightAnomaly: false });
+    assert.equal(off.pane.querySelectorAll('.lf-anomaly-row').length, 0, 'false: no row is pre-highlighted');
+    assert.equal(off.pane.querySelectorAll('.lf-duration-growing').length, 0, 'false: no growing-duration cue either');
+    assert.equal(off.pane.querySelectorAll('.lf-log-row').length, 3, 'every row still drawn');
+    const anomalyEntry = off.m._logEntries.find((e) => e.sourceIp === '10.2.4.12');
+    assert.ok(anomalyEntry && off.m._isAnomalyEntry(anomalyEntry), 'the anomaly is still the row that flags');
+    const truthy = lfTable({ highlightAnomaly: true });
+    assert.equal(truthy.pane.querySelectorAll('.lf-anomaly-row').length, 1, 'true behaves like absent');
+});
+
+test('highlightAnomaly is off in sis02 and not set in sis01', () => {
+    const scen = (m) => readFileSync(join(here, `../../scenarios/${m}/scenario.json.erb`), 'utf8');
+    assert.equal((scen('sis02_energy').match(/"highlightAnomaly":\s*false/g) || []).length, 1, 'sis02 turns it off once');
+    assert.ok(!/highlightAnomaly/.test(scen('sis01_healthcare')), 'sis01 keeps the default (owner pick b)');
+});
+
 test('session detail keeps its buttons in view and the log table has a scroll cue (CSS)', () => {
     const c = css('log-filter-minigame.css');
     const actions = ruleBody(c, '.lf-detail-actions');

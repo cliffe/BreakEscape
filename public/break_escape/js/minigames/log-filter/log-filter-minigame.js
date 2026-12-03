@@ -11,6 +11,8 @@
  *   title, logType, logEntries[], anomaly, threatIntel, accountHistory,
  *   flagActionLabel, flagConfirmTitle, flagConfirmBody, flagRejectedBody (optional),
  *   flagConfirmStep (optional: the line above the confirm body; default "NEXT STEP: press CONFIRM..."),
+ *   highlightAnomaly (optional, default true: false drops the amber pre-highlight of the
+ *                     anomaly row, so the player has to find it from the evidence),
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
@@ -207,6 +209,8 @@ export class LogFilterMinigame extends MinigameScene {
         // Wording for a row that is no longer ACTIVE (a cut cable closed it): the confirm must
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
+        // Amber pre-highlight of the anomaly row; a scenario can turn it off (sis02, owner pick 3 Dec)
+        this._highlightAnomaly = sd.highlightAnomaly !== false;
         this._instructionText  = sd.instructionText || '';   // optional one-line cue in the status bar
         this._flagRejectedBody = sd.flagRejectedBody || '';   // optional text shown when a non-anomalous row is flagged
         this._additionalTabs   = sd.additionalTabs   || [];
@@ -681,7 +685,7 @@ export class LogFilterMinigame extends MinigameScene {
         // Body
         const tbody = document.createElement('tbody');
         const isAnomaly = (entry) => {
-            if (!this._anomaly) return false;
+            if (!this._anomaly || !this._highlightAnomaly) return false;
             return entry.account === this._anomaly.account ||
                    entry.user === this._anomaly.account ||
                    (entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp);
