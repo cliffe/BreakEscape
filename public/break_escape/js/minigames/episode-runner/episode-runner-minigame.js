@@ -1934,7 +1934,9 @@ export function debriefAfter(episode, stage) {
  * run (a shared screen that hides the per-learner score) keeps its result card as before.
  */
 export function foldsResult(episode, stage) {
-    return episode?.facilitated !== true && debriefAfter(episode, stage);
+    // episode.foldResult === false opts out: the sort keeps its own result card (ca16, whose debrief waits
+    // behind world beats, so the score would otherwise not be seen until then).
+    return episode?.facilitated !== true && episode?.foldResult !== false && debriefAfter(episode, stage);
 }
 
 /** D227 A1: the folded round's band headline: the live result's, else the set's band for its percent. */
