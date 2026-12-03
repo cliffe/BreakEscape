@@ -1360,17 +1360,17 @@
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_1",
               "cooldown": 0,
-              "bark": "Tide papers. Can't read the water from a bar stool."
+              "bark": "Tide papers. I'll take them through."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_2",
               "cooldown": 0,
-              "bark": "Tide papers. Can't read the water from a bar stool."
+              "bark": "Tide papers. I'll take them through."
             },
             {
               "eventPattern": "npc_picked_up:lodge_lv_wrona_3",
               "cooldown": 0,
-              "bark": "Tide papers. Can't read the water from a bar stool."
+              "bark": "Tide papers. I'll take them through."
             },
             {
               "eventPattern": "npc_used:lodge_raffle_drum",
@@ -2836,6 +2836,7 @@
           { "text": "" },
           { "text": "The circle was too few, and the sea took back what stirred.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
+          { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
           { "text": "Slack water.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
@@ -4942,6 +4943,59 @@
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_raffle_toast_quayle",
+      "on": "npc_used:lodge_raffle_drum",
+      "where": { "npcId": "ded_l_quayle", "tag": "lodge_raffle" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
+      "actions": [ { "type": "hint", "title": "Capture log", "message": "Harriet Quayle signed in at the drum. Your capture log has it." } ]
+    },
+    {
+      "id": "t_lodge_raffle_toast_menon",
+      "on": "npc_used:lodge_raffle_drum",
+      "where": { "npcId": "ded_l_menon", "tag": "lodge_raffle" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
+      "actions": [ { "type": "hint", "title": "Capture log", "message": "Ravi Menon signed in at the drum. Your capture log has it." } ]
+    },
+    {
+      "id": "t_lodge_raffle_toast_oduya",
+      "on": "npc_used:lodge_raffle_drum",
+      "where": { "npcId": "ded_l_oduya", "tag": "lodge_raffle" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
+      "actions": [ { "type": "hint", "title": "Capture log", "message": "Delphine Oduya signed in at the drum. Your capture log has it." } ]
+    },
+    {
+      "id": "t_lodge_raffle_toast_wrona",
+      "on": "npc_used:lodge_raffle_drum",
+      "where": { "npcId": "ded_l_wrona", "tag": "lodge_raffle" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
+      "actions": [ { "type": "hint", "title": "Capture log", "message": "Tomasz Wrona signed in at the drum. Your capture log has it." } ]
+    },
+    {
+      "id": "t_lodge_raffle_toast_hargreaves",
+      "on": "npc_used:lodge_raffle_drum",
+      "where": { "npcId": "ded_l_hargreaves", "tag": "lodge_raffle" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "P5 / F-090: the first time this member's raffle sign-in lands in the capture log, one line says so. Written alike for all five.",
+      "actions": [ { "type": "hint", "title": "Capture log", "message": "Mei Lin Hargreaves signed in at the drum. Your capture log has it." } ]
+    },
+    {
+      "id": "t_lodge_forum_lure_aside",
+      "on": "room_entered",
+      "once": true,
+      "condition": "globalVars.lodge_lure_forum_landed === true && globalVars.deduction_closed !== true",
+      "_why": "P5: Siobhan's defender aside after the forum lure lands, on the next room entry so it never shows inside the composer. A defender reporting, never 'you've been caught'.",
+      "actions": [ { "type": "hint", "title": "Siobhan", "message": "Ravi forwarded me a dodgy renewal email. I've flagged it." } ]
+    },
     {
       "id": "t_lodge_desk_wary_clear",
       "on": "room_entered",
