@@ -147,6 +147,8 @@ tl.shots.forEach((s, i) => {
     if (!s.phases?.length) E(id, 'cta needs phases[]');
     else { const sum = s.phases.reduce((a, p) => a + p.duration, 0); if (Math.abs(sum - s.duration) > 1 / fps) E(id, `cta phases total ${sum} s, shot is ${s.duration} s`); }
     if (s.theme != null && s.theme !== 'labs') E(id, `cta theme must be "labs" or absent, got ${s.theme}`);
+    // curtain.morph_reverse: true (theme labs only) starts the close on Games and morphs to Labs
+    if (s.curtain?.morph_reverse != null) { if (typeof s.curtain.morph_reverse !== 'boolean') E(id, 'curtain.morph_reverse must be true or false'); else if (s.theme !== 'labs') E(id, 'curtain.morph_reverse needs "theme": "labs"'); }
     // burned_line { text, from, to }: the game's name burned over the close (seconds from the shot's start)
     if (s.burned_line != null) {
       const b = s.burned_line;
