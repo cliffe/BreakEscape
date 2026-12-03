@@ -303,6 +303,7 @@ const waitG = async (k, v, secs) => { for (let i = 0; i < secs * 2; i++) { const
 const backdate = (id, ms) => L.page.evaluate(([i, m]) => { const d = window.scenarioTimerDispatcher; if (!d?._timerStartTimes?.has(i)) return { ok: false, has: [...(d?._timerStartTimes?.keys?.() || [])] }; if (d._timerStartTimes.get(i) === null) return { ok: false, dormant: true }; d._timerStartTimes.set(i, Date.now() - m); return { ok: true }; }, [id, ms]).catch(e => ({ ok: false, err: String(e).slice(0, 100) }));
 const toastWatch = async (re, secs) => { for (let i = 0; i < secs * 4; i++) { const t = await bodyText(); const m = t.match(re); if (m) return m[0]; await sleep(250); } return null; };
 const toastStep = async (tag, timerId, delayMs, re) => {
+  if (process.env.NOBD) { step(`toast-${tag}-skipped-nobackdate`, null, {}); return; }
   const bd = await backdate(timerId, delayMs - 1500);
   const hit = await toastWatch(re, 12);
   await shot(`toast_${tag}`);
@@ -496,7 +497,8 @@ step('d1-after-reload-globals', gR.ca16_w2_live === true && !gR.ca16_craig_choic
 await closeAll();
 await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
 const tRe = Date.now();
-const reAsk = await waitBark('craig_pickering', /reckon/i, 20);
+// After a reload with the cooler exchange heard, the re-ask mapping waits 45 s (delayMs 45000), so wait up to 75 s (the 4 s re-ask is only for the not-yet-heard case).
+const reAsk = await waitBark('craig_pickering', /reckon/i, 75);
 await sleep(8000);
 const reBarks = (await barks()).filter(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text));
 await shot('q6_after_reload_ask');
@@ -524,6 +526,7 @@ if (fi) for (const [cx, cy] of [[(fi.left + fi.right) / 2, fi.bottom + 14], [(fi
   if (pk2) break;
 }
 await shot('q8a_at_bin');
+await L.page.evaluate(() => window.__test.openInventoryItem('ca16_client_list')).catch(() => {}); await sleep(600); await shot('q8b_menu_open_at_bin'); await L.page.evaluate(() => window.closeInteractionMenu?.()).catch(() => {});
 if (pk2) act2 = await L.page.evaluate(([i, p]) => window.__test.inventoryAct(i, p), ['ca16_client_list', pk2]).catch(e => String(e).slice(0, 100));
 await sleep(1500);
 const w2done = await waitG('ca16_w2_done', true, 40);
@@ -568,9 +571,12 @@ const tw2 = await advance(async () => (await wid()) === 'inbox-triage', 60);
 const ts2 = tw2 ? await triStart() : { msgs: [] };
 for (const m of ts2.msgs) { await triVerdict(m, m.id === 'e16_offer' ? 'delete' : 'report'); await triNext(); }
 let btns3 = [];
-for (let i = 0; i < 60; i++) { btns3 = await visBtns(); if (btns3.some(b => /^carry on/i.test(b))) break; await sleep(700); }
-step('h0-final-gate', btns3.some(b => /^carry on/i.test(b)), { btns: btns3 });
-await carryOn();
+let txt3 = '';
+for (let i = 0; i < 60; i++) { btns3 = await visBtns(); txt3 = await bodyText(); if (btns3.some(b => /^(carry on|finish)/i.test(b)) || /Result/.test(txt3)) break; await sleep(700); }
+await shot('h0_final_gate');
+// The full episode now shows Result and then a Finish button (no "Carry on" gate).
+step('h0-final-gate', btns3.some(b => /^(carry on|finish)/i.test(b)) || /Result/.test(txt3), { btns: btns3, resultShown: /Result/.test(txt3) });
+if (btns3.some(b => /^carry on/i.test(b))) await carryOn();
 const pages = [];
 for (let i = 0; i < 60; i++) {
   const t = await bodyText();
