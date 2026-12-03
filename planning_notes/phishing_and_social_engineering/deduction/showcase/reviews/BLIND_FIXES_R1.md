@@ -248,3 +248,183 @@ be missed (the kind word is unconditioned, `sc1_housekeeper.ink:39`).
 - run the blind replay on Sonnet (m12).
 
 The showcase packets on Sonnet are right.
+
+---
+
+# Round 2 (delta)
+
+Reviewer: Opus, read-only. Plan: `showcase/BLIND_FIXES.md` rev 2 at 612b7d9d5. Claims checked against the tree at
+d2abaa75a (line numbers below are from that head). Game: the deduction showcases, which must show their feature so
+a newcomer feels it; fun and clear, not hard.
+
+**Verdict: revise (small).** Every round 1 blocker and major is closed, and the two author's calls hold. Rev 2's SC3
+redesign adds two new majors: Pike's exit and Lunt's key line put Pike's guilt into client files and break P-e's
+identical shape, and the pedestal is a dead lead on the careful path. Both have cheap data fixes.
+
+## Severity table
+
+| Sev | Count | IDs |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 2 | R2-M1, R2-M2 |
+| Minor | 6 | R2-m1 to R2-m6 |
+
+Round 1 outcomes: B1, M1 to M6 and m1 to m15 all **fixed** in rev 2 (checks below). None withdrawn.
+
+## 1. Round 1 fixes, checked against the code
+
+- **B1, SC6 reveal: fixed.** `sc6_review_done` is the boolean the form sets (`channels/scenario.json.erb:866-867`);
+  `revealOnGlobal` reveals on `data.value === true` (`core/rooms.js:3093`) and on reload via `isGlobalTrue`
+  (`:3081-3083`, `:3170`). The confirm trigger fires only on the change (`:281-297`), so the outbox after "Not yet"
+  is the right fallback. **Count of 25: correct** by the every-confirm rule. The sheet's 16 to 18
+  (`SC6_CASE_SHEET.md:588-590`) missed "Yes, refer Callum" (`sc6_handler.ink:84`). HaX's `concern_reply` auto-opens
+  as a phone chat (`scenario.json.erb:435-440`), so it costs no click, and cutting "Go through the names."
+  (`sc6_handler.ink:70`) brings it back to 25. The only other confirms (`:289`, `:1009`) are step 25 and the optional
+  outbox.
+- **M1, the IT pass: server-backed, and the server accepts the room.** A timer's `actions[j]` give_item is an
+  executed grant (`declared_grants.rb:99-101`). The claim takes the declared-grant branch with no room check
+  (`games_controller.rb:4014-4029`). The RFID check reads a held keycard's `opens_lock` through `lock_ref`
+  (`game.rb:4520-4541`), the same shape as Halloway's guest card (`favours/scenario.json.erb:331-338`). Timer
+  give_items retry until the server answers (`scenario-timer-dispatcher.js:285-326`), and `startOnGlobal` resumes
+  after a reload (`:92-120`). The client-only 90 s wait is recorded as accepted. See R2-m4 for two small
+  data notes.
+- **M2, Pike's cost: fixed, with R2-M1 and R2-M2 below.** The pedestal gets its own lock and Lunt's key comes on a
+  line conditioned on `sc3_drop_away`. The scanner's claim earns faded cells (`deduction_case.rb:262`,
+  `fade_check: false`), so the recovery works, and P-k holds.
+  - It stays outside DL8's opening set twice over. The line is conditioned, and `lock_open?` matches only `id`,
+    `key_id` and `card_id` (`deduction.rb:2083-2088`), never `opens_lock`. So `sc3_pedestal_key` cannot meet
+    `requires: sc3_pedestal_lock` even on a free line.
+  - The ending now changes: two notes, a conditioned credit and a `noBlameAllRight` that no longer says "shut
+    down". The closing line no longer contradicts the backfire's tell.
+- **M3, `stakesHidden`: fixed.** It keeps DL9's prefix, checked with `start_with?` (`deduction.rb:2730-2734`,
+  `:2778-2785`). The engine default and fixtures A and C are untouched.
+- **M4, SC1 names no one: fixed.** There is no `countOnly` and no board marker. Dace's count line names no guest, room
+  or time. E2-d reads routes only from the post-close reveal (`deduction_case.rb:144-162`; `facts` with `all: true`,
+  `:269-279`). Thorne's `in_corridor` has an `npc` route only (`board/scenario.json.erb:817-831`), so it gets
+  `pigeonholeNoRecord` as the plan says.
+- **M5, DL44: fixed.** I counted the JSON `verdict` actions: SC6 has 4 (`trust`, `:229-279`), SC4 4, fixture C 3,
+  and eh_lodge, SC1, SC2, SC3, SC5 and fixtures A, B and D have 0. This matches the plan's per-scenario list. SC6
+  goes quiet once 3.2 drops the verdict conditions (rule 2).
+- **M6, m1 to m15:** in the plan as described (the table at `BLIND_FIXES.md:26-49`). m14's line refs are right at
+  this head (DL41 at `deduction.rb:3552`).
+
+## 2. The author's two calls
+
+**`declinedLine` as a conditional `debrief.notes` entry: accept. Keep E2 client-only; no engine field.**
+- Notes never reach the client before close. The bootstrap's debrief keeps only `heading`, `finishGoesOnLine` and
+  `finishEndsLine` (`deduction_case.rb:29`, `:200-201`).
+- The reveal filters notes by condition on the server (`:153-155`), and the client filters again
+  (`deduction-model.js:554-556`).
+- Both inputs are real server globals: `sc3_developer_asked` comes from `#set_global`
+  (`sc3_developer.ink:40`, declared at `scenario.json.erb:194`), and `deduction_favour_sc3_developer` is written on
+  a favour (`deduction_case.rb:497`).
+- The `ActionCondition` grammar takes `&&`, `!` and `===` (`action_condition.rb:11-23`).
+- The engine field would add a server change, a Rails test and an index-only patch on a shared file, for nothing
+  the data cannot already say.
+
+**Lunt's pedestal key: fair, findable and outside DL8, with a felt cost that is not punishing. Two fixes below.**
+- **Fair and findable.** Lunt's pointer, the pedestal's locked text and HaX's bark all name the scanner and its
+  keeper.
+- **Outside DL8:** see M2 above.
+- **The cost is felt.** The backfire costs about five interactions and a walk back to someone, and only if you
+  kept Lunt around.
+- **Not punishing.** Even with Lunt gone, Halloway's favour re-earns her torn cell (R2-m1).
+- **Fun:** two problems. The key's line names Pike in client data (R2-M1), and for the careful player the pedestal
+  is a lock with no way in (R2-M2).
+
+## 3. SC3 overall
+
+- **Risky: yes.** The price is told up front, felt when it lands, and changes the ending.
+- **Waiting: fair.** The pass is asked from the first tip and lands while the player reads.
+- **Tempting: only moderately.**
+  - Both favours need a trip to the lockers for the item (`sc3_spare_keycard`, `sc3_charger_box`, both
+    `"room": "sc3_lockers"`, `scenario.json.erb:1259`, `:1272`). With the wait overlapping the reading,
+    the favour saves little or no time.
+  - Its real pull is the asker's whole card at once (`deduction_case.rb:477`, `:496`), and rev 2's confirm says so
+    ("you'll see everything about <Name>").
+  - That is probably enough for newcomers (the R1 blind tester took a costless favour anyway), and the declined path
+    still teaches through the dodged-bullet note.
+  - The plan's path table should be honest about this (R2-m3), and the blind replay should record whether the
+    tester takes a favour.
+
+## Majors
+
+**R2-M1. Rev 2 puts Pike's guilt into client files and breaks P-e's identical shape.**
+
+The server hides `onBackfire` from the client because it would say who is guilty (`deduction_case.rb:484-486`,
+`PUBLIC_FAVOUR_KEYS` at `:28`). The SC3 sheet requires the two askers' stories to have an identical shape
+(`SC3_CASE_SHEET.md:487`, P-e at `:663`). Rev 2 adds four tells that only Pike has, all shipped to the browser:
+1. Pike's `favour_done` (`sc3_developer.ink:63-64`) gains `VAR sc3_drop_away` and a branch that runs on it.
+   Halloway's (`sc3_manager.ink:66-71`) does not.
+2. A `sc3_pike_left` global, with `setVisible` mappings on Pike only.
+3. Lunt's choice text, "Pike just walked out with a parcel", is in `sc3_courier.json`.
+4. Lunt's reply, "He did what?", genders the asker.
+
+Anyone who reads the story JSON or the scenario's eventMappings sees that only Pike's favour can set the drop
+loose. **Fix (data, symmetric):**
+- Both askers' `favour_done` knots declare `VAR sc3_drop_away` and carry the same
+  `{ sc3_drop_away: ... #set_global:sc3_<role>_left:true #exit_conversation }` branch.
+- Both NPCs get the two `setVisible` mappings on their own `sc3_<role>_left`, and both globals are declared.
+- Lunt's choice becomes "[The member I helped just walked out with a parcel. Can I see your scanner?]", and his
+  reply "They did what? I signed that in. ..."
+
+The bridge's parity probe should then assert the identical VAR lists and the mapping shapes, as SC6's job 1 step 2
+does (`SC6_CASE_SHEET.md:602`).
+
+**R2-M2. On the careful path, the pedestal is a dead lead: the 2.4 finding comes back.**
+
+Rev 2 has the pedestal's locked text say "His key, not the master", and Lunt's `ask_shelf` pointer say "It's docked
+in my pedestal; I keep the key" (2.5). But the only key line is conditioned on `sc3_drop_away`. A player who never
+backs Pike, the default and recommended route, is told where a key is and has no way to ask for it, so they will try
+every Lunt topic. **Fix (ink):**
+- Add one choice before the drop that refuses and gives the reason:
+  `{not sc3_drop_away and not deduction_closed} [Can I see your scanner?]` leads to "Company kit. It stays docked
+  unless something goes missing on my watch." This closes the lead, and it foreshadows the unlock.
+- The after-drop choice replaces it.
+- Both are conditioned, so DL8 is unchanged.
+- The careful bridge asserts the refusal.
+
+## Minors
+
+**R2-m1. The "lost" path is softer than the plan says.** A favour earns every cell of the asker with
+`fade_check: false` (`deduction_case.rb:496`, `:73-82`), so it re-earns a torn page. With Lunt gone, the player can
+still settle Halloway by taking her favour. That is a second gamble under hidden stakes (no `guiltyCount`;
+`signed_drop` and `drop_handle` are both count 2, `scenario.json.erb:1164-1181`). This is good design: the cost
+is real, but there is a way out. Say so in 2.1 step 3 instead of "lost that record for good ... or guess", and have
+`showcase-favours-lost` assert Halloway's favour still clears her.
+
+**R2-m2. The drop-away note's condition and duplicates.**
+- The note "You named Dario Pike, but the drop parcel had already left" has the condition `sc3_drop_away` alone.
+  Add `&& globalVars.deduction_outcome_sc3_developer === 'right_guilty'`, because outcomes are
+  `right_guilty` and so on (`deduction_eval.rb:464`).
+- The same fact is then told four times: Pike's `debriefLine` (`scenario.json.erb:1312`, shown as a backfired
+  favour at `deduction-model.js:602-610`), this note, the credits line, and the new `twistNote`. Keep the
+  `debriefLine` and the credits, and make the note only the outcome-specific half ("You named him, but too late").
+
+**R2-m3. The path table in 2.1 leaves out the locker trip for both favours.** Correct the "Time" column, and state
+that the pull is the settled card, not the saved time (§3 above). If the blind replay shows nobody takes a favour,
+lengthen the pass to about 120 s; the van timer is at 180 s (`:293-305`).
+
+**R2-m4. IT pass data details.**
+- Declare `sc3_hax_cupboard_asked` and the new `_left` globals in `globalVariables`.
+- Write the timer action in the declared-grant shape, `{ "type": "give_item", "item": { ... } }`
+  (`declared_grants.rb:48-56`).
+- Condition HaX's "sent you a pass" bark so it says something else when the cupboard is already open. A favour can
+  open it before the 90 s are up, and the pass still arrives then, which is harmless but reads oddly.
+
+**R2-m5. Optional: a matching note for Halloway.** Add "Wren Halloway asked a favour too. It would have cost
+nothing: she was clear." on `sc3_manager_asked && !deduction_favour_sc3_manager`. Together with Pike's note this
+completes the closing line's lesson that the reward is the same whoever asks. It also keeps the debrief notes
+symmetric.
+
+**R2-m6. 3.1(f) wording.** "HaX's `concern_reply` opens the name list directly" needs one sentence on where
+"[Not yet. I'll come back to it.]" lives. It goes either in `referrals` (then the hub entry shows it too, which is
+fine) or in a copy of the list in `concern_reply`. A diverted knot cannot add a choice only for one entry without a
+flag. Pick one so the bridge and the count agree.
+
+## Anything new
+
+- Removing SC3's lockpick also touches HaX's `start_tip` (`sc3_hax.ink:33-37`) and every bridge that uses it. BF-SC3
+  should grep its bridges and case sheet for `lockpick`.
+- Next round: R2-M1 and R2-M2 are data and ink fixes that need no new engine decision, but R2-M1 touches what the
+  client is served. Under "Cheaper later rounds", a round 3 delta goes to Opus.
