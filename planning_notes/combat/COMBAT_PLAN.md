@@ -65,7 +65,9 @@ engine speed floor or scaling. Faster bosses wait for a touch run (out of scope 
 
 **E1 Difficulty dial.** Top-level `combat.difficulty: "story" | "standard" | "hard"` and optional
 `combat.npcScale: { damage, hp, cooldown }`, applied in systems/hostile-config.js's stat resolution (after
-statsWhen, before startHP). Presets in combat-config.js `difficulty`:
+statsWhen, before startHP). The scaling adds no import there: npc-hostile.js's wrapper passes in the preset
+table, the scenario's choice and the Story flag (which display-settings.js publishes on window, so npc-hostile.js
+imports nothing new either). Presets in combat-config.js `difficulty`:
 story = damage x0.6, hp x0.8, parryWindowMs 450; standard = x1, 300; hard = damage x1.4, hp x1.2,
 cooldown x0.85, 300. No speed scaling. A **Story toggle** in display settings (ui/display-settings.js,
 localStorage, this browser only) forces story whatever the scenario says: an accessibility option for a stuck
@@ -84,10 +86,12 @@ player. The client applies one scalar choice; the server never scales numbers. A
   ui/hud-lanes.js. computeLanes puts the notify lane's top at topBarBottom + LANE_GAP, and topBarBottom already
   includes the doom bar's horizontal forms and phone strip (TOP_BAR, l.469-470), so the bar sits under them
   and toasts stack below it; with the doom bar's vertical rail it keeps left of rightRailLeft like the rest of
-  the lane. Pixel style (pixel-text.js font, square corners, no gradient), its rules in a new
+  the lane. computeLanes can shorten the lane through notifyMax, so the boss bar's height plus LANE_GAP is added
+  to notifyFloor (today the brief line's height, l.174 and 1020): stackMembers never clips it. Pixel style (pixel-text.js font, square corners, no gradient), its rules in a new
   css/boss-bar.css linked beside hud.css (app/views/break_escape/games/show.html.erb:30). Name set with
-  textContent, HP fill, and a dim segment for HP above startHP. Shown while the NPC is hostile and visible. A
-  ui-hud-lanes.test.mjs case covers it with and without the doom strip at 360 px; a screenshot proves it live.
+  textContent, HP fill, and a dim segment for HP above startHP. Shown while the NPC is hostile and visible.
+  boss-bar.css has no media queries (compact-hud-rule.test.mjs scans only objectives.css, ui-themes.css and
+  hud.css, l.49; a P1 test asserts boss-bar.css stays free of them). A ui-hud-lanes.test.mjs case covers it with and without the doom strip at 360 px; a screenshot proves it live.
 - `hostile.keepDamageOnRespawn: true`: Restart keeps that NPC's lost HP (resetHostilesForRespawn skips its HP
   reset) and the KO screen (ui/game-over-screen.js) adds "It is still hurt." Absent: today's full reset.
 
@@ -98,23 +102,32 @@ player. The client applies one scalar choice; the server never scales numbers. A
    cancel. Poise is neither spent nor checked. Intended for area windups too: the answer to a ring is stepping
    out or the ward, not punching (today hits already do not cancel an area windup; only their push goes).
 2. **While staggered**, hits do damage, no push, and do not extend the stagger.
-3. **Otherwise**, `hostile.poise: N` absorbs N hits: damage, no push, no hit animation. Poise refills to N at
-   each windup start and when a stagger ends. Hit N+1 staggers it: pushed (punchKnockbackPx), hit animation, no
+3. **Otherwise**, `hostile.poise: N` absorbs N hits: damage, no push, no hit animation. Poise refills to N in
+   endAttack (npc-combat.js:104), which every punch attack and every area windup ends through
+   (npc-area-attack.js:178 releaseNpc), and when a stagger ends; it is never read during an attack (rule 1),
+   so refilling at the end is the same as refilling at the start, and npc-area-attack.js needs no edit. Hit N+1 staggers it: pushed (punchKnockbackPx), hit animation, no
    new windup for `staggerMs` (default 600). Absent poise = 0 = today (push and hit animation, no stagger).
 4. `combat.committedSwing` also makes the windup-end check attackRange x 1.5, like the landing, and **refunds the
    cooldown** (npcAttackTimers back to its value before the windup) on exactly these cancels, all in
-   npc-combat.js: UI pause at windup end (l.259), out of range at windup end (l.280), wall at windup end
-   (l.286), the swing animation replaced (l.496-499; matters for m04 operative_static, the one
-   pauseToAttack: false NPC, whose walk can replace the swing), and a parry. These **spend** the cooldown as
-   today: no player (l.233), sprite destroyed (l.240), player KO (l.249), NPC KO (l.266), the safety timeouts
-   (l.474-478, 512-516), and whiffs at landing (l.326, 331, 337), which keep the punish window after a
-   sidestep. A unit test pins exactly this list.
+   npc-combat.js: UI pause at windup end (l.259) and at landing (l.337), out of range at windup end (l.280),
+   wall at windup end (l.286), the swing animation replaced, and a parry. These **spend** the cooldown as today:
+   no player (l.233), sprite destroyed (l.240), player KO (l.249), NPC KO (l.266), no sprite at swing start
+   (l.449), a safety timeout while the swing is still playing (l.474-478, 512-516), and whiffs at landing (out of
+   range l.326, wall l.331), which keep the punish window after a sidestep.
+   "Swing animation replaced" matters for m04 operative_static, the one pauseToAttack: false NPC, whose walk
+   can replace the swing. Whether Phaser 3.60 (the version loaded) emits animationcomplete when a looping walk
+   replaces the swing is pinned first, in a unit test against the real AnimationState: if it does, the refund
+   sits in the interrupted branch (l.496-499); if not, the cancel arrives at the safety timeout (l.474-478),
+   which then refunds only when the sprite's current animation is no longer the swing. A unit test pins the
+   whole refund/spend list.
 
 Worked timeline, from landing times. Brawler under committedSwing, poise 1, windup 500, NPC swing about 500,
-cooldown 2000 counted from windup start (Date.now), chase 120. The player mashes F. A player punch lands at
+cooldown 2000 counted from windup start (Date.now), under P6's settings: chase 120 (the value most P6 rows set;
+the parse default is 145, l.750, which shortens each walk-back) and punchKnockbackPx 24 (P6 sets it in all
+ten; today only eh_lodge has it, in its top-level combat block). The player mashes F. A player punch lands at
 its animationcomplete (player-combat.js:391-398), taken here as about 300 ms after the press for a jab and 500
 for a cross (fightProbe measures the real values). An NPC hit knocks the player about 40 px
-(knockback.js:8-9: 200 px/s for 200 ms), and the player's hit animation replaces any punch in flight, which
+(utils/knockback.js:8-9: 200 px/s for 200 ms), and the player's hit animation replaces any punch in flight, which
 then does nothing (player-combat.js:400-403).
 
 | t (ms) | NPC | Player |
@@ -131,8 +144,9 @@ then does nothing (player-combat.js:400-403).
 | about 3000 | **swing 2 lands** | |
 
 Per 2 s cycle the spammer lands about 30 and takes one hit: a 100 HP brawler goes down in about 7 s after
-landing 3-4 hits, about 30 hits taken per minute of spamming. Today (no opt-ins) the first jab pushes the NPC
-to 50-56 px, the 500 ms check fails, and the spammer takes nothing.
+landing 3-4 hits, about 30 hits taken per minute of spamming. Today (no opt-ins, the default NPC push of 250 px/s
+for 250 ms, utils/knockback.js:12-13) the first jab pushes the NPC about 62 px, to about 90 px (computed, not
+measured; fightProbe records it), the 500 ms check at 32 px fails, and the spammer takes nothing.
 
 Approach case: the player's reach is feet to any corner of the NPC's body box (player-combat.js:643-677),
 longer than the NPC's 32 px centre trigger, so the player hits first as it walks in. Poise 1 absorbs that hit;
@@ -151,10 +165,11 @@ stagger it starts a windup within staggerMs + 1 s. The scripted test and fightPr
   never ends behind a back wall or in a door frame. On touch, a Dodge button beside Block and Punch
   (ui/hud.js:218-246) dashes away from the nearest hostile.
 - The no-damage gate is the first thing in damagePlayer (systems/player-health.js:79), before the HP change
-  and before closeMinigameOnDamage: a dodged hit returns false. Both callers check it and skip the grunt, hit
+  and before closeMinigameOnDamage, and applies only when amount > 0: a dodged hit returns false.
+  utils/combat-debug.js (l.17-64) also calls damage(), including damage(-delta) to heal, and is unaffected. Both callers check it and skip the grunt, hit
   animation, damage number, knockback and shake: npc-combat.js applyAttackDamage (blocked path from l.347,
   hit path l.355-394 including the shake at 391-394) and npc-area-attack.js hitPlayer (l.202-206). These are
-  the only callers of damage(). Nothing needs a dodge to be solvable.
+  the only game callers of damage(). Nothing needs a dodge to be solvable.
 - A one-time tutorial prompt per enabled verb on the first hostile windup ("Block just as the ! ends to
   parry", "R to dodge"), through the existing tutorial-prompt pattern.
 
@@ -214,7 +229,7 @@ m10 groups (ids as authored; `<%= %>` ids are erb loops; raid_copy makes quinter
 |---|---|---|
 | Bosses | voltage_power guarded 14 at 140; quintero_so, _ws, _pr, _hall (raid_copy, erb l.2910-2935: 8 at 120), quintero_lock (l.4255) and quintero_core (l.4505), 8 at 120 | Voltage poise 2, bossBar, numbers kept (stand-still KO in 8 hits). Anchor: 12 at 120 (9 hits), poise 2, bossBar "Anchor" on all six; raid_copy gains an optional per-person hostile override so only Quintero's copies change. Each copy is a separate encounter and its bar starts full; the shared quintero_ko ends them all |
 | Heavies | static_power slugger 12 at 135; lock_guard (Sione) slugger 14, 140 HP, at 125 | poise 1; Static gains a lunge |
-| Agents and guards | arakawa_gate, arakawa_blast, minder_blast, minder_post, minder_lock, vector_post, vector_so, phantom_post, tunnel_guard, tunnel_guard_kettle, duty_guard, duty_guard_b, workshop_guard, monitor_guard, farah_guard, the gid and rid guard loops, mercer, victoria_gallery, victoria_threat, vos, wendell, wendell_far | poise 1; numbers kept |
+| Agents and guards | the kowalczyk_* and arakawa_* raid_copy copies (so/ws/pr/hall, 8 at 120, erb l.3142-3864), arakawa_gate, arakawa_blast, minder_blast, minder_post, minder_lock, vector_post, vector_so, phantom_post, tunnel_guard, tunnel_guard_kettle, duty_guard, duty_guard_b, workshop_guard, monitor_guard, farah_guard, the gid and rid guard loops, mercer, victoria_gallery, victoria_threat, vos, wendell, wendell_far | poise 1; numbers kept |
 | Cowers | the iid loop (Imran), gary_consultant, gary_tech, asante | flee 110 (today 110) |
 | Staff | darren_price, sofia_marchetti (chaseRange 32) | poise 1 |
 
@@ -224,7 +239,8 @@ Cower KOs must stay reachable: live-prove each cower KO'd cornered and in the op
 **Targets** (ratios, measured by fightProbe): a punch-spam player is hit on at least half of the NPC's swing
 opportunities (a swing opportunity is a windup started with the player within 48 px); a block-and-punish
 player takes full damage on at most a quarter of them; a stand-still player is KO'd by any NPC with a
-bossBar in 4-10 landed hits (area-ring landings count). Checked against the table: Derek 30 = 4, Voltage
+bossBar in 4-10 landed hits (area-ring landings count), at standard difficulty: hard scales damage x1.4 (Derek 42, a 3-hit KO) and
+story x0.6, and the targets are not re-checked there. Checked against the table: Derek 30 = 4, Voltage
 (m04) and Nightshade 10 = 10, voltage_power 14 = 8, Anchor 12 = 9. The one exception is eh_lodge's dim
 Dreamer (the solved case, 45 HP opening at 30): a deliberately short victory lap, exempt and named as such.
 fightProbe also reports hits taken per minute, since staggers can cut swing opportunities while the ratio
@@ -239,15 +255,27 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
 
 ## 7. Tests, harness, proofs
 
-- **P0 hostile-config module.** P0 moves the parse at npc-behavior.js:747-778 into a new pure module
-  systems/hostile-config.js as exported `parseHostileConfig(config)`, and moves the stat resolution in
-  npc-hostile.js (configuredHostileStats l.59, createHostileState l.100, which read window globals) into it
-  as pure exports taking (hostileConfig, globals). npc-behavior.js and npc-hostile.js import them and keep thin
-  wrappers that pass window state; behaviour-neutral, pinned by the existing hostile tests. The parse also
-  **passes through every new hostile key** this plan adds (poise, staggerMs, bossBar, keepDamageOnRespawn,
-  attacks), each read as `hostile?.<key>`, so P1-P4 read them from the parsed config without editing the parse.
-  P0 adds systems/hostile-config.js to READER_BLOCKS['behavior.hostile'].files in
-  validator-schema-known-keys.test.mjs (l.222-226), or every existing hostile key fails the property-access test.
+- **P0 hostile-config module.** P0 moves the parse at npc-behavior.js:747-778 into a new module
+  systems/hostile-config.js as exported `parseHostileConfig(config, deps)`, and moves the stat resolution in
+  npc-hostile.js (configuredHostileStats l.59, createHostileState l.100) into it as exports taking
+  (hostileConfig, globals, deps). **hostile-config.js imports nothing**: the COMBAT_CONFIG defaults,
+  resolveChaseRange and evaluateGlobalCondition come in through `deps`, passed by thin wrappers in
+  npc-behavior.js and npc-hostile.js (as apply-actions.js already avoids importing global-condition.js,
+  global-condition.js:128-131). Behaviour-neutral, pinned by the existing hostile tests.
+  The moved parse keeps the receiver `config.hostile` (`config.hostile?.<key>`, as today), which the
+  READER_BLOCKS regex matches, and **passes through every new hostile key** this plan adds (poise, staggerMs,
+  bossBar, keepDamageOnRespawn, attacks) the same way, so P1-P4 read them from the parsed config without
+  editing the parse. P0 adds systems/hostile-config.js to READER_BLOCKS['behavior.hostile'].files
+  (validator-schema-known-keys.test.mjs l.222-226) and fixes that entry's keys(): it reads
+  `hostile.properties`, which is empty because the keys sit under `oneOf` (scripts/scenario-schema.json:5756),
+  so the check runs no keys today. keys() becomes the properties of the oneOf member with type "object".
+  The 16 declared keys then pass from the moved parse; startHP is read (npc-behavior.js:758, eh_lodge uses it)
+  but not declared, and P0.5 declares it.
+- **P0 harness edits.** Tests load npc-behavior.js (19) and npc-hostile.js (7 or more) by copying files into a
+  temp dir (e.g. npc-patrol-settle.test.mjs:21-29) or by rewriting import specifiers to data: URLs (e.g.
+  npc-hostile-config.test.mjs). Each now also needs hostile-config.js; because it imports nothing, each needs
+  one more copied file or one more rewritten specifier, with no nested rewrites. P0's first commit lists the
+  files (grep for the two module names in test/js) and owns them all.
 - **P0 stats golden.** tools/combat-stats-dump.mjs renders each scenario through the validator's ERB rendering
   and resolves every NPC (hostile block or not) with hostile-config.js. test/fixtures/combat_stats_golden.json;
   a test fails on any change. P6 regenerates it on purpose, and its diff is the rebalance review.
@@ -267,17 +295,24 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
   stage; lunge windUpMs floor, clamp and wall stagger; token release on every path, area attacks tokenless, no
   hold spot in a door gap; boss bar title by textContent and its lane at 360 px; keepDamageOnRespawn through
   resetHostilesForRespawn; validator cower fleeSpeed warning. New imports go into the copy lists of every test
-  that copies a slice of public/break_escape/js into a temp dir.
+  that copies a slice of public/break_escape/js into a temp dir; P0 does this for hostile-config.js, and
+  later packets do it for their own new modules.
 - **Existing tests kept green:** fight-styles, npc-area-attack, knockback-room-clamp, punch-knockback-setting,
   punch-cone, player-regen, player-health-persistence, combat-input, npc-health-bar-*, npc-respawn-reset,
   npc-hostility-persistence, npc-hostile-stats-when, deduction-fight-gate-combat, respawn-checkpoint,
   validator-area-attack, validator-schema-known-keys, compact-hud-rule, hud-lanes-*, pixel-text.
-- **Schema known-keys rule.** validator-schema-known-keys.test.mjs has two checks. (a) Every declared key has a
-  reader somewhere, or is on NO_READER (l.186-195), and a NO_READER entry that gains a reader fails.
-  (b) Every behavior.hostile key is read as a property access in the READER_BLOCKS files (l.229-236);
-  NO_READER does not apply. The new hostile keys satisfy both from P0's pass-through. Only the new top-level
-  `combat` keys (difficulty, npcScale, committedSwing, parry, dodge, maxAttackers) go on NO_READER in P0.5;
-  each packet removes its own in the commit that adds the reader. P6 starts only when none are left.
+- **Schema known-keys rule.** validator-schema-known-keys.test.mjs has two checks. (a) Every declared key name
+  is read somewhere, or is on NO_READER (l.186-195), and a NO_READER entry that gains a reader fails.
+  (b) Every behavior.hostile key is read as a property access in the READER_BLOCKS files (l.229-236), once P0
+  fixes keys(); NO_READER does not apply. The new hostile keys pass both from P0's pass-through ((a) proves
+  nothing for `attacks`, a name other code already reads; (b) is what pins it). `difficulty` stays off
+  NO_READER: it is already declared and read elsewhere (schema l.343, 5464, 6748; game.rb:2704), so listing
+  it would fail (a). P0.5 puts npcScale, committedSwing, parry, dodge and maxAttackers on NO_READER, one line
+  each. Their readers: npcScale P1; committedSwing, parry and maxAttackers P2 (the token is in npc-combat.js);
+  dodge P3. Each packet deletes only its own lines, in the commit that adds the reader (one-line deletions, so
+  parallel packets merge cleanly). P6's first commit, once NO_READER holds none of them, adds
+  READER_BLOCKS['combat'] (receiver `combat|scenarioCombat`, the reader files of P1-P4) so all six `combat.*`
+  keys stay pinned as property accesses.
 - **Validator:** P0.5 adds ranges (poise 0-3, staggerMs 300-1500, lunge range 1-4 tiles and windUpMs 800-3000,
   maxAttackers 1-4, npcScale 0.5-2) and checks in scripts/validate_scenario.rb, with a validator test.
   m01-m10 and eh_lodge stay at 0 errors.
@@ -295,13 +330,13 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
 
 | Packet | Owns (only these files) | After |
 |---|---|---|
-| P0 harness, hostile-config, baselines | systems/hostile-config.js (new), npc-behavior.js (move the parse out only), npc-hostile.js (move the resolvers out only), READER_BLOCKS in validator-schema-known-keys.test.mjs, test-bridge/combat.js (new), test-bridge/index.js (one import), tools/combat-stats-dump.mjs, test/fixtures/combat_stats_golden.json, scenarios/test_combat_arena (after BE0's yes), their tests | - |
-| P0.5 schema and validator, keys frozen | scripts/scenario-schema.json, scripts/validate_scenario.rb, validator tests, NO_READER in validator-schema-known-keys.test.mjs | P0 |
-| P1 difficulty and readability | systems/hostile-config.js (E1 scaling), config/combat-config.js (presets incl. parryWindowMs), npc-hostile.js (keepDamageOnRespawn), attack-telegraph.js (show option, no scale pulse), ui/boss-bar.js (new), css/boss-bar.css (new) and its link in app/views/break_escape/games/show.html.erb, ui/hud-lanes.js (boss bar member) and ui-hud-lanes.test.mjs, ui/npc-health-bars.js, ui/game-over-screen.js, ui/display-settings.js (Story toggle) | P0.5 |
-| P2 poise, committed swing, parry, tokens | fight-styles.js, npc-combat.js (rules 1-4, refund, passes radius and heavy to show, maxAttackers token take and release), player-combat.js | P0.5 (parallel with P1) |
-| P3 dodge and tutorial prompts | systems/player-dodge.js (new), core/player.js (R and C keys), ui/hud.js (Dodge button), css/hud.css (#combat-buttons rules) and compact-hud-rule.test.mjs's pinned media queries if they move, systems/player-health.js (gate), npc-area-attack.js (return check only), combat-input.js | P2 (P2 owns npc-combat's return check, added in P2 against a stubbed false) |
+| P0 harness, hostile-config, baselines | systems/hostile-config.js (new, imports nothing), npc-behavior.js (move the parse out only), npc-hostile.js (move the resolvers out only), READER_BLOCKS and its hostile keys() in validator-schema-known-keys.test.mjs, the ~26 test/js harnesses that load npc-behavior.js or npc-hostile.js (listed in P0's first commit), test-bridge/combat.js (new), test-bridge/index.js (one import), tools/combat-stats-dump.mjs, test/fixtures/combat_stats_golden.json, scenarios/test_combat_arena (after BE0's yes), their tests | - |
+| P0.5 schema and validator, keys frozen | scripts/scenario-schema.json (new keys, plus startHP), scripts/validate_scenario.rb, validator tests, NO_READER additions in validator-schema-known-keys.test.mjs | P0 |
+| P1 difficulty and readability | systems/hostile-config.js (E1 scaling, no imports), its own NO_READER lines, config/combat-config.js (presets incl. parryWindowMs), npc-hostile.js (keepDamageOnRespawn), attack-telegraph.js (show option, no scale pulse), ui/boss-bar.js (new), css/boss-bar.css (new) and its link in app/views/break_escape/games/show.html.erb, ui/hud-lanes.js (boss bar member) and ui-hud-lanes.test.mjs, ui/npc-health-bars.js, ui/game-over-screen.js, ui/display-settings.js (Story toggle) | P0.5 |
+| P2 poise, committed swing, parry, tokens | its own NO_READER lines, fight-styles.js, npc-combat.js (rules 1-4, refund, passes radius and heavy to show, maxAttackers token take and release), player-combat.js | P0.5 (parallel with P1) |
+| P3 dodge and tutorial prompts | its own NO_READER line, systems/player-dodge.js (new), core/player.js (R and C keys), ui/hud.js (Dodge button), css/hud.css (#combat-buttons rules) and compact-hud-rule.test.mjs's pinned media queries if they move, systems/player-health.js (gate), npc-area-attack.js (return check only), combat-input.js | P2 (P2 owns npc-combat's return check, added in P2 against a stubbed false) |
 | P4 lunge and hold movement | systems/npc-attack-kinds.js (new), npc-behavior.js hostile tick (lunge, hold spot when no token) | P2 (parallel with P3) |
-| P6 m01-m10 rebalance | the ten scenario.json.erb files (one agent per mission), golden regen | P1-P4, NO_READER clear |
+| P6 m01-m10 rebalance | READER_BLOCKS['combat'] (first commit), the ten scenario.json.erb files (one agent per mission; m10's raid_copy override is erb-local), golden regen | P1-P4, NO_READER clear |
 | P7 eh_lodge finale | scenarios/eh_lodge/scenario.json.erb: Dreamer bossBar, poise, keepDamageOnRespawn, maxAttackers; the waking, risen, stands and fed forms raised from 5-6 punch damage so a stand-still KO takes 4-10 landed hits with ring landings counted (dim form exempt) | P1-P4; after the lodge redress and the cult-penalty fed Dreamer (400 HP) land |
 | P8 EH theme (TBC) | projectile pool and kinds, consumable abilities | owner yes, after P4 |
 
