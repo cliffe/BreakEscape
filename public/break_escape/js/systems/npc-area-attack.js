@@ -434,3 +434,19 @@ export class NPCAreaAttacks {
     this.deps.view?.clear(npcId, sprite);
   }
 }
+
+/**
+ * True when some NPC in the scenario declares hostile.areaAttack (anywhere under rooms or npcs), so
+ * game.js builds the area-attack system only for scenarios that use it.
+ */
+export function scenarioHasAreaAttack(scenario) {
+  const seen = new Set();
+  const walk = (v, depth) => {
+    if (!v || typeof v !== 'object' || depth > 8 || seen.has(v)) return false;
+    seen.add(v);
+    if (!Array.isArray(v) && v.areaAttack && typeof v.areaAttack === 'object') return true;
+    for (const k of Object.keys(v)) { if (walk(v[k], depth + 1)) return true; }
+    return false;
+  };
+  return walk(scenario?.rooms, 0) || walk(scenario?.npcs, 0);
+}

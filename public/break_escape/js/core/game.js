@@ -29,7 +29,7 @@ import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
-import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
+import { NPCAreaAttacks, defaultAreaDeps, scenarioHasAreaAttack } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
@@ -2232,8 +2232,12 @@ export async function create() {
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
-    window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
-    window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
+    // Built only when some NPC declares it; npc-behavior.js guards on window.npcAreaAttacks
+    window.npcAreaAttacks = null;
+    if (scenarioHasAreaAttack(gameScenario)) {
+        window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
+        window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
+    }
 
     // Initialize UI systems
     window.healthUI = new HealthUI();
