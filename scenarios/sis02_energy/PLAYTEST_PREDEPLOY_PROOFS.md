@@ -154,3 +154,28 @@ Head-start command (for the ending agent):
 Note: the head-start game's briefing still plays first (Helen, 9 lines). Priya is listed in the room but not interactable there.
 
 Open items: check 2 needs a second person-chat NPC before the safe state, or a route that reaches Priya. The route runs through steps 11 to 20 of the walkthrough; this check did not do that. The hydrogen timers (25 and 43 minutes from the briefing) were not reached.
+
+### 7b. Ending
+
+Commit under test: `6e04a62a9` (checked out on `sis01-predeploy-fixes`). Game 15833, head start. Keyless server on :3002 (PID 2759162, stopped at the end). Headless browser, sprite pinned to `female_office_worker_v2` and restored with `restore-sprite.sh 15833`. Speed `fast`. Session log: `tools/playtest/sis02_energy-recheck-game15833-session.jsonl` (local, not committed).
+
+Head-start command:
+
+    PLAYTEST_PORT=3002 BE_SPRITE=female_office_worker_v2 BREAK_ESCAPE_STANDALONE=true tools/playtest/new-game.sh sis02_energy --start-room scada_control_room --carry-npc helen_marsh --carry-npc priya_s --set priya_s_visible=true --set incident_aware=true --set esd_activated=true --set network_isolated=true --set castletech_contacted=true --set facility_safe_state=true
+
+Deviation: `--set priya_s_visible=true` at load does not fire her `global_variable_changed:priya_s_visible` mapping (setVisible, unlockAim, bark), so `priya_s` returned `unknown-entity` in game 15831 (abandoned). In game 15833 the mapping was fired live in the session by setting `window.gameState.globalVariables.priya_s_visible` and emitting `global_variable_changed:priya_s_visible` (the `window.npcManager.setGlobalVariable` named in the walkthrough is not a function in this build). The debrief itself was not changed. The head start is therefore not a single `--set` list.
+
+Result: PASS.
+
+| Item | Result |
+|---|---|
+| Debrief to close | `converse` on `priya_s` with `explore:true`, 48 turns, `ok:true`, `closed.alreadyClosed` true. Seven options taken, ending on "Nothing else from us." Last line "Then thank you, all of you. My notes go to Marcus this week." |
+| Stall | None. No line or choice was left open at the end. |
+| `debrief_complete` | true |
+| Credits | Started. Title variant INCIDENT CONTAINED. The text changed between reads at 0 s, about 20 s and about 42 s (SIGNAL ANALYSIS tallies and REVIEW LOG lines moved from the outcome header to later outcome lines). |
+| Console and window errors | None. `window.__errs` empty at the end. |
+| Processes | Session quit, sprite restored, server 3002 stopped by PID, no port 3002 listener left. A desktop Chromium (PID 8089, not started by this check) was left alone. |
+
+Notes:
+- `missionEnd` is not on `window.gameState`, so the credits were confirmed from the DOM text, not a state field.
+- The walkthrough's `window.npcManager.setGlobalVariable` is missing in this build. Worth correcting in TESTING_WALKTHROUGH.md.
