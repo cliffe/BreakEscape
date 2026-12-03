@@ -701,10 +701,13 @@ export class LogFilterMinigame extends MinigameScene {
             if (a.account == null && a.user == null && (a.status != null || a.sourceIp != null)) {
                 return entry.status === a.status && entry.sourceIp === a.sourceIp;
             }
-            if (this._anomaly.account == null) return this._isAnomalyEntry(entry);
-            return entry.account === this._anomaly.account ||
-                   entry.user === this._anomaly.account ||
-                   (entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp);
+            // A user-keyed anomaly marks the one session that flags. The synthetic VPN log copies `user`
+            // into `account`, and VPN rows have no status/sourceIp, so the account clause below compared
+            // undefined === undefined and marked all 50 sis01 rows (pre-deploy proof, 3 Dec).
+            if (a.account == null || a.user != null) return this._isAnomalyEntry(entry);
+            const byStatusIp = (a.status != null || a.sourceIp != null) &&
+                entry.status === a.status && entry.sourceIp === a.sourceIp;
+            return entry.account === a.account || entry.user === a.account || byStatusIp;
         };
 
         for (const entry of this._logEntries) {

@@ -326,6 +326,26 @@ test('highlightAnomaly: absent keeps the amber anomaly row; false drops it but t
     assert.equal(truthy.pane.querySelectorAll('.lf-anomaly-row').length, 1, 'true behaves like absent');
 });
 
+test('highlightAnomaly default on a synthetic VPN log (sis01 shape) marks only the anomalous login, not every row', () => {
+    window.gameState = { globalVariables: {}, notes: [] };
+    window.npcManager = { setGlobalVariable: () => {} };
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const m = new LogFilterMinigame(host, { sprite: { scenarioData: { minigameData: {
+        logType: 'vpn', entryCount: 50,
+        anomaly: { user: 'm.blake', ip: '185.220.101.47', country: 'RO', mfa: 'NO', result: 'ACCEPT', timestamp: '2025-11-03 08:52', position: 21 }
+    } } } });
+    m.container = host;
+    m._dom = {};
+    const pane = document.createElement('div');
+    host.appendChild(pane);
+    m._renderLogTable(pane);
+    const rows = pane.querySelectorAll('.lf-anomaly-row');
+    assert.equal(rows.length, 1, 'one amber row, not all 50');
+    assert.ok(rows[0].textContent.includes('185.220.101.47'), 'the amber row is the Romanian login');
+});
+
 test('highlightAnomaly is off in sis02 and not set in sis01', () => {
     const scen = (m) => readFileSync(join(here, `../../scenarios/${m}/scenario.json.erb`), 'utf8');
     assert.equal((scen('sis02_energy').match(/"highlightAnomaly":\s*false/g) || []).length, 1, 'sis02 turns it off once');
