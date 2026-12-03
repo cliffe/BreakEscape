@@ -617,7 +617,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross',
-            held, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });

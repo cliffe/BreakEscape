@@ -4,7 +4,7 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Nineteen rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). The rows in OVERRIDABLE_KEYS may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
@@ -21,7 +21,9 @@ export const OVERRIDABLE_KEYS = [
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
-    'countsHeadingGrid', 'nudgeSummary'
+    'countsHeadingGrid', 'nudgeSummary',
+    // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
+    'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone'
 ];
 
 const TABLE = {
@@ -176,6 +178,7 @@ const TABLE = {
     // debrief headings
     debriefHeading: 'How the case stood',
     headingHeld: 'What you held',
+    heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',
     headingNote: 'Your note',
     headingAlreadyHeld: 'You already held what settled it',

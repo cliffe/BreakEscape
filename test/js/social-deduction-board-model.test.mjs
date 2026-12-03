@@ -192,8 +192,8 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
 });
 
 test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
-    // twenty-one: twelve, EP1's four, BF-E2's three and R3-E1's two (countsHeadingGrid, nudgeSummary)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 21, 'a new overridable row updates this count');
+    // twenty-five: twelve, EP1's four, BF-E2's three, R3-E1's two (countsHeadingGrid, nudgeSummary) and lodge L E4/E5's four
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 25, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -505,6 +505,27 @@ test('P10: the truth line names the profiles the player\'s own held set met; non
     assert.equal(line([ids.keyholder, ids.courier]).line, 'The evidence says: Cultist (matched the Keyholder and Courier profiles)');
     assert.equal(line([]).line, 'The evidence says: Cultist (you named them by the count, before a profile was met)');
     assert.deepEqual(line([ids.courier]).heldProfiles, [ids.courier]);
+});
+
+test('L E4/E5: an empty held list gives the heldNone line; the mission can reword it, the no-profile truth line and the two headings', () => {
+    const build = (strings) => {
+        const r = revealed('A', { suspects: { ded_a_okafor: { held: [], outcome: 'right_guilty' } } }, (social) => {
+            social.deduction.reveal.suspects.ded_a_okafor.profiles = [];
+            if (strings) social.deduction.strings = { ...(social.deduction.strings || {}), ...strings };
+        });
+        return M.buildDebriefModel(r.social, r.globals, { verdicts: { ded_a_okafor: { value: 'guilty', kind: 'final' } }, disclosed: true });
+    };
+    const d = build(null);
+    const c = card(d, 'ded_a_okafor');
+    assert.deepEqual(c.held, []);
+    assert.equal(c.heldNone, `Nothing on ${c.name}.`);
+    assert.equal(d.headings.held, 'What you held');
+    assert.equal(d.headings.why, 'Why');
+    const o = build({ truthGuiltyCount: 'T <noun>', headingHeld: 'H', headingWhy: 'W', heldNone: 'N <name>' });
+    const oc = card(o, 'ded_a_okafor');
+    assert.equal(oc.truth.line, 'T Cultist');
+    assert.deepEqual([o.headings.held, o.headings.why], ['H', 'W']);
+    assert.equal(oc.heldNone, `N ${oc.name}`);
 });
 
 test('A: threshold why lines, the negative clause and a failed has in a oneOrMore slot', () => {

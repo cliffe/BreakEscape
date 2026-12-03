@@ -2014,6 +2014,10 @@
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
+            "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
+            "headingHeld": {"type": "string", "minLength": 1, "description": "The debrief heading over the clues the player held on a suspect"},
+            "headingWhy": {"type": "string", "minLength": 1, "description": "The debrief heading over the profile lines from the whole evidence (not only what was held)"},
+            "heldNone": {"type": "string", "minLength": 1, "description": "The debrief line under headingHeld when nothing was held on a suspect; <name> is the suspect"},
             "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"}
           },
           "patternProperties": {"^_": {}},
