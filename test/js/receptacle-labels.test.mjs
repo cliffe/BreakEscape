@@ -116,3 +116,79 @@ test('stackLabels lifts overlapping labels and leaves separate ones alone', () =
     assert.equal(ys.get('d'), 140);
     assert.equal(ys.get('c'), 200);
 });
+
+// Review fixes: gate and teardown
+const mkWin = (over = {}) => ({
+    currentPlayerRoom: 'r1',
+    rooms: { r1: { objects: { r: Object.assign(rec('r', 120, 100, { label: 'R', accepts: ['t'] }), { getBounds: () => ({ left: 104, top: 84, right: 136, bottom: 116 }) }) } } },
+    player: { x: 100, y: 100 },
+    inventory: { items: [held('t')] },
+    game: { cameras: { main: { worldView: cam.view, zoom: cam.zoom } }, sys: { game: { canvas: { width: 800, height: 600, getBoundingClientRect: () => cam.rect } } } },
+    ...over
+});
+const layerEl = () => document.querySelector('.receptacle-label-layer');
+const tagCount = () => document.querySelectorAll('.receptacle-label').length;
+
+test('labelsBlocked: minigame, interaction menu or game menu', () => {
+    assert.equal(labels.labelsBlocked({}), false);
+    assert.equal(labels.labelsBlocked({ MinigameFramework: { currentMinigame: null }, isInteractionMenuOpen: () => false, gameMenu: { isOpen: false } }), false);
+    assert.equal(labels.labelsBlocked({ MinigameFramework: { currentMinigame: {} } }), true);
+    assert.equal(labels.labelsBlocked({ isInteractionMenuOpen: () => true }), true);
+    assert.equal(labels.labelsBlocked({ gameMenu: { isOpen: true } }), true);
+});
+
+test('update hides the labels while a minigame, menu or game menu is open, and restores them after', () => {
+    const w = mkWin();
+    const l = labels.createReceptacleLabels(w, document);
+    l.update();
+    assert.equal(tagCount(), 1);
+    w.MinigameFramework = { currentMinigame: {} }; l.update();
+    assert.equal(tagCount(), 0);
+    w.MinigameFramework.currentMinigame = null; l.update();
+    assert.equal(tagCount(), 1);
+    w.isInteractionMenuOpen = () => true; l.update();
+    assert.equal(tagCount(), 0);
+    w.isInteractionMenuOpen = () => false; l.update();
+    assert.equal(tagCount(), 1);
+    w.gameMenu = { isOpen: true }; l.update();
+    assert.equal(tagCount(), 0);
+    w.gameMenu.isOpen = false; l.update();
+    assert.equal(tagCount(), 1);
+    l.reset();
+});
+
+test('the label layer sits under the minigame container (1500) and the interaction menu (10000)', () => {
+    const w = mkWin(); const l = labels.createReceptacleLabels(w, document); l.update();
+    const css = document.getElementById('receptacle-labels-style').textContent;
+    const z = Number(/\.receptacle-label-layer[^}]*z-index:\s*(\d+)/.exec(css)[1]);
+    assert.ok(z < 1500, `z-index ${z}`);
+    l.reset();
+});
+
+test('reset removes the layer; update re-creates it; a detached layer is replaced', () => {
+    const w = mkWin(); const l = labels.createReceptacleLabels(w, document);
+    l.update();
+    assert.ok(layerEl()); assert.equal(tagCount(), 1);
+    l.reset();
+    assert.equal(layerEl(), null);
+    l.update();
+    assert.ok(layerEl()); assert.equal(tagCount(), 1);
+    // something else removes the node: labels must not go to the detached one
+    layerEl().remove();
+    l.update();
+    assert.ok(layerEl(), 'a fresh layer is attached');
+    assert.equal(tagCount(), 1);
+    l.reset();
+});
+
+test('resetReceptacleLabels is exported, safe with nothing shown, and clears the shared layer', () => {
+    assert.equal(typeof labels.resetReceptacleLabels, 'function');
+    labels.resetReceptacleLabels();
+    Object.assign(window, mkWin());
+    labels.tickReceptacleLabels();
+    assert.ok(layerEl());
+    labels.resetReceptacleLabels();
+    assert.equal(layerEl(), null);
+    labels.resetReceptacleLabels();
+    for (const k of ['currentPlayerRoom', 'rooms', 'player', 'inventory', 'game']) delete window[k];
+});

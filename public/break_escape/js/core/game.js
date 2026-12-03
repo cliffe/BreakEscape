@@ -11,7 +11,7 @@ import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npc
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
-import { tickReceptacleLabels } from '../systems/receptacle-labels.js';
+import { tickReceptacleLabels, resetReceptacleLabels } from '../systems/receptacle-labels.js';
 import { showInteractionMenu, isInteractionMenuOpen, closeInteractionMenu, tickInteractionMenu, openHandIcon, jabHandIcon, talkIcon } from '../ui/interaction-menu.js';
 import { menuIconsFor } from '../ui/menu-icons.js';
 import { resolveObjectField, evaluateGlobalCondition } from '../utils/conditional-text.js';
@@ -1725,6 +1725,9 @@ export async function create() {
 
     // Set game instance for interactions module early
     setGameInstance(this);
+
+    // ca16 M-1: the floating receptacle labels live in document.body, so the scene's end removes them
+    try { this.events?.once?.('shutdown', resetReceptacleLabels); this.events?.once?.('destroy', resetReceptacleLabels); } catch (e) { /* no events */ }
 
     // The key `pc` is pc1.png, so its locked look is pc1's picture under a second key
     // (systems/screen-states.js looks for `<key>_locked`); preload fetches the file once

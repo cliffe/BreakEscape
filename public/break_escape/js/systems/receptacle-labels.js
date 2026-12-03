@@ -66,9 +66,18 @@ export function stackLabels(items, gap = 4) {
     return out;
 }
 
+/**
+ * True while something owns the screen above the game: a minigame (the lock panels and
+ * person-chat share its container), the pick-one / held-item menu, or the game menu.
+ * Labels hide then (and sit at z-index 1200, under the 1500 minigame container).
+ */
+export function labelsBlocked(w) {
+    return !!(w?.MinigameFramework?.currentMinigame || w?.isInteractionMenuOpen?.() || w?.gameMenu?.isOpen);
+}
+
 const STYLE_ID = 'receptacle-labels-style';
 const CSS = `
-.receptacle-label-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 9000; pointer-events: none; }
+.receptacle-label-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 1200; pointer-events: none; }
 .receptacle-label { position: fixed; transform: translate(-50%, -100%); white-space: nowrap;
   font-family: 'GNF', monospace; font-size: 16px; line-height: 1; color: #fff; background: #000;
   border: 2px solid #fff; border-radius: 0; padding: 3px 6px; -webkit-font-smoothing: none;
@@ -83,6 +92,7 @@ export function createReceptacleLabels(w = window, doc = (typeof document !== 'u
     let layer = null;
     const tags = new Map();   // receptacle id -> { el, text, x, y }
     const ensureLayer = () => {
+        if (layer && !layer.isConnected) { layer = null; tags.clear(); }   // removed (scene teardown): fresh layer, fresh tags
         if (layer || !doc) return layer;
         if (!doc.getElementById(STYLE_ID)) {
             const st = doc.createElement('style'); st.id = STYLE_ID; st.textContent = CSS; doc.head.appendChild(st);
@@ -94,6 +104,7 @@ export function createReceptacleLabels(w = window, doc = (typeof document !== 'u
     const hideAll = () => { for (const t of tags.values()) t.el.remove(); tags.clear(); };
     return {
         update() {
+            if (labelsBlocked(w)) { if (tags.size) hideAll(); return; }
             const room = w.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
             const p = w.player;
             let targets = [];
@@ -127,11 +138,18 @@ export function createReceptacleLabels(w = window, doc = (typeof document !== 'u
             }
             for (const [id, tag] of tags) if (!seen.has(id)) { tag.el.remove(); tags.delete(id); }
         },
-        hide: hideAll
+        hide: hideAll,
+        /** Hides every label and removes the layer node; the next update() builds a new one. */
+        reset() { hideAll(); if (layer) { layer.remove(); layer = null; } }
     };
 }
 
 let shared = null;
+/** Scene teardown (shutdown/destroy): hide the labels and drop the layer. Safe to call twice. */
+export function resetReceptacleLabels() {
+    if (shared) { shared.reset(); shared = null; }
+}
+
 /** Per-frame tick for core/game.js. */
 export function tickReceptacleLabels() {
     if (typeof window === 'undefined') return;
