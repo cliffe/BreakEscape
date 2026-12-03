@@ -1400,9 +1400,11 @@ module ValidateSocial
           strings(h['npcs']).each do |n|
             b = (room_npcs[n] || {})['behavior']
             b = {} unless b.is_a?(Hash)
-            next if b['initiallyHidden'] == true && b['hostile'].is_a?(Hash) && b['hostile']['startHostile'] == true
+            # A hidden NPC with no hostile block is shown and stays calm (setNPCVisible; the cult penalty's fed stage, CULT_PENALTY §3).
+            calm = room_npcs.key?(n) && !b.key?('hostile')
+            next if b['initiallyHidden'] == true && (calm || (b['hostile'].is_a?(Hash) && b['hostile']['startHostile'] == true))
 
-            issues << err("DL14: reveal_hostiles names '#{n}', which needs to be a room NPC with behavior.initiallyHidden and hostile.startHostile")
+            issues << err("DL14: reveal_hostiles names '#{n}', which needs to be a room NPC with behavior.initiallyHidden and hostile.startHostile (or no hostile block)")
           end
         when 'lose_ally'
           issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless d.npcs.any? { |n| n['id'] == h['npc'] }
