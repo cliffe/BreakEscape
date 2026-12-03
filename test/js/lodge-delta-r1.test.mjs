@@ -27,11 +27,11 @@ test('vestry reader log: rows are located at the vestry door (not the log object
     assert.ok(src.seedRows.some((row) => row.id === log.minigameData.anomaly.rowId));
 });
 
-test('favour warning: shown in each favour ask, the first time any favour is asked, identical in all five; the handler no longer says it after the fact', () => {
+test('favour warning: shown in each favour ask, every time (cult penalty §5), identical in all five; the handler no longer says it after the fact', () => {
     const favours = Object.keys(sc.social.deduction.favours);
     assert.equal(favours.length, 5);
     assert.equal(sc.globalVariables.lodge_favour_warned, false, 'lodge_favour_warned declared false in the scenario');
-    const warning = "Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.";
+    const warning = 'Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.';
     const bodies = [];
     for (const s of favours) {
         assert.equal(sc.globalVariables[`deduction_favour_${s}`], false, `${s} declared in the scenario`);
@@ -40,15 +40,17 @@ test('favour warning: shown in each favour ask, the first time any favour is ask
         const short = s.replace(/^ded_l_/, '');
         const knot = src.match(new RegExp(`^=== ${short}_favour_ask ===\\n([\\s\\S]*?)^-> hub\\.topics$`, 'm'));
         assert.ok(knot, `${s} favour ask knot`);
-        const gate = knot[1].match(/^\{ not lodge_favour_warned:\n    ~ lodge_favour_warned = true\n    (.*)\n\}\n$/m);
-        assert.ok(gate, `${s}: the warning is gated on lodge_favour_warned inside the ask`);
-        bodies.push(gate[1]);
+        // CULT_PENALTY §5: no gate, the warning shows at every ask; the shared global still marks the first ask
+        assert.ok(!/\{ not lodge_favour_warned:/.test(knot[1]), `${s}: the warning is no longer first-ask only`);
+        const line = knot[1].match(/^~ lodge_favour_warned = true\n(Narrator: .*)$/m);
+        assert.ok(line, `${s}: the warning follows the shared global's set, unconditionally`);
+        bodies.push(line[1]);
         assert.ok(!/goes on your board/.test(src), `${s}: the tip goes in the notes, not the board`);
         const compiled = readFileSync(join(root, `scenarios/eh_lodge/ink/${s}.json`), 'utf8');
         assert.ok(compiled.includes('lodge_favour_warned'), `${s}.json was recompiled with the warning`);
     }
     assert.ok(bodies.every((b) => b === warning), 'the same warning in all five, naming nobody');
-    assert.ok(!/one more robe waiting below/.test(ink), 'the handler hub no longer repeats the warning after a favour');
+    assert.ok(!/one more robe waiting below|weighs below/.test(ink), 'the handler hub no longer repeats the warning after a favour');
     assert.ok(!/^VAR favour_warned\b/m.test(ink));
 });
 
