@@ -38,6 +38,12 @@ VAR deduction_outcome_ded_l_menon = ""
 VAR deduction_outcome_ded_l_oduya = ""
 VAR deduction_outcome_ded_l_wrona = ""
 VAR deduction_outcome_ded_l_hargreaves = ""
+VAR deduction_favour_ded_l_quayle = false
+VAR deduction_favour_ded_l_menon = false
+VAR deduction_favour_ded_l_oduya = false
+VAR deduction_favour_ded_l_wrona = false
+VAR deduction_favour_ded_l_hargreaves = false
+VAR favour_warned = false
 VAR named_quayle = false
 VAR named_menon = false
 VAR named_oduya = false
@@ -127,6 +133,10 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
     { last_unnamed > 0:
         Marks on the board are only notes. Only what you say to someone, or report to me, counts.
     }
+}
+{ not favour_warned and (deduction_favour_ded_l_quayle or deduction_favour_ded_l_menon or deduction_favour_ded_l_oduya or deduction_favour_ded_l_wrona or deduction_favour_ded_l_hargreaves):
+    ~ favour_warned = true
+    I see someone has put you to work. Favours get noticed down there, the circle's most of all. Choose whom you oblige.
 }
 -> choices
 
