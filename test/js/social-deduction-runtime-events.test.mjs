@@ -206,6 +206,36 @@ test('KO listeners: game_loaded and room_entered call reconcileKOs; a silent rel
     t.rt.uninstall();
 });
 
+// Live run 1, Part 4 step 1: "Go below" must end the fight
+test('close stands down every hostile standing suspect (behaviour setHostile), leaves a KO down, and a closed case does the same on load', async () => {
+    const hostile = new Set(['ded_x', 'ded_y']); const ko = new Set(['ded_y']);
+    const calmed = [];
+    const behaviors = { ded_x: { setHostile: (v) => { calmed.push(['ded_x', v]); if (!v) hostile.delete('ded_x'); } } };
+    const t = setup({ hostile: { isNPCHostile: (id) => hostile.has(id), isNPCKO: (id) => ko.has(id), setNPCHostile: (id, v) => { calmed.push([id, v, 'sys']); if (!v) hostile.delete(id); } },
+    });
+    window.npcBehaviorManager = { getBehavior: (id) => behaviors[id] || null };
+    await settle();
+    const out = await t.rt.close({ source: 'ink' });
+    assert.equal(out.ok, true);
+    assert.deepEqual(calmed, [['ded_x', false]], 'the standing suspect is calmed through its behaviour; the KO is left alone');
+    t.rt.uninstall();
+
+    // an open case: nothing is calmed
+    const open = new Set(['ded_x']); const log = [];
+    const t2 = setup({ hostile: { isNPCHostile: (id) => open.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => log.push([id, v]) } });
+    await settle();
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.deepEqual(log, [], 'an open case leaves the fight alone');
+    t2.rt.uninstall();
+
+    // a reload of a closed case with no behaviour yet: the bare hostile system calms it
+    const t3 = setup({ bootstrap: { deductionCase: { closed: true } }, hostile: { isNPCHostile: (id) => open.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => { log.push([id, v]); open.delete(id); } } });
+    await settle();
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.deepEqual(log, [['ded_x', false]]);
+    t3.rt.uninstall();
+});
+
 // ---- tampering --------------------------------------------------------------------------------------
 test('tamper: fades the first unheld, unfaded fact; both fade globals in one delta; the default toast names the cell', () => {
     const t = setup({ globals: { se_intel_x_badge: true } });
