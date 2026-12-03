@@ -427,14 +427,13 @@
               }
             },
             {
-              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look line after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1).",
+              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
               "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
-                "message": "That call didn't land. Worth a second look at why.",
-                "targetKnot": "wrong_call_look"
+                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
               }
             },
             {

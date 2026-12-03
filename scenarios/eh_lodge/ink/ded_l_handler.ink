@@ -17,7 +17,8 @@
 //   longer names her before a call (the file leak d15=b accepted is unchanged); the confirms still name her.
 // - wrong_call_look (ICON_BOARD_PLAN §3, C8): the plain reading retired, since the board's key is the plain reading.
 //   After the first wrong name or vouch for a cultist (lodge_hint_offered, a client global the scenario's
-//   eventMappings set) the handler sends one line on how to look. It names no one.
+//   eventMappings set) the handler sends one timed text on how to look (the text itself, no knot: a knot named by a
+//   timed text runs only when its notification is clicked, so a knot line never reached a player who just opened the phone). It names no one.
 // - close_check: "I'm ready to go below." shows whenever the case is open (F-033); with no call made and the
 //   rite mark not passed it answers one line; else warned, the stay option first ("One moment" when everyone has a
 //   verdict, "Name someone first" past the rite, else "Not yet"; no deadline, LODGE_RECKLESS_FIX_R1 M2);
@@ -261,14 +262,6 @@ That row's you, under someone else's name. A print row says whose print, not who
 // one thing left: the board keeps what the player wrote (FREEZE_R1 M1: one line for both branches;
 // wrong_said is kept as a var but no longer read here).
 Whatever they moved, your board still has. Mind how you go.
--> hub.choices
-
-=== wrong_call_look ===
-{ deduction_closed:
-    -> after_close
-}
-// The timed message says a call went wrong; this is the one how-to-look line. It names no one (ICON_BOARD_PLAN §3).
-Open the board and hold that row up against the key. What it has, and what it lacks.
 -> hub.choices
 
 === name_menu ===

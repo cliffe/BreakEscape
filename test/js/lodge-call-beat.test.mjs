@@ -6,6 +6,7 @@
 // why the phone chat holds the story on a #verdict line.
 // Run with: bin/test-js test/js/lodge-call-beat.test.mjs
 import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { createRequire } from 'node:module';
@@ -110,14 +111,11 @@ test('with the outcome not yet written the ink beat is silent: the runtime must 
     for (const r of runs) assert.equal(r.after.join(' ').includes('Quayle'), false);
 });
 
-test('C8: wrong_call_look (sent after a wrong name or a vouch) makes no call and names no member', () => {
-    const story = new Story(load('handler'));
-    story.variablesState.eh_briefing_done = true;
-    story.variablesState.deduction_wrong_calls = 1;
-    story.ChoosePathString('wrong_call_look');
-    const lines = [];
-    const tags = [];
-    while (story.canContinue) { lines.push(story.Continue().trim()); tags.push(...(story.currentTags || [])); }
-    assert.ok(!tags.some((t) => /^verdict/.test(String(t).trim())), 'no #verdict tag');
-    assert.ok(!/Quayle|Menon|Oduya|Wrona|Hargreaves/.test(lines.join(' ')), lines.join(' | '));
+test('C8: the look text (sent after a wrong name or a vouch) names no member and is a plain text, no knot', () => {
+    const sc = JSON.parse(execFileSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
+        { input: readFileSync(new URL('../../scenarios/eh_lodge/scenario.json.erb', import.meta.url), 'utf8'), encoding: 'utf8' }));
+    const h = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const m = h.eventMappings.find((x) => x.eventPattern === 'global_variable_changed:lodge_hint_offered').sendTimedMessage;
+    assert.ok(!m.targetKnot);
+    assert.ok(!/Quayle|Menon|Oduya|Wrona|Hargreaves/.test(m.message), m.message);
 });

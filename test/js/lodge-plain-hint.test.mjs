@@ -62,40 +62,24 @@ test('wrong-call and vouch mappings: keyed on the server counts, conditions read
     }
 });
 
-test('the look mapping keeps its slot (before the two that set it) and sends wrong_call_look, naming nobody', () => {
+test('the look mapping keeps its slot (before the two that set it) and sends the how-to-look text itself, naming nobody', () => {
     const idx = (g) => handler.eventMappings.findIndex((m) => m.eventPattern === `global_variable_changed:${g}`);
     assert.ok(idx('lodge_hint_offered') >= 0);
     assert.equal(idx('deduction_wrong_calls'), idx('lodge_hint_offered') + 1, 'eventMappings order unchanged');
     assert.equal(idx('deduction_missed'), idx('lodge_hint_offered') + 2);
     const look = mapping('lodge_hint_offered');
     assert.equal(look.onceOnly, true);
-    assert.equal(look.sendTimedMessage.targetKnot, 'wrong_call_look');
+    assert.equal(look.sendTimedMessage.targetKnot, undefined, 'the text carries the line: a knot named by a timed text runs only on a notification click');
+    assert.match(look.sendTimedMessage.message, /\bboard\b/);
+    assert.match(look.sendTimedMessage.message, /\bkey\b/);
     assert.doesNotMatch(look.sendTimedMessage.message, NAMES);
     assert.equal(look.condition, 'globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true');
     for (const n of namesIn(look.condition)) assert.ok(declared(n), `look condition reads undeclared ${n}`);
 });
 
-test('wrong_call_look (compiled story): one line that sends the player to the key, names nobody, then the hub', () => {
-    const story = new Story(compiled);
-    story.variablesState.eh_briefing_done = true;
-    story.variablesState.deduction_wrong_calls = 1;
-    story.variablesState.lodge_hint_offered = true;
-    story.ChoosePathString('wrong_call_look');
-    const lines = [];
-    while (story.canContinue) { const t = story.Continue().trim(); if (t) lines.push(t); }
-    assert.equal(lines.length, 1, lines.join(' | '));
-    assert.match(lines[0], /\bboard\b/);
-    assert.match(lines[0], /\bkey\b/);
-    assert.doesNotMatch(lines[0], NAMES);
-    assert.ok(story.currentChoices.length > 0, 'back on the hub choices');
-    assert.ok(!story.currentChoices.some((c) => /plainly/.test(c.text)), 'no plain-reading choice on the hub');
-    // after the close it says nothing about the board
-    const closed = new Story(compiled);
-    closed.variablesState.deduction_closed = true;
-    closed.ChoosePathString('wrong_call_look');
-    const after = [];
-    while (closed.canContinue) { const t = closed.Continue().trim(); if (t) after.push(t); }
-    assert.ok(!after.some((t) => t === lines[0]), 'the look line is not said once the case is closed');
+test('no wrong_call_look knot: the line is the timed text, so the thread never depends on a notification click', () => {
+    assert.doesNotMatch(compiled, /wrong_call_look/);
+    assert.doesNotMatch(ink, /=== wrong_call_look ===/);
 });
 
 test('board: the icon view, key "The circle\'s signs", no star, nudge off, count tip on; no countsView', () => {
