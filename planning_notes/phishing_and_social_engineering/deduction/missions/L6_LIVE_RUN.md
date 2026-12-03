@@ -45,13 +45,16 @@ from the briefing. So **one wrong call stirs the circle at once** (23 + 27 = 50)
 
 ## Part 1. Crossing each threshold
 
-Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed.
+Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed. Haiku's tool latency counts as walking minutes
+while the tab is visible, so each level below may read 1 to 3 higher. Read `drift` from `view()` and subtract it
+(`view().level` minus `drift` is the pass number); the levels below are "plus drift". Where a step needs an exact
+level (Part 2 step 5), keep the run within 3 counted minutes, as drift is 0.25 a counted minute. Do not hide the tab.
 
-1. **A cultist named right.** Name Quayle guilty. **Pass:** level 24, no toast card (`right_call` is `toast: false`).
+1. **A cultist named right.** Name Quayle guilty. **Pass:** level 24 plus drift, no toast card (`right_call` is `toast: false`).
 2. **Stirs, at once.** Name Menon guilty (a wrong call). **Pass:** a rise card ("Wrong call: the circle was warned"), then the
-   mark card "The circle stirs" on the same call, level 51 (24 + 27), `crossed` = `stirs`, the handler's line (a hint:
+   mark card "The circle stirs" on the same call, level 51 plus drift (24 + 27), `crossed` = `stirs`, the handler's line (a hint:
    "The tide's turned early...") **once**, `lodge_codex_margin` 1, the brass board "Undercroft: 3 ft and rising."
-   No lights dip (see Setup: record it, not a FAIL). Then `__test.doom.add('word_out')`. **Pass:** +3, level 54, a rise
+   No lights dip (see Setup: record it, not a FAIL). Then `__test.doom.add('word_out')`. **Pass:** +3, level 54 plus drift, a rise
    card only (no second mark); a second `word_out` answers `done` and changes nothing.
 3. **The Codex margin (vestry, locked).** The Codex lectern is in the **vestry**, not the library; its door off the hall
    is biometric and needs a lifted print (plan 5.1 route 5: Quayle's print from her sherry glass on Kwame's tip, or
@@ -60,7 +63,7 @@ Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed.
    WATER HAS HEARD YOUR NAME."). If you cannot, check by the bridge instead: the global `lodge_codex_margin` (1 after
    `stirs`, 2 after `robes`) and, if the bridge can resolve an object's text, the lectern's resolved `text`. Say which
    way you checked.
-4. **Robes.** Name Wrona guilty (wrong). **Pass:** level 81 (54 + 27), the mark card "Robes on the stairs", the handler's
+4. **Robes.** Name Wrona guilty (wrong). **Pass:** level 81 plus drift (54 + 27), the mark card "Robes on the stairs", the handler's
    line once, `lodge_codex_margin` 2, the board "4 ft and rising fast." Nothing hostile appears anywhere mid-case.
 5. **Rite offered once.** Name Hargreaves guilty (wrong, the third). **Pass:** level 100 (108 clamped), the rite's warned
    confirm appears **after** the verdict's own card and any open conversation (see Part 3): "The water's in the
@@ -70,7 +73,7 @@ Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed.
    level 100, and nothing offers it again for 3 minutes of play (a latched threshold never re-offers).
 7. **Falls and latches.** On a fresh game (briefing taken), name Menon and Wrona guilty (77: `stirs`, `robes`), then vouch
    for Hargreaves (`recordVerdict('ded_l_hargreaves', 'clear', 'trust', {})`, an innocent). **Pass:** the level falls by 3
-   to 74, the marks already passed stay passed (`crossed` still `stirs`, `robes`), no new line, and the toast says the
+   to 74 plus drift, the marks already passed stay passed (`crossed` still `stirs`, `robes`), no new line, and the toast says the
    water draws back.
 
 ## Part 2. Declining the offer and closing from the hub
@@ -84,19 +87,22 @@ Fresh game, briefing taken (as Part 0 step 2). Quick drift is not needed.
    unnamed members, no handler line, no second rite confirm, no end screen early; and the undercroft way opens now, at
    Finish, as designed. Reload the page: same level, closed, no confirm.
 4. Repeat from a fresh game at a lower level: two wrong calls only (level 77, `stirs` and `robes` crossed), close from the
-   hub with Quayle, Oduya and Hargreaves unnamed. **Pass:** the level at Finish is 77 (not 77 + 27 + 27 - 3), no line or
+   hub with Quayle, Oduya and Hargreaves unnamed. **Pass:** the level at Finish is 77 plus drift (not 77 + 27 + 27 - 3), no line or
    confirm, the board still reads "4 ft".
 5. **A mark crossed after the close (the only live test of the triggers' close guard).** `__test.doom.add` calls the bar
    directly and so bypasses Kwame's own trigger guard: it can force a rise after the close. Fresh game, briefing taken,
-   **at most 3 counted minutes of play** (drift stays 0). Vouch for Hargreaves (`clear`, `trust`: level 20), then name
-   Menon guilty (`accuse`: level 47, no mark yet), close from the hub ("Go below"), press Finish. Now
-   `__test.doom.add('word_out')`. **Pass:** level 50, `crossed` holds `stirs`, `doom_threshold_stirs` true, **no**
+   **at most 3 counted minutes of play** (drift is then 0 to 1; if the runner is slow, note `drift` at each read). Vouch
+   for Hargreaves (`clear`, `trust`: level 20 plus drift), then name Menon guilty (`accuse`: level 47 plus drift, no mark
+   yet; if 47 plus drift is already 50 or more the mark has crossed early, so restart faster), close from the hub
+   ("Go below"), press Finish. Now `__test.doom.add('word_out')`. **Pass:** level 50 plus drift (47 + drift + 3), with
+   `stirs` newly latched by this late `word_out`, `crossed` holds `stirs`, `doom_threshold_stirs` true, **no**
    handler line, no lights dip (nothing to see: check instead that `lodge_codex_margin` is still 0, which the trigger
    would have set to 1), and no card for the late mark beyond the rise's own.
 
 ## Part 3. The offer arriving only after the conversation, the EP1 confirm and a minigame have closed
 
-Set up a fresh game at level 77 (two wrong calls: Menon and Wrona). Every sub-step below makes the third wrong call to
+Set up a fresh game at level 77 plus drift (two wrong calls: name Menon and Wrona guilty, as Part 1 steps 2 and 4; the
+drift note of Part 1 applies). Every sub-step below makes the third wrong call to
 reach 100; the rite's confirm must **not** appear until the named thing closes (the engine holds it until the player has been
 idle for one continuous second: no open minigame or conversation, no open confirm, no unsettled first-punch request; plan
 10.1, doom/CONTRACT.md section 8). So "it appears" below means about one second after the thing closes.
@@ -104,11 +110,11 @@ idle for one continuous second: no open minigame or conversation, no open confir
 1. **Conversation.** Open Hargreaves's chat and accuse her from inside the conversation (the accuse knot). **Pass:** the
    level reaches 100 at the verdict, the confirm does **not** show while the chat is open; the moment you leave the chat
    it appears, once (after about a second).
-2. **EP1 confirm.** (fresh game, 77) Walk up to Hargreaves (calm) and throw the first punch. **Pass:** the EP1 confirm
+2. **EP1 confirm.** (fresh game, 77 as Part 3's opening) Walk up to Hargreaves (calm) and throw the first punch. **Pass:** the EP1 confirm
    ("Not yet" first, naming the cost) appears and the rite confirm does not. Choose "Not yet": the level stays 77,
    nothing recorded. Throw again and confirm the fight: the verdict records (level 100) and the rite's confirm waits for
    the confirm and the fight start to settle (see Part 4 for the fight itself).
-3. **Minigame.** (fresh game, 77) Open any minigame you can reach in the lodge (the lock screen at a door, a log
+3. **Minigame.** (fresh game, 77 as Part 3's opening) Open any minigame you can reach in the lodge (the lock screen at a door, a log
    terminal) and, with it open, make the third wrong call with `window.deductionRuntime.recordVerdict(...)`.
    **Pass:** the level reaches 100 and the confirm waits until the minigame closes, then appears once.
 4. In each sub-step **Pass** also requires: exactly one rite confirm in total, and `__test.doom.view().crossed` lists
@@ -116,7 +122,7 @@ idle for one continuous second: no open minigame or conversation, no open confir
 
 ## Part 4. "Go below" accepted in the middle of a fight
 
-1. Fresh game, 77. Confirm the EP1 punch on Hargreaves (the naming, 100). The rite's confirm is held until the EP1 confirm
+1. Fresh game, 77 (two wrong calls, Menon then Wrona, as Part 3's opening). Confirm the EP1 punch on Hargreaves (the naming, 100). The rite's confirm is held until the EP1 confirm
    and its verdict request have settled; once it shows, she is hostile and the fight is running (do not kill her; record
    how long after the punch it showed). Choose "Go below".
    **Pass:** no error in the console; the fight ends, the case closes (`deduction_closed`), the debrief opens, no
@@ -142,7 +148,16 @@ Run each check after a reload of the page (`F5`, then wait for `game_loaded`).
 3. After Part 1 step 6 (declined): reload. **Pass:** no confirm, level 100, `doom_threshold_rite` true.
 4. Before the briefing: reload. **Pass:** no bar; after the briefing and a reload the bar is drawn.
 5. Mid-drift (tab visible): play 5 counted minutes after the briefing (level 24), reload, play 3 more (8 in all).
-   **Pass:** the level is **25** (23 + 2), continuing from the saved drift (no jump back to 23, no double count).
+   **Pass:** the level is **25** (23 + 2), give or take 1 for runner latency, continuing from the saved drift (no jump back to 23, no double count).
+
+## Watch item: the rite's confirm over a running hit (R1 round 2, n3)
+
+The idle check has no combat term. In Part 3 step 2 and Part 4 step 1, once the first punch is confirmed and the verdict
+settles, the rite's confirm can open about a second later while the new hostile is still hitting the player, and
+`gameConfirm` does not pause the game. When it opens, record: whether a hit landed or was in progress, the player's HP at
+the moment the confirm opened and at the moment it was answered (so HP lost behind the modal), and a screenshot of the
+confirm with the fight visible. Report it as an observation, not a FAIL. It decides whether `playerBusy({ fights })` needs
+a "no hostile adjacent" term: more than a hit or two of HP lost behind the modal says yes.
 
 ## Report format (at most 15 lines to the orchestrator, plus a table file in your scratch folder)
 

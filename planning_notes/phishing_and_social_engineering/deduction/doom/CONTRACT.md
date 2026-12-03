@@ -212,7 +212,9 @@ restate.
   (`systems/player-idle.js`). The mark `doom_ran:<token>` is written when the wait ends, immediately before the
   actions run (still mark then run, so at most once). While it waits, the token is held in memory, so a replayed
   answer never queues a second wait. A reload during the wait leaves the mark unwritten, so the saved effect is
-  offered again on load (the offer is never lost, and never shown twice). Effects with no `confirm_action` run
+  offered again on load, once. A reload after the confirm has shown and before it is answered drops the offer: the
+  mark was already written, so it is not re-offered (the at-most-once rule), and only a hub route remains. So the offer
+  is never shown twice, and is lost only after it was shown. Effects with no `confirm_action` run
   at once as before. Later effects in the same list queue behind a waiting one, in order. Tunables: `idleMs`
   and `pollMs` options of `installDoomBar` (tests shorten them).
 
