@@ -5685,12 +5685,13 @@
                       "items": {
                         "type": "object",
                         "required": ["condition"],
+                        "additionalProperties": false,
                         "properties": {
-                          "condition": {"type": "string"},
-                          "attackDamage": {"type": "number"},
-                          "maxHP": {"type": "number"},
-                          "attackCooldown": {"type": "number"},
-                          "attackRange": {"type": "number"}
+                          "condition": {"type": "string", "minLength": 1},
+                          "attackDamage": {"type": "number", "exclusiveMinimum": 0},
+                          "maxHP": {"type": "number", "exclusiveMinimum": 0},
+                          "attackCooldown": {"type": "number", "exclusiveMinimum": 0},
+                          "attackRange": {"type": "number", "exclusiveMinimum": 0}
                         }
                       }
                     },

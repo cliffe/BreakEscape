@@ -37,3 +37,11 @@ Spec: `DOOM_BAR_DESIGN.md` §4.1, the DB-J row (§7), DB19 (§6), DT4. Reviewer:
 ## Counts
 
 Blockers 0, majors 0, minors 5. Verdict CLOSED.
+
+## Fixes (round 1)
+
+- **m1.** Accepted as intended, no code change. `DOOM_BAR_DESIGN.md` section 4.1 now says a fall then a rise heals an unhurt foe (an unhurt foe takes the current max whenever stats are re-applied); the test comment points there.
+- **m2.** Two tests added to `npc-hostile-stats-when.test.mjs`: a hurt foe restored with saved hp 100 / maxHP 200 keeps 100/200 under a 200 row; a lower max caps HP (150 saved, row max 120 gives 120; no match, base 60 gives 60, never 0).
+- **m3.** DB19 (`scripts/validate_social/doom.rb`) now also warns when a row's condition is not read by the client's `evaluateGlobalCondition` rules (mirrored term by term: `!`, `===`/`!==`, `globalVars.x OP value`, bare `globalVars.x`, joined by `&&`/`||`), when a row has an unknown key, and when `statsWhen` sits anywhere but `npc.behavior.hostile`. `validator-doom` tests moved onto an NPC fixture and gained cases for a bare name, `==`, a stray `&&`, a typo key, a misplaced key (object, and `behavior` without `hostile`), and a clean row with `&&`/`||`/`!`.
+- **m4.** Schema: `condition` has `minLength: 1`, the four stats `exclusiveMinimum: 0`, and rows `additionalProperties: false`. `scenario_schema_test` and `scenario_schema_boot_test`: 14 runs, 0 failures.
+- **m5.** `DOOM_BAR_DESIGN.md`: stray `|` in the DB-J row removed (the table has 4 columns; the note joins the Proof cell); the four stale "not in v1" lines (105, 1033, 1255, 1356) and the "would add" wording in section 4.1 now say DB-J landed; the DB19 row lists the new checks.

@@ -733,13 +733,42 @@ module ValidateSocial
     end
 
     STATS_WHEN_KEYS = %w[attackDamage maxHP attackCooldown attackRange].freeze
+    STATS_WHEN_ROW_KEYS = (['condition'] + STATS_WHEN_KEYS).freeze
+
+    # Walk the scenario, yielding [hash, in_hostile] for every hash; in_hostile is true when the hash is the value
+    # of a `hostile` key directly inside a `behavior` key (the only place the engine reads statsWhen).
+    def self.each_hash_placed(node, key = nil, parent_key = nil, &block)
+      case node
+      when Hash
+        yield node, (key == 'hostile' && parent_key == 'behavior')
+        node.each { |k, v| each_hash_placed(v, k, key, &block) }
+      when Array then node.each { |v| each_hash_placed(v, key, parent_key, &block) }
+      end
+    end
+
+    # Mirror of evaluateGlobalCondition / evaluateSingle (utils/global-condition.js), which npc-hostile.js uses for
+    # statsWhen: nil when every term is a form the client reads, else the first term it would treat as false.
+    def self.stats_when_condition_problem(cond)
+      cond.split('||', -1).each do |alt|
+        alt.split('&&', -1).each do |term|
+          t = term.strip
+          t = t[1..].strip while t.start_with?('!') && !t.start_with?('!=')
+          next if t.include?('===') || t.include?('!==')
+          next if t.match?(/globalVars\.\w+\s*(>=|<=|>|<)\s*\S/) || t.match?(/\AglobalVars\.\w+\z/)
+
+          return t.empty? ? 'an empty term' : "the term \"#{t}\""
+        end
+      end
+      nil
+    end
 
     # DB19 (DB-J landed): behavior.hostile.statsWhen is read by the engine; check its rows are usable.
     def self.db19(f)
       issues = []
-      each_hash(f.json) do |h|
+      each_hash_placed(f.json) do |h, in_hostile|
         next unless h.key?('statsWhen')
 
+        issues << warn_('DB19: statsWhen sits outside npc.behavior.hostile; the engine reads it only there, so this one is ignored') unless in_hostile
         rows = h['statsWhen']
         unless rows.is_a?(Array)
           issues << warn_('DB19: statsWhen must be a list of { condition, attackDamage/maxHP/attackCooldown/attackRange } rows; the engine ignores anything else')
@@ -748,9 +777,14 @@ module ValidateSocial
         rows.each_with_index do |r, i|
           if !r.is_a?(Hash) || !r['condition'].is_a?(String) || r['condition'].strip.empty?
             issues << warn_("DB19: statsWhen[#{i}] has no condition string; the row never matches")
-          elsif STATS_WHEN_KEYS.none? { |k| r[k].is_a?(Numeric) && r[k].positive? }
-            issues << warn_("DB19: statsWhen[#{i}] sets no positive attackDamage, maxHP, attackCooldown or attackRange; it changes nothing")
+            next
           end
+          if (problem = stats_when_condition_problem(r['condition']))
+            issues << warn_("DB19: statsWhen[#{i}] condition has #{problem}, which the client's global-condition syntax does not read (use globalVars.name, a comparison such as globalVars.doom_level >= 60, === or !==, joined by && or ||); the row never matches")
+          end
+          unknown = r.keys - STATS_WHEN_ROW_KEYS
+          issues << warn_("DB19: statsWhen[#{i}] has unknown key(s) #{unknown.join(', ')}; the engine ignores them (known: #{STATS_WHEN_ROW_KEYS.join(', ')})") unless unknown.empty?
+          issues << warn_("DB19: statsWhen[#{i}] sets no positive attackDamage, maxHP, attackCooldown or attackRange; it changes nothing") if STATS_WHEN_KEYS.none? { |k| r[k].is_a?(Numeric) && r[k].positive? }
         end
       end
       issues

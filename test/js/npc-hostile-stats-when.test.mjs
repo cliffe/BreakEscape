@@ -82,10 +82,42 @@ test('restore on reload re-reads the condition', () => {
     assert.equal(mod.applyRestoredStats('foe4', undefined), true);
     assert.equal(sys.getState('foe4').attackDamage, 25);
     assert.equal(sys.getState('foe4').maxHP, 200);
-    // announceRestoredHostile reads it again (accepted: a foe re-read after a rise)
+    // announceRestoredHostile reads it again (accepted: a foe re-read after a rise; and an unhurt foe takes the current max, so a fall then a rise heals it, DOOM_BAR_DESIGN.md 4.1)
     globals.doom_level = 55;
     assert.equal(mod.announceRestoredHostile('foe4', undefined), true);
     assert.equal(sys.getState('foe4').attackDamage, 15);
+});
+
+test('restore keeps a hurt foe\'s saved HP when the row raises or holds the max (no heal)', () => {
+    reset();
+    globals.doom_level = 90; // row max 200
+    behaviors.set('foe8', { config: { hostile: { ...base, statsWhen: rows } } });
+    sys.restoreHostility({ foe8: { hostile: true, ko: false, hp: 100, maxHP: 200 } });
+    mod.applyRestoredStats('foe8', undefined);
+    const s = sys.getState('foe8');
+    assert.equal(s.maxHP, 200);
+    assert.equal(s.currentHP, 100);
+});
+
+test('restore onto a lower max caps a hurt foe\'s HP and never leaves it at 0', () => {
+    reset();
+    globals.doom_level = 60; // row max 120
+    behaviors.set('foe9', { config: { hostile: { ...base, statsWhen: rows } } });
+    sys.restoreHostility({ foe9: { hostile: true, ko: false, hp: 150, maxHP: 200 } });
+    mod.applyRestoredStats('foe9', undefined);
+    let s = sys.getState('foe9');
+    assert.equal(s.maxHP, 120);
+    assert.equal(s.currentHP, 120, 'capped at the new max');
+    // no row matches: the base max 60 caps it
+    reset();
+    globals.doom_level = 10;
+    behaviors.set('foe10', { config: { hostile: { ...base, statsWhen: rows } } });
+    sys.restoreHostility({ foe10: { hostile: true, ko: false, hp: 100, maxHP: 200 } });
+    mod.applyRestoredStats('foe10', undefined);
+    s = sys.getState('foe10');
+    assert.equal(s.maxHP, 60);
+    assert.equal(s.currentHP, 60);
+    assert.ok(s.currentHP > 0);
 });
 
 test('DT4: without the key applyHostileStats gets exactly the base numbers', () => {
