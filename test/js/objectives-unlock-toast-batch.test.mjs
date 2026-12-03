@@ -24,7 +24,7 @@ const src = process.env.OBJ_MANAGER_SRC || join(root, 'public/break_escape/js/sy
 const { ObjectivesManager } = await import(dataUrl(readFileSync(src, 'utf8')));
 
 const tick = () => new Promise((r) => setImmediate(r));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const macrotask = () => new Promise((r) => setTimeout(r, 0));
 const unlockToasts = () => toasts.filter((t) => t.title === 'Objective Updated');
 
 function manager(aims) {
@@ -75,10 +75,10 @@ test('a mix of optional and core says "N new tasks"', async () => {
     assert.equal(toasts[0].message, '2 new tasks: Title o1, Title c1');
 });
 
-test('unlocks one second apart stay separate', async () => {
+test('unlocks in separate ticks stay separate', async () => {
     const m = manager(aims());
     m.unlockTask('o1');
-    await sleep(1000);
+    await macrotask();
     m.unlockTask('o2');
     await tick();
     assert.deepEqual(toasts.map((x) => x.message), ['New Task: Title o1', 'New Task: Title o2']);
@@ -109,6 +109,42 @@ test('toast order is kept: a task completing after unlocks shows after them', as
     assert.equal(toasts.length, 2);
     assert.match(toasts[0].message, /^2 new optional tasks/);
     assert.match(toasts[1].message, /Done one/);
+});
+
+test('phone: a single unlock makes one foldToast call as before the batch and no toast', async () => {
+    const m = manager(aims());
+    const folds = [];
+    window.objectivesPanel = { foldToast: (...args) => { folds.push(args); return true; } };
+    m.unlockTask('o1');
+    await tick();
+    assert.deepEqual(folds, [['New task', 'Title o1']]);
+    assert.equal(toasts.length, 0);
+});
+
+test('phone: mixed optional and core unlocks make one foldToast with the "N new tasks" headline', async () => {
+    const m = manager(aims());
+    const folds = [];
+    window.objectivesPanel = { foldToast: (...args) => { folds.push(args); return true; } };
+    m.unlockTask('o1'); m.unlockTask('c1');
+    await tick();
+    assert.deepEqual(folds, [['New tasks', '2 new tasks']]);
+    assert.equal(toasts.length, 0);
+});
+
+test('toast order is kept: a queued unlock shows before an aim unlocked in the same tick', async () => {
+    const m = manager(aims());
+    m.unlockTask('o1');
+    m.showAimUnlockedNotification({ title: 'Aim B' });
+    await tick();
+    assert.deepEqual(toasts.map((x) => x.message), ['New Task: Title o1', 'New Objective: Aim B']);
+});
+
+test('toast order is kept: a queued unlock shows before an aim completing in the same tick', async () => {
+    const m = manager(aims());
+    m.unlockTask('o1');
+    m.showAimCompleteNotification({ title: 'Aim B' });
+    await tick();
+    assert.deepEqual(toasts.map((x) => x.message), ['New Task: Title o1', '🏆 Aim B']);
 });
 
 // ---- real scenarios, rendered by the validator's ERB path ----
