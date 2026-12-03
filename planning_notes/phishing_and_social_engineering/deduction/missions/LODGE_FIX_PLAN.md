@@ -581,3 +581,15 @@ Port **3100**, not 3043 (D1's wave-1 instruction). One fresh game each (`swap-sc
 7. **P12.** Robes route, go down, reload, come back by the stair: the doormen wake. Dismiss the debrief by Escape: the hostiles appear.
    Solved-case fight with a human-like driver (hold a direction, mash punch): the Dreamer goes down without a whiff streak, and a hostile does
    not land a hit while the rite's confirm is open.
+
+### Wave 1 live proof
+
+Run on port 3100 (keyless), HEAD 189a3d95272007c178a6d68181509c273c70c6bc, one fresh game per proof from `swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge`. Headless harness (`playtest-session.js`). Evidence in `/data/tmp/scratch/lodge-w1-live/`. Not run: P3 aim, P5, P9, P11, P12 (the finale and the ending); see the end of this section.
+
+- **P1 opening: PASS, with two gaps.** Game 1620. The handler call was ringing on load ("Lodge desk, secure"), and answering showed the brief call as text ("HANDLER: As far as the lodge knows, you're a hopeful new member...", choices "Who opened it?" / "Go on."). Screenshot `opening-call.png`. Tide bar read "Tide: 1.2 ft" at start. Over about 8.5 unpaused minutes of foyer walking (`tide-walk.log`, 358 moves) it moved 1.2, 1.3, 1.4 ft, in tenths. The brass board read "Undercroft, 1.4 ft. Slack water.", the same figure as the bar. A reload after answering raised no ring and kept 1.4 ft. Gaps: the "within 3 s" ring time was not measured (bootstrap waited about 20 s and the ring was still up), and decline-leads-to-Call-back was not run.
+- **P2 board: PASS for the grid and the absent names; summary line partly seen.** Game 1622. The Case board shows "0 of 17 clues found" and the clue-count pip grid (for example "In the Great Hall ○○"). No "still hidden" wording anywhere on the board. Screenshot `board.png`. I did not find a separate nameless nudge line, so that part is unverified. Reading the board completed `lodge_read_profiles`, which is one of the board's tasks.
+- **P3 cultists: not run.** Naming the two cultists needs the full clue hunt for the right answers, which this run did not do.
+- **Desk-line call (no notice board): PASS for "firm not offered".** Game 1622. The lodge phone lists "Siobhan's desk line"; opening it offers only "(Put the phone down.)". No firm name is offered. The generic ask was not offered at all, so "refused" was not seen directly.
+- **P5, P9, P11 (ending), P12 (finale): not run.** No missed cultist walk, no circle screenshot, no doorman or combat check.
+
+Verifier (`verify-run.rb`, run through `bin/rails runner`): game 1620 "progress recorded", 1 task completed (`lodge_answer_handler`), globals `eh_briefing_done`, `lodge_vestry_print`; game 1622 "progress recorded", 2 tasks completed (`lodge_read_profiles`, `lodge_answer_handler`), globals include `trig_fired:t_lodge_board_read`. Both report 0 rooms beyond the first, 0 objects unlocked, 0 flags submitted.
