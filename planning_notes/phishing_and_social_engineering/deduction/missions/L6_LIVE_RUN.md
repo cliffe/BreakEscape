@@ -348,3 +348,11 @@ Engine questions (for the owner, not fixes):
 1. Part 3 step 2: the fight ran 51 s with no punch from the player, and the hold kept the rite confirm off all that time. The doc's "record the HP lost and the time" is met by these numbers only with the player passive; a punch-back run is still needed for a true time-to-win.
 2. Part 4 step 1 (hub): with the suspect hostile the rite confirm never comes up, so the "Go below from the hub while the fight runs" case cannot be reached by the hub. It is reachable only through `close()` (the suspect calms or is KO'd).
 3. Part 4 step 2: the reload left Venn hostile and in his room; the `ded_fl` key survived the reload.
+
+## After live run 3 (3 Dec): what the L7 live run 2 fixes change for this file
+
+No L6 finding needed a code change; the three engine questions above stay open for the owner (the hub route while a suspect is hostile, the passive fight, Venn in his room). The L7 fixes touch L6 in two small ways:
+- **The bridge now returns object globals as data.** `__test.getState().globals` used to show every `ded_*` record (`ded_hint`, `ded_mark:*`, `ded_fl:*`) as the string "[object Object]"; it now returns the object (`systems/test-bridge/state.js` `globalsState`, test `test/js/test-bridge-globals.test.mjs`). Part 4 step 2's check that `ded_fl:ded_a_venn` survived a reload still reads as "set"; read `.fight` style fields from the object if a step needs them.
+- **The undercroft hostiles are leashed to their room** (data, `leash: true`). The suspects in the L6 fights are not: Hargreaves and Venn still follow the player through doors, so the L6 numbers (Hargreaves: 100 HP lost in 51 s with no punch back) are unchanged by this.
+
+Re-run from this file: none required by the fixes. Still open from run 3: Part 3 step 2 with the player punching back (a true time-to-win), and Part 4 step 1's `close()` at full HP mid-fight.

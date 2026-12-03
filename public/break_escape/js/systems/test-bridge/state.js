@@ -563,15 +563,23 @@ function objectivesState() {
 }
 
 /**
- * Global story variables (the flags walkthroughs assert on). Only
- * JSON-primitive values are exported; anything else is stringified so a
- * stray object can never break the bridge boundary.
+ * Global story variables (the flags walkthroughs assert on). Primitives pass through. A plain
+ * object or array (the deduction runtime's ded_hint, ded_mark:<id>, ded_fl:<id> records) is
+ * copied as JSON, so a walkthrough reads `.hinted` or `.mark` rather than the string
+ * "[object Object]" (L7 live run 2, 3 Dec: the game had saved the object correctly; only this
+ * display flattened it). Anything JSON cannot carry (a cycle, a function) is stringified so a
+ * stray value can never break the bridge boundary.
  */
-function globalsState() {
-    const globals = window.gameState?.globalVariables || {};
+export function globalsState(globals = window.gameState?.globalVariables || {}) {
     const out = {};
     Object.entries(globals).forEach(([k, v]) => {
-        out[k] = (v === null || ['string', 'number', 'boolean'].includes(typeof v)) ? v : String(v);
+        if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) { out[k] = v; return; }
+        try {
+            const json = (typeof v === 'object') ? JSON.stringify(v) : undefined;
+            out[k] = json === undefined ? String(v) : JSON.parse(json);
+        } catch (e) {
+            out[k] = String(v);
+        }
     });
     return out;
 }

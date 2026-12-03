@@ -1397,7 +1397,7 @@ them as they stand at Finish.
 | `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11; the owner chose (a), yes one wave, 3 Dec, §21 O1), then the tide gate |
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
 | `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
-| `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with two rings) |
+| `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with one ring since live run 2, two before: see the worst-case fallbacks in 10.2) |
 | `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each (two actions), whatever the tide |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
 | `globalVars.eh_end_a`; `globalVars.eh_end_b` | Each backfire adds HP or an attack pattern |
@@ -1409,7 +1409,7 @@ robed doormen (read from the same latch). A solved case cannot latch the robes (
 implies the robes. `lodge-tide-sim.test.mjs` checks the four rows over every reachable run, in both call orders; L7 reads these
 strings from `stakes.onClose` and the sim then follows the data. **`onClose` rows read `doom_threshold_*` without the close
 guard on purpose** (they run at Finish, after `deduction_closed` is true; L6 R1 M6): checklist 18's guard applies to everything
-but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen and robed figures stand in the undercroft at the foot of the stair (west door), so the sea door comes in behind the circle. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1. **Stand-in sprites (L7 R1 Q7):** the doormen and figures use the `*_hacker_hood_down_v2` sheets (a hood is not a robe; whether they fit is the owner's A3 call, from a render on L8's review page), and the Dreamer's four variants use `male_spy_v2`, tinted and made see-through by `spriteStyle`, as a stand-in for the creature (A1).
+but `onClose`. **L7 as built:** four variants, not three (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`): G21 gives "stands" its own numbers (`ring`s 2; one since live run 2, see 10.2), and without `statsWhen` that needs its own NPC, so row 4 reveals `_stands`, not `_risen`. The doormen and robed figures stand in the undercroft's west half, 4 or more tiles from the vestry stair's arrival (live run 2), so the sea door still comes in behind them. The undercroft sits east of the vestry (above the bar) and the sea steps (now a 10x10 `room_closet`) join its east door, the only layout in which every door pair aligns (`check_door_alignment.py`). `eh_end_a`/`eh_end_b` reveal one extra robed figure each (`ded_l_backfire_a`, `_b`). `eh_by_sea` is a flavour hint in v1. **Stand-in sprites (L7 R1 Q7):** the doormen and figures use the `*_hacker_hood_down_v2` sheets (a hood is not a robe; whether they fit is the owner's A3 call, from a render on L8's review page), and the Dreamer's four variants use `male_spy_v2`, tinted and made see-through by `spriteStyle`, as a stand-in for the creature (A1).
 **The Dreamer's
 tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, `_stands`, each with its own
 `behavior.hostile` numbers, revealed by one `onClose` row): doom rev 2 has no `statsWhen` in v1 (its §4.1; the
@@ -1447,20 +1447,47 @@ beatable.
 The worse cases keep the full fight; the solved case keeps the spectacle and one wave, not the grind. If the
 owner prefers no fight for a solved case, step 4 is cut and the rest stands (the owner chose to keep it, 3 Dec).
 
-**Worst-case fallbacks (L7 R1 M2; data only, none applied).** The worst case (`_stands`: 200 HP, 12 a punch, two 15-point rings every 7 s, plus
-two doormen, two robed figures and two backfire figures in one 10x10 room) has not been played. `L7_LIVE_RUN.md` Part 5 has a Sonnet persona
-play it and states the bar. Nothing is tuned until it fails. Each lever is one `<% fb_... %>` switch at the top of `scenario.json.erb`, and each
-defaults to the current number, so the rendered scenario is unchanged until one is edited. Change them one at a time, in this order, and replay Part 5.
+**Worst-case fallbacks (L7 R1 M2; applied after live run 2, 3 Dec).** The worst case (`_stands`: two doormen, two robed figures and two backfire figures in one 10x10 room, plus
+the Dreamer) is played by `L7_LIVE_RUN.md` Part 5 (a Sonnet persona), whose bar is at most one KO in at most 4 minutes, not trivial. Live run 2 showed the risen tier failing it
+(100 to 38 HP in 4 s, KO 8 s after the first punch) at the old numbers, so the switches below were changed in the table's order, each on the arithmetic that follows. Each lever is one
+`<% fb_... %>` switch at the top of `scenario.json.erb`; the sim renders the defaults and pins every old value as a flip.
 
-| Switch | Default | Lever |
-|---|---|---|
-| `fb_stands_rings` | 2 | 1: a wave is one ring, so one ward blocks the whole wave (the "wider ward") |
-| `fb_free_ward` | false | true: `lodge_ward_up` is set on entering the undercroft in the rite tier whether or not the favour was done |
-| `fb_stands_hp` | 200 | for example 160 (ten punches become eight) |
-| `fb_stands_damage` | 12 | for example 8 |
-| `fb_crowd_damage` | 5 | the doormen's and figures' hit, for example 3 |
-| `fb_doormen` | 2 | 1 or 0: fewer doormen at the stair foot |
-| `fb_figures` | 2 | 1 or 0: fewer robed figures for unnamed cultists |
+| Switch | Was | Now | Why (arithmetic below) |
+|---|---|---|---|
+| `fb_stands_rings` | 2 | **1** | one ring a wave: a wave costs 15, not 30, and one ward blocks the whole wave |
+| `fb_free_ward` | false | false | not needed; the ward stays a reward of Hargreaves's favour |
+| `fb_stands_hp` | 200 | **160** | eight punches, not ten (ten at 20 HP was 14 s at 70 % uptime; eight is 11.4 s) |
+| `fb_stands_damage` | 12 | **8** | melee 4 HP/s, not 6 |
+| `fb_crowd_damage` | 5 | **2** | doormen and figures swing for 2 (1 HP/s each), not 5 (2.5 HP/s each) |
+| `fb_doormen` | 2 | 2 | kept |
+| `fb_figures` | 2 | 2 | kept |
+| risen tier (not a switch) | melee 12, wave 15 | **melee 8, wave 12** | per-tier numbers: the same 140 HP, but 4 + 1.7 HP/s from it, not 6 + 2.1 |
+
+*Model (one place, so the numbers can be checked; `test/js/lodge-tide-sim.test.mjs` recomputes it from the rendered data).* Player: 100 HP, a punch is 20 HP a second at best
+(`combat-config.js`: `punchDamage` 20, `punchCooldown` 1000), 70 % of punches landing in a real fight, so time-to-kill = (punches needed) / 0.7 seconds. Every NPC swings once
+per 2 s (`defaultAttackCooldown` 2000), so melee costs damage / 2 HP a second; a Dreamer's wave costs its damage per ring once per (cooldown + 1.5 s wind-up) and lands once
+at the start. The worst case below assumes every wave hits (no ward, no stepping out of the ring), no blocking (Q, which takes 80 % off), the whole crowd on the player at once
+and the hardest hitters killed last.
+
+| Case | Damage per second | Time to kill | HP lost, worst case |
+|---|---|---|---|
+| Risen, old: Dreamer 12 melee + 15 wave, crowd 5 (two doormen, one figure) | 6 + 2.1 + 3 x 2.5 = 15.6 (live run 2: 100 to 38 in 4 s, about 15) | Dreamer 140 HP = 7 punches = 10 s; crowd 3 x 30 HP = 2 punches each = 2.9 s each | Dreamer 60 + 30 (two waves) + crowd 43 = **133, a KO** |
+| Risen, now: Dreamer 8 melee + 12 wave, crowd 2 | 4 + 1.7 + 3 x 1 = 8.7 | Dreamer 10 s; crowd 2.9 s each | Dreamer 40 + 24 (two waves) + crowd 17 = **81, no KO** even at worst; about 57 with the waves dodged |
+| Stands, old: 200 HP, melee 12, two 15 rings, crowd 5, backfire 6 | 6 + 4.3 (two rings) + 4 x 2.5 + 2 x 3 = 26 | Dreamer 10 punches = 14.3 s | Dreamer 86 + 60 + crowd 166 = **311, three bars** |
+| Stands, now: 160 HP, melee 8, one 15 ring, crowd 2, backfire 6 | 4 + 2.1 + 4 x 1 + 2 x 3 = 16.1 | Dreamer 8 punches = 11.4 s; six crowd 17.1 s together | Dreamer 46 + 30 (two waves) + crowd 123 = **199, under two bars: at most one KO** |
+
+The 199 is the ceiling (all six crowd figures awake at once, which the layout prevents: the crowd wakes only inside 3.5 tiles, spread over the room's west half, and the Dreamer at 5
+tiles; plus every wave hit and no blocking). A reasonable player meets them in two or three groups, steps out of the two rings and blocks some hits, and ends well under that;
+the fight takes about 30 s of punching, far inside 4 minutes, and still costs most of a health bar, so it is not trivial. A KO respawns at the start with progress kept, so the
+second bar is the margin for the one KO the bar allows.
+
+*Arrival (live run 2, finding 1).* The player enters the undercroft at about tile (1, 2.5) (the west door row). The Dreamer's four tiers moved from (5.0, 3.6), 3.8 tiles away and
+inside both its wake range (5 tiles) and the ring's trigger (4 tiles), to **(6.6, 6.0)**, 6.6 tiles away (4.2 from the sea door). The crowd moved to the room's west half, doormen at
+(3.8, 5.4) and (3.4, 6.6), figure 1 at (5.0, 5.0), figure 2 at (5.4, 7.4), and every one of them has `aggroDistance` 112 (3.5 tiles) and is at least 4 tiles from the arrival
+(the test pins 4). So nothing wakes on arrival; the first thing to wake is a doorman, 1 to 2 tiles into the room; the Dreamer wakes about 1.6 tiles further, and its ring shows
+(trigger 4 tiles) before it is within the ring's own 3. *Room-bound (finding 2).* Live run 2 showed the Dreamer following the player through the door into the vestry and hitting
+there. Every undercroft hostile now has `leash: true` (no `chaseAcrossRooms`), the engine's own opt-in (`npc-chase-leash.js`, `npc-behavior.js` chase state): it gives up the
+chase once the player is in another room, walks home, and chases again on return. The test runs `hostileMayChase` on the rendered data (chases in the undercroft, gives up in the vestry).
 
 The two backfire figures are not on a switch (they are the cost of a visible mistake, 40 HP each); if Part 5 needs them cut, that is a separate
 decision. The tide mirror reads the latches (L7 R1 m1): `eh_lodge_tide` is 0 with no `stirs` latch, 1 with `stirs` and no `robes`, 2 with `robes` and
