@@ -102,9 +102,6 @@ function whoseText(S, hiddenBy) {
  * caseView: the server's client view ({ verdicts, closed, retry, disclosed, finished, favours, outcomes }).
  * options: allowSubmit (the board was opened to make the final call), hideScore (the host hides results).
  */
-/** True when two labels read the same, so the profile need not repeat the verdict word in brackets. */
-function sameWord(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
-
 export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false } = {}) {
     const g = globals || {};
     const cv = caseView || {};
@@ -222,7 +219,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             verdictLine = none ? S.notNamed : fillString(S.verdictLine, { noun, 'kind word': kindWord(S, verdict.kind) });
         }
         const confirmations = {
-            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, (sameWord(p.label, nouns.guilty) ? fillString(S.confirmClear, { name, noun: nouns.guilty }) : fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label }))])),
+            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label })])),
             clear: fillString(S.confirmClear, { name, noun: nouns.clear }),
             undecided: fillString(S.confirmUndecided, { name })
         };
@@ -252,7 +249,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         finalPanel = {
             rows: suspects.map((x) => ({
                 name: x.name,
-                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] && !(x.mark === 'guilty' && sameWord(profileLabel[x.profile], nouns.guilty)) ? ` (${profileLabel[x.profile]})` : ''}`
+                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] ? ` (${profileLabel[x.profile]})` : ''}`
             })),
             confirmText: S.finalConfirm,
             undecidedLine: undecided.length ? S.finalUndecided : null,
