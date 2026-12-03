@@ -46,3 +46,13 @@ validator ca20 0 errors, defend 0 errors; mapping drift 0 failures; ink routes 6
   already strong, no change; e1/e2 espresso: toast "You pour a coffee.", Coffee in inventory, drink plays item_interact_1 then
   drink_gulp, toast "You drink the coffee.": works, no change.
 - No code changes in this round. No spoken line changed beyond zainab_hussain line 79 (approved, not voiced).
+
+## Update 2 (pre-hash checks)
+- Full bin/test-js on first pass found 2 real failures from my Haverbridge edit; fixed in f248b2fc3: E20 fragment
+  (planning_notes/.../e20/defend.json) now carries the key-card copy; erb-only allow-list gained flipMontageUnplayed and finished;
+  ops-unchanged validator hash for ca20 defend re-recorded (ONLY that scenario). bin/test-js on f248b2fc3: 1227 passed, 0 failed.
+- validator ca20 0 errors, defend 0 errors, git status clean after; mapping drift 0 failures; ink routes 610 routes 0 failed; no Ruby touched (rubocop n/a).
+- OPEN: full Rails suite on f248b2fc3 is queued behind other agents on tmp/tests.lock. Background job writes
+  SCR/r8pt/rails.log and SCR/r8pt/done.txt ("rails exit N"); suite_hash.txt holds the hash. Re-run if the log shows failures:
+  flock tmp/tests.lock env BE_TEST_WORKERS=8 bin/rails test (BUNDLE_PATH/RBENV_VERSION set).
+  SCR=/tmp/claude-1000/-home-cliffe-Files-Projects-Code-BreakEscape-BreakEscape/ad8eaaeb-1d0e-460b-9802-75c392a3c39c/scratchpad
