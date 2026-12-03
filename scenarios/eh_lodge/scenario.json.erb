@@ -332,7 +332,12 @@
           "npcType": "phone",
           "phoneId": "lodge_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
-          "currentKnot": "start"
+          "currentKnot": "start",
+          "call": {
+            "knot": "desk_call",
+            "when": "!globalVars.lodge_desk_wary",
+            "unavailable": "no_answer"
+          }
         }
       ],
       "objects": [
@@ -443,14 +448,15 @@
           },
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
+            {"type": "set_global", "key": "lodge_alarm_firm_seen", "value": true},
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line.\n\nPinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
         },
         {
           "type": "notes",
@@ -4936,6 +4942,14 @@
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_desk_wary_clear",
+      "on": "room_entered",
+      "once": false,
+      "condition": "globalVars.lodge_desk_wary === true",
+      "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the call entry rings out while it holds. Any room entry clears it, so walking away is the later.",
+      "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ]
+    },
     {
       "id": "t_lodge_tide_stirs",
       "on": "doom_threshold",
