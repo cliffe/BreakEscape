@@ -219,6 +219,16 @@
     color: #5a4632;
 }
 
+/* The summary nudge sits on the cork too: it takes the notes banner's cream, ink and solid edge (the
+   shared .se-notice would leave its dim text on the brown). One line, same margins as the banner. */
+.ded-root .ded-nudge-summary {
+    margin: 8px 0;
+    padding: 8px 12px;
+    background: #fffaf0;
+    color: #2a2118;
+    border: 2px solid #5a4632;
+}
+
 .ded-root .ded-marks-notes .ded-radio {
     background: #fbf6ea;
     color: #5a4632;
