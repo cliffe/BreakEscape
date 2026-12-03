@@ -933,6 +933,34 @@ export function pushSetGlobalsToStory(tags, story) {
     }
 }
 
+/** True for a #verdict:<kind>[:<suspect>] tag (the tags the ink's next line reads the answer of). */
+export function isVerdictTag(tag) {
+    return /^\s*verdict\s*:/i.test(String(tag));
+}
+
+/**
+ * Copy the server-written deduction globals (verdict, outcome, favour, the counts) from gameState into the
+ * story being read. writeGlobal reaches the open chat's story itself; this is the belt for a phone chat
+ * whose engine is not the minigame framework's current one, so a call beat never reads a stale "".
+ */
+export function pushDeductionGlobalsToStory(story) {
+    const vars = story?.variablesState;
+    const globals = window.gameState?.globalVariables;
+    if (!vars || !globals) return;
+    const observer = vars.variableChangedEvent;
+    for (const name of Object.keys(globals)) {
+        if (!name.startsWith('deduction_') || !vars.GlobalVariableExistsWithName(name)) continue;
+        try {
+            vars.variableChangedEvent = null;
+            if (vars[name] !== globals[name]) vars[name] = globals[name];
+        } catch (err) {
+            console.warn(`⚠️ Could not push ${name} into the story:`, err.message);
+        } finally {
+            vars.variableChangedEvent = observer;
+        }
+    }
+}
+
 /**
  * Extract and filter game action tags from a tag array
  * Game action tags are those that trigger game mechanics (not speaker tags)

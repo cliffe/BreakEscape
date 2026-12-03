@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -1422,7 +1422,11 @@ export class PersonChatMinigame extends MinigameScene {
                 // item_picked_up mapping that reads a global).
                 const { fast, slow } = partitionSlowTags(
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
-                if (fast.length > 0) processGameActionTags(fast, this.ui, this._tagOptions());
+                if (fast.length > 0) {
+                    const run = processGameActionTags(fast, this.ui, this._tagOptions());
+                    // A #verdict's answer must be in the story before the next line is read (the call beat)
+                    if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
+                }
                 pushSetGlobalsToStory(fast, this.inkEngine?.story);
                 if (slow.length > 0) processGameActionTags(slow, this.ui, this._tagOptions());
                 
@@ -1707,6 +1711,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // More dialogue available - get next line immediately (no extra click needed)
                 // The user already clicked to see the last line of current block
                 console.log('⏸️ Blocks finished, getting next line immediately...');
+                if (this._verdictWait) { const wait = this._verdictWait; this._verdictWait = null; await wait; if (this._cleanedUp) return; }
                 const nextLine = this.conversation.continue();
                 
                 // Store for choice handling

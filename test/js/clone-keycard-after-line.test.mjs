@@ -45,7 +45,7 @@ copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',
     (s) => s.replace("'../../utils/room-display-name.js'", "'./room-display-name.mjs'")
         .replace("'../../utils/portrait-variants.js'", "'./portrait-variants.mjs'")
         .replace("'../../systems/combat-input.js'", "'./combat-input.mjs'"));
-const { processGameActionTags, pushSetGlobalsToStory } = await import(pathToFileURL(join(dir, 'chat-helpers.mjs')).href);
+const { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory } = await import(pathToFileURL(join(dir, 'chat-helpers.mjs')).href);
 copy('minigames/person-chat/person-chat-pending-reply.js', 'pending-reply.mjs');
 const { splitReplyTags, partitionSlowTags } = await import(pathToFileURL(join(dir, 'pending-reply.mjs')).href);
 
@@ -83,7 +83,7 @@ function harness({ cloner = true, scene = 'person-chat' } = {}) {
         }
     });
     const deps = {
-        processGameActionTags, pushSetGlobalsToStory, splitReplyTags, partitionSlowTags, window,
+        processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, splitReplyTags, partitionSlowTags, window,
         npcConversationStateManager: { saveNPCState: () => saved.push(shown.length) },
         isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {},
         whenSessionOverlayClosed: async () => {},

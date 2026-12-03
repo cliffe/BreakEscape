@@ -24,10 +24,14 @@ const { partitionSlowTags } = await import(join(js, 'minigames/person-chat/perso
 // (the module itself needs browser imports) so these lifted methods run it.
 const pushSetGlobalsToStory = new Function(
     `return ${readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8').match(/export function pushSetGlobalsToStory[\s\S]*?\n}\n/)[0].replace('export ', '')}`)();
+const helpersSrc = readFileSync(join(js, 'minigames/helpers/chat-helpers.js'), 'utf8');
+const lift = (name) => new Function(`return ${helpersSrc.match(new RegExp(`export function ${name}[\\s\\S]*?\\n}\\n`))[0].replace('export ', '')}`)();
+const isVerdictTag = lift('isVerdictTag');
+const pushDeductionGlobalsToStory = lift('pushDeductionGlobalsToStory');
 console.log = () => {};
 console.trace = () => {};
 
-const INJECT = ['phoneStepLines', 'processGameActionTags', 'partitionSlowTags', 'stepDeliveries', 'deliveryFromTags', 'pushSetGlobalsToStory'];
+const INJECT = ['phoneStepLines', 'processGameActionTags', 'partitionSlowTags', 'stepDeliveries', 'deliveryFromTags', 'pushSetGlobalsToStory', 'isVerdictTag', 'pushDeductionGlobalsToStory'];
 function method(name, deps, isAsync = true) {
     const m = src.match(new RegExp(`\\n    ${isAsync ? 'async ' : ''}${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));
     assert.ok(m, `${name} found`);
@@ -60,12 +64,13 @@ function harness({ slowDelay = 0 } = {}) {
     globalThis.window = { currentConversationNPCId: 'hax', gameState: { globalVariables: globals } };
     const applied = [];
     const deps = {
-        phoneStepLines, partitionSlowTags, stepDeliveries, deliveryFromTags, pushSetGlobalsToStory,
+        phoneStepLines, partitionSlowTags, stepDeliveries, deliveryFromTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory,
         processGameActionTags: async (tags) => {
             for (const tag of tags) {
                 const [action, name, value] = tag.split(':');
                 if (action === 'give_item') await new Promise(r => setTimeout(r, slowDelay));
                 if (action === 'set_global') globals[name] = value === 'true';
+                if (action === 'verdict') { await new Promise(r => setTimeout(r, slowDelay)); globals[`deduction_outcome_${value}`] = 'right_guilty'; }
                 applied.push(tag);
             }
         }
@@ -190,4 +195,42 @@ test('continueStory and handleChoice hand each line\'s #delivery: note to _prese
     again.mg.complete = () => {};
     await again.mg.handleChoice(0);
     assert.deepEqual(again.mg.shown, [['Reply.', 'low'], ['More.', null]]);
+});
+
+// The call beat: a #verdict line holds the story until the server's answer is in, so the next line (the named
+// beat that branches on deduction_outcome_<s>) reads it. Without the wait the loop ran ahead and the else
+// branch (silent) was taken: the handler's report said "Done." and nothing else (LODGE_PERSONA_CAREFUL_2).
+test('continueStory: the line after a #verdict sees the outcome the verdict wrote (the report beat)', async () => {
+    const { mg, globals } = harness({ slowDelay: 15 });
+    globals.deduction_outcome_s = '';
+    mg.conversation = story(globals, { lines: [
+        () => ({ text: 'Done. Someone will have a quiet word.', tags: ['verdict:report:s'] }),
+        g => ({ text: g.deduction_outcome_s === 'right_guilty' ? "That's one of them." : '' })
+    ] });
+    await mg.continueStory();
+    assert.deepEqual(mg.presented[0].messages, ['Done. Someone will have a quiet word.', "That's one of them."]);
+});
+
+test('handleChoice: the reply to a choice that carries the #verdict waits for it too', async () => {
+    const { mg, globals } = harness({ slowDelay: 15 });
+    globals.deduction_outcome_s = '';
+    mg.conversation = story(globals, { lines: [
+        () => ({ text: 'Done.', tags: ['verdict:report:s'] }),
+        g => ({ text: g.deduction_outcome_s === 'right_guilty' ? 'Right call.' : '(silent)' })
+    ] });
+    mg.ui.addChoices = () => {};
+    const shown = [];
+    mg._showStoryLine = async (raw) => { shown.push(raw); return true; };
+    mg.saveStoryState = () => {};
+    mg.complete = () => {};
+    await mg.handleChoice(0);
+    assert.deepEqual(shown, ['Done.', 'Right call.']);
+});
+
+test('a line with no #verdict still returns at once (no extra wait for other tags)', async () => {
+    const { mg, globals } = harness({ slowDelay: 50 });
+    mg.conversation = story(globals, { lines: [() => ({ text: 'Plain.', tags: ['set_global:a:true'] }), () => ({ text: 'Two.' })] });
+    const t0 = Date.now();
+    await mg.continueStory();
+    assert.ok(Date.now() - t0 < 40);
 });

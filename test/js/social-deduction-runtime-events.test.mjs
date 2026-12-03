@@ -64,11 +64,12 @@ function fakeDocument() {
     };
 }
 
-function apiFrom(stub, log) {
+function apiFrom(stub, log, hold = { ms: 0 }) {
     return {
         async post(endpoint, body) {
             const route = endpoint.split('/').pop();
             log.push({ route, body: clone(body) });
+            if (hold.ms) await new Promise((r) => setTimeout(r, hold.ms));
             const { status, body: json } = stub.handle(route, body);
             if (status >= 200 && status < 300) return json;
             const err = new Error(json.error || 'stub'); err.status = status; err.body = json;
@@ -112,8 +113,9 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, curren
     window.gameState.globalVariables = proxy;
     const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
     const log = [];
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log), verdictLimitMs: 200 });
-    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
+    const hold = { ms: 0 };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log, hold), verdictLimitMs: 200 });
+    return { hold, rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
 }
 const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
 const named = (t, name) => t.writes.filter((w) => w[0] === name);
@@ -136,6 +138,21 @@ test('verdictBeat "ink": an ink verdict raises no toast; a KO verdict toasts at 
     assert.equal(ko[0][1], 'warning');
     assert.equal((await run({}, 'ink')).length, 1);
     assert.equal((await run({}, 'ko'))[0][1], 'info');
+});
+
+test('verdictBeat "ink": when the ink gave up waiting (offline, or a late answer) the engine still speaks: the "noted" toast, then the outcome toast on arrival', async () => {
+    const answer = { recorded: true, outcome: 'wrong_guilty', truth: { status: 'clear' } };
+    const t = setup({ deduction: { verdictBeat: 'ink', verdicts: { allowed: ['accuse'], when: 'anytime', reveal: 'now' } } });
+    t.stub.script('verdict', answer);
+    t.hold.ms = 400;   // slower than verdictLimitMs (200)
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(out, { recorded: false, pending: true });
+    assert.equal(t.toasts.length, 1, 'the "noted" line at once');
+    await new Promise((r) => setTimeout(r, 450));
+    await settle();
+    assert.equal(t.toasts.length, 2, 'the outcome toast when the late answer lands: the ink had no beat for it');
+    assert.equal(t.toasts[1][1], 'warning');
+    t.rt.uninstall();
 });
 
 test('an answer with skippedTasks skips them through the objectives manager', async () => {

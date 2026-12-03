@@ -372,7 +372,9 @@ export function installDeductionRuntime({
         // verdictBeat "ink": the ink line speaks for a verdict made in ink. A fight or KO verdict has no ink beat,
         // so it still toasts, at once, as a warning (an info toast would wait behind an open chat).
         const inkBeat = deduction.verdictBeat === 'ink';
-        if (inkBeat && source === 'ink') return;
+        // Only while the ink is still held on this answer: an answer that lands after the ink gave up waiting (the
+        // 5 s limit, or a retry after a reload) has no beat to speak for it, so the engine's toast stands in.
+        if (inkBeat && source === 'ink' && inkWaiting.has(s)) return;
         const toast_ = inkBeat ? (text) => toast(text, { type: 'warning', ms: 8000 }) : toast;
         if (revealMode === 'now') {
             const t = isObj(answer.truth) ? answer.truth : {};
@@ -429,16 +431,19 @@ export function installDeductionRuntime({
         return enqueue(() => sendVerdict(s, value, kind, source, earlyOpen).finally(() => inFlight.delete(key)));
     }
 
+    const inkWaiting = new Set(); // suspects whose ink is held on a #verdict answer right now (verdictBeat "ink")
     async function recordVerdict(s, value, kind, { source = 'scenario', fromClose = false } = {}) {
         const reason = localRefusal(s, value, kind, { fromClose });
         if (reason) return { recorded: false, reason };
         const earlyOpen = !decidable(s);
         writeState(`${PREFIX.pv}${s}`, { value, kind, source, earlyOpen });
+        if (source === 'ink') inkWaiting.add(s);
         const job = verdictJob(s, value, kind, source, earlyOpen);
         let timer = null;
         const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, pending: true, limit: true }), verdictLimitMs); });
         const out = await Promise.race([job, limit]);
         clearTimeout(timer);
+        inkWaiting.delete(s);
         if (out.pending) {
             toast(S.verdictNoted || VERDICT_NOTED);
             return { recorded: false, pending: true };

@@ -22,7 +22,9 @@
 //   rite mark not passed it answers one line; else warned, the stay option first ("One moment" when everyone has a
 //   verdict, "Name someone first" past the rite, else "Not yet"; no deadline, LODGE_RECKLESS_FIX_R1 M2);
 //   #verdict_close last on its line.
-// - Reports and the sigil calls: one named beat per call on deduction_outcome_<s> (R1 M5); the else branch is silent.
+// - Reports and the sigil calls: one named beat per call on deduction_outcome_<s> (R1 M5). The else branch has a short line of its own, not silence:
+//   ink reads ahead past a tagged line, so a silent else would be passed before the #verdict answer lands (the
+//   beat never showed, LODGE_PERSONA_CAREFUL_2); text in the else makes ink re-read the branch on the next step.
 //   The warning is true of the circle only (F-045): an innocent left alone is a fair call, and it says so.
 // - Tool knots (tool_*), print_row and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads deduction_closed first.
@@ -312,6 +314,8 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -333,6 +337,8 @@ Report Ravi Menon as a cultist? I'll act on it.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -354,6 +360,8 @@ Report Delphine Oduya as a cultist? I'll act on it.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -375,6 +383,8 @@ Report Tomasz Wrona as a cultist? I'll act on it.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -396,6 +406,8 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -433,6 +445,8 @@ Have it put to her, in your name? It can't be taken back.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
@@ -454,6 +468,8 @@ Have her stopped at the vestry? It counts as naming her.
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
         }
+    - else:
+        Noted. We'll see how it lands.
     }
     -> hub.choices
 
