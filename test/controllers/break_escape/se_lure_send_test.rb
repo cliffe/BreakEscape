@@ -177,9 +177,12 @@ module BreakEscape
 
     test 'a scenario target without serverJudge is a 404 and writes nothing' do
       build(holding_host)
+      lure(GOOD, 'no_such_target')
+      unknown = [response.status, response.parsed_body]
       lure(GOOD, 'client_only')
+      assert_equal unknown, [response.status, response.parsed_body], 'L4: a real non-serverJudge id is indistinguishable from an invented one'
       assert_response :not_found
-      assert_equal 'not_serverjudged', response.parsed_body['reason']
+      assert_equal 'unknown_target', response.parsed_body['reason'], 'the same answer as an id the scenario does not have'
       assert_equal true, response.parsed_body['refused']
       assert_nil globals['client_only_landed']
       assert_nil record('client_only')
@@ -312,6 +315,28 @@ module BreakEscape
       assert_nil globals['lure_forum_landed']
       assert_nil globals['a_key_sighted']
       assert_equal false, record['landed']
+    end
+
+    test 'L4: member_ko is answered before judging, so a miss and a would-be landing look the same' do
+      build(holding_host.merge('encounteredNPCs' => ['ded_a'], 'npcHostility' => { 'ded_a' => { 'ko' => true } }))
+      lure(GOOD.merge('slots' => { 'plan' => 'wrong' })) # would be a miss
+      miss = [response.status, response.parsed_body]
+      lure(GOOD) # would land
+      assert_equal miss, [response.status, response.parsed_body]
+      assert_equal 'member_ko', response.parsed_body['reason']
+      lure(GOOD.merge('subject' => 'subj_made_up')) # not even a valid message gets a different answer
+      assert_equal 'member_ko', response.parsed_body['reason']
+    end
+
+    test 'a se/lure_send against another player\'s game is refused and writes nothing' do
+      theirs = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), break_escape_demo_users(:other_user),
+                                            state: holding_host, scenario: lure_scenario)
+      post se_lure_send_game_url(theirs), params: GOOD.merge('targetId' => 'lure_forum'), as: :json
+      assert_includes [401, 403, 404], response.status, "got #{response.status}: #{response.body}"
+      assert_not_equal true, response.parsed_body['landed']
+      theirs.reload
+      assert_nil theirs.player_state['seLureSends']
+      assert_nil (theirs.player_state['globalVariables'] || {})['lure_forum_landed']
     end
 
     test 'the landed global is server-owned for a sync write but readable by the client' do

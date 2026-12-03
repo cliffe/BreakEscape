@@ -141,6 +141,9 @@ test('lureSendBody keeps only the known keys plus the target; refusalLine words 
     assert.deepEqual(body.templates, message().templates);
     assert.equal(body.landed, undefined);
     assert.match(lure.refusalLine({ reason: 'intel_missing' }), /do not know enough/);
+    assert.match(lure.refusalLine({ reason: 'member_ko' }), /not at their desk/);
+    assert.match(lure.refusalLine({ reason: 'unknown_target' }), /could not be sent/);
+    assert.match(lure.refusalLine({ reason: 'not_serverjudged' }), /could not be sent right now/, 'retired code falls to the generic line');
     assert.equal(lure.refusalLine({ reason: 'x', message: ' Server words. ' }), 'Server words.');
     assert.match(lure.refusalLine({ reason: 'weird' }), /could not be sent/);
 });

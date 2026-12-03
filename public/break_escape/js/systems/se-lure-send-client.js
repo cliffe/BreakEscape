@@ -17,8 +17,8 @@
 //     hint?: string }                        // a miss's one-line nudge (optional)
 // Refusal (HTTP 4xx, or a 200 with refused: true):
 //   { success: false, refused: true, reason: <code>, message?: string }
-//   reasons the client words itself: unknown_target, not_serverjudged, intel_missing,
-//   attempt_cap, case_closed, bad_message. Any other code falls back to a generic line.
+//   reasons the client words itself: unknown_target, intel_missing,
+//   attempt_cap, case_closed, member_ko, bad_message. Any other code falls back to a generic line.
 //
 // Never throws. A network failure answers { ok: false, offline: true }; nothing is queued (the
 // server holds the first landing, and the player can simply send again).
@@ -34,7 +34,7 @@ const REFUSAL_LINES = Object.freeze({
     attempt_cap: 'You have sent this person too many messages. Leave it for now.',
     case_closed: 'The case is closed. That mailbox can no longer be reached.',
     unknown_target: 'That message could not be sent.',
-    not_serverjudged: 'That message could not be sent.',
+    member_ko: 'That person is not at their desk to answer. Try again once things have settled.',
     bad_message: 'That message could not be sent. Check it and try again.',
 });
 const GENERIC_REFUSAL = 'That message could not be sent right now.';

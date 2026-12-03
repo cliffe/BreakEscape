@@ -88,6 +88,22 @@ module BreakEscape
       end
     end
 
+    # L2: sync_state's narrow load has no scenario_data, so a game stored without the memo (created before
+    # LJ-B, or whose memo was lost) would read [] there and leave its landed global sync-writable. Called
+    # from ensure_current_format! (scenario loaded): writes the memo once, under the row lock, only when a
+    # serverJudge target exists and the memo is absent. A scenario with no lures never writes anything.
+    def memoise_lure_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverLureGlobals'].is_a?(Array)
+      return if self.class.lure_global_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_lure_globals!(scenario_data) unless player_state['serverLureGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
     def seed_lure_globals!(data)
       found = self.class.lure_global_names_in(data)
       player_state['serverLureGlobals'] = found unless found.empty?
@@ -111,11 +127,9 @@ module BreakEscape
       input = input.is_a?(Hash) ? input.stringify_keys : {}
       target_id = input['targetId']
       target = target_id.is_a?(String) ? server_lure_targets.find { |t| t['id'] == target_id } : nil
-      unless target
-        # A real target without serverJudge is told apart from an id the scenario does not have (the client's codes)
-        known = target_id.is_a?(String) && Array(scenario_data.dig('social', 'phishTargets')).any? { |t| t.is_a?(Hash) && t['id'] == target_id }
-        return lure_refusal(:not_found, known ? 'not_serverjudged' : 'unknown_target')
-      end
+      # L4: a target without serverJudge and an id the scenario does not have answer alike, so the endpoint
+      # does not reveal which ids exist.
+      return lure_refusal(:not_found, 'unknown_target') unless target
       return lure_refusal(:unprocessable_entity, 'case_closed') if mission_completed?
 
       store = (player_state[STORE_KEY] ||= {})
@@ -128,6 +142,13 @@ module BreakEscape
       # Every well-formed request against a known target counts, whatever the verdict.
       entry = { 'attempts' => attempts + 1, 'landed' => false, 'reason' => 'invalid', 'at' => capture_now_ms }
       store[target_id] = entry
+
+      # L4: the KO check comes before judging, so the refusal never confirms a landing.
+      if lure_member_knocked_out?(target)
+        entry['reason'] = 'member_ko'
+        save!
+        return lure_refusal(:unprocessable_entity, 'member_ko')
+      end
 
       unless valid_send_message?(scenario_data, input)
         save!
@@ -144,12 +165,6 @@ module BreakEscape
         save!
         hint = Array(target['hints']).grep(String).first
         return { status: :ok, body: lure_body(target, false, 'missed').merge(hint ? { hint: hint } : {}) }
-      end
-
-      if lure_member_knocked_out?(target)
-        entry['reason'] = 'member_ko'
-        save!
-        return lure_refusal(:unprocessable_entity, 'member_ko')
       end
 
       entry['landed'] = true
@@ -174,8 +189,8 @@ module BreakEscape
       body
     end
 
-    # The client's refusal codes (LJ-C contract); internal reasons map onto them. member_ko has no client
-    # wording yet and is passed through.
+    # The client's refusal codes (LJ-C contract); internal reasons map onto them. member_ko is passed through
+    # (the client words it).
     REFUSAL_CODES = { 'intel_not_held' => 'intel_missing', 'invalid' => 'bad_message', 'bad_subject' => 'bad_message',
                       'unsupported_message' => 'bad_message', 'unsupported_target' => 'bad_message',
                       'bad_pretext' => 'bad_message' }.freeze
