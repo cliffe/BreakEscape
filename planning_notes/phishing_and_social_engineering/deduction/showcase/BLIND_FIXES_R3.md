@@ -1,4 +1,4 @@
-# Showcase blind replay 2 fixes: SC1, SC3, SC6 (rev 2)
+# Showcase blind replay 2 fixes: SC1, SC3, SC6 (rev 3)
 
 Design pass, 3 December 2026. This pass plans the fixes and builds nothing. `BLIND_FIXES.md` rev 2.2 is closed; this
 file replaces it for the next round. Sources: the second blind replays (`/data/tmp/scratch/ded-bl2/sc1.jsonl`,
@@ -14,6 +14,15 @@ waits for the parcel record (M4); the backfire claim is restated from the code (
 out); R3-E is split in two and lists every schema, `PUBLIC_KEYS` and validator change (M6); SC6's chips appear only
 once their record is found and the blocked conclusions say why in their own words (M7, M8); R3-M is folded into the
 data packets and every ink file has one writer (M9).
+
+**Rev 3** answers review round 2 (same file, "Review round 2": 2 majors, 9 minors); the review file ends with a
+"Response to R2" table. The main changes: SC6's close keeps its one `confirm_action` (which holds the
+`verdict_close`, so DL12 holds) and the form's submit opens it on top of the form, a z-order fix in R3-E2 (M-A);
+every new form key, the `socialConcernForm` schema block, `minigame-data-schemas.json` and the `awareness.rb` check
+now have a named writer, and R3-E2 writes its own schema text instead of handing it to R3-E1 (M-B, §4.1). Osei no
+longer says reception was empty and Wren's open login moves to Wren's own small talk (m2-1); the "fell for the test"
+chip becomes "Anyone who opened the pack is a risk" (m2-5); the other seven minors are folded in where they apply.
+§6 now names the two fun worries from round 2 and the lever for each.
 
 **The goal.** A fun, engaging game. The player should feel smart, tempted and in control, and no showcase should
 feel like a test rig. All three runs scored 100, so nothing here is about solvability. It is about the moments
@@ -158,29 +167,49 @@ Tuesday. The front desk login posted the drop on Monday (`pub_post_1`, `:1153-11
 would match the handle part in the player's eyes. That is a red herring, and the brief for R3-D states the rule.
 
 - **The claim (Wren's own small talk).** Wren's café topic (`sc3_manager.ink:37-40`) gains one line placing her
-  away: "I was at the landlord's Monday and Tuesday, signing my life away. Back Thursday." **Parity:** Pike's own
+  away: "I was at the landlord's Monday and Tuesday, signing my life away. Back Thursday." It gains a second line,
+  moved here from Osei's answer in rev 2 (m2-1), that carries the shared-login lesson in Wren's own words: "My login's
+  open on the front desk PC while I'm out. It always is; I keep meaning to fix that." **Parity:** Pike's own
   topic (`sc3_developer.ink:34-37`) gains one line about his week: "This week? Desk 7, every day, headphones on.
   Crunch." Both are true, both are a suspect's own claim, and neither names a clue. A player who takes Wren's word
   for it and helps her has helped before checking, and the debrief says so (1.3). Wren's claim alone grants nothing.
-- **The signpost (HaX's door bark, M3).** On `sc3_cupboard_tried`, 5000 ms: "Staff only. I've asked building IT
-  for a day pass; they're slow, so give it two minutes. Or take one of them up on it. But check their story first:
-  whoever minds the post when reception's empty knows who was in." (opus55 may polish; keep "two minutes" true to
-  `delayMs`, keep "check their story" and "minds the post".) It names no member. Mabel's shipped line already says
-  she signs parcels in when reception is empty (`sc3_bookkeeper.ink:21`), so the player can find her.
+  (The login line is Wren's own and says nothing about who sat at the PC; the forum already shows the login posted
+  the drop, so it adds no new suspicion. The parity probe counts it as Wren-only colour, not as a claim.)
+- **The signpost (HaX's door bark, M3).** On `sc3_cupboard_tried`, 5000 ms. **Two variants, one fires (m2-3)**,
+  both `onceOnly` on the same event:
+  - Either asker's desk fact held (`se_intel_sc3_manager_desk || se_intel_sc3_developer_desk`), so at least one
+    offer is on the table: "Staff only. I've asked building IT for a day pass; they're slow, so give it two minutes.
+    Or take one of them up on it. But check their story first: whoever minds the post knows who's been in."
+  - Neither held (the player tried the door before the floor plan): "Staff only. I've asked building IT for a day
+    pass; they're slow, so give it two minutes." No offer is mentioned, because none exists yet.
+  opus55 may polish both; keep "two minutes" true to `delayMs`, keep "check their story" as a riddle, and name no
+  member and no job (m2-8: "minds the post" is the riddle; "the person who signs parcels in" would be the answer,
+  and is not allowed). "When reception's empty" is cut from the bark (m2-1). The player finds Osei through her
+  shipped line (`sc3_bookkeeper.ink:21`) and the house rules' parcel line (`scenario.json.erb:590`); the riddle needs
+  no more than that. The shipped line is trimmed too, from "When reception's empty I sign parcels in myself." to
+  "I sign the parcels in myself.", so no line in the scenario says reception sat empty (m2-1).
 - **The check (Osei).** One choice in `sc3_bookkeeper.ink`, beside `ask_shelf`:
   `{sc3_cupboard_tried and not sc3_osei_week_told and not deduction_closed} [Who's been in this week?]`. One
   question about everyone, so the menu never singles out an asker. She answers (opus55 writes; content fixed here):
-  - Reception sat empty Monday and Tuesday: Wren was at the landlord's about the café lease, back Thursday. **This
-    line carries `#grant_fact:sc3_manager_parcel`.**
-  - The post: she signed it in herself, as she always does when reception's empty. (Already shipped in substance;
-    she does not say which packet, and does not say where she sat.)
-  - Wren's login sits open on the front desk PC all week. It always does. (The shared-login lesson; nobody in the
-    chair.)
-  - Dario: desk 7, every day, headphones on. "What he does there, I couldn't tell you." (True; clears nothing,
-    accuses nothing.)
-  - Ezra: out on the van runs, in and out as usual. (Lunt is already clear by the floor plan.)
+  - Wren was at the landlord's about the café lease Monday and Tuesday, back Thursday. **This line carries
+    `#grant_fact:sc3_manager_parcel`.** (m2-1: no "reception sat empty". The line is about Wren, not about the
+    desk.)
+  - The post: she signs it in, and it all goes in the book. (Already shipped in substance; she does not say which
+    packet, when, or where she sat.)
+  - Everyone else: "The usual. In and out. I don't keep a register." (She names nobody else, so the answer is a
+    plain alibi for one person, as the reviewer asks.)
+  - Rev 2's "Wren's login sits open all week" line is gone from her answer (m2-1); it lives in Wren's own small talk
+    (above). Rev 2's Dario and Ezra lines go too: with Wren away and Ezra out, "Dario at desk 7" left Osei as the one
+    member placed near the front desk. Pike's week is in his own small talk (parity), and Lunt is clear by the floor
+    plan.
   - The choice sets `sc3_osei_week_told` (declared, false) and is once-only (m7). The board keeps the result; the
     rest is colour.
+- **Ink variables (m2-4).** Each ink declares the scenario globals it reads, in the "Synced scenario global" form
+  (`sc3_manager.ink:8-14`): `sc3_bookkeeper.ink` gains `VAR sc3_cupboard_tried = false` and
+  `VAR sc3_osei_week_told = false`; `sc3_manager.ink` gains `sc3_cupboard_tried`, `sc3_manager_checked_at_favour` and
+  `se_intel_sc3_manager_parcel` (today it declares only the desk fact, `:5-13`); `sc3_developer.ink`
+  gains `sc3_cupboard_tried`. Every one is also declared in `globalVariables`. The packet runs the validator's
+  ink-var checks and inkcheck.
 - **Why the player can trust her.** At the door Osei is already clear by count once the forum is read: both
   `drop_handle` places are taken by the front desk login and desk 7 (count 2, `:1290`), so she posts under her own
   name. Lunt is clear by the floor plan. "Check with someone you've cleared" is a chain the player can make, and
@@ -190,7 +219,13 @@ would match the handle part in the player's eyes. That is a red herring, and the
   "Wren Halloway never signed for the drop parcel." The label stays "Halloway: never signed for it".
 - **No red herring.** The answer places nobody at the front desk PC, agrees with the parcel book (Thursday's
   stationery is Wren's, `:627`) and the scanner (`:698`), and says nothing about the parcel's signatures. Pike's line
-  is true and neutral: being at his own desk is not a clue.
+  is true and neutral: being at his own desk is not a clue. **Elimination check (m2-1).** Rev 2's set of lines
+  (reception empty, the login open all week, Dario at desk 7, Ezra on the van, Osei signing in when reception's
+  empty) left Osei as the only person who could have used the login on Monday. Rev 3 cuts "reception empty"
+  everywhere (Osei's answer, HaX's bark and her shipped `ask_shelf` line), moves the login line to Wren and drops
+  the Dario and Ezra lines from Osei's answer. No line says who was near the front desk on Monday or Tuesday, so no
+  reading of the lines narrows the login's user to one member. R3-D's
+  self-check and R3-R's checklist both run this elimination test, not only the "nobody in the chair" rule.
 - **DL8.** The choice is conditioned on `sc3_cupboard_tried`, which is not one of Osei's own variables, so
   `npc_grant_open?` (`validate_social/deduction.rb:2212-2219`) keeps it out of the opening table. The opening table is
   unchanged (Lunt clear, Osei clear by count, Halloway and Pike open). **At the door**, Halloway becomes clearable;
@@ -213,9 +248,11 @@ the Collector, this helps the drop." Its first line changes with R3-3.3a: "You t
   false and set by two new top-level triggers on `item_picked_up:notes` with `where.itemId` `sc3_parcel_book` and
   `sc3_lunt_scanner`, no condition, so a torn book still counts. The grant triggers (`:206-299`) are not touched.
 - While the gate is shut the board is in notes mode (`deduction-model.js:274`): marks are notes and the notes line
-  says how the call is made. `strings.notesHow` (DL43, `validate_social/deduction.rb:3623-3630`): "HaX makes the
-  call on his laptop in the meeting pod, once you've seen who signed for the parcel." In HaX's terms: he will not
-  act on a name without the record. `closeRoute` gains the same clause.
+  says how the call is made. `strings.notesHow` (DL43, `validate_social/deduction.rb:3623-3630`): "Once you've
+  seen who signed for the parcel, come back here and HaX will make the call." (m2-8: the line is shown on the pod
+  laptop's own board, so it says "here", not "his laptop in the meeting pod". The packet checks the board opens
+  only from the pod laptop; if any other station opens it, the line says "come back to HaX's laptop" instead.) In
+  HaX's terms: he will not act on a name without the record. `closeRoute` gains the same clause.
 - The packet confirms what the pod laptop shows with the gate shut (the board in notes mode, no submit) and pastes
   a screenshot from the careful bridge.
 - The gate is client-side, like SC1's. It shapes the experience; the server still holds the solution and gates
@@ -262,8 +299,13 @@ should let them see what they were carrying:
   parcel was in your bag the whole time." `sc3_has_charger_box` is already declared and set on pickup.
 
 **For Wren's favour (debrief notes, data).** A new declared global `sc3_manager_checked_at_favour` (false), set in
-`favour_done` (`sc3_manager.ink:69`) from the ink's own VAR: `~ sc3_manager_checked_at_favour =
-se_intel_sc3_manager_parcel` with its `#set_global` tag (the ink declares both VARs). The `sc3_manager` notes
+`hand_over` (`sc3_manager.ink:63`), **before** the confirm's choices, from the ink's own VAR: `~
+sc3_manager_checked_at_favour = se_intel_sc3_manager_parcel` with its `#set_global` tag (the ink declares both
+VARs, m2-4). Not in `favour_done` (m2-2): `#deduction_favour` fires on that knot's first line and the server's answer
+grants Wren's parcel cell (every cell of the suspect, `deduction_case.rb:497`), so by the time a later `~` line runs
+the VAR may already be true for every helper. Writing it at `hand_over` captures what the player knew when they
+chose; a "Not yet" followed by a later hand-over writes it again with the newer value, which is still before the
+favour. The `sc3_manager` notes
 (`:1482-1485`) become three, by condition:
 - helped and checked: "You checked Wren Halloway before you helped her. That's how a favour is safe."
 - helped, not checked: "You helped Wren Halloway before checking her. This time it was only a keycard."
@@ -308,7 +350,7 @@ twice, and Dace's phone read it out a third time.
 |---|---|---|---|---|---|---|
 | R3-1.1 | **The counts panel solves the case.** At seq 215 it said "Seen elsewhere at nine: 2 in this case. Found: Mira Kestrel, Dr Edwin Lark (all found). Still hidden here: 1 clue, Rufus Thorne's. Not yet found: 1 in the study corridor." That names whose clue is missing and what it must be. It is also a wall of sentences ("very mechanical") | Engine (opt-in) + data | New `social.deduction.countsView: "grid"`. Default (absent) is today's view, so fixtures A-D, eh_lodge, SC3 and SC6 are untouched. The grid: heading "How many of each" (overridable `countsHeadingGrid`); per slot, one row per clue value showing its label, `count` pips (filled per found), and the names found. **No "Still hidden here" line, no owner names for unfound clues, no "Not yet found" list** (`deduction-model.js:152-171` is skipped in grid mode). The player sees an empty pip in "In the study corridor" and works out who is missing. Open by default in SC1. **Only SC1 sets the key** (SC3 and SC6 gain nothing from it). Plumbing in R3-E1 (M6) | `deduction-model.js:136-171`, `deduction-view.js` (counts block), `deduction-strings.js`, `intel-board-deduction.css`, plus the M6 list in §4 | Sonnet | Model test: grid rows for fixture A with and without the key, with no `remainingBySlot` text in grid mode. Rails test or bootstrap grep: `countsView` reaches the public view. Bridge `bridge-sc1-board` reads the grid text at the seq-215 state and asserts no suspect name beside an unfound value |
 | R3-1.2 | **Per-card nudges point at the ready card.** "You have enough to decide about Dr Edwin Lark." appeared after one clue (sc1b seq 13). Thorne's card said "Check how many there are." (seq 215), which points at the count case | Engine (opt-in) + data | New value `nudge: "summary"`. The board shows one line above the suspects, "You could settle <n> more of them now." (`nudgeSummary`), with no names and no how-line, and no per-card `nudgeLines`. **Guards (m1):** `n` counts decidable suspects that are **unmarked**; the line is hidden when `n` is 0 and while fewer than two cards hold any found clue, so it can never point at one card. No `ded_nudged:<s>` toast and no `deduction_decidable_*` writes in summary mode: the runtime already returns early unless `nudge === true` (`deduction-runtime.js:1236`). The final panel's `guessLine`, which names suspects (`deduction-model.js:262`), is off in summary mode because `nudgeOn` is `nudge === true` (`:121`); a model test pins it. `nudge: true` and `false` behave as today. SC1 sets `"nudge": "summary"`. **Fallback (data only):** `"nudge": false` (Q2) | `deduction-model.js:121`, `:211-214`, `deduction-view.js:332`, `deduction-strings.js`, plus the M6 list in §4 | Sonnet | Model tests: summary mode yields no per-card lines; `n` excludes marked suspects; no line with one clue on one card; no `guessLine`. Bridge `bridge-sc1-board`: after the photo, the board text contains no "enough to decide about" and no summary line |
-| R3-1.3 | **Dace's hub.** "Who can I settle yet?" reads "Pellow: not yet" ×4 at the start and "settled" ×4 at the end (seq 31, 237): a state readout. "[Let me read you my board.]" gets "Go on, open it. I'm listening." and then "Right. Keep going." (`sc1_inspector.ink:49`, `:62`): a dead exchange | Ink | (a) `:49` becomes `[Show me the case file.]`, with a one-line answer "There. Mark what you're sure of." and the same `#trigger_minigame` tag. (b) `:50` `[Who can I settle yet?]` and the per-name block (`:66-85`) go. In their place, `[Any advice?]`, whose answer is the count line, said the same way in every state: "You won't find every clue in this house written down. Where the profile says how many did something and you've placed the rest, whoever's left is your answer. Count it." (c) Kept: "What's the study code again?", "I'm ready for you. Come now.", "Talk later." (switch: the two choice lines). With the grid and m1's guard, the static advice is enough to keep a player from getting stuck | `sc1_inspector.ink` and its `.json` | opus55 (text, R3-D), Sonnet (paste and compile, R3-SC1) | Ink compile, dialoguelint, inkcheck, loopcheck. `bridge-sc1-board` asserts the hub has no "settled" line and `[Show me the case file.]` opens the board |
+| R3-1.3 | **Dace's hub.** "Who can I settle yet?" reads "Pellow: not yet" ×4 at the start and "settled" ×4 at the end (seq 31, 237): a state readout. "[Let me read you my board.]" gets "Go on, open it. I'm listening." and then "Right. Keep going." (`sc1_inspector.ink:49`, `:62`): a dead exchange | Ink | (a) `:49` becomes `[Show me the case file.]`, with a one-line answer "There. Mark what you're sure of." and the same `#trigger_minigame` tag. (b) `:50` `[Who can I settle yet?]` and the per-name block (`:66-85`) go. In their place, `[Any advice?]`, whose answer is a hint about the profile, said the same way in every state: "You won't find every clue in this house written down. Read what each profile says about how many." (m2-9: a pointer at the profile, not the rule. It never says "whoever's left is your answer", so the counting step stays the player's; opus55 may polish within that limit.) (c) Kept: "What's the study code again?", "I'm ready for you. Come now.", "Talk later." (switch: the two choice lines). With the grid and m1's guard, the static advice is enough to keep a player from getting stuck | `sc1_inspector.ink` and its `.json` | opus55 (text, R3-D), Sonnet (paste and compile, R3-SC1) | Ink compile, dialoguelint, inkcheck, loopcheck. `bridge-sc1-board` asserts the hub has no "settled" line and `[Show me the case file.]` opens the board |
 | R3-1.4 | "Check your mark against the profiles." sits beside the Cleared/Poisoner radios on every marked card (seq 221, four times). It reads like the game doubting the player | Engine | `nudgeMarked` is removed from `nudgeLines` (`deduction-model.js:214`), and per-card nudge lines (true mode, which SC6 uses) render under the card's name, above its clues, not in the marks row (`deduction-view.js:332`). The string stays in `deduction-strings.js` so overrides don't break (switch: one filter) | `deduction-model.js`, `deduction-view.js`, CSS, model test | Sonnet | Model test: a marked, decidable card has no `nudgeMarked` line. SC6 bridge screenshot shows the nudge above the clues |
 | R3-1.5 | The case file needed five clicks (sc1b seq 192-213). It sits at (128,128) on the dining table among chairs; clicks at an engine distance of 17.5 (range 32) did nothing until the player walked to the south side | Data (position), engine if needed | Move `sc1_case_file` (`scenario.json.erb:466-468`, `x 4, y 4`) to a clear spot on the table's edge or a sideboard, with no chair hitbox overlapping its click box. If `drainLog()` shows a chair swallowing the click, report the engine cause to the interaction owner rather than patching it here (switch: two numbers) | `scenario.json.erb` | Sonnet | Bridge: `interact sc1_case_file` from the north, east and south approaches opens the board on the first click; render check of the dining room |
 
@@ -367,28 +409,38 @@ The redesign: **the form is a notebook of what you found, and the tempting chips
    player has what would tempt them):
    - "Callum leaked the design file", `showIf` `se_intel_sc6_designer_sent`. Feedback: "That's HR's call, made with
      you at interview. Send what the log shows."
-   - "Joss and Callum fell for the test, so they're a risk", `showIf` `se_intel_sc6_designer_device`. Feedback: "A
-     click in an awareness test is never a finding. You signed that." It is worded as the judgement the signed rules
-     forbid, not as the click itself, so it is never a true fact filed as a trick.
-6. **Debrief (data).** One note for a report sent with neither concern fact (`!sc6_concern_picked_designer_sent &&
-   !sc6_concern_picked_phones_unenrolled`): "Your report to HR held nothing they could act on. The gateway log and
-   the device check were the concern." The player stays in control and sees the cost.
+   - "Anyone who opened the pack is a risk", `showIf` `se_intel_sc6_designer_device`. Feedback: "A click in an
+     awareness test is never a finding. You signed that." (m2-5: everyone opened the pack, `closingLine`
+     `scenario.json.erb:1411`, and the device check logs all four, `:1135-1190`, so a chip naming only Joss and
+     Callum invited "but Fern and Ollie opened it too". The chip is now the judgement the signed rules forbid, about
+     everyone, and names nobody.)
+6. **Debrief (data).** One note for a report sent with neither concern fact (`sc6_concern_done &&
+   !sc6_concern_picked_designer_sent && !sc6_concern_picked_phones_unenrolled`): "Your report to HR held nothing
+   they could act on. The gateway log and the device check were the concern." The player stays in control and sees
+   the cost. (m2-6: `sc6_concern_done`, declared at `:128`, keeps this note away from a player who never filed; the
+   existing "not filed" note, `:1420`, covers them.)
+7. **What this does not fix (m2-5).** The gateway log grants every member's `*_sent` fact in one batch (`:1079-1082`), so
+   after the log the form shows three fact chips, two of them true but irrelevant, and picking all three still gets
+   "Good" (with two non-blocking reasons). The real temptation is the conclusion chip, and the debrief note is the
+   only cost of a thin report. That is accepted: blind check 3 should expect the "checklist" complaint to shrink,
+   not vanish (§6).
 
-Files: `concern-form-model.js`, `concern-form-minigame.js`, `social-concern-form.test.mjs` (R3-E2);
+Files: `concern-form-model.js`, `concern-form-minigame.js`, `social-concern-form.test.mjs`, the
+`socialConcernForm` block of `scripts/scenario-schema.json` and the `awareness.rb` chip check (R3-E2, §4.1);
 `scenario.json.erb:712-760` and the debrief notes (R3-SC6). Proof: form tests for `showIf` (hidden chips neither drawn
 nor counted; `factsNone`), fact `feedback` (note, Done kept) and conclusion `feedback` (replaces the must-remove line);
-`bridge-sc6`: the form before the gateway log shows `factsNone`; after it, the chips; picking the "fell for the test"
+`bridge-sc6`: the form before the gateway log shows `factsNone`; after it, the chips; picking the "Anyone who opened the pack"
 chip holds Done and shows its own line; removing it finishes. `bridge-sc6-quick` re-run.
 
 ### 3.3 The close (R3-6.3, Medium) and the form's labels (R3-6.4, Low)
 
 | ID | Player-facing problem | Fix (switch) | Files | Model | Proof |
 |---|---|---|---|---|---|
-| R3-6.3 | Concern form, HaX's referral list, review form, then Send; the "Send to HR" confirm appeared only after the player closed the form with × (seq 349-357). The form's completion actions already record the NFA verdicts and lock the radios on submit (`:258-279`), so the confirm's "Not yet" changes nothing (m6) | Keep the three channels (Q3) and make the send **one step**. (a) **Data:** `t_sc6_review_done` (`:282-300`) runs `verdict_close` directly; its `confirm_action` goes. The warning moves to the form's submit: the sublabel becomes "Sent to HR when you submit. Anyone marked 'Referred' without a referral is recorded as no further action." **Packet check:** `verdict_close` with the form still open must show the debrief once the form closes (the runtime waits for a free screen, `deduction-runtime.js:1178`); if it does not, keep the confirm and fix its z-order instead, and report. (b) **Pre-selection:** the review form pre-selects "Referred" for anyone already referred: a `defaultFromGlobal` per section if the form has it, otherwise an engine opt-in `sectionDefaults: { "<id>": { "fromGlobal": "sc6_referred_<id>", "value": "referred" } }`. (c) `closeRoute` (`:1405`) reads "1. Send HR the facts. 2. Refer anyone through HaX. 3. Call the rest on the review form and send it." No `closeOnSubmit` key (rev 1's (a) is dropped) | `coverage-decision-form-minigame.js`, `coverage-form-keeps-answer.test.mjs` (R3-E2); `scenario.json.erb:770-880`, `:282-300`, `:1405` (R3-SC6) | Sonnet | Form test for pre-selection; E11 bridge `bridge-e11-coverage` unchanged (no key). `bridge-sc6`: one submit closes the case, no hidden confirm; step count recounted in `SC6_CASE_SHEET.md` |
-| R3-6.4 | The window title "Coverage Recommendation Form", "Policy Ref", "Claims Manager", "[SUBMIT RECOMMENDATION]", "RECOMMENDATION SUBMITTED" (seq 345-349) | The window title already comes from `formTitle` (`consoleTitle()`, `coverage-decision-form-minigame.js:99-101`) and `headerRef`/`claimsManager` are already data (`:54-55`) (m6). New opt-in keys only for what is hard-coded: `refLabel` and `managerLabel` (the prefixes, `:106-107`), `submitLabel` (`:147`), `submittedLabel` (`:247`); the `super` title (`:52`) takes `formTitle` when set. SC6 sets "Ref", "Insider-risk lead", "Send to HR", "Sent to HR" (switch: the keys; absent means today's text) | form JS and its test (R3-E2); `scenario.json.erb:774-777` (R3-SC6) | Sonnet | Form test for the overrides; the SC6 bridge reads the labels |
+| R3-6.3 | Concern form, HaX's referral list, review form, then Send; the "Send to HR" confirm appeared only after the player closed the form with × (seq 349-357). The form's completion actions already record the NFA verdicts and lock the radios on submit (`:258-279`) | Keep the three channels (Q3) and keep **one confirm**, drawn on top of the form (M-A). (a) **One confirm, no direct close.** `t_sc6_review_done` (`:282-300`) keeps its `confirm_action`, which holds the `verdict_close` in `onConfirm`, so DL12 holds (`validate_social/deduction.rb:3088-3108`: a `verdict_close` must sit in a confirm's `onConfirm`; the close is irreversible). Rev 2's direct `verdict_close` in the trigger is dropped, and no validator change is made. The form's submit sets `sc6_review_done` and the confirm opens on the same click while the form is still open. Its text stays: "Send the review to HR? Anyone marked 'Referred' without a referral is recorded as no further action."; `confirmLabel` becomes "Send it" (the form's own submit says "Send to HR", R3-6.4), `cancelLabel` "Not yet". **What "Not yet" does (m6).** The radios are already locked, but the case stays open: the player can still refer someone through HaX, and the HR outbox (revealed on `sc6_review_done`, `:1005-1035`) carries its own confirm to send later. So "Not yet" is a real answer, not a dead one. (b) **The z-order fix (R3-E2, the plan's own fallback).** The fault seen in replay 2 is that the confirm was not visible until the form was closed. Plain z-index does not explain it (`.game-confirm-overlay` is `z-index: 3000`, `notifications.css:270`; `.minigame-container` is 1500, `minigames-framework.css:19`), so R3-E2 finds the real cause from a form-open state (stacking context, focus or modal hold, or the trigger waiting for a free screen) and fixes it so the confirm is drawn above an open coverage form and takes focus. A test pins it: with the form open, a `confirm_action` run from its submit is in the DOM, visible and on top. If the fix needs `notifications.js` or `notifications.css`, R3-E2 owns that one change (no other R3 packet touches them). **Packet check:** after "Send it", the debrief shows (the runtime waits for a free screen, `deduction-runtime.js:1178`); if it waits behind the open form, R3-E2 closes the form when the confirm's `verdict_close` runs, or reports. (c) **Pre-selection:** the form has no default-from-global today (grep of `coverage-decision-form-minigame.js`), so R3-E2 adds the engine opt-in `sectionDefaults: { "<id>": { "fromGlobal": "sc6_referred_<id>", "value": "referred" } }`, and the review form pre-selects "Referred" for anyone already referred. (d) `closeRoute` (`:1405`) reads "1. Send HR the facts. 2. Refer anyone through HaX. 3. Call the rest on the review form and send it." No `closeOnSubmit` key (rev 1's (a) is dropped) | `coverage-decision-form-minigame.js`, `coverage-form-keeps-answer.test.mjs`, a confirm-over-form test, `minigame-data-schemas.json` (R3-E2, §4.1); `scenario.json.erb:770-880`, `:282-300`, `:1405` (R3-SC6) | Sonnet | Form tests for pre-selection and the confirm on top; E11 bridge `bridge-e11-coverage` unchanged (no key). Validator `--strict-social --no-graph` on SC6: no DL12 error. `bridge-sc6`: submit, the confirm is visible over the form on the same click, "Send it" closes the case and the debrief shows; "Not yet" leaves the case open and the outbox sends it; step count recounted in `SC6_CASE_SHEET.md` |
+| R3-6.4 | The window title "Coverage Recommendation Form", "Policy Ref", "Claims Manager", "[SUBMIT RECOMMENDATION]", "RECOMMENDATION SUBMITTED" (seq 345-349) | The window title already comes from `formTitle` (`consoleTitle()`, `coverage-decision-form-minigame.js:99-101`) and `headerRef`/`claimsManager` are already data (`:54-55`) (m6). New opt-in keys only for what is hard-coded: `refLabel` and `managerLabel` (the prefixes, `:106-107`), `submitLabel` (`:147`), `submittedLabel` (`:247`); the `super` title (`:52`) takes `formTitle` when set. SC6 sets "Ref", "Insider-risk lead", "Send to HR", "Review recorded" (the badge shows on submit, before the confirm is answered, so it must not say "Sent"; switch: the keys; absent means today's text). All five keys (`sectionDefaults` too) go in the form's `optional` list in `scripts/minigame-data-schemas.json` (`:249-267`), or `validate_scenario.rb:1050-1054` errors on them as undeclared (M-B) | form JS, its test and `minigame-data-schemas.json` (R3-E2); `scenario.json.erb:774-777` (R3-SC6) | Sonnet | Form test for the overrides; the SC6 bridge reads the labels |
 
 **What stays true.** The rules-of-engagement signing (best moment) and HaX's "A click is never a disciplinary
-finding" are untouched; the concern form's "fell for the test" chip now echoes it at the moment of temptation. The
+finding" are untouched; the concern form's "Anyone who opened the pack is a risk" chip now echoes it at the moment of temptation. The
 referral list, the outbox fallback and E3/E11 coverage stay. The reveals on `sc6_review_done` (`:912`, `:1009`) are
 unchanged.
 
@@ -401,19 +453,32 @@ packets paste it. R3-M is gone: its SC3 cuts are in R3-SC3 and its SC6 labels in
 
 | Packet | Scope | Model | Wave, depends on | Owned files | Proof before hand-back |
 |---|---|---|---|---|---|
-| **R3-D** dialogue | Exact text for: SC3 HaX's opening line, start tip and door bark; the two door barks (one template); `[What was it you needed?]` ×2; Wren's and Pike's week lines; Osei's question and answer (B1 rule in the brief); the confirm's first line; Wren's three debrief notes; `notesHow`. SC1: Dace's hub (R3-1.3). SC6: the four fact chips, two conclusion chips, four feedback lines, the debrief note, the submit sublabel | opus55 | 1, none | `showcase/handovers/R3-D_lines.md` only | Self-check against the B1 rule (no member at the front desk PC on Mon or Tue) and P-e (the bark pair and the two answers differ only by tokens); the report points at the file |
-| **R3-E1** board engine | R3-1.1 `countsView`, R3-1.2 `nudge: "summary"` with m1's guards, R3-1.4 nudge placement, **and the M6 list**: `deduction_case.rb` `PUBLIC_KEYS` gains `countsView` (`:25-26`; `deduction_public_view` slices to it, `:196`); `scripts/scenario-schema.json` `socialDeduction` gains `countsView` (enum `["grid"]`), `nudge` becomes boolean or `"summary"` (`:1938`), `strings` gains `countsHeadingGrid` and `nudgeSummary` (`:1939`); `deduction-strings.js` `OVERRIDABLE_KEYS` gains both; DL1 accepts `"summary"` (`validate_social/deduction.rb:381-384`); DL13's `deduction_decidable_*` expectation stays `nudge == true` only (`:513`, correct for summary, since the runtime writes none); DL12's nudge-read warning widens from `nudge == false` to `nudge != true` (`:3189-3194`) | Sonnet | 1, none | the files named, `social-deduction-board-model.test.mjs`, `validator-social-deduction.test.mjs`, one Rails test for the public view | `bin/test-js` on `social-deduction-board-model.test.mjs`, `social-deduction-board.test.mjs`, `validator-social-deduction.test.mjs`; `flock ... bin/rails test` on the public-view test (`countsView` present); `bin/rubocop` on touched Ruby; fixtures A-D validator output unchanged |
-| **R3-E2** form engine | R3-6.2 concern form `showIf`, `factsNone`, per-chip `feedback`; R3-6.3(b) `sectionDefaults` if needed; R3-6.4 label keys | Sonnet | 1, none (if it needs `scenario-schema.json`, it hands the exact text to R3-E1, the owner) | concern-form model and minigame, coverage form JS, their tests | `bin/test-js` on `social-concern-form.test.mjs`, `coverage-form-keeps-answer.test.mjs`; E16 bridges unaffected (no keys) |
-| **R3-SC3** data | §1 in full: steps 1-5, 1.3, R3-3.3a/b, R3-3.4; all SC3 ink and JSON; case sheet (DL8 tables at opening and at the door, tell audit exception, step recount); bridges | Sonnet | 2, after R3-D (no engine dependency: SC3 sets no new key) | `scenarios/showcase_deduction_favours/**`, `SC3_CASE_SHEET.md`, SC3 bridge scripts | Validator `--strict-social --no-graph` (DL8 tables pasted, DL9 and DL43 clean); ink compile, dialoguelint, inkcheck, loopcheck; the leak grep; the SC3 bridges in §1 |
-| **R3-SC1** data | `nudge`, `countsView`, case-file position, Dace's ink | Sonnet | 2, after R3-D and R3-E1 | `scenarios/showcase_deduction_board/**`, `SC1_CASE_SHEET.md` | Validator; ink checks; `bridge-sc1-board`, `-decline`, `-reload`, `-retry`; door alignment and render check of the dining room |
-| **R3-SC6** data | §3 in full: notice split, chips, feedback, conclusions, debrief note, `t_sc6_review_done`, form keys and labels, `closeRoute`, case sheet | Sonnet | 2, after R3-D and R3-E2 | `scenarios/showcase_deduction_channels/**`, `SC6_CASE_SHEET.md` | Validator; `bridge-sc6`, `-quick`, `-noreferral`, `-overlap`, `-reload`, `-uncalled` |
+| **R3-D** dialogue | Exact text for: SC3 HaX's opening line, start tip and both variants of his door bark (m2-3); the two door barks (one template); `[What was it you needed?]` ×2; Wren's and Pike's week lines and Wren's login line (m2-1); Osei's question and answer (B1 rule and m2-1 in the brief); the confirm's first line; Wren's three debrief notes; `notesHow` (m2-8). SC1: Dace's hub, with the profile hint, not the rule (m2-9). SC6: the four fact chips, two conclusion chips ("Anyone who opened the pack is a risk", m2-5), four feedback lines, the debrief note, the close confirm's labels | opus55 | 1, none | `showcase/handovers/R3-D_lines.md` only | Self-check against the B1 rule (no member at the front desk PC on Mon or Tue), the m2-1 elimination test (no set of new lines narrows the login's Monday user to one member), m2-8 (HaX's bark names no member and no job) and P-e (the bark pair and the two answers differ only by tokens); the report points at the file |
+| **R3-E1** board engine | R3-1.1 `countsView`, R3-1.2 `nudge: "summary"` with m1's guards, R3-1.4 nudge placement, **and the M6 list**: `deduction_case.rb` `PUBLIC_KEYS` gains `countsView` (`:25-26`; `deduction_public_view` slices to it, `:196`); `scripts/scenario-schema.json` `socialDeduction` block only (R3-E2 owns `socialConcernForm`, §4.1) gains `countsView` (enum `["grid"]`), `nudge` becomes boolean or `"summary"` (`:1938`), `strings` gains `countsHeadingGrid` and `nudgeSummary` (`:1939`); `deduction-strings.js` `OVERRIDABLE_KEYS` gains both; DL1 accepts `"summary"` (`validate_social/deduction.rb:381-384`); DL13's `deduction_decidable_*` expectation stays `nudge == true` only (`:513`, correct for summary, since the runtime writes none); DL12's nudge-read warning widens from `nudge == false` to `nudge != true` (`:3189-3194`) | Sonnet | 1, none | the files named, `social-deduction-board-model.test.mjs`, `validator-social-deduction.test.mjs`, one Rails test for the public view | `bin/test-js` on `social-deduction-board-model.test.mjs`, `social-deduction-board.test.mjs`, `validator-social-deduction.test.mjs`; `flock ... bin/rails test` on the public-view test (`countsView` present); `bin/rubocop` on touched Ruby; fixtures A-D validator output unchanged |
+| **R3-E2** form engine | R3-6.2 concern form `showIf`, `factsNone`, per-chip `feedback`; R3-6.3(b) the confirm drawn over an open form (M-A); R3-6.3(c) `sectionDefaults`; R3-6.4 label keys; **and its own schema and validator text (M-B)**, written by R3-E2 itself, never handed to R3-E1: see §4.1 | Sonnet | 1, none | concern-form model and minigame, coverage form JS, their tests, a confirm-over-form test; `scripts/minigame-data-schemas.json` (`coverage_decision_form.optional`); the `socialConcernForm` block of `scripts/scenario-schema.json` (index-only patch, §4.1); `scripts/validate_social/awareness.rb` (`concern_form_config_checks`) and its one caller in `scripts/validate_social/exercises.rb:78`; `validator-exercise-station.test.mjs` (the chip check); `notifications.js`/`notifications.css` only if the z-order cause is there | `bin/test-js` on `social-concern-form.test.mjs`, `coverage-form-keeps-answer.test.mjs`, the confirm-over-form test, `validator-exercise-station.test.mjs` and `validator-social-awareness.test.mjs`; validator `--no-graph --skip-ink` on `sis03_cyber_insurance` and E16's scenario (output unchanged: neither sets a new key); `tools/playtest/10b/bridge-e11-coverage.jsonl` and E16 bridges unaffected |
+| **R3-SC3** data | §1 in full: steps 1-5, 1.3, R3-3.3a/b, R3-3.4; all SC3 ink and JSON, including the new synced `VAR`s (m2-4) and `sc3_manager_checked_at_favour` written in `hand_over` (m2-2); case sheet (DL8 tables at opening and at the door, tell audit exception, step recount); bridges | Sonnet | 2, after R3-D (no engine dependency: SC3 sets no new key) | `scenarios/showcase_deduction_favours/**`, `SC3_CASE_SHEET.md`, SC3 bridge scripts | Validator `--strict-social --no-graph` (DL8 tables pasted, DL9 and DL43 clean); ink compile, dialoguelint, inkcheck, loopcheck; the leak grep; the SC3 bridges in §1 |
+| **R3-SC1** data | `nudge`, `countsView`, case-file position, Dace's ink; deletes the four `deduction_decidable_*` VARs (`sc1_inspector.ink:14-17`) and globals (`scenario.json.erb:179-182`) with the `:66-85` block (m2-7), or DL12's widened nudge-read check warns; the SHOWCASE_PLAN §2 line if Q2 (b) is taken | Sonnet | 2, after R3-D and R3-E1 | `scenarios/showcase_deduction_board/**`, `SC1_CASE_SHEET.md`, `showcase/SHOWCASE_PLAN.md` §2 (only under Q2 (b)) | Validator (`--strict-social --no-graph`: no DL12 nudge-read warning); `grep -rn deduction_decidable_ scenarios/showcase_deduction_board` empty; ink checks; `bridge-sc1-board`, `-decline`, `-reload`, `-retry`; door alignment and render check of the dining room |
+| **R3-SC6** data | §3 in full: notice split, chips, feedback, conclusions, debrief note (with the `sc6_concern_done` guard, m2-6), `t_sc6_review_done` (keeps its confirm; new labels only, M-A), form keys and labels, `closeRoute`, case sheet | Sonnet | 2, after R3-D and R3-E2 | `scenarios/showcase_deduction_channels/**`, `SC6_CASE_SHEET.md` | Validator `--strict-social --no-graph` (no DL12 error, no undeclared form key); `bridge-sc6`, `-quick`, `-noreferral`, `-overlap`, `-reload`, `-uncalled` |
 | **R3-R** review | One review of all six packets' diffs, against this file, the B1 rule and the "Keep" list | opus55 | 3, all | the review file | Findings list; blockers fixed before the blind check |
 | **Blind check 3** | Fresh blind replays of SC1, SC3, SC6 with no access to this file | play on Sonnet or Haiku (playtest split) | 4, after R3-R | logs in scratch | The checklist in §6 |
 
-Wave 1 packets touch disjoint files and can run at once. Wave 2 packets each own one scenario folder and one case
+Wave 1 packets touch disjoint files, apart from two separate blocks of `scripts/scenario-schema.json` (§4.1), and can run at once. Wave 2 packets each own one scenario folder and one case
 sheet. If R3-E1 slips, R3-SC1 ships `"nudge": false` and no `countsView` (Q2 fallback) rather than waiting. Every
 packet follows `docs/agents/DEDUCTION_BUILD_BRIEF.md`: commit own paths before tests, `--no-graph`, no `rm`, no live
 runs outside the bridge jobs named.
+
+### 4.1 Shared files: one writer each (M-B)
+
+| File or block | Writer | What changes | How it lands |
+|---|---|---|---|
+| `scripts/scenario-schema.json`, `socialDeduction` block | R3-E1 | `countsView`, `nudge` boolean or `"summary"`, `countsHeadingGrid`, `nudgeSummary` | Re-read, own block only |
+| `scripts/scenario-schema.json`, `socialConcernForm` block (`:3375-3430`) | **R3-E2** (writes its own text; nothing is handed to R3-E1) | Both chip item schemas (`factChips.items`, `conclusionChips.items`) gain `showIf` (a global name, or a `{ name: value }` object) and `feedback` (string); `strings` gains a described `factsNone` (it already takes any string, so this is a description, not a gate) | Index-only patch on its own block (the brief's rule), re-read just before. Both packets edit different blocks of one file, so whichever commits second re-reads the committed file and patches only its block; neither reformats |
+| `scripts/minigame-data-schemas.json`, `coverage_decision_form.optional` (`:249-267`) | **R3-E2** | Gains `sectionDefaults`, `refLabel`, `managerLabel`, `submitLabel`, `submittedLabel` (else `validate_scenario.rb:1050-1054` errors "undeclared field") | Plain commit; no other R3 packet touches the file |
+| `scripts/validate_social/awareness.rb` (`concern_form_config_checks`, `:2853-2910`) and its caller `scripts/validate_social/exercises.rb:78` | **R3-E2** | A chip's `showIf` must name a declared global (an error if not), and `feedback` must be a non-empty string. The function today sees only the config, so the caller passes the scenario's declared globals in (an optional argument; the episode caller at `awareness.rb:2848` passes none and skips the global check) | Plain commit; a validator test pins both checks |
+| `scripts/validate_social/deduction.rb` | R3-E1 | DL1 `"summary"`, DL12's nudge-read warning widened to `nudge != true` (`:3189-3194`). **DL12's `verdict_close` rule (`:3088-3108`) is not changed by anyone**: SC6 keeps its confirm (M-A) | Plain commit |
+| `public/break_escape/js/systems/notifications.js`, `public/break_escape/css/notifications.css` | R3-E2, only if the confirm-over-form cause is there | The z-order or focus fix | Plain commit, smallest change, a test |
+| `showcase/SHOWCASE_PLAN.md` §2 | R3-SC1, only if Q2 (b) is taken | One line: SC1 is no longer the nudge's showcase; SC6 carries `nudge: true` | Re-read, one line |
+| Bridge scripts | The packet that runs them: SC1 bridges (`tools/playtest/showcase/bridge-sc1-*.jsonl`) R3-SC1; SC3 bridges (`bridge-sc3-*.jsonl`, new `-checked` and `-cardholder` beside them) R3-SC3; SC6 bridges (`bridge-sc6*.jsonl`) R3-SC6; `tools/playtest/10b/bridge-e11-coverage.jsonl` is only re-run, by R3-E2, never edited | | |
 
 ---
 
@@ -423,9 +488,9 @@ Review round 1's views are folded into each recommendation.
 
 | # | Question | Options | Recommendation |
 |---|---|---|---|
-| **Q1** | SC3: may Wren Halloway be clearable **before** the cupboard, through Osei's answer to "Who's been in this week?" | (a) Yes, with the conditions in §1.2: Osei places nobody at the front desk PC (B1), HaX's door bark signposts the check (M3), and the final call waits for the parcel record (M4). (b) No: keep the blind 50/50 and rely on the slower pass alone. (c) No check lane: two lanes, wait or gamble | **(a).** The reviewer agrees, on exactly these three conditions, and rev 2 meets all three. Under (b) and (c) HaX's rule can only be followed by ignoring favours, which is what replay 2 showed. Pike stays uncheckable before the book, so the gamble is still there. The switch is one conditioned ink choice and one route; removing them gives (c) |
+| **Q1** | SC3: may Wren Halloway be clearable **before** the cupboard, through Osei's answer to "Who's been in this week?" | (a) Yes, with the conditions in §1.2: Osei places nobody at the front desk PC (B1), HaX's door bark signposts the check (M3), and the final call waits for the parcel record (M4). (b) No: keep the blind 50/50 and rely on the slower pass alone. (c) No check lane: two lanes, wait or gamble | **(a).** The reviewer agrees, on exactly these three conditions, and rev 3 meets all three (round 2 confirmed them). Under (b) and (c) HaX's rule can only be followed by ignoring favours, which is what replay 2 showed. Pike stays uncheckable before the book, so the gamble is still there. The switch is one conditioned ink choice and one route; removing them gives (c) |
 | **Q2** | SC1 is the nudge's showcase (SHOWCASE_PLAN §2). Keep a nudge there, and in what form? | (a) `nudge: "summary"`: one nameless line, "You could settle 2 more of them now", with m1's guards. (b) `nudge: false`; SC6 keeps the coverage of `nudge: true`, and SHOWCASE_PLAN §2 says so. (c) Today's per-card nudge | **(a)**, as the reviewer also recommends, with (b) as the data-only fallback if R3-E1 slips. (c) tells the player which card is ready |
-| **Q3** | SC6: the close keeps three channels (concern form, HaX's referral, review form). Fold the referral into the review form? | (a) Keep three channels; one-step send, pre-selection, clearer `closeRoute` (R3-6.3). (b) Fold: the review form's "Refer" option is the referral; HaX's list goes | **(a)**, as the reviewer recommends, now with the single-step send (m6), so the "double click" cannot come back. Revisit (b) only if blind check 3 still calls the close long |
+| **Q3** | SC6: the close keeps three channels (concern form, HaX's referral, review form). Fold the referral into the review form? | (a) Keep three channels; the confirm on top of the form at submit, pre-selection, clearer `closeRoute` (R3-6.3). (b) Fold: the review form's "Refer" option is the referral; HaX's list goes | **(a)**, as the reviewer recommends. Rev 3 keeps one confirm (it holds the irreversible close, so DL12 holds) and draws it over the form on the submit click (M-A), so the hidden confirm cannot come back and "Not yet" still means something (the outbox sends later). Revisit (b) only if blind check 3 still calls the close long |
 | **Q4** | SC3: is a 120 s wait acceptable in a game that is meant to be "fun, not hard"? | (a) 120 s from the door, with the askers' offers and Osei's question to fill it. (b) 60-90 s. (c) No wait; tempt by reward alone | **(a)**, as the reviewer recommends. The check lane is shorter than the wait, so the wait is the fallback, not the main path, and a temptation needs a price. It now starts in the right place for every player (M1, M2). Tune by one number after blind check 3 |
 | **Q5** (new) | SC6: may the concern form hide fact chips until their record is found (`showIf`), and drop `required`? | (a) Yes: chips appear as evidence is found, no named answer, per-chip reasons, a debrief note for a report HR cannot act on. (b) Keep all chips visible from the start, drop `required`, per-chip reasons only | **(a).** It is the real fix for "the chips give the facts away" (M8), and the form reads as the player's notebook. (b) is the fallback if R3-E2's `showIf` slips: one key per chip to remove |
 
@@ -448,5 +513,21 @@ The blind player gets no hint of these goals. The orchestrator reads the logs fo
   "settled" from Dace, the summary line never points at one card, the case file opens on the first click.
 - **SC6.** Does the player choose to post the notice? Do they open the concern form before finding anything, and
   how does the empty form read? Do they try a conclusion chip, and does its own line land? The number of steps
-  between the concern form and the final send, and no hidden confirm.
+  between the concern form and the final send; the close confirm is seen over the form on the submit click, never
+  behind it. Expect the "checklist" complaint to shrink, not vanish (§3.2 item 7).
+- **Two fun worries from review round 2 (SC3), with the lever for each.** Neither is changed before the check; the
+  logs decide.
+  1. *The Pike gamble may be dominated.* The check lane costs one short talk with Osei and clears Wren but never
+     Pike, so a player who checks ends with three members clear and one name: helping Pike is then knowingly
+     helping the last suspect, not a temptation. The temptation survives only for a player who skips the check,
+     and HaX's bark and the confirm's "Have you checked?" both nag that player. Watch: does the player name the
+     temptation unprompted, and does anyone who checked still weigh Pike's offer? **Lever:** Q4's one number (a
+     longer wait for the pass, e.g. 150-180 s) or a sweeter Pike reward (one reward field), so the gamble buys more
+     time against a slower safe lane.
+  2. *Elimination names Pike before the book.* The M4 gate stops the call, not the knowledge, so for a player who
+     clears three members the parcel book is confirmation rather than discovery. Watch: does the player say "it's
+     Pike" before the cupboard, and does the book or "(a small box)" still read as a payoff? **Lever:** gate Osei's
+     answer on the forum as well as the door (her choice's condition gains `se_intel_sc3_bookkeeper_handle`, her own
+     forum cell, `scenario.json.erb:161` and `:994`; one condition, and it also makes "check with someone you've
+     cleared" literal), so Wren clears later and the elimination arrives nearer the book.
 - **All.** The three "Keep" moments still come up in the player's own report.

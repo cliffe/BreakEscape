@@ -594,3 +594,22 @@ box)" and the backfire tears land well. Three honest worries for blind check 3:
 
 **REVISE.** Fix M-A and M-B in the plan (a few lines each, no redesign), fold m2-1 to m2-9 into R3-D and the packet
 rows, and the plan is a GO without another full round; a one-pass confirmation of those edits is enough.
+
+---
+
+## Response to R2 (plan rev 3)
+
+| # | How rev 3 handles it |
+|---|---|
+| M-A | Accepted, option (a). `t_sc6_review_done` keeps its one `confirm_action`, which holds the `verdict_close`, so DL12 holds and no validator change is made; rev 2's direct `verdict_close` is dropped. The form's submit opens that confirm on the same click, and R3-E2 fixes why it was drawn behind the open form (the plan's own fallback). Plain z-index does not explain the fault (`.game-confirm-overlay` 3000, `notifications.css:270`; `.minigame-container` 1500, `minigames-framework.css:19`), so R3-E2 finds the cause from a form-open state and a test pins the confirm on top. "Not yet" is a real answer: the case stays open and the HR outbox (`scenario.json.erb:1005-1035`) sends later. The confirm's button becomes "Send it" and the form's badge "Review recorded", so no label says "Sent" before it is (R3-6.3, R3-6.4, Q3) |
+| M-B | Accepted. New §4.1 names one writer per shared file or block. R3-E2 writes its own schema and validator text, nothing is handed to R3-E1: `minigame-data-schemas.json` `coverage_decision_form.optional` gains `sectionDefaults`, `refLabel`, `managerLabel`, `submitLabel`, `submittedLabel`; the `socialConcernForm` block gains `showIf` and `feedback` on both chip item schemas and a described `factsNone`; `awareness.rb` `concern_form_config_checks` checks that a chip's `showIf` names a declared global (its caller `exercises.rb:78` passes the globals in), with `validator-exercise-station.test.mjs`. R3-E1 keeps the `socialDeduction` block and `deduction.rb`; the two blocks of `scenario-schema.json` land as index-only patches, second committer re-reads. DL12's `verdict_close` rule is changed by nobody. `SHOWCASE_PLAN.md` §2 goes to R3-SC1 (only under Q2 (b)). Each bridge script goes to the packet that runs it, and `bridge-e11-coverage` (`tools/playtest/10b/`) is only re-run, by R3-E2 |
+| m2-1 | Accepted. "Reception sat empty" is cut from Osei's answer, from HaX's bark, and from her shipped `ask_shelf` line (`sc3_bookkeeper.ink:21`). The open-login line moves to Wren's own small talk. Osei's answer drops the Dario and Ezra lines as well and becomes a plain alibi for Wren ("Everyone else: the usual"). R3-D's self-check and R3-R's checklist run an elimination test, not only the "nobody in the chair" rule |
+| m2-2 | Accepted. `sc3_manager_checked_at_favour` is written in `hand_over`, before the confirm's choices, not in `favour_done` |
+| m2-3 | Accepted. HaX's door bark has two variants on the same event, one firing: with either asker's desk fact held it mentions the offers; with neither it only names the pass and the two-minute wait |
+| m2-4 | Accepted. The new synced `VAR`s are named per ink (`sc3_bookkeeper.ink`: `sc3_cupboard_tried`, `sc3_osei_week_told`; `sc3_manager.ink`: `sc3_cupboard_tried`, `sc3_manager_checked_at_favour`, `se_intel_sc3_manager_parcel`; `sc3_developer.ink`: `sc3_cupboard_tried`) and are in R3-SC3's row |
+| m2-5 | Accepted. The chip reads "Anyone who opened the pack is a risk", same feedback and `showIf`. §3.2 item 7 records that the gateway log's single batch leaves the form partly a checklist, and §6 tells blind check 3 to expect the complaint to shrink, not vanish |
+| m2-6 | Accepted. The debrief note's condition gains `sc6_concern_done` |
+| m2-7 | Accepted. R3-SC1 deletes the four `deduction_decidable_*` VARs and globals with the `:66-85` block; its proof includes a grep and a DL12-quiet validator run |
+| m2-8 | Accepted. `notesHow` reads "Once you've seen who signed for the parcel, come back here and HaX will make the call." (the packet checks the board opens only at the pod laptop). HaX's bark keeps "minds the post" as a riddle and may not name a member or the job of signing parcels in |
+| m2-9 | Accepted. Dace's `[Any advice?]` becomes a pointer at the profile ("Read what each profile says about how many."), not the counting rule |
+| Is it fun? | Worries 1 (the gamble may be dominated) and 2 (elimination names Pike before the book) are named in §6 with the lever for each: Q4's one number or a sweeter Pike reward for 1; gating Osei's answer on her own forum cell (`se_intel_sc3_bookkeeper_handle`) for 2. Neither changes before blind check 3. Worry 3 is m2-5 |
