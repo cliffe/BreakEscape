@@ -42,12 +42,12 @@ true; `strings` the engine's (§1.5).
 **Schema versus validator.** The schema checks shapes and single-value ranges. Every rule that compares
 two values is the validator's (design §6): `start < max` (DB1), threshold `at` in `start+1..max`, ascending,
 unique ids, no two at one level (DB2), `|amount| <= max` and non-zero (DB4), source ids matching
-`^[a-z][a-z0-9_]{0,31}$` (DB4; the validator's json-schema gem is draft-04, which has no `propertyNames`),
+`^[a-z][a-z0-9_]{0,31}$` (DB4; the gem, json-schema 6.2.0, does enforce `propertyNames` and the schema uses it elsewhere, but the frozen fragment has none, so the validator checks this one and gives a readable error),
 `drift.perMinute > 0` and `drift.until` in `start..max` (DB14), declared globals (DB1, DB7, DB14), the
 threshold action list (DB9), bands starting at 0 (DB11).
 
-**Readout** (browser only; the server never computes it): `percent` = `Math.round(level * 100 / max)` and
-`%`; `value` = the level; `unit` = `(level * scale).toFixed(decimals)` and `unit`; `band` = the `label` of
+**Readout** (the browser draws it; `lib/break_escape/doom_model.rb` renders the same string, DB-E R1 M4). A readout is value, space, unit: `percent` = `Math.round(level * 100 / max)` and
+`%`; `value` = the level; `unit` = `(level * scale).toFixed(decimals)`, one space, then `unit` (no space when `unit` is empty; so author `unit: "ft"`, not `" ft"`, which would draw two spaces); `band` = the `label` of
 the last band whose `from <= level` (bands in level units, not display units).
 
 ## 3. The action `doom_add`

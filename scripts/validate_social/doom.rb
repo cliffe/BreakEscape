@@ -62,7 +62,7 @@ module ValidateSocial
     # Every string value, skipping the subtrees whose keys are in `skip`.
     def self.each_string(node, skip = [], &block)
       case node
-      when Hash then node.each { |k, v| each_string(v, skip, &block) unless skip.include?(k) }
+      when Hash then node.each { |k, v| each_string(v, skip, &block) unless skip.include?(k) || k.to_s.start_with?('_') }
       when Array then node.each { |v| each_string(v, skip, &block) }
       when String then yield node
       end
@@ -93,12 +93,17 @@ module ValidateSocial
       json.reject { |k, _| k == 'doom' }
     end
 
+    # Ink comments (`// ...` lines and `/* ... */` blocks) are authors' notes, not tags or logic.
+    def self.strip_ink_comments(text)
+      text.gsub(%r{/\*.*?\*/}m, '').lines.reject { |l| l.lstrip.start_with?('//') }.join
+    end
+
     # ink sources the scenario's NPCs name: [[file, text]]
     def self.ink_texts(ctx)
       return [] unless ctx.repo_root
 
       ValidateSocial.npc_records(ctx.json).filter_map { |n| ValidateSocial.ink_source_path(ctx.repo_root, n['storyPath']) }.uniq.flat_map do |src|
-        File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| [f, File.read(f, encoding: 'UTF-8')] } : []
+        File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| [f, strip_ink_comments(File.read(f, encoding: 'UTF-8'))] } : []
       end
     end
 
@@ -455,6 +460,8 @@ module ValidateSocial
               %w[condition concludeRequires playerMayPassIf activeIf].each do |ck|
                 read ||= h[ck].is_a?(String) && h[ck].match?(/\b#{Regexp.escape(a['key'])}\b/)
               end
+              cr = h['concludeRequires']
+              read ||= cr.is_a?(Hash) && Array(cr['globals']).any? { |g| g.to_s.match?(/\b#{Regexp.escape(a['key'])}\b/) }
             end
             issues << warn_("DB8: threshold '#{t['id']}' sets `#{a['key']}` inside a confirm (client-written), and a condition reads it") if read
           end
@@ -503,7 +510,7 @@ module ValidateSocial
 
     # ---- DB10 / DB15: outcome lists ----------------------------------------------------------------------
 
-    # { [scope, key] => list } with a per-suspect list falling back to the shared one.
+    # { scope => { key => list } }; a suspect's list is the shared list plus its own, as the server runs both.
     def self.outcome_sets(f)
       config = f.json['social'].is_a?(Hash) ? f.json['social']['deduction'] : nil
       return {} unless config.is_a?(Hash) && config['stakes'].is_a?(Hash)
@@ -512,7 +519,8 @@ module ValidateSocial
       scopes = { 'shared' => {} }
       (stakes['suspects'].is_a?(Hash) ? stakes['suspects'] : {}).each { |s, own| scopes[s] = own if own.is_a?(Hash) }
       scopes.to_h do |scope, own|
-        [scope, OUTCOME_KEYS.to_h { |k| [k, own[k].is_a?(Array) ? own[k] : stakes[k]] }]
+        # The server runs the shared list and then the suspect's own (DeductionCase: both are concatenated).
+        [scope, OUTCOME_KEYS.to_h { |k| [k, [stakes[k], own[k]].select { |l| l.is_a?(Array) }.flatten(1)] }]
       end
     end
 
@@ -537,7 +545,7 @@ module ValidateSocial
             if a != b
               reveals = flat(lists[right]).concat(flat(lists[wrong])).any? { |x| x['type'] == 'doom_add' && x['at'] == 'verdict' && x['revealsOutcome'] == true }
               msg = "DB10: under reveal \"end\", the verdict-time doom rise differs between #{right} (#{a}) and #{wrong} (#{b}) for #{scope}; the bar would give the outcome away"
-              issues << (reveals ? warn_(msg) : err("#{msg}. Set revealsOutcome: true on the action if that is intended (warning)"))
+              issues << (reveals ? warn_(msg) : err("#{msg}. Set revealsOutcome: true on the action if that is intended, which makes this a warning"))
             end
           end
           r = doom_sum(f, lists[right])
@@ -581,7 +589,8 @@ module ValidateSocial
         if max_of(d)
           dec = int?(disp['decimals']) ? disp['decimals'] : 0
           scale = disp['scale'].is_a?(Numeric) ? disp['scale'] : 1
-          text = "#{format_number(max_of(d) * scale, dec)}#{disp['unit']}"
+          # the game draws value, a space, then the unit (doom-model.js readout, doom_model.rb readout; CONTRACT 2)
+          text = "#{format_number(max_of(d) * scale, dec)}#{disp['unit'].to_s.empty? ? '' : " #{disp['unit']}"}"
           issues << warn_("DB11: the readout at max ('#{text}') is #{text.length} characters; the rail shows #{READOUT_MAX} and cuts the rest with an ellipsis") if text.length > READOUT_MAX
         end
       end
@@ -647,7 +656,7 @@ module ValidateSocial
       issues << err("DB14: drift.from '#{dr['from']}' is not a declared global") if dr.key?('from') && !(text?(dr['from']) && f.ctx.all_globals.key?(dr['from']))
       if dr.key?('pauseIn')
         bad = Array(dr['pauseIn']).reject { |p| PAUSES.include?(p) }
-        issues << err("DB14: drift.pauseIn must hold only #{PAUSES.join(', ')} (got #{bad.map(&:inspect).join(', ')})") if !dr['pauseIn'].is_a?(Array) || bad.any?
+        issues << err("DB14: drift.pauseIn must hold only #{PAUSES.join(', ')} (got #{(dr['pauseIn'].is_a?(Array) ? bad : [dr['pauseIn']]).map(&:inspect).join(', ')})") if !dr['pauseIn'].is_a?(Array) || bad.any?
       end
       issues
     end
@@ -657,7 +666,8 @@ module ValidateSocial
     def self.other_close?(f, type)
       found = false
       each_hash(outside(f.json)) { |h| found ||= h['type'] == type }
-      found || (type == 'verdict_close' && f.ink.any? { |_, t| t.match?(/#\s*verdict_close\b/) })
+      final = type == 'verdict_close' && Array(f.json.dig('social', 'deduction', 'verdicts', 'allowed')).include?('final')
+      found || final || (type == 'verdict_close' && f.ink.any? { |_, t| t.match?(/#\s*verdict_close\b/) })
     end
 
     def self.db16(f)
@@ -710,9 +720,26 @@ module ValidateSocial
       json['rooms'].is_a?(Hash) ? json['rooms'].select { |_, v| v.is_a?(Hash) } : {}
     end
 
+    # Mirror of Game#server_owned_global_name?: worn-costume, imported and creditOnPass credit globals, the fixed
+    # runtime names, the case's server-written globals and the doom globals (doom_level, doom_threshold_<id> and
+    # the thresholds' set_global keys).
+    def self.server_owned(f)
+      names = f.ctx.import_names.to_a + %w[se_captures]
+      names += BreakEscape::WearableModel.worn_globals(f.json).to_a if defined?(BreakEscape::WearableModel)
+      rooms(f.json).each_value do |r|
+        Array(r['doors']).grep(Hash).each do |door|
+          credit = door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+          next unless credit.is_a?(Hash)
+
+          credit.each_value { |b| names.concat(b['setGlobal'].keys.map(&:to_s)) if b.is_a?(Hash) && b['setGlobal'].is_a?(Hash) }
+        end
+      end
+      names + server_set_keys(f).to_a
+    end
+
     # Mirror of Game#gate_splits? for the gates on doors into `room_id`.
     def self.split_gated?(f, room_id)
-      server = f.ctx.import_names.to_a
+      server = server_owned(f)
       cloner = false
       each_hash(f.json) { |h| cloner ||= h['type'] == 'rfid_cloner' }
       config = f.json['social'].is_a?(Hash) ? f.json['social']['deduction'] : nil
@@ -732,18 +759,23 @@ module ValidateSocial
     def self.openers(f, room_id)
       room = rooms(f.json)[room_id] || {}
       out = []
-      out << 'the lock answer' if text?(room['requires'].to_s) && room['lockType'] != 'rfid'
-      out << 'the rfid cards' if room['lockType'] == 'rfid' && (text?(room['requires'].to_s) || !Array(room['access']).empty? || (room['access'].is_a?(Hash) && !room['access'].empty?))
+      answer = Array(room['requires']).any? { |r| text?(r.to_s) }
+      out << 'the lock answer' if answer && room['lockType'] != 'rfid'
+      out << 'the rfid cards' if room['lockType'] == 'rfid' && (answer || !Array(room['access']).empty? || (room['access'].is_a?(Hash) && !room['access'].empty?))
       th_actions = {}.compare_by_identity
       thresholds(f.json).each { |t| Array(t['actions']).grep(Hash).each { |a| th_actions[a] = true } }
       each_hash(outside(f.json)) do |h|
-        out << 'an unlock_door action' if h['type'] == 'unlock_door' && h['room_id'] == room_id
+        # a flag reward opens target_room first, then room_id (process_door_unlock_reward)
+        out << 'an unlock_door action' if h['type'] == 'unlock_door' && (h['target_room'] || h['room_id']) == room_id
         out << 'an NPC unlockDoor mapping' if h.key?('unlockDoor') && Array(h['unlockDoor']).include?(room_id)
         out << 'an NPC unlockable list' if h['unlockable'].is_a?(Array) && h['unlockable'].include?(room_id)
       end
       f.ink.each { |_, t| out << 'an ink unlock_door tag' if t.match?(/#\s*unlock_door\s*:\s*#{Regexp.escape(room_id)}\b/) }
-      # other thresholds' unlock_door
+      # other thresholds' unlock_door count only when that threshold's level can be reached (DB12)
+      lost = unreachable(f).map { |t| t['id'] }
       thresholds(f.json).each do |t|
+        next if lost.include?(t['id'])
+
         Array(t['actions']).grep(Hash).each { |a| out << "threshold '#{t['id']}'" if a['type'] == 'unlock_door' && a['room_id'] == room_id }
       end
       out

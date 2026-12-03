@@ -224,3 +224,180 @@ test('DB3: an ink #doom_add tag is checked even without a doom block', { skip },
   const issues = lint(j);
   assert.ok(errs(issues, 3).some((s) => s.includes('no `doom` block')), JSON.stringify(issues));
 });
+
+// ---- DB-E R1 fixes ---------------------------------------------------------------------------------------------
+
+const withNpc = (j, story) => {
+  j.rooms.hall.npcs = [{ id: 'n', displayName: 'N', storyPath: `test/js/fixtures/doom/${story}.json`, npcType: 'person', position: { x: 1, y: 1 } }];
+  return j;
+};
+const verdictAdd = (source, extra = {}) => ({ type: 'doom_add', source, at: 'verdict', ...extra });
+
+test('M1 DB10: the shared and the suspect lists both run, so equal totals are not a false error', { skip }, () => {
+  const j = clone();
+  j.social = { deduction: { suspects: ['a'], verdicts: { reveal: 'end' }, stakes: {
+    onRightGuilty: [verdictAdd('right_call')],
+    onWrongGuilty: [verdictAdd('right_call')],
+    suspects: { a: { onWrongGuilty: [{ type: 'set_global', key: 'vault_open', value: true }] } },
+  } } };
+  assert.deepEqual(errs(lint(j), 10), []);
+});
+
+test('M1 DB10: a leak from a suspect list added to the shared one is caught', { skip }, () => {
+  const j = clone();
+  j.social = { deduction: { suspects: ['a'], verdicts: { reveal: 'end' }, stakes: {
+    onRightGuilty: [verdictAdd('right_call')],
+    onWrongGuilty: [verdictAdd('right_call')],
+    suspects: { a: { onRightGuilty: [verdictAdd('right_call')] } },
+  } } };
+  assert.ok(errs(lint(j), 10).some((s) => s.includes('for a')), JSON.stringify(lint(j)));
+});
+
+test('M1 DB15: the shared and the suspect lists add up before the right and wrong costs compare', { skip }, () => {
+  const j = clone();
+  j.social = { deduction: { suspects: ['a'], stakes: {
+    onRightGuilty: [{ type: 'doom_add', source: 'wrong_call' }],
+    onWrongGuilty: [{ type: 'doom_add', source: 'wrong_call' }],
+    suspects: { a: { onWrongGuilty: [{ type: 'doom_add', source: 'right_call' }] } },
+  } } };
+  assert.ok(!warns(lint(j), 15).some((s) => s.includes('for a')), JSON.stringify(lint(j)));
+});
+
+const closeConfirm = () => ({ type: 'confirm_action', text: 'Close?', cancelLabel: 'Wait', onConfirm: [{ type: 'verdict_close' }] });
+
+test('M2 DB16: the final call counts as another close route', { skip }, () => {
+  const j = clone();
+  j.doom.thresholds[1].actions.push(closeConfirm());
+  assert.ok(errs(lint(j), 16).some((s) => s.includes('no other close route')));
+  j.social = { deduction: { suspects: ['a'], verdicts: { allowed: ['final'] }, stakes: {} } };
+  assert.deepEqual(errs(lint(j), 16), []);
+});
+
+test('M2 DB16: a verdict_close outside the thresholds counts, one inside does not', { skip }, () => {
+  const j = clone();
+  j.doom.thresholds[1].actions.push(closeConfirm());
+  j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'verdict_close' });
+  assert.deepEqual(errs(lint(j), 16), []);
+});
+
+for (const [name, pass, mutate] of [
+  ['doom_threshold_<id>', 'doom_threshold_steps', () => {}],
+  ['doom_level', 'doom_level', () => {}],
+  ["a threshold's set_global key", 'vault_open', () => {}],
+]) {
+  test(`M3 DB20: a split gate on ${name} is an error`, { skip }, () => {
+    const j = clone();
+    mutate(j);
+    j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: pass } }];
+    assert.ok(errs(lint(j), 20).some((s) => s.includes('split gated')), JSON.stringify(lint(j)));
+  });
+}
+
+test('M3 DB20: a gate on a client-writable global is not a split gate', { skip }, () => {
+  const j = clone();
+  j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['guard'], playerMayPassIf: 'briefed' } }];
+  assert.ok(!errs(lint(j), 20).some((s) => s.includes('split gated')));
+});
+
+test('M4 DB11: the unit readout counts the space before the unit', { skip }, () => {
+  const mk = (unit) => {
+    const j = clone();
+    j.doom.display = { format: 'unit', unit, scale: 0.1 }; // max 100 reads "10 <unit>"
+    return j;
+  };
+  assert.ok(warns(lint(mk('fathom')), 11).some((s) => s.includes("'10 fathom'") && s.includes('9 characters')));
+  assert.deepEqual(warns(lint(mk('fthms')), 11), []); // "10 fthms" is exactly 8
+  assert.deepEqual(warns(lint(mk('')), 11), []);
+});
+
+test('M4: the game renders the same readout string, value, space, unit (model JS and Ruby)', { skip }, () => {
+  const display = { format: 'unit', unit: 'fathom', scale: 0.1, decimals: 0 };
+  const js = spawnSync('node', ['--input-type=module', '-e',
+    `import { readout } from ${JSON.stringify(join(root, 'public/break_escape/js/systems/doom-model.js'))}; console.log(readout(${JSON.stringify(display)}, 100, 100));`], { encoding: 'utf8' });
+  const rb = spawnSync('ruby', ['-e', `require 'json'; require ${JSON.stringify(join(root, 'lib/break_escape/doom_model.rb'))}
+    puts(BreakEscape::DoomModel.readout(JSON.parse(%q(${JSON.stringify(display)})), 100, 100))`], { encoding: 'utf8', env });
+  assert.equal(js.stdout.trim(), '10 fathom', js.stderr);
+  assert.equal(rb.stdout.trim(), '10 fathom', rb.stderr);
+});
+
+test('m1 DB20: a flag reward with target_room is an opener; requires [] is not an answer', { skip }, () => {
+  const j = clone();
+  j.rooms.culvert.lockType = 'key';
+  j.rooms.hall.objects.push({ type: 'lockpick', name: 'Pick', takeable: true });
+  assert.ok(warns(lint(j), 20).some((s) => s.includes('lockpick')));
+  const k = structuredClone(j);
+  k.rooms.culvert.requires = [];
+  assert.ok(warns(lint(k), 20).some((s) => s.includes('lockpick')));
+  j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'unlock_door', target_room: 'culvert' });
+  assert.deepEqual(warns(lint(j), 20).filter((s) => s.includes('lockpick')), []);
+});
+
+test("m2 DB20: another threshold's unlock_door counts only when that threshold is reachable", { skip }, () => {
+  const j = clone();
+  j.doom.thresholds[0].at = 100;
+  j.doom.sources = { bell_rung: { amount: 1, reason: 'x' } };
+  j.doom.drift.perMinute = 0.1;
+  j.doom.drift.until = 20;
+  j.doom.thresholds[1] = { id: 'flood', at: 90, label: 'Flood', actions: [{ type: 'unlock_door', room_id: 'culvert' }] };
+  assert.ok(errs(lint(j), 20).some((s) => s.includes('can never open')), JSON.stringify(lint(j)));
+});
+
+test('m3 DB8: a confirm set_global read by concludeRequires.globals warns', { skip }, () => {
+  const j = clone();
+  j.globalVariables.chose = false;
+  j.doom.thresholds[1].actions.push({ type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'set_global', key: 'chose', value: true }] });
+  assert.deepEqual(warns(lint(j), 8), []);
+  j.objectives = [{ aimId: 'a', concludeRequires: { globals: ['chose'] } }];
+  assert.ok(warns(lint(j), 8).some((s) => s.includes('`chose`')), JSON.stringify(lint(j)));
+});
+
+test('m4: author notes (_ keys) and ink comments are not scanned', { skip }, () => {
+  const j = clone();
+  j.rooms.hall._note = 'doom_threshold_ghost and doom_ran:doom:steps';
+  j.rooms.hall.objects[0]._note = 'doom_ran:doom:steps';
+  withNpc(j, 'story_comment');
+  const issues = lint(j).filter((s) => /DB(3|7|8|16):/.test(s));
+  assert.deepEqual(issues, []);
+});
+
+test('n1 DB14: pauseIn given as a string names the value', { skip }, () => {
+  const j = clone();
+  j.doom.drift.pauseIn = 'vm';
+  assert.ok(errs(lint(j), 14).some((s) => s.includes('got "vm"')), JSON.stringify(errs(lint(j), 14)));
+});
+
+test('m5 DB4: the source-id pattern and a fall below -max', { skip }, () => {
+  const j = clone();
+  j.doom.sources['Bad-Key'] = { amount: 1, reason: 'x' };
+  assert.ok(errs(lint(j), 4).some((s) => s.includes("source id 'Bad-Key'")));
+  const k = clone();
+  k.doom.sources.bell_rung.amount = -101;
+  assert.ok(errs(lint(k), 4).some((s) => s.includes('non-zero integer')));
+  const m = clone();
+  m.doom.sources.bell_rung.amount = -100;
+  assert.deepEqual(errs(lint(m), 4), []);
+});
+
+test('m5 DB11: a 9-character band label warns', { skip }, () => {
+  const j = clone();
+  j.doom.display = { format: 'band', bands: [{ from: 0, label: 'Ankle dee' }] };
+  assert.equal(warns(lint(j), 11).length, 1);
+});
+
+test('m5 DB18: a source in a deduction list and in an ink tag is an error', { skip }, () => {
+  const j = withNpc(clone(), 'story');
+  j.rooms.hall.objects = [];
+  j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'bell_rung', at: 'verdict' }] } } };
+  assert.ok(errs(lint(j), 18).length >= 1, JSON.stringify(lint(j)));
+});
+
+test('m5 DB8: ink that assigns doom_level, importGlobals and a deduction doom_add check', { skip }, () => {
+  const j = withNpc(clone(), 'story_assign');
+  assert.ok(errs(lint(j), 8).some((s) => s.includes('ink in story_assign.ink')), JSON.stringify(lint(j)));
+  const k = clone();
+  k.importGlobals = [{ from: 'm01_x', as: 'doom_level' }];
+  assert.ok(errs(lint(k), 8).some((s) => s.includes('importGlobals')));
+  const m = clone();
+  m.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'ghost', at: 'verdict' }] } } };
+  assert.ok(errs(lint(m), 3).some((s) => s.includes("'ghost'")));
+});

@@ -135,3 +135,36 @@ way the check needs a test (m5), and the reason given at CONTRACT `:45` should b
 2. Then M2, and M4 once the contract settles the space (the model's behaviour is the safer default).
 3. Then m1 to m5, with their tests.
 4. Record the DT7 run (m6).
+
+## Outcomes (fixer round, "Doom DB-E R1 fixes")
+
+Files: `scripts/validate_social/doom.rb`, `test/js/validator-doom.test.mjs` (73 to 93 tests, plus two ink fixtures
+`test/js/fixtures/doom/story_assign.ink` and `story_comment.ink`), `doom/CONTRACT.md`.
+
+| Id | Outcome |
+|---|---|
+| M1 | Fixed. `outcome_sets` gives a suspect the shared list plus its own (the server runs both); the shared scope is unchanged. Tests: a false DB10 error, a missed DB10 leak, a false DB15 warning |
+| M2 | Fixed. `other_close?` counts the final call (`verdicts.allowed` holds `final`). Tests: final call quiet, outside `verdict_close` quiet (the existing two-route error cases still fire) |
+| M3 | Fixed. `split_gated?` uses `server_owned`: imports, worn globals, creditOnPass credit globals, `se_captures`, `doom_level`, `doom_threshold_<id>` and the thresholds' `set_global` keys, plus the deduction names. Tests: gate on `doom_threshold_steps`, `doom_level`, a threshold key (errors) and a client-writable global (quiet) |
+| M4 | Fixed. DB11 counts value, space, unit (`"10 fathom"` is 9). The model JS (`doom-model.js` readout) and Ruby (`DoomModel.readout`) already rendered the space and agree; a test renders both and checks `10 fathom`. CONTRACT section 2 now says: value, one space, unit (author `unit: "ft"`, not `" ft"`) |
+| m1 | Fixed. `target_room` on an `unlock_door` counts (it wins over `room_id`); `requires: []` is no answer. Test |
+| m2 | Fixed. Another threshold's `unlock_door` is an opener only when that threshold is reachable. Test |
+| m3 | Fixed. DB8's client-confirm warning reads `concludeRequires.globals`. Test |
+| m4 | Fixed. `each_string` skips `_` note keys; ink scans drop `//` lines and `/* */` blocks (`strip_ink_comments`). Test with `_note` keys and a comment-only ink file |
+| m5 | Tests added: DB4 id pattern and `-max` bound, DB11 9 characters, DB16 second route, DB18 ink half, DB8 ink half and `importGlobals`, DB3 deduction-list half. (DB4 `a.abs` and DB11 8 to 9 mutants now fail; the `abs` case is -101 and -100.) |
+| m6 | CONTRACT line 45 corrected (the gem does enforce `propertyNames`; the fragment has none, so DB4 checks the ids). DT7 run record below |
+| n1 | Fixed. DB14 `pauseIn: "vm"` prints `got "vm"`; DB10's message ends "which makes this a warning" |
+
+Proof: `bin/test-js test/js/validator-doom.test.mjs` passes 93 of 93 (the original 73 unchanged). With the old
+`doom.rb` loaded over the new one (scratch copy, `git show 0841e5763:` form, `-r` hook), 13 of the 20 new tests fail:
+M1 (3), M2 (1), M3 (3), M4 (1), m1, m2, m3, m4 and n1; the other seven m5 tests are coverage for mutants and pass on
+both. `bin/rubocop scripts/validate_social/doom.rb`: no offences.
+
+**DT7 run record (m6).** Tool versions for every run above: `ruby 2.7.0p0 (2019-12-25 revision 647ee6f091)
+[x86_64-linux-gnu]` at `/usr/bin/ruby` (`RBENV_VERSION=2.7.8` set in the shell but the rbenv shim is not the `ruby` on
+the PATH here), `json-schema 6.2.0`, node v22.11.0. Corpus sample (scratch `/data/tmp/scratch/ded-DBE-r1/`, no
+exports): 30 shipped scenarios (every 12th `scenarios/*/scenario.json.erb` plus `eh_lodge` and the deduction
+scenarios) run through `ValidateSocial.check` in process with the old and the new `doom.rb`: the outputs are
+identical, and no scenario without `doom` gives a `DOOM:` line (0 in total). The sample list also held 19 directory
+names from a loose `ls` that did not parse (the same `ENOENT` in both arms); they add nothing. Files:
+`corpus_old.json`, `corpus_new.json`, `sample.txt`, `corpus.rb`, `hook.rb`.
