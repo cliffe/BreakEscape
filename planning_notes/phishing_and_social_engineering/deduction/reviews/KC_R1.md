@@ -404,3 +404,7 @@ Delta of 361d45ae9 (Sonnet, read-only). Run: validator `--strict-social --no-gra
 | info | 2 (D6, D7) |
 
 Verdict: clean, 0B/0M. Fix D1, D4 and D5 if touching it again. Nothing here needs a design decision or an Opus round.
+
+### Delta outcomes
+
+Fixed in f44e9a494 (D1-D5). D1: the Ahmed alibi note no longer mentions the quarry trip. D2: `closingLine` now says "What made Novak a sleeper was a cult burner she carried." D3: the Baptiste travel note reads "Ahmed did not tell you she had never been to the quarry. He would have." D4: `pigeonholeUnfound` now reads "You worked this out by count; the <label> would have shown it directly." (`byCountLine` passes a lower-case `label`); the model test pins it on fixture A and a second case on fixture B (`personal_device`). D5: `tips_more` also shows on `se_intel_c_novak_kit_2`, `baptiste_kit_1` and `ahmed_kit_1` (declared as VARs). Proof: validator `--strict-social --no-graph` 0 errors; dialoguelint, inkcheck and loopcheck clean; board and board-model JS tests pass; bridges deduction-c 56/56, -wrong 25/25, -wary 20/20, -release 21/21, sc1-board 59/59, no re-runs. D6 and D7 left as info.
