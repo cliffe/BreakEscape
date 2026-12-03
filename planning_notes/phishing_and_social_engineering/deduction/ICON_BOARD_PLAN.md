@@ -36,7 +36,7 @@ view and in-session memory; none of them is written to globals or `player_state`
 +------------------------------------------------------------------------------------------+
 ```
 
-(The lodge sets `nudge: false`, so its real board has no ready chip; the sketch shows where it sits.)
+(The lodge sets `nudge: "afterTip"`, so its chip appears only after the count tip, §1.9.)
 
 - **Rows** are suspects: headshot, name (role in the tooltip and Words mode), one column per `slot`, the mark control.
 - **Slots per suspect.** Every cell a suspect has is a tile, found or not: one for an `exactlyOne` slot, as many as
@@ -176,6 +176,30 @@ each icon is learned as it is earned. There are three call sites: `apply-actions
 `img` with `alt=""`, built with DOM calls, not `options.html`) and changes all three sites. Words mode covers anyone
 who wants captions all the time.
 
+### 1.9 Teaching elimination (lightly, naming nobody)
+
+Counting what is left is the best-liked step, but a player who is never shown it misses it, and then the debrief
+praises a method they never used. The board teaches it through what it shows, with a visible cue whenever a hint
+arrives:
+
+- **Full rows look full.** A row whose tiles are all found gets a `row-full` frame and a small lock badge on its
+  last tile ("Full: k of k" in its accessible name and Words caption). It can visibly take no other sign.
+- **Supply pips say how many exist.** A header icon whose pips are all filled gets the tick badge ("all found").
+  Nothing on the board ever says which row holds a missing one: that step stays the player's.
+- **A one-time count tip.** The first time any row becomes full while some pip is still empty, the full row's frame
+  pulses once (reduced-motion: a static outline), a lightbulb icon lights in the key's corner, and a tip card opens
+  under the key: "A full row has no room left. The dots show how many of each sign exist, so a sign not found yet
+  must be in a row that still has room." It names no one and does not say which sign. It closes with X or Escape
+  and stays re-readable from the lightbulb. It is shown once per game, kept with the board's existing `ded_seen:`
+  writes as one boolean (`ded_seen:tip_count`).
+- **The ready chip after the tip.** A new `nudge` value `"afterTip"` shows the nameless "x N ready" chip (§1.1) only
+  once the count tip has been seen. When the chip first appears it pulses once and the live region says "Some rows
+  can be settled now." The lodge moves from `nudge: false` to `"afterTip"`. Cases with `"summary"` show the chip from
+  the start, as today.
+- **The debrief matches play.** Debrief notes that tell the player "you worked this out by count" are reworded to
+  say it could be settled by count ("only one row had room left for it"), since not every player counted. C8 rewords
+  the lodge's notes; other cases' notes are checked in their C packets.
+
 ## 2. Data model
 
 ### 2.1 New keys (all optional, view-only)
@@ -187,11 +211,11 @@ who wants captions all the time.
 | `clues.<id>.short` | Plain text, at most 16 characters, for the Words caption; falls back to `label` |
 | `slots[].icon`, `slots[].short` | Column header icon and one word |
 | `profiles[].icon` | Key-line badge; default `suspect-guilty` (the hood) |
-| `strings.*` (new) | `keyHeading`, `keyGuilty`, `readyChip`, `wordsToggle`, `tileUnknown`, `tileDestroyed`, `fitsStamp`, `byCount`, `noneFit`, `settledByCount`, `holdNow`. B2 adds each to the schema's `strings` list |
+| `strings.*` (new) | `keyHeading`, `keyGuilty`, `readyChip`, `wordsToggle`, `tileUnknown`, `tileDestroyed`, `fitsStamp`, `byCount`, `noneFit`, `settledByCount`, `holdNow`, `rowFull`, `allFound`, `countTip`, `readyLive`. B2 adds each to the schema's `strings` list |
 
 Reused as they are: `suspects`, `slots` and `perSuspect` (rows, tile counts); cells in `intelFacts` (tiles);
 `clues.count` (pips); `rule` with `clause` / `notClause` (key and sentences); `marked` and `markedLabel` (star);
-`verdictNoun` (words); `nudge` (the ready chip). `text` stays schema-required and feeds the text view and the debrief.
+`verdictNoun` (words); `nudge` (the ready chip, plus the new value `"afterTip"`, §1.9). `text` stays schema-required and feeds the text view and the debrief.
 
 ### 2.2 Key grammar (exact)
 
@@ -246,7 +270,7 @@ half-matches. **Wrona** terrace, not on the forum, wave, flask (two HAS cells).
 
 Other lodge changes: the key heading is "The circle's signs"; the `scenario_brief` swaps its profile prose for "The
 key on your board shows the circle's three signs" (DAGON_STORY_PLAN §2.8: S2 then applies to `profiles[sworn].text`
-only); `showMarked` and `countsView` are removed; `nudge` stays `false`, so the lodge has no ready chip.
+only); `showMarked` and `countsView` are removed; `nudge` becomes `"afterTip"` (§1.9).
 
 **Plain-reading offer, repurposed.** The plain reading (`plain_read`, `lodge_hint_taken`, the hub choice at
 `ded_l_handler.ink:163`) is retired, since the key is the plain reading. The wrong-call mapping
@@ -278,9 +302,9 @@ selection borders and `border-radius: 0`. Captions use `--se-font-pixel` at a wh
 `forum` exists only as the base of `forum/none`. Shared across cases: `coin`, `key`, `hall`, `name-tag`.
 
 **Slots (10):** `slot-where`, `slot-when`, `slot-access`, `slot-money`, `slot-online`, `slot-has`, `slot-sign`,
-`slot-want`, `slot-device`, `slot-sent`. **Interface (12):** `tile-found`, `tile-unknown`, `tile-destroyed`,
+`slot-want`, `slot-device`, `slot-sent`. **Interface (14):** `tile-found`, `tile-unknown`, `tile-destroyed`,
 `badge-new`, `badge-recovered`, `badge-count`, `overlay-none`, `chip-no`, `suspect-guilty`, `suspect-clear`, `tide`,
-`magnifier` (reusing `star`, `pencil`, `mark-tick`, `mark-cross`). **Total: 61** (39 clue, 10 slot, 12 interface).
+`magnifier`, `row-full`, `lightbulb` (reusing `star`, `pencil`, `mark-tick`, `mark-cross`). **Total: 63** (39 clue, 10 slot, 14 interface).
 
 **Slot-to-icon table** (the 18 slot ids in the shipped cases onto the 10 slot icons):
 
@@ -308,7 +332,7 @@ stairs, shelf, desk, weir, station: each its own outline). Every icon must still
 deuteranopia simulation.
 
 **Making them.** Placeholders first (A2): a script draws each as a frame with a simple shape and a two-letter
-monogram, so code and data do not wait. Final art (A3): the 12 interface pieces are drawn by hand with PixelLab's
+monogram, so code and data do not wait. Final art (A3): the 14 interface pieces are drawn by hand with PixelLab's
 free `pixelart_workbench` (exact frames, badges and the chip). The 49 clue and slot icons come from PixelLab: four
 style samples for the owner (Q3), then one `create_1_direction_object` call at 32 px with all 49 `item_descriptions`
 (64 slots, 10 generations a call); budget the sample call plus two or three batch calls for rerolls, about 40
@@ -319,7 +343,7 @@ generations in all; cut the grid into the file names above.
 | Feature | Fate |
 |---|---|
 | `countsView` | **Adapt**: icon view always shows nameless pips under the headers, whatever `countsView` says; text view unchanged |
-| `nudge` | **Adapt**: the summary form becomes the nameless ready chip (§1.1); the per-card form is not drawn in the icon view; text view unchanged |
+| `nudge` | **Adapt**: the summary form becomes the nameless ready chip (§1.1), and `"afterTip"` shows it only after the count tip (§1.9); the per-card form is not drawn in the icon view; text view unchanged |
 | `showMarked` | **Adapt**: icon view draws the star only where a profile uses `markedAtLeast` (SC2, fixtures A and D, the icon test case), still gated by `showMarked`, with marked supply icons starred too. The lodge drops it |
 | Lodge plain-reading offer | **Repurpose** as wrong-call feedback (§3); the plain reading itself retires |
 | Profile `text` / `parts` | **Keep** for the text view and debrief; the icon view uses `rule` and clauses |
@@ -347,7 +371,7 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
   small `doom` block with reveal "now", and a bridge `bridge-deduction-icons.jsonl`. No Hacktivity test loads the
   deduction fixtures today; if one comes to, add this case to its fixture list.
 - **JS model** (new `social-deduction-board-icons-model.test.mjs`, built from that scenario): the grammar and
-  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards; the Sherlock
+  fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards and `"afterTip"`; full rows and the all-found tick; the count tip shown once per game, only when a row fills while a pip is empty, never naming a row's owner or a sign; the Sherlock
   click once per change in the suspect's own held cells and only after a mark; every strip row in §1.5 from a canned
   verdict answer, including an ink call with no board mark, a `guiltyCount` call, a right call on undecided evidence
   (case e, never "Settled by the count"), a picked line that does not fit while another does, and the reload form;
@@ -380,7 +404,9 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
   `boardView` arrives and hidden tiles carry no clue in the DOM; a lodge reload after an in-world call (stamp and "with
   what you hold now" why return); keyboard-only and reduced-motion passes; the lodge sim and DL checks re-run.
 - **Blind check BC4** (Sonnet plays, opus55 reviews) on SC1, SC7c and the lodge. Pass: right people named; "I worked
-  it out"; the key read without asking; after a wrong call the player can say why and that the tide rose.
+  it out"; the key read without asking; after a wrong call the player can say why and that the tide rose. A stuck-player persona (as in
+  `LODGE_PERSONA_STUCK_1.md`) notices the count tip when it appears and can explain "a full row has no room" in their
+  own words.
 
 ## 8. Build packets (no two edit the same file at once)
 
@@ -427,9 +453,9 @@ runtime.lastVerdict(s) -> { outcome, truth, heldAtCall: [fact], doomEntries: [] 
    reading what is already on the board. Recommended: yes. The alternative is to show fits only in a call's result.
 2. **Supply pips.** Show, under each column header, how many of each clue exist and how many you have found (pips
    only, never whose)? Recommended: yes, always on. Counting is the step players liked best.
-3. **Icon art.** 61 icons: 39 clue icons covering all 51 clues in SC1 to SC7c and the lodge (the "no ..." clues reuse
-   a base icon with a slash), 10 column icons and 12 interface pieces. Placeholders go to the blind check first. Then
-   the 12 interface pieces are drawn by hand in PixelLab's free editor, and the 49 clue and column icons come from
+3. **Icon art.** 63 icons: 39 clue icons covering all 51 clues in SC1 to SC7c and the lodge (the "no ..." clues reuse
+   a base icon with a slash), 10 column icons and 14 interface pieces. Placeholders go to the blind check first. Then
+   the 14 interface pieces are drawn by hand in PixelLab's free editor, and the 49 clue and column icons come from
    PixelLab: four style samples for you to pick, then one batch call, about 40 generations in all with rerolls.
    Recommended: yes, in that order, in a style that matches the board's existing small icons.
 4. **SC1's poisoner rule.** "Was not seen elsewhere at nine" is the same as "was in the study corridor" in SC1. Rewrite
