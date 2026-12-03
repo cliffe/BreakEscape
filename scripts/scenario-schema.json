@@ -1811,7 +1811,7 @@
             "type": "object",
             "required": ["via"],
             "properties": {
-              "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "favour"]},
+              "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"type": "string"},

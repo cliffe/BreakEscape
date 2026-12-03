@@ -3,6 +3,7 @@
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
+require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 
 # The deduction board lints (deduction plan §8, §5.10). Called as its own hook beside Exercises.check, before
 # ValidateSocial.check's `social` early return, so DL20 fires on a scenario with a deduction board and no `social`
@@ -1188,10 +1189,16 @@ module ValidateSocial
       end
     end
 
+    # The full finding ids (host.service.weakness) of the scenario's network model: what an `ops` route may name.
+    def self.ops_finding_ids(d)
+      d.memo[:ops_findings] ||= BreakEscape::NetworkModel.weaknesses(d.json).map { |w| w[:finding_id] }.to_set
+    end
+
     def self.route_resolves?(d, fact, route, grants)
       case route['via']
       when 'npc', 'object', 'trigger', 'timer' then grants.include?([route['via'], route['id'], fact])
       when 'osint', 'mail' then text?(route['room'])
+      when 'ops' then ops_finding_ids(d).include?(route['id'])
       else false
       end
     end

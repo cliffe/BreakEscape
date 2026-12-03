@@ -18,7 +18,7 @@ module BreakEscape
 
     CELL_GLOBAL_PREFIX = 'se_intel_'.freeze
     FADE_PREFIX = 'deduction_faded_'.freeze
-    CLAIM_VIAS = %w[npc object trigger timer osint mail].freeze
+    CLAIM_VIAS = %w[npc object trigger timer osint mail ops].freeze
     ROUTE_CLAIM_VIAS = %w[object trigger timer].freeze
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
@@ -1048,6 +1048,7 @@ module BreakEscape
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
       when 'mail' then found_mail_claim_ok?(fact)
+      when 'ops' then Array(player_state['opsUsed']).include?(route['id'])
       else true
       end
     end
