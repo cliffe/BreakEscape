@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>ca00_first_play — dependency graph</h1>
-  <p class="sub">You're on an authorised exercise at Quayholt Insurance, a fictional company. This is a short brief before your first episode: how the course works, what is…</p>
+  <p class="sub">You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report.…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -136,8 +136,8 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Total tasks</th><td class="val">2</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 2</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
@@ -271,14 +271,20 @@
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_anjali_rao_3("Anjali Rao")
+  rc_npc_darren_price_4("Darren Price")
+  rc_npc_niamh_doherty_5("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_anjali_rao_3
+  training_room --> rc_npc_darren_price_4
+  training_room --> rc_npc_niamh_doherty_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_anjali_rao_3,rc_npc_darren_price_4,rc_npc_niamh_doherty_5 npc
   class node_start start`
     };
     const rendered = {};

@@ -2,7 +2,7 @@
 
 # ca_pre_general_v2_ba — Scenario Graph Reference
 
-The first of two short checks for all staff at Quayholt Insurance, a fictional company. Ten items from a Quayholt inbox: emails, a browser page and a sign-in prompt. Decide what to do with each one. Your result is saved so the second check can compare with it.
+The first of two short checks for all staff at Quayholt Insurance. Ten items from a Quayholt inbox: emails, a browser page and a sign-in prompt. Decide what to do with each one. Your result is saved so the second check can compare with it.
 
 ## Scenario Statistics
 

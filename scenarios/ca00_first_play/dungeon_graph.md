@@ -2,14 +2,14 @@
 
 # ca00_first_play — Scenario Graph Reference
 
-You're on an authorised exercise at Quayholt Insurance, a fictional company. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.
+You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Total tasks | 2 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_anjali_rao_2("Anjali Rao")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_anjali_rao_3("Anjali Rao")
+  rc_npc_darren_price_4("Darren Price")
+  rc_npc_niamh_doherty_5("Niamh Doherty")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_anjali_rao_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_anjali_rao_3
+  training_room --> rc_npc_darren_price_4
+  training_room --> rc_npc_niamh_doherty_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_anjali_rao_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_anjali_rao_3,rc_npc_darren_price_4,rc_npc_niamh_doherty_5 npc
   class node_start start
 ```

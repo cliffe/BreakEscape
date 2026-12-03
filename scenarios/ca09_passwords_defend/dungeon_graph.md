@@ -2,7 +2,7 @@
 
 # ca09_passwords_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Tarrowby Logistics, a fictional company. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.
+You're on a training day at Tarrowby Logistics. Someone has a password of yours, from a breach of a site you forgot you used, and your phone is buzzing with prompts. Lock the account down. No real password is ever typed here.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_nilesh_solanki_2("Nilesh Solanki")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_nilesh_solanki_3("Nilesh Solanki")
+  rc_npc_fatima_begum_4("Fatima Begum")
+  rc_npc_chidi_okeke_5("Chidi Okeke")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_nilesh_solanki_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_nilesh_solanki_3
+  training_room --> rc_npc_fatima_begum_4
+  training_room --> rc_npc_chidi_okeke_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_nilesh_solanki_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2 item
+  class rc_npc_nilesh_solanki_3,rc_npc_fatima_begum_4,rc_npc_chidi_okeke_5 npc
   class node_start start
 ```

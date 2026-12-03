@@ -2,7 +2,7 @@
 
 # ca15_shadow_it_defend — Scenario Graph Reference
 
-You're on a training exercise at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.
+You're on a training day at Tarrowby Logistics. This one is about shadow IT: staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut. Client files are due by Monday and the share is slow. USB sticks that turned up and 'quicker way' messages are waiting: some are safe, some aren't. Match each shortcut to the approved way, then sort the messages. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check.
 
 ## Scenario Statistics
 

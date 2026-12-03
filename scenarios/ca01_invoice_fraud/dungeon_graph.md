@@ -2,7 +2,7 @@
 
 # ca01_invoice_fraud — Scenario Graph Reference
 
-Awareness episode E1. You're on an authorised exercise at Brightwell Foods, a fictional food manufacturer. First you're on the red team: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.
+Awareness episode E1. You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_adaeze_okafor_2("Adaeze Okafor")
+  rc_kit_coffee_2{"Coffee station"}
+  rc_kit_cooler_3{"Water cooler"}
+  rc_kit_ca01_notice_4{"Payments team notice"}
+  rc_npc_adaeze_okafor_5("Adaeze Okafor")
+  rc_npc_agnieszka_duda_6("Agnieszka Duda")
+  rc_npc_gwen_pritchard_7("Gwen Pritchard")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_adaeze_okafor_2
+  training_room --> rc_kit_coffee_2
+  training_room --> rc_kit_cooler_3
+  training_room --> rc_kit_ca01_notice_4
+  training_room --> rc_npc_adaeze_okafor_5
+  training_room --> rc_npc_agnieszka_duda_6
+  training_room --> rc_npc_gwen_pritchard_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_adaeze_okafor_2 npc
+  class rc_training_kiosk_1,rc_kit_coffee_2,rc_kit_cooler_3,rc_kit_ca01_notice_4 item
+  class rc_npc_adaeze_okafor_5,rc_npc_agnieszka_duda_6,rc_npc_gwen_pritchard_7 npc
   class node_start start
 ```

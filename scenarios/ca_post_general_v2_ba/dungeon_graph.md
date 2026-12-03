@@ -2,7 +2,7 @@
 
 # ca_post_general_v2_ba — Scenario Graph Reference
 
-The second of two short checks for all staff at Quayholt Insurance, a fictional company. Ten new items from a Quayholt inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for all staff at Quayholt Insurance. Ten new items from a Quayholt inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

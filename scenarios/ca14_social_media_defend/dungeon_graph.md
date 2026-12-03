@@ -2,7 +2,7 @@
 
 # ca14_social_media_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Merrin & Sallow Architects, a fictional practice. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.
+You're on a training day at Merrin & Sallow Architects. A feed and an inbox are waiting: some posts are fine, some give too much away, and some messages were made to pull work details out of you. Sort them, close the gaps, and report the fakes. Reporting or checking when you're unsure is always fine and never marked down.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_julian_sallow_2("Julian Sallow")
+  rc_kit_sofa_2{"Sofa"}
+  rc_npc_julian_sallow_3("Julian Sallow")
+  rc_npc_lorna_easton_4("Lorna Easton")
+  rc_npc_delphine_arvanitis_5("Delphine Arvanitis")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_julian_sallow_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_npc_julian_sallow_3
+  training_room --> rc_npc_lorna_easton_4
+  training_room --> rc_npc_delphine_arvanitis_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_julian_sallow_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2 item
+  class rc_npc_julian_sallow_3,rc_npc_lorna_easton_4,rc_npc_delphine_arvanitis_5 npc
   class node_start start
 ```

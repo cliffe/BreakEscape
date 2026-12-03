@@ -2,7 +2,7 @@
 
 # ca_post_helpdesk_ba — Scenario Graph Reference
 
-The second of two short checks for IT service desk staff at Quayholt Insurance, a fictional company. Ten new items from the IT service desk queue, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for IT service desk staff at Quayholt Insurance. Ten new items from the IT service desk queue, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

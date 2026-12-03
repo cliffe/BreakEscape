@@ -2,7 +2,7 @@
 
 # ca_pre_data_conduct_ab — Scenario Graph Reference
 
-The first of two short checks for all staff at Carrholme Services, a fictional company. Ten items from a Carrholme inbox and phone: emails and a call about data and conduct. Decide what to do with each one. Your result is saved so the second check can compare with it.
+The first of two short checks for all staff at Carrholme Services. Ten items from a Carrholme inbox and phone: emails and a call about data and conduct. Decide what to do with each one. Your result is saved so the second check can compare with it.
 
 ## Scenario Statistics
 

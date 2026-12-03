@@ -2,7 +2,7 @@
 
 # ca_post_finance_ab — Scenario Graph Reference
 
-The second of two short checks for finance staff at Brightwell Foods, a fictional company. Ten new messages from a payments inbox. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for finance staff at Brightwell Foods. Ten new messages from a payments inbox. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 
