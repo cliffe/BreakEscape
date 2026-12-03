@@ -151,6 +151,17 @@ test('pinHints on: each not-yet-noted block shows a visible Pin, replaced by Not
     assert.match(pierce.textContent, /Noted/);
 });
 
+test('pinFactsOnly (opt-in): the pin shows only on blocks that carry a fact', () => {
+    setGlobals();
+    social.osint.pinHints = true;
+    social.osint.pinFactsOnly = true;
+    const s = open();
+    const open_ = s.container.querySelectorAll('.ob-block:not(.is-noted)');
+    const withFact = [...open_].filter((b) => b.getAttribute('data-fact'));
+    assert.equal(s.container.querySelectorAll('.ob-pin').length, withFact.length);
+    assert.ok(withFact.length < open_.length, 'the page has blocks with no fact, which show no pin');
+});
+
 test('pinHints: the pin word is data (osint.pinLabel)', () => {
     setGlobals();
     social.osint.pinHints = true;
@@ -159,23 +170,26 @@ test('pinHints: the pin word is data (osint.pinLabel)', () => {
     assert.match(s.container.querySelector('.ob-pin').textContent, /Add to notes/);
 });
 
-test('noteToast (opt-in): a toast when a block is recorded, once per fact; off by default', () => {
+test('noteToast (opt-in): a line over the browser when a block is recorded, once per fact; off by default', () => {
     const alerts = [];
     window.gameAlert = (...a) => alerts.push(a);
+    const lines = (s) => [...s.container.querySelectorAll('.ob-note-toast')].map((e) => e.textContent);
     setGlobals();
     let s = open();
     pick(s, 'row_pierce');
-    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 0, 'default: unchanged, no toast');
+    assert.equal(lines(s).length, 0, 'default: unchanged, no line');
     setGlobals();
     social.osint.noteToast = true;
     s = open();
     pick(s, 'row_pierce');
     pick(s, 'row_pierce');
-    const toasts = alerts.filter((a) => /^Noted: Melanie Pierce works in Finance/.test(a[0]));
-    assert.equal(toasts.length, 1);
-    assert.equal(toasts[0][1], 'success');
-    pick(s, 'row_baker');   // no fact: nothing recorded, no toast
-    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 1);
+    assert.equal(lines(s).length, 1);
+    assert.match(lines(s)[0], /^Noted: Melanie Pierce works in Finance/);
+    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 0, 'not a game toast: it would wait behind the open browser');
+    pick(s, 'row_baker');   // no fact: nothing recorded, no line
+    assert.equal(lines(s).length, 1);
+    s.complete(true);
+    assert.equal(lines(s).length, 0, 'gone on close');
     delete window.gameAlert;
 });
 
@@ -1090,7 +1104,8 @@ test('noteToast and leaveReminder on a withheld (pending) deduction cell: toasts
         const s = open();
         pick(s, 'row_baker');
         pick(s, 'row_baker');
-        assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 1, 'one toast for the pending pick');
+        const lines = [...s.container.querySelectorAll('.ob-note-toast')].map((e) => e.textContent);
+        assert.deepEqual(lines, ['Noted: added to your notes'], 'one line for the pending pick, no raw cell id');
         alerts.length = 0;
         s.complete(true);
         const drawn = s.getTestState().osint.blocks.filter((x) => x.fact).length;

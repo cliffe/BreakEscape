@@ -878,7 +878,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
         // is reachable. Default off keeps every other deployment unchanged.
-        const pin = this.osint.pinHints === true && !held
+        const pin = this.osint.pinHints === true && !held && (this.osint.pinFactsOnly !== true || !!fact)
             ? h('span', { class: 'ob-pin' }, icon('pin'),
                 h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
             : null;
@@ -923,14 +923,14 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 // does not hand back the claim promise, so a refusal is not seen here; the runtime warns.)
                 if (!this._collected.includes(fact)) this._collected.push(fact);
                 this._flash = block.id;
-                // Opt-in (osint.noteToast): a toast at the moment of recording, for a scenario whose blocks
-                // are easy to read without picking (the inline "Noted" line sits under the block, off screen
-                // in a long page). Once per fact: a repeat click on a pending cell stays quiet.
-                // A withheld deduction cell answers pending (the server decides), and its own "Noted" toast waits
-                // behind this open browser, so pending toasts here too (once per fact, tracked in _noteToasted).
+                // Opt-in (osint.noteToast): a line that shows at the moment of recording, for a scenario whose blocks
+                // are easy to read without picking (the inline "Noted" line sits under the block, off screen in a long
+                // page). It is drawn inside this browser: a game toast would wait behind the open browser and
+                // land only on close. A withheld deduction cell (res.pending, every lodge forum pick) has no fact
+                // text yet, so it says so plainly. Once per fact: a repeat click on a pending cell stays quiet.
                 if (this.osint.noteToast === true && (res.granted || res.pending) && !this._noteToasted.has(fact)) {
                     this._noteToasted.add(fact);
-                    window.gameAlert?.(`Noted: ${factText}`, 'success', this.osint.noteToastTitle || 'Noted', 3500);
+                    this._showNoteToast(res.granted ? `Noted: ${factText}` : 'Noted: added to your notes');
                 }
                 // The grant_fact action toasts this; the browser calls grantFact
                 // itself, so the same line has to fire here (P2-T F4).
@@ -1000,6 +1000,23 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         else (this._answerLibP || Promise.resolve()).then(run);
     }
 
+    /** A short line over the browser (osint.noteToast); replaced by the next, gone after 3.5 s or on close. */
+    _showNoteToast(text) {
+        try {
+            const doc = this.container.ownerDocument || document;
+            this._noteToastEl?.remove();
+            clearTimeout(this._noteToastTimer);
+            const el = doc.createElement('div');
+            el.className = 'ob-note-toast';
+            el.setAttribute('role', 'status');
+            el.textContent = text;
+            this.container.appendChild(el);
+            this._noteToastEl = el;
+            this._noteToastTimer = setTimeout(() => { el.remove(); }, 3500);
+            this._noteToastTimer?.unref?.();
+        } catch (err) { /* feedback only */ }
+    }
+
     /**
      * Opt-in (osint.leaveReminder, true or the line to show): leaving with noteable blocks drawn but not picked
      * says so once, so a player cannot read a page, walk away and find nothing recorded. Not shown in answer
@@ -1020,6 +1037,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     complete(success) {
+        clearTimeout(this._noteToastTimer);
+        this._noteToastEl?.remove();
         // Only a call that really closes the browser (the framework ignores a stale instance's)
         if (!this._reminded && window.MinigameFramework?.currentMinigame === this) { this._reminded = true; this._remindUnnoted(); }
         return super.complete(success);
