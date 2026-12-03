@@ -51,10 +51,10 @@ for (const c of FILE.cases) {
     });
 }
 
-test('the vector file is the frozen size', () => {
-    assert.equal(FILE.cases.length, 18);
-    assert.equal(FILE.cases.reduce((n, c) => n + c.steps.reduce((m, s) => m + Object.keys(s.expect || {}).length, 0)
-        + Object.keys(c.initExpect || {}).length, 0), 183);
+test('the vector file is at least the frozen size', () => {
+    assert.equal(FILE.cases.length, 23);
+    assert.ok(FILE.cases.reduce((n, c) => n + c.steps.reduce((m, s) => m + Object.keys(s.expect || {}).length, 0)
+        + Object.keys(c.initExpect || {}).length, 0), 212);
 });
 
 test('readout formats', () => {

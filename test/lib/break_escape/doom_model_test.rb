@@ -51,12 +51,12 @@ module BreakEscape
       end
     end
 
-    test 'the vector file is the frozen size' do
-      assert_equal 18, FILE['cases'].length
+    test 'the vector file is at least the frozen size' do
+      assert_equal 23, FILE['cases'].length
       checks = FILE['cases'].sum do |c|
         c['steps'].sum { |s| (s['expect'] || {}).length } + (c['initExpect'] || {}).length
       end
-      assert_equal 183, checks
+      assert_equal 212, checks
     end
 
     test 'readout formats' do
