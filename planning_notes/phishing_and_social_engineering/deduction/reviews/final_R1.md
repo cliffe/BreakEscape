@@ -511,3 +511,11 @@ Finish line on all 10 (`fin2.rb`, no verdicts, nothing completed): SC1 true (now
 PM-1, PM-2, PM-3 and PM-5 are confirmed fixed. PM-4 is partly fixed and carried as PM2-2. PM-6 was left by choice.
 
 **Verdict: clean of blockers and majors. Under the round rules the pre-mission loop closes here.** The four minors go on the open list. PM2-1 needs the orchestrator's design call before the first real mission's blind run.
+
+### Pre-mission round 2 outcomes
+
+- **PM2-1 fixed.** `nudgeHowLine` (`deduction-strings.js`) returns "Check the counts." for every `how: 'count'`; no clue is ever named. A comment says it was removed on purpose. `nudgeHowCountClue` is deleted. Callers are unchanged (the `clues` argument is now unused).
+- **PM2-2** goes away with PM2-1 (no label after "for").
+- **PM2-3 fixed.** `social-deduction-board-model.test.mjs` now sweeps the JSON fixtures plus `fixtures/social/deduction-cases.json` (the 10 rendered case and showcase scenarios, from `render_erb_to_json`) over every subset up to 14 cells, else every prefix plus 3000 seeded sets. It asserts one nudge text per how across guilty and clear suspects, and no clue label in any line. It also checks that both guilty and clear count decisions occur.
+- **PM2-4 fixed, with a correction.** B's step at :120 asserts the HR summary is noted exactly once. In the live run the Haddad and Morgan cells settled after the 6 s flush, so the toasts were per-cell ("Noted: Haddad: no grievance", "Noted: Morgan: no grievance") and no batch toast appeared. The check accepts the batch toast or exactly one per-cell toast each. The comment is fixed.
+- **PM2-7**: the d-end and B nudge regexes now pin the exact "Check the counts." text.
