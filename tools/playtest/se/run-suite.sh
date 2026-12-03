@@ -64,6 +64,7 @@ JOBS=(
   sc4-press-band:showcase_deduction_tamper sc4-accuse:showcase_deduction_tamper sc4-lift:showcase_deduction_tamper sc4-lockout:showcase_deduction_tamper
   sc2-verdicts:showcase_deduction_verdicts sc2-wrong:showcase_deduction_verdicts sc2-photo:showcase_deduction_verdicts sc2-kindled:showcase_deduction_verdicts sc2-novouch:showcase_deduction_verdicts sc2-ko:showcase_deduction_verdicts
   sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours
+  sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours
 )
 
 new_game() { # scenario -> game id
