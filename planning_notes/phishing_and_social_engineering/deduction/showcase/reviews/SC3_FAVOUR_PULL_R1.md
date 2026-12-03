@@ -398,3 +398,15 @@ HEAD 95bdeef0a (keyless server on :3101, one job at a time, fresh game per job).
 | 6 | sc3-favours-lost | not run | - | - |
 | 7 | sc3-favours | not run | - | - |
 | 8 | sc3-favours-release | not run | - | - |
+
+### FP-P live run: seq 139 diagnosis and fix
+
+Cause: a stale bridge assertion, not a game bug. The HaX phone chat keeps the whole transcript, so
+after the favour the container text still held the first visit's "The key to the parcel book is behind
+the IT cupboard door." above the new tip. The eval joined every snapshot and failed its negative match.
+A diagnostic run on :3101 showed `sc3_pass_off` true, the new tip "The reception drawer's open now.
+That's where the parcel book is kept." shown, and the old line only in the history. VAR declaration,
+sync and start-tip knot are correct. Fix: `bridge-sc3-favours-checked` line 69 and `-late` line 70 read
+only the text after the last "Where do I start?" prompt of the final snapshot; test
+`test/js/sc3-start-tip-bridge.test.mjs`. Re-run of sc3-favours-checked on :3101: 29/29 PASS (logs in
+/data/tmp/scratch/sc3-fp-fix/).
