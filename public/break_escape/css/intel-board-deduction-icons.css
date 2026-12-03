@@ -159,15 +159,16 @@
     height: var(--ded-tile-size);
     background: url('../assets/icons/deduction/tile-found.png') center / 100% 100% no-repeat;
 }
-/* the "no" chip: its edge is drawn in the PNG; no CSS radius */
+/* the "no" chip: its edge is drawn in the PNG (no baked word; the word is DOM text); no CSS radius */
 .ded-root .ded-nochip {
     gap: 4px;
     min-height: 44px;
     padding: 0 8px;
     border-radius: 0;
     background: url('../assets/icons/deduction/chip-no.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
 }
-.ded-root .ded-no-word { font-size: 16px; }
+.ded-root .ded-no-word { font-size: 16px; line-height: 24px; color: var(--ded-paper); white-space: nowrap; image-rendering: pixelated; }
 .ded-root .ded-glyph { position: relative; display: inline-flex; width: var(--ded-icon-size); height: var(--ded-icon-size); }
 .ded-root .ded-glyph-img,
 .ded-root .ded-glyph-slash { width: var(--ded-icon-size); height: var(--ded-icon-size); }

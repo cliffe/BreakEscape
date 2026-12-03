@@ -619,3 +619,14 @@ test('the (i) button opens the stakes line; Escape closes it', async () => {
     scene._deduction.requestClose();
     assert.ok(!scene.container.querySelector('.ded-info'));
 });
+
+test('the "no" chip: its background PNG carries no baked word (the DOM word is drawn over it, so a baked one doubled up as a clipped "Mo")', () => {
+    const png = readFileSync(join(root, 'public/break_escape/assets/icons/deduction/chip-no.png'));
+    // 44x20 RGBA from the generator: border and one flat fill, so the compressed data stays tiny (a baked word added pixels)
+    assert.ok(png.length < 150, `chip-no.png is ${png.length} bytes`);
+    const gen = readFileSync(join(root, 'tools/make_deduction_icons.py'), 'utf8');
+    const block = gen.slice(gen.indexOf("(44, 20)"), gen.indexOf("out['chip-no']"));
+    assert.doesNotMatch(block, /text\(d/);
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    assert.match(css, /\.ded-no-word \{[^}]*white-space: nowrap/);
+});

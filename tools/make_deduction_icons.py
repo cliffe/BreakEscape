@@ -280,7 +280,7 @@ def interface():
     out['overlay-none'] = outline(im)
     im = Image.new('RGBA', (44, 20), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     d.rectangle((0, 0, 43, 19), fill=INK); d.rectangle((2, 2, 41, 17), fill=PAL['dred'])
-    text(d, 'NO', 5, 7, PAL['white'])
+    # no baked word: the chip's word is DOM text (strings.leafNo, which a case can say in its own words)
     out['chip-no'] = im
     out['suspect-guilty'] = make_clue('arch', 'dgrey', 'GU')
     out['suspect-clear'] = make_clue('circle', 'green', 'CL')
