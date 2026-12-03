@@ -11,6 +11,7 @@ import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npc
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { preloadPixelFont } from '../utils/pixel-text.js';
+import { tickReceptacleLabels } from '../systems/receptacle-labels.js';
 import { showInteractionMenu, isInteractionMenuOpen, closeInteractionMenu, tickInteractionMenu, openHandIcon, jabHandIcon, talkIcon } from '../ui/interaction-menu.js';
 import { menuIconsFor } from '../ui/menu-icons.js';
 import { resolveObjectField, evaluateGlobalCondition } from '../utils/conditional-text.js';
@@ -2780,6 +2781,8 @@ export function update(time, delta) {
     pendingOverlapWalk.update(Date.now());
     // An open pick-one menu: greys entries whose target went, closes on a room change or fight
     tickInteractionMenu(Date.now());
+    // ca16 M-1: floating labels over the receptacles a held item can go into
+    tickReceptacleLabels();
 
     // Where the player and NPCs have been, for "walking away" (q55 d, interaction-reach.js)
     walkAwayTracker.sample(window.player, allNpcSprites, Date.now());

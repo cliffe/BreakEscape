@@ -1,0 +1,105 @@
+// ca16 M-1: the tray menu's avoid box and the floating labels' visibility logic.
+// Run with: node test/js/receptacle-labels.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'warn', 'debug']) console[k] = () => {};
+const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const drop = await import(pathToFileURL(join(js, 'systems/receptacle-drop.js')).href);
+const labels = await import(pathToFileURL(join(js, 'systems/receptacle-labels.js')).href);
+
+const rec = (id, cx, cy, receptacle, extra = {}) => ({
+    x: cx, y: cy, displayWidth: 32, displayHeight: 32, active: true, visible: true,
+    scenarioData: { id, receptacle, ...extra }
+});
+const held = (tag, droppable = true) => ({ scenarioData: { id: `i_${tag}`, needsTag: tag, droppable } });
+const ids = (l) => l.map(r => r.id);
+const cam = { view: { x: 100, y: 50 }, zoom: 2, rect: { left: 10, top: 20, width: 400, height: 300 }, canvasWidth: 800, canvasHeight: 600 };
+
+test('clientBoxOf projects the union of bounds like tappedScreenBox', () => {
+    const box = drop.clientBoxOf([{ left: 120, top: 70, right: 152, bottom: 102 }, { left: 200, top: 60, right: 232, bottom: 92 }], cam);
+    // x: rect.left + (wx - view.x) * zoom * (400/800) = 10 + (wx-100)
+    assert.deepEqual(box, { left: 30, top: 30, right: 142, bottom: 72 });
+});
+
+test('clientBoxOf is null with no bounds or no view', () => {
+    assert.equal(drop.clientBoxOf([], cam), null);
+    assert.equal(drop.clientBoxOf([null], cam), null);
+    assert.equal(drop.clientBoxOf([{ left: 0, top: 0, right: 1, bottom: 1 }], null), null);
+    assert.equal(drop.clientBoxOf([{ left: 0, top: 0, right: 1, bottom: 1 }], { ...cam, canvasWidth: 0 }), null);
+});
+
+test('receptacleAvoidBox boxes the in-range receptacles from their sprite bounds', () => {
+    const a = rec('a', 136, 86, { label: 'A' }); a.getBounds = () => ({ left: 120, top: 70, right: 152, bottom: 102 });
+    const b = rec('b', 216, 76, { label: 'B' });   // no getBounds: falls back to the drawn rectangle 200..232 x 60..92
+    const room = { a, b };
+    const near = drop.receptaclesInRange(room, { x: 170, y: 90 }, null, 3);
+    assert.deepEqual(ids(near).sort(), ['a', 'b']);
+    assert.deepEqual(drop.receptacleAvoidBox(near, cam), { left: 30, top: 30, right: 142, bottom: 72 });
+    assert.equal(drop.receptacleAvoidBox([], cam), null);
+});
+
+test('extraTiles widens the reach; the default does not', () => {
+    const room = { r: rec('r', 300, 100, { label: 'R' }) };   // rect 284..316, 3 tiles = 96px
+    assert.deepEqual(drop.receptaclesInRange(room, { x: 200, y: 100 }, null), []);
+    assert.deepEqual(ids(drop.receptaclesInRange(room, { x: 200, y: 100 }, null, 3)), ['r']);
+});
+
+test('labels: shown within radius + 3 tiles while a matching item is held', () => {
+    const room = { r: rec('r', 300, 100, { label: 'R', accepts: ['t'] }) };
+    // 1.25 + 3 tiles = 136px from the rectangle edge at x=284
+    assert.deepEqual(ids(labels.receptacleLabelTargets(room, { x: 150, y: 100 }, [held('t')])), ['r']);
+    assert.deepEqual(labels.receptacleLabelTargets(room, { x: 147, y: 100 }, [held('t')]), []);
+});
+
+test('labels: hidden when nothing is held, or the held item is not accepted or not droppable', () => {
+    const room = { r: rec('r', 120, 100, { label: 'R', accepts: ['t'] }) };
+    const feet = { x: 100, y: 100 };
+    assert.deepEqual(labels.receptacleLabelTargets(room, feet, []), []);
+    assert.deepEqual(labels.receptacleLabelTargets(room, feet, undefined), []);
+    assert.deepEqual(labels.receptacleLabelTargets(room, feet, [held('other')]), []);
+    assert.deepEqual(labels.receptacleLabelTargets(room, feet, [held('t', false)]), []);
+    assert.deepEqual(ids(labels.receptacleLabelTargets(room, feet, [held('other'), held('t')])), ['r']);
+});
+
+test('labels: one entry per receptacle across several held items, nearest first; open receptacles take any item', () => {
+    const room = {
+        far: rec('far', 200, 100, { label: 'Far', accepts: ['t'] }),
+        near: rec('near', 130, 100, { label: 'Near' }),
+        no: rec('no', 140, 100, { label: 'No', accepts: ['z'] })
+    };
+    assert.deepEqual(ids(labels.receptacleLabelTargets(room, { x: 100, y: 100 }, [held('t'), held('t'), held('q')])), ['near', 'far']);
+});
+
+test('labels: hidden and inactive receptacles are skipped', () => {
+    const hid = rec('h', 120, 100, { label: 'H' }, {}); hid.visible = false;
+    assert.deepEqual(labels.receptacleLabelTargets({ hid }, { x: 100, y: 100 }, [held('t')]), []);
+});
+
+test('labelAnchor centres over the top edge', () => {
+    assert.deepEqual(labels.labelAnchor({ left: 30, top: 30, right: 142, bottom: 72 }), { x: 86, y: 26 });
+    assert.equal(labels.labelAnchor(null), null);
+});
+
+test('openInventoryItemMenu passes an avoid box when the menu has Put in entries, and none otherwise', async () => {
+    const { openInventoryItemMenu } = await import(pathToFileURL(join(js, 'systems/inventory-menu.js')).href);
+    const el = { scenarioData: { id: 'i', name: 'Item', droppable: true, takeable: true, needsTag: 't' }, alt: 'Item', click() {} };
+    const calls = [];
+    const show = (entries, x, y, title, opts) => calls.push({ entries, opts });
+    const ctx = { inventoryItems: [el], dropBlocked: null, receptacles: [{ id: 'r1', label: 'Box', distance: 1, obj: { getBounds: () => ({ left: 120, top: 70, right: 152, bottom: 102 }) } }] };
+    const w = { MinigameFramework: {}, game: { cameras: { main: { worldView: cam.view, zoom: cam.zoom } }, sys: { game: { canvas: { width: 800, height: 600, getBoundingClientRect: () => cam.rect } } } } };
+    openInventoryItemMenu(el, 5, 5, { ctx, window: w, showInteractionMenu: show });
+    assert.ok(calls.length, "menu shown");
+    assert.ok(calls[0].entries.some(e => e.label === 'Put in Box'));
+    assert.deepEqual(calls[0].opts.avoid, { left: 30, top: 40, right: 62, bottom: 72 });
+    calls.length = 0;
+    openInventoryItemMenu(el, 5, 5, { ctx: { ...ctx, receptacles: [] }, window: w, showInteractionMenu: show });
+    assert.equal(calls[0].opts.avoid, undefined);
+});

@@ -41,7 +41,7 @@ import { isDroppableInventoryItem, dropInventoryItem, putInventoryItem, isMagnet
 import { showInteractionMenu, menuIconsBase, openHandIcon } from '../ui/interaction-menu.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { consumableHealAmount, consumableKind } from './consumables.js';
-import { receptaclesInRange } from './receptacle-drop.js';
+import { receptaclesInRange, receptacleAvoidBox, cameraFactsOf } from './receptacle-drop.js';
 
 // interactions.js takes the chain's drop test and the drop itself from here, so the
 // menu and the chain read the same functions.
@@ -114,9 +114,9 @@ export function inventoryMenuFor(sprite, ctx = {}) {
 const dropEntryIndex = (entries) => entries.findIndex(e => e.id === 'drop');
 
 /** Receptacles in reach of the player for this tray item (ctx.receptacles overrides, for tests). */
-function receptaclesNear(sprite, ctx) {
+function receptaclesNear(sprite, ctx, win) {
     if (Array.isArray(ctx.receptacles)) return ctx.receptacles;
-    const w = ctx.window ?? (typeof window !== 'undefined' ? window : null);
+    const w = ctx.window ?? win ?? (typeof window !== 'undefined' ? window : null);
     const room = w?.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
     const p = w?.player;
     if (!room?.objects || !p) return [];
@@ -351,13 +351,20 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
     // The game's own menu overlay (ui/interaction-menu.js), titled with the item's name,
     // with keys 1 to 9 picking an entry
     const show = deps.showInteractionMenu ?? showInteractionMenu;
+    // ca16 M-1: with "Put in" entries the menu keeps clear of the receptacles it names
+    const putIds = new Set(entries.filter(e => e.id.startsWith('put:')).map(e => e.id.slice(4)));
+    let avoid = null;
+    if (putIds.size) {
+        const near = receptaclesNear(el, deps.ctx || {}, w).filter(r => putIds.has(r.id));
+        avoid = deps.avoidBox ?? receptacleAvoidBox(near, cameraFactsOf(w.game));
+    }
     show(entries.map(e => ({
         icon: inventoryMenuIcon(e.id, el),
         label: e.label,
         detail: e.disabled ? e.reason : undefined,
         disabled: !!e.disabled,
         onSelect: () => (e.id.startsWith('put:') ? putAction(e.id.slice(4)) : actions[e.id]?.())
-    })), x, y, el.scenarioData?.name || el.alt || 'Item', { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.() });
+    })), x, y, el.scenarioData?.name || el.alt || 'Item', { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}) });
     return true;
 }
 
