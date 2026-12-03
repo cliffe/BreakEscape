@@ -46,6 +46,8 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
       post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
+      post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
+      post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
       # S8b unit 13: helpdesk recovery
       post 'helpdesk/request', to: 'games#helpdesk_request', as: 'helpdesk_request' # A desk resets a password or second step (S8b)
       post 'login'           # Sign in at a sign-in PC (password, or claim the owner's open session)

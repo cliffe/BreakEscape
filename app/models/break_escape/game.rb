@@ -11,6 +11,7 @@ module BreakEscape
     include CredentialKeyring
     include EarnedFacts
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -205,6 +206,7 @@ module BreakEscape
       return false if name.blank?
       (worn_global_names + imported_global_names + server_credit_global_names +
        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
+       server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
        self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
     end
 
@@ -265,6 +267,7 @@ module BreakEscape
       # completion (the task id names the aim whose conclusion screen to show)
       concluded = server_write_record[:concluded]
       body[:serverMissionConcluded] = concluded if concluded
+      add_doom_to_answer!(body) # doom bar: the view and effects when this request moved the level
       body
     end
 
@@ -441,6 +444,7 @@ module BreakEscape
       end
       # P10-S2: a case's solved task and deduction complete_task targets (deduction plan §5.14)
       ids.concat(deduction_task_ids_in(data))
+      ids.concat(doom_task_ids_in(data)) # doom bar: a threshold's complete_task targets ([] without it)
       ids.uniq.sort
     end
 
@@ -975,9 +979,10 @@ module BreakEscape
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
       read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
+      read_only += server_doom_global_names # doom bar: [] without it
       read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
-      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true
+      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -2772,6 +2777,8 @@ module BreakEscape
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)
+      # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
+      apply_doom_public_view!(filtered)
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -8366,6 +8373,7 @@ module BreakEscape
         if scenario_data.dig('social', 'deduction').is_a?(Hash)
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
+        seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
       end
     end
 

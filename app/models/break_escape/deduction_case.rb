@@ -556,6 +556,14 @@ module BreakEscape
     # unlock_object, cell grants (with their entries) and every other action come back as one client
     # effect under the token, also kept in the record's `effects` until the browser marks it run.
     def run_deduction_actions!(actions, token)
+      run_server_actions!(actions, token, owner: :deduction, record: -> { deduction_record! })
+    end
+
+    # The shared server runner (doom design section 3.4, M4). `owner` is :deduction or :doom; `record` is a
+    # getter (a complete_task save can replace player_state's hashes mid-list), called only by the branches
+    # that store, so a doom-only mission never creates a deduction record. `extra` keys ride on the effect
+    # entry (a threshold's toast); an entry is issued for them even when no client action remains.
+    def run_server_actions!(actions, token, owner:, record:, extra: {})
       client = []
       Array(actions).each do |action|
         next unless action.is_a?(Hash)
@@ -574,7 +582,15 @@ module BreakEscape
           next
         when 'fail_mission'
           write_server_globals!('mission_failed' => action['reason'].to_s)
-          deduction_record!['missionFailed'] = true
+          record.call['missionFailed'] = true
+          next
+        when 'doom_add'
+          # A server-run list's rise (no client effect). No chains: the bar's own list refuses it.
+          if owner == :deduction
+            apply_doom_source!(action['source'].to_s, server: true)
+          else
+            Rails.logger.warn "[doom] doom_add refused in a #{owner} list (#{token})"
+          end
           next
         when 'unlock_door'
           unlock_room!(action['room_id'].to_s) if action['room_id'].present?
@@ -595,10 +611,10 @@ module BreakEscape
         end
         client << effect
       end
-      return [] if client.empty?
+      return [] if client.empty? && extra.empty?
 
-      entry = { 'token' => token, 'actions' => client }
-      (deduction_record!['effects'] ||= []) << entry
+      entry = { 'token' => token, 'actions' => client }.merge(extra)
+      (record.call['effects'] ||= []) << entry
       [entry.deep_dup]
     end
 
@@ -940,6 +956,7 @@ module BreakEscape
 
     # Every deduction request drops the issued effects the browser has marked run (§5.14).
     def prune_deduction_effects!
+      prune_doom_effects! # every deduction request also drops the doom effects the browser has marked run
       rec = deduction_record
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 

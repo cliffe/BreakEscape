@@ -39,7 +39,8 @@ module BreakEscape
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, # P10-S2
-                                        :deduction_finish] # P10-S3
+                                        :deduction_finish, # P10-S3
+                                        :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     before_action :require_game_in_host_event, only: [:show]
@@ -522,6 +523,8 @@ module BreakEscape
         # P10-S1 (deduction plan §4.1): the case's client view, its pending effects and, once
         # disclosed, the reveal. Nothing is added without social.deduction.
         filtered.merge!(@game.deduction_bootstrap_keys)
+        # Doom bar: the saved level, crossings and pending effects. Nothing without a doom record.
+        filtered.merge!(@game.doom_bootstrap_keys)
 
         render json: filtered
       rescue => e
@@ -2055,6 +2058,49 @@ module BreakEscape
     # close-time action and task; answers { case, settled, effects, skippedTasks? } with the server writes.
     def deduction_finish
       deduction_answer(:finish_deduction_case!, %w[endingConfirmed])
+    end
+
+    # POST /games/:id/doom/add { source, n } (doom design section 3.6): one client-run rise by a named
+    # source. The amount is the server's; `n` is the browser's send count, the replay guard. 404 without a bar.
+    def doom_add
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock { @game.doom_add!(request.request_parameters.slice('source', 'n')) }
+      body = result[:body]
+      if result[:status] == :ok
+        @game.add_server_writes_to_answer!(body)
+        body[:doom][:applied] = @game.doom_client_applied if body[:doom]
+      end
+      render json: body, status: result[:status]
+    end
+
+    # POST /games/:id/doom/tick {} (design section 3.3): drift, on the narrow locked row like sync_state.
+    # 204 unless the level or a crossing changed.
+    def doom_tick
+      body = nil
+      status = :no_content
+      format_refusal = nil
+      Game.transaction do
+        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        authorize @game, :show? if defined?(Pundit)
+        format_refusal = sync_format_refusal
+        raise ActiveRecord::Rollback if format_refusal
+
+        if @game.doom_on?
+          changed = @game.doom_tick!(BreakEscape::OpsLog.clock)
+          @game.save!(validate: false) if @game.changed?
+          if changed
+            body = @game.add_server_writes_to_answer!({ ok: true })
+            status = :ok
+          end
+        else
+          body = { error: 'no doom' }
+          status = :not_found
+        end
+      end
+      return render_format_refusal(format_refusal) if format_refusal
+
+      body ? render(json: body, status: status) : head(:no_content)
     end
 
     def network_join
