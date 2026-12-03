@@ -2692,3 +2692,5 @@ In flight:
 Owner-form items (via BE0 v15): ca13_trailer_caption/_paste/_music; ca_exercise_pins; Look-up Q1-Q3; viseme sheets (Ross v2, Samira, Craig, Kofi v2). ca13 r3 review page THdRbEjYo1bqFBz9dD3iBZ (feedback/ca13_r3).
 Later: art hash feat/ca-art-r8 after the viseme yeses, then wire Ross/Craig/Samira into ca16 and Kofi into ca20; Look-up slice 2 after Q2; wt-clean.sh --apply (b-ca16-r2 is the old landed design-r1 worktree); stale e20/ink/zainab_hussain.ink:43 "exercise" draft.
 Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
+- T526 landed labels 56e28fcf1 (main a0b8bf520). SENT ca16 r2 phase 1 303a2bb7b (main 7accf3b38 merged; js 1234/0, rails 6968 0F): in T528.
+- Phase 2: Sonnet a932cb7e2fc8e78c8 on fix/ca16-round2 from 303a2bb7b, slot B. Covers A text trims, B choice-aware feedback, C m-14 card gating, D replay hook. It merges main before its final checks.
