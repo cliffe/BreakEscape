@@ -42,7 +42,7 @@ test('receptacleAvoidBox boxes the in-range receptacles from their sprite bounds
     const room = { a, b };
     const near = drop.receptaclesInRange(room, { x: 170, y: 90 }, null, 3);
     assert.deepEqual(ids(near).sort(), ['a', 'b']);
-    assert.deepEqual(drop.receptacleAvoidBox(near, cam), { left: 30, top: 30 - drop.LABEL_ROOM_PX, right: 142, bottom: 72 });
+    assert.deepEqual(drop.receptacleAvoidBox(near, cam), { left: 30 - drop.LABEL_SIDE_PX, top: 30 - drop.LABEL_ROOM_PX, right: 142 + drop.LABEL_SIDE_PX, bottom: 72 });
     assert.equal(drop.receptacleAvoidBox([], cam), null);
 });
 
@@ -98,7 +98,7 @@ test('openInventoryItemMenu passes an avoid box when the menu has Put in entries
     openInventoryItemMenu(el, 5, 5, { ctx, window: w, showInteractionMenu: show });
     assert.ok(calls.length, "menu shown");
     assert.ok(calls[0].entries.some(e => e.label === 'Put in Box'));
-    assert.deepEqual(calls[0].opts.avoid, { left: 30, top: 40 - drop.LABEL_ROOM_PX, right: 62, bottom: 72 });
+    assert.deepEqual(calls[0].opts.avoid, { left: 30 - drop.LABEL_SIDE_PX, top: 40 - drop.LABEL_ROOM_PX, right: 62 + drop.LABEL_SIDE_PX, bottom: 72 });
     calls.length = 0;
     openInventoryItemMenu(el, 5, 5, { ctx: { ...ctx, receptacles: [] }, window: w, showInteractionMenu: show });
     assert.equal(calls[0].opts.avoid, undefined);

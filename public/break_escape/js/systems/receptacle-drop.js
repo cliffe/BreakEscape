@@ -120,8 +120,11 @@ export function receptacleBounds(entry) {
  */
 export function receptacleAvoidBox(entries, cam, labelRoom = LABEL_ROOM_PX) {
     const box = clientBoxOf((entries || []).map(receptacleBounds), cam);
-    return box ? { ...box, top: box.top - labelRoom } : null;   // the floating labels sit above the sprites
+    // the floating labels sit above the sprites and can be wider than them
+    return box ? { left: box.left - LABEL_SIDE_PX, top: box.top - labelRoom, right: box.right + LABEL_SIDE_PX, bottom: box.bottom } : null;
 }
 
 /** Client pixels above the sprites kept clear for the floating labels (two stacked rows). */
 export const LABEL_ROOM_PX = 64;
+/** Client pixels either side kept clear, for a label wider than its sprite. */
+export const LABEL_SIDE_PX = 48;

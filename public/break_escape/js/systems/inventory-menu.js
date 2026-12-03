@@ -114,7 +114,7 @@ export function inventoryMenuFor(sprite, ctx = {}) {
 const dropEntryIndex = (entries) => entries.findIndex(e => e.id === 'drop');
 
 /** Receptacles in reach of the player for this tray item (ctx.receptacles overrides, for tests). */
-function receptaclesNear(sprite, ctx, win) {
+function receptaclesNear(sprite, ctx, win, extraTiles = 0) {
     if (Array.isArray(ctx.receptacles)) return ctx.receptacles;
     const w = ctx.window ?? win ?? (typeof window !== 'undefined' ? window : null);
     const room = w?.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
@@ -123,7 +123,7 @@ function receptaclesNear(sprite, ctx, win) {
     const feet = { x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y };
     if (!Number.isFinite(feet.x) || !Number.isFinite(feet.y)) return [];
     const tag = typeof sprite?.scenarioData?.needsTag === 'string' ? sprite.scenarioData.needsTag : null;
-    return receptaclesInRange(room.objects, feet, tag);
+    return receptaclesInRange(room.objects, feet, tag, extraTiles);
 }
 
 function baseInventoryMenuFor(sprite, ctx = {}) {
@@ -355,7 +355,10 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
     const putIds = new Set(entries.filter(e => e.id.startsWith('put:')).map(e => e.id.slice(4)));
     let avoid = null;
     if (putIds.size) {
-        const near = receptaclesNear(el, deps.ctx || {}, w).filter(r => putIds.has(r.id));
+        // the receptacles the floating labels mark (their reach plus 3 tiles), so the menu clears
+        // every label as well as the ones it offers; ctx.receptacles (tests) is used as given
+        const ctxd = deps.ctx || {};
+        const near = Array.isArray(ctxd.receptacles) ? ctxd.receptacles.filter(r => putIds.has(r.id)) : receptaclesNear(el, ctxd, w, 3);
         avoid = deps.avoidBox ?? receptacleAvoidBox(near, cameraFactsOf(w.game));
     }
     show(entries.map(e => ({
