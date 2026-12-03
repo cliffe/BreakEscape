@@ -1,7 +1,12 @@
-# Eldritch Hacker lodge: deduction mission plan (rev 7)
+# Eldritch Hacker lodge: deduction mission plan (rev 8)
 
-Status: **plan only, rev 7: rev 6 with the owner's answers of 2026-12-02 folded in**
-(`missions/EH_LODGE_OWNER_ANSWERS_2026-12-02.md`, binding). Rev 6 was rev 5 corrected by the carry spike
+Status: **plan only, rev 8: rev 7 with review `missions/reviews/EH_LODGE_R7_R1.md` (M1 to M6, m1 to m14)
+fixed and `DOOM_BAR_DESIGN.md` rev 2 (576c02b6f) picked up.** Rev 7 folded in the owner's answers of 2026-12-02
+(`missions/EH_LODGE_OWNER_ANSWERS_2026-12-02.md`, binding; Q11 applies: every log is ops-log). Probe results
+from `missions/SPIKE_L0_PROBES.md` (ae1989011) are folded in: P1 to P4, P6 and P7 pass, P5 answered (§19 L0);
+the review's own three missing probes were not run and stay open as gated items, renumbered P8 to P10 to
+keep clear of the spike's numbers. Engine line numbers were re-read at HEAD 6a8b515f5 (`deduction_case.rb` at
+`git show HEAD:`, because the tree carries other sessions' edits; written `dc:` below). Rev 6 was rev 5 corrected by the carry spike
 (`missions/SPIKE_CARRY_LEVER.md`, dcf5a51bf); rev 5 was the final fix pass after review round 5
 (`reviews/EH_LODGE_R1.md`). No game files are written by this plan. Working
 title **"Members' Night"** (placeholder). Written against the deduction plan
@@ -10,6 +15,33 @@ title **"Members' Night"** (placeholder). Written against the deduction plan
 
 The bar: **fun, engaging and fair, not hard.** Players should feel clever, find their own way in, and
 enjoy the cosmic-horror flavour. Every name is a placeholder until the universe-bible pass.
+
+**What changed in rev 8, in one paragraph (review R7 R1 and doom rev 2).** The tide is re-tuned so that the
+claims hold under doom rev 2's drift-only cap (`until: 35` caps drift's own rise at 15): a wrong call and a
+vouched-for cultist are now **+27** each, a right call **+1**, Kwame pressed **+3**, so one mistake makes the
+circle stir, two bring the robes and three reach the rite, whatever the drift; a simulated table of careful,
+hasty and guessing runs replaces rev 7's prose (§10.1, M1). The close no longer moves the tide: at Finish the
+engine runs an unnamed suspect's whole outcome list (dc:799-830), so every outcome-list `doom_add` and the
+vouched line carry `condition: "globalVars.deduction_closed !== true"`, which the server reads at its runner
+(dc:565) and which disclosure has already made true (dc:738); an unnamed cultist stands in the circle as a
+robed figure, not as a rise. The `rite` threshold's offer and its handler lines carry the same condition, so
+nothing tide-related appears after the close; no engine packet is needed (§8.2, §10.1, M2). The gossip ring is
+redrawn so that marked and unmarked grants and the target's guilt mix across the speakers' guilt (§5.1, M3);
+gossip opens after one small-talk topic, with no influence number, and a wary member still gossips (M5). The
+keyloggers go on separate unlocked docks (Menon's AV-desk dock, Siobhan's keyboard), and the captured password
+is typed into the locked laptop or PC, so condition 8 holds (§6.4, M4). The raffle drum moves to the foyer by
+Gwen's desk, Siobhan leaves the raffle, each member's portal account gets a `captureProof`, and the raffle is a
+bonus route, not a promised one (§6.4, M6). From doom rev 2: the `rite` threshold **offers** the close once and
+can be declined; the handler's hub is the second close route; vouches count toward no forced close (d19 a);
+G10 is no longer called closed; `pauseIn` and `showWhen` are added; the packets are renamed. All fourteen
+minors are folded in: re-cited `deduction_case.rb` lines (m1), the vestry panel's own log source (m2), EP1's
+and EP3's specs (m3, m4), the brass board matching the HUD's rounding (m5), the close offered after one call
+(m6), `lose_ally` on every naming as a cultist (m7), "any member" (m8), the debrief's fight line (m9), the
+talker claim (m10), one short wave for a solved case, pending the owner (m11), routing (m12), one handler tool
+line per milestone (m13) and Kwame's single mapping (m14). The L0 probe results are folded in (one card id per member for the
+`dropped` proof, the drum's one-at-a-time queue, no doorway drops, pizza one at a time and cake together,
+`awareness: "high"` on dock owners); the review's missing probes stay open as P8 to P10; §21 now holds only
+what needs the owner.
 
 **What changed in rev 7, in one paragraph (the owner's answers).** The foyer tide board's counts ladder
 becomes the lodge's use of the new reusable **doom bar** (d7=b): a HUD bar called "The Tide" with marked
@@ -79,7 +111,7 @@ Contents: 0 Owner answers and playtest lessons · 1 Premise and stakes · 2 Cast
 3 Rooms · 4 The case · 5 Clue routes and the DL8 check · 6 Needs, levers and kit · 7 Favours · 8 Verdicts
 and close · 9 Tamper and recovery · 10 Stakes and the end game · 11 Ending and debrief · 12 Learning aims ·
 13 Walkthroughs · 14 What makes this fun · 15 Gaps · 16 Risks · 17 Decisions (answered) · 18 Later (cut
-from v1) · 19 Build slices and model routing · 20 Art asks · 21 Open questions for the owner.
+from v1) · 19 Build slices and model routing · 20 Art asks · 21 Questions for the owner, and the ones settled here.
 
 ---
 
@@ -93,22 +125,22 @@ Source: `missions/EH_LODGE_OWNER_ANSWERS_2026-12-02.md` (verbatim, with BE0's re
 | Id | Answer | How the plan follows it | Sections |
 |---|---|---|---|
 | ap3 | Approve; "if the server refuses, show MISSION ENDED?" | Engine-wide and held for the owner's own yes (AP-3). BE0's reading: offline keeps the retry and the credits; a server refusal (4xx) shows "MISSION ENDED" with no "complete". The lodge adds nothing of its own: its credits ride whatever lands | §11 |
-| q11 | Stands | Every lodge log is the **ops-log** minigame (`ops_log_terminal`, `logSource: "door_controller"`), never `log_filter_terminal`, until E8. That covers the office door controller and the vestry reader's panel (now an ops-log too). Fixture A's relabelled badge log is not copied. Any log that grants on a flag sets `flagCue: true` or its own `instructionText` | §3, §5.1, §6.2 |
+| q11 | Stands | Every lodge log is the **ops-log** minigame (`ops_log_terminal`, `logSource: "door_controller"`), never `log_filter_terminal`, until E8. That covers the office door controller and the vestry reader's panel (an ops-log with its own source, `vestry_reader`, rev 8 m2: ops-log rows are stored per source id, `ops_log.rb:371-377`, so a shared source would show the office's hall rows in the vestry). Fixture A's relabelled badge log is not copied. Any log that grants on a flag sets `flagCue: true` or its own `instructionText` | §3, §5.1, §6.2 |
 | headshots | Keep | Every suspect, witness and the handler needs `assets/characters/<key>_headshot.png` for the board's cards (`utils/npc-headshot.js`); listed as art | §20 |
 | go_back | Keep both | The board's final-call confirm keeps "Go back"; the lodge does not use the final call (`when: "anytime"`), so its confirms are ink confirms with "Not yet" first, and the engine's own confirms (first punch, tide gate) use `gameConfirm` with the safe button named | §8 |
 | eh_credits | Outside | Eldritch Hacker is outside the SAFETYNET campaign: `creditsTheme: "cyber"`, and the lodge sets its own neutral ticker | §11 |
 | d1 | (a) | Placeholder names now | — |
 | d2 | (a) | Guilty count not stated; each call answered at once | §4 |
-| d4 | (a), "wrong worse than right" | All five verdict kinds. Every naming raises the tide; a wrong one by +25 against +2 for a right one, so a guesser reaches the `rite` threshold's close sooner but goes below to a stronger rite | §8.1, §10 |
-| d6 | (a) | A short fight sized by the calls, ended at the tide gate | §10.2 |
-| d7 | **(b), changed**: a HUD doom/tide bar with trigger points, hastened by actions, optional slow drift | The lodge authors data for the reusable bar in `DOOM_BAR_DESIGN.md` (7f8e0e192): a `doom` block with `sources`, three thresholds, a capped drift, and the finale tiers read from `doom_level` / `doom_threshold_<id>`; the build is the design's packet DB-I. The foyer's brass tide board becomes a diegetic mirror of the bar | §10.1, §10.2 |
+| d4 | (a), "wrong worse than right" | All five verdict kinds. Every naming raises the tide; a mistake (a wrong call or a vouched-for cultist) by +27 against +1 for a right call (rev 8, M1), so one mistake stirs the circle, two bring the robes and three reach the rite's offer, and a guesser goes below to a stronger rite | §8.1, §10 |
+| d6 | (a) | A short fight sized by the calls, ended at the tide gate. Rev 8 (m11): a solved case also gets one short telegraphed wave at the dim tier before the gate, pending the owner's confirmation (§21 O1) | §10.2 |
+| d7 | **(b), changed**: a HUD doom/tide bar with trigger points, hastened by actions, optional slow drift | The lodge authors data for the reusable bar in `DOOM_BAR_DESIGN.md` rev 2 (576c02b6f): a `doom` block with `sources`, three thresholds, a drift whose own rise is capped (`until: 35`, so at most +15), `pauseIn`, `showWhen: "eh_briefing_done"` (the design's Q12, pending the owner; its recommendation), and the finale tiers read from `doom_level` / `doom_threshold_<id>` as hidden variants; the build is the design's packet DB-I. The foyer's brass tide board becomes a diegetic mirror of the bar | §10.1, §10.2 |
 | d12 | (a), "deep deadpan voice, Patrick Warburton-like" | A new Eldritch Hacker handler; TTS style: deep, slow, dry, deadpan, unimpressed by horror. The style string describes the qualities and names no real actor | §2.3, §19 |
 | d15 | **(b), changed**: accept the leak | One sigil knot that names the bearer; the five-copy branches are cut. Randomised clue holders are a later, replayable mission type | §8.3, §18 |
-| d16 | (a), "name at any time; a door is not a clue" | Naming stays `anytime`. Clues come from content: what a bag, briefcase, phone or log holds, and what people say about each other (tattoos, things they carry, where they were). Every suspect now has one gossip topic. No grant fires on a door or lock opening (§5.3 condition 14) | §5.1, §5.3 |
+| d16 | (a), "name at any time; a door is not a clue" | Naming stays `anytime`. Clues come from content: what a bag, briefcase, phone or log holds, and what people say about each other (tattoos, things they carry, where they were). Every suspect now has one gossip topic, open after one small-talk topic (rev 8, M5), in a ring that mixes marked and unmarked grants across guilt (M3). No grant fires on a door or lock opening (§5.3 condition 14) | §5.1, §5.3 |
 | d17 | (a), "fight at any point; starting one is naming" | Combat is on all night. The first punch on a calm suspect opens a confirm, "Not yet" first, naming the cost; confirming records a `ko`-kind verdict at once and starts the fight. The tide rises through that naming's outcome list (per DOOM_BAR_DESIGN Q6), never twice | §8.1, §10.1, §15 |
-| d19 | (a) | Vouching for a cultist raises the tide; it does not force the close | §10.1 |
+| d19 | (a) | Vouching for a cultist raises the tide; it does not force the close. Nothing forces it: the `rite` threshold **offers** the close once and can be declined, the handler's hub is the second close route (doom rev 2, DB16), and vouches count toward no forced close | §8.2, §10.1 |
 | d20 | **(a), changed** | New art for the final monster and a new area attack ("the dread wave"). Generation is asked through BE0 first | §10.2, §20 |
-| d21b | (a), "several approaches, little punishment; expose the existing tools" | Three carries each stay; the keylogger, the QR card, the lure's landing page and dropped-item distractions become alternative routes (§6.4). Caught snooping costs influence only, never tide | §6 |
+| d21b | (a), "several approaches, little punishment; expose the existing tools" | Three carries each stay; the keylogger (on separate unlocked docks, rev 8 M4), the QR card (a bonus route with capture proofs, M6), the lure's landing page and dropped-item distractions become alternative routes (§6.4). Caught snooping costs influence only, never tide, and never shuts a gossip topic (M5) | §6 |
 | d22 | (a) | Phones show their contents; feeds stay on the library PC | §5.2 |
 | d23 | **(a), changed**: unlimited, from the fridge mechanism | The bar's fridge dispenses cake or pizza without limit (`lib/break_escape/dispensers.rb:41-55`); Gwen's twelve-cake plate is cut. The carries stay, because food draws people only inside one room | §6.1 |
 
@@ -123,9 +155,9 @@ From `reviews/P10_BL_RESULTS.md` and `reviews/final_R1.md`; each is a build chec
 | Case end and mission end | `debrief.finishGoesOnLine`: "Finish closes your case file. The way below opens; the night isn't over." The mission ends only at the tide gate, with the credits | §8.2, §11 |
 | Flag cues on logs | The door controller and the vestry panel are ops-log with `flagCue: true`; a cell that waits on a flag says so in the log | §3, §6.2 |
 | Every clue findable | Every one of the 17 cells has at least two routes, one of them reachable without the lockpick; a scripted run reaches all 17 (§19 slice L9); contained clue notes are `takeable: true` | §5, §19 |
-| No early close | "Go below" is never on the handler's opening knot; it appears once the player has named someone or holds 9 cells, or when the tide reaches its `rite` threshold; always with its confirm | §8.2 |
+| No early close | "Go below" is never on the handler's opening knot; it appears once the player has made one call (any of the server counts above 0), or once the tide has passed its `rite` threshold; always with its confirm. Rev 8 (m6): the 9-cell condition is cut, because no global counts the cells held | §8.2 |
 | Truth-only grants | A grant sits only on a true thing seen or said truly: a "show me", a gossip topic, a record, a device's contents. A claim, a lie or a rumour never grants (S12) | §5 |
-| Mechanics parity | Every new tool and topic has the same shape for all five: one gossip topic each, one QR scan each, the same first-punch confirm, the same fridge numbers | §2.2, §6.4 |
+| Mechanics parity | Every new tool and topic has the same shape for all five: one gossip topic each (the same gate), the same raffle card and interest weight, the same first-punch confirm, the same fridge numbers | §2.2, §6.4 |
 | The nudge must not lean | The nudge's "how" line (count or card) is checked per suspect in the persona run: a guilty and an innocent each get both kinds somewhere in the play matrix | §19 |
 | A narrated true clue can read as a lean | The handler never recites a profile rule over a clue ("There's only one"); the sigil knot asks "What do you want to do?" (final_R1 R1-F6) | §8.3 |
 
@@ -154,10 +186,12 @@ cloner and a field notebook (the board).
 marks one of the circle. Find who fits, name them, then go down and stop the rite.
 
 **Stakes, told up front** (`disclosure: "brief"`, `rigidity: "costly"`, the Eldritch Hacker default, S5).
-They say exactly what the server counts (§10, `deduction_case.rb:349`): `briefText` "Every innocent you
+They say exactly what the server counts (§10, `record_deduction_verdict!`, dc:356-391): `briefText` "Every innocent you
 name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a
-cultist and they walk into the circle, and the tide comes in sooner still. Start a fight with anyone and
-you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide."
+cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and
+you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide." (rev 8: "any
+member", m8, because witnesses are `koImmune` and not suspects; "just as fast", because a vouch and a wrong
+call now cost the same, M1)
 (The HUD bar, §10.1, shows the tide; the foyer's brass board repeats it.) Every call moves the
 tide a little and a wrong one a lot (d4); the brief says so.
 
@@ -188,14 +222,14 @@ influence, who refuses what) must learn nothing a clue would not tell them. Ever
 
 | Mechanic | Every suspect (same shape, same numbers) |
 |---|---|
-| Ink beats | An opener; **three small-talk topics, all free, none grants**; one **"show me"** (free the first time, grants exactly one cell: a true thing you see); one **gossip topic** about another member (rev 7, d16: free once influence is at the shared threshold, 55; grants exactly one true cell about that member, always one already in the opening set, §5.1); one **refusal** of the same shape ("What's in the bag?" → a polite no); a favour ask; a trust beat; an accusation knot (ask, then a confirm with "Not yet" first); a wary branch |
-| Influence | Same starting influence (50) and the same costs; caught snooping −15 for any of them |
-| Wary path | Each turns wary when caught at their post (`npc_caught_at_post`, all five fire it) and has the same wary lines count; a wary suspect still shows and still asks the favour |
+| Ink beats | An opener; **three small-talk topics, all free, none grants**; one **"show me"** (free the first time, grants exactly one cell: a true thing you see); one **gossip topic** about another member (rev 7, d16; rev 8, M5: offered once the player has asked that member one small-talk topic, with no influence number, and still offered when the member is wary; grants exactly one true cell about that member, always one already in the opening set, §5.1); one **refusal** of the same shape ("What's in the bag?" → a polite no); a favour ask; a trust beat; an accusation knot (ask, then a confirm with "Not yet" first); a wary branch |
+| Influence | Same starting influence (50) and the same costs; caught snooping −15 for any of them. No topic is gated on an influence number (rev 8, M5), so a fumbled approach never shuts a route |
+| Wary path | Each turns wary when caught at their post (`npc_caught_at_post`, all five fire it) and has the same wary lines count; a wary suspect still shows, still gossips and still asks the favour |
 | Witness topics about them | **Exactly one** witness topic per suspect, charged the same, granting one cell (Kwame → Quayle's tattoo, Kwame → Wrona's terrace, Gwen → Hargreaves's vestry corridor, Siobhan → Menon's DeepOne, Siobhan → Oduya's DeepOne) |
 | Bag | One bag each, the **same brass luggage lock** (lockpick), at the owner's post in an open room, reachable in that owner's window (§5.2) |
 | Phone, if placed | A placed phone (type `phone`, not takeable, PIN-locked, clues in its `contents`, N2) **charges beside its owner's post** and is safe to open only in that owner's window: same 4-digit PIN shape (a day and month from a Tidings post), the same lock-screen hint "day and month", `maxAttempts: 3` per opening of the pad (r1: no lockout, the engine has none). Pocket phones are never reachable |
-| Needs and window | One or more needs, plus the same `hunger` need for all five (rev 7: the fridge food's need); **one window that takes them from their bag** (and phone, if placed); and **the same lever menu** (§6.1): (1) **three carries**: three things of theirs, each labelled with their name (one lying about, one in Gwen's lost property, one in Kwame's), any of which the player sets down in their room for them to carry through exactly one door to where it belongs, about 28 s away; each thing works once (it is put away for good); (2) **fridge food**: cake or pizza from the bar fridge, unlimited, the same numbers for all five (and Siobhan), a short break inside the same room; (3) **the raffle QR card** (rev 7, §6.4): the same shared card for all five. Every suspect is also in exactly one **pair** that two carries can empty together |
-| Kit routes (rev 7) | The same alternative kit for all (§6.4): the QR card can capture any member's forum login (each login grants only that member's `online` cell); no suspect's own device takes the keylogger (its two targets are the AV laptop and Siobhan's PC, see allowed differences) |
+| Needs and window | One or more needs, plus the same `hunger` need for all five (rev 7: the fridge food's need); **one window that takes them from their bag** (and phone, if placed); and **the same lever menu** (§6.1): (1) **three carries**: three things of theirs, each labelled with their name (one lying about, one in Gwen's lost property, one in Kwame's), any of which the player sets down in their room for them to carry through exactly one door to where it belongs, about 28 s away; each thing works once (it is put away for good); (2) **fridge food**: cake or pizza from the bar fridge, unlimited, the same numbers for all five (and Siobhan), a short break inside the same room; (3) **the raffle QR card** (rev 7, §6.4): the same shared card and the same interest weight for all five, carried to the drum in the foyer (rev 8, M6: a bonus route, not one promised per member). Every suspect is also in exactly one **pair** that two carries can empty together |
+| Kit routes (rev 7, rev 8) | The same alternative kit for all (§6.4): the QR card can capture any member's portal login (each login grants only that member's `online` cell); no suspect's own device takes the keylogger (its two plant points are Menon's AV-desk dock and Siobhan's keyboard, separate unlocked objects beside the locked AV laptop and PC; see allowed differences) |
 | Favour | One each, errand in the cloakroom, a reward for all, a backfire only on the guilty (server-held) (§7) |
 | Verdict routes | The same five kinds through the same routes (§8.1), each with the same confirm shape; the same first-punch confirm for all five (d17) |
 | Credits and debrief | One line per outcome for every member (DL32(c)) |
@@ -203,9 +237,13 @@ influence, who refuses what) must learn nothing a clue would not tell them. Ever
 Allowed differences, none aligned with guilt: cell count (Quayle 4, Wrona 4, others 3: one guilty and one
 innocent each way, DL21 quiet); a placed phone (Oduya and Hargreaves: one each way, each beside its owner);
 needs counts (Menon 4, Oduya and Hargreaves 3, Quayle and Wrona 2, each counting the shared `hunger`: mixed); pair partners (the bar pair is Oduya and Wrona, the library pair Quayle and Hargreaves: one guilty and one innocent in each; Menon pairs with Siobhan, a witness, and that pair works only once the office has loaded, §6.1 and G17: the gap comes from Siobhan's locked room, not from Menon); the AV laptop (Menon only,
-innocent), and with it the keylogger target on his side of the case (rev 7; the other target is Siobhan's
-PC, a witness's); gossip targets (§5.1: each suspect speaks about one other, guilty and innocent mixed
-both ways); vestry enrolment (Quayle guilty, Menon innocent, Siobhan a witness); `unlockFact` slot of the
+innocent), and with it the keylogger dock on his side of the case (rev 7, rev 8 M4; the other dock is
+Siobhan's keyboard, a witness's); Menon's raffle carry (rev 8, M6: the drum is in the foyer, so his carry
+crosses one door and the four others' cross two; P6 measured two-door carries inside the same 20 to 40 s band;
+the difference comes from his post in the hall, which the player can see, and the four two-door members are
+two guilty and two innocent); gossip (§5.1: each suspect speaks about
+one other in a single five-member ring; who speaks, whom they speak of, and whether the grant is a cult sign
+all mix across guilt, rev 8 M3); vestry enrolment (Quayle guilty, Menon innocent, Siobhan a witness); `unlockFact` slot of the
 favour (§7: guilty {online, where}, innocent {online, online, where}). Reviewers check every suspect's row
 against this table (npc-dialog-review: line counts, register, topic counts, which beats grant).
 
@@ -246,14 +284,14 @@ undercroft open only at the close.
 
 | Room | Open? | What is here |
 |---|---|---|
-| **Foyer** (start) | Open | Gwen's desk and cloak hatch; on the desk, three things left for members (the first-edition catalogue, a rolled tide table "for Capt. Wrona", a copy of the speaker's book: lever items, §6.1); behind the desk, Gwen's lost property (one lever item for each member and Siobhan, in her `itemsHeld`, §6.1); on the desk, a stack of five Members' Night raffle cards with a QR code (rev 7, §6.4); the visitors'-book stand by the front door (`accepts` Siobhan's three things, f2); the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (dials Siobhan's desk line: the pretext call); **the key safe** on the wall (`pin`-locked container holding a spare staff card, M1); the AV cupboard at the far wall (`accepts` Menon's three things); the notice board (alarm company name; a harbour-pilots photo); **the brass tide board**, a diegetic mirror of the HUD tide bar (§10.1) |
-| **Great Hall** | Open | The lecture and its lectern (the lecture is a recording and a slide show: no speaker NPC uses the lectern); beside it a side table (`accepts` Quayle's three things, n4); the signing table (`accepts` Hargreaves's); the Society's display case (`accepts` Oduya's); the pilots' tide clock by the sea window (`accepts` Wrona's; rev 6, moved from the terrace so that the carry's destination is always loaded); Menon's AV desk with the AV laptop (password-locked; the keylogger can go behind it, §6.4) and his laptop bag; the raffle drum by the door (`accepts` the raffle cards, rev 7, §6.4); a window with the green glow (§14) |
+| **Foyer** (start) | Open | Gwen's desk and cloak hatch; on the desk, three things left for members (the first-edition catalogue, a rolled tide table "for Capt. Wrona", a copy of the speaker's book: lever items, §6.1); behind the desk, Gwen's lost property (one lever item for each member and Siobhan, in her `itemsHeld`, §6.1); on the desk, a stack of five Members' Night raffle cards with a QR code (rev 7, §6.4), and beside the desk **the raffle drum** (`accepts` the raffle cards; rev 8, M6: moved from the hall); the visitors'-book stand by the front door (`accepts` Siobhan's three things, f2); the board (`case-file`, `mode: "deduction"`); the guest PC (`mail_terminal`, phishing and landing page); the lodge phone (dials Siobhan's desk line: the pretext call); **the key safe** on the wall (`pin`-locked container holding a spare staff card, M1); the AV cupboard at the far wall (`accepts` Menon's three things); the notice board (alarm company name; a harbour-pilots photo); **the brass tide board**, a diegetic mirror of the HUD tide bar (§10.1) |
+| **Great Hall** | Open | The lecture and its lectern (the lecture is a recording and a slide show: no speaker NPC uses the lectern); beside it a side table (`accepts` Quayle's three things, n4); the signing table (`accepts` Hargreaves's); the Society's display case (`accepts` Oduya's); the pilots' tide clock by the sea window (`accepts` Wrona's; rev 6, moved from the terrace so that the carry's destination is always loaded); Menon's AV desk with the AV laptop (password-locked, a plain locked device), **the AV desk's keyboard dock** beside it (unlocked, `workstation: true`, owner Menon: the keylogger's plant point, rev 8 M4, §6.4) and his laptop bag; a window with the green glow (§14) |
 | **Bar** | Open | Kwame; glasses to dust; the kettle (tea and coffee needs); **the bar fridge** (rev 7, d23: an `undercounter_fridge` dispenser, cake or pizza without limit, one held at a time; no `affordance`, so no NPC uses it as a source, §6.1); left on the bar, the speaker's notes, his slide clicker and the sign-in sheet (lever items, §6.1); Kwame's lost-property shelf behind the bar (one lever item for each member and Siobhan, in his `itemsHeld`); Oduya's stool with her briefcase and, on the shelf beside it, her phone charging; Wrona's stool with his duffel |
 | **Terrace** | Open | Smokers' bench (`fresh_air`); the sea door down to the sea steps |
 | **Library** | Open | Catalogue PC (`osint-workstation`: the forum and "Tidings"); Quayle's armchair and handbag; Hargreaves's desk with her tote and her phone charging; the copier |
-| **Secretary's office** | **Locked**: one lock, RFID, `requires: "lodge_office_card"` (Siobhan's card and the spare in the key safe carry that `card_id`; M1, the server checks one lock type per room, `game.rb:5254-5275`) | Siobhan's PC (membership roll; password-locked, the keylogger's second target, §6.4); the door controller (`ops_log_terminal`, `logSource: "door_controller"`, `flagCue: true`; q11) |
+| **Secretary's office** | **Locked**: one lock, RFID, `requires: "lodge_office_card"` (Siobhan's card and the spare in the key safe carry that `card_id`; M1, the server checks one lock type per room, `game.rb:5254-5275`) | Siobhan's PC (membership roll; password-locked, a plain locked device) and **her keyboard** beside it (unlocked, `workstation: true`, owner Siobhan: the second keylogger plant point, rev 8 M4, §6.4); the door controller (`ops_log_terminal`, `logSource: "door_controller"`, `flagCue: true`; q11) |
 | **Cloakroom** | **Locked hatch**: lockpick, or Gwen's keys | The five favour errand items (§7). No evidence |
-| **Vestry** | **Locked**: biometric reader (enrolled: Quayle, Menon, Siobhan) | The reader's own log panel (rev 7, q11: an `ops_log_terminal` with `logSource: "door_controller"` showing the vestry reader's rows only, `flagCue: true`); beside it the reader's small display (a plain object whose `textVariants` show the player's live print row, §6.2; it grants nothing); the robing chest (officers' robes, unlocked inside); the Codex lectern (lore, §14); the stairs down |
+| **Vestry** | **Locked**: biometric reader (enrolled: Quayle, Menon, Siobhan) | The reader's own log panel (rev 7, q11: an `ops_log_terminal`, `flagCue: true`; rev 8, m2: its own source, `logSource: "vestry_reader"`, declared in `logSources` with `where: { "objects": ["<the vestry reader's id>"] }`, `scripts/scenario-schema.json:369-391`, so it shows the reader's rows only and none of the office's hall rows); beside it the reader's small display (a plain object whose `textVariants` show the player's live print row, §6.2; it grants nothing); the robing chest (officers' robes, unlocked inside); the Codex lectern (lore, §14); the stairs down |
 | **Sea steps** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_sea_seal"`, a card that exists nowhere | A wet stair; opened only by `stakes.onClose` when `eh_sea_door_known` (§8.2) |
 | **Undercroft** | **NPC-only**: `lockType: "rfid"`, `requires: "lodge_rite_seal"`, a card that exists nowhere | The rite; hidden manifestations and robed figures; the tide gate (`esd-pushbutton`). Opened only by `stakes.onClose` (§8.2) |
 
@@ -353,6 +391,9 @@ clause each: the debrief's teaching card).
 - **`debrief.finishGoesOnLine`** (rev 7) "Finish closes your case file. The way below opens; the night
   isn't over." (`finishEnds` is false at this close, §8.2, so this is the line shown; `finishEndsLine` is
   not set.)
+- **`strings.debriefNamedByFight`** (rev 8, m9; a new strings key that EP1 adds, §8.1) "Named by starting a
+  fight." A `ko` verdict recorded at the first punch may never reach a knockout, so the debrief card says how
+  the member was named, not that they were knocked out. **`strings.fightConfirm`** carries §8.1's confirm text.
 - **`creditsTheme: "cyber"`** and a neutral ticker (eh_credits: outside the campaign).
   `noBlameAllRight` "Every name matched the evidence. The circle is short of voices tonight."
   `noBlameWorkedOut` "You saw them for what they were. Naming them is what stops them."
@@ -383,22 +424,22 @@ records (membership roll, printout, notice-board photo) · **Fv** favour.
 | Cell | Clue | Routes | Opening? |
 |---|---|---|---|
 | Quayle where | at_vestry | **L** door log: vestry reader "print accepted: H. Quayle, 21:13" (office) · **B** vestry panel, same row (vestry) | No |
-| Quayle online | own_name | **O** her signed forum posts · **R** membership roll (office) · **Q** her portal profile after she scans a raffle card | Yes (O) |
-| Quayle have | wave_tattoo ✦ | **S** she rolls back a cuff · **T** Kwame: "Saw it when she rinsed a glass" · **G** Hargreaves: "Professor Quayle has a little wave tattooed on her wrist. I saw it at the copier." | Yes |
+| Quayle online | own_name | **O** her signed forum posts · **R** membership roll (office) · **Q** her portal profile after she scans a raffle card · **G** Wrona: "Not on the forum myself, but Kwame pins the professor's posts behind the bar. 'Prof. H. Quayle', every one. Never a handle." | Yes (O, G) |
+| Quayle have | wave_tattoo ✦ | **S** she rolls back a cuff · **T** Kwame: "Saw it when she rinsed a glass" | Yes |
 | Quayle have | drowned_sigil ✦ | **C** her handbag: a sigil ring (library; tea window) · **C** robing chest: her name-taped robe, the sigil embroidered under the collar (vestry) (m1) | No |
 | Menon where | in_hall | **L** door log: hall door, his card in at 21:02, out 21:40 · **P** AV laptop recording: him at the desk at 21:13 (password) | No |
-| Menon online | posts_as_deepone ✦ | **S** shows his forum admin page · **T** Siobhan · **G** Wrona: "Ravi runs the forum. Posts as DeepOne; told the whole bar." · **Q** his portal profile · **R** moderation printout on the copier (his print habit) · **M** his mailbox after the forum-host lure (the mailbox also holds the vestry reader's enrolment list, a hint, N3) | Yes |
+| Menon online | posts_as_deepone ✦ | **S** shows his forum admin page · **T** Siobhan · **G** Hargreaves: "Ravi posts as DeepOne. He told me himself when I asked who moderates." · **Q** his portal profile · **R** moderation printout on the copier (his print habit) · **M** his mailbox after the forum-host lure (the mailbox also holds the vestry reader's enrolment list, a hint, N3) | Yes |
 | Menon have | lodge_keys | **C** his laptop bag (AV desk; his window) · **P** AV laptop: the key-loan log, "spare set: R. Menon" | No |
 | Oduya where | in_hall | **L** door log: hall door, her card in 21:05, out 21:25 (the lecture break) (n4) · **Ph** her phone: front-row selfie stamped 21:13 | No |
-| Oduya online | posts_as_deepone ✦ | **S** shows her sale notices posted as DeepOne · **T** Siobhan · **G** Menon: "Delphine posts her sale notices as DeepOne. I gave her the login." · **Q** her portal profile · **R** the printout: "DeepOne 21:30 from DELPHINE-PHONE" · **O** the live post's device metadata (§14, fun 1) | Yes |
+| Oduya online | posts_as_deepone ✦ | **S** shows her sale notices posted as DeepOne · **T** Siobhan · **G** Quayle: "Delphine posts her sale notices as DeepOne. Ravi lent her the login. Most irregular." · **Q** her portal profile · **R** the printout: "DeepOne 21:30 from DELPHINE-PHONE" · **O** the live post's device metadata (§14, fun 1) | Yes |
 | Oduya have | codex_leaf | **C** her briefcase (bar stool; her terrace window) · **Ph** her phone: the insurer's note "leaf 213 travels with you tonight" · **M** her mailbox after the collector's lure (her private address is only on the membership roll: route `room: lodge_office`, `_why`, G2) | No |
 | Wrona where | on_terrace | **T** Kwame: "Tomasz was out with his pipe when the tide bell rang, just after ten past" (n4) · **L** door log: terrace door out 21:05, in 21:20 | Yes (T) |
 | Wrona online | not_on_forum | **O** the forum directory has no account for him · **R** roll: "Online: none" · **Q** his portal profile: "Forum: none" | Yes (O) |
 | Wrona have | wave_tattoo ✦ | **S** he pushes up a sleeve · **R** the harbour pilots' photo on the foyer notice board | Yes |
-| Wrona have | hip_flask | **C** his duffel (bar stool; pipe window) · **C** set down on the terrace bench while he lights his pipe (a pickup in his `fresh_air` window, M12) · **G** Oduya: "Tomasz has a flask in his coat, on call or not." | Yes (bench, G) |
+| Wrona have | hip_flask | **C** his duffel (bar stool; pipe window) · **C** set down on the terrace bench while he lights his pipe (a pickup in his `fresh_air` window, M12) · **G** Menon: "Tomasz keeps a flask in his coat, on call or not. Saw him top it up in the AV cupboard." | Yes (bench, G) |
 | Hargreaves where | at_vestry | **T** Gwen: "Asked me for the loo just after ten past, came back up the vestry corridor white as a sheet right after the tide bell" (n4) · **Ph** her phone: "creepy door!!" photo of the vestry door, stamped 21:14 | Yes (T) |
 | Hargreaves online | own_name | **O** her forum posts · **R** roll · **Q** her portal profile | Yes (O) |
-| Hargreaves have | codex_leaf | **S** she shows her photocopy proudly · **C** her tote (library; coffee window) · **Ph** her phone: a photo of the photocopy · **G** Quayle: "Mei Lin has been showing everyone a photocopied leaf of the Codex. Restricted, you know." | Yes (S, G) |
+| Hargreaves have | codex_leaf | **S** she shows her photocopy proudly · **C** her tote (library; coffee window) · **Ph** her phone: a photo of the photocopy · **G** Oduya: "That girl has been showing everyone a photocopied leaf of the Codex. Restricted, you know." | Yes (S, G) |
 
 Every cell has two or more routes through different systems except one, with a `_why` on the route
 (n3): **Quayle's sigil** (handbag and robing chest, plus her favour). Wrona's flask now has a gossip
@@ -412,19 +453,51 @@ card at the vestry corridor and the sea door one minute apart (a card is not a p
 ops-log (q11) with `flagCue: true`, so the player is told to flag the odd row (final_R1 R1-O1); the vestry
 panel's odd row is the unenrolled print at 21:14, and its completion grants Quayle's `where`.
 
-**Gossip (G, rev 7, d16).** Each suspect has one topic about one other member, written alike: the same
-influence gate (55, from the shared start of 50), the same length, one true thing seen (a tattoo, a thing
-carried, a handle someone admitted to), one `#grant_fact`. Who speaks of whom is a ring, so every member
-speaks once and is spoken of once, and guilt is mixed both ways: Quayle → Hargreaves, Hargreaves → Quayle,
-Oduya → Wrona, Wrona → Menon, Menon → Oduya. A cultist's line is true (S12: only a true line grants);
-the gossip they choose is harmless to the circle, which is the in-world reason they say it. **Every gossip
-cell is already an opening fact**, so the topics add routes, not knowledge (§5.3).
+**Gossip (G, rev 7, d16; ring and gate redrawn in rev 8, M3 and M5).** Each suspect has one topic about one
+other member, written alike: the same gate, the same length, one true thing seen or heard first-hand (a
+printed post, a handle someone admitted to, a thing carried), one `#grant_fact`.
+- **The gate (M5).** The topic is offered once the player has asked that member any one of their three
+  small-talk topics (an ink visit count, the same for all five), with no influence number, and it stays
+  offered when the member is wary. Rev 7's "influence 55 from a start of 50" could never be met (no small-talk
+  topic grants influence), and being caught (−15) would have shut it for good. DL8 counts the route, because
+  its grant is gated only on that NPC's own questions (§5.3).
+- **The ring (M3).** One five-member cycle, so every member speaks once and is spoken of once, and no pair
+  gossips about each other:
 
-**QR (Q) and keylogger (K) routes (rev 7, d21b; §6.4).** A member who scans a raffle card signs in to
-the Society's members' portal on a look-alike page; the capture opens that member's portal profile on
-the guest PC, which grants **only that member's `online` cell** (every `online` cell is an opening fact).
-The keylogger adds a second way to two passwords (the AV laptop's and Siobhan's PC's); it adds no cell
-routes, only a way into P and R.
+  | Speaker | Speaks of | Cell granted | Cult sign? |
+  |---|---|---|---|
+  | Quayle (cultist) | Oduya | `posts_as_deepone` | ✦ yes |
+  | Oduya (cultist) | Hargreaves | `codex_leaf` | no |
+  | Hargreaves | Menon | `posts_as_deepone` | ✦ yes |
+  | Menon | Wrona | `hip_flask` | no |
+  | Wrona | Quayle | `own_name` | no |
+
+  - The two cultists: one gives a cult sign and one a plain clue; one speaks of a cultist and one of an
+    innocent.
+  - The three innocents: one gives a cult sign and two plain clues; one speaks of a cultist (Wrona of
+    Quayle) and two of innocents.
+  - Spoken of with a cult sign: one cultist (Oduya) and one innocent (Menon); with a plain clue: one cultist
+    (Quayle) and two innocents.
+
+  So neither who speaks, whom they speak of, nor whether the grant is a cult sign separates the guilty from
+  the innocent. Rev 7's ring, in which
+  exactly the three innocents granted cult signs, is withdrawn, and with it the "harmless to the circle"
+  sentence.
+- **Truth (S12, L-Q7).** A cultist's line is true, and only a true line grants. Authoring rule: no suspect
+  states a falsehood as fact; a denial is written as an evasion ("I couldn't say"), never as a false
+  statement, so the rule also holds under the stricter reading "an NPC who lies never grants".
+- **Every gossip cell is already an opening fact** (Oduya's and Menon's DeepOne, Hargreaves's leaf, Wrona's
+  flask, Quayle's own name), so the topics add routes, not knowledge (§5.3). Quayle's tattoo loses rev 7's
+  gossip route and keeps two (S, T).
+
+**QR (Q) and keylogger (K) routes (rev 7, d21b; rev 8, M4 and M6; §6.4).** A member who carries a raffle card
+to the drum signs in to the Society's members' portal on a look-alike page; the capture opens that member's
+portal profile on the guest PC, which grants **only that member's `online` cell** (every `online` cell is an
+opening fact). The raffle is a **bonus route**: each card is made out to one member (its `dropped` proof, §6.4),
+but any member who sees a card carries it, and the drum serves one at a time, so a card can be spent on the
+wrong member; no cell depends on it. The keylogger adds a
+second way to two passwords (the AV laptop's and Siobhan's PC's), planted on a separate unlocked dock beside
+each locked device; it adds no cell routes, only a way into P and R.
 
 **Device clues sit in the device's `contents`, never in a trigger (r5, N2).** Every clue on a locked device
 (the AV laptop's recording and key-loan log; Oduya's selfie and insurer's note; Hargreaves's door photo and
@@ -449,8 +522,9 @@ is a highlight in the mailbox (S3).
   `requiresIntelToAttempt` on the target as a belt (`phish-rules.js:631-655`). The route keeps `room:
   lodge_office` with a `_why`, because DL8 infers no room for `mail` (G2, closed).
 - Neither lure is a guilt test.
-- **The raffle landing page** (rev 7) is the third page: the members' portal look-alike the QR card points
-  at. Written with the lures on `opus48` (CVP). Its captures are authored fiction (`captures.js:11-15`).
+- **The raffle look-alike** (rev 7) exists only in the capture's note: probe P4 found no landing-page object in
+  the lab's QR route (the capture is the `npc_used` mapping alone), so rev 8 builds none. The notes are written
+  with the lures on `opus48` (CVP). Its captures are authored fiction (`captures.js:11-15`).
   `social.captures.revealSecret` is on, because the keylogger's captures must show a password the player
   types (§6.4); every shown secret is invented.
 
@@ -548,7 +622,7 @@ ceil(0.5 × 5) = 3 open; it warns if the opening facts plus any one closed place
 - **Five gossip topics** (G): opening NPCs (all five suspects) granting on their own influence gate, so DL8
   counts them. Each grants exactly one of Hargreaves's leaf, Quayle's tattoo, Wrona's flask, Menon's
   DeepOne, Oduya's DeepOne: **all five were already opening facts**. The opening set is unchanged.
-- **Five QR routes** (Q): the raffle cards lie on Gwen's desk (opening), the drum is in the hall (opening),
+- **Five QR routes** (Q): the raffle cards lie on Gwen's desk (opening), the drum is in the hall (opening; rev 8 moves it to the foyer, still opening),
   and each capture grants only its scanner's `online` cell. All five `online` cells were already opening
   facts. Unchanged. (Whether the built DL8 counts a capture-gated grant as opening does not matter here: it
   adds nothing either way. Condition 15 keeps the portal profile from showing anything else.)
@@ -560,6 +634,19 @@ ceil(0.5 × 5) = 3 open; it warns if the opening facts plus any one closed place
   and grants nothing. No change.
 - **The vestry panel is now an ops-log** (q11): still inside the vestry (closed). No change.
 
+**What moved in rev 8 (review R7 R1), and what each does to the sets.**
+- **The gossip ring is redrawn** (M3): the five grants are now Oduya's DeepOne (from Quayle), Hargreaves's leaf
+  (from Oduya), Menon's DeepOne (from Hargreaves), Wrona's flask (from Menon) and Quayle's own name (from
+  Wrona). All five are among the 11 opening facts already. **The gate** is now "one small-talk topic asked"
+  (M5), an NPC's own questions, which DL8's NPC rule counts like influence. The opening set is unchanged.
+- **The keylogger docks** (M4) are unlocked objects with a `requiresItem` plant trigger and no facts, no
+  `revealsFacts`, no code. The captured password is not a freely given code (`code_given?`), so the AV laptop
+  and Siobhan's PC stay closed. Unchanged.
+- **The raffle drum moves to the foyer** (M6): furniture with no facts. Each capture still grants only its
+  member's `online` cell. Unchanged.
+- **The vestry panel's own source** (m2): still inside the vestry. Unchanged.
+- **The tide's conditions** (M2): server globals and conditions only, no grant. Unchanged.
+
 **Opening rooms:** Foyer, Hall, Bar, Terrace, Library. **Closed:** the key safe (PIN, condition 1); the
 office (RFID; Siobhan's card is in her `itemsHeld`, cloned only, never on a free `#give_item`, and the
 spare is in the key safe; condition 4); the cloakroom (Gwen's keys only on a gated line, condition 3); the
@@ -568,10 +655,10 @@ condition 5). The five bags (lockpick), the two phones (PIN, condition 2), the A
 **Opening NPCs:** Gwen, Kwame, the five suspects, the handler and Siobhan's desk line; not Siobhan in
 person, whose post is the office (n15).
 
-**Opening facts (11), unchanged in rev 7** (more routes to the same facts): Quayle tattoo (S, Kwame,
-Hargreaves's gossip), own_name (O, Q); Menon DeepOne (S, printout, his lure, Wrona's gossip, Q); Oduya
-DeepOne (S, printout, O, Menon's gossip, Q); Wrona tattoo (S, notice board), flask (bench, Oduya's
-gossip), terrace (Kwame), not_on_forum (O, Q); Hargreaves vestry (Gwen), leaf (S, Quayle's gossip),
+**Opening facts (11), unchanged in rev 7 and rev 8** (more routes to the same facts): Quayle tattoo (S,
+Kwame), own_name (O, Q, Wrona's gossip); Menon DeepOne (S, printout, his lure, Hargreaves's gossip, Q);
+Oduya DeepOne (S, printout, O, Quayle's gossip, Q); Wrona tattoo (S, notice board), flask (bench, Menon's
+gossip), terrace (Kwame), not_on_forum (O, Q); Hargreaves vestry (Gwen), leaf (S, Oduya's gossip),
 own_name (O, Q).
 - Hargreaves: vestry, own name, her one `have` cell is the leaf: no sigil, no tattoo, no DeepOne →
   **clear**.
@@ -626,13 +713,15 @@ cell: Menon stays open only because the sigil and the keys are both unplaced. He
 | 5 | **The vestry, sea steps and undercroft** appear in no NPC's `unlockable` and in no ink `#unlock_door`; they unlock only from `stakes.onClose`, which runs at the debrief's Finish (B1, n1, §8.2). Every `onClose` `condition` is in the server grammar (N1). Finish must settle: `lodge_case_solved` is **not** a `missionConclusion` task, and no `onClose` action completes the conclusion aim or starts the credits (else Finish shows the engine's ending warning, `deduction-runtime.js:841-849`, and a "Keep going" leaves the doors shut) | **New lints, queued as X12 and X14**, with the `beyond_close` change (§15, G15). Until they land: checklist, `grep -n unlock_door` over the ink, `unlockable` over the JSON, every `onClose` condition checked by hand against `ActionCondition` (`lib/break_escape/action_condition.rb:9-14`), and the end-to-end check in §8.2 |
 | 6 | **No route for the sigil or Menon's keys sits in the office**, and no single place places two of {sigil on Quayle, keys on Menon, leaf on Oduya}, or the third falls by count | **DL8 promotion**: DL8's one-place ⚠ fires exactly when this breaks; for this mission any DL8 ⚠ is a stop (or an opt-in `earlyCollapse.onePlace: "error"`, if added) |
 | 7 | No witness or gossip topic speaks to Quayle's, Menon's or Oduya's `where`, the sigil, Menon's keys or Oduya's leaf; each gossip topic grants exactly its one listed opening fact (§5.1); Menon's enrolment email, Kwame's dusting tip, the lost-property lines, every pickup bark, the fridge and raffle lines grant nothing | **Simulator and dialogue review**: the simulator asserts the opening set is exactly these 11 facts; npc-dialog-review checks that hint lines carry no `#grant_fact` |
-| 8 | **No locked device has a `triggerOnInteract`**; every device clue is an item in its `contents` (§5.1) | **DL25 today** (warning; for this mission any DL25 warning is a stop), an error once **X13** lands |
+| 8 | **No locked device has a `triggerOnInteract`**; every device clue is an item in its `contents` (§5.1). Rev 8 (M4): the keylogger's plant trigger sits on its own unlocked dock (Menon's AV-desk dock, Siobhan's keyboard), never on the AV laptop or the PC, because a `triggerOnInteract` gated by `requiresItem` always returns before the lock and contents flow (`interactions.js:1110-1196`, `:1957-1971`; DL26, `triggers.rb:300-308`) and would make that device's lock and contents unreachable | **DL25 today** (warning; for this mission any DL25 warning is a stop), an error once **X13** lands |
 | 9 | **No lever item id is a lock reference** (rev 6, EQ16): no lever item's id appears anywhere in the scenario as the value of a key the server reads as a lock reference (`LOCK_REFERENCE_KEYS`, `game.rb:1494-1499`: `itemId`, `targetId`, `objectId`, `target`, `requires` and the rest), including a trigger's `where`, an objective task or a favour. Such an id drops out of the carry index (`game.rb:1417`, `:1444`), the carry gets a 422 and the NPC walks, barks and "delivers" in a loop for good (spike game 707). No trigger watches a lever item in v1; if one is ever needed, give the item its own sprite type and trigger on `item_picked_up:<type>` with no `where` (spike game 728). (Rev 5's hand-over triggers, which broke this, are cut) | **Checklist**: grep the built JSON for every lever item id; it may appear only as an object `id`, inside `itemsHeld`, and inside an `eventPattern` string. The carry play check fails at once on a breach (the NPC never sits down) |
 | 10 | **No lever item is a notes-type item** (`notes`, `notes2`, …): those go to the notepad and never become a held, droppable item (`inventory.js:984-993`). The paper lever items are paper props: give each a plain prop type with `takeable` and `droppable`. No lever item is a key, card or container either, nor has `revealOnGlobal` (`carriable_object?`, `game.rb:1538-1550`) | **Checklist**; the carry play check fails at once on a notes type (nothing to drop) |
 | 11 | **The fridge** (rev 7, d23): one dispenser, the bar's `undercounter_fridge` (a `fridge` kind name, `dispensers.js:37`), with **no scenario role** (no `text`, `contents`, lock, trigger or `actions`, else it stops dispensing, `dispensers.rb` `ROLE_FIELDS`) and **no `affordance`** (so no NPC uses it as a source); the same `hunger` numbers on all six NPCs; no NPC has a `social` need (fridge cake also satisfies `social`, `dispensers.rb:47`); dropped food is the only `hunger` source in the lodge; no `needsKnownRooms` on anyone | **Checklist** and the food play check (§6.1); the validator's office-life checks on the need numbers |
 | 14 | **No grant on a door or lock opening** (d16, S3): no `#grant_fact` or `revealsFacts` on a `door_unlocked`, `door_unlocked_by_npc`, `lock_picked`, `unlock` or `minigame_completed` of a lock; every grant behind a lock sits on an item or screen inside it | **Checklist**: grep the triggers, eventMappings and ink for grants on those events |
 | 15 | **The portal profile** a QR capture opens shows only its owner's forum line (`online` cell) and harmless flavour: no private address (so `se_intel_oduya_address` stays on the membership roll), no codes, no other member | **Checklist** and the simulator's opening-set assertion (condition 7) |
-| 16 | **The doom bar grants nothing and fades nothing**: its trigger points run only lines, lighting, music and globals; tamper stays on the wrong call itself (T2) and on pressing Kwame (T1), never on the bar's level or drift (D18) | **Checklist** against the authored bar data (§10.1) |
+| 16 | **The doom bar grants nothing and fades nothing**: its trigger points run only lines, lighting, music and globals; tamper stays on the wrong call itself (T2) and on pressing Kwame (T1), never on the bar's level or drift (D18) | **Checklist** against the authored bar data (§10.1); the doom design's DB9 bans grants and fades in threshold lists |
+| 18 | **The close moves no tide and offers nothing after itself** (rev 8, M2): every `doom_add` in an outcome list and the `vouched` line carry `"condition": "globalVars.deduction_closed !== true"`; so do the `rite` threshold's `confirm_action`, every threshold's handler line (written as a `hint` action, not a `toast`) and every top-level trigger on `doom_threshold:<id>`. `deduction_closed` is declared false | **Checklist**; the L6 simulator's close rows (§10.1); probe P8 (open) |
+| 19 | **The vestry panel has its own log source** (rev 8, m2): `vestry_reader`, filtered to the reader; the office's `door_controller` rows never show in the vestry | **Checklist**; the L4 route run reads both panels |
 | 17 | **Every verdict-making ink choice has its confirm** with "Not yet" first (§0.2) | **DL40** (no warning allowed for this mission) and npc-dialog-review |
 | 12 | **Every carry's destination is loaded** (rev 6, spike): each `accepts` object is in the foyer or the Great Hall, one door from its NPC's drop room and on the player's only way into that room (foyer → hall → library or bar), so it is loaded before the item can be dropped. No `accepts` object in the terrace, the office, the cloakroom or the vestry. Siobhan's carry (office post, foyer drop, foyer stand) works only once the office has loaded, and nothing in the case leans on it before then (§13.1, G17) | **Validator today** warns for every `accepts` object outside its NPC's home room ("may be unloaded when needed"): for this mission exactly six such warnings are expected (Quayle, Menon, Oduya, Wrona, Hargreaves, Siobhan), each checked against this rule; any other is a stop. **Play check**: every first carry is run from a fresh game in which the player has opened only the doors on the way to the drop room (§6.1) |
 | 13 | **Every `accepts` object has `"useSeconds": 4`** (rev 6): with the default 20 s dwell every carry sits at 39 to 42 s; with 4 s the spike measured 28.5 s | **Checklist** and the carry play check's band (§6.1) |
@@ -733,15 +822,17 @@ wanted by nobody else, carried by **three lever items** of their own, and one `a
      (`npc-needs.js:2133-2153`, woken by `_wakeParkedFor`, `:2389-2396`). These numbers are a starting point
      for the food play check, which tunes them; they stay the same for all six.
 
-   **What food does (the spike's plate, rerun with the fridge numbers in slice L0).** It draws by sight,
-   inside its own room: everyone peckish in that room sets off about 1 s after the drop, eats for 12 s, and
-   is back at their post a few tiles away; word does not reach the next room (a teller must be back at its
-   post within `newsRadius` of the listener, and the dispensed magnet has no `announce`). So food **never
-   empties a room** and draws nobody next door. It is a **short local distraction**: drop it in the
-   member's room, on the far side from their bag, and use the window for something quick (a look at a
-   phone, one PIN try, a glance in an open bag). In a shared room it draws both of a pair. Being unlimited,
-   it is the lever the player can never run out of (d21b: little punishment), which is why the carries
-   stay as the lever that empties a room.
+   **What food does (probe P2, rev 8).** It draws by sight, inside its own room. **Pizza** has no `capacity`,
+   so it serves one at a time: in the bar, the first peckish member leaves about 1 s after the drop and is
+   away **17 to 20 s** (12 s eating), and the second starts about 13 s later. **Cake** (`capacity 3`) would
+   draw a pair together; the fridge's pick is random and the probe saw only pizza, so the L5 check covers
+   cake. A member comes back for more once hunger decays to the band top: about **4.4 minutes** after pizza
+   (band top 90), about 12 minutes after cake (75, computed). Nobody in the next room moves (the hall member
+   stayed put for 406 s): word does not travel. So food **never empties a room**. It is a **short local
+   distraction**: drop it inside the member's room, on the far side from their bag, and use the window for
+   something quick (a look at a phone, one PIN try, a glance in an open bag). In a pair room, pizza gives the
+   two windows one after the other, and cake together. Being unlimited, it is the lever the player can never
+   run out of (d21b: little punishment), which is why the carries stay as the lever that empties a room.
 
    **Never a silent drop.** Rev 6 put a `hint` on `magnet_placed:lodge_cakes`. A dispensed copy's magnet id
    is new each drop (`dispensed_food__drop_<token>`), and top-level triggers match an exact event name, so
@@ -764,17 +855,31 @@ every NPC:
 - **`accepts` objects nobody else uses** (§3): plain furniture with `accepts` and `"useSeconds": 4`, never
   `use`d, never a `needsHome`, so never busy. The lectern's `accepts` sits on a side table beside it (n4).
 
-The handler's first message after the brief teaches the menu once: "Need someone away from their things?
-Leave something of theirs in their room and step back; they'll put it away, and then it's gone. Gwen and
-Kwame keep lost property if you need another go. Or fetch something from Kwame's fridge and put it down near them for a quick minute; there's no end to it."
+**One tool line per milestone (rev 8, m13).** Rev 7 taught every tool in one handler message after the brief,
+which is too much at once. The handler now sends one short line the first time the player meets each kind of
+obstacle, the same line whichever member's thing it is (a top-level trigger per object, all written alike,
+each checking and setting one `lodge_taught_<topic>` global, so each line comes once):
+- **After the brief:** the board, the notes line (§0.2), "Talk to people. Members gossip."
+- **The first of the five bags clicked** (`object_interacted` with a `where` on the bag's id; the payload is
+  checked in L4): "Luggage locks. Your picks will do, but not with the owner sat there. Leave something of
+  theirs in their room and step back; they'll put it away, and then it's gone. Gwen and Kwame keep lost
+  property if you need another go. Or put some of Kwame's fridge food down near them for a quick minute;
+  there's no end to it."
+- **The first locked phone, laptop or PC clicked:** "Phones want a PIN, and people use dates. The print kit
+  shows which keys get pressed. For a machine, your keylogger clips behind the keyboard while the owner's
+  away, and catches the password when they come back."
+- **The first raffle card picked up:** "A raffle card with a code on it. Leave one where a member will see it;
+  they'll take it to the drum, scan it and sign in."
+- **The vestry reader or the office door, first click:** the print kit, or the cloner and the key safe, one
+  line each.
 
 | NPC | Post (`needsHome`) | Leash | Needs (natural windows) | Window | Tag; dropped in → `accepts` (room, one door) | Three items: lying about (where) / Gwen's / Kwame's | Pickup bark (one line, all three items) |
 |---|---|---|---|---|---|---|---|
-| Quayle | Library armchair (handbag) | Library, Hall, Bar | `tea` (bar kettle), `hunger` | Handbag; her sherry glass left on the bar (dust) | `lodge_chair_papers`; library → the side table by the lectern (hall) | The speaker's spare notes (bar) / the evening's running order / the vote-of-thanks card | "Lecture papers, lying about? Honestly. I'll take them through." |
+| Quayle | Library armchair (handbag) | Library, Hall, Bar, Foyer | `tea` (bar kettle), `hunger` | Handbag; her sherry glass left on the bar (dust) | `lodge_chair_papers`; library → the side table by the lectern (hall) | The speaker's spare notes (bar) / the evening's running order / the vote-of-thanks card | "Lecture papers, lying about? Honestly. I'll take them through." |
 | Menon | AV desk (laptop bag) | Hall, Foyer, Library, Bar | `caffeine`, `print` (copier), `social_media`, `hunger` | Laptop bag; the printout; his coffee cup (dust) | `lodge_av_kit`; hall → the AV cupboard, far wall (foyer) | The speaker's slide clicker (bar) / a spare HDMI adaptor / a pack of microphone batteries | "Who left the AV kit out? I'll put it away before it walks." |
-| Oduya | Bar stool (briefcase; phone on the shelf beside it) | Bar, Terrace, Hall, Library | `fresh_air`, `social_media`, `hunger` | Briefcase and phone | `lodge_collection`; bar → the Society's display case (hall) | The first-edition catalogue (Gwen's desk) / a loose label from the display case / the case's handling gloves | "Society things, on a bar? Never. They go back in the case." |
-| Wrona | Bar stool (duffel) | Bar, Terrace, Hall | `fresh_air` (pipe, often), `hunger` | Duffel; the flask on the bench | `lodge_tide_papers`; bar → the pilots' tide clock by the sea window (hall; rev 6, was the terrace) | A rolled tide table "for Capt. Wrona" (Gwen's desk) / the harbour's notice to mariners / the pilots' night rota | "Tide papers. Can't read the water from a bar stool." |
-| Hargreaves | Library desk (tote; phone beside it) | Library, Hall, Bar | `caffeine`, `social_media`, `hunger` | Tote and phone | `lodge_signing`; library → the signing table (hall) | A copy of the speaker's book (Gwen's desk) / a bookplate with her name on / the speaker's signing pen | "Oh, that's for the signing table! I'll take it through." |
+| Oduya | Bar stool (briefcase; phone on the shelf beside it) | Bar, Terrace, Hall, Library, Foyer | `fresh_air`, `social_media`, `hunger` | Briefcase and phone | `lodge_collection`; bar → the Society's display case (hall) | The first-edition catalogue (Gwen's desk) / a loose label from the display case / the case's handling gloves | "Society things, on a bar? Never. They go back in the case." |
+| Wrona | Bar stool (duffel) | Bar, Terrace, Hall, Foyer | `fresh_air` (pipe, often), `hunger` | Duffel; the flask on the bench | `lodge_tide_papers`; bar → the pilots' tide clock by the sea window (hall; rev 6, was the terrace) | A rolled tide table "for Capt. Wrona" (Gwen's desk) / the harbour's notice to mariners / the pilots' night rota | "Tide papers. Can't read the water from a bar stool." |
+| Hargreaves | Library desk (tote; phone beside it) | Library, Hall, Bar, Foyer | `caffeine`, `social_media`, `hunger` | Tote and phone | `lodge_signing`; library → the signing table (hall) | A copy of the speaker's book (Gwen's desk) / a bookplate with her name on / the speaker's signing pen | "Oh, that's for the signing table! I'll take it through." |
 | Siobhan | Office PC | Office, Foyer, Hall, Bar | `tea`, `hunger` | Office empty (door shuts behind her); she passes through the foyer (clone her card, or talk); her mug (dust). **Only once the office has loaded** (G17) | `lodge_sign_in`; foyer (her `noticeRooms`; the office is next door) → the visitors'-book stand by the front door (foyer; f2: office → foyer, one door each way) | The sign-in sheet (bar) / a bundle of membership forms / the raffle book | "Lodge papers, lying about? They go on the stand by the door." |
 | Gwen | Foyer desk | Foyer, Bar | `tea` | Hatch unattended (lockpick) on her natural tea run (a `use` job at the bar kettle, so `npc_left_post` fires; needs the bar loaded, G18) | No walk needed: "I'll mind the desk" hands you her keys (ink `#give_item`, only while `!eh_circle_warned`, §10). Gives one lost-property item per member | | |
 | Kwame | Bar | Bar | none | — | Gives one lost-property item per member | | |
@@ -807,13 +912,18 @@ each would do again.
   with the same `hunger` numbers), and every measured carry sits in the band and within 5 s of the others' median.
   Siobhan matches once the office has loaded.
 
-**The first build slice (n2, after the spike; slice L0 in §19).** The spike proved one cross-room carry of a
-start item into the foyer. The needs slice still starts with probes, with a needs trace, before the rest is
-written: **Wrona's carry, bar to the hall tide clock, using the item from Gwen's lost property** (a
-`#give_item` item and a carry into the hall, which the spike did not cover), and **one fridge drop** in the
-bar with the §6.1 `hunger` numbers (who comes, how long, and whether anyone eats again from a second copy).
-If the given item is refused (a 422 and the loop), stop and report it as an engine question; the fallback is
-three lying-about items per member (on Gwen's desk and on the bar), which keeps the count.
+**The L0 probes (rev 8: results in `missions/SPIKE_L0_PROBES.md`, ae1989011).**
+- **P1 PASS:** Wrona's lost-property item from Gwen (`#give_item`) is carried one door to the hall tide
+  clock, away **20.25 s**, the bottom of the band, with a small hall. So each hall and foyer `accepts` object
+  sits at the far wall from its member's door, and each member's carry is re-measured in L5.
+- **Doorway trap (P1):** an item dropped on a doorway cell is never carried, with no event, bark or error
+  (`_nearestReachable` finds it unreachable, `npc-needs.js:3477-3487`). Rule: every lever item's text and the
+  handler's lever line say "inside the room, near them" (§6.1 milestone lines), and the floor by each door
+  is kept clear of drop-friendly furniture; the L5 play check drops once at a doorway to confirm the line.
+- **P2 PASS:** see "What food does" above. The fridge is unlimited, the room cap of five copies evicts the
+  oldest, and members come back once hunger has decayed to the band top.
+- **The fallback** if a given item were ever refused (a 422 and the loop) stays: three lying-about items per
+  member.
 
 **Play checks** (the build runs every one with a needs trace, mission-office-life's live proof):
 - **Carry, per suspect and Siobhan, for each of the three items:** with the NPC idle at its post and the
@@ -831,13 +941,20 @@ three lying-about items per member (on Gwen's desk and on the bar), which keeps 
   conversation closing (the NPC is frozen while it is open, `npc-needs.js:1550-1560`).
 - **Fridge food:** fetched from the bar fridge and dropped in the library, the hall and the bar, at
   minute 2 **and** at minute 15, over three seeds, both cake and pizza: every peckish NPC whose post is in
-  that room leaves it within 3 s and is back within 30 s; a second copy dropped 15 minutes later draws the
+  that room leaves within 3 s of the drop (pizza: of the previous eater's finish, P2) and is back within 30 s; a second copy dropped 15 minutes later draws the
   same people again. Dropped in the cloakroom: nobody comes, and (with G19) the "Nobody's going to come in
   here" line. A second take while holding one shows the fridge's own refusal. The needs trace shows no
   `hunger` park before minute 20. The fridge never draws an NPC by itself.
-- **Raffle card** (§6.4): dropped in each suspect's room, one at a time: the member carries it to the hall
-  drum (one door, the carry band) and their portal capture lands; in a shared room, whoever takes it is
-  the one captured, and the capture names them.
+- **Raffle card** (§6.4, rev 8 M6): dropped in each suspect's room, one at a time: the member carries it to
+  the foyer drum and their portal capture lands, with its `captureProof` met so the server serves the
+  password. One band for all: probe P6 measured two-door raffle carries at 29.25 to 32.25 s away, inside the
+  carry band of 20 to 40 s, so Menon (one door) and the four others (two doors) share it. **The drum serves one
+  member at a time** (`_carryCandidate` needs a free target, `npc-needs.js:3490`; P6: leaves staggered about
+  18 s apart), so a raffle drop opens a window at that member's turn, not at once. In a shared room, whoever
+  takes it is the one captured, and the capture names them. Siobhan has no raffle interest. **Two tags** (P10, open):
+  with the member's own item and a raffle card both dropped in reach, the member carries their own item
+  (the raffle weight is lower than the own-tag weight, the same for all five, so the tie rule at
+  `npc-needs.js:1888-1892`, which keeps the first tag on equal weights, never decides it).
 - **Pairs:** both items of a pair dropped within 30 s: both posts empty together for at least 15 s, and the
   pair line fires once (bar and library from a fresh game; the office pair once the office has loaded).
 - **Parity:** the counts and the band above, for all five.
@@ -860,9 +977,9 @@ little punishment for a fumbled approach).
 | RFID cloner | Clone Siobhan's staff card in conversation when she is out of the office (her tea run, or the sign-in sheet lever, §6.1); both need the office loaded, so until G17 is settled this route opens only after the player is in; emulate at the office (m10) |
 | Key safe (PIN) | On the foyer wall; holds a spare staff card with the office's `card_id` (M1). The code comes from the pretext call to Siobhan's desk line (prep: the alarm company's name on the foyer notice board). Nothing else gives it (§5.3 condition 1). Two routes to the office, one lock each: clone the card, or open the safe and use the spare (rev 6: the clone waits on G17; until then the safe is the way in) |
 | Door controller (ops-log) | Office: four `where` cells; flag the caretaker anomaly. `ops_log_terminal`, `logSource: "door_controller"`, `flagCue: true` (q11) |
-| Vestry panel (ops-log) | Vestry: the reader's own rows; flag the unenrolled print; grants Quayle's `where`. `flagCue: true` (q11) |
-| Hardware keylogger (rev 7) | Two, start items. Clip it behind the AV laptop or Siobhan's PC while the owner is away; the password is captured when they come back and unlock (§6.4) |
-| Raffle QR cards (rev 7) | Five on Gwen's desk. Drop one in a member's room; they take it to the hall's raffle drum and sign in on the look-alike portal page; that member's portal login is captured (§6.4) |
+| Vestry panel (ops-log) | Vestry: the reader's own rows, from its own source `vestry_reader` (rev 8, m2); flag the unenrolled print; grants Quayle's `where`. `flagCue: true` (q11) |
+| Hardware keylogger (rev 7, rev 8 M4) | Two, start items. Clip one on Menon's AV-desk dock or Siobhan's keyboard while the owner is away (each an unlocked object beside the locked device); the owner comes back to a locked screen and types the password, which the capture log shows; the player types it into the locked AV laptop or PC (§6.4) |
+| Raffle QR cards (rev 7, rev 8 M6) | Five on Gwen's desk, each made out to one member. Drop a member's card in their room; they take it to the raffle drum by Gwen's desk and scan it; that member's portal login is captured. A bonus route: any member carries any card they see, and the drum serves one at a time (§6.4) |
 | Capture log (rev 7) | A start item: the page-builder captures view (the lab's "Harvested Credentials" tablet, `scenarios/lab_physical_pentest/scenario.json.erb:74-81`), listing every keylogger and QR capture |
 | Phone PIN | Oduya's (her shop's anniversary date, from Tidings) and Hargreaves's (her cat's birthday, from Tidings) |
 | AV laptop password | From Menon's laptop bag (a card in the pocket), Oduya's favour reward, or the keylogger (rev 7) |
@@ -883,8 +1000,8 @@ profiles want two signs." The lesson lands as a moment, and it points at the pro
 - **OSINT** on the catalogue PC: the forum (signed posts, directory, device metadata) and "Tidings".
 - **Feeds** (`social_media` need: Menon, Oduya, Hargreaves): hints and PIN material only, never cells
   (settled D8, M4).
-- **Phishing:** two lures (§5.1), two landing pages (the forum host's, and the members' portal look-alike
-  behind the raffle QR card, §6.4). Lures, pretexts and landing pages are written on `opus48` (CVP).
+- **Phishing:** two lures (§5.1), one landing page (the forum host's) and the raffle card's capture,
+  whose look-alike portal lives in the capture note (§6.4, P4). Lures, pretexts and landing pages are written on `opus48` (CVP).
 - **Defender beat** (m11): after Menon's lure lands, Siobhan's toast: "Ravi forwarded me a dodgy renewal
   email. Everyone change your forum password." The debrief card: "What would have stopped this: MFA on the
   forum host, and not sharing the admin login."
@@ -902,17 +1019,18 @@ can touch (§2.2). Loadouts that restrict the kit are later (§18).
 
 | Tool | What exists (cite) | Lodge use | Evidence it reaches | Probe |
 |---|---|---|---|---|
-| **Hardware keylogger** (credential capture) | Item `kit_deviceA` (`lab_physical_pentest/scenario.json.erb:1246-1256`); the target PC's `requiresItem`, `requiresItemCondition` (owner away) and its hint (`:2302-2309`); engine gate and `consumesItem` (`public/break_escape/js/systems/interactions.js:1110-1160`); the capture on the owner's return to a locked screen, `workstation_owner_returned:<pc>` with `data.wasLocked`, `addCapture` and a `setGlobal` (`lab_physical_pentest/scenario.json.erb:1928-1936`); server proof `captureProof: [{ planted, on }]` (`:1892`) | Two targets, each with `requiresItemCondition` on its owner being away: the **AV laptop** (Menon; his `work` returns after any carry or food break) and **Siobhan's PC** (once the office has loaded, G17). Two keyloggers in the kit, one per target, since a planted one is consumed (`consumesItem`) | The AV laptop's password → Menon `where` and keys (P); Siobhan's password → the membership roll (R). A second way to each, beside the bag's card and the key safe | **P3**: does a `laptop` with a password lock take the workstation lock-and-return pattern? If not, the AV laptop target becomes a `pc` on the AV desk, and its route rows keep their meaning |
-| **QR card** (credential capture, distraction) | Item `kit_qr`, `needsTag: "dev_qr"`, droppable (`lab_physical_pentest/scenario.json.erb:1283-1294`); the NPC's `interests` weights (`:2006-2007`); the target's `accepts` list (`:2359`); the capture on `npc_used:<target>` with `data.tag === "dev_qr"` → `addCapture` credential and a global (`:2059-2067`); `npc_used` carries `npcId` (`public/break_escape/js/systems/npc-needs.js:4064-4069`) | Five raffle cards ("Members' Night raffle: scan to win a signed first edition"), one shared tag `lodge_raffle` in every member's and Siobhan's `interests` (beside their own tag, the same weight for all); the **raffle drum** in the hall `accepts` it (`useSeconds: 4`). One eventMapping per member on `npc_used:lodge_raffle_drum` with `data.npcId === "<own id>"`, `onceOnly`, giving `addCapture` for that member's portal login and a bark. Each card is consumed (one carry per card) | That member's portal profile on the guest PC → their `online` cell only (§5.1, condition 15). It is also a fourth carry, emptying the member's post about 28 s, the same for all | **P4**: the capture signs in on the guest PC's portal (the lab's captured-password sign-in, `:2264`, `:2316`); probe one member end to end |
+| **Hardware keylogger** (credential capture) | Item `kit_deviceA` (`lab_physical_pentest/scenario.json.erb:1246-1256`); the plant point is an **unlocked** `workstation: true` object with an `owner`, `requiresItem`, `requiresItemCondition` (`globalVars.<id>_owner_away`) and `consumesItem` (`staff_pc`, `:2284-2327`, `locked: false`); the engine's plant branch always returns before the lock and contents flow (`interactions.js:1110-1196`, `:1957-1971`); the capture on the owner's return, `workstation_owner_returned:<id>` with `data.wasLocked` (`workstation-state.js:598-614`), giving `addCapture` and a `setGlobal` (`:1928-1936`); the captured password is used at a **different**, locked machine (`:2314-2316`); server proof `captureProof: [{ "planted": ..., "on": ... }]` (`:1892`; kinds `planted`, `dropped`, `session`, `lib/break_escape/capture_model.rb:32`) | **Rev 8 (M4): two docks, never the locked devices.** (1) **Menon's AV-desk keyboard dock** beside the AV laptop: unlocked, `workstation: true`, `owner: "ded_l_menon"`, `lockChance: 1` and Menon `awareness: "high"` (the lock-on-leave habit the probe used; his screen locks on every leave, so his return carries `wasLocked: true`), the `requiresItem` gate on `globalVars.lodge_av_dock_owner_away`. (2) **Siobhan's keyboard** beside her PC, the same shape (once the office has loaded, G17). The AV laptop and Siobhan's PC stay plain locked devices with their clues in `contents` (§5.3 condition 8). Each dock's capture writer carries its proof (`"proof": { "planted": "<keylogger id>", "on": "<dock id>" }`, the mapping shorthand, `capture_model.rb:23-25`). Two keyloggers in the kit, one per dock, since a planted one is consumed. The locked AV laptop is `type: "laptop"` with `lockType: "login"`; the captured password does not fill itself (`fillsPassword: false`), so the player reads it in the capture log and types it. The plant window is the owner's whole time away (P3: about 48 s on a coffee trip; any carry or food break) | The AV laptop's password → Menon `where` and keys (P); Siobhan's password → the membership roll (R). A second way to each, beside the bag's card and the key safe | **P3 PASS** (`SPIKE_L0_PROBES.md`, the dock shape): plant on the dock while the owner is away → the owner returns (`npc_returned_post`; Menon has no `work` need) → `workstation_owner_returned` with `wasLocked: true` → the capture with its `planted` proof → the password signs in on the separate locked `laptop`. Fallback if a lodge run shows `wasLocked` false: the dock sets `locksScreenOnLeave: true` |
+| **QR card** (credential capture, distraction) | Item `kit_qr`, `needsTag: "dev_qr"`, droppable (`lab_physical_pentest/scenario.json.erb:1283-1294`); the NPC's `interests` weights (`:2006-2007`); the target's `accepts` list (`:2359`); the capture on `npc_used:<target>` with `data.tag === "dev_qr"` → `addCapture` credential and a global (`:2059-2067`); `npc_used` carries `npcId` (`npc-needs.js:4064-4069`); the destination is the nearest reachable `accepts` object (`_carryCandidate`, `npc-needs.js:3477-3500`); the account holder's `captureProof: [{ "dropped": "kit_qr" }]` (`:1989`) | Five raffle cards ("Members' Night raffle: scan to win a signed first edition"), **each made out to one member** ("Ticket for Prof. H. Quayle"; its own item id, `lodge_raffle_card_<member>`; rev 8 after P7), one shared tag `lodge_raffle` in every suspect's `interests` (not Siobhan's: she has no `online` cell, rev 8), with a lower weight than their own tag, the same for all; the **raffle drum** by Gwen's desk in the **foyer** `accepts` it (`useSeconds: 4`; rev 8, M6: moved from the hall, where Menon's carry crossed no door). One eventMapping per member on `npc_used:lodge_raffle_drum` with `data.npcId === "<own id>"`, `onceOnly`, giving `addCapture` for that member's portal account (`creds` on the member) and a bark. **Each member's `captureProof`** is `[{ "dropped": "lodge_raffle_card_<member>" }]`, that member's own card (P7: the kinds are only `planted`, `dropped`, `session`, `capture_model.rb:32`; the review's `{ accepted, by }` form is invalid and the validator rejects it), so the server serves the password once the player has dropped that member's card (`capture_proofs.rb:243-244`). The card's text says to leave it near its member: a member carries any raffle card they see (shared tag), so a card dropped near the wrong member captures nobody useful. There is no landing-page object: the capture is the `npc_used` mapping alone (lab `:2059`; P4), and the portal look-alike is fiction in the capture's note. Each card is consumed | That member's portal profile on the guest PC → their `online` cell only (§5.1, condition 15). It also empties the member's post, about 29 to 32 s for a two-door carry (P6) and the one-door band for Menon; the drum serves one member at a time, so several cards make a queue about 18 s apart (P6). **A bonus route, not a promised one:** the cards go to whichever member of a pair room is nearest, captured or not, and can run out; no cell depends on them | **P4, P6, P7 PASS** (`SPIKE_L0_PROBES.md`): carried across two doors, `npc_used` with `npcId`, the capture, the `dropped` proof, the password typed (no auto-fill) on a `lockType: "login"` guest PC. Still for L4: the "portal profile", a `page-builder` view on the guest PC that grants the `online` cell after the sign-in (L-Q6; not probed) |
 | **Look-alike page** (credential capture by lure) | The SE mail client, landing pages and found accounts (already in rev 6, §5.1); `captures.js` for the store | Menon's and Oduya's lures as rev 6, plus the portal page for the QR cards | As §5.1 | None (shipped) |
 | **Dropped-item distraction** | The lab's dropped devices are carries: a `needsTag` item, an `accepts` target, `npc_left_post` (`lab_physical_pentest/scenario.json.erb:1258-1294`, `:2359`); the lodge's carries are the same mechanism (§6.1) | The three carries each and the raffle card | Windows on every bag and phone | Shipped (spike) |
 | **Food distraction** | The fridge dispenser (§6.1) | Unlimited, same numbers for all | Short windows in the member's own room | L0 |
 | **Switch-off distraction** | The lab's snack machine and its wall socket: `offWhen` on a source and a `confirm_action` switch (`lab_physical_pentest/scenario.json.erb:2519-2560`) | **Not used.** The only switchable sources here (the bar kettle for `tea`) serve Quayle alone among the suspects, so a switch would lean on one member (§2.2). Later, with a source every suspect shares | — | — |
 | **Existing kit** | Lockpick, fingerprint kit, RFID cloner, phone PIN (§6.2) | As §6.2 | As §5.1 | Shipped |
 
-**Approaches, not a ladder.** A player who likes gadgets can clear Menon with the keylogger and the AV
-laptop and never touch his bag; a talker can fill every opening cell through show-me, witness and gossip
-topics; a phisher can raffle-card the room and read the portal profiles. Each tool finds evidence another
+**Approaches, not a ladder.** A player who likes gadgets can clear Menon with the keylogger on his dock and
+the AV laptop and never touch his bag; a talker can fill nine of the eleven opening cells through show-me,
+witness and gossip topics (rev 8, m10: Hargreaves's `own_name` and Wrona's `not_on_forum` come only from
+OSINT, records or the portal, so a talker still visits the catalogue PC for those two); a phisher can raffle-card the room and read the portal profiles. Each tool finds evidence another
 route also finds, so missing one never strands the case (§0.2, every clue findable).
 
 ---
@@ -975,10 +1093,32 @@ point of no return. So the lodge needs **engine packet EP1, a confirm before the
   the server grades it and runs the outcome lists, `reveal: "now"` answers it), the tide rises through
   that naming's outcome list (§10.1; per DOOM_BAR_DESIGN Q6, one rise per naming), and the punch lands. The fight then runs as any fight does; the knockout adds no
   second verdict. A member already named (any kind) gets no confirm.
-- Text per case: `strings.fightConfirm` and the button labels; the lodge's text is above.
+- Text per case: `strings.fightConfirm` and the button labels; the lodge's text is above; the debrief's
+  `strings.debriefNamedByFight` (§4.3, m9).
+- **What EP1 must also say (rev 8, m3):**
+  - **Where the hook goes.** In `player-combat.js`'s per-NPC hit loop, after the cone and wall checks and
+    **before** `setNPCHostile` (`player-combat.js:452-466`, the call at `:456`). The punch loop runs over
+    every NPC in the cone, so EP1 first collects the hits, and if any hit is a gated suspect it **holds the
+    whole swing**: no damage, no hostility and no `npc_attacked` for anyone in it, then one confirm for the
+    nearest gated suspect. The next swing asks about the next one, if still in the cone.
+  - **Synchronous punch, asynchronous confirm.** The held swing is cancelled, not resumed. On "Fight", the
+    runtime records the verdict and, once the server has answered `recorded: true`, lands a fresh hit on
+    that member only (hostile, `npc_attacked`, damage), so the member's turn is one clean event.
+  - **No fight without the server.** If `/verdict` refuses (`dc:644-659`: "case closed", "verdict already
+    given", "kind not allowed" when attacks are off) or the player is offline, the fight does not start and
+    a toast says why ("You can't start that now."). The verdict is never queued for later as other ink
+    verdicts are.
+  - **The runtime call.** A new `deductionRuntime.fightGate(npcId)` (beside `recordVerdict`,
+    `deduction-runtime.js` export list) answers `"confirm"` for a case suspect who is not hostile, has no
+    verdict (`isLocked` false) and whose case is open, else `"pass"`; combat asks it and nothing else, so a
+    scenario with no case is unchanged (§4.10).
+  - **Witnesses** are `koImmune` and never reach the gate (`player-combat.js:438-441`).
 A wrong fight is a wrong call and costs what any wrong call costs; a right one is a right call. Either way
-the member is lost as a helper (`lose_ally` on both outcome lists, as for `accuse`). Their bag stays where
-it is, and every cell of theirs keeps a route that needs no conversation with them (§5.1).
+the member is lost as a helper (`lose_ally` on both outcome lists). **Rev 8 (m7):** the outcome lists cannot
+tell verdict kinds apart (G11), so `lose_ally` runs on every naming as a cultist, by accusing, reporting, the
+sigil choice or a fight: the member has been named, by you or by the handler's people, and will not help you
+again. Accepted and said in §10.1's table; the confirm texts already say a naming "can't be taken back". Their
+bag stays where it is, and every cell of theirs keeps a route that needs no conversation with them (§5.1).
 
 Under `reveal: "now"` a `trust` verdict tells the player at once whether that suspect was guilty (M7). Per-
 kind reveal does not exist (G11); accepted: the verdict cannot be taken back, so the answer is paid for.
@@ -987,8 +1127,12 @@ kind reveal does not exist (G11); accepted: the verdict cannot be taken back, so
 
 **No early close** (playtest lesson: fixture A's handler closed a case from the opening chat at 0 clues,
 `P10_BL_RESULTS.md`). The handler's hub offers "I'm ready to go below" only once the player has made at
-least one call **or** holds 9 cells, **or** the tide has passed its `rite` threshold (`doom_threshold_rite`, §10.1); never on the
-opening knot, never as a first choice. Its status line always says how many members are unnamed and, while
+least one call (`globalVars.deduction_right > 0 || globalVars.deduction_wrong_calls > 0 ||
+globalVars.deduction_missed > 0`, written at each verdict under `reveal: "now"`, dc:383-384), **or** the tide
+has passed its `rite` threshold (`doom_threshold_rite`, §10.1); never on the opening knot, never as a first
+choice. Rev 8 (m6): rev 7's "or holds 9 cells" is cut, because no global counts the cells held and the ink
+would have had to add up 17 `se_intel_*` globals. **The hub is the second close route** (doom rev 2, DB16):
+the `rite` threshold offers the close once, and a player who answers "Not yet" closes here when ready. Its status line always says how many members are unnamed and, while
 any are, the notes reminder: "Marks in your notebook are only notes. Only what you say to someone, or
 report to me, counts." (final_R1 R1-F7: shown whenever anyone is unnamed.)
 
@@ -1000,10 +1144,10 @@ haven't named stands in the circle." The choices, inside the close knot, the saf
 
 **The doors open from the server, at the debrief's Finish (B1, n1).** `stakes.onClose` is not run by
 "Go below". It runs when the player presses **Finish** on the debrief, and only once Finish is settled
-(`finish_deduction_case!`, `deduction_case.rb:490-521`: the collected actions, then the tasks, then
+(`finish_deduction_case!`, dc:521-556: the collected actions, then the tasks, then
 `onClose` under token `close`). `unlock_door` is a server action there (`run_deduction_actions!`,
-`deduction_case.rb:527-550`; `unlock_room!`, `game.rb:150-156`), and each action's `condition` is read
-first by the server's `ActionCondition` (`deduction_case.rb:534`; grammar at
+dc:558-603; `unlock_room!`, `game.rb:150-156`), and each action's `condition` is read
+first by the server's `ActionCondition` (dc:565; grammar at
 `lib/break_escape/action_condition.rb:9-14`): every term is `globalVars.name`, `!globalVars.name` or
 `globalVars.name` with `===`, `!==`, `>=`, `<=`, `>` or `<` and a literal, joined by `&&` or `||`. **Anything
 else, a bare name or `==` included, is malformed and false**, so the action silently never runs (N1).
@@ -1022,21 +1166,21 @@ Nothing lints this yet (X14, §15), so the build checks every server-run conditi
 ]
 ```
 
-**What the player sees, from "Go below" to the open doors** (the same for the close the handler offers at
-the tide's `rite` threshold, which runs the same close and the same `onClose`):
+**What the player sees, from "Go below" to the open doors** (the same for the close the `rite` threshold
+offers, which runs the same close and the same `onClose`):
 1. In the handler's phone thread, "Go below" sends `#verdict_close`; the handler's last line in the knot is
    "Your case file will open on my debrief. When you've read it, the way down will open." (f3: it is the
    player's own case file, not notes from the handler) (and, when
    `eh_sea_door_known`, "Tomasz's sea door will open too: you could come at them from behind."). The
    server closes the case and discloses it (`retry: 0`, so there is no retry panel).
 2. The player closes the phone. After one idle second the case file opens by itself on the **debrief**
-   (`openDebrief`, `deduction-runtime.js:779-800`; `IDLE_MS` 1000, :29). The board is a minigame, so the
+   (`openDebrief`, `deduction-runtime.js:822`; `IDLE_MS` 1000, :29). The board is a minigame, so the
    player cannot walk while it is open; if a conversation or minigame is still open, the debrief waits for it.
 3. The debrief: one card per member, the closing line (§11), and right above Finish the finish line
    "Finish closes your case file. The way below opens; the night isn't over." (`debrief.finishGoesOnLine`;
    drawn by `finishLineOf`, `deduction-model.js:443-448`, from `finishEnds`, which is false here). Its only way out is **Finish**: × and Esc on
    the debrief also run Finish (`requestClose`, `deduction-view.js:522-526`).
-4. Finish holds movement (`finishDebrief`, `deduction-runtime.js:829-891`). There is no ending warning,
+4. Finish holds movement (`finishDebrief`, `deduction-runtime.js:872`). There is no ending warning,
    because no `missionConclusion` task is due yet (build check, condition 5). The server runs `onClose`; the
    browser runs its effects: the doors unlock, then the two hint toasts above, then the §10.2 changes.
 5. Movement returns. The vestry door (biometric) and the stairs below it are open whether or not the player
@@ -1047,7 +1191,7 @@ the tide's `rite` threshold, which runs the same close and the same `onClose`):
    "or by the sea door"), "Find the tide gate" (already marked when `eh_gate_known`, §7), "Close the tide
    gate". A player who missed the toasts in another room sees the aim in the objectives list. No music
    credits or closing-card entry keys on `lodge_gone_below`, so `finishEnds` stays false
-   (`deduction_finish_ends?`, `deduction_case.rb:725-733`) and Finish shows no ending warning; "Stop the
+   (`deduction_finish_ends?`, dc:761-781) and Finish shows no ending warning; "Stop the
    rite" is not a `missionConclusion` aim until the tide gate (condition 5).
 
 So the player never meets a locked end-game door expecting it open: between "Go below" and Finish they
@@ -1055,6 +1199,37 @@ cannot move except for the moment before the board opens. If Finish does not set
 toast says "The case file could not be closed yet. Open the case file to try again." (`toastFinishStopped`)
 and the doors stay shut; the build's end-to-end check (Go below, debrief, Finish, walk down both ways) proves
 it settles. The vestry door's sign ("Members of the inner circle only") covers anyone who tries it early.
+
+**What the close does to the tide (rev 8, M2).** The engine's real flow, from the code:
+1. **"Go below" (`/close`).** Every unnamed suspect gets a stored `clear`/`none` verdict (`close_deduction_case!`,
+   dc:421), so an unnamed cultist is graded `missed_guilty` and an unnamed innocent `right_clear`. With
+   `retry: 0` the case is disclosed at once (dc:426-428): `disclose_deduction_case!` writes the counts,
+   `deduction_closed = true` and `deduction_solved` (dc:733-743, the flag at :738). No outcome list runs yet.
+2. **Finish (`/finish`).** `deduction_finish_plan` collects, per judged suspect, the actions of the outcome
+   list; for a suspect named before the close only the close-timed ones, and for one whose verdict token never
+   ran (every unnamed suspect) **every action, at every timing** (dc:805-813). They run first, under tokens
+   `c:<s>`, through `run_deduction_actions!`, then the tasks, then `onClose` (dc:530-551).
+3. **So, unguarded,** each unnamed cultist would add `vouched` and show "Whoever you just spoke for went
+   straight to the vestry" (false: the player spoke for nobody), each unnamed innocent would add `right_call`,
+   and a level near 100 could cross `rite` during Finish, issuing its "Go down now?" confirm after the case had
+   closed.
+
+**The fix, with no engine change.** The runner reads each action's `condition` against the server's globals
+before it runs or becomes an effect (dc:565), and disclosure has already written `deduction_closed = true`
+before Finish. So every outcome-list `doom_add` and the `vouched` hint carry
+`"condition": "globalVars.deduction_closed !== true"` (true at every verdict made while the case is open,
+because the global is declared false; `ActionCondition` treats a missing global as undefined, `!==` true,
+`lib/break_escape/action_condition.rb:100-114`). At Finish they are skipped: **the close adds nothing to the
+tide and shows no wrong-call line.** The doom bar's thresholds run through the same extracted runner
+(`DOOM_BAR_DESIGN.md` §3.4, the server half of dc:558-603), so the `rite` threshold's `confirm_action` and the
+handler lines (written as `hint` actions) carry the same condition: if drift ever crosses a mark after the close
+(drift pauses in the debrief, a minigame, and in conversations, `pauseIn`, §10.1, but runs again below), the
+mark latches silently and offers nothing. **An unnamed cultist stands in the circle as a robed figure**
+(`deduction_missed`, §10.2), not as a rise, which fits `closeRoute`'s "Anyone you haven't named stays in the
+circle". If a stale confirm ever did show (a second tab), "Go below" is harmless: `close()` returns at once on a
+closed case (`deduction-runtime.js:615-616`). One residual for the doom packets, logged as ask **DA-1 to
+DB-D1** (not a new packet): the browser drops a pending doom effect whose actions offer `verdict_close` once
+`deduction_closed` is true, so a reload can never replay one. Probe P8 (open, §19 L0) proves the flow.
 
 No NPC lists `lodge_vestry`, `lodge_sea_steps` or `lodge_undercroft` in `unlockable`, and no ink has an
 `#unlock_door` to them (§5.3 condition 5), so no NPC route can open them, forged or not. `eh_by_sea` (first
@@ -1107,21 +1282,29 @@ debrief lists what was destroyed and what was recovered.
 
 ## 10. Stakes and the end game (S5)
 
-The server counts (`deduction_case.rb`): `wrongCount` +1 only on `wrong_guilty` (:349), which drives
-`escalation` (:652); `deduction_wrong_calls`, `deduction_missed`, `deduction_right` are written at each
-verdict under `reveal: "now"` (:351-353) and at disclosure, and go to the browser as server globals
-(`game.rb:258-261`, `main.js:163`); the outcome lists run at the verdict (:346). So:
+The server counts (`deduction_case.rb`, cited `dc:` at HEAD): `wrongCount` +1 only on `wrong_guilty` (dc:380),
+which drives `escalation` (`run_escalation!`, dc:709-722); `deduction_wrong_calls`, `deduction_missed`,
+`deduction_right` are written at each verdict under `reveal: "now"` (dc:383-384) and at disclosure
+(dc:733-743), and go to the browser as server globals (`game.rb:258-261`, `main.js:163`); the outcome lists run
+at the verdict (dc:378). So:
 
-### 10.1 During the case: the tide bar (d7=b; per DOOM_BAR_DESIGN)
+### 10.1 During the case: the tide bar (d7=b; per DOOM_BAR_DESIGN rev 2)
 
 The owner chose a **doom/tide bar in the HUD** with marked trigger points, hastened by the player's actions,
 with an optional slow real-time drift set per mission. It is a **new reusable engine mechanic**, designed in
-`planning_notes/phishing_and_social_engineering/deduction/DOOM_BAR_DESIGN.md` (7f8e0e192). This section is
-the **lodge's authored data** in that design's model: the top-level `doom` block (its §2.1), `doom_add`
-actions naming a source (§2.2), server-run deltas on the outcome lists (§2.3), thresholds that run once and
-latch (§3.4), and the server-written globals `doom_level` and `doom_threshold_<id>` (§4). Where this plan
-leans on a choice the design leaves to the owner (its §8 Q1 to Q11), the row says "per DOOM_BAR_DESIGN Qn"
-and follows that question's recommendation. The build of the lodge's part is the design's packet **DB-I**.
+`planning_notes/phishing_and_social_engineering/deduction/DOOM_BAR_DESIGN.md` **rev 2 (576c02b6f)**. This
+section is the **lodge's authored data** in that design's model: the top-level `doom` block (its §2.1),
+`doom_add` actions naming a source (§2.2), server-run deltas on the outcome lists (§2.3), thresholds that run
+once and latch (§3.4), and the server-written globals `doom_level` and `doom_threshold_<id>` (§4). The design
+settles its Q1 to Q11 (§8); Q7 (sound and art: v1 reuses `playUISound('alert')` and CSS) and Q12 (`showWhen`)
+are with the owner, and the lodge follows both recommendations. The build of the lodge's part is the design's
+packet **DB-I**.
+
+**The cap the lodge assumes (rev 8, M1).** Doom rev 2 caps drift **on its own rise**: `drift = min(floor(
+perMinute × counted minutes), until − start)` and `level = clamp(start + added + drift, 0, max)`
+(`DOOM_BAR_DESIGN.md` §3.1). With `start: 20` and `until: 35`, drift adds at most **15**, whatever the rises; a
+wrong call never eats earned drift. Every number below is under that rule (rev 7's arithmetic, which a review
+found mixed the combined and drift-only readings, is withdrawn).
 
 ```jsonc
 "doom": {
@@ -1129,97 +1312,139 @@ and follows that question's recommendation. The build of the lodge's part is the
   "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
   "style": "tide", "icon": "wave",
   "max": 100, "start": 20,                       // 20 reads "1 ft": the night starts at slack water
-  "display": { "format": "unit", "unit": " ft", "scale": 0.05, "decimals": 0 },   // per DOOM_BAR_DESIGN Q3
-  "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35 },       // per DOOM_BAR_DESIGN Q2
+  "showWhen": "eh_briefing_done",                // doom Q12 (owner, pending): the bar draws once the brief has explained it
+  "display": { "format": "unit", "unit": " ft", "scale": 0.05, "decimals": 0 },
+  "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35,       // drift's own rise: at most +15
+             "pauseIn": ["vm", "conversation", "minigame"] },                  // replaces rev 7's pauseInVm
+  "driftBelowMarks": true,                       // DB17: until 35 < the first mark, 50
+  "expectMinutes": 45,
   "sources": {
-    "wrong_call": { "amount": 25, "reason": "Wrong call: the circle was warned", "repeat": 5 },
-    "vouched":    { "amount": 20, "reason": "You vouched for one of the circle", "repeat": 3 },
-    "right_call": { "amount": 2,  "reason": "Word gets round that someone is asking", "repeat": 5 },
-    "word_out":   { "amount": 5,  "reason": "Kwame has been talking", "repeat": 1 }
+    "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3 },
+    "vouched":    { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2 },
+    "right_call": { "amount": 1,  "reason": "Word gets round that someone is asking", "repeat": 5, "toast": false },
+    "word_out":   { "amount": 3,  "reason": "Kwame has been talking", "repeat": 1 }
   },
   "thresholds": [
     { "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
-      "toast": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" },
+      "actions": [ { "type": "hint", "condition": "globalVars.deduction_closed !== true",
+        "message": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" } ] },
     { "id": "robes", "at": 70, "label": "Robes on the stairs", "icon": "eye",
-      "toast": "Handler: \"Another foot. There are robes on the vestry stairs now.\"" },
+      "actions": [ { "type": "hint", "condition": "globalVars.deduction_closed !== true",
+        "message": "Handler: \"Another foot. There are robes on the vestry stairs now.\"" } ] },
     { "id": "rite",  "at": 100, "label": "The rite begins", "icon": "skull",
-      "actions": [ { "type": "confirm_action",
+      "actions": [ { "type": "confirm_action", "condition": "globalVars.deduction_closed !== true",
         "text": "The water's in the undercroft. Go down now? Anyone you haven't named stands in the circle.",
-        "confirmLabel": "Go below", "cancelLabel": "Not yet",
+        "cancelLabel": "Not yet", "confirmLabel": "Go below",
         "onConfirm": [ { "type": "verdict_close" } ] } ] }
   ]
 }
 ```
 
-`doom_level` (declared at 20) and `doom_threshold_stirs`, `_robes`, `_rite` (declared false) go in
-`globalVariables` (the design's DB7).
+`doom_level` (declared at 20), `doom_threshold_stirs`, `_robes`, `_rite` and `deduction_closed` (declared
+false) go in `globalVariables` (the design's DB7). The handler lines are `hint` actions rather than threshold
+`toast`s, because a `toast` cannot carry a condition (§8.2, §5.3 condition 18). `pauseIn` adds `conversation`
+and `minigame` to the default `vm`: drift counts only time spent walking the lodge, as rev 6's chats-paused
+drift did, and it never runs while the debrief is open. `right_call` sets `toast: false` (the design's m9), so
+a right call moves the bar without a card; the wrong ones always show.
 
 **What moves it** (d4: wrong is far worse than right; d21b: a fumbled approach costs nothing):
 
 | Event | Source | Wiring | Why |
 |---|---|---|---|
-| A wrong call (an innocent named by any kind: accuse, report, act, a fight) | `wrong_call` +25 | `stakes.onWrongGuilty: [{ "type": "doom_add", "source": "wrong_call" }]`, server-run at the verdict | The headline cost |
-| Vouching for a cultist | `vouched` +20 | `stakes.onMissedGuilty`, `at: "verdict"` | Hastened, as the owner asked; this also closes G10 (the design's §2.3): vouching moves the same bar a wrong call does |
-| A right call (a cultist named, an innocent vouched for) | `right_call` +2 | `stakes.onRightGuilty` and `onRightClear` | Per DOOM_BAR_DESIGN Q5: every naming moves the tide a little, so a guesser reaches the end sooner; the design's DB15 holds (wrong > right) |
-| Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, graded by the server, never doubled by a punch and a knockout |
-| Pressing Kwame to his report threshold (T1, §9) | `word_out` +5 | Kwame's `eventMapping` on that beat: `{ "type": "doom_add", "source": "word_out" }` (client-run, so the server takes only the source name) | Word gets round |
-| Drift | 0.25 a minute from the briefing, never above 35 by itself | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18) |
+| A wrong call (an innocent named by any kind: accuse, report, act, a fight) | `wrong_call` +27 | `stakes.onWrongGuilty: [{ "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }]`, server-run at the verdict | The headline cost |
+| Vouching for a cultist | `vouched` +27 | `stakes.onMissedGuilty`, `at: "verdict"`, the same condition (and on the hint "Whoever you just spoke for went straight to the vestry. Watch the tide.") | Hastened, as the owner asked, and as costly as a wrong call (a vouched cultist is a wrong outcome, dc:285). It counts toward no forced close: nothing forces the close (d19 a, below) |
+| A right call (a cultist named, an innocent vouched for) | `right_call` +1 | `stakes.onRightGuilty` and `onRightClear`, the same condition | Per DOOM_BAR_DESIGN Q5 (lodge balance): every naming moves the tide a little; DB15 holds (27 > 1) |
+| Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, never doubled |
+| Pressing Kwame to his report threshold (T1, §9) | `word_out` +3 | Kwame's single `eventMapping` on his `reports` beat, `onceOnly: true`, holding both the T1 tamper and `{ "type": "doom_add", "source": "word_out" }` (client-run; `repeat: 1` and the `doom_sent:` replay guard make a second firing a no-op, doom §3.6) (rev 8, m14) | Word gets round |
+| Drift | 0.25 a counted minute from the briefing, its own rise capped at 15 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
+| An unnamed suspect at the close | none | The outcome lists' conditions skip at Finish (§8.2) | The close is not a call; the unnamed cultist stands in the circle as a robed figure (§10.2) |
 | Caught snooping, a wrong PIN or password, a failed carry or food drop | none | — | Little punishment for trying (d21b, S9) |
 
 No source lowers the tide; the lodge does not need the falls the design allows (Q1).
 
-**What that gives** (start 20, drift up to 35). A careful player who names both cultists and vouches for the
-three innocents ends at 35 + 10 = **45**: no mark crossed. One wrong call among five right puts them at 45
-+ 25 = 70: robes on the stairs. A guesser with three wrong and two right reaches **100** on the third wrong
-call however fast they were: the rite's warned confirm offers the close at once (d4: faster, and weaker below).
-The bar's markers show what is coming (per DOOM_BAR_DESIGN Q10: labels shown in advance).
+**What that gives: the simulation (rev 8, M1).** "Counted minutes" are walking minutes (drift pauses in
+chats and minigames), so each row's drift is an upper bound for that wall time. The L6 simulator asserts every
+row, including the two close rows.
+
+| Run | Calls | Counted min | Level at the close | Added at Finish | Marks crossed | Finale tier (§10.2) |
+|---|---|---|---|---|---|---|
+| Careful (§13.4) | 5 right (2 named, 3 vouched) | 40 | 20 + 5 + 10 = **35** | 0 | none | solved: the circle falters |
+| Careful, slow, Kwame pressed | 5 right, `word_out` | 60+ | 20 + 5 + 15 + 3 = **43** | 0 | none | solved |
+| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 20 + 2 + 5 = **27** | 0 (rev 7: +6) | none | solved |
+| One mistake among right calls | 1 wrong, 4 right | 45 | 20 + 27 + 4 + 11 = **62** | 0 | stirs | waking |
+| One mistake, worst case | 1 wrong, 4 right, `word_out` | 60+ | 20 + 27 + 4 + 15 + 3 = **69** | 0 | stirs | waking (never robes) |
+| One mistake, as the only call at minute 3 | 1 wrong | 0 | **47** | — | none yet (stirs at the next call or after 12 counted minutes) | — |
+| Recovering (§13.3) | 1 wrong, 2 right, two unnamed innocents | 30 | 20 + 27 + 2 + 7 = **56** | 0 | stirs | waking |
+| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 20 + 1 + 5 = **26** | 0 (rev 7: +20 +6, a false vestry line) | none | waking, one robed figure |
+| Two mistakes, at once | 2 wrong | 2 | 20 + 54 = **74** | — | stirs, robes | — |
+| Hasty (§13.5) | 2 wrong, 1 right, Oduya and Hargreaves unnamed | 10 | 20 + 54 + 1 + 2 = **77** | 0 (rev 7: +22, crossing `rite` during Finish) | stirs, robes | risen, doormen, one robed figure |
+| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 3 right | 30 | 20 + 54 + 3 + 7 = **84** | 0 | stirs, robes | risen, one robed figure |
+| Two mistakes, worst case | 2 wrong, 3 right, `word_out` | 60+ | 20 + 54 + 3 + 15 + 3 = **95** | 0 | stirs, robes | risen (never the rite) |
+| Guesser, minute 3 | names all five cultists: 3 wrong, 2 right | 0 | 20 + 81 + 2 = 103, clamped to **100** at the third wrong | 0 | all three; the rite's offer at the third wrong | stands |
+| Three wrong, nothing else | 3 wrong | 0 | 20 + 81 = **100** (101 clamped) | — | all three | stands |
+
+So, under the drift-only cap and with no help from drift or right calls: **one mistake** (a wrong call or a
+vouched cultist) **makes the circle stir** by the end of a full run (51 to 69 with the other four named; 47 as
+a lone first call, until one more call or 12 counted minutes); **two mistakes bring the robes** (74 to 95);
+**three reach the rite** (101 or more before the clamp). One mistake is meant to stop at the stirring, never
+the robes: the worst case is 69. A careful player crosses no mark (at most 43). The close adds nothing (M2). The
+bar's markers show what is coming (per DOOM_BAR_DESIGN Q10: labels shown in advance).
 
 **The marks** (latched; each runs once; every effect is a line, a light, music, a global or the warned
-close, never a fade or a grant, §5.3 condition 16):
-- `stirs` (50): the toast above; a top-level trigger on `doom_threshold:stirs` runs a `lighting_dip` and adds
-  the Codex lectern's next marginalia line.
-- `robes` (70): the toast; the music's heavier layer. Nothing hostile appears mid-case: the doormen are
+close, never a fade or a grant, §5.3 condition 16; every one is silent after the close, condition 18):
+- `stirs` (50): the hint above; a top-level trigger on `doom_threshold:stirs`, with `condition:
+  "!globalVars.deduction_closed"`, runs a `lighting_dip` and adds the Codex lectern's next marginalia line.
+- `robes` (70): the hint; the music's heavier layer. Nothing hostile appears mid-case: the doormen are
   revealed only at the close, read through `doom_threshold_robes` (§10.2).
-- `rite` (100): the warned close above, "Not yet" as the cancel. A threshold runs once (the design's §3.4),
-  so after "Not yet" the handler's hub keeps offering the close, as §8.2 says, and the debrief and finale
-  follow whenever the player goes. **No hard fail** (per DOOM_BAR_DESIGN Q4).
+- `rite` (100): **an offer, once, that can be declined** (doom rev 2 §2.3, Q4, DB16): the warned confirm above,
+  "Not yet" as the cancel. A threshold runs once (the design's §3.4), so the bar never offers again; the
+  handler's hub is the second close route and offers "Go below" from then on (§8.2), and the debrief and
+  finale follow whenever the player goes. **No hard fail, no forced close.**
 
 **What stays on the wrong call itself**, not on the bar: `escalation` step 1 still sets `eh_circle_warned`
 (`cost: true`: Gwen's ink stops offering her keys) and fires T2 (§9). Rev 6's escalation steps 2 and 3
-(their handler lines and the forced-close offer) are replaced by the `robes` and `rite` thresholds.
+(their handler lines and the forced-close offer) are gone; nothing replaces them with a forced close.
 
-**The brass tide board in the foyer** stays as the diegetic mirror (the design's DB-I): `textVariants` on
-the level, first match wins: `globalVars.doom_level >= 80` "Undercroft: 4 ft and rising. The lower steps are
-under."; `>= 60` "Undercroft: 3 ft and rising fast."; `>= 40` "Undercroft: 2 ft and rising."; default
-"Undercroft: 1 ft. Slack water." The stairs' sign in the vestry repeats it. The game clock carries no
-stakes (no anchors; `game-clock.js:15-21`).
+**The brass tide board in the foyer** stays as the diegetic mirror (the design's DB-I), and from rev 8 (m5)
+its bands match the HUD's rounding (`scale 0.05`, `decimals 0`: the HUD reads 1 ft below 30, 2 ft from 30,
+3 ft from 50, 4 ft from 70, 5 ft from 90), so the board and the bar never disagree. `textVariants` on the
+level, first match wins: `globalVars.doom_level >= 90` "Undercroft: 5 ft. The lower steps are under.";
+`>= 70` "Undercroft: 4 ft and rising fast."; `>= 50` "Undercroft: 3 ft and rising."; `>= 30` "Undercroft:
+2 ft."; default "Undercroft: 1 ft. Slack water." The marks fall on the 3, 4 and 5 ft lines. The stairs' sign
+in the vestry repeats it. The game clock carries no stakes (no anchors; `game-clock.js:15-21`).
 
 **Server counts the lodge still reads.** `deduction_wrong_calls`, `deduction_missed` and `deduction_right`
-are written at each verdict under `reveal: "now"` (`deduction_case.rb:351-353`) and at disclosure; §10.2's
-robed figures and §14's light and music read them. Every top-level trigger on a count says `once: false`
-(`scenario-triggers.js:108`: triggers default to once).
+are written at each verdict under `reveal: "now"` (dc:383-384) and at disclosure; §10.2's robed figures and
+§14's light and music read them. Every top-level trigger on a count says `once: false`
+(`scenario-triggers.js:108`: triggers default to once). Disclosure rewrites `deduction_missed` to count the
+unnamed cultists; nothing in the case reacts to that change but §10.2's `onClose` rows.
 
 | Outcome (server, per verdict) | Effect besides the tide | What the player feels |
 |---|---|---|
-| Wrong call 1 | `eh_circle_warned`; T2; handler: "That's a wrong one. They'll have heard." | The bar jumps a foot and more; a route closes |
-| Vouching for a cultist (`missed_guilty`) | `stakes.onMissedGuilty` with `at: "verdict"` (r4): "Whoever you just spoke for went straight to the vestry. Watch the tide." | Hastened, visible |
-| Accusing or fighting anyone | That suspect's `lose_ally` (show me and favour close), on `onWrongGuilty` and `onRightGuilty` alike (DL32(d)) | You lose a helper whatever their truth |
+| Wrong call 1 | `eh_circle_warned`; T2; handler: "That's a wrong one. They'll have heard." | The bar jumps more than a foot; a route closes |
+| Vouching for a cultist (`missed_guilty`) | `stakes.onMissedGuilty` with `at: "verdict"` (r4) and the close condition: "Whoever you just spoke for went straight to the vestry. Watch the tide." | Hastened, visible; never shown at Finish |
+| Naming anyone a cultist, by any kind (accuse, report, the sigil choice, a fight) | That suspect's `lose_ally` (show me and favour close), on `onWrongGuilty` and `onRightGuilty` alike (DL32(d)). Rev 8 (m7): the lists cannot tell kinds apart (G11), so a report loses the helper too; accepted | You lose a helper whatever their truth |
 
-**D19 (answered (a)).** No escalation change: with the bar, vouching for a cultist moves the same level a
-wrong call does, and the `rite` threshold is the only forced-close offer, whichever mix of mistakes got
-there (the design's §2.3 closes G10 this way).
+**D19 (answered (a)), with doom rev 2.** Vouching for a cultist raises the tide as much as a wrong call, and
+**counts toward no forced close: nothing forces the close.** The `rite` threshold **offers** the close once,
+in a warned confirm that can be declined, whichever mix of mistakes got there; the handler's hub is the
+second close route (DB16). The deduction escalation still counts only `wrong_guilty` (dc:380), and the lodge
+keeps no escalation step with a close. Rev 7's "closes G10" and "the only forced-close offer" are withdrawn
+(doom rev 2 §2.3, M9).
 
 ### 10.2 At close (the undercroft; `onClose` with the tide and the counts)
 
 Each row is one or more `onClose` actions (run at Finish, §8.2), and each `condition` is the exact string the
 server reads (N1; `&&` binds before `||`, no parentheses). The counts are final by then: the close's
-disclosure has rewritten them (`disclose_deduction_case!`, `deduction_case.rb:702-712`) before Finish runs.
+disclosure has rewritten them (`disclose_deduction_case!`, dc:733-743) before Finish runs, and from rev 8
+Finish adds nothing to the tide (§8.2), so `doom_level` at Finish is the level at the close (drift pauses in
+the debrief).
 `doom_level` and the latched `doom_threshold_<id>` are server-written (the design's §4), so `onClose` reads
 them as they stand at Finish.
 
 | `condition` (exact) | What waits below |
 |---|---|
-| `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`; the tide gate is armed at once |
+| `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11, pending the owner, §21 O1), then the tide gate |
 | `globalVars.deduction_solved !== true && globalVars.doom_level < 70` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
 | `globalVars.deduction_solved !== true && globalVars.doom_level >= 70 && globalVars.doom_level < 100` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
 | `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_risen` with the full-tide pattern (most HP; the area attack and a second wave) |
@@ -1229,9 +1454,10 @@ them as they stand at Finish.
 | `globalVars.eh_player_warded`; `globalVars.eh_by_sea`; `globalVars.eh_gate_known` | Rewards: the first dread wave is blocked; first strike from behind the circle (`eh_by_sea` is set on entering the sea steps, so it is read by the encounter, not by `onClose`); the gate is marked. The harbour lamp is an item and needs no condition |
 
 Exactly one manifestation row matches any level and `deduction_solved` value (a solved case cannot reach 100:
-at most 35 + 10); the build checks the four rows over a table of both. The design's dormant `statsWhen` hook
-(its §4.1, packet DB-J) can scale the Dreamer's HP by `doom_level` instead of separate variants, if it is
-built; the variants work without it.
+at most 20 + 5 + 15 + 3 = 43, §10.1); the build checks the four rows over a table of both. **The Dreamer's
+tiers stay pre-placed hidden variants** (`ded_l_manifest_dim`, `_waking`, `_risen`, each with its own
+`behavior.hostile` numbers, revealed by one `onClose` row): doom rev 2 has no `statsWhen` in v1 (its §4.1; the
+optional DB-J is not used by the lodge, and DB19 warns if the key appears).
 
 **The final monster (d20=a).** New art and a new area attack, both asked through BE0 before any
 generation (§20). One large hostile, "the Dreamer", in three states that share one sprite set (dim: half
@@ -1253,10 +1479,14 @@ beatable.
    marginalia, read from the stairs, gains its last line: "Too few. The deep will not answer too few."
 3. The dim manifestation half-forms and drags itself toward the steps; the robed figures who remain break
    and flee (no fight with them).
-4. The tide gate is the climax, not a mop-up: the warned confirm, the sea comes through, a long
+4. **One short wave (rev 8, m11; pending the owner, §21 O1).** The dim manifestation lets out one dread wave,
+   telegraphed, at the dim tier's low HP: the ward and the harbour lamp now matter for the best player too,
+   and the new monster and its attack (d6, d20) are met by every player. The ward blocks it if held.
+5. The tide gate is the climax, not a mop-up: the warned confirm, the sea comes through, a long
    `lighting_dip`, the music's closing cue, and the handler: "Slack water. Whatever it was, the sea has it
    back."
-The worse cases keep the fight; the solved case keeps the spectacle and skips the grind.
+The worse cases keep the full fight; the solved case keeps the spectacle and one wave, not the grind. If the
+owner prefers no fight for a solved case, step 4 is cut and the rest stands.
 
 ### 10.3 Beyond this mission
 
@@ -1301,7 +1531,7 @@ carry-over: a mirror global, no new carry code).
 | Area | What the player does | Takeaway |
 |---|---|---|
 | Human Factors | Talks witnesses round, presses one, does favours | People help strangers; pressure has costs; a favour is a classic pretext |
-| Adversarial Behaviours (SE) | Pretext call with prep; two lures; two landing pages; a dropped QR card | Pretexting runs on facts the caller holds; good lures are specific; a phished mailbox leaks more than the login; a stray QR code is a lure too |
+| Adversarial Behaviours (SE) | Pretext call with prep; two lures; a landing page; a dropped QR card | Pretexting runs on facts the caller holds; good lures are specific; a phished mailbox leaks more than the login; a stray QR code is a lure too |
 | Privacy & Online Rights | OSINT; a feed post gives a PIN | What you post is someone else's reconnaissance |
 | AAA | A shared admin login told apart by device; a phone PIN guessed from a post or dusted off the pad; a cloned card; a key safe opened on a pretext | Shared accounts destroy accountability; a PIN from your own life is no secret; a spare credential is only as safe as the code that guards it |
 | Physical security | Lockpicks, an RFID clone, a lifted print on a biometric reader, the reader logging the player under someone else's name, a hardware keylogger behind an unattended machine | Biometrics are not secrets; clear desks and screen locks matter; a locked screen still leaks the password typed to unlock it |
@@ -1341,28 +1571,31 @@ carry-over: a mirror global, no new carry code).
 
 ### 13.3 A recovering route
 
-Accuse Wrona on the tattoo alone: wrong. The tide jumps a foot and more (to about 45 with drift), Gwen
+Accuse Wrona on the tattoo alone: wrong. The tide jumps more than a foot (20 + 27 = 47, plus drift), Gwen
 stops offering her keys, and T2 fades Menon's keys (the first unheld): his laptop bag is now empty of them.
 The player rereads Tidemarked, gets into the office and reads the door log, then lockpicks Menon's bag: the
 keys are gone, but the password card is still in the pocket (n8), and the AV laptop's key-loan log
-restores the keys. Naming Quayle and Oduya right adds a little more (just under 50 with full drift, short
-of the first mark). Below, the Dreamer wakes: harder than a falter, still beatable. The debrief: "You named him before the evidence decided it."
+restores the keys. Naming Quayle and Oduya right adds a little more, and the circle stirs (about 56 at 30
+counted minutes, §10.1's table; one mistake never reaches the robes). Closing with Menon and Hargreaves unnamed
+adds nothing at Finish (§8.2). Below, the Dreamer wakes: harder than a falter, still beatable. The debrief: "You named him before the evidence decided it."
 
 ### 13.4 A gadget route (rev 7, d21b: no lockpick, no phishing mail)
 
 | Step | Action | Cells gained | Held |
 |---|---|---|---|
 | 1 | Steps 1 to 4 of §13.1, using gossip in place of two "show me"s (Hargreaves on Quayle's tattoo, Quayle on Hargreaves's leaf) | 11 cells | 11 |
-| 2 | Plant the keylogger behind the AV laptop; drop a raffle card in the hall so Menon carries it to the drum (his post empties); when he returns and unlocks, his password is in the capture log | (M online by Q, held) | 11 |
-| 3 | Open the AV laptop with the captured password | M where, M keys | 13 → Menon clear |
+| 2 | Drop Menon's raffle card inside the hall, away from the door; he carries it to the drum in the foyer (his post empties); clip the keylogger on his AV-desk dock while he is away; when he returns his locked screen makes him type his password, and the capture log shows it | (M online by Q, held) | 11 |
+| 3 | Type the captured password into the AV laptop's sign-in | M where, M keys | 13 → Menon clear |
 | 4 | Fetch cake from the bar fridge and drop it on the far side of the bar from Oduya's stool; while she eats, try her phone's PIN (her shop's anniversary from Tidings) | O where, O leaf | 15 → **Oduya: Scribe.** Report her (confirm, "Not yet" first) |
 | 5 | Lift Quayle's print from her sherry glass (Kwame's tip); the vestry; flag the unenrolled row on the panel (its flag cue says what to look for); the robing chest | Q where, Q sigil | 17 → the sigil choice: "have it taken" |
-| 6 | Vouch for the three innocents; close; Finish; tide about 45 (drift and five right calls); the circle falters | — | 17 of 17 |
+| 6 | Vouch for the three innocents; close; Finish; tide about 35 (five right calls and drift, §10.1); the circle falters, one short wave, the gate | — | 17 of 17 |
 
 ### 13.5 A hasty route (d4: faster, weaker)
 
-Fight Wrona in the bar on the tattoo (the first-punch confirm, "Fight"): wrong, the tide 20 → 45. Report
-Menon on the DeepOne handle: wrong, 70 (robes on the stairs). Accuse Quayle on the tattoo: right, 72. The close is now offered (calls made); go below with two unnamed. The debrief shows what
+Fight Wrona in the bar on the tattoo (the first-punch confirm, "Fight"): wrong, the tide 20 → 47. Report
+Menon on the DeepOne handle: wrong, 74 (the circle stirs and the robes are on the stairs). Accuse Quayle on the
+tattoo: right, 75; with drift, about 77 at ten minutes. The close is now offered (calls made); go below with
+two unnamed. Finish adds nothing for them (§8.2). The debrief shows what
 would have settled each call. Below: the Dreamer rises, the doormen on the stairs, one robed figure for
 the unnamed Oduya (missed). About ten minutes, and the hardest finale short of full tide.
 
@@ -1412,12 +1645,12 @@ the unnamed Oduya (missed). About ten minutes, and the hardest finale short of f
 ## 15. Gaps against the engine and the plan
 
 **Open at review close** (round 5 closed the loop; these stay open into the build):
-- **Rev 7 additions, open into the build:** probes P1 to P4 (§19 L0); G19 (food drop events), G20 (EP1, the
-  first-punch confirm), G21 (EP3, the area attack), G22 (the doom bar's packets); the art asks (§20) and the
-  owner questions (§21).
+- **Rev 7 and rev 8 additions, open into the build:** probes P8 to P10 (§19 L0; P1 to P7 are done); G19 (food
+  drop events), G20 (EP1, the first-punch confirm), G21 (EP3, the area attack), G22 (the doom bar's packets)
+  and ask DA-1 to DB-D1 (§8.2); the art asks (§20) and the owner questions (§21).
 - **The cross-room carry is proven** by the spike (`SPIKE_CARRY_LEVER.md`, dcf5a51bf): one door, 28.5 s away
-  with `useSeconds: 4`. Still unproven, and first in the build (§6.1): a carry of an item given by
-  `#give_item`, and a carry into the hall (Wrona's, the moved destination).
+  with `useSeconds: 4`. Rev 8: probe P1 proved a `#give_item` item carried into the hall (20.25 s), P6 a
+  two-door carry (29 to 32 s), and found the doorway trap (§6.1).
 - **EQ16** (`reviews/ENGINE_QUESTIONS.md`): a trigger `where: { itemId }` (or any lock-reference key) naming an
   item makes it uncarriable (`game.rb:1494-1499`, dropped at `:1417` and `:1444`); the carry gets a 422 and
   the NPC loops without returning. Worked around by §5.3 condition 9: nothing watches a lever item by id.
@@ -1458,7 +1691,7 @@ the unnamed Oduya (missed). About ten minutes, and the hardest finale short of f
 | G5 | A boss-scale manifestation | Large hostile, a dread wave | d20=a: new art (§20, through BE0) and the area attack (G21). Built against existing sprites at scaled HP and a `lighting_dip` until both land |
 | G6 | `fresh_air` need icon and pose | Terrace trips | Reuse a generic icon |
 | G8 | Ops-log grants all flagged cells in one completion | Four `where` cells | Accepted |
-| G10 | **Closed by the doom bar** (DOOM_BAR_DESIGN §2.3). Escalation counts only `wrong_guilty` | Vouching for a cultist as a rung | `onMissedGuilty` adds to the same tide a wrong call does, and the `rite` threshold is the one close offer; no escalation change |
+| G10 | Escalation counts only `wrong_guilty` (dc:380). **Not closed** (doom rev 2 withdrew "G10 closed"): the bar carries the vouch's cost, not a forced close | Vouching for a cultist as a cost | `onMissedGuilty` adds `vouched` (+27) to the same tide a wrong call does. The `rite` threshold **offers** the close once and can be declined; the handler's hub is the second close route (DB16); vouches count toward no forced close (d19 a). No escalation change |
 | G11 | No per-kind reveal | `trust` reveals at once | Accepted (§8.1) |
 | G12 | **Closed.** String value from an `onEarn` `set_global` | The sigil knot (§8.3) | Works (`deduction_case.rb:85-96`, `:518-520`; `wearables.rb:136-139`); fallback dropped |
 | G13 | **Closed for v1.** Lighting on a global; "NPC back at post" | §14 | Lighting `variants` and `lighting_dip` exist; `npc_left_post`/`npc_returned_post` exist but fire only for needs jobs, so every lever is an `interests` carry job or a magnet `use` (M2, §6.1); the hand-over is cut (EQ17); no lever needs an engine change. A carry through one door is proven by the spike (dcf5a51bf, 28.5 s away with `useSeconds: 4`) |
@@ -1470,9 +1703,9 @@ the unnamed Oduya (missed). About ten minutes, and the hardest finale short of f
 | X12 | No lint for §5.3 condition 5 | The end-game rooms unlock only from `onClose` | **Queued as X12:** a room unlocked by `stakes.onClose` must appear in no NPC's `unlockable` and in no ink `#unlock_door` |
 | G14 | Ambient sound keyed on a global: does not exist (`ambient-choice.js:18-30` fixed; no play-sound action in `apply-actions.js:186-212`) | "The sea quietens", "wet knocking" | **Out of v1**: music-layer switches, `lighting_dip` and a `hint` line do the job. Later, a small engine addition: either room `ambientSound` variants with a `condition` (the lighting pattern) or a `play_sound` action for triggers. Recommend the `play_sound` action, one action and a test, when a second mission wants it |
 | G19 | A dropped fridge copy's magnet id is new each drop (`dispensed_food__drop_<token>`, `item-drop.js:492-505`), and top-level triggers match exact event names, so no trigger can answer a food drop | The rev 6 "never a silent drop" lines | **Engine question via BE0 (small):** the needs system also emits `magnet_placed:<held id>` and `magnet_unreachable:<held id>` (here `dispensed_food`) beside the per-copy events (`npc-needs.js:967-971`). Until then the item's `observations` and the handler's lever line teach it |
-| G20 | No confirm before the first punch: the punch turns a calm NPC hostile and lands at once (`player-combat.js:452-466`); the case warns by toast after it (`deduction-runtime.js:984-992`) | d17: the warning before the point of no return, and the naming at the fight's start | **Engine packet EP1** (§8.1, §19): a case-level pre-punch confirm (`gameConfirm`, "Not yet" first and focused), the verdict recorded on "Fight" through the server-graded path, `strings.fightConfirm`; tests for held punch, cancel, confirm, a named member (no confirm), witnesses (`koImmune`, nothing) and a scenario with no case (unchanged, invariant §4.10) |
-| G21 | No area attack for a hostile (a ring with a wind-up, a radius and a tell) | d20=a: the Dreamer's dread wave | **Engine packet EP3** (§10.2, §19): an area-attack type in a hostile's data, reusable; the ward item blocks the first hit (`eh_player_warded`) |
-| G22 | The doom bar itself | §10.1 | **The design's packets DB-A to DB-H** (`DOOM_BAR_DESIGN.md` §7); the lodge's wiring is DB-I. The lodge's end-game slice waits on DB-C and DB-D; until then it builds against the counts (the rev 6 ladder) behind the same `onClose` rows |
+| G20 | No confirm before the first punch: the punch turns a calm NPC hostile and lands at once (`player-combat.js:452-466`); the case warns by toast after it (`deduction-runtime.js:984-992`) | d17: the warning before the point of no return, and the naming at the fight's start | **Engine packet EP1** (§8.1, §19): a case-level pre-punch confirm (`gameConfirm`, "Not yet" first and focused), the verdict recorded on "Fight" through the server-graded path, `strings.fightConfirm`; tests for held punch, cancel, confirm, a named member (no confirm), witnesses (`koImmune`, nothing), a scenario with no case (unchanged, invariant §4.10), **and (rev 8, m3)** two suspects in one swing (the whole swing held, one confirm for the nearest), a refused or offline `/verdict` (no fight), and the fresh hit after the answer; `fightGate`, `strings.fightConfirm`, `strings.debriefNamedByFight` (§8.1). Owner approval needed (§21 O2) |
+| G21 | No area attack for a hostile: a hostile has only the four `HOSTILE_STAT_KEYS` (`npc-hostile.js:44`) | d20=a: the Dreamer's dread wave | **Engine packet EP3** (§10.2, §19), sized in rev 8 (m4). **Owns** `npc-combat.js` and `npc-hostile.js` (and `npc-behavior.js`'s `parseConfig`, which rebuilds `hostile` from a fixed list, so it must copy the new key). **Data:** `behavior.hostile.areaAttack: { radius, windUpMs, cooldownMs, damage, tellSprite, blockedBy }`, where `blockedBy` names a global (here `eh_player_warded`) that, when true, blocks the first hit and is then cleared. **Lodge numbers:** dim (solved, one wave) radius 3 tiles, wind-up 1500 ms, damage 10, no repeat; waking cooldown 9000 ms, damage 15; risen 6000 ms, damage 20; stands 4500 ms, damage 25, plus a second ring. **Validator:** a rule that `areaAttack` keys are in range and `blockedBy` is declared. **Tests:** wind-up then hit inside the radius, a miss outside, the block global, cooldown, restore on reload, an NPC without the key unchanged. The stand-in covers L7 until it lands. Owner approval needed (§21 O2) |
+| G22 | The doom bar itself | §10.1 | **The design's packets** (`DOOM_BAR_DESIGN.md` rev 2, 576c02b6f, §7): DB-A (contract), DB-B (model), DB-C (server), DB-D1 (browser runtime) and DB-D2 (browser UI), DB-E (validator), DB-H (Opus review of the server, **before** DB-F), DB-F (showcase), DB-G (scripted runs); the lodge's wiring is **DB-I**; DB-J (`statsWhen`) is optional and not used by the lodge. The lodge's tide slice (L6) waits on DB-C with DB-H's fixes, DB-D1 and DB-D2; until then L7 builds against the counts behind the same `onClose` rows. **Ask DA-1 to DB-D1** (§8.2): drop a pending doom effect that offers `verdict_close` once `deduction_closed` is true |
 
 Removed since rev 0: G1 (feeds are hints), G7 (no device verdict), G9 (no timers).
 
@@ -1488,7 +1721,7 @@ E8, E10 to E12.
 |---|---|
 | Scope | 17 cells, 50 routes, 9 NPCs, no evidence timers, three engine dependencies (the doom bar, EP1, EP3) and new end-game art (§20). Build in the slices of §19; the end game builds against stand-ins until its dependencies land. The sim checks each slice |
 | Too easy | The opening rooms clear two innocents and decide no cultist; any one beaten lock names one cultist at most (§5.3, D16) |
-| DL8 margin | The office decides four, Menon open by one cell. §5.3's seventeen conditions are build checks; the simulator and DL8 confirm each slice |
+| DL8 margin | The office decides four, Menon open by one cell. §5.3's nineteen conditions are build checks; the simulator and DL8 confirm each slice |
 | Stranded after a tamper or KO | Every faded cell keeps an ungated route; favours never strand (lockpick on the hatch); witnesses `koImmune`; T2 leaves the AV password card |
 | Walking into the end game early | Stairs and sea door are NPC-only RFID (§3); only `stakes.onClose` opens them; no NPC lists them in `unlockable` (§8.2, condition 5) |
 | Structural leaks | Mechanics parity (§2.2, with phones, gossip, QR and the first-punch confirm), lock parity (§5.2), neutral item names, no suspect routine in the vestry, three enrolled prints named alike. The sigil knot names the bearer (d15=b, accepted: only a file-reader learns it) |
@@ -1499,10 +1732,11 @@ E8, E10 to E12.
 | A lever item used up | A delivered item is consumed (spike), so each works once. Three per member, and the player is told in the item's text and the handler's line; after them fridge food and the natural windows remain, and nothing is lost by waiting (D18) |
 | Food draws nobody | It draws only the room it is in (spike), and the handler says to put it near them; everyone starts peckish, the supply is unlimited (d23), and the item's text says how it works; drop lines wait on G19 (§6.1, §15) |
 | Classifier stops on lure text | `opus48` under CVP; a stop is reported, not reworded |
-| The end-game fight frustrates | All variants beatable; the dread wave is telegraphed and the ward blocks the first; rewards soften it; the gate ends it; a solved case skips the fight |
+| The end-game fight frustrates | All variants beatable; the dread wave is telegraphed and the ward blocks the first; rewards soften it; the gate ends it; a solved case meets one wave only (pending the owner) |
 | A fight by accident | The first-punch confirm, "Not yet" first and focused, Esc safe (EP1); witnesses `koImmune` |
-| The tide punishes patience | Drift stops at 35, below the first mark; no source fires on time, snooping or a failed attempt (§10.1) |
-| Too many tools to teach | Each tool's item text says what it does and where; the handler's lever line teaches carries and food; nothing is required (§6.4) |
+| The tide punishes patience | Drift's own rise is capped at 15 (`until: 35`), below the first mark, and pauses in chats and minigames; no source fires on time, snooping or a failed attempt (§10.1) |
+| The close surprises the player | Finish adds nothing to the tide and shows no wrong-call line; the rite's offer never appears after the close (§8.2, condition 18) |
+| Too many tools to teach | Each tool's item text says what it does and where; the handler gives one tool line per milestone, the same for every member (§6.1, m13); nothing is required (§6.4) |
 
 ---
 
@@ -1584,23 +1818,24 @@ build: this plan's review rounds (2 to 5, Opus, read-only), as for every plan re
 
 | Slice | Scope | Model | Depends on | Proof |
 |---|---|---|---|---|
-| **L0 Probes** | P1 Wrona's carry with a lost-property item into the hall (§6.1); P2 one fridge drop with the §6.1 `hunger` numbers; P3 the keylogger on a password `laptop` (§6.4); P4 one raffle card end to end (carry, `npc_used`, capture, portal sign-in) | Sonnet writes the probe scenario from this spec; **Haiku** runs it; Sonnet diagnoses a failure | — | Needs traces and the pass lines of §6.1 and §6.4; a failed probe is reported as an engine question, with its fallback |
-| **L1 Rooms and cast** | Nine rooms and the undercroft, furniture, `accepts` objects, the fridge, the raffle drum, door locks (§3); the cast records with needs, posts and leashes (§2, §6.1); lighting | Sonnet (mission-room-dressing, mission-room-lighting); Haiku render tours | — | Validator, door alignment, room depth, render contact sheet |
-| **L2 The case** | `social.deduction` (§4), the intel facts and their routes (§5.1), favours (§7), tamper (§9), strings including `notesHow` and `finishGoesOnLine` | Sonnet from §4 and §5 | L1 | Validator `--strict-social`; DL8 exactly as §5.3 (2 decided, 0 guilty, 3 open; no ⚠); the simulator's opening-set assertion; conditions 1 to 17 checked |
-| **L3 Dialogue** | All ink: five suspects (every beat of §2.2, gossip, confirms), three witnesses, the handler (hub, close gating, notes line, sigil knot, lever lines) | **Opus** writer, then a fresh Opus script editor (the pass-4 prompts) | L2 | Ink compile, dialoguelint, inkcheck, loopcheck over the state matrix; DL40 quiet; npc-dialog-review against §2.2 |
-| **L3s SE text** | The two lures, the two landing pages (forum host, members' portal), the pretext call's lines | **`opus48`** | L2 | The phishing checks; reviewed with L3 |
-| **L4 Routes by system** | Containers, devices, logs (ops-log, `flagCue`), OSINT, mail, QR and keylogger wiring (§5, §6.2, §6.4) | Sonnet | L2, L0 (P3, P4) | Each route granted in a scripted run (Haiku); condition 14 grep |
-| **L5 Needs and levers** | Carries, lost property, fridge food, pairs, raffle carries; the play checks of §6.1 | Sonnet (mission-office-life) | L1, L0 | Every play check of §6.1 on Haiku with needs traces; parity table |
-| **EP1 First-punch confirm** (engine) | §8.1, G20; reusable, opt-in with a case | **Opus** (`opus55`) design and build; Opus review | — | JS tests listed in G20; the deduction Rails tests unchanged; a Haiku live check |
-| **L6 Tide** | The `doom` block, sources, thresholds, the brass board, the marks' triggers (§10.1) = DOOM_BAR_DESIGN's **DB-I** | Sonnet | DB-A to DB-D landed | The lodge sim over the tide table of §10.1; a Haiku run crossing each threshold and a reload |
-| **EP3 Area attack** (engine) | G21; reusable hostile data | **Opus** (`opus55`) | — | JS tests; a showcase hostile |
-| **L7 End game** | Undercroft, `onClose` rows (§8.2, §10.2), tide gate, the Dreamer (stand-in until the art and EP3 land), exports (§10.3), credits (§11) | Sonnet | L6 (or the counts stand-in), L3 | The end-to-end check of §8.2 (both ways down); the four manifestation rows over a table of `doom_level` and `deduction_solved`; X12/X14 by hand |
-| **L8 Art** | §20, after the owner's yes through BE0 | Sonnet runs the PixelLab pipeline skills; Opus picks between alternatives | BE0 approval | Imported atlases; headshots on the board's cards |
-| **L9 Voice** | TTS for every voiced line; the handler's deep deadpan style (d12) | Sonnet (tts-audio); Haiku for top-ups | L3 | Every line cached; a listening check of the handler |
+| **L0 Probes** | **Done (rev 8, `SPIKE_L0_PROBES.md`, ae1989011):** P1 lost-property carry into the hall (PASS, 20.25 s; doorway trap), P2 fridge drop (PASS; pizza one at a time), P3 keylogger on a dock with a separate locked laptop (PASS), P4 raffle card to capture to sign-in (PASS), P5 what raises influence (answered: only ink `se_influence`; the gate is dropped), P6 two-door carry (PASS, 29 to 32 s; the drum queues), P7 capture proofs (answered: `{ dropped: <member's card> }`). **Open, gated:** **P8** the tide at Finish: a close with an unnamed cultist and an unnamed innocent at a level of 98, then Finish: no rise, no vestry line, no rite confirm, `onClose` reads the close's level (gates L6 and L7); **P9** the EP1 hold with two suspects in one swing (gates EP1's hand-back); **P10** two interest tags: own item and raffle card both in reach, the own item wins with the lower raffle weight (gates L5's raffle wiring) | P8 to P10: Sonnet writes each probe from this spec; **Haiku** runs it; Sonnet diagnoses a failure. P8 needs DB-C and DB-D1 landed, P9 needs EP1's build | P8: DB-C, DB-D1; P9: EP1 | Needs traces and the pass lines of §6.1, §6.4 and §8.2; a failed probe is reported as an engine question, with its fallback |
+| **L1 Rooms and cast** | Nine rooms and the undercroft, furniture, `accepts` objects at the far wall from each door (P1), the fridge, the raffle drum in the foyer, the two keylogger docks, door locks (§3); the cast records with needs, posts, leashes (with the foyer, for the raffle) and `awareness: "high"` on Menon and Siobhan (§2, §6.1, §6.4); lighting | Sonnet (mission-room-dressing, mission-room-lighting); Haiku render tours | — | Validator `--no-graph`, door alignment, room depth, render contact sheet |
+| **L2 The case** | `social.deduction` (§4), the intel facts and their routes (§5.1), favours (§7), tamper (§9), strings including `notesHow`, `finishGoesOnLine` and `debriefNamedByFight`; `logSources` with `door_controller` and `vestry_reader` | Sonnet from §4 and §5 | L1 | Validator `--strict-social --no-graph`; DL8 exactly as §5.3 (2 decided, 0 guilty, 3 open; no ⚠); the simulator's opening-set assertion; conditions 1 to 19 checked. (Rev 8, m12: the gossip, show-me and witness routes are proven in L4, after L3 writes the ink) |
+| **L3 Dialogue** | All ink: five suspects (every beat of §2.2, the gossip ring and its one-topic gate, confirms, truth rule), three witnesses, the handler (hub, close gating on the counts, notes line, sigil knot, milestone tool lines) | **Opus** (`opus55`) writer, then a fresh Opus script editor | L2 | Ink compile, dialoguelint, inkcheck, loopcheck over the state matrix; DL40 quiet; npc-dialog-review against §2.2 |
+| **L3s SE text** | The two lures, the forum host's landing page, the raffle capture notes, the pretext call's lines | **`opus48`** (CVP) | L2 | The phishing checks; reviewed with L3 |
+| **L4 Routes by system** | Containers, devices, logs (ops-log, two sources, `flagCue`), OSINT, mail, the portal `page-builder` view, QR (per-member cards and proofs) and keylogger (docks) wiring (§5, §6.2, §6.4); the gossip, show-me and witness routes, moved here from L2 (m12) | Sonnet | L2, L3 | Each route granted in a scripted run (Haiku), including every gossip topic after one small-talk topic and while wary; condition 14 grep |
+| **L5 Needs and levers** | Carries, lost property, fridge food, pairs, raffle carries; the play checks of §6.1 (one band, the drum queue, a doorway drop) | Sonnet (mission-office-life) | L1, P10 | Every play check of §6.1 on Haiku with needs traces; parity table |
+| **EP1 First-punch confirm** (engine) | §8.1, G20; reusable, opt-in with a case | **Opus** (`opus55`) design and build; a fresh Opus review | **The owner's approval** (§21 O2) | JS tests listed in G20; P9; the deduction Rails tests unchanged; a Haiku live check |
+| **L6 Tide** | The `doom` block with `showWhen`, `pauseIn`, the conditioned sources and thresholds, the brass board on the HUD's bands, the marks' triggers (§10.1) = DOOM_BAR_DESIGN's **DB-I** | Sonnet | DB-C (with DB-H's fixes), DB-D1, DB-D2 landed; P8 | The lodge sim asserting every row of §10.1's table, including the two close rows; a Haiku run crossing each threshold, declining the rite's offer and closing from the hub, and a reload |
+| **EP3 Area attack** (engine) | G21 as sized; reusable hostile data | **Opus** (`opus55`) | **The owner's approval** (§21 O2) | JS tests listed in G21; a showcase hostile |
+| **L7 End game** | Undercroft, `onClose` rows (§8.2, §10.2), tide gate, the Dreamer's hidden variants (stand-in sprites until the art and EP3 land), the solved case's one wave (pending §21 O1), exports (§10.3), credits (§11) | Sonnet | L6 (or the counts stand-in), L3 | The end-to-end check of §8.2 (both ways down); the four manifestation rows over a table of `doom_level` and `deduction_solved`; X12/X14 by hand |
+| **L8 Art** | §20, after the owner's yes through BE0 (§21 O3) | Sonnet runs the PixelLab pipeline skills, **one image at a time with the owner's feedback**; the owner picks between alternatives on a review page (AGENTS.md; rev 8, m12: not Opus) | The owner's yes | Imported atlases; headshots on the board's cards |
+| **L9 Voice** | TTS for every voiced line; the handler's deep deadpan style (d12) | Sonnet (tts-audio); Haiku for top-ups | L3; **the owner's yes on the TTS cost** (§21 O3; AGENTS.md: audio only when the user agrees to the cost) | Every line cached; a listening check of the handler |
 | **L10 Reviews and playtests** | Design review and dialogue review (Opus); Haiku scripted regression including a run that reaches all 17 cells, a reload mid-carry, and a hasty route; Sonnet persona runs (struggling, gadget, hasty); one **blind** playtest with student materials only, using the table columns of `P10_BL_RESULTS.md` plus "read marks as notes" and "knew the case end from the mission end" | Opus, Haiku, Sonnet as listed | All | Severity tables; the blind run's table |
 
-The first build work is L0 and EP1 in parallel; L1 to L3 follow; L6 and L7 wait on the doom bar's server and
-browser packets (DB-C, DB-D).
+Rev 8 order: this plan's review rounds first (Opus, read-only); then L1 to L3 and, once the owner approves,
+EP1 (with P9) in parallel; L4 and L5 follow; L6 and L7 wait on the doom bar's DB-C (after DB-H), DB-D1 and
+DB-D2, and on P8; L8 and L9 wait on the owner's yes.
 
 ---
 
@@ -1623,19 +1858,37 @@ first). Each ask names what it is for; sizes follow the existing character and o
 
 The doom bar's own look reuses existing UI and CSS in v1 (per DOOM_BAR_DESIGN Q7); no art is asked for it here.
 
+**The size of the ask (rev 8).** A4 alone is eight characters through the full pipeline (walk sprite with six
+animations in eight directions, talk sheet, headshot), plus A5, A1 (whose frames include EP3's wind-up tell,
+so A1 waits on EP3's data shape) and A3 unless an existing robed sprite fits. A2 uses the free VFX workbench;
+A7 may reuse the lab's `qr_card`. The owner sees this count before any generation (§21 O3), and picks between
+alternatives on a review page.
+
 ---
 
-## 21. Open questions for the owner
+## 21. Questions for the owner, and the ones settled here
 
-Each has a recommendation; the build follows it unless the owner says otherwise (through BE0).
+**For the owner (through BE0), each with a recommendation.** The build follows the recommendation unless the
+owner says otherwise.
 
 | # | Question | Recommendation |
 |---|---|---|
-| L-Q1 | **Tide drift in the lodge.** A slow drift (0.25 a minute, never above 35 by itself, below the first mark), or none? | **Keep it, capped below the first mark.** The bar never looks frozen, and patience alone never costs anything (D18) |
-| L-Q2 | **The tide numbers.** Wrong +25, vouched-for cultist +20, right +2, Kwame pressed +5; marks at 50, 70, 100 on a 100 scale starting at 20 | **As written**, tuned in L6 by the sim: a careful player crosses no mark, one wrong call among right ones reaches the robes, three wrong calls reach the rite |
-| L-Q3 | **A lucky guess.** Should a right call made before the clues decide it (the nudge's `deduction_decidable_<s>`) count for less at the finale? | **No for v1.** The tide already makes guessing costly through the wrong calls it brings, and a server-side "decidable" check would be new engine work (S7) |
-| L-Q4 | **The fight's verdict kind.** Record a fight's naming as `ko` (as a knockout is today) or as `act`? | **`ko`**, so the debrief can say "named by starting a fight" and nothing else changes |
-| L-Q5 | **Siobhan's post (G17).** Move her to a membership counter in the foyer so she is loaded from the start (her card can be cloned at once, her carry and the keylogger on her PC work earlier), or keep her in the office? | **Keep her in the office for v1.** The key safe is a sound way in, and moving her changes the office's pacing; revisit after the blind playtest |
-| L-Q6 | **The members' portal.** A QR scan opens that member's portal profile (their `online` cell only). Is a portal sign-in on the guest PC acceptable as fiction, or should the capture go straight into the capture log with the cell? | **The sign-in**, because using a captured credential is the lesson; the capture log alone if probe P4 shows the sign-in is costly to build |
-| L-Q7 | **Gossip from cultists.** Each cultist's one gossip topic is true (S12) and about an innocent. Acceptable, or should cultists' gossip be refusals? | **True gossip.** Parity needs the same beat for all five; a refusal shape only for cultists would be a tell |
-| L-Q8 | **Fridge food drop lines (G19).** Ask for the one-line engine alias so a drop gets a line, or live without? | **Ask for it** (small, reusable); the lodge works without it meanwhile |
+| O1 | **Does a solved case still get one short fight?** d6 (a) said "a short fight sized by the calls" and d20 (a) asked for new art and an area attack; rev 7 gave the best player no fight at all, so the new monster, the ward and the lamp did nothing for them. Rev 8 plans one telegraphed dread wave at the dim tier's low HP, then the tide gate (§10.2) | **Yes, one wave.** Every player meets the new monster; the solved case stays the shortest and most spectacular finale |
+| O2 | **Engine approvals:** **EP1** (a confirm before the first punch on an unnamed suspect; the verdict recorded on "Fight", §8.1, G20; about one Opus packet with JS tests), **EP3** (a reusable area attack for hostiles, G21; one Opus packet; the lodge builds against a stand-in until it lands) and the **G19 alias** (the needs system also emits `magnet_placed:dispensed_food` and `magnet_unreachable:dispensed_food`, so a food drop gets a line; a few lines and a test) | **Approve all three**, each logged in `APPROVAL_LOG.md` with its size. EP1 is what makes d17 safe; EP3 is d20; G19 is small and reusable |
+| O3 | **The art and voice cost:** A1 to A9 (§20; A4 is eight characters through the full pipeline) and the L9 TTS run (every voiced line, a new deep deadpan handler voice) | **Yes to A1, A4, A5 and the TTS run; A2, A6, A7 cheap or free; A3 only if no existing robed sprite fits; A8 and A9 later.** Images one at a time with the owner's feedback |
+
+Doom rev 2's own Q12 (`showWhen`) is pending with the owner already; the lodge uses its recommendation
+(`showWhen: "eh_briefing_done"`, §10.1) and needs no separate answer.
+
+**Settled by the orchestrator (design balance, logged).**
+
+| # | Question | Outcome |
+|---|---|---|
+| L-Q1 | Tide drift | Kept: 0.25 a counted minute, its own rise capped at 15 (`until: 35`), paused in chats and minigames |
+| L-Q2 | The tide numbers | **Changed (M1):** wrong +27, vouched +27, right +1, Kwame +3; marks 50, 70, 100 from 20; §10.1's simulation table is the spec the L6 simulator asserts |
+| L-Q3 | A lucky guess | No penalty in v1 |
+| L-Q4 | The fight's verdict kind | `ko`, with the debrief's "Named by starting a fight." (m9) |
+| L-Q5 | Siobhan's post (G17) | Office for v1 |
+| L-Q6 | The members' portal | A sign-in on the guest PC with the typed password (P4 proved the sign-in), then a `page-builder` profile view |
+| L-Q7 | Gossip from cultists | True gossip, on the redrawn ring (M3), with the evasion rule for denials |
+| new | Do unnamed cultists raise the tide at Finish? | **No** (M2): they stand in the circle as robed figures; the close moves no tide |
