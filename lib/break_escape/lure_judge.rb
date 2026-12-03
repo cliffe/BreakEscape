@@ -127,11 +127,20 @@ module BreakEscape
       return { ok: false, landed: false, reason: 'unsupported_target' } unless judgeable?(target)
       return { ok: false, landed: false, reason: 'unsupported_message' } if landed?(target, message, {}).nil?
       return { ok: false, landed: false, reason: 'bad_subject' } unless known_subject?(target, message['subject'])
+      # M1: the pick must be one of THIS target's offered pretexts. The validator counts `implies` only from the
+      # target's own templateSets.pretext, so another target's pretext (whose implies could name this target's
+      # distinctive value) must never be judged here.
+      return { ok: false, landed: false, reason: 'bad_pretext' } unless own_pretext?(target, message)
       return { ok: false, landed: false, reason: 'intel_not_held' } unless intel_held?(game, target)
 
       templates = game.scenario_data.dig('social', 'templates') || {}
       landed = judge_pretext(target, message, templates, held_values: held_values(game))
       { ok: true, landed: landed, reason: landed ? 'landed' : 'missed' }
+    end
+
+    def own_pretext?(target, message)
+      pick = message['templates'].is_a?(Hash) ? message['templates']['pretext'] : nil
+      pick.is_a?(String) && Array(target.dig('templateSets', 'pretext')).include?(pick)
     end
 
     def pickup_holds?(game, fact)

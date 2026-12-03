@@ -145,7 +145,8 @@ module BreakEscape
     # The client's refusal codes (LJ-C contract); internal reasons map onto them. member_ko has no client
     # wording yet and is passed through.
     REFUSAL_CODES = { 'intel_not_held' => 'intel_missing', 'invalid' => 'bad_message', 'bad_subject' => 'bad_message',
-                      'unsupported_message' => 'bad_message', 'unsupported_target' => 'bad_message' }.freeze
+                      'unsupported_message' => 'bad_message', 'unsupported_target' => 'bad_message',
+                      'bad_pretext' => 'bad_message' }.freeze
 
     def lure_refusal(status, reason)
       { status: status, body: { success: false, refused: true, reason: REFUSAL_CODES.fetch(reason, reason) } }

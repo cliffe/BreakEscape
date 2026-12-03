@@ -110,27 +110,41 @@ module BreakEscape
       assert_equal ['forum_hosting'], LureJudge.held_values(game)
     end
 
+    # The shared parity targets carry no templateSets (the browser judge does not read them); the server verdict
+    # refuses a pick the target does not offer (M1), so the verdict tests offer every template of the fixture.
+    def forum_target
+      FX['targets']['forum'].merge('templateSets' => { 'pretext' => FX['templates'].keys })
+    end
+
+    test 'verdict: a pretext the target does not offer is bad_pretext, whatever the template implies' do
+      m = FX['cases'][0]['message']
+      t = FX['targets']['forum'].merge('templateSets' => { 'pretext' => ['not_this_one'] })
+      assert_equal({ ok: false, landed: false, reason: 'bad_pretext' }, LureJudge.verdict(game, t, m))
+      assert_equal 'bad_pretext', LureJudge.verdict(game, forum_target, m.merge('templates' => {}))[:reason]
+      assert_equal 'bad_pretext', LureJudge.verdict(game, FX['targets']['forum'], m)[:reason], 'no templateSets at all'
+    end
+
     test 'verdict: a held distinctive value lands' do
       m = FX['cases'][0]['message']
-      v = LureJudge.verdict(game, FX['targets']['forum'], m)
+      v = LureJudge.verdict(game, forum_target, m)
       assert_equal({ ok: true, landed: true, reason: 'landed' }, v)
     end
 
     test 'verdict: a distinctive value the player does not hold does not count' do
       g = FakeGame.new([], scenario.tap { |s| s['social']['mailClient']['seededMessages'][0]['mailbox'] = 'locked_box' },
                        { 'inventory' => [] }, [])
-      v = LureJudge.verdict(g, FX['targets']['forum'], FX['cases'][0]['message'])
+      v = LureJudge.verdict(g, forum_target, FX['cases'][0]['message'])
       assert_equal({ ok: true, landed: false, reason: 'missed' }, v)
     end
 
     test 'verdict: the intel gate refuses an attempt without the fact' do
-      t = FX['targets']['forum'].merge('requiresIntelToAttempt' => ['roll_fact'])
+      t = forum_target.merge('requiresIntelToAttempt' => ['roll_fact'])
       assert_equal 'intel_not_held', LureJudge.verdict(game, t, FX['cases'][0]['message'])[:reason]
       assert LureJudge.verdict(game(inventory: [{ 'id' => 'roll_item' }]), t, FX['cases'][0]['message'])[:ok]
     end
 
     test 'verdict: an unknown subject, a link and an unsupported target are refused, not missed' do
-      t = FX['targets']['forum']
+      t = forum_target
       m = FX['cases'][0]['message']
       assert_equal 'bad_subject', LureJudge.verdict(game, t, m.merge('subject' => 'made_up'))[:reason]
       assert_equal 'unsupported_message', LureJudge.verdict(game, t, m.merge('link' => 'http://x.example'))[:reason]

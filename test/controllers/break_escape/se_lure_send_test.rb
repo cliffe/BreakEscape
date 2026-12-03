@@ -21,7 +21,8 @@ module BreakEscape
         'subjects' => [{ 'id' => 'subj_renewal', 'text' => 'r', 'topic' => 'forum' },
                        { 'id' => 'subj_enquiry', 'text' => 'e', 'topic' => 'books' }],
         'primedFor' => { 'trusts' => ['*'], 'distinctiveValues' => ['forum_hosting'], 'minDistinct' => 1 },
-        'requiredFactors' => ['pretextRelevant'] }.merge(extra)
+        'requiredFactors' => ['pretextRelevant'],
+        'templateSets' => { 'pretext' => %w[pre_hosting pre_stock] } }.merge(extra)
     end
 
     def lure_scenario
@@ -45,7 +46,9 @@ module BreakEscape
       )
       social['templates'] = {
         'pre_hosting' => { 'part' => 'pretext', 'text' => '{plan}', 'slots' => [{ 'id' => 'plan', 'type' => 'project' }] },
-        'pre_stock' => { 'part' => 'pretext', 'text' => '{stock}', 'slots' => [{ 'id' => 'stock', 'type' => 'project' }] }
+        'pre_stock' => { 'part' => 'pretext', 'text' => '{stock}', 'slots' => [{ 'id' => 'stock', 'type' => 'project' }] },
+        # offered only by lure_collector, and it implies the FORUM target's distinctive value
+        'pre_trap' => { 'part' => 'pretext', 'text' => 'trap', 'slots' => [], 'implies' => [{ 'type' => 'project', 'value' => 'forum_hosting' }] }
       }
       social['mailClient'] = { 'accounts' => [{ 'id' => 'guest', 'address' => 'g@x.example', 'kind' => 'given' }] }
       social['phishTargets'] = [
@@ -55,6 +58,7 @@ module BreakEscape
                                                               { 'type' => 'set_global', 'key' => 'client_writable', 'value' => true }] }),
         target('lure_collector', 'serverJudge' => true, 'requiresIntelToAttempt' => ['oduya_fact'],
                                  'primedFor' => { 'trusts' => ['*'], 'distinctiveValues' => ['antiquarian_stock'], 'minDistinct' => 1 },
+                                 'templateSets' => { 'pretext' => %w[pre_stock pre_trap] },
                                  'outcome' => { 'setGlobal' => { 'lure_collector_landed' => true } }),
         target('lure_vault', 'serverJudge' => true, 'requiresIntelToAttempt' => ['vault_fact'],
                              'outcome' => { 'setGlobal' => { 'lure_vault_landed' => true } }),
@@ -98,6 +102,31 @@ module BreakEscape
       assert_equal true, globals['lure_forum_landed']
       assert_equal true, globals['a_key_sighted']
       assert_equal true, record['landed']
+    end
+
+    test 'M1: a pretext the target does not offer is refused, even when its implies would land this target' do
+      build # holds nothing: only the foreign template's implies could land it
+      lure(GOOD.merge('templates' => { 'pretext' => 'pre_trap' }, 'slots' => {}))
+      assert_response :unprocessable_entity
+      assert_equal 'bad_message', response.parsed_body['reason']
+      assert_nil globals['lure_forum_landed']
+      assert_nil globals['a_key_sighted']
+      assert_equal false, record['landed']
+      assert_equal 1, record['attempts'], 'the attempt is counted'
+      # the same template on the target that does offer it is judged normally
+      build('earnedFacts' => %w[host_fact oduya_fact])
+      lure(DEALERS.merge('templates' => { 'pretext' => 'pre_trap' }), 'lure_collector')
+      assert_response :ok
+      assert_equal false, response.parsed_body['landed'], 'its implies value is the forum one, not the collector\'s'
+    end
+
+    test 'M1: a missing or non-string pretext pick is refused' do
+      build(holding_host)
+      lure(GOOD.merge('templates' => {}))
+      assert_response :unprocessable_entity
+      lure(GOOD.merge('templates' => { 'pretext' => ['pre_hosting'] }))
+      assert_response :unprocessable_entity
+      assert_equal 'bad_message', response.parsed_body['reason']
     end
 
     test 'a grant row naming a global the server does not own is skipped' do
