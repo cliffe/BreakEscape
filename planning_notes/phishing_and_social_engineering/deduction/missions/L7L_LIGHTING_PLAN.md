@@ -378,3 +378,29 @@ Fallbacks, in order, if a check fails:
 3. The terrace is a motion room at dusk, not dark, so Wrona's bench pickup can be read.
 4. The office is lit while Siobhan is at her desk (she is a present NPC); it strikes only when she is away.
 5. The window glow ends at about 25% intensity after two right calls, not zero.
+
+## 10. Results (applied 2026-12-03)
+
+Applied as written in section 4 (top-level block plus eight room blocks); the gate dip already read `ms` 4000 in the ERB, so section 6 needed no edit. Validator: 0 errors, no lighting warnings. Lodge JS tests (`test/js/lodge-*`) pass. Rendered with the tour (copy pointed at the playtest port, game made with `swap-scenario-game.rb` because `eh_lodge` has no Mission row), every room dark and lit, plus the rite and solved undercroft variants and hall at `deduction_right=2`; every image was looked at. Coordinates were not changed from the plan.
+
+| Room | Look |
+|---|---|
+| foyer, library | lit, default; unchanged feel |
+| hall | lit, slightly dimmer; green tide-clock glow reads on the floor beside the clock; at two right calls it is weaker but still visible |
+| bar | brightest, warm; fine |
+| terrace | motion; dark shot is a cool wash from the door end, chairs and bin dim; lit shot readable |
+| office | lit in the render (Siobhan is at her desk, as planned); lamp pools show |
+| cloakroom | motion; dark with two warm desk-lamp pools, readable; lit fine |
+| vestry | motion, cold; candles and torches glow warm; strike lit is readable; faulty tube dips are gentle |
+| sea steps | motion, no strike; candles and torches hold the dark view, central pool visible |
+| undercroft | on, low ambient; torches, candles, font and gate glow; rite variant is colder and brighter at the font; solved is warmer |
+
+Dips: sampled live in the vestry, a 4000 ms level 0.2 dip sags to 0.2 in about 0.5 s, holds about 1 s, and recovers by about 3.5 s; candles and torches hold, objects and the player stay readable at the bottom. A game started in the vestry (the respawn checkpoint, 8.0, 2.5) shows the room already lit (the player is in it, so the sensor trips), so the checkpoint is not dark. The real `stirs`, close and wave dips were not driven through story play; only `dip()` was called.
+
+Needs owner taste:
+1. Terrace in the dark is quite dim; the bench pickup is barely visible until the strike (it is lit on entry).
+2. Undercroft ambient `#4a526e` is dim but the room reads; the hostiles were not shown in the tour (no NPC ids passed), so the doormen, figures and Dreamer positions were not checked in the render.
+3. Hall tint difference between 0, 1 and 2 right calls is subtle in a still; judge it live.
+4. Not rendered: `?lighting=off`, reduced-motion.
+
+Deviation: the undercroft rite variant is keyed on `globalVars.eh_lodge_tide >= 3 && globalVars.deduction_solved !== true`, not `doom_threshold_rite === true`. The lodge tide sim's checklist 18 test (`lodge-tide-sim.test.mjs`) fails any condition outside the allowed places that reads a `doom_threshold_` global without the close guard, and the guard would be false in the undercroft after the close. `eh_lodge_tide` is the scenario's own mirror of the tier (3 at the rite), set at the close. The render of the rite look was taken with `doom_threshold_rite=true` before this change; the condition swap itself was not re-rendered.

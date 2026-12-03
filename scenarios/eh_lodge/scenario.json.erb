@@ -58,6 +58,12 @@
 {
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who belongs to the circle. Then go below and stop the rite.\n\nThe handler's field brief says what marks one of the circle:\nSworn: The Drowned Star is given only to the sworn. Whoever carries one has taken the circle's oath.\nScribe: The circle's scribe writes as DeepOne and keeps a leaf of the Codex, or a copy of one. That login has passed through other hands, so the name alone damns nobody: the scribe holds the leaf too.\nTidemarked: Whoever wears the wave tattoo and stood at the vestry door when the bell rang at 21:13 belongs to the tide. One without the other is not enough.\n\nSome things here are signs the circle leaves. Hold each person up against the whole profile: most profiles need more than one sign.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
   "show_scenario_brief": "on_resume",
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on",
+    "ambient": "#c2bcbc",
+    "darkAmbient": "#151b2e"
+  },
   "startRoom": "lodge_foyer",
   "startPosition": {
     "x": 5,
@@ -690,6 +696,77 @@
     },
     "lodge_hall": {
       "type": "room_meeting",
+      "lighting": {
+        "ambient": "#b6b2b8",
+        "lights": [
+          {
+            "x": 1.2,
+            "y": 7.3,
+            "color": "#4fbf9a",
+            "radius": 120,
+            "intensity": 0.75
+          }
+        ],
+        "emitters": {
+          "lodge_tide_clock": [
+            {
+              "color": "#4fbf9a",
+              "radius": 70,
+              "intensity": 0.6,
+              "above": true,
+              "floorTint": 0.3
+            }
+          ]
+        },
+        "variants": [
+          {
+            "condition": "globalVars.deduction_right >= 2",
+            "lights": [
+              {
+                "x": 1.2,
+                "y": 7.3,
+                "color": "#4fbf9a",
+                "radius": 70,
+                "intensity": 0.25
+              }
+            ],
+            "emitters": {
+              "lodge_tide_clock": [
+                {
+                  "color": "#4fbf9a",
+                  "radius": 44,
+                  "intensity": 0.25,
+                  "above": true,
+                  "floorTint": 0.12
+                }
+              ]
+            }
+          },
+          {
+            "condition": "globalVars.deduction_right >= 1",
+            "lights": [
+              {
+                "x": 1.2,
+                "y": 7.3,
+                "color": "#4fbf9a",
+                "radius": 95,
+                "intensity": 0.5
+              }
+            ],
+            "emitters": {
+              "lodge_tide_clock": [
+                {
+                  "color": "#4fbf9a",
+                  "radius": 56,
+                  "intensity": 0.42,
+                  "above": true,
+                  "floorTint": 0.2
+                }
+              ]
+            }
+          }
+        ]
+      },
       "door_sign": "Great Hall",
       "connections": {
         "north": "lodge_vestry",
@@ -1098,6 +1175,36 @@
     },
     "lodge_bar": {
       "type": "room_ca20_cafe",
+      "lighting": {
+        "ambient": "#d6d0c4",
+        "lights": [
+          {
+            "x": 7,
+            "y": 3,
+            "color": "#ffe2b0",
+            "radius": 110,
+            "intensity": 0.45
+          },
+          {
+            "x": 3,
+            "y": 6,
+            "color": "#fff1d6",
+            "radius": 100,
+            "intensity": 0.4
+          }
+        ],
+        "emitters": {
+          "undercounter_fridge": [
+            {
+              "color": "#e0f0ff",
+              "radius": 46,
+              "intensity": 0.5,
+              "above": true,
+              "floorTint": 0.15
+            }
+          ]
+        }
+      },
       "door_sign": "Bar",
       "connections": {
         "west": "lodge_hall",
@@ -1680,6 +1787,19 @@
     },
     "lodge_terrace": {
       "type": "room_lw_kitchen",
+      "lighting": {
+        "mode": "motion",
+        "ambient": "#a8b2c8",
+        "lights": [
+          {
+            "x": 6.5,
+            "y": 1.5,
+            "color": "#d6e6ff",
+            "radius": 100,
+            "intensity": 0.85
+          }
+        ]
+      },
       "door_sign": "Terrace",
       "connections": {
         "west": "lodge_bar",
@@ -2154,6 +2274,18 @@
     },
     "lodge_office": {
       "type": "room_office",
+      "lighting": {
+        "mode": "motion",
+        "lights": [
+          {
+            "x": 2.3,
+            "y": 5.5,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.8
+          }
+        ]
+      },
       "door_sign": "Secretary's office",
       "locked": true,
       "lockType": "rfid",
@@ -2404,6 +2536,9 @@
     },
     "lodge_cloakroom": {
       "type": "room_archive_1x2gu",
+      "lighting": {
+        "mode": "motion"
+      },
       "door_sign": "Cloakroom",
       "locked": true,
       "lockType": "key",
@@ -2520,6 +2655,44 @@
     },
     "lodge_vestry": {
       "type": "room_closet",
+      "lighting": {
+        "mode": "motion",
+        "ambient": "#a8b0c0",
+        "flicker": {
+          "dips": 2,
+          "dipMs": [
+            120,
+            180
+          ],
+          "gapMs": [
+            4000,
+            9000
+          ],
+          "depth": 0.4
+        },
+        "emitters": {
+          "spooky-candles": [
+            {
+              "color": "#ffb066",
+              "radius": 38,
+              "intensity": 0.6,
+              "effect": "fire",
+              "flames": 4,
+              "above": true,
+              "floorTint": 0.1
+            }
+          ],
+          "torch-": [
+            {
+              "color": "#ffb066",
+              "radius": 40,
+              "intensity": 0.5,
+              "effect": "fire",
+              "flames": 3
+            }
+          ]
+        }
+      },
       "door_sign": "Vestry. Enrolled members only.",
       "locked": true,
       "lockType": "biometric",
@@ -2631,6 +2804,41 @@
     "lodge_sea_steps": {
       <%# L7: a room_closet (10x10), not the 5x6 small room, so the loop terrace - sea steps - undercroft - vestry - hall - bar - terrace lays out with every door pair aligned (check_door_alignment.py); the BFS places the undercroft above the bar. %>
       "type": "room_closet",
+      "lighting": {
+        "mode": "motion",
+        "panels": false,
+        "ambient": "#7e8aa8",
+        "darkAmbient": "#0c1424",
+        "lights": [
+          {
+            "x": 5,
+            "y": 5,
+            "color": "#6fa8c8",
+            "radius": 90,
+            "intensity": 0.45
+          }
+        ],
+        "emitters": {
+          "spooky-candles": [
+            {
+              "color": "#ffb066",
+              "radius": 30,
+              "intensity": 0.45,
+              "effect": "fire",
+              "flames": 3
+            }
+          ],
+          "torch-": [
+            {
+              "color": "#ffb066",
+              "radius": 36,
+              "intensity": 0.4,
+              "effect": "fire",
+              "flames": 3
+            }
+          ]
+        }
+      },
       "door_sign": "Sea steps",
       "locked": true,
       "lockType": "rfid",
@@ -2645,6 +2853,189 @@
     },
     "lodge_undercroft": {
       "type": "room_closet",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#4a526e",
+        "lights": [
+          {
+            "x": 6.0,
+            "y": 3.5,
+            "color": "#4fbf9a",
+            "radius": 110,
+            "intensity": 0.6
+          },
+          {
+            "x": 1.8,
+            "y": 3.6,
+            "color": "#ffb066",
+            "radius": 80,
+            "intensity": 0.4
+          },
+          {
+            "x": 7.4,
+            "y": 3.4,
+            "color": "#ff8a5c",
+            "radius": 50,
+            "intensity": 0.3
+          },
+          {
+            "x": 4.6,
+            "y": 5.4,
+            "color": "#ffc080",
+            "radius": 100,
+            "intensity": 0.4
+          },
+          {
+            "x": 2.4,
+            "y": 7.0,
+            "color": "#ffb066",
+            "radius": 90,
+            "intensity": 0.4
+          },
+          {
+            "x": 6.8,
+            "y": 7.2,
+            "color": "#4fbf9a",
+            "radius": 100,
+            "intensity": 0.35
+          }
+        ],
+        "emitters": {
+          "spooky-candles": [
+            {
+              "color": "#ffb066",
+              "radius": 42,
+              "intensity": 0.7,
+              "effect": "fire",
+              "flames": 5
+            }
+          ],
+          "torch-": [
+            {
+              "color": "#ffb066",
+              "radius": 56,
+              "intensity": 0.6,
+              "effect": "fire",
+              "flames": 4
+            }
+          ],
+          "lodge_font": [
+            {
+              "color": "#4fbf9a",
+              "radius": 54,
+              "intensity": 0.55,
+              "effect": "breathe"
+            }
+          ],
+          "lodge_tide_gate": [
+            {
+              "color": "#ff6a4a",
+              "radius": 28,
+              "intensity": 0.5,
+              "effect": "pulse"
+            }
+          ]
+        },
+        "variants": [
+          {
+            "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.deduction_solved !== true",
+            "ambient": "#444e72",
+            "lights": [
+              {
+                "x": 6.0,
+                "y": 3.5,
+                "color": "#5fe0b0",
+                "radius": 140,
+                "intensity": 0.85
+              },
+              {
+                "x": 1.8,
+                "y": 3.6,
+                "color": "#9ab8e0",
+                "radius": 70,
+                "intensity": 0.3
+              },
+              {
+                "x": 7.4,
+                "y": 3.4,
+                "color": "#ff8a5c",
+                "radius": 50,
+                "intensity": 0.35
+              },
+              {
+                "x": 4.6,
+                "y": 5.4,
+                "color": "#9ab8e0",
+                "radius": 100,
+                "intensity": 0.4
+              },
+              {
+                "x": 2.4,
+                "y": 7.0,
+                "color": "#9ab8e0",
+                "radius": 90,
+                "intensity": 0.35
+              },
+              {
+                "x": 6.8,
+                "y": 7.2,
+                "color": "#5fe0b0",
+                "radius": 120,
+                "intensity": 0.55
+              }
+            ]
+          },
+          {
+            "condition": "globalVars.deduction_solved === true",
+            "ambient": "#4e5470",
+            "lights": [
+              {
+                "x": 6.0,
+                "y": 3.5,
+                "color": "#4fbf9a",
+                "radius": 80,
+                "intensity": 0.3
+              },
+              {
+                "x": 1.8,
+                "y": 3.6,
+                "color": "#ffc080",
+                "radius": 90,
+                "intensity": 0.45
+              },
+              {
+                "x": 7.4,
+                "y": 3.4,
+                "color": "#ff8a5c",
+                "radius": 50,
+                "intensity": 0.3
+              },
+              {
+                "x": 4.6,
+                "y": 5.4,
+                "color": "#ffc080",
+                "radius": 100,
+                "intensity": 0.4
+              },
+              {
+                "x": 2.4,
+                "y": 7.0,
+                "color": "#ffc080",
+                "radius": 90,
+                "intensity": 0.4
+              },
+              {
+                "x": 6.8,
+                "y": 7.2,
+                "color": "#4fbf9a",
+                "radius": 90,
+                "intensity": 0.25
+              }
+            ]
+          }
+        ]
+      },
       "door_sign": "Undercroft",
       "locked": true,
       "lockType": "rfid",
