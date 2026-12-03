@@ -50,3 +50,12 @@ A card skin distinct from the house navy-purple glitch: the review page shows th
 ## Labs close
 
 Hacktivity logo **centred**; the existing **Cyber Security Labs to Games glitch morph** plays; **no red hex curtain** (that belongs to the Licence to Hack theme); "Play now" and hacktivity.co.uk stay. Behind a prop so the Licence to Hack close is byte-identical.
+
+## Round 3 changes (owner answers, 3 Dec)
+
+1. Title card "Physical / Pen Testing": house skin (no `style:labs`).
+2. "Twenty / Techniques" card: house skin.
+3. Tool roll: per technique a full-screen plate card (one beat, about 0.698 s) then the flash (two beats, 1.4 s) with no lower-third. Twenty items, about 41.9 s. Order and flashes as in round 2.
+4. Fairbairn beat removed (t53 not used).
+5. Labs close: morph runs Games to Cyber Security Labs (reverse), holds on Labs. New CtaShot prop, Licence to Hack close byte-identical.
+6. Crops on the BadUSB flash (16:9) and keylogger flash (9:16) so no hint text shows.
