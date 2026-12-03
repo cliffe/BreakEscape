@@ -66,7 +66,7 @@ Kwame Mensah: The fridge is full, too. Gwen's orders. Cake or pizza, help yourse
 === kwame_tattoo ===
 Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_quayle_have_1
 ~ se_intel_lodge_quayle_have_1 = true
-Kwame Mensah: Saw it when she rinsed her sherry glass at my sink. Didn't say a word. Neither did she.
+Kwame Mensah: Saw it when she reached for her sherry. Didn't say a word. Neither did she.
 -> hub.topics
 
 === kwame_terrace ===
@@ -76,7 +76,7 @@ Kwame Mensah: I could see his smoke from here. He came back in smelling like a b
 -> hub.topics
 
 === kwame_glasses ===
-Kwame Mensah: Glasses. Nobody's cleared the sherry glass, Ravi's cup or Siobhan's mug all night.
+Kwame Mensah: Glasses. Nobody's cleared the professor's sherry glass, Ravi's cup or Siobhan's mug all night.
 Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, not before.
 -> hub.topics
 
