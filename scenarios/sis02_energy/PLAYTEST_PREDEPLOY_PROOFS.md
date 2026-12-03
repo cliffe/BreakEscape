@@ -83,3 +83,28 @@ Cause, from reading the code (not yet fixed): in `isAnomaly` (`log-filter-miniga
 - Games: 15725 (sis02), 15729 (sis01). Sprite restored on both.
 - Sessions closed. Server on :3002 stopped. No playtest-session process left, and no pid files.
 - Session logs `tools/playtest/sis02_energy-highlight-session.jsonl` and `tools/playtest/sis01_healthcare-highlight-session.jsonl` are kept locally and not committed.
+
+## 5. sis01 single amber row (98aa80a8f6)
+
+Commit under test: `98aa80a8f6` (matcher only highlights the user-keyed anomaly). Same run conditions as section 4: keyless server on :3002, headless, sprite pinned to `female_office_worker_v2`, sprite restored after each game.
+
+### sis01, VPN authentication log: PASS
+
+Game 15730, started in `it_security_office`, no carries. Terminal `vpn_terminal`, minigame `log-filter`.
+
+- `.lf-anomaly-row` count: 1 (expected 1). `.lf-duration-growing` count: 0. The one amber row reads `2025-11-03 08:52 m.blake 185.220.101.47 RO NO ACCEPT`. Screenshot `sis01-single-amber-row.png`.
+- Row selected by DOM click. The detail pane offers [LOOK UP IP], [INVESTIGATE ACCOUNT] and [FLAG LOGIN]. The button label on this log is "FLAG LOGIN", not "FLAG SESSION" as on sis02.
+- [FLAG LOGIN] opened the confirm, and [CONFIRM: FLAG ACTIVE SESSION] succeeded. Screenshot `sis01-single-amber-flag-confirm.png` (before confirm).
+- Flag succeeded: the "Task Complete: Find and flag the suspicious remote login" toast appeared, and "Mission Updated: Investigate the Attack" followed. Screenshot `sis01-single-amber-after-confirm.png`.
+
+### sis02, HMI-ENG-02 session log: PASS
+
+Game 15731, started in `engineering_workshop` with `--carry-npc helen_marsh --carry-npc priya_s`, as in section 4. The brief's start room `it_security_office` is the sis01 setup. The HMI-ENG-02 terminal is in the workshop, so this check could not run from that room.
+
+- `.lf-anomaly-row` count: 0 (expected 0). `.lf-duration-growing` count: 0. The log shows 40 rows. No flag was submitted.
+
+### Clean-up
+
+- Games: 15730 (sis01), 15731 (sis02). The sprite restore ran on both and reported nothing to undo. No restore file was written for either game.
+- Session logs: `tools/playtest/sis01_healthcare-single-amber-session.jsonl` and `tools/playtest/sis02_energy-single-amber-session.jsonl` (kept locally, not committed).
+- Keyless server on :3002 stopped. No playtest-session process or pid file left.
