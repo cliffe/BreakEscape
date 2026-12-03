@@ -22,7 +22,7 @@ import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
 export const PREFIX = {
-    hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', saved: 'ded_saved:', ran: 'ded_ran:',
+    hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
     fight: 'ded_fight:', fl: 'ded_fl:'
 };
@@ -30,6 +30,23 @@ export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
 export const IDLE_MS = 1000;
 export const POLL_MS = 250;
+/**
+ * The tide entries added since a snapshot of `doomBar.getView().recent` (the last three entries, oldest first).
+ * A local mirror of doom-bar.js `newEntries`, kept here so this module imports nothing from doom-bar.js (four
+ * test harnesses load this file with fixed import lists). A parity test holds the two together.
+ */
+export function tideEntriesSince(prev, next) {
+    const a = Array.isArray(prev) ? prev : [];
+    const b = Array.isArray(next) ? next : [];
+    const same = (x, y) => x && y && x.source === y.source && x.amount === y.amount && x.level === y.level;
+    for (let k = Math.min(a.length, b.length); k > 0; k--) {
+        let ok = true;
+        for (let i = 0; i < k && ok; i++) ok = same(a[a.length - k + i], b[i]);
+        if (ok) return b.slice(k);
+    }
+    return b.slice();
+}
+
 /** A concluded mission's Finish retry: the conclude's cadence (conclude-mission.js queueConcludeRetry). */
 export const FINISH_RETRY_MS = 30000;
 /** Finish holds movement until the credits are up, or this long. */
@@ -413,12 +430,32 @@ export function installDeductionRuntime({
         return { recorded: false, reason: answer?.reason || 'refused' };
     }
 
+    // The last verdict answer per suspect, in memory only (never a global, never saved): the board reads it
+    // for a call's result strip. Gone on a reload (icon board plan 1.5, choice b).
+    const lastVerdicts = new Map();
+    const tideRecent = () => {
+        try { const r = window.doomBar?.getView?.()?.recent; return Array.isArray(r) ? r.map(clone) : []; } catch (e) { return []; }
+    };
+    const lastVerdict = (s) => { const v = lastVerdicts.get(s); return v ? clone(v) : null; };
+
     /** The queued verdict job, for a first call and for a saved `ded_pv` retry alike. */
     async function sendVerdict(s, value, kind, source, earlyOpen) {
         const key = `${PREFIX.pv}${s}`;
         try {
             if (readG(key) === undefined) return { recorded: false, reason: 'settled' };
+            // The snapshot is taken here, inside the queued job just before the POST, so an earlier queued
+            // call has already landed and cannot pollute this one's diff (icon board plan 1.5).
+            const heldAtCall = heldIds();
+            const tideBefore = tideRecent();
             const answer = await request('verdict', { suspect: s, value, kind, source });
+            if (answer && answer.recorded) {
+                lastVerdicts.set(s, {
+                    outcome: answer.outcome ?? null,
+                    truth: isObj(answer.truth) ? clone(answer.truth) : null,
+                    heldAtCall,
+                    doomEntries: tideEntriesSince(tideBefore, tideRecent()).filter((e) => e && e.quiet !== true).map(clone)
+                });
+            }
             return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
@@ -554,7 +591,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000);
+        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -712,6 +749,25 @@ export function installDeductionRuntime({
         if (mark !== 'guilty' && mark !== 'clear') return { ok: false };
         writeState(key, { mark, profile: mark === 'guilty' ? (profile || null) : null, because: mark === 'clear' && Array.isArray(because) ? because.slice() : [] });
         return { ok: true };
+    }
+
+    /** The "Noted" toast's options: the clue's icon under the icon view, else none (plan 1.8). */
+    function clueToastOptions(factId) {
+        if (deduction.boardView !== 'icons') return {};
+        const bare = String(factId || '').replace(/^intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && (c.fact === factId || c.fact === bare));
+        const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
+        const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
+        return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
+    function markTipSeen(tip = 'count') {
+        if (tip !== 'count') return false;
+        const key = `${PREFIX.tip}count`;
+        if (readG(key) === true) return false;
+        writeState(key, true);
+        return true;
     }
 
     function markSeen() {
@@ -1369,6 +1425,9 @@ export function installDeductionRuntime({
         grantFact,
         setMark,
         markSeen,
+        markTipSeen,
+        lastVerdict,
+        clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
         fightBusy: () => !!fightAsking || fightPending.size > 0,

@@ -1245,3 +1245,134 @@ test('EQ19: a booted deductionReveal puts every cell\'s entry in intelFacts (a m
     assert.equal(live.deduction.reveal.facts, undefined, 'facts are split out of deduction.reveal');
     t.rt.uninstall();
 });
+
+// ---- icon board B3: the call memory, the local tide diff, markTipSeen, the toast icon ---------------------
+const doomBarStub = (recent = []) => ({ recent, getView() { return { recent: this.recent.map(clone) }; } });
+const ent = (source, amount, level, extra = {}) => ({ source, amount, level, ...extra });
+const NOW = { verdicts: { allowed: ['accuse', 'trust'], when: 'anytime', reveal: 'now' } };
+
+test('icon B3: tideEntriesSince agrees with doom-bar newEntries over generated pairs', async () => {
+    const real = await import(dataUrl(read('systems/doom-bar.js')
+        .replace(/^import .*$/gm, '')
+        .replace(/\bexport default\b[^;]*;?/g, '')));
+    assert.equal(typeof real.newEntries, 'function');
+    let seed = 7;
+    const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+    const mk = () => ent(['a', 'b'][rnd(2)], [3, -3, 9][rnd(3)], rnd(3));
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+        const pool = Array.from({ length: 1 + rnd(5) }, mk);
+        const prev = pool.slice(0, rnd(4));
+        const next = rnd(2) ? pool.slice(rnd(3), rnd(3) + 3) : prev.concat(Array.from({ length: rnd(3) }, mk)).slice(-3);
+        assert.deepEqual(RT.tideEntriesSince(prev, next), real.newEntries(prev, next));
+        n++;
+    }
+    for (const [p, q] of [[null, undefined], [[], []], [[ent('s', 1, 0)], []], [[], [ent('s', 1, 0)]]]) {
+        assert.deepEqual(RT.tideEntriesSince(p, q), real.newEntries(p, q));
+    }
+    assert.equal(n, 400);
+});
+
+test('icon B3: a call keeps its answer, the call-time held set and the new tide entries (quiet ones dropped), in memory only', async () => {
+    const t = setup({ deduction: NOW });
+    window.doomBar = doomBarStub([ent('old', 3, 1)]);
+    t.g.se_intel_x_badge = true;
+    t.api.gate = async () => { window.doomBar.recent.push(ent('wrong_call', 27, 2), ent('hush', 1, 2, { quiet: true })); };
+    t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });
+    assert.equal(t.rt.lastVerdict('ded_x'), null);
+    const globalsBefore = Object.keys(t.g).sort().join();
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    t.g.se_intel_x_debt = true; // held after the call: not in the call-time set
+    const lv = t.rt.lastVerdict('ded_x');
+    assert.equal(lv.outcome, 'wrong_guilty');
+    assert.deepEqual(lv.truth, { status: 'clear', profile: null });
+    assert.deepEqual(lv.heldAtCall, ['x_badge']);
+    assert.deepEqual(lv.doomEntries, [ent('wrong_call', 27, 2)]);
+    assert.equal(t.rt.lastVerdict('ded_y'), null, 'per suspect');
+    assert.equal(Object.keys(window).some((k) => /lastVerdict/i.test(k)), false, 'no global');
+    assert.equal(JSON.stringify(t.g).includes('wrong_call'), false, 'not saved in the globals');
+    assert.equal(Object.keys(t.g).filter((k) => !globalsBefore.split(',').includes(k)).some((k) => /last|doom/i.test(k)), false);
+    // a copy: editing it changes nothing
+    lv.heldAtCall.push('zzz');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').heldAtCall, ['x_badge']);
+    delete window.doomBar;
+    t.rt.uninstall();
+});
+
+test('icon B3: two calls queued at once each diff from a snapshot taken in their own job', async () => {
+    const t = setup({ deduction: NOW });
+    window.doomBar = doomBarStub([]);
+    const gates = [];
+    t.api.gate = async () => {
+        gates.push(clone(window.doomBar.recent));
+        const k = gates.length;
+        window.doomBar.recent.push(ent(`call${k}`, 10 * k, k));
+        if (k === 1) t.g.se_intel_x_badge = true;
+    };
+    t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });
+    t.stub.script('verdict', { outcome: 'right_clear', truth: { status: 'clear', profile: null } });
+    const a = t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    const b = t.rt.recordVerdict('ded_y', 'guilty', 'accuse');
+    await Promise.all([a, b]);
+    assert.deepEqual(gates, [[], [ent('call1', 10, 1)]], 'the second snapshot already holds the first call');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').doomEntries, [ent('call1', 10, 1)]);
+    assert.deepEqual(t.rt.lastVerdict('ded_y').doomEntries, [ent('call2', 20, 2)], 'not polluted by the first');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').heldAtCall, []);
+    assert.deepEqual(t.rt.lastVerdict('ded_y').heldAtCall, ['x_badge'], 'held set read inside the job');
+    delete window.doomBar;
+    t.rt.uninstall();
+});
+
+test('icon B3: an ink call with no board mark still keeps its call; no doom bar means no entries', async () => {
+    const t = setup({ deduction: { ...NOW, verdictBeat: 'ink' } });
+    assert.equal(t.g['ded_mark:ded_x'], undefined, 'no board mark');
+    t.stub.script('verdict', { outcome: 'right_guilty', truth: { status: 'guilty', profile: 'insider' } });
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.equal(out.recorded, true);
+    assert.equal(t.g['ded_mark:ded_x'].profile, null, 'an in-world call keeps no profile');
+    const lv = t.rt.lastVerdict('ded_x');
+    assert.equal(lv.outcome, 'right_guilty');
+    assert.equal(lv.truth.profile, 'insider');
+    assert.deepEqual(lv.doomEntries, []);
+    // a refused or unanswered call keeps nothing
+    assert.equal(t.rt.lastVerdict('ded_y'), null);
+    t.rt.uninstall();
+});
+
+test('icon B3: markTipSeen writes ded_tip:count once, through writeState, and getState().seen never lists it', () => {
+    const t = setup();
+    const tipWrites = () => t.writes.filter(([k]) => k === 'ded_tip:count');
+    assert.equal(t.rt.markTipSeen('count'), true);
+    assert.equal(t.g['ded_tip:count'], true);
+    assert.equal(window.stateSync.syncs > 0, true, 'synced through writeState');
+    assert.equal(t.rt.markTipSeen('count'), false, 'idempotent');
+    assert.equal(tipWrites().length, 1);
+    assert.equal(t.rt.markTipSeen('other'), false);
+    assert.equal(t.g['ded_tip:other'], undefined);
+    t.g.se_intel_x_badge = true;
+    t.rt.markSeen();
+    const seen = t.rt.getState().state.seen;
+    assert.deepEqual(seen, ['x_badge']);
+    assert.equal(seen.includes('count'), false);
+    t.rt.uninstall();
+});
+
+test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {
+    const icons = { badge: { icon: 'keypad' }, nobadge: { icon: 'keypad/none' } };
+    const t = setup({ deduction: { boardView: 'icons' } });
+    for (const [id, c] of Object.entries(icons)) Object.assign(window.gameScenario.social.deduction.clues[id], c);
+    window.gameScenario.social.intelFacts.y_badge = clone(FIX.cells.y_badge);
+    t.rt.grantFact('x_badge');
+    t.rt.grantFact('y_badge');
+    const noted = t.toasts.filter((x) => x[2] === 'Noted');
+    assert.equal(noted.length, 2);
+    assert.deepEqual(noted[0][4], { icon: '/break_escape/assets/icons/deduction/keypad.png' });
+    assert.deepEqual(noted[1][4], { icon: '/break_escape/assets/icons/deduction/keypad.png' }, 'a /none clue shows its base icon');
+    assert.equal(t.rt.clueIcon('nothing'), null, 'an unknown fact');
+    t.rt.uninstall();
+    const u = setup();
+    Object.assign(window.gameScenario.social.deduction.clues.badge, { icon: 'keypad' });
+    u.rt.grantFact('x_badge');
+    assert.deepEqual(u.toasts.find((x) => x[2] === 'Noted')[4], {}, 'text view: no icon');
+    u.rt.uninstall();
+});
