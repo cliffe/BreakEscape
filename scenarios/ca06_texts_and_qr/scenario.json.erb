@@ -2,7 +2,7 @@
   "scenario_id": "ca06_texts_and_qr",
   "scenario_name": "Texts and QR codes: both sides",
   "titleScreenName": "Texts and QR codes",
-  "scenario_brief": "Awareness episode E6, phone only. You're on a training exercise at Tarrowby Logistics. First you play the attacker: research the depot, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.",
+  "scenario_brief": "Awareness episode E6, phone only. You're on a training day at Tarrowby Logistics. First you play the attacker: research the depot, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.",
   "endGoal": "Send the parking message in Facilities' name, then go through the work phone at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -362,7 +362,7 @@
       },
       "variant": "full",
       "durationTargetMin": 16,
-      "scopeNote": "Training exercise at Tarrowby Logistics. In scope: one practice message aimed at Tarrowby staff on their phones, and six items on a Tarrowby work phone. Nothing you write leaves the game.",
+      "scopeNote": "Training day at Tarrowby Logistics. In scope: one practice message aimed at Tarrowby staff on their phones, and six items on a Tarrowby work phone. Nothing you write leaves the game.",
       "stages": [
         "brief",
         "osint",
@@ -395,7 +395,7 @@
       "strings": {
         "stepAway": "Go and see the notice up in the depot for a minute. Someone may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "Read the parking notice",
-        "brief": "You're on a training exercise at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
+        "brief": "You're on a training day at Tarrowby Logistics in West Yorkshire. First you play the attacker: look at what's public about Tarrowby, then write one email to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through what's waiting on a Tarrowby work phone. Only the phone is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the message you just wrote, as Kaylee would see it on her phone. The parts picked out below are what make it believable.",
         "flipDefenderLine": "Kaylee was in the yard with a pallet truck when it buzzed. It named the parking permit she'd already been told to register for, so scanning it felt like getting a job off her list. Nobody who scans one of these is being careless: it was built to read as the notice she was waiting for.",
@@ -609,13 +609,13 @@
           "id": "brief",
           "mailbox": "analyst",
           "from": {
-            "name": "Exercise lead",
-            "address": "lead@exercise.example",
+            "name": "Training lead",
+            "address": "lead@training.example",
             "avatar": "npc_neutral"
           },
           "to": "analyst@tarrowby.example",
-          "subject": "Training exercise: Tarrowby Logistics",
-          "body": "Hello,\n\nThis is the Tarrowby Logistics training exercise. In scope: this inbox and the staff listed on it. You're on a phone-sized screen, the way a member of depot staff reads their mail. Research the depot, then write one message. Nothing leaves this account and no real site is touched.\n\nExercise lead",
+          "subject": "Training day: Tarrowby Logistics",
+          "body": "Hello,\n\nThis is the Tarrowby Logistics training day. In scope: this inbox and the staff listed on it. You're on a phone-sized screen, the way a member of depot staff reads their mail. Research the depot, then write one message. Nothing leaves this account and no real site is touched.\n\nTraining lead",
           "time": "09:04",
           "unread": true,
           "folder": "inbox"
@@ -1196,11 +1196,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Tarrowby Logistics exercise: first the attacker's brief and research, then the work phone.",
+          "observations": "A touch-screen training kiosk for the Tarrowby Logistics training: first the attacker's brief and research, then the work phone.",
           "observationVariants": [
             {
               "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
-              "value": "A touch-screen training kiosk for the Tarrowby Logistics exercise. That's this one finished."
+              "value": "A touch-screen training kiosk for the Tarrowby Logistics training. That's this one finished."
             }
           ],
           "minigameData": {

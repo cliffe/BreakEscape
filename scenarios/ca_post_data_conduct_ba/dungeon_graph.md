@@ -2,7 +2,7 @@
 
 # ca_post_data_conduct_ba — Scenario Graph Reference
 
-The second of two short checks for all staff at Carrholme Services, a fictional company. Ten new items from a Carrholme inbox and phone, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for all staff at Carrholme Services. Ten new items from a Carrholme inbox and phone, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

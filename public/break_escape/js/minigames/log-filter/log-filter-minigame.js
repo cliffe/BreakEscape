@@ -11,6 +11,9 @@
  *   title, logType, logEntries[], anomaly, threatIntel, accountHistory,
  *   flagActionLabel, flagConfirmTitle, flagConfirmBody, flagRejectedBody (optional),
  *   flagConfirmStep (optional: the line above the confirm body; default "NEXT STEP: press CONFIRM..."),
+ *   highlightAnomaly (optional, default true: false drops the amber pre-highlight of the
+ *                     anomaly row, and of its rows in an audit_log tab, so the player has to
+ *                     find it from the evidence),
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
@@ -214,6 +217,8 @@ export class LogFilterMinigame extends MinigameScene {
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
         this._flagCue          = typeof sd.flagCue === 'boolean' ? sd.flagCue : DEFAULT_FLAG_CUE;
+        // Amber pre-highlight of the anomaly row; a scenario can turn it off (sis02, owner pick 3 Dec)
+        this._highlightAnomaly = sd.highlightAnomaly !== false;
         this._instructionText  = sd.instructionText || '';   // optional one-line cue in the status bar
         this._flagRejectedBody = sd.flagRejectedBody || '';   // optional text shown when a non-anomalous row is flagged
         this._additionalTabs   = sd.additionalTabs   || [];
@@ -688,7 +693,7 @@ export class LogFilterMinigame extends MinigameScene {
         // Body
         const tbody = document.createElement('tbody');
         const isAnomaly = (entry) => {
-            if (!this._anomaly) return false;
+            if (!this._anomaly || !this._highlightAnomaly) return false;
             // An anomaly with no `account` (a `user`-keyed one over explicit entries, or a keyless one)
             // used to compare undefined === undefined and mark every row (EQ15): match it by user and IP.
             // An anomaly keyed only by `status` and `sourceIp` (no account, no user) keeps its old marking:
@@ -697,10 +702,13 @@ export class LogFilterMinigame extends MinigameScene {
             if (a.account == null && a.user == null && (a.status != null || a.sourceIp != null)) {
                 return entry.status === a.status && entry.sourceIp === a.sourceIp;
             }
-            if (this._anomaly.account == null) return this._isAnomalyEntry(entry);
-            return entry.account === this._anomaly.account ||
-                   entry.user === this._anomaly.account ||
-                   (entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp);
+            // A user-keyed anomaly marks the one session that flags. The synthetic VPN log copies `user`
+            // into `account`, and VPN rows have no status/sourceIp, so the account clause below compared
+            // undefined === undefined and marked all 50 sis01 rows (pre-deploy proof, 3 Dec).
+            if (a.account == null || a.user != null) return this._isAnomalyEntry(entry);
+            const byStatusIp = (a.status != null || a.sourceIp != null) &&
+                entry.status === a.status && entry.sourceIp === a.sourceIp;
+            return entry.account === a.account || entry.user === a.account || byStatusIp;
         };
 
         for (const entry of this._logEntries) {
@@ -1358,7 +1366,9 @@ export class LogFilterMinigame extends MinigameScene {
                 this._anomaly && entry.operator === this._anomaly.account;
             const isError = entry.errorClass === true || entry.result === 'ERR';
 
-            if (isAnomalyEntry) tr.classList.add('lf-audit-anomaly-row');
+            // highlightAnomaly: false also drops the amber row and chevron here; the row still opens its detail
+            const markAnomaly = isAnomalyEntry && this._highlightAnomaly;
+            if (markAnomaly) tr.classList.add('lf-audit-anomaly-row');
             if (isError)        tr.classList.add('lf-audit-error-row');
 
             for (const f of auditFields) {
@@ -1366,7 +1376,7 @@ export class LogFilterMinigame extends MinigameScene {
                 if (f.key === 'operator') {
                     td.classList.add('lf-audit-operator');
                     td.textContent = entry[f.key] || '-';
-                    if (isAnomalyEntry && entry.command === 'WRITE_CONFIG') {
+                    if (markAnomaly && entry.command === 'WRITE_CONFIG') {
                         const chev = this._el('span', 'lf-audit-chevron');
                         chev.textContent = ' ►';
                         td.appendChild(chev);

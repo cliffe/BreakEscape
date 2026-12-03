@@ -2,7 +2,7 @@
 
 # ca18_credential_attacks_at_scale_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Merrin & Sallow Architects, a fictional company. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.
+You're on a training day at Merrin & Sallow Architects. Someone has run a password-guessing campaign across the whole practice, and now a wave of alerts is arriving: a lockout, a new sign-in, a breach warning. Some are genuine; some are fakes built to catch you.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_ama_owusu_2("Ama Owusu")
+  rc_kit_sofa_2{"Sofa"}
+  rc_npc_ama_owusu_3("Ama Owusu")
+  rc_npc_lorna_easton_4("Lorna Easton")
+  rc_npc_delphine_arvanitis_5("Delphine Arvanitis")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_ama_owusu_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_npc_ama_owusu_3
+  training_room --> rc_npc_lorna_easton_4
+  training_room --> rc_npc_delphine_arvanitis_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_ama_owusu_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2 item
+  class rc_npc_ama_owusu_3,rc_npc_lorna_easton_4,rc_npc_delphine_arvanitis_5 npc
   class node_start start
 ```

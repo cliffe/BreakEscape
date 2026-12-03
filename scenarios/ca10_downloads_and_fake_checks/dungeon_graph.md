@@ -2,7 +2,7 @@
 
 # ca10_downloads_and_fake_checks — Scenario Graph Reference
 
-You're on a training exercise at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.
+You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.
 
 ## Scenario Statistics
 

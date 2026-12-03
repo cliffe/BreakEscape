@@ -2,7 +2,7 @@
 
 # ca13_ai_assistant — Scenario Graph Reference
 
-You're on a training exercise at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.
+You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.
 
 ## Scenario Statistics
 

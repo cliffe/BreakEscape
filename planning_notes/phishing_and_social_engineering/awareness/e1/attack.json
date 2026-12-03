@@ -76,9 +76,9 @@
     ],
     "seededMessages": [
       { "id": "brief", "mailbox": "analyst",
-        "from": { "name": "Exercise lead", "address": "lead@exercise.example", "avatar": "npc_neutral" },
-        "to": "analyst@brightwellfoods.example", "subject": "Training exercise: Brightwell Foods",
-        "body": "Hello,\n\nThis is the Brightwell Foods training exercise. In scope: this inbox and the people on it. Research the finance team, then write one message. Nothing leaves this account.\n\nExercise lead",
+        "from": { "name": "Training lead", "address": "lead@training.example", "avatar": "npc_neutral" },
+        "to": "analyst@brightwellfoods.example", "subject": "Training day: Brightwell Foods",
+        "body": "Hello,\n\nThis is the Brightwell Foods training day. In scope: this inbox and the people on it. Research the finance team, then write one message. Nothing leaves this account.\n\nTraining lead",
         "time": "09:02", "unread": true, "folder": "inbox" }
     ],
     "checklistTiming": "onSend",

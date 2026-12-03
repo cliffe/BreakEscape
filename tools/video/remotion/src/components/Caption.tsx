@@ -16,7 +16,7 @@ export const Caption: React.FC<{ shot: any; w: number; h: number; localSec: numb
  * topFrac9x16: edit-level caption_top["9:16"], the box's top as a fraction of the height in portrait (absent: 0.70, as before).
  * topFrac: a per-cue override for this aspect (announcer cue caption_top), used when set; it wins over topFrac9x16 and the 0.78 default.
  */
-export const CaptionBox: React.FC<{ w: number; h: number; speaker?: string; text: string; topFrac9x16?: number; topFrac?: number }> = ({ w, h, speaker, text, topFrac9x16, topFrac: topOverride }) => {
+export const CaptionBox: React.FC<{ w: number; h: number; speaker?: string; text: string; topFrac9x16?: number; topFrac?: number; breaks?: boolean }> = ({ w, h, speaker, text, topFrac9x16, topFrac: topOverride, breaks }) => {
   const line = { speaker, text };
   const size = Math.round(w * 0.034 / 2) * 2; // 36 px at 1080 wide
   const nameSize = Math.round(size * 0.78 / 2) * 2;
@@ -30,9 +30,9 @@ export const CaptionBox: React.FC<{ w: number; h: number; speaker?: string; text
   return (
     <div style={{ position: 'absolute', left: 0, right: 0, top: regionTop, bottom: bottomMargin, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', pointerEvents: 'none' }}>
       <div data-caption-spacer style={{ flex: `0 1 ${Math.round(h * topFrac) - regionTop}px`, minHeight: 0 }} />
-      <div style={{ flexShrink: 0, width: Math.round(w * 0.86), padding: `${Math.round(size * 0.6)}px ${Math.round(size * 0.7)}px`, background: 'rgba(8,8,20,0.82)', border: '4px solid #c8b98a', boxSizing: 'border-box', fontFamily: PIXEL_FONT, WebkitFontSmoothing: 'none' as any, textRendering: 'optimizeSpeed' as any }}>
+      <div style={{ flexShrink: 0, width: Math.round(w * (breaks ? 0.94 : 0.86)), padding: `${Math.round(size * 0.6)}px ${Math.round(size * 0.7)}px`, background: 'rgba(8,8,20,0.82)', border: '4px solid #c8b98a', boxSizing: 'border-box', fontFamily: PIXEL_FONT, WebkitFontSmoothing: 'none' as any, textRendering: 'optimizeSpeed' as any }}>
         {line.speaker ? <div style={{ fontSize: nameSize, color: '#e8d8a0', marginBottom: Math.round(size * 0.5) }}>{line.speaker}</div> : null}
-        <div style={{ fontSize: size, color: '#fff', lineHeight: 1.6, wordBreak: 'normal', overflowWrap: 'anywhere' }}>{line.text}</div>
+        <div style={{ fontSize: size, color: '#fff', lineHeight: 1.6, wordBreak: 'normal', overflowWrap: 'anywhere', ...(breaks ? { whiteSpace: 'pre-line' as const, textAlign: 'center' as const } : {}) }}>{line.text}</div>
       </div>
     </div>
   );

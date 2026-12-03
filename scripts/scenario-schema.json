@@ -4140,7 +4140,7 @@
             "briefDone": {"type": "string", "description": "ENG-10: the last brief card's button label; default 'Got it'"},
             "alreadySeen": {"type": "string", "description": "ENG-10: the finished panel's line when oncePerLearner finds doneGlobal already true; default 'You have seen this already.'"},
             "finishedHeading": {"type": "string", "description": "batch-10 (E15/E17 B2): the heading on the end-of-episode panel after Finish; default 'Episode finished'"},
-            "finished": {"type": "string", "description": "batch-10: the body line on the end-of-episode panel after Finish; default 'You have finished this exercise. You can close this window.'"},
+            "finished": {"type": "string", "description": "batch-10: the body line on the end-of-episode panel after Finish; default 'You have finished this training. You can close this window.'"},
             "closeHint": {"type": "string", "description": "D263: the kiosk's hint beside the X; default 'Close with X'; '' drops it"},
             "rereadLink": {"type": "string", "description": "D263: the finished panel's button that shows the debrief again, read only; default 'Read the debrief again'; '' drops it"},
             "sendOff": {"type": "string", "description": "batch-13 item 4: a short closing line under the end-of-episode panel, shown straight after the debrief's Finish only (not on a reopen); '' drops it. Default: a generic 'stop and check' thank-you."},
@@ -4287,7 +4287,7 @@
               "patternProperties": {"^_": {}},
               "additionalProperties": false
             },
-            "guessNote": {"type": "string", "description": "ENG-02: the on-screen line in the password guesser saying nothing real is typed; wins over guess.note (default: 'No real password is typed or stored here. Every guess is made up for the exercise.')"},
+            "guessNote": {"type": "string", "description": "ENG-02: the on-screen line in the password guesser saying nothing real is typed; wins over guess.note (default: 'No real password is typed or stored here. Every guess is made up for this training.')"},
             "continue": {"type": "string", "description": "The label of the Continue button"},
             "stages": {
               "type": "object",

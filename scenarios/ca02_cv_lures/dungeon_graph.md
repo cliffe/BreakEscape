@@ -2,7 +2,7 @@
 
 # ca02_cv_lures — Scenario Graph Reference
 
-Awareness episode E2. You're on a training exercise at Tarrowby Logistics. First you play the attacker: research the open vacancy and the recruiter, then send one job application with a CV attached that looks like any other candidate's. Then you swap seats and cover the recruitment inbox the same kind of message lands in. Only the inbox is scored.
+Awareness episode E2. You're on a training day at Tarrowby Logistics. First you play the attacker: research the open vacancy and the recruiter, then send one job application with a CV attached that looks like any other candidate's. Then you swap seats and cover the recruitment inbox the same kind of message lands in. Only the inbox is scored.
 
 ## Scenario Statistics
 

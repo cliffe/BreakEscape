@@ -91,6 +91,7 @@
       "flagConfirmBody",
       "flagConfirmBodyClosed",
       "flagConfirmStep",
+      "highlightAnomaly",
       "flagRejectedBody",
       "instructionText",
       "flagCue",

@@ -2,7 +2,7 @@
 
 # ca14_social_media — Scenario Graph Reference
 
-You're on a training exercise at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.
+You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.
 
 ## Scenario Statistics
 
