@@ -1511,6 +1511,10 @@ export class ObjectivesManager {
    * update happen at once. One unlock in the run shows exactly the usual toast, in the
    * same task (a microtask later). A task or aim toast about to show flushes the batch
    * first, so toasts keep the order they were raised in.
+   *
+   * Known and accepted: a lone unlock toast fires one microtask late, so it can swap order with
+   * a non-objective gameAlert raised later in the same synchronous handler. Nothing depends on
+   * that order today.
    */
   queueTaskUnlockToast(task) {
     if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
