@@ -488,3 +488,22 @@ Nothing was edited, committed or trimmed in code, scenarios or bridges.
 **Bridge fix (deterministic, no timing).** The panel helper now also installs a MutationObserver that records every `.game-display-dialog` added (`S.dlgOpens`, with time and first 60 characters), and a `S.panelSettle(stableMs)` that shuts every panel and waits until none has been on screen for `stableMs` in a row (10 s cap), counting any that came back (`S.panelAgain`). A `settle` eval step (1.5 s stable) now sits right before every `enter sc6_hr_office` that follows the gateway steps, in `bridge-sc6` and the four variants. If a panel is still open after the cap, the step prints a DIAG with `S.dlgOpens`, so the next run names the real source (a pop-back would show as a second `dlgOpens` row with no interact of its own) instead of failing later at the pinboard. `bridge-sc6-reload` got the updated helper only (it has no gateway step).
 
 Re-run list (keyless port 3091, one at a time, `ONLY=<job> PLAYTEST_PORT=3091 tools/playtest/se/run-suite.sh`): `sc6`, `sc6-quick`, `sc6-noreferral`, `sc6-overlap`, `sc6-uncalled`, `sc6-reload`. Not run here (no live games).
+
+## R3 re-run
+
+Keyless server on :3088 at HEAD `ed0f52b76243edbdc0ea78efe639b702d5772b44`, one job at a time, fresh game each (`ONLY=<job> PLAYTEST_PORT=3088 tools/playtest/se/run-suite.sh`). Logs and tables under `/data/tmp/scratch/ded-r3live-sc6b/`. DIAG lines are collected in `/data/tmp/scratch/ded-r3live-sc6b/DIAG-lines.txt`. No DIAG printed `S.dlgOpens`; the field appears only in the eval helper, not in any output.
+
+| Job | Game | Passed | First failure (check-bridge) |
+|---|---|---|---|
+| sc6 | 1502 | 66/67 FAIL | line 293 (seq 293): pinboard check returned false in `sc6_it_room`; a "Mail gateway" panel was still open (seq 291 `blocking-ui`) |
+| sc6-quick | 1504 | 36/45 FAIL | line 217 (seq 217): concern-done check false in `sc6_it_room`; later "No further action" verdict and form steps fail (lines 241 to 245, `Cannot read properties of null`) |
+| sc6-noreferral | 1510 | 35/44 FAIL | line 217 (seq 217): same DIAG shape in `sc6_it_room` |
+| sc6-overlap | 1513 | 36/46 FAIL | line 217 (seq 217): same DIAG shape |
+| sc6-uncalled | 1514 | 35/44 FAIL | line 217 (seq 217): same DIAG shape |
+| sc6-reload | 1516 | 47/47 PASS | none |
+
+Logs: `/data/tmp/scratch/ded-r3live-sc6b/<job>/<job>.log` (check output in `<job>.check`). DIAG lines (all with `"r":false`, room `sc6_it_room`): sc6 seq 293; sc6-quick seqs 217, 219, 225, 229, 249, 253; sc6-noreferral seqs 217, 221, 225, 229, 233, 249; sc6-overlap seqs 217, 219, 225, 229; sc6-uncalled seqs 217, 219, 225, 229. The `sc6-reload` run printed none.
+
+Note on the run driver: the wrapper's exit-status echo was wrong (it captured `date`'s status), so the table files are the source of truth for pass or fail.
+
+Nothing was edited, committed or trimmed in code, scenarios or bridges.
