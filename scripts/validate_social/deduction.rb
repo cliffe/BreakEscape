@@ -1183,6 +1183,10 @@ module ValidateSocial
       end
       solved = d.hash_at('stakes')['solvedTask']
       issues << err("DL14: stakes.solvedTask '#{solved}' is not a task") if solved && !tasks.include?(solved)
+      if d.hash_at('stakes')['solvedTaskLost'] == 'verdict'
+        issues << err('DL14: stakes.solvedTaskLost needs stakes.solvedTask') unless text?(solved)
+        issues << warn_('DL14: stakes.solvedTaskLost needs verdicts.reveal "now"; it does nothing otherwise') unless d.hash_at('verdicts')['reveal'] == 'now'
+      end
       d.hash_at('favours').each do |s, f|
         next unless f.is_a?(Hash)
 
@@ -3026,6 +3030,7 @@ module ValidateSocial
       issues.concat(dl12_delivery(d, tags))
       issues.concat(dl12_when(d, tags))
       issues.concat(dl12_close(d))
+      issues.concat(dl12_beats(d))
       issues.concat(dl12_witnesses(d))
       issues.concat(dl12_devices(d))
       issues
@@ -3039,6 +3044,29 @@ module ValidateSocial
           l[:text].scan(VERDICT_TAG).map { |k, s| { kind: k, suspect: s, story: path, own: own } }
         end
       end
+    end
+
+    # social.deduction.verdictBeat "ink" silences the outcome toast for a verdict made in ink, so the ink must say it:
+    # a warning for a #verdict line with no branch on deduction_outcome_<s> in the same knot.
+    def self.dl12_beats(d)
+      return [] unless d.ded['verdictBeat'] == 'ink'
+
+      issues = []
+      stories(d).each do |path, _|
+        owners = story_owners(d, path) & d.suspects
+        ink_structure(d, path)[:lines].each do |l|
+          l[:text].scan(VERDICT_TAG).each do |kind, sus|
+            sus ||= owners.first
+            next if sus.nil? || kind == 'close'
+
+            same = ink_structure(d, path)[:lines].select { |x| x[:knot] == l[:knot] }
+            next if same.any? { |x| x[:text].include?("deduction_outcome_#{sus}") }
+
+            issues << warn_("DL12: verdictBeat \"ink\" silences the outcome toast, but #verdict:#{kind}:#{sus} in knot '#{l[:knot]}' of '#{path}' has no branch on deduction_outcome_#{sus} to say the outcome")
+          end
+        end
+      end
+      issues
     end
 
     def self.verdict_actions(d)

@@ -4800,6 +4800,12 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
 }
 ```
 
+Opt-in verdict beat (all default off; other missions are unchanged):
+
+- `social.deduction.verdictBeat: "ink"`: a verdict made in ink (`#verdict`) raises no outcome toast, because the next ink line says the outcome. Branch on `deduction_outcome_<suspect>` (the server writes it with `reveal: "now"`) and keep the `else` branch silent; the offline "noted" toast still covers that. Fight and KO verdicts still toast, at once, as a warning. The validator warns (DL12) about a `#verdict` line with no `deduction_outcome_<s>` branch in its knot. The key is in `PUBLIC_KEYS`, so the browser receives it.
+- `stakes.solvedTaskLost: "verdict"` (needs `solvedTask` and `reveal: "now"`): a `wrong_guilty` or `missed_guilty` outcome skips the solved task on the server at once and returns it as `skippedTasks`. Finish's later skip is a no-op.
+- A task's `"skippedLabel": "lost"`: the word the objectives panel shows for a skipped task (default "skipped").
+
 Not in the example, all optional: a clue's `marked` and `countLine`; a profile's `parts` (the rule as short lines for the board); `markedLabel`; `allowEarly` and `earlyCollapse` (DL8); `stakes.twistNote` (for `disclosure: "hidden"`); `debrief.heading`, `finishEndsLine`, `finishGoesOnLine` and `notes` (see fixture C below). `closedBy` and a fade (`deduction_tamper`) are in fixture D.
 
 What the scenario file also needs, around the case:

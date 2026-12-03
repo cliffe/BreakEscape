@@ -254,6 +254,17 @@ test('DL12: verdict and close wiring', { skip }, () => {
   expectOnly(r[5], 12, "verdict kind 'final' is allowed but nothing delivers it");
 });
 
+test('DL12: verdictBeat "ink" warns about a #verdict line with no deduction_outcome branch; silent without the key; solvedTaskLost needs solvedTask', { skip }, () => {
+  const r = lintAll([
+    { json: B() },
+    { json: mut((j) => { ded(j).verdictBeat = 'ink'; }) },
+    { json: mut((j) => { ded(j).stakes.solvedTaskLost = 'verdict'; delete ded(j).stakes.solvedTask; }) },
+  ]);
+  assert.ok(!r[0].some((s) => s.includes('verdictBeat')), r[0].join('\n'));
+  assert.ok(r[1].some((s) => rule(s) === 12 && s.includes('verdictBeat "ink" silences the outcome toast') && s.includes('has no branch on deduction_outcome_')), r[1].join('\n'));
+  assert.ok(r[2].some((s) => s.includes('stakes.solvedTaskLost needs stakes.solvedTask')), r[2].join('\n'));
+});
+
 test('DL12: onClose opens a room whose object starts the call that writes the ending', { skip }, () => {
   const lantern = (name) => mut((j) => {
     ded(j).stakes.onClose = [{ type: 'unlock_door', room_id: 'b_server' }];
