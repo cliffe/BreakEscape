@@ -512,3 +512,32 @@ No engine bug was found, so no engine code or unit test changed.
 **Open questions:** (1) whether A2 was the sync race (re-run will show; if not, add the level to the A2 failure output). (2) D7 (H-m7 toast order) is still unproven live; it was never reached. (3) The new gallery map's furniture vs the valve and board sprites needs a screenshot.
 
 **Re-run list (in this order, each on its own fresh game from `swap-scenario-game.rb`):** `bridge-sc7-doom`, `bridge-sc7-fall`, `bridge-sc7c-wrong`, `bridge-sc7c-right`, then the aging chain `run-sc7-aging.sh` (stages age-1 to age-4). `bridge-sc7-forged` need not be re-run for the fix, but its `closeAny` line changed (parses; a cheap run is welcome).
+
+## DB-G re-run
+
+Run on `9b6f65352` (the server at :3081 was restarted at that HEAD; the earlier server had started before the fix). Each job used its own fresh game from `swap-scenario-game.rb` (`run-job.sh` copy in `/data/tmp/scratch/ded-dbg2/`). Logs: `/data/tmp/scratch/ded-dbg2/<job>/`. Disk: `/data` 4 to 5 GB free, `/` 1 to 2 GB free; no trim needed.
+
+| Job | Game | Passed/expected | First failing line | Log |
+|---|---|---|---|---|
+| `bridge-sc7-doom` | 1403 | 17/24 (was 16/24) | line 21: route, Brindle's first visit (`sc7_gauge_shown` false); `interact sc7_foreman` gave no minigame in 20 s | `sc7-doom/sc7-doom.log` |
+| `bridge-sc7-fall` | 1404 | 13/14 (was 10/14) | line 73: F4, the "Pump No. 4 is primed" toast count is not 1 | `sc7-fall/sc7-fall.log` |
+| `bridge-sc7c-wrong` | 1405 | 5/14 (same) | line 39: `dlg().choices[0]` undefined after "You opened the weir" (no "Not yet" choice) | `sc7c-wrong/sc7c-wrong.log` |
+| `bridge-sc7c-right` | 1406 | 10/18 (was 8/18) | line 65: R3, the same `choices[0]` error at the same point | `sc7c-right/sc7c-right.log` |
+| `run-sc7-aging.sh` | 1407 | stage 1 6/6 PASS, stage 2 5/5 PASS, stage 3 3/4 FAIL; stage 4 not run | line 11 of `sc7-age-3`: A6 | `sc7-aging/sc7-age-<n>.log` |
+| `bridge-sc7-forged` (optional) | 1409 | 9/9 PASS | none | `sc7-forged/sc7-forged.log` |
+
+Extra: `bridge-sc7-fall` with two screenshots (game 1408, `sc7-fall-shot/`): 13/14, F4 fails at line 77, same as above. Screenshots: `/data/tmp/scratch/ded-dbg2/gallery-valves-red-blue.png` and `/data/tmp/scratch/ded-dbg2/gallery-after-green.png`.
+
+Answers to the watch list:
+
+- **A2 (aging stage 1):** passes. The bridge returns only a boolean (`l >= 26 && l <= 30`), so the server level is not in the log. I could not print it for that moment; the nominal is 27.
+- **D7 (toast order):** the step ran in `bridge-sc7-doom` (line 63) but failed, and the run was already off route (Brindle never opened, so the bell and valve steps ran in the wrong state). Not a valid check yet.
+- **Gallery map:** the screenshots show the red and blue valves on the gallery's east side, the blue one in front of the blue locker bank. From these images I could not confirm a clean overlap or a clear gap; a closer look is needed. The board sprite was not in frame.
+- **Stair east door:** no stall seen. The stair was not reached in any run (the aging stage 3 failure and the fall route both stop before it).
+
+Notes for the next fix:
+
+- **Gallery Brindle route:** `bridge-sc7-doom` line 21 failed, but the same step passed in the first DB-G run, so this is a regression or a race. The log shows `interact` returning `inRange:true` at `distance 34.3` against `interactDistance 14.8`; the harness's direct-mode range check looks suspect and is worth a look before blaming the scenario.
+- **"Not yet" choice missing:** `sc7c-wrong` line 39 and `sc7c-right` line 65 both read `choices[0]` after "You opened the weir" and find the list empty. The warned check may appear after a delay (a sleep before reading the choices would test that), or the Hesketh dialogue shape has changed.
+- **F4 toast:** the toast text is not in the log (only the bridge's count). The screenshot after F3 (before F4's 2.5 s wait) shows red, blue and "Water rises" toasts but no "Pump No. 4" toast yet, so the count may only need the wait; not proven.
+- **A6 (aging stage 3):** returned false in about 12 s. `waitLevel` and `waitG` must have passed quickly, so the likely failure is `waitToast('oilskins', 10000)`, which times out. The server record for game 1407 shows `crossed: ["gallery", "warden"]`, so the warden was crossed, but the oilskins toast did not fire on this page. Stage 4 was not run (the wrapper stops at the first failure). The A6 comment says "0.5 ft a minute" while the R2 notes say 5 a minute; check the units.
