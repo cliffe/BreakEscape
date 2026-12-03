@@ -1,0 +1,228 @@
+{
+ "room": "tr_room",
+ "labelsBefore": [],
+ "pickup": {
+  "ok": true,
+  "id": "tr_item_a",
+  "mode": "approach-click-acted",
+  "entity": {
+   "kind": "object",
+   "id": "tr_item_a",
+   "name": "Test mug",
+   "type": "tr_item_a",
+   "room": "tr_room",
+   "x": 80,
+   "y": 134,
+   "clickX": 88.5,
+   "clickY": 141,
+   "distance": 90.1,
+   "interactDistance": 90.1,
+   "inRange": false,
+   "otherRoom": false,
+   "wallBetween": false,
+   "onScreen": true,
+   "state": {
+    "locked": null,
+    "lockType": null,
+    "requires": null,
+    "minigame": null,
+    "collected": false,
+    "interactable": true
+   }
+  },
+  "confirmed": true,
+  "via": "engine-record",
+  "aim": {
+   "x": 88,
+   "y": 140,
+   "clean": true,
+   "onPixels": true
+  },
+  "picked": {
+   "kind": "object",
+   "id": "tr_item_a",
+   "name": "Test mug",
+   "matches": true
+  }
+ },
+ "held": [
+  null,
+  "tr_item_a"
+ ],
+ "receptacles": {
+  "tr_box": {
+   "left": 639,
+   "top": 446,
+   "right": 671,
+   "bottom": 474
+  },
+  "tr_tray": {
+   "left": 729,
+   "top": 446,
+   "right": 761,
+   "bottom": 474
+  },
+  "tr_folder": {
+   "left": 843,
+   "top": 446,
+   "right": 895,
+   "bottom": 482
+  },
+  "tr_bin": {
+   "left": 881,
+   "top": 446,
+   "right": 925,
+   "bottom": 510
+  }
+ },
+ "labelsHeld": [
+  {
+   "id": "tr_box",
+   "text": "Test box",
+   "x": 615,
+   "y": 416,
+   "w": 81,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_tray",
+   "text": "test tray",
+   "x": 704,
+   "y": 416,
+   "w": 83,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_folder",
+   "text": "test folder",
+   "x": 819,
+   "y": 416,
+   "w": 100,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_bin",
+   "text": "test waste bin",
+   "x": 844,
+   "y": 386,
+   "w": 119,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  }
+ ],
+ "clickPoint": {
+  "x": 793,
+  "y": 466
+ },
+ "openOk": true,
+ "menu": {
+  "left": 332,
+  "top": 288,
+  "right": 583,
+  "bottom": 604,
+  "entries": [
+   "Put in Test box",
+   "Drop here",
+   "Examine"
+  ]
+ },
+ "labelsMenuOpen": [
+  {
+   "id": "tr_box",
+   "text": "Test box",
+   "x": 615,
+   "y": 416,
+   "w": 81,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_tray",
+   "text": "test tray",
+   "x": 704,
+   "y": 416,
+   "w": 83,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_folder",
+   "text": "test folder",
+   "x": 819,
+   "y": 416,
+   "w": 100,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  },
+  {
+   "id": "tr_bin",
+   "text": "test waste bin",
+   "x": 844,
+   "y": 386,
+   "w": 119,
+   "h": 26,
+   "font": "GNF, monospace",
+   "border": "2px",
+   "radius": "0px"
+  }
+ ],
+ "menuOverlap": [
+  {
+   "id": "tr_box",
+   "overlapPx": 0
+  },
+  {
+   "id": "tr_tray",
+   "overlapPx": 0
+  },
+  {
+   "id": "tr_folder",
+   "overlapPx": 0
+  },
+  {
+   "id": "tr_bin",
+   "overlapPx": 0
+  },
+  {
+   "id": "label:tr_box",
+   "overlapPx": 0
+  },
+  {
+   "id": "label:tr_tray",
+   "overlapPx": 0
+  },
+  {
+   "id": "label:tr_folder",
+   "overlapPx": 0
+  },
+  {
+   "id": "label:tr_bin",
+   "overlapPx": 0
+  }
+ ],
+ "act": {
+  "ok": true
+ },
+ "heldAfter": [
+  null
+ ],
+ "labelsAfter": [],
+ "errs": []
+}

@@ -3325,6 +3325,19 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "truthWhen": {
+          "type": "array",
+          "description": "m-10: feedback that knows earlier choices. Each entry's condition is a global condition read against the live globals plus sort_<messageId> (the verdict already given on another message); every entry that holds patches `truth`, in order (object fields merge one level deep). No match leaves the truth unchanged.",
+          "items": {
+            "type": "object",
+            "required": ["condition", "truth"],
+            "properties": {
+              "condition": {"type": "string", "minLength": 1},
+              "truth": {"x-free-data": true, "type": "object"}
+            },
+            "additionalProperties": false
+          }
+        },
         "notes": {
           "type": "object",
           "properties": {
@@ -3473,7 +3486,7 @@
         "guidance": {"type": "string", "description": "The route to take, shown on the intro and under the feedback (who to tell, and that posting it in a chat is spreading it, not raising it)"},
         "minFacts": {"type": "integer", "minimum": 1, "description": "How many fact chips make a report (default 2)"},
         "requireNoConclusion": {"type": "boolean", "description": "batch-11: hold back Done while a conclusion chip is picked (strings.mustRemoveConclusion says why). Default off."},
-        "strings": {"type": "object", "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked). Any feedback* line may use {conclusions} (ca16), the picked conclusion chips' labels in single quotes ('A', 'B' and 'C'), so a line can name the picks to take out. Also factsNone (R3-6.2: shown in place of the fact chips while every one is hidden by its showIf; default 'Nothing to report yet. What you find in the records shows up here.').", "additionalProperties": {"type": "string"}}
+        "strings": {"type": "object", "properties": {"launchText": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}}], "description": "m-14: a string, or an array of {condition?, text}; the first entry whose global condition holds is shown (episode-model.js pickCopyText)"}}, "description": "Wording over the form's defaults (concern-form-model.js DEFAULT_TEXT) and the runner's launchHeading, launchText and launchButton, keyed by line. Includes conclusionsNote (batch-12 item 4: the 'only one conclusion is kept' note shown when more than one is offered; '' suppresses it) and feedbackRequired (batch-12 item 15: the line naming the missing required fact, {missing} = labels), and feedbackFactsMissing (batch-13 item 1: the feedback line in place of the feedbackFacts praise while a required fact is still unpicked). Any feedback* line may use {conclusions} (ca16), the picked conclusion chips' labels in single quotes ('A', 'B' and 'C'), so a line can name the picks to take out. Also factsNone (R3-6.2: shown in place of the fact chips while every one is hidden by its showIf; default 'Nothing to report yet. What you find in the records shows up here.').", "additionalProperties": {"type": "string"}}
       },
       "patternProperties": {"^_": {}},
       "additionalProperties": false
@@ -4108,6 +4121,7 @@
             "closeHint": {"type": "string", "description": "D263: the kiosk's hint beside the X; default 'Close with X'; '' drops it"},
             "rereadLink": {"type": "string", "description": "D263: the finished panel's button that shows the debrief again, read only; default 'Read the debrief again'; '' drops it"},
             "sendOff": {"type": "string", "description": "batch-13 item 4: a short closing line under the end-of-episode panel, shown straight after the debrief's Finish only (not on a reopen); '' drops it. Default: a generic 'stop and check' thank-you."},
+            "replayLine": {"type": "string", "description": "F6: an optional line under the send-off inviting a replay with a different choice; shown straight after Finish only (not on a reopen); no default, so absent or empty shows nothing"},
             "concernRecapHeading": {"type": "string", "description": "batch-13 item 2: heading over the debrief's recap of the concern form report; default 'Your report'"},
             "concernRecapFacts": {"type": "string", "description": "batch-13 item 2: the lead before the list of facts the learner filed; default 'The facts you included:'"},
             "concernRecapMissing": {"type": "string", "description": "batch-13 item 2: the line naming any required fact left out; {missing} = the labels"},
@@ -4203,7 +4217,7 @@
             "worldBeatCafe": {"type": "string", "description": "ca20: worldBeatCafe (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "worldBeatCafeHeading": {"type": "string", "description": "ca20: worldBeatCafeHeading (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "worldBeatCafeWaiting": {"type": "string", "description": "ca20: worldBeatCafeWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
-            "defendIntro": {"type": "string", "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set)"},
+            "defendIntro": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}}], "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set). m-14: may be an array of {condition?, text}; the first entry whose global condition holds is shown"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
             "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
             "flipRepeated": {"type": "string", "description": "ca03 Part C: one fixed row put before a call flip's lines when an earlier answer was repeated and replaced (attack.callMode openBook)"},
@@ -4499,6 +4513,7 @@
           "additionalProperties": false
         },
         "facilitated": {"type": "boolean"},
+        "foldResult": {"type": "boolean", "description": "Default true: a self-paced episode folds the defend sort's result card into the debrief. false keeps the sort's own result card (a full episode whose debrief comes much later, after world beats)"},
         "stepAway": {"type": "boolean", "description": "EC1 (living office): true shows the step-away panel when the runner reopens after the defend triage: Look up (enabled once kit_defend_done is true) closes the kiosk and emits episode_step_away; Carry on shows the debrief. The debrief keeps the defend answers in the state, and the success screen waits until the debrief closes. A full episode only (never a twin, brief or check); a facilitated run shows Look up on the pause after defend"},
         "stepAways": {
           "type": "array",
@@ -4564,6 +4579,7 @@
         "scoringProfile": {"type": "string", "enum": ["analyst", "awareness"]},
         "feedbackMode": {"type": "string", "enum": ["end", "immediate"]},
         "headerPanel": {"type": "string", "enum": ["collapsed", "open", "off"]},
+        "compactBrief": {"type": "boolean", "description": "m-6: true drops the verdict legend, the call/sign-in prompt lines and the score line from the sort intro, leaving the set brief and the short engine notes"},
         "glossary": {"type": "string", "enum": ["closed", "open", "off"]},
         "chipStyle": {"type": "string", "enum": ["plain", "technical", "character"]},
         "chipOrder": {"type": "string", "enum": ["default", "relevantFirst"], "description": "Order of the \"What made you say that?\" ticks. relevantFirst lists the set's own tells (flagChips) and the kind's channel tells before the generic email ones; the awareness episode skin does this unless the set says default."},

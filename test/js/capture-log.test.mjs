@@ -43,6 +43,7 @@ copy('utils/author-html.js');
 copy('minigames/framework/base-minigame.js');
 copy('minigames/capture-log/capture-log-model.js');
 copy('minigames/capture-log/capture-rows.js');
+copy('utils/more-below.js');
 copy('minigames/capture-log/signin-rows.js');
 copy('utils/remote-host-text.js');
 copy('systems/keyring.js');
