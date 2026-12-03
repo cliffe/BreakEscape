@@ -7538,7 +7538,10 @@ def check_or_in_global_conditions(json_data)
       is_action = ctx == :action && node.key?('type')
       ctx = nil if ctx == :action || ctx == :action_list
       cond = node['condition']
-      if !is_action && cond.is_a?(String) && !path.match?(checked_elsewhere)
+      # A top-level trigger's condition is read by scenario-triggers.js through evaluateActionCondition, which
+      # supports '||' like an action's (DL16 in validate_social/triggers.rb checks its grammar).
+      is_trigger = path.match?(/\Atriggers\[\d+\]\z/)
+      if !is_action && !is_trigger && cond.is_a?(String) && !path.match?(checked_elsewhere)
         case ctx
         when :lighting, :torch, :chat_background, :clock
           if (bad = unsupported_condition_syntax(cond, allow_includes: false))
