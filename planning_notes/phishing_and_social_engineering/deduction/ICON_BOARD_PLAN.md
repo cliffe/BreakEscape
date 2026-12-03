@@ -486,7 +486,7 @@ runtime.lastVerdict(s) -> { outcome, truth, heldAtCall: [fact], doomEntries: [] 
 
 ## 11. Find and link moments (addendum, 3 Dec 2026; owner notes on ib_icon_art and ib_sherlock_click)
 
-Status: rev 3, for review. Cites are at `785ee55e7` (B3 landed as `c57ca13bb`). Both moments run only in the icon view.
+Status: rev 4, for review. Cites are at `e98b60ec9` (B3 landed as `c57ca13bb`). Both moments run only in the icon view.
 
 ### 11.1 Where finds happen (one hook for all routes)
 
@@ -502,18 +502,25 @@ event (as `onIntel` does, `deduction-runtime.js:1359`) and draw only for a fact 
 (`D.cellsOf`) and whose `se_intel_` global is true (`intelGlobal`, `social-intel.js:23`), so a refused claim or a
 forged emit draws nothing. The listener only queues; the drawing runs in a `setTimeout(0)`, after the grant's sync.
 
-**Not on load.** `reconcileEarned` re-grants the server's earned cells at load (`deduction-runtime.js:225`, source
-`deduction_server`, `:248`), and `game_loaded` then resends saved claims (`flushPending`, `:617`, via `:1064-1070`),
-so old finds emit the same event. `deduction_server` cannot be filtered alone, since server effects use it too
-(`:317`, `:324`). So B3b tags the restore grant `deduction_restore`, which F1 ignores, and F1 ignores every event
-until `runtime.loadSettled()` resolves. B3b creates that promise at install, not on demand: the `game_loaded` chain
-(`:1064-1070`) followed by a sentinel job on the one ordered queue (`enqueue(() => null)`, `:271`), so it waits for
-every claim already queued, including one a sync (`onSyncOk`, `:1077`) sent before `game_loaded` and that the
-load-time `flushPending` then skips as in flight; with an empty queue the sentinel runs at once. It resolves anyway
-after 10 s, so a request with no answer (`request`, `:257`, has no timeout) cannot hold the moments off for ever.
-F1 never listens for `game_loaded` itself, since its dynamic import can arrive after the event (`core/game.js:2767`).
-`reconcileEarned` also runs after each answer that carries the case (`:263`); a cell it restores mid-session (one this
-browser lost) is tagged the same way and stays silent, which is accepted: it was found earlier.
+**Not on load, and only live claims.** `reconcileEarned` re-grants the server's earned cells at load
+(`deduction-runtime.js:225`, source `deduction_server`, `:248`); `game_loaded` then replays server effects and resends
+saved claims (`flushPending`, `:617`, via `:1064-1070`), and a sync can resend them too (`onSyncOk`, `:1077`). All of
+these emit the same event, and `deduction_server` cannot be filtered alone, since live server effects use it too
+(`:317`, `:324`). So B3b adds two tags and one promise:
+- **`deduction_restore`** on `reconcileEarned`'s grant, and on every claim sent from `savedEntries` (`:603-609`: its
+  `sendClaim(..., {})` calls pass `{ source: 'deduction_restore' }`, which `grantEntries`, `:513-519`, carries). That
+  covers the load flush, `onSyncOk` retries and a close's inline retry. Only live claims (`claimCell`, route clicks)
+  keep their route's source. F1 ignores `deduction_restore`. A live claim that failed and is answered later on a
+  retry therefore gets its toast but no stamp or card; that is intended (the moment belongs to the click), and so is
+  the silence of a cell `reconcileEarned` restores mid-session (`:263`), which was found earlier.
+- **`runtime.loadSettled()`**, created at install, never on demand: the `game_loaded` chain (`:1064-1070`, which has
+  no `.catch`) followed by a sentinel job on the one ordered queue (`enqueue(() => null)`, `:271`), so it waits for
+  every claim already queued, including one `onSyncOk` sent before `game_loaded` that the load flush then skips as in
+  flight; with an empty queue the sentinel runs at once. It resolves in a `.finally`, never rejects, and also resolves
+  10 s after `game_loaded` (the cap starts there, not at install), since `request` (`:257`) has no timeout.
+  `uninstall()` (`:1446`) clears the cap's timer and resolves it. F1 ignores every event until it resolves, and never
+  listens for `game_loaded` itself, since its dynamic import can arrive after the event (`core/game.js:2767`).
+  Accepted: a real find during that window (normally under a second, at most 10 s) gets only its toast.
 
 ### 11.2 The find moment
 
@@ -521,7 +528,7 @@ browser lost) is tagged the same way and stays silent, which is accepted: it was
   player last pressed in the open panel (the last `pointerdown` inside `MinigameFramework.currentMinigame`'s
   container within 3 s), else from the panel's title bar, never over its X; with no panel, from the player's screen
   position. Two whole-pixel frames: it appears 2 px high inside the `stamp-ring` dust ring and settles, with a short
-  `playUISound('confirm')` (`ui-sounds.js:60`; not `'item'`, which the interact click already plays,
+  `playUISound('confirm')` (`systems/ui-sounds.js:60`; not `'item'`, which the interact click already plays,
   `interactions.js:1281`, `container-minigame.js:2849`). After 0.8 s it lands: in the new tile of the link card when the card
   shows at once (§11.3), else in the matching "Noted" toast's icon slot (`img.notification-icon` with the same `src`,
   `notifications.js:1052-1066`), on phones too; with neither, it fades. A route claim's batch has no such slot (its
@@ -559,7 +566,10 @@ browser lost) is tagged the same way and stays silent, which is accepted: it was
   reader. "Open board" shows only when the player holds a case-file item, no minigame is open and
   `inventoryBlockedByForcedMinigame()` is false; it launches as an inventory click does,
   `startRegisteredMinigame('case-file', item, { mode: 'deduction' })` (`minigame-registry.js:72`), so
-  `startIntelBoardMinigame` (`minigame-starters.js:1227-1250`) gets the item rather than defaulting to recon. In the
+  `startIntelBoardMinigame` (`minigame-starters.js:1227-1250`) gets the item rather than defaulting to recon. Unlike a
+  real click it skips the item menu and emits no `object_interacted` (`interactions.js:934`); the only shipped trigger
+  on that event for a case file is the lodge's `t_lodge_board_read`, and the lodge has no button. F1 also hides the
+  button whenever the scenario's `triggers` hold an `object_interacted` trigger on `objectType: "case-file"`. In the
   lodge the board is a room object (`lodge_board`, with its `t_lodge_board_read` trigger), so there is no button,
   just "+N more on the board".
 - **Keyboard and screen readers.** Outside minigames the card's X and button sit in the tab order (nothing is
@@ -590,14 +600,14 @@ words are engine constants in F1's module (overriding them would be a B2 schema 
 
 | Packet | Files it owns | Needs |
 |---|---|---|
-| B3b Restore tag | `deduction-runtime.js`: `reconcileEarned`'s grant source `deduction_restore`; `loadSettled()` (created at install: the `game_loaded` chain, a queue sentinel, a 10 s cap); the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
+| B3b Restore tag | `deduction-runtime.js`: source `deduction_restore` on `reconcileEarned`'s grant and on `savedEntries`' sends; `loadSettled()` (created at install: the `game_loaded` chain, a queue sentinel, resolved in `.finally`, a 10 s cap from `game_loaded`, cleared by `uninstall()`); the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
 | F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, its install as its own try after the doom-bar block in `core/game.js` (`:1968-1969`); the setting: `casePopups` in `DEFAULTS` (`ui/display-settings.js:38`), its toggle in `ui/game-menu.js` (`:176-184`) and in the reset (`:204`); the two PNGs; `deduction-moments.test.mjs`; `tools/playtest/showcase/bridge-deduction-moments.jsonl` | A1, A2, B1, B3b, C9; combat P1 first (it edits `display-settings.js` and `hud-lanes.js`), F1 rebases on it |
 | F2 Board hover text | `deduction-icon-view.js` (tile, key and stamp tooltips through `pixel-tooltip.js`), its view test | B1, F1 |
 
 C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6). Combat P1 also owns
 `ui/game-menu.js` and a `DEFAULTS` key, and F1 follows it. "Case pop-ups" is a checkbox with its own listener, not a
 `select[data-setting]`, because that handler parses every key but `theme` and `healthStyle` as an integer
-(`game-menu.js:194-200`). No packet here edits a file A1, B1 or B2 owns.
+(`game-menu.js:194-200`); Reset (`:204`) also sets `casePopups: true`. No packet here edits a file A1, B1 or B2 owns.
 
 ### 11.6 Tests and live proofs
 
@@ -606,22 +616,33 @@ C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6)
   `loadSettled()`, the text view, board open, case closed, or setting off; one suspect's three cells make one card,
   three suspects two cards and "+1"; held under chat, combat, an open dialog layer, a forced and a timed minigame,
   shown once after; `document.activeElement` unchanged, no input pause; X, Escape and the timer close it, and with an
-  OSINT or mail overlay open Escape on the card closes only the card; with a reader's focus trap active, Tab stays in
+  OSINT or mail overlay open Escape on the card closes only the card, and with focus outside the card Escape still
+  closes the reader (the card stays); with a reader's focus trap active, Tab stays in
   the reader and the live region still reads the card; hover pauses it; only the just-found pips lit; reduced motion has no transforms; throwing storage.
 - **Chat-scene parity**: F1 imports B3b's `CHAT_SCENES`; B3b's test pins `isChat` to it.
 - **B3b's runtime test**: `loadSettled()` resolves at once on an empty queue; waits for a claim sent by `onSyncOk`
   before `game_loaded` (the load-time flush skipping it as in flight); resolves at 10 s with a request that never
-  answers; restore grants carry `deduction_restore` and server effects keep `deduction_server`.
-- **Settings**: the checkbox saves a boolean, survives Reset to its default (on), and throwing storage.
+  answers (the cap counted from `game_loaded`); resolves, never rejects, when the `game_loaded` chain throws;
+  `uninstall()` resolves it and clears the timer; `reconcileEarned`'s grants and every `savedEntries` send (load
+  flush, `onSyncOk`, inline retry) carry `deduction_restore`, live `claimCell` and route claims keep their source,
+  and server effects keep `deduction_server`.
+- **Settings**: the checkbox saves a boolean, Reset sets it back on, and storage that throws.
 - **Leak checks**: `?` tiles carry no clue, icon or fact id in any attribute; no card text holds a `verdictNoun`
   value or "fits"; over random held sets, the card's tiles equal the board model's.
 - **Moments bridge** (`bridge-deduction-moments.jsonl` over C9's scenario, which gets one object per route): a trigger
   grant, a container take, an ink `#grant_fact`, a route claim granting three suspects' cells, a wrong-route claim
-  the server refuses (nothing drawn), a hostile to hold the card mid-fight, and a reload with a saved `ded_pf` entry
-  left unanswered by aborting `POST /deduction/fact` (matched by pathname) before the reload. After the reload: no
-  stamp or card for that claim's answer or for the earned cells, and the bridge asserts the `[deduction] restored
-  server-earned cells` log line (`deduction-runtime.js:251`) with the held global cleared first, so the check cannot
-  pass because `reconcileEarned` skipped a cell that was already held.
+  the server refuses (nothing drawn), a hostile to hold the card mid-fight, and three reload and retry cases:
+  - *Resent claim.* Route `POST /deduction/fact` (matched by pathname) to abort, click a route object, check the
+    `ded_pf` entry is kept (`keepsEntry`, `deduction-runtime.js:543`), then unroute (a route outlives a reload) and
+    reload. The load flush must answer the claim within the settle window (`ded_pf` cleared, the cell held) and draw
+    no stamp or card; the toast may show.
+  - *Restored cell.* Clear a held cell's global with a synced write (`writeGlobal(name, false)`, then wait for a
+    confirmed sync), since saved globals merge before `game_loaded` (`core/game.js:1828`) and the server reads
+    `se_intel_` from them (`deduction_eval.rb:649`). The bridge fails closed if the confirmed sync does not arrive or
+    the global is true again after the reload. Then assert the `[deduction] restored server-earned cells` log line
+    (`:251`) and no stamp or card.
+  - *Late retry.* Without a reload: abort a live claim, unroute, trigger a sync so `onSyncOk` resends it after the
+    settle window. It is answered as a restoring claim: toast, no stamp or card (intended: §11.1).
 - **Live (lodge, 1280, 390 and 360 px)**: an OSINT pin, the door log read (trigger), a barman talk grant (the card
   waits for the chat to close), a mail highlight; screenshots of the stamp in a reader and a full-row card;
   keyboard-only and reduced-motion passes. BC4 asks: "Did the pop-ups help, or get in the way?" and "Which moment
