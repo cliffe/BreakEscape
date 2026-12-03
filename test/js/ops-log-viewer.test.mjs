@@ -858,14 +858,14 @@ test('flag: the flagged row has its own look, none before a right flag, in squar
     assert.doesNotMatch(css, /border-radius:\s*[1-9]|blur|box-shadow/);
 });
 
-test('flag: the status bar cue shows only when the log opts in (flagCue or instructionText); a log without a flag target never has it (R1-O1)', async () => {
+test('flag: the status bar cue is on by default; flagCue: false opts out; an authored line wins; no flag target, no cue (R1-O1)', async () => {
     hooks();
     const cue = (m) => root(m).querySelector('[data-ops-log="instruction"]');
-    const off = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
-    assert.equal(cue(off), null, 'a flag target without the opt-in builds no instruction element: the DOM is as before d1f1917ac');
-    const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE', flagCue: true } });
-    assert.equal(cue(m).textContent, "Select the entry that doesn't fit, then press FLAG SWIPE.");
+    const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
+    assert.equal(cue(m).textContent, "Select the entry that doesn't fit, then press FLAG SWIPE.", 'default on');
     assert.ok(!/s2/.test(cue(m).textContent), 'it does not say which row');
+    const off = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE', flagCue: false } });
+    assert.equal(cue(off), null, 'flagCue: false builds no instruction element');
     const own = await openFlaggable({ data: { instructionText: 'Find the swipe that is out of place.' } });
     assert.equal(cue(own).textContent, 'Find the swipe that is out of place.', 'an authored line wins and needs no flagCue');
     const plain = await open({ answers: [answer(rowsWithAnomaly())] });
