@@ -572,8 +572,9 @@ test('DB21 gap 2: _clientCrossable never covers a complete_task on a concluding 
   const hit = errs(lint(withTask(true, true), 'scenarios/test_x'), 21).filter((e) => /'flood'/.test(e));
   assert.ok(hit.some((s) => s.includes('never covers complete_task')), JSON.stringify(hit));
 });
-test('DB21 gap 2: _clientCrossable may cover a complete_task on an optional, non-concluding task', { skip }, () => {
-  assert.deepEqual(errs(lint(withTask(true, false), 'scenarios/showcase_x'), 21).filter((e) => /'flood'/.test(e)), []);
+test('DB21 gap 2: _clientCrossable never covers a complete_task on an optional task either (it still scores)', { skip }, () => {
+  const hit = errs(lint(withTask(true, false), 'scenarios/showcase_x'), 21).filter((e) => /'flood'/.test(e));
+  assert.ok(hit.some((s) => s.includes('never covers complete_task') && s.includes('set_global that nothing reads')), JSON.stringify(hit));
 });
 
 // DB21 gap 1: a threshold's set_global (and doom_threshold_<id>) is a reward when a server-evaluated condition reads it.
@@ -614,3 +615,4 @@ test('DB21 gap 1 warning: a set_global on a client-crossable mark that no server
   assert.equal(w.length, 1, JSON.stringify(w));
   assert.ok(w[0].includes('vault_open'));
 });
+

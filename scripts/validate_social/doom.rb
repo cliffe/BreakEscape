@@ -894,12 +894,13 @@ module ValidateSocial
       text?(dir) && File.basename(dir.to_s).match?(CROSSABLE_SCENARIO)
     end
 
-    # Task ids a complete_task must never be accepted for: every task of an aim that is not marked `optional`
-    # (it scores the aim and can finish it) and every task a concludeRequires names (it gates the ending).
+    # Task ids a complete_task must never be accepted for: every task of every aim, optional or not. An optional
+    # task still scores (total_tasks counts it, complete_task! adds to tasks_completed, and an aim of only optional
+    # tasks completes once all are settled), and a concludeRequires task gates the ending.
     def self.scoring_task_ids(json)
       ids = Set.new
       Array(json['objectives']).grep(Hash).each do |aim|
-        Array(aim['tasks']).grep(Hash).each { |t| ids << t['taskId'] if text?(t['taskId']) && t['optional'] != true }
+        Array(aim['tasks']).grep(Hash).each { |t| ids << t['taskId'] if text?(t['taskId']) }
         Array(aim.dig('concludeRequires', 'tasksCompleted')).each { |t| ids << t.to_s } if aim['concludeRequires'].is_a?(Hash)
       end
       ids
@@ -949,7 +950,7 @@ module ValidateSocial
     # condition reads: that is a reward one step removed. Drift is server time, so a mark that drift alone reaches
     # is a time unlock and is left alone. A deliberate in-world consequence can say so with `_clientCrossable:
     # "<why>"` on the threshold (a warning instead), but only in showcase_* and test_* scenarios, and never for a
-    # complete_task on a task that scores or concludes an aim. A set_global on a client-crossable mark that no
+    # complete_task on any aim task (optional tasks score too). A set_global on a client-crossable mark that no
     # server condition reads is a warning.
     def self.db21(f)
       d = f.doom
@@ -979,7 +980,7 @@ module ValidateSocial
           if honoured && locked_tasks.empty?
             out << warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
           elsif honoured
-            out << err("DB21: #{msg} `_clientCrossable` never covers complete_task on a task that scores or concludes an aim (#{locked_tasks.join(', ')}).")
+            out << err("DB21: #{msg} `_clientCrossable` never covers complete_task on a task that belongs to an aim, optional or not, since every task scores or concludes (#{locked_tasks.join(', ')}). A completion that must not score belongs on a set_global that nothing reads.")
           elsif !crossable
             out << err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or (showcase and test scenarios only) accept it with `_clientCrossable`")
           end
