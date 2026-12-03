@@ -6439,6 +6439,114 @@
       "w": 34,
       "h": 31,
       "gid": 1505
+    },
+    "lodge_gb_porter_desk1": {
+      "id": 705,
+      "w": 110,
+      "h": 44,
+      "gid": 1506
+    },
+    "lodge_gb_pew_row1": {
+      "id": 706,
+      "w": 61,
+      "h": 32,
+      "gid": 1507
+    },
+    "lodge_gb_cloth_table1": {
+      "id": 707,
+      "w": 78,
+      "h": 39,
+      "gid": 1508
+    },
+    "lodge_gb_coat_hooks1": {
+      "id": 708,
+      "w": 16,
+      "h": 36,
+      "gid": 1509
+    },
+    "lodge_gb_robe_hooks1": {
+      "id": 709,
+      "w": 16,
+      "h": 36,
+      "gid": 1510
+    },
+    "lodge_gb_sea_door1": {
+      "id": 710,
+      "w": 18,
+      "h": 70,
+      "gid": 1511
+    },
+    "lodge_gb_font1": {
+      "id": 711,
+      "w": 48,
+      "h": 28,
+      "gid": 1512
+    },
+    "lodge_gb_stand1": {
+      "id": 712,
+      "w": 14,
+      "h": 26,
+      "gid": 1513
+    },
+    "lodge_gb_rope1": {
+      "id": 713,
+      "w": 22,
+      "h": 12,
+      "gid": 1514
+    },
+    "mail_terminal": {
+      "id": 714,
+      "w": 27,
+      "h": 25,
+      "gid": 1515
+    },
+    "osint-workstation": {
+      "id": 715,
+      "w": 24,
+      "h": 18,
+      "gid": 1516
+    },
+    "lodge_gb_raffle_table1": {
+      "id": 716,
+      "w": 96,
+      "h": 56,
+      "gid": 1517
+    },
+    "lodge_gb_long_table1": {
+      "id": 717,
+      "w": 100,
+      "h": 36,
+      "gid": 1518
+    },
+    "lodge_gb_wide_table1": {
+      "id": 718,
+      "w": 116,
+      "h": 40,
+      "gid": 1519
+    },
+    "lodge_gb_longcase1": {
+      "id": 719,
+      "w": 20,
+      "h": 50,
+      "gid": 1520
+    },
+    "lodge_gb_bar_counter1": {
+      "id": 720,
+      "w": 112,
+      "h": 30,
+      "gid": 1521
+    },
+    "usb1": {
+      "id": 721,
+      "w": 14,
+      "h": 6,
+      "gid": 1522
+    },
+    "clipboard1": {
+      "id": 722,
+      "w": 15,
+      "h": 20,
+      "gid": 1523
     }
   }
 }

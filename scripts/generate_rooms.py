@@ -4824,6 +4824,9 @@ def main():
     # m10's Tomb Gamma rooms (room_m10_*) live in room_gen/m10_rooms.py.
     import m10_rooms
     builders.update(m10_rooms.register(sys.modules[__name__]))
+    # eh_lodge's room_lodge_* rooms live in room_gen/lodge_rooms.py.
+    import lodge_rooms
+    builders.update(lodge_rooms.register(sys.modules[__name__]))
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
     requested = sys.argv[1:]

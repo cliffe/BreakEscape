@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="695" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="713" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2085,5 +2085,59 @@
  </tile>
  <tile id="704">
   <image source="../objects/cafe_table_round1.png" width="34" height="31"/>
+ </tile>
+ <tile id="705">
+  <image source="../objects/lodge_gb_porter_desk1.png" width="110" height="44"/>
+ </tile>
+ <tile id="706">
+  <image source="../objects/lodge_gb_pew_row1.png" width="61" height="32"/>
+ </tile>
+ <tile id="707">
+  <image source="../objects/lodge_gb_cloth_table1.png" width="78" height="39"/>
+ </tile>
+ <tile id="708">
+  <image source="../objects/lodge_gb_coat_hooks1.png" width="16" height="36"/>
+ </tile>
+ <tile id="709">
+  <image source="../objects/lodge_gb_robe_hooks1.png" width="16" height="36"/>
+ </tile>
+ <tile id="710">
+  <image source="../objects/lodge_gb_sea_door1.png" width="18" height="70"/>
+ </tile>
+ <tile id="711">
+  <image source="../objects/lodge_gb_font1.png" width="48" height="28"/>
+ </tile>
+ <tile id="712">
+  <image source="../objects/lodge_gb_stand1.png" width="14" height="26"/>
+ </tile>
+ <tile id="713">
+  <image source="../objects/lodge_gb_rope1.png" width="22" height="12"/>
+ </tile>
+ <tile id="714">
+  <image source="../objects/mail_terminal.png" width="27" height="25"/>
+ </tile>
+ <tile id="715">
+  <image source="../objects/osint-workstation.png" width="24" height="18"/>
+ </tile>
+ <tile id="716">
+  <image source="../objects/lodge_gb_raffle_table1.png" width="96" height="56"/>
+ </tile>
+ <tile id="717">
+  <image source="../objects/lodge_gb_long_table1.png" width="100" height="36"/>
+ </tile>
+ <tile id="718">
+  <image source="../objects/lodge_gb_wide_table1.png" width="116" height="40"/>
+ </tile>
+ <tile id="719">
+  <image source="../objects/lodge_gb_longcase1.png" width="20" height="50"/>
+ </tile>
+ <tile id="720">
+  <image source="../objects/lodge_gb_bar_counter1.png" width="112" height="30"/>
+ </tile>
+ <tile id="721">
+  <image source="../objects/usb1.png" width="14" height="6"/>
+ </tile>
+ <tile id="722">
+  <image source="../objects/clipboard1.png" width="15" height="20"/>
  </tile>
 </tileset>
