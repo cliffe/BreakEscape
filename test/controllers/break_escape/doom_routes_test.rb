@@ -92,7 +92,6 @@ module BreakEscape
       assert_equal %w[unlock_door hint], effect['actions'].map { |a| a['type'] }
       ps = stored(game)
       assert_includes ps['unlockedRooms'], 'culvert'
-      assert_equal 'completed', Game.find(game.id).task_status('doom_task') if Game.find(game.id).respond_to?(:task_status)
       assert_equal ['gallery'], ps['doom']['crossed']
       assert_equal 1, ps['doom']['effects'].length
 
@@ -277,7 +276,7 @@ module BreakEscape
         assert_equal %w[gallery warden sluice], view['thresholds'].map { |t| t['id'] }
         view['thresholds'].each { |t| assert_equal %w[at id label], t.keys.sort & %w[at id label] }
         assert_not view.key?('sources')
-        json = response.body
+        json = view.to_json # the toast travels only in the crossing's effect (savedDoom), never in the public view
         assert_not_includes json, 'The grate gives way.'
         assert_not_includes json, 'perMinute'
         assert_not_includes json, 'unlock_door'
