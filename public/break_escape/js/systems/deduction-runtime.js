@@ -240,7 +240,7 @@ export function installDeductionRuntime({
     async function request(route, body) {
         const clientTs = window.stateSync?.nextClientTs?.();
         const answer = await transport.post(`/deduction/${route}`, body);
-        if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded)) {
+        if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
         if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); }

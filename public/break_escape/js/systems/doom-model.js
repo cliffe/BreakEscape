@@ -89,7 +89,7 @@ export function applySource(config, state, sourceId, n) {
  */
 export function tick(config, state, now, ctx = {}) {
     let gap = state.lastTickAt != null ? now - state.lastTickAt : 0;
-    if (!(gap >= 1 && gap <= GRACE_MS)) gap = 0;
+    if (!(gap >= 1 && gap <= GRACE_MS) || ctx.resume) gap = 0; // resume (H-m2): a pause just ended
     state.lastTickAt = now;
     let next = state.activeMs + gap;
     if (ctx.elapsedMs != null) next = Math.min(next, ctx.elapsedMs + SANITY_MS);

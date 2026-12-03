@@ -150,3 +150,23 @@ DB-I's gaps:
 - EP1 has landed (`9c69dea44`), so a fight costs its naming's rise (d17) without further engine work.
 
 Per §7, DB-C's delta round for H-m1 (and any access-check change) runs on Opus.
+
+## Outcomes (3 Dec, minors fix round)
+
+| # | Outcome |
+|---|---|
+| H-m4 | Fixed on the design's side (`onConfirm` runs in the browser, design §3.4): the validator now counts a `doom_add` in a deduction `confirm_action.onConfirm` as client-run, so DB18 errors on the overlap, and DB10's verdict-time sums skip it. Three tests in `validator-doom.test.mjs` |
+| H-m1 | `doomEffects` is now every issued effect the browser has not marked run (`doom_pending_effects`), and a verdict repeat sets the doom view. Two tests in `doom_routes_test.rb` (a "done" retry; a verdict repeat after a crossing) |
+| H-m2 | The browser samples its pause state each second (`pauseWatchMs`): entering a pause sends one tick (closes the counted interval), leaving it sends `{ resume: true }`, which the server counts as gap 0 (`DoomModel.tick(resume:)`, mirrored in `doom-model.js`). Tests in `doom-bar.test.mjs`, `doom-model.test.mjs`, `doom_model_test.rb`, `doom_routes_test.rb` |
+| H-m5 | The bar's live region speaks only quiet entries; loud rises and marks are spoken by their toasts. Tests updated and extended in `doom-bar-ui.test.mjs` |
+| H-m6 | The button has `aria-describedby` pointing at a visually hidden span (`.doom-sr`) holding the meter's value text. Test added |
+| H-m7 | `applyAnswer` flushes the pending rises before a mark's toast. Test: cause first, then mark |
+| H-n6 | DT1's row in the design now excludes `eh_lodge` as well as the showcase |
+| H-n1 | A folded toast collapses a repeated reason ("Wrong call. (x2)"). Test |
+| H-n2 | `replayLost` queues at most 20 per source. Test |
+| H-n3 | `request()` in `deduction-runtime.js` applies server writes when the answer has `doom`. Test in `social-deduction-runtime.test.mjs` |
+| H-n4 | The UI appends `?v=<assetsVersion>` to the stylesheet link (not through the layout: DT6 keeps `show.html.erb` free of the sheet). Test |
+| H-n5, H-n7 | Left: H-n5 needs a stored baseline (a test-design choice), H-n7 is DB-F/DB-I's briefing text |
+| H-m3 | Accepted; the walkthrough note is another agent's |
+
+Proof: doom-bar, doom-bar-ui, doom-model, validator-doom, inklint, social-deduction-runtime JS files pass; Rails `doom_routes_test.rb`, `doom_model_test.rb` and the deduction controller, model and lib files: 301 runs, 5512 assertions, 0 failures; rubocop clean.

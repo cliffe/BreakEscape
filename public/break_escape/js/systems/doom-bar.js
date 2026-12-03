@@ -21,6 +21,7 @@ import { isVmContextActive } from './vm-context-pause.js';
 import { doomStrings, fillDoom } from './doom-strings.js';
 
 export const TICK_MS = 60000;
+export const PAUSE_WATCH_MS = 1000;
 export const RISE_FOLD_MS = 1500;
 export const RETRY_BASE_MS = 1000;
 export const RETRY_MAX_MS = 30000;
@@ -65,13 +66,14 @@ export function newEntries(prev, next) {
  *                                   `savedDoom` ({ level, crossed, recent, effects, applied })
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
+ * @param {number} [opts.pauseWatchMs] how often the pause state is sampled (H-m2)
  * @param {number} [opts.tickMs], [opts.riseFoldMs], [opts.retryBaseMs], [opts.retryMaxMs], [opts.retryMaxTries]  timings (tests shorten them)
  * @param {Function} [opts.vmActive] () => boolean, default isVmContextActive (tests stub it)
  * @param {Function} [opts.currentMinigame] () => the open minigame or null, default MinigameFramework.currentMinigame
  * @returns {Object|null} the handle, also set on window.doomBar
  */
 export function installDoomBar({
-    scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, riseFoldMs = RISE_FOLD_MS,
+    scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, pauseWatchMs = PAUSE_WATCH_MS, riseFoldMs = RISE_FOLD_MS,
     retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, retryMaxTries = RETRY_MAX_TRIES, vmActive = null, currentMinigame = null
 } = {}) {
     const cfg = scenario?.doom;
@@ -137,7 +139,9 @@ export function installDoomBar({
         for (const group of [list.filter((r) => !((Number(r.amount) || 0) < 0)), list.filter((r) => (Number(r.amount) || 0) < 0)]) {
             if (!group.length) continue;
             const amount = group.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-            const reasons = group.map((r) => r.reason).filter((r) => typeof r === 'string' && r);
+            const counts = new Map(); // H-n1: a repeated reason reads "Wrong call (x2)", not twice
+            for (const r of group) if (typeof r.reason === 'string' && r.reason) counts.set(r.reason, (counts.get(r.reason) || 0) + 1);
+            const reasons = [...counts].map(([text, n]) => (n > 1 ? `${text} (\u00d7${n})` : text));
             const title = fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label });
             alertText(reasons.join(' '), group.length > 1 ? fillDoom(S.summedTitle, { title, amount: Math.abs(amount) }) : title, 'info');
         }
@@ -233,6 +237,7 @@ export function installDoomBar({
         if (fresh) for (const id of view.crossed) ids.add(id);
         const passed = [...ids].filter((id) => !announced.has(id))
             .sort((a, b) => ((thresholdById.get(a) || {}).at || 0) - ((thresholdById.get(b) || {}).at || 0));
+        if (passed.length && shown) flushRises(); // H-m7: the rises that caused the mark toast before the mark does
         for (const id of passed) {
             announced.add(id);
             const t = thresholdById.get(id) || { id, at: 0, label: id };
@@ -324,7 +329,7 @@ export function installDoomBar({
             const sent = Number(readG(key)) || 0;
             const done = Number(applied[source]) || 0;
             if (done > sent) writeState(key, done); // the count lagged the server (D-M1): catch it up
-            for (let n = done + 1; n <= sent; n++) { enqueue(source, n); count++; }
+            for (let n = done + 1; n <= Math.min(sent, done + 20); n++) { enqueue(source, n); count++; } // H-n2: repeat is at most 20 (DB4)
         }
         return count;
     }
@@ -345,14 +350,16 @@ export function installDoomBar({
     }
     let ticking = false;
     let tickTimer = null;
+    let pauseTimer = null;
     /** One tick if nothing pauses it and none is in flight. Failures (and the 204) are ignored: the next minute ticks again. */
-    async function tickNow({ force = false } = {}) {
+    async function tickNow({ force = false, resume = false } = {}) {
         if (!installed || !drift || ticking) return false;
         if (!force && pausedBy()) return false;
         ticking = true;
         const clientTs = window.stateSync?.nextClientTs?.();
         try {
-            const answer = await transport.post('/doom/tick', {});
+            // resume: a pause just ended, so the server counts this tick's gap as 0 (H-m2). A client can always stop its own drift (design 3.2).
+            const answer = await transport.post('/doom/tick', resume ? { resume: true } : {});
             if (answer && isObj(answer)) deliver(answer, clientTs);
         } catch (e) {
             /* a 204 has no body (ApiClient's json() throws), a network blip loses one tick: both fine */
@@ -360,6 +367,20 @@ export function installDoomBar({
             ticking = false;
         }
         return true;
+    }
+
+    /** H-m2: a pause shorter than a tick period must not count as drift. Sample the pause state; on the way in, one tick
+     *  closes the counted interval (play up to now), and on the way out a resume tick restarts it at gap 0. */
+    let wasPaused = false;
+    function schedulePauseWatch() {
+        pauseTimer = setTimeout(() => { pauseTimer = null; watchPause(); if (installed) schedulePauseWatch(); }, pauseWatchMs);
+    }
+    function watchPause() {
+        if (!installed || !drift) return;
+        const paused = !!pausedBy();
+        if (paused === wasPaused) return;
+        wasPaused = paused;
+        tickNow(paused ? { force: true } : { resume: true }).catch(() => {});
     }
 
     // ---- wiring (after the gate) -------------------------------------------------------------------
@@ -378,6 +399,7 @@ export function installDoomBar({
         window.addEventListener(SYNC_OK_EVENT, onSyncOk);
     }
     if (drift) tickTimer = setInterval(() => { tickNow(); }, tickMs);
+    if (drift) schedulePauseWatch();
 
     const handle = {
         applyAnswer,
@@ -394,6 +416,7 @@ export function installDoomBar({
         uninstall() {
             installed = false;
             if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+            if (pauseTimer) { clearTimeout(pauseTimer); pauseTimer = null; }
             if (riseTimer) { clearTimeout(riseTimer); riseTimer = null; }
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
             for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }

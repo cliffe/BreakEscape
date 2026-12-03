@@ -59,6 +59,19 @@ module BreakEscape
       assert_equal 234, checks
     end
 
+    test 'H-m2: a resume tick counts a gap of 0 even inside the grace; a plain one counts it' do
+      config = { 'start' => 0, 'max' => 100, 'drift' => { 'perMinute' => 1 }, 'thresholds' => [] }
+      a = DoomModel.fresh_state
+      DoomModel.tick(config, a, 1000)
+      DoomModel.tick(config, a, 61_000)
+      assert_equal 60_000, a['activeMs']
+      b = DoomModel.fresh_state
+      DoomModel.tick(config, b, 1000)
+      DoomModel.tick(config, b, 61_000, resume: true)
+      assert_equal 0, b['activeMs']
+      assert_equal 61_000, b['lastTickAt']
+    end
+
     test 'readout formats' do
       assert_equal '25%', DoomModel.readout({ 'format' => 'percent' }, 50, 200)
       assert_equal '33%', DoomModel.readout(nil, 1, 3)

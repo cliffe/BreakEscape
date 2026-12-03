@@ -2087,7 +2087,7 @@ module BreakEscape
         raise ActiveRecord::Rollback if format_refusal
 
         if @game.doom_on?
-          changed = @game.doom_tick!(BreakEscape::OpsLog.clock)
+          changed = @game.doom_tick!(BreakEscape::OpsLog.clock, resume: request.request_parameters['resume'] == true)
           @game.save!(validate: false) if @game.changed?
           if changed
             body = @game.add_server_writes_to_answer!({ ok: true })

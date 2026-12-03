@@ -160,6 +160,10 @@ test('DT6: every selector sits under the D3 list, and the layout does not link t
   const layout = readFileSync(join(here, '../../app/views/break_escape/games/show.html.erb'), 'utf8');
   assert.ok(!/doom-bar\.css/.test(layout));
 });
+test('H-n4: the stylesheet link carries the assets version as a cache buster', async () => {
+  const r = rig({ assetsVersion: 'abc123' }); await r.ui.ready;
+  assert.equal(r.doc.getElementById('doom-bar-css').getAttribute('href'), '/break_escape/css/doom-bar.css?v=abc123');
+});
 test('the fill is the skin accent (not the health fill), the rail turns the sheen to right, the horizontals do not', () => {
   assert.match(doomCss, /--doom-fill: var\(--ui-accent\)/);
   assert.doesNotMatch(doomCss, /--doom-fill:\s*var\(--ui-bar-fill\)/);
@@ -214,11 +218,12 @@ test('contrast in all seven skins, plain and tide: fill 3:1, readout 4.5:1, stri
 });
 
 // ---- the DOM, aria and events (jsdom: no layout, rects given by hand) ---------------------------------
-function rig({ cfg = CFG, shown = true, reduced = false } = {}) {
+function rig({ cfg = CFG, shown = true, reduced = false, assetsVersion = null } = {}) {
   const dom = new JSDOM('<!doctype html><html data-ui-theme="general"><body><div id="music-widget-btn-anchor"></div><div id="scenario-timer-display"></div></body></html>', { pretendToBeVisual: true });
   const win = dom.window;
   Object.defineProperty(win, 'innerWidth', { value: 1280, configurable: true });
   Object.defineProperty(win, 'innerHeight', { value: 720, configurable: true });
+  if (assetsVersion) win.breakEscapeConfig = { assetsVersion };
   win.matchMedia = (q) => ({ matches: reduced && /reduce/.test(q), addEventListener() {}, removeEventListener() {} });
   const R = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b, width: r - l, height: b - t });
   win.Element.prototype.getBoundingClientRect = function () {
@@ -257,6 +262,10 @@ test('structure: a button named "<label>: <readout>, details" with a child meter
   assert.equal(m.getAttribute('aria-label'), 'Tide'); assert.equal(m.getAttribute('aria-valuemin'), '0');
   assert.equal(m.getAttribute('aria-valuemax'), '100'); assert.equal(m.getAttribute('aria-valuenow'), '10');
   assert.equal(m.getAttribute('aria-valuetext'), 'Tide: 1 ft. Next: The stairs flood at 2 ft.');
+  // H-m6: the button is described by a hidden span holding the meter's text (the meter inside a button is flattened)
+  const sr = r.doc.getElementById(bar.getAttribute('aria-describedby'));
+  assert.ok(sr && bar.contains(sr) && sr !== m);
+  assert.equal(sr.textContent, 'Tide: 1 ft. Next: The stairs flood at 2 ft.');
   assert.equal(bar.querySelectorAll('[role]').length, 1);            // no element with two roles, one meter
   assert.equal(bar.querySelectorAll('.doom-mark').length, 3);
   assert.ok(r.doc.getElementById('doom-bar-css'));
@@ -279,12 +288,12 @@ test('rises are announced and sounded, drift is silent', async () => {
   assert.equal(r.doc.getElementById('doom-bar').getAttribute('aria-label'), 'Tide: 1 ft, details');
   r.set({ level: 27, recent: [{ source: 'x', amount: 15, reason: 'Wrong call' }] });
   r.dispatcher.emit('doom_changed', { level: 27, previous: 12, delta: 15, entries: [{ source: 'x', amount: 15, reason: 'Wrong call' }], initial: false });
-  assert.equal(live.textContent, 'Tide rises. Wrong call');
+  assert.equal(live.textContent, '', 'H-m5: a loud rise is spoken by its toast, not twice');
   assert.equal(r.doc.querySelector('.doom-delta').textContent, '+15');
   assert.deepEqual(r.sounds, ['alert']);
   r.set({ level: 20 });
-  r.dispatcher.emit('doom_changed', { level: 20, previous: 27, delta: -7, entries: [{ source: 'y', amount: -7, reason: 'Lamp lit' }], initial: false });
-  assert.equal(live.textContent, 'Tide falls. Lamp lit');
+  r.dispatcher.emit('doom_changed', { level: 20, previous: 27, delta: -7, entries: [{ source: 'y', amount: -7, reason: 'Lamp lit', quiet: true }], initial: false });
+  assert.equal(live.textContent, 'Tide falls. Lamp lit', 'H-m5: a quiet entry has no toast, so the bar speaks it');
   assert.equal(r.doc.querySelector('.doom-delta').textContent, '−7');
   assert.deepEqual(r.sounds, ['alert', 'confirm']);
   // a load (initial) is silent
@@ -297,7 +306,7 @@ test('a passed threshold is announced once, marked passed (shape as well as colo
   const live = r.doc.querySelector('.doom-live');
   r.set({ level: 31, crossed: ['a'] });
   r.dispatcher.emit('doom_threshold', { id: 'a', at: 30, label: 'The stairs flood', toast: '', held: false });
-  assert.equal(live.textContent, 'The stairs flood');
+  assert.equal(live.textContent, '', 'H-m5: the mark is spoken by its toast');
   assert.ok(r.doc.querySelector('.doom-mark[data-id="a"]').classList.contains('doom-mark--passed'));
   assert.ok(!r.doc.querySelector('.doom-mark[data-id="b"]').classList.contains('doom-mark--passed'));
   live.textContent = '';
@@ -310,7 +319,7 @@ test('before showWhen: the bar stays hidden and held rises are said once when it
   const bar = r.doc.getElementById('doom-bar');
   assert.ok(!bar.classList.contains('doom-bar--on'));
   r.set({ level: 25 });
-  r.dispatcher.emit('doom_changed', { level: 25, delta: 15, entries: [{ amount: 15, reason: 'Early' }], initial: false });
+  r.dispatcher.emit('doom_changed', { level: 25, delta: 15, entries: [{ amount: 15, reason: 'Early', quiet: true }], initial: false });
   assert.equal(r.doc.querySelector('.doom-live').textContent, '');
   r.show(true); r.dispatcher.emit('doom_shown', { level: 25 });
   assert.ok(bar.classList.contains('doom-bar--on'));
@@ -326,7 +335,7 @@ test('reduced motion: no glow, pulse or shake classes are added', async () => {
   const bar = r.doc.getElementById('doom-bar');
   assert.ok(!bar.classList.contains('doom-bar--glow') && !bar.classList.contains('doom-bar--shake'));
   assert.equal(r.doc.querySelectorAll('.doom-mark--pulse').length, 0);
-  assert.equal(r.doc.querySelector('.doom-live').textContent, 'The stairs flood');   // the text cues still run
+  assert.equal(r.doc.querySelector('.doom-live').textContent, '');   // the toast speaks it (H-m5); the visual cues are what reduced motion drops
   const m = rig({ reduced: false }); await m.ui.ready;
   m.dispatcher.emit('doom_changed', { level: 40, delta: 30, entries: [{ amount: 30, reason: 'x' }], initial: false });
   assert.ok(m.doc.getElementById('doom-bar').classList.contains('doom-bar--glow'));

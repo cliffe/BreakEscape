@@ -450,3 +450,27 @@ test('r2-m3 DB10: a shared-list leak is reported once, naming the shared list', 
   assert.equal(e.length, 1, JSON.stringify(e));
   assert.ok(e[0].includes('the shared outcome list'), e[0]);
 });
+
+// DB-H R1 H-m4: a doom_add inside a deduction confirm_action's onConfirm runs in the browser (client-run), as the server treats it.
+test('H-m4 DB18: a source at the top of a deduction list and in its onConfirm is an error', { skip }, () => {
+  const j = clone();
+  j.rooms.hall.objects = [];
+  j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [
+    { type: 'doom_add', source: 'bell_rung', at: 'verdict' },
+    { type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'doom_add', source: 'bell_rung' }] }] } } };
+  assert.ok(errs(lint(j), 18).length >= 1, JSON.stringify(lint(j)));
+});
+test('H-m4 DB18: a source only in an onConfirm is client-run, so no overlap error', { skip }, () => {
+  const j = clone();
+  j.rooms.hall.objects = [];
+  j.social = { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [
+    { type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'doom_add', source: 'bell_rung', at: 'verdict' }] }] } } };
+  assert.deepEqual(errs(lint(j), 18), []);
+});
+test('H-m4 DB10: a nested onConfirm add is not a server-timed verdict rise', { skip }, () => {
+  const j = clone();
+  j.rooms.hall.objects = [];
+  j.social = { deduction: { suspects: ['a'], verdicts: { reveal: 'end', allowed: ['final'] }, stakes: { onWrongGuilty: [
+    { type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'doom_add', source: 'wrong_call', at: 'verdict' }] }] } } };
+  assert.deepEqual(errs(lint(j), 10), []);
+});

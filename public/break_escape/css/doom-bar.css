@@ -277,6 +277,7 @@ body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
 }
 
 /* ---- the live region: heard, not seen ---- */
+#doom-bar .doom-sr,
 .doom-live {
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;

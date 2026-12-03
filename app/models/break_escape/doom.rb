@@ -255,7 +255,7 @@ module BreakEscape
 
     # One drift tick at server time now (ms), on the narrow row. Saves nothing itself.
     # Returns true when the level or a crossing changed (the answer then carries the doom view).
-    def doom_tick!(now)
+    def doom_tick!(now, resume: false)
       rec = doom_record
       config = doom_model_config
       return false unless rec && config
@@ -264,7 +264,7 @@ module BreakEscape
       before = DoomModel.level_of(config, rec)
       elapsed = player_state.dig('scenarioClock', 'elapsedMs')
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      res = DoomModel.tick(config, rec, now, elapsed_ms: elapsed.nil? ? nil : elapsed.to_i, globals: globals)
+      res = DoomModel.tick(config, rec, now, elapsed_ms: elapsed.nil? ? nil : elapsed.to_i, globals: globals, resume: resume)
       rec['activeMs'] = [rec['activeMs'], BreakEscape::Game::MAX_SCENARIO_CLOCK_ELAPSED_MS].min
       changed = doom_after_change!(config, rec, before, res[:newly_crossed])
       rec['rev'] = rec['rev'].to_i + 1 if changed # D-m3 (an apply bumps it itself, once)
@@ -364,7 +364,9 @@ module BreakEscape
       return body unless view
 
       body[:doom] = view
-      body[:doomEffects] = Array(server_write_record[:doom_effects]).map(&:deep_dup)
+      # H-m1: every issued effect the browser has not marked run, not only this request's: a crossing whose answer was lost
+      # reaches the browser on the next answer. The browser's doom_ran: marks dedupe, and this request's effects are in the record.
+      body[:doomEffects] = doom_pending_effects
       body
     end
   end

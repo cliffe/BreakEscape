@@ -141,6 +141,34 @@ module BreakEscape
       assert_equal 1, stored(game)['doom']['effects'].length
     end
 
+    test 'H-m1: a retry whose first answer was lost carries the still-unmarked effect' do
+      game = game_for
+      add(game, 'valve', 1)
+      add(game, 'valve', 2) # crosses gallery; pretend this answer never arrived
+      replay = add(game, 'valve', 2)
+      assert_equal 'done', replay['reason']
+      assert_equal ['doom:gallery'], replay['doomEffects'].map { |e| e['token'] }
+      # once the browser marks it run, the next answer drops it
+      put sync_state_game_url(game), params: { globalVariables: { 'doom_ran:doom:gallery' => true } }, as: :json
+      assert_equal [], add(game, 'bell', 1)['doomEffects']
+    end
+
+    test 'H-m1: a verdict repeat after a crossing carries the doom view and the pending effect' do
+      s = DoomScenario.scenario(with_case: true)
+      s['social']['deduction']['suspects'] = %w[ded_a ded_b]
+      s['social']['deduction']['verdicts']['when'] = 'anytime'
+      game = game_for(s)
+      post deduction_verdict_game_url(game), params: { suspect: 'ded_a', value: 'guilty', kind: 'report' }, as: :json
+      first = response.parsed_body
+      assert first['recorded'], first.inspect
+      add(game, 'valve', 1)
+      add(game, 'valve', 2)
+      post deduction_verdict_game_url(game), params: { suspect: 'ded_a', value: 'guilty', kind: 'report' }, as: :json
+      body = response.parsed_body
+      assert_equal 50, body.dig('doom', 'level')
+      assert_equal ['doom:gallery'], body['doomEffects'].map { |e| e['token'] }
+    end
+
     test 'a threshold with a toast and no client action still issues an effect' do
       game = game_for
       Game.find(game.id).tap { |g| g.player_state['doom']['added'] = 55; g.save! }
@@ -228,6 +256,22 @@ module BreakEscape
         assert_equal 1, body.dig('doom', 'rev'), 'D-m3: a tick that moves the level bumps rev'
       end
       assert_equal 50_000, stored(game)['doom']['activeMs']
+    end
+
+    test 'H-m2: a resume tick adds nothing for the gap since the last tick' do
+      game = game_for
+      travel_to(Time.zone.parse('2026-12-03 10:00:00')) do
+        tick(game)
+        put sync_state_game_url(game), params: { globalVariables: { pump_read: true } }, as: :json
+        tick(game)
+      end
+      travel_to(Time.zone.parse('2026-12-03 10:00:50')) do
+        post doom_tick_game_url(game), params: { resume: true }, as: :json
+        assert_response :no_content
+      end
+      assert_equal 0, stored(game)['doom']['activeMs']
+      travel_to(Time.zone.parse('2026-12-03 10:01:20')) { tick(game) } # the interval restarted at 10:00:50
+      assert_equal 30_000, stored(game)['doom']['activeMs']
     end
 
     test 'a spammed tick adds only the real gap, and a long gap adds nothing' do

@@ -312,6 +312,14 @@ test('verdict (reveal end): ded_pv before the request, one request, mark locked,
     t.rt.uninstall();
 });
 
+test('H-n3: an answer that carries only a doom view still goes to applyServerWrites', async () => {
+    const t = setup({ stub: { writes: { verdict: { doom: { level: 30, crossed: [], recent: [], rev: 1 } } } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal(t.serverWrites.length, 1);
+    assert.equal(t.serverWrites[0].answer.doom.level, 30);
+    t.rt.uninstall();
+});
+
 test('verdict (reveal now): the outcome toast from the answer', async () => {
     const t = setup({ deduction: { verdicts: { allowed: ['accuse', 'trust'], when: 'anytime', reveal: 'now' } } });
     t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });

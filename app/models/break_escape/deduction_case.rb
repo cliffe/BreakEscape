@@ -929,6 +929,7 @@ module BreakEscape
     # §5.14 "Repeats": a verdict repeat replays its globals and its still-unmarked effects.
     def deduction_verdict_repeat(suspect, stored)
       body = { recorded: true, case: deduction_client_case, effects: deduction_effects_for(deduction_verdict_token(suspect)) }
+      server_write_record[:doom] = true if doom_record # H-m1: a repeat carries the doom view and its pending effects
       names = ["deduction_verdict_#{suspect}"]
       if reveal_now?
         body[:outcome] = stored['outcome']

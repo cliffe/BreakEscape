@@ -115,7 +115,8 @@ module ValidateSocial
       config = json['social'].is_a?(Hash) && json['social']['deduction'].is_a?(Hash) ? json['social']['deduction'] : nil
       ded_ids = {}.compare_by_identity
       if config
-        flat(ValidateSocial::Deduction.action_lists(config).flatten).each { |a| ded_ids[a] = true }
+        # Top-level actions only: a confirm_action's onConfirm runs in the browser (design section 3.4), so a doom_add in it is client-run (H-m4).
+        ValidateSocial::Deduction.action_lists(config).flatten.grep(Hash).each { |a| ded_ids[a] = true }
       end
       Facts.new(json: json, ctx: ctx, doom: doom_of(json), ink: ink_texts(ctx), ded_ids: ded_ids)
     end
@@ -525,7 +526,8 @@ module ValidateSocial
     end
 
     def self.doom_sum(f, list, only_verdict: false)
-      flat(list).sum do |a|
+      # A verdict-time rise is server-run, so an onConfirm's nested add (client-run) is not one (H-m4).
+      (only_verdict ? Array(list).grep(Hash) : flat(list)).sum do |a|
         next 0 unless a['type'] == 'doom_add' && (!only_verdict || a['at'] == 'verdict')
 
         s = sources(f)[a['source']]
@@ -565,7 +567,7 @@ module ValidateSocial
             a = doom_sum(f, lists[right], only_verdict: true)
             b = doom_sum(f, lists[wrong], only_verdict: true)
             if a != b
-              reveals = flat(lists[right]).concat(flat(lists[wrong])).any? { |x| x['type'] == 'doom_add' && x['at'] == 'verdict' && x['revealsOutcome'] == true }
+              reveals = (Array(lists[right]) + Array(lists[wrong])).grep(Hash).any? { |x| x['type'] == 'doom_add' && x['at'] == 'verdict' && x['revealsOutcome'] == true }
               msg = "DB10: under reveal \"end\", the verdict-time doom rise differs between #{right} (#{a}) and #{wrong} (#{b}) for #{scope_name(scope)}; the bar would give the outcome away"
               issues << (reveals ? warn_(msg) : err("#{msg}. Set revealsOutcome: true on the action if that is intended, which makes this a warning"))
             end

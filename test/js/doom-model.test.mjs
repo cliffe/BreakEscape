@@ -87,3 +87,16 @@ test('aria value text does not name a mark that hideLabelsUntilNear hides', () =
     assert.equal(ariaValueText(view, 35), 'Tide: 35. Next: the circle stirs at 50.'); // within 15 % of max
     assert.equal(ariaValueText({ ...view, hideLabelsUntilNear: false }, 10), 'Tide: 10. Next: the circle stirs at 50.');
 });
+
+test('H-m2: a resume tick counts a gap of 0 even inside the grace; a plain one counts it', () => {
+    const config = { start: 0, max: 100, drift: { perMinute: 1, from: null }, thresholds: [] };
+    const a = freshState();
+    tick(config, a, 1000, {});
+    tick(config, a, 61000, {});
+    assert.equal(a.activeMs, 60000);
+    const b = freshState();
+    tick(config, b, 1000, {});
+    tick(config, b, 61000, { resume: true });
+    assert.equal(b.activeMs, 0);
+    assert.equal(b.lastTickAt, 61000);
+});

@@ -674,3 +674,59 @@ test('newEntries finds what was appended to the last-three list', () => {
     assert.deepEqual(Doom.newEntries([e('a', 1), e('b', 2), e('c', 3)], [e('b', 2), e('c', 3), e('d', 4)]), [e('d', 4)]);
     assert.deepEqual(Doom.newEntries([e('a', 1)], [e('a', 1)]), []);
 });
+
+// ---- H-m2: a pause shorter than a tick period is not drift --------------------------------------------------------
+test('H-m2: entering a pause sends a tick, leaving it sends a resume tick (gap 0), and no pause sends neither', async () => {
+    reset();
+    wired();
+    const bodies = [];
+    const api = { async post(ep, body) { bodies.push([ep, body]); return undefined; } };
+    const ctx = { vm: false };
+    const h = install(withDrift(['vm']), { api, opts: { tickMs: 100000, pauseWatchMs: 5, vmActive: () => ctx.vm } });
+    await sleep(30);
+    assert.deepEqual(bodies, [], 'no pause, no edge tick');
+    ctx.vm = true;
+    await sleep(30);
+    assert.deepEqual(bodies, [['/doom/tick', {}]], 'the pause start closes the counted interval');
+    await sleep(30);
+    assert.equal(bodies.length, 1, 'no ticks while paused');
+    ctx.vm = false;
+    await sleep(30);
+    assert.deepEqual(bodies[1], ['/doom/tick', { resume: true }], 'the pause end restarts the interval at gap 0');
+    assert.equal(bodies.length, 2);
+    h.uninstall();
+});
+
+// ---- H-m7, H-n1, H-n2 ---------------------------------------------------------------------------------------------
+test('H-m7: the rise that caused a mark toasts before the mark does', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], [{ source: 'w', amount: 25, reason: 'Wrong call.', level: 35 }]), 1);
+    assert.equal(alerts.length, 2, 'both toast at once, with no wait for the fold');
+    assert.equal(alerts[0].title, 'Tide rises', 'the cause first');
+    assert.match(alerts[1].text + alerts[1].title, /The circle stirs/, 'then the mark');
+    h.uninstall();
+});
+
+test('H-n1: a folded toast collapses a repeated reason', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    const e = { source: 'w', amount: 5, reason: 'Wrong call.', level: 15 };
+    sync.applyServerWrites(verdictAnswer(15, [], [e]), 1);
+    sync.applyServerWrites(verdictAnswer(20, [], [e, { ...e, level: 20 }]), 2);
+    await sleep(60);
+    assert.equal(alerts[0].text, 'Wrong call. (×2)');
+    h.uninstall();
+});
+
+test('H-n2: replayLost never queues more than 20 requests for one source', async () => {
+    reset();
+    wired();
+    window.gameState.globalVariables['doom_sent:x'] = 5000;
+    const api = { async post() { return new Promise(() => {}); } };
+    const h = install(DOOM, { api, scenario: { savedDoom: { level: 10, crossed: [], recent: [], effects: [], applied: {} } } });
+    assert.equal(h.replayLost(), 20);
+    h.uninstall();
+});

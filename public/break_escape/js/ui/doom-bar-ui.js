@@ -172,7 +172,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   if (loadCss && !D.getElementById('doom-bar-css')) {
     const link = D.createElement('link');
     link.id = 'doom-bar-css'; link.rel = 'stylesheet';
-    link.href = W.breakEscapeConfig?.doomBarCSSPath || '/break_escape/css/doom-bar.css';
+    const v = W.breakEscapeConfig?.assetsVersion; // H-n4: the cache buster be_asset_path adds to the layout's own sheets
+    link.href = W.breakEscapeConfig?.doomBarCSSPath || `/break_escape/css/doom-bar.css${v ? `?v=${encodeURIComponent(v)}` : ''}`;
     D.head.appendChild(link);
   }
 
@@ -185,10 +186,14 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   bar.innerHTML = '<span class="doom-label"></span>'
     + '<span class="doom-cap"><span class="doom-readout"></span></span>'
     + '<span class="doom-track-wrap"><span class="doom-track" role="meter"><span class="doom-channel"><span class="doom-fill"></span></span></span></span>'
-    + '<span class="doom-delta" aria-hidden="true"></span>';
+    + '<span class="doom-delta" aria-hidden="true"></span>'
+    + '<span class="doom-sr" id="doom-meter-text"></span>';
+  // H-m6: a button's children are presentational to assistive technology, so the meter's value text (with the next mark)
+  // is also held in a visually hidden span that the button's description points at.
+  bar.setAttribute('aria-describedby', 'doom-meter-text');
   const $ = (s) => bar.querySelector(s);
   const labelEl = $('.doom-label'); const readoutEl = $('.doom-readout'); const meter = $('.doom-track');
-  const channel = $('.doom-channel'); const deltaEl = $('.doom-delta');
+  const channel = $('.doom-channel'); const deltaEl = $('.doom-delta'); const meterTextEl = $('.doom-sr');
   meter.setAttribute('aria-label', cfg.label || '');
   meter.setAttribute('aria-valuemin', '0');
   meter.setAttribute('aria-valuemax', String(max));
@@ -228,7 +233,9 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const name = fillDoom(S.buttonName || '{label}: {readout}, details', { label: cfg.label || '', readout: r });
     bar.setAttribute('aria-label', name);
     meter.setAttribute('aria-valuenow', String(snap.level));
-    meter.setAttribute('aria-valuetext', meterText(cfg, snap.level, strings(), snap.crossed));
+    const valueText = meterText(cfg, snap.level, strings(), snap.crossed);
+    meter.setAttribute('aria-valuetext', valueText);
+    meterTextEl.textContent = valueText;
     drawMarks();
     if (card.classList.contains('doom-card--on')) fillCard();
   }
@@ -481,9 +488,12 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     if (!entries.length) return;                       // drift: the fill creeps, nothing else (1.3)
     const net = entries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const title = fillDoom(net >= 0 ? (S.riseTitle || '{label} rises') : (S.fallTitle || '{label} falls'), { label: cfg.label || '' });
-    const reasons = entries.map((e) => e.reason).filter(Boolean).join(' ');
-    const text = reasons ? `${title}. ${reasons}` : title;
-    if (rt.isShown && !rt.isShown()) { heldSay.push(text); return; }
+    // H-m5: every loud rise and every mark is already spoken by the toast's own live region (notifications.js), so this
+    // region speaks only the quiet entries (toast: false), which have no toast.
+    const quiet = entries.filter((e) => e && e.quiet === true);
+    const reasons = quiet.map((e) => e.reason).filter(Boolean).join(' ');
+    const text = quiet.length ? (reasons ? `${title}. ${reasons}` : title) : '';
+    if (rt.isShown && !rt.isShown()) { if (text) heldSay.push(text); return; }
     say(text);
     deltaEl.textContent = `${net >= 0 ? '+' : '−'}${Math.abs(net)}`;
     deltaEl.classList.add('doom-delta--show');
@@ -494,8 +504,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   }
   function onThreshold(d) {
     if (!d || d.held) return;
-    take(); draw();
-    say(d.label);
+    take(); draw(); // spoken by the mark's toast (H-m5)
     const mk = channel.querySelector(`.doom-mark[data-id="${d.id}"]`);
     if (mk && !reduced()) { mk.classList.add('doom-mark--pulse'); setTimeout(() => mk.classList.remove('doom-mark--pulse'), 700); }
     cue('doom-bar--shake', 350);

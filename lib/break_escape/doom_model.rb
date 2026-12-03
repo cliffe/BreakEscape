@@ -97,10 +97,11 @@ module BreakEscape
       { applied: false, reason: reason, newly_crossed: [] }
     end
 
-    # One tick at server time now (ms). elapsed_ms: the saved scenarioClock (nil for no cap).
-    def tick(config, state, now, elapsed_ms: nil, globals: {})
+    # One tick at server time now (ms). resume: true counts a gap of 0 (the browser's pause ended). elapsed_ms: the saved scenarioClock (nil for no cap).
+    def tick(config, state, now, elapsed_ms: nil, globals: {}, resume: false)
       gap = state['lastTickAt'].nil? ? 0 : now - state['lastTickAt']
       gap = 0 unless gap >= 1 && gap <= GRACE_MS
+      gap = 0 if resume # H-m2: a pause just ended, so the time since the last tick was not played
       state['lastTickAt'] = now
       nxt = state['activeMs'] + gap
       nxt = [nxt, elapsed_ms + SANITY_MS].min unless elapsed_ms.nil?
