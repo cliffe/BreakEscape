@@ -618,6 +618,7 @@ module ValidateSocial
       issues.concat(dl45_rules(d))
       issues.concat(dl45_marked(d))
       issues.concat(dl45_positive(d))
+      issues.concat(dl45_chip(d))
       issues
     end
 
@@ -672,7 +673,9 @@ module ValidateSocial
 
     def self.dl45_missing(d)
       issues = []
-      d.clues.each { |id, c| issues << warn_("DL45: clue '#{id}' has no icon; the icon board cannot draw its tile") unless c['icon'].is_a?(String) }
+      # a clue with no icon cannot be drawn, so the board falls back to the text view for the whole case (an error, not a
+      # silent downgrade); a slot with no icon only loses its header picture
+      d.clues.each { |id, c| issues << err("DL45: clue '#{id}' has no icon; the icon board cannot draw its tile, so the whole case would fall back to the text view") unless c['icon'].is_a?(String) }
       d.slots.each { |s| issues << warn_("DL45: slot '#{s['id']}' has no icon; the icon board cannot draw its column header") unless s['icon'].is_a?(String) }
       issues
     end
@@ -762,6 +765,13 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # nudge "afterTip" shows the ready chip only after the count tip, so countTip false would never show it
+    def self.dl45_chip(d)
+      return [] unless d.ded['nudge'] == 'afterTip' && d.ded['countTip'] == false
+
+      [warn_("DL45: nudge is \"afterTip\" but countTip is false: the count tip never shows, so the ready chip never appears; use \"afterFull\", \"summary\" or false")]
     end
 
     def self.collect_nots(rule, out)

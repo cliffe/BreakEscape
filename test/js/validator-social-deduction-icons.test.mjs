@@ -1,6 +1,6 @@
 // The icon board's validator rules (icon board plan 2.3, packet B2): DL1 accepting the new nudge values, boardView
 // and countTip; DL45 (icon ids, files and `short`; duplicate icons on clues and slots; rules the board cannot draw;
-// markedAtLeast with showMarked false; not-has on a two-clue exactlyOne slot; clues and slots with no icon); DL21 an
+// markedAtLeast with showMarked false; not-has on a two-clue exactlyOne slot; clues with no icon, slots with no icon; afterTip with countTip false); DL21 an
 // error under icons. Built on the clean fixture test/js/fixtures/social_deduction/good/ (as validator-social-deduction
 // does), copied into a temp repo_root that gets an icon folder of empty placeholder files.
 // Run with: bin/test-js test/js/validator-social-deduction-icons.test.mjs
@@ -128,14 +128,27 @@ test('DL45: one icon on two clues or two slots is an error under icons; /none is
   assert.deepEqual(errs(r[4], 45), [], 'a slot and a clue may share a file (they are different lists)');
 });
 
-test('DL45: a clue or slot with no icon warns under icons only', { skip }, () => {
+test('DL45: a clue with no icon is an error under icons (the case would fall back to text); a slot with none warns; the text view neither', { skip }, () => {
   const r = lintAll([
     { json: dressed((j, d) => { delete d.clues.grievance.icon; delete d.slots[0].icon; }) },
     { json: dressed((j, d) => { d.boardView = 'text'; delete d.clues.grievance.icon; }) },
   ]);
-  has(warns(r[0], 45), "clue 'grievance' has no icon");
+  has(errs(r[0], 45), "clue 'grievance' has no icon");
+  has(errs(r[0], 45), 'fall back to the text view');
   has(warns(r[0], 45), "slot 'access' has no icon");
+  assert.deepEqual(errs(r[1], 45), []);
   assert.deepEqual(warns(r[1], 45), []);
+});
+
+test('DL45: nudge afterTip with countTip false warns (the ready chip could never appear)', { skip }, () => {
+  const r = lintAll([
+    { json: dressed((j, d) => { d.nudge = 'afterTip'; d.countTip = false; }) },
+    { json: dressed((j, d) => { d.nudge = 'afterTip'; d.countTip = true; }) },
+    { json: dressed((j, d) => { d.nudge = 'afterTip'; }) },
+    { json: dressed((j, d) => { d.nudge = 'afterFull'; d.countTip = false; }) },
+  ]);
+  has(warns(r[0], 45), 'the ready chip never appears');
+  for (const i of [1, 2, 3]) assert.deepEqual(warns(r[i], 45), [], `case ${i}`);
 });
 
 test('DL45: a rule outside the key grammar is an error under icons only', { skip }, () => {
