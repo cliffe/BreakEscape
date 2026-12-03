@@ -256,7 +256,7 @@ empty, so its handlers do nothing (other systems do the same).
 
 ### 1. B1 by code
 
-`areaTellDepth()` (npc-area-attack.js:67-70) is `overlayDepth(890)` when `window.lightingSystem` exists, else
+`areaTellDepth()` (npc-area-attack.js:68-70) is `overlayDepth(890)` when `window.lightingSystem` exists, else
 `LIGHT_DEPTH - 10`. How other readable world effects pick depth:
 
 - `overlayDepth(d)` (constants.js:18-21) is `LIGHT_DEPTH + 10 + d/100` with lighting, else raw `d`. Damage
@@ -304,7 +304,7 @@ removed → 29/1; behaviour back to `isWindingUp` → 28/2. Unmutated 30/0.
 
 - **B1:** closed in code (above); eyeball pending.
 - **M1:** `AREA_ATTACK_LIMITS` (npc-area-attack.js:48-55) caps damage 15, cooldown ≥ 6000, rings 2;
-  `normaliseAreaAttack` (91-109) clamps them; the schema matches (scenario-schema.json:5359-5363) and is pinned
+  `normaliseAreaAttack` (91-109) clamps them; the schema matches (scenario-schema.json:5672-5676 at f083cd11b) and is pinned
   (validator test:87-100). 15 × 2 = 30 per missed cycle holds by construction, so no separate "damage × rings"
   rule is needed. Plan G21's tiers are rewritten to the capped numbers. Closed.
 - **M2:** steps by scale with a tick (202-210), and every outcome has a sound (`AREA_SOUNDS`, 65; used at the
