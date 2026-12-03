@@ -561,3 +561,23 @@ told; the door log flags first time; the solved-case finale has a moment and the
 5. **Wave 4:** P15 minors sweep, then the L10 step 1 freeze.
 
 Live proofs are Haiku runs on 3043, one game at a time, a fresh game each (`swap-scenario-game.rb`), reported in the allowlist format.
+
+### Wave 1 live proofs (Haiku, port 3100, written by D1)
+
+Port **3100**, not 3043 (D1's wave-1 instruction). One fresh game each (`swap-scenario-game.rb`), one at a time, `PLAYTEST_PORT=3100` on
+`tools/playtest/start-keyless-server.sh`, `new-game.rb` and `run-suite.sh`. Landed at D1's commits (order: 73f0a6d33 P1/P4, 7ef689093 P5
+`onEarn`, 91b666797 P2/P3, 9645623a2 P9, 02c6e0a06 P11, b941f1b31 P12 and the combat block).
+
+1. **P1.** Fresh game: the phone rings within 3 s with "Lodge desk, secure"; answering shows the call as text and is not held up; decline
+   leaves Call back; a reload after answering does not ring again. After 8 unpaused minutes of walking the bar has moved at least one tenth
+   (starts 1.2 ft). The brass board reads the same figure as the bar at the start and after a wrong call.
+2. **P2.** Open the board: the counts panel is the grid, with no names under "still hidden"; the summary nudge is one nameless line.
+3. **P3.** Name the two cultists, leave the three innocents alone, close: tasks 1 to 3 tick, the aim completes. Second run with one wrong call:
+   "Get every call right" shows skipped after Finish.
+4. **P5.** (after E1's walk) The online fact alone no longer opens Oduya's or Menon's mailbox; the door log (office) does.
+5. **P9.** Two right names and one wrong: the "gaps in the circle" hint shows only with no cultist missed; credits read "too few" only
+   when none was missed; a right vouch credits the member.
+6. **P11.** One cultist vouched (missed): after the debrief, dismissed by Escape, their post is empty and the circle stage hint names them.
+7. **P12.** Robes route, go down, reload, come back by the stair: the doormen wake. Dismiss the debrief by Escape: the hostiles appear.
+   Solved-case fight with a human-like driver (hold a direction, mash punch): the Dreamer goes down without a whiff streak, and a hostile does
+   not land a hit while the rite's confirm is open.

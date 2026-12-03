@@ -85,8 +85,8 @@ hold a rite in the flooded undercroft. The player arrives at 21:30 (`gameClock` 
 anchors: the clock is flavour only, §10.1).
 
 **The player** is a SAFETYNET Eldritch Hacker field agent posing as a prospective member, with a phone to
-the handler (placeholder: a new Eldritch Hacker handler), a lockpick set, a fingerprint kit, an RFID
-cloner and a field notebook (the board).
+the handler (placeholder: a new Eldritch Hacker handler), a lockpick set, a fingerprint kit and a
+field notebook (the board; LODGE_FIX_PLAN P6: the RFID cloner joins the kit when G17 lands).
 
 **The job.** Five members are under suspicion. The handler's field brief (the profile card) says what
 marks one of the circle. Find who fits, name them, then go down and stop the rite.
