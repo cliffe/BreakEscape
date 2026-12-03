@@ -522,8 +522,12 @@ module BreakEscape
 
     def settle_search(sid, held, deduction, intel_facts)
       cand = candidates(sid, held, deduction, intel_facts)
-      single = cand.find { |f| status_with(sid, held | [f], deduction, intel_facts) != OPEN }
-      return [single] if single
+      singles = cand.select { |f| status_with(sid, held | [f], deduction, intel_facts) != OPEN }
+      # A suspect can fit several profiles: prefer the clue that proves guilt on its own (the sigil) over one that
+      # only completes a two-clue profile because of what is already held (the vestry door after the tattoo).
+      alone = singles.find { |f| status_with(sid, Set.new([f]), deduction, intel_facts) == GUILTY }
+      return [alone] if alone
+      return [singles.first] if singles.any?
 
       cand.each_with_index do |a, i|
         cand[(i + 1)..].each do |b|

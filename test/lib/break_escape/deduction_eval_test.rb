@@ -108,5 +108,19 @@ module BreakEscape
       facts = { 'a' => {}, 'b' => {}, 'c' => {} }
       assert_equal %w[a], E.held_from_globals({ 'se_intel_a' => true, 'se_intel_b' => 'true', 'se_intel_c' => 1 }, facts)
     end
+
+    test 'settling_facts prefers the clue that proves guilt alone over one that completes a second profile' do
+      d = {
+        'suspects' => %w[q r], 'slots' => [{ 'id' => 's1' }, { 'id' => 's2' }, { 'id' => 's3' }],
+        'clues' => { 'tattoo' => { 'slot' => 's1', 'count' => 1 }, 'vestry' => { 'slot' => 's2', 'count' => 1 },
+                     'sigil' => { 'slot' => 's3', 'count' => 1 } },
+        'profiles' => [{ 'id' => 'sworn', 'rule' => { 'has' => 'sigil' } },
+                       { 'id' => 'tidemarked', 'rule' => { 'all' => [{ 'has' => 'tattoo' }, { 'has' => 'vestry' }] } }],
+        'solution' => { 'q' => 'sworn', 'r' => nil }
+      }
+      facts = {}
+      %w[q r].each { |who| %w[tattoo vestry sigil].each { |c| facts["#{who}_#{c}"] = { 'deduction' => { 'suspect' => who, 'clue' => c } } } }
+      assert_equal %w[q_sigil], E.settling_facts('q', %w[q_tattoo], d, facts)
+    end
   end
 end
