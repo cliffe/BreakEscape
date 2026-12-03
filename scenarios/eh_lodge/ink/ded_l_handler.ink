@@ -308,7 +308,7 @@ Name her to her face? It can't be taken back.
 + [Not yet.] -> sigil_again
 + [Confront her.]
     ~ named_quayle = true
-    Then it's said, in your name. She knows we know. #verdict:accuse:ded_l_quayle
+    Then it's said, in your name. She knows we know. #verdict:accuse:ded_l_quayle #set_global:lodge_sigil_confront:true
     -> hub.choices
 
 === sigil_take ===
@@ -316,7 +316,7 @@ Have her stopped at the vestry? It counts as naming her.
 + [Not yet.] -> sigil_again
 + [Have it taken.]
     ~ named_quayle = true
-    Consider it done. She won't reach the water with it. #verdict:act:ded_l_quayle
+    Consider it done. She won't reach the water with it. #verdict:act:ded_l_quayle #set_global:lodge_sigil_taken:true
     -> hub.choices
 
 === sigil_again ===

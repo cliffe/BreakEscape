@@ -1483,6 +1483,23 @@ test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () 
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
 });
 
+test('G15 on the lodge (L7): DL6 counts stakes.onClose as a close list, so the vestry, sea steps and undercroft are beyond the close; without onClose none is', { skip }, () => {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    require 'erb'
+    j = JSON.parse(ERB.new(File.read(${JSON.stringify(join(root, 'scenarios/eh_lodge/scenario.json.erb'))})).result(binding))
+    run = lambda do |json|
+      ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(root)})
+      d = ValidateSocial::Deduction::Data.new(ctx, json['social']['deduction'])
+      ValidateSocial::Deduction.beyond_close(d).to_a.sort
+    end
+    with = run.call(j)
+    j['social']['deduction']['stakes']['onClose'] = []
+    puts JSON.generate([with, run.call(j)])`;
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [['lodge_sea_steps', 'lodge_undercroft', 'lodge_vestry'], []]);
+});
+
 // ---- lints_extra X16 (P10-C2b): DL36, an onEarn global read without a deduction_closed guard -------------------
 test('X16 DL36: a trigger, mapping or ink choice reading an onEarn global without a deduction_closed guard warns', { skip }, () => {
   const earn = (j) => {

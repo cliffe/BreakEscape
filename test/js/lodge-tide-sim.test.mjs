@@ -10,6 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { freshState, levelOf, driftOf, applySource, tick, readout } from '../../public/break_escape/js/systems/doom-model.js';
@@ -17,12 +18,16 @@ import { evaluateActionCondition } from '../../public/break_escape/js/utils/glob
 import { resolveObjectField } from '../../public/break_escape/js/utils/conditional-text.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-// The ERB is read as the game builds it: comments dropped, the one `doom_start` local filled in (L6 R1 M5).
-const erb = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8').replace(/<%#[\s\S]*?%>/g, '');
-const startLocal = erb.match(/<%\s*doom_start\s*=\s*(\d+)\s*%>/);
-const raw = erb.replace(/<%\s*doom_start\s*=\s*\d+\s*%>/, '').replace(/<%=\s*doom_start\s*%>/g, startLocal[1]);
-assert.ok(!/<%/.test(raw), 'no other ERB in the lodge scenario: the sim reads it as JSON');
-const sc = JSON.parse(raw);
+// The ERB is rendered as the game builds it (real ERB through /usr/bin/ruby), so the scenario's `doom_start` and
+// `solved_wave` locals are evaluated, not guessed. `renderLodge(from, to)` renders with one local flipped (the O1 flip test).
+const erbSource = readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+function renderLodge(replace) {
+    const src = replace ? erbSource.replace(replace[0], replace[1]) : erbSource;
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'], { input: src, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+const sc = renderLodge();
 const START = 23; // the owner-provisional opening level (M5); this file's expectations are written for it
 const PLAN = readFileSync(join(root, 'planning_notes/phishing_and_social_engineering/deduction/missions/EH_LODGE_PLAN.md'), 'utf8');
 const doom = sc.doom;
@@ -91,6 +96,9 @@ function wordOut(run) { // the client trigger: n counts sends; a second send is 
 function close(run, outcomes = []) {
     run.globals.deduction_closed = true;
     run.globals.deduction_solved = !outcomes.some((k) => WRONG_KINDS.includes(k));
+    // the counts the disclosure writes (deduction_case.rb: wrong_calls counts wrong_guilty only; missed counts missed_guilty, the close's included)
+    run.globals.deduction_wrong_calls = outcomes.filter((k) => k === 'wrong_guilty').length;
+    run.globals.deduction_missed = outcomes.filter((k) => k === 'missed_guilty').length;
 }
 // Run: counted minutes, named calls (rises first, or falls first), word_out, then the close grades the unnamed.
 function play({ min = 0, calls = [], word = false, unnamed = [], fallsFirst = false }) {
@@ -292,16 +300,234 @@ test('three wrong calls always reach the rite', () => {
     assert.ok(all.filter((r) => r.calls.filter((k) => k === WG).length === 3 && !r.fallsFirst).every((r) => r.level >= 94 && r.crossed.includes('rite')));
 });
 
-// ---- 10.2's manifestation rows (the review's Decision 3: rows 2 to 4 key on the latches) ---------------------------
+// ---- 10.2's manifestation rows, read from stakes.onClose (L7) ---------------------------------------------------
+const onClose = stakes.onClose;
+const MANIFEST = { dim: 'ded_l_manifest_dim', waking: 'ded_l_manifest_waking', risen: 'ded_l_manifest_risen', stands: 'ded_l_manifest_stands' };
+const rowFor = (npc) => onClose.find((a) => a.type === 'reveal_hostiles' && a.npcs.length === 1 && a.npcs[0] === npc);
+const MANIFEST_ROWS = [['solved', rowFor(MANIFEST.dim)], ['waking', rowFor(MANIFEST.waking)], ['risen', rowFor(MANIFEST.risen)], ['stands', rowFor(MANIFEST.stands)]]
+    .map(([name, a]) => { assert.ok(a, `onClose has a row for ${name}`); return [name, a.condition]; });
+
+test('onClose manifestation rows are the plan 10.2 strings, in the server grammar', () => {
+    assert.deepEqual(MANIFEST_ROWS.map(([, c]) => c), TIER_ROWS.map(([, c]) => c));
+    for (const [, c] of MANIFEST_ROWS) assert.ok(PLAN.includes(c), `the plan's 10.2 table prints: ${c}`);
+});
 test('manifestation tiers: exactly one row matches every reachable run; a solved case never latches the robes', () => {
-    // L7's own rows when they exist, else the plan's, so this test follows the data once the finale lands
-    const onClose = (stakes.onClose || []).filter((a) => typeof a.condition === 'string' && /deduction_solved|doom_threshold_rite/.test(a.condition) && !/deduction_missed/.test(a.condition));
-    const rowsUnderTest = onClose.length >= 4 ? onClose.map((a) => [a.id || a.condition, a.condition]) : TIER_ROWS;
     for (const r of all) {
-        assert.equal(tiersOf(r.globals, rowsUnderTest).length, 1, `${r.calls.join()} min ${r.min} falls ${r.fallsFirst}: level ${r.level}`);
+        assert.deepEqual(tiersOf(r.globals, MANIFEST_ROWS), [r.globals.deduction_solved ? 'solved' : r.crossed.includes('rite') ? 'stands' : r.crossed.includes('robes') ? 'risen' : 'waking'],
+            `${r.calls.join()} min ${r.min} falls ${r.fallsFirst}: level ${r.level}`);
         if (r.globals.deduction_solved) assert.ok(!r.crossed.includes('robes'), 'a solved case cannot latch the robes (at most 40)');
         if (r.crossed.includes('rite')) assert.ok(r.crossed.includes('robes'));
     }
+});
+// The table of doom_level and deduction_solved (the L7 proof row): every level 14..100, solved or not, with the latches
+// a run at that level can have. Levels are the model's own clamp; the latches follow the marks (a mark latches once and a
+// fall never lifts it, so below a mark's level a latch is possible only for a run that fell back).
+test('manifestation table: doom_level x deduction_solved x latches, one row each (and the unreachable combinations are named)', () => {
+    const cases = [];
+    for (let level = 14; level <= 100; level++) for (const solved of [true, false]) {
+        const marks = ['stirs', 'robes', 'rite'].map((id) => doom.thresholds.find((t) => t.id === id).at);
+        const latchSets = [[]];
+        if (level >= marks[0]) latchSets.push(['stirs']);
+        if (level >= marks[1]) latchSets.push(['stirs', 'robes']); // at or above the mark: latched
+        if (level >= marks[2]) latchSets.push(['stirs', 'robes', 'rite']);
+        if (level < marks[1]) latchSets.push(['stirs', 'robes']); // fell back under it (68)
+        for (const latches of latchSets) {
+            const globals = { ...sc.globalVariables, doom_level: level, deduction_solved: solved, ...Object.fromEntries(latches.map((id) => [`doom_threshold_${id}`, true])) };
+            cases.push({ level, solved, latches, globals });
+        }
+    }
+    let unreachable = 0;
+    for (const c of cases) {
+        const tiers = tiersOf(c.globals, MANIFEST_ROWS);
+        const reachableSolved = c.solved && !c.latches.includes('robes') && c.level <= 40;
+        const reachableUnsolved = !c.solved && (c.latches.includes('stirs') === (c.level >= 50) || c.latches.includes('robes'));
+        if (c.solved && c.latches.includes('robes')) { unreachable++; continue; } // a solved case cannot latch the robes (at most 40)
+        if (c.solved && c.level > 40) { unreachable++; continue; }
+        if (!c.solved && !reachableUnsolved) { unreachable++; continue; }
+        assert.equal(tiers.length, 1, `level ${c.level} solved ${c.solved} latches ${c.latches}`);
+        const want = c.solved ? 'solved' : c.latches.includes('rite') ? 'stands' : c.latches.includes('robes') ? 'risen' : 'waking';
+        assert.equal(tiers[0], want, `level ${c.level} solved ${c.solved} latches ${c.latches}`);
+        assert.ok(reachableSolved || !c.solved);
+    }
+    assert.ok(cases.length > 300 && unreachable > 0);
+    // solved with the rite latched would be two rows (solved and stands): the combination the model cannot reach
+    const bad = { ...sc.globalVariables, deduction_solved: true, doom_threshold_robes: true, doom_threshold_rite: true };
+    assert.equal(tiersOf(bad, MANIFEST_ROWS).length, 2);
+    assert.ok(!all.some((r) => r.globals.deduction_solved && r.crossed.includes('rite')));
+});
+
+// ---- the whole onClose list, run against each reachable run ----------------------------------------------------------------
+function runOnClose(globals) {
+    const g = { ...globals }; const revealed = []; const hints = []; const order = [];
+    for (const a of onClose) {
+        if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
+        order.push(a);
+        if (a.type === 'set_global') g[a.key] = a.value;
+        if (a.type === 'reveal_hostiles') revealed.push(...a.npcs);
+        if (a.type === 'hint') hints.push(a.message);
+    }
+    return { g, revealed, hints, order };
+}
+test('onClose at Finish, over every reachable run: one Dreamer tier, doormen on the robes, figures by the unnamed cultists, mirrors, and the last action', () => {
+    for (const r of all) {
+        const { g, revealed, order } = runOnClose(r.globals);
+        const dreamers = revealed.filter((id) => id.startsWith('ded_l_manifest_'));
+        const tier = r.globals.deduction_solved ? 'dim' : r.crossed.includes('rite') ? 'stands' : r.crossed.includes('robes') ? 'risen' : 'waking';
+        assert.deepEqual(dreamers, [MANIFEST[tier]]);
+        assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_doorman')).length, r.crossed.includes('robes') ? 2 : 0);
+        assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_figure')).length, Math.min(r.globals.deduction_missed, 2));
+        assert.equal(g.eh_lodge_solved, r.globals.deduction_solved ? true : sc.globalVariables.eh_lodge_solved);
+        assert.equal(g.eh_lodge_tide, r.crossed.includes('rite') ? 3 : r.crossed.includes('robes') ? 2 : r.level >= 50 ? 1 : 0);
+        assert.equal(g.eh_lodge_wrong_calls, Math.min(r.globals.deduction_wrong_calls, 3));
+        assert.equal(g.eh_lodge_missed, Math.min(r.globals.deduction_missed, 2));
+        assert.equal(order.at(-1).key, 'lodge_gone_below');
+        // each mirror is written once per run: its conditions are disjoint
+        for (const key of ['eh_lodge_wrong_calls', 'eh_lodge_missed', 'eh_lodge_tide']) assert.equal(order.filter((a) => a.key === key).length, 1, key);
+    }
+    // the backfires (eh_end_a, eh_end_b) and the sea door
+    const base = { ...all[0].globals };
+    assert.deepEqual(runOnClose({ ...base, eh_end_a: true, eh_end_b: true }).revealed.filter((id) => id.startsWith('ded_l_backfire')), ['ded_l_backfire_a', 'ded_l_backfire_b']);
+    assert.deepEqual(runOnClose(base).revealed.filter((id) => id.startsWith('ded_l_backfire')), []);
+    const unlocks = (g) => runOnClose(g).order.filter((a) => a.type === 'unlock_door').map((a) => a.room_id);
+    assert.deepEqual(unlocks(base), ['lodge_vestry', 'lodge_undercroft']);
+    assert.deepEqual(unlocks({ ...base, eh_sea_door_known: true }), ['lodge_vestry', 'lodge_undercroft', 'lodge_sea_steps']);
+});
+
+// ---- X14 by hand: every server-run condition is in the server's grammar, and reads declared globals ---------------------------
+const TERM = /^!?globalVars\.[A-Za-z_][A-Za-z0-9_]*(\s*(===|!==|>=|<=|>|<)\s*("[^"]*"|'[^']*'|-?\d+(\.\d+)?|true|false|null))?$/;
+function serverLists() {
+    const d = sc.social.deduction; const st = d.stakes; const out = [];
+    for (const k of ['onRightGuilty', 'onWrongGuilty', 'onMissedGuilty', 'onRightClear', 'onClose']) out.push([k, st[k]]);
+    for (const [id, own] of Object.entries(st.suspects || {})) for (const [k, l] of Object.entries(own)) out.push([`${id}.${k}`, l]);
+    for (const [k, l] of Object.entries(d.onEarn || {})) out.push([`onEarn.${k}`, l]);
+    for (const [id, f] of Object.entries(d.favours || {})) out.push([`favour.${id}.reward`, f.reward], [`favour.${id}.onBackfire`, f.onBackfire]);
+    for (const t of sc.doom.thresholds) out.push([`doom.${t.id}`, t.actions]);
+    return out.filter(([, l]) => Array.isArray(l));
+}
+test('X14 by hand: every server-run action condition is in the ActionCondition grammar and reads a declared global', () => {
+    let n = 0;
+    for (const [name, list] of serverLists()) for (const a of list) {
+        if (a.condition === undefined) continue;
+        n++;
+        for (const alt of a.condition.split('||')) for (const term of alt.split('&&')) {
+            assert.match(term.trim(), TERM, `${name}: "${a.condition}"`);
+            const g = term.match(/globalVars\.([A-Za-z_][A-Za-z0-9_]*)/)[1];
+            assert.ok(g in sc.globalVariables, `${name}: ${g} is declared`);
+        }
+        assert.ok(!/\(|\)|==[^=]|!=[^=]/.test(a.condition.replace(/===|!==/g, '')), `${name}: no parentheses and no ==`);
+    }
+    assert.ok(n >= 30, `checked ${n} conditions`);
+});
+test('X12 by hand: the end-game rooms open only from onClose (no NPC unlockable, no ink #unlock_door), and the undercroft has two ways in', () => {
+    const END = ['lodge_vestry', 'lodge_sea_steps', 'lodge_undercroft'];
+    const npcs = Object.values(sc.rooms).flatMap((r) => r.npcs || []);
+    for (const n of npcs) for (const room of END) assert.ok(!(n.unlockable || []).includes(room), `${n.id} unlockable ${room}`);
+    const inkDir = join(root, 'scenarios/eh_lodge/ink');
+    for (const f of readdirSync(inkDir).filter((x) => x.endsWith('.ink'))) {
+        const live = readFileSync(join(inkDir, f), 'utf8').split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+        for (const room of END) assert.ok(!new RegExp(`#\\s*unlock_door\\s*:\\s*${room}`).test(live), `${f} unlocks ${room}`);
+    }
+    const unlocked = onClose.filter((a) => a.type === 'unlock_door').map((a) => a.room_id).sort();
+    assert.deepEqual(unlocked, END.slice().sort());
+    assert.equal(sc.rooms.lodge_vestry.connections.east, 'lodge_undercroft');
+    assert.equal(sc.rooms.lodge_sea_steps.connections.west, 'lodge_undercroft');
+    assert.deepEqual(sc.rooms.lodge_undercroft.connections, { west: 'lodge_vestry', east: 'lodge_sea_steps' });
+    const al = spawnSync('python3', [join(root, 'scripts/check_door_alignment.py'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8' });
+    assert.equal(al.status, 0, al.stdout);
+    assert.match(al.stdout, /lodge_undercroft\(10x10\) west->lodge_vestry/);
+    assert.match(al.stdout, /lodge_sea_steps\(10x10\) west->lodge_undercroft/);
+});
+
+// ---- the Dreamer (EP3 numbers, plan G21) ----------------------------------------------------------------------------------
+const npcsOf = (room) => sc.rooms[room].npcs;
+const dreamer = Object.fromEntries(Object.entries(MANIFEST).map(([k, id]) => [k, npcsOf('lodge_undercroft').find((n) => n.id === id)]));
+test('the Dreamer variants: hidden, one KO global, EP3 numbers within the caps, the ward is client-writable', () => {
+    const hp = Object.values(dreamer).map((n) => n.behavior.hostile.maxHP);
+    assert.deepEqual(hp, [...hp].sort((x, y) => x - y), 'HP rises with the tier');
+    for (const n of Object.values(dreamer)) {
+        assert.equal(n.behavior.initiallyHidden, true);
+        assert.equal(n.behavior.hostile.startHostile, true);
+        assert.equal(n.globalVarOnKO, 'lodge_dreamer_down');
+        assert.equal(n.koImmune, undefined);
+        assert.ok(n.spriteSheet && n.spriteTalk, 'stand-in sprite and talk portrait');
+    }
+    const a = (k) => dreamer[k].behavior.hostile.areaAttack;
+    assert.deepEqual([a('dim').damage, a('dim').maxWaves], [10, 1]);
+    assert.deepEqual([a('waking').damage, a('waking').cooldownMs], [12, 9000]);
+    assert.deepEqual([a('risen').damage, a('risen').cooldownMs], [15, 7000]);
+    assert.deepEqual([a('stands').damage, a('stands').cooldownMs, a('stands').rings], [15, 7000, 2]);
+    for (const k of Object.keys(dreamer)) {
+        const ar = a(k);
+        assert.equal(ar.radius, 3); assert.equal(ar.windUpMs, 1500); assert.equal(ar.blockedBy, 'lodge_ward_up');
+        assert.ok(ar.damage <= 15 && ar.damage * (ar.rings || 1) <= 30);
+        assert.ok(ar.cooldownMs === undefined || ar.cooldownMs >= 6000);
+    }
+    assert.equal(sc.globalVariables.lodge_ward_up, false);
+    // the ward mirror: a client trigger on entering the undercroft copies the favour's server-written global
+    const go = sc.triggers.find((t) => t.id === 't_lodge_go_down');
+    assert.equal(go.on, 'room_entered:lodge_undercroft');
+    assert.ok(go.actions.some((x) => x.key === 'lodge_ward_up' && x.condition === 'globalVars.eh_player_warded'));
+    // the solved case's wave is only the dim tier's, and only one
+    for (const k of ['waking', 'risen', 'stands']) assert.ok(a(k).maxWaves === undefined);
+});
+test('O1 flip: solved_wave = false drops the dim tier\'s areaAttack and nothing else', () => {
+    const cut = renderLodge(['<% solved_wave = true %>', '<% solved_wave = false %>']);
+    const dimCut = cut.rooms.lodge_undercroft.npcs.find((n) => n.id === MANIFEST.dim);
+    assert.equal(dimCut.behavior.hostile.areaAttack, undefined);
+    const withWave = JSON.parse(JSON.stringify(sc));
+    delete withWave.rooms.lodge_undercroft.npcs.find((n) => n.id === MANIFEST.dim).behavior.hostile.areaAttack;
+    assert.deepEqual(cut, withWave);
+    assert.ok(dreamer.dim.behavior.hostile.areaAttack, 'the shipped default is one wave (owner O1 a, 3 Dec)');
+});
+test('every hostile in the undercroft is hidden, named by role, and revealed only by an onClose row', () => {
+    const hostiles = npcsOf('lodge_undercroft');
+    assert.equal(hostiles.length, 10);
+    const revealable = new Set(onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs));
+    for (const n of hostiles) {
+        assert.equal(n.behavior.initiallyHidden, true, n.id);
+        assert.ok(revealable.has(n.id), `${n.id} has an onClose row`);
+        assert.match(n.displayName, /^(Robed doorman|Robed figure|The Dreamer)$/, 'no suspect name on a hostile (DL32(b))');
+    }
+    // nothing else reveals them: no ink tag, no other list
+    const rest = JSON.stringify({ ...sc, social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
+    assert.ok(!/reveal_hostiles/.test(rest));
+    // the tide gate and the aim
+    const gate = sc.rooms.lodge_undercroft.objects.find((o) => o.id === 'lodge_tide_gate');
+    assert.equal(gate.type, 'emergency-button');
+    assert.equal(gate.minigameData.authVar, 'lodge_dreamer_down');
+    assert.equal(gate.minigameData.activatedVar, 'lodge_gate_closed');
+    assert.deepEqual(gate.minigameData.completionActions.map((a) => a.key || a.taskId || a.type), ['lodge_rite_ended', 'lodge_close_gate', 'lighting_dip', 'lodge_ending']);
+    const aim = sc.objectives.find((o) => o.aimId === 'lodge_stop_the_rite');
+    assert.deepEqual(aim.unlockCondition, { globalVariable: 'lodge_gone_below' });
+    assert.equal(aim.missionConclusion, true);
+    assert.deepEqual(aim.tasks.map((t) => t.taskId), ['lodge_go_down', 'lodge_find_gate', 'lodge_close_gate']);
+    assert.equal(sc.objectives.filter((o) => o.missionConclusion).length, 1, 'the tide gate is the one conclusion');
+    assert.ok(!onClose.some((a) => a.type === 'complete_task'), 'no onClose action completes a task: Finish shows no ending warning (5.3 condition 5)');
+    assert.ok(!onClose.some((a) => a.key === 'lodge_ending' || a.key === 'lodge_rite_ended'));
+    assert.equal(sc.globalVariables.lodge_gone_below, false);
+});
+
+// ---- credits (plan 11) ----------------------------------------------------------------------------------------------------
+test('credits: one entry on lodge_ending; a line per member per outcome (DL32(c)); counts and tide band; no doom_threshold_ latch', () => {
+    const ev = sc.music.events.filter((e) => e.credits);
+    assert.equal(ev.length, 1);
+    assert.equal(ev[0].trigger, 'global_variable_changed:lodge_ending');
+    assert.equal(sc.creditsTheme, 'cyber');
+    const lines = ev[0].credits;
+    assert.ok(!/MISSION COMPLETE|COMPLETE/i.test(JSON.stringify(lines) + ev[0].headerText), 'nothing says complete (DL9(h))');
+    for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) for (const outcome of ['missed_guilty', 'wrong_guilty']) {
+        assert.equal(lines.filter((l) => l.condition === `globalVars.deduction_outcome_ded_l_${id} === '${outcome}'`).length, 1, `${id} ${outcome}`);
+    }
+    assert.ok(!lines.some((l) => /doom_threshold_/.test(l.condition || '')));
+    // each count and band line reads a value the run has: exactly one band line shows for each tide value
+    for (const tide of [0, 1, 2, 3]) {
+        const g = { ...sc.globalVariables, eh_lodge_tide: tide, deduction_solved: false };
+        const band = lines.filter((l) => l.condition && /eh_lodge_tide/.test(l.condition) && !/^Your handler/.test(l.text) && evaluateActionCondition(l.condition, g));
+        assert.equal(band.length, 1, `tide ${tide}`);
+        assert.equal(lines.filter((l) => /^Your handler/.test(l.text) && evaluateActionCondition(l.condition, g)).length, 1);
+    }
+    assert.deepEqual(lines.filter((l) => /circle/.test(l.text) && /deduction_solved/.test(l.condition || '')).length, 2);
+    assert.deepEqual(sc.exportGlobals, ['eh_lodge_wrong_calls', 'eh_lodge_missed', 'eh_lodge_solved', 'eh_lodge_tide']);
 });
 
 // ---- the board reads the bar -------------------------------------------------------------------------------
