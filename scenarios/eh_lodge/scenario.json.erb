@@ -2870,6 +2870,7 @@
           { "text": "The circle was too few, and the sea took back what stirred.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
           { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
           { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
+          { "text": "What would have stopped the desk-line call: ringing back on a number you already know, never the one the caller gives.", "style": "entry", "condition": "globalVars.lodge_desk_code_given === true" },
           { "text": "Slack water.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
@@ -4789,6 +4790,9 @@
     "acct_lodge_menon": false,
     "acct_lodge_oduya": false,
     "lodge_lure_forum_landed": false,
+    "lodge_lure_gossip_heard": false,
+    "lodge_desk_code_given": false,
+    "lodge_lure_aside_shown": false,
     "lodge_lure_collector_landed": false,
     "phish_lodge_lure_forum_attempts": 0,
     "phish_lodge_lure_collector_attempts": 0,
@@ -5020,11 +5024,25 @@
     },
     {
       "id": "t_lodge_forum_lure_aside",
-      "on": "room_entered",
+      "on": "room_entered:lodge_foyer",
       "once": true,
-      "condition": "globalVars.lodge_lure_forum_landed === true && globalVars.deduction_closed !== true",
-      "_why": "P5: Siobhan's defender aside after the forum lure lands, on the next room entry so it never shows inside the composer. A defender reporting, never 'you've been caught'.",
-      "actions": [ { "type": "hint", "title": "Siobhan", "message": "Ravi forwarded me a dodgy renewal email. I've flagged it." } ]
+      "condition": "globalVars.lodge_lure_forum_landed === true && globalVars.lodge_lure_aside_shown !== true && globalVars.deduction_closed !== true",
+      "_why": "P5 / LODGE_WAVE2_R1: Siobhan's defender aside after the forum lure lands, shown only when the player walks into the foyer (or the office, next trigger) so it never arrives while she is behind the locked office door, and never inside the composer. A defender reporting, never 'you've been caught'. Shown once between the two triggers via lodge_lure_aside_shown.",
+      "actions": [
+        { "type": "set_global", "key": "lodge_lure_aside_shown", "value": true },
+        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me — exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
+      ]
+    },
+    {
+      "id": "t_lodge_forum_lure_aside_office",
+      "on": "room_entered:lodge_office",
+      "once": true,
+      "condition": "globalVars.lodge_lure_forum_landed === true && globalVars.lodge_lure_aside_shown !== true && globalVars.deduction_closed !== true",
+      "_why": "P5 / LODGE_WAVE2_R1: the office twin of t_lodge_forum_lure_aside; same text, shared once-guard.",
+      "actions": [
+        { "type": "set_global", "key": "lodge_lure_aside_shown", "value": true },
+        { "type": "hint", "title": "Siobhan", "message": "Ravi typed the forum password into a fake renewal page before he caught it. He changed it straight away and came to me — exactly right. We're putting two-factor on the forum so a stolen password isn't enough next time." }
+      ]
     },
     {
       "id": "t_lodge_desk_wary_clear",
@@ -5841,6 +5859,54 @@
       "where": { "itemId": "lodge_lv_siobhan_2" },
       "once": true,
       "_why": "P7 / F-010: the bag lever is taught at the first lost-property hand-over from Gwen, before any window. The suitcase trigger below stays as the fallback for a route that finds a bag first.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_quayle_3",
+      "on": "item_picked_up:clipboard",
+      "where": { "itemId": "lodge_lv_quayle_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_menon_3",
+      "on": "item_picked_up:pnw_batteries",
+      "where": { "itemId": "lodge_lv_menon_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_oduya_3",
+      "on": "item_picked_up:gloves_box",
+      "where": { "itemId": "lodge_lv_oduya_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_wrona_3",
+      "on": "item_picked_up:checklist",
+      "where": { "itemId": "lodge_lv_wrona_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_hargreaves_3",
+      "on": "item_picked_up:office-misc-pens",
+      "where": { "itemId": "lodge_lv_hargreaves_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
+      "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
+    },
+    {
+      "id": "t_lodge_taught_bags_lodge_lv_siobhan_3",
+      "on": "item_picked_up:book",
+      "where": { "itemId": "lodge_lv_siobhan_3" },
+      "once": true,
+      "_why": "LODGE_WAVE2_R1: Kwame's lost-property hand-overs (the _3 items) teach the bag lever as Gwen's _2 items do.",
       "actions": [ { "type": "set_global", "key": "lodge_taught_bags", "value": true } ]
     },
     {

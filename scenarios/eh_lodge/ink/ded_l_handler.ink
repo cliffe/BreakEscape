@@ -84,7 +84,7 @@ VAR call_is_callback = false
 + [Go on.]
     Cultists, a rising tide and a bar. I've had worse evenings.
 - As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
+Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast. #delivery: slow, dry
 ~ eh_briefing_done = true
@@ -103,7 +103,7 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 }
 The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
 As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
+Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast.
 ~ eh_briefing_done = true
