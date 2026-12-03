@@ -141,7 +141,8 @@ test('undisguised player near the open gate shuts it at once and keeps it shut',
 test('an undisguised player at the gate means it never opens for the guard, however long he waits', () => {
     // lab_physical_pentest: the old guard override (1e6e6dbba) opened it after 5 s, so a
     // camping undisguised player followed Len through and skipped the hi-vis lesson.
-    const { gates, a, guard, behaviour, events } = setup();
+    // heldUpCapMs: false = the 8 s held-up cap switched off (door-gates-held-up-cap.test.mjs covers the cap)
+    const { gates, a, guard, behaviour, events } = setup({ openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised', heldUpCapMs: false });
     behaviour.turnBackFromGate = () => false;       // keeps wanting through: worst case
     guard.x = 100; guard.y = 140;
     window.player = { x: 100, y: 150 };               // 50px: barred (undisguised)
@@ -243,7 +244,7 @@ test('a guard held at a barred gate turns back after GUARD_TURN_BACK_MS, once', 
 });
 
 test('a guard dwelling beside a barred gate (not crossing) is never turned back', () => {
-    const { gates, guard, behaviour } = setup();
+    const { gates, guard, behaviour } = setup({ openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised', heldUpCapMs: false });
     behaviour.wantsCross = false;
     guard.x = 100; guard.y = 140;
     window.player = { x: 100, y: 150 };
@@ -258,7 +259,7 @@ test('a guard dwelling beside a barred gate (not crossing) is never turned back'
 });
 
 test('the guard retries on his next cycle and crosses once the player has gone, or is disguised', () => {
-    const { gates, a, guard, behaviour, events } = setup();
+    const { gates, a, guard, behaviour, events } = setup({ openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'disguised', heldUpCapMs: false });
     guard.x = 100; guard.y = 140;
     window.player = { x: 100, y: 150 };               // barred
     gates.update(0);
