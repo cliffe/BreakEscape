@@ -179,7 +179,79 @@
           "npcType": "phone",
           "phoneId": "player_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
-          "currentKnot": "start"
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_bags",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "tool_bags"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_devices",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "tool_devices"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_raffle",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "tool_raffle"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_vestry",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "tool_vestry"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_office",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "tool_office"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_vestry_print",
+              "condition": "value !== \"\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "print_row"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:eh_circle_warned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "A word from your handler.",
+                "targetKnot": "circle_warned"
+              }
+            }
+          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -245,7 +317,7 @@
           "observations": "A small key safe on the wall.",
           "locked": true,
           "lockType": "pin",
-          "requires": "0000",
+          "requires": "3917",
           "contents": [
             {
               "type": "keycard",
@@ -267,11 +339,12 @@
             "y": 5.2
           },
           "observations": "The lodge notice board.",
+          "triggerOnInteract": [{"type": "grant_fact", "fact": "lodge_wrona_have_1"}],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "(L4: the alarm company's name; a harbour-pilots photo.)"
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake."
         },
         {
           "type": "notes",
@@ -542,7 +615,7 @@
           },
           "creds": {
             "username": "r.menon",
-            "password": "stand-in-av-pw"
+            "password": "Brinesong"
           },
           "captureProof": [
             {
@@ -614,6 +687,21 @@
         }
       ],
       "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_coffee_cup",
+          "name": "Coffee cup",
+          "takeable": false,
+          "position": {
+            "x": 3.2,
+            "y": 1.6
+          },
+          "observations": "A coffee cup on the AV desk.",
+          "sprite": "coffee_cups1",
+          "hasFingerprint": true,
+          "fingerprintOwner": "lodge_print_b",
+          "fingerprintDifficulty": "easy"
+        },
         {
           "type": "notes",
           "id": "lodge_lectern",
@@ -727,7 +815,7 @@
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
-          "requires": "stand-in-av-pw",
+          "requires": "Brinesong",
           "contents": [
             {
               "type": "notes",
@@ -736,6 +824,14 @@
               "takeable": true,
               "readable": true,
               "text": "Spare set of the lodge keys: R. Menon."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_17",
+              "name": "Recording",
+              "takeable": true,
+              "readable": true,
+              "text": "A screen recording of the hall: the AV desk, the clock in the corner at 21:13, and Ravi sat at it."
             }
           ]
         },
@@ -805,6 +901,30 @@
               "takeable": true,
               "readable": true,
               "text": "A ring of keys on a tag: SPARE, R. MENON."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_19",
+              "name": "Card",
+              "takeable": true,
+              "readable": true,
+              "text": "AV laptop: Brinesong (the band, not the tide)"
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_26",
+              "name": "Cables",
+              "takeable": true,
+              "readable": true,
+              "text": "A tangle of HDMI and power leads."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_27",
+              "name": "Lunch",
+              "takeable": true,
+              "readable": true,
+              "text": "A sandwich in foil."
             }
           ]
         }
@@ -1110,6 +1230,21 @@
       ],
       "objects": [
         {
+          "type": "notes",
+          "id": "lodge_sherry_glass",
+          "name": "Sherry glass",
+          "takeable": false,
+          "position": {
+            "x": 4.2,
+            "y": 2.2
+          },
+          "observations": "A sherry glass, left on the bar.",
+          "sprite": "coffee_cups1",
+          "hasFingerprint": true,
+          "fingerprintOwner": "lodge_print_a",
+          "fingerprintDifficulty": "easy"
+        },
+        {
           "type": "undercounter_fridge",
           "id": "lodge_bar_fridge",
           "name": "Bar fridge",
@@ -1195,11 +1330,27 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_oduya_briefcase_placeholder",
-              "name": "Personal effects",
+              "id": "lodge_item_22",
+              "name": "Invoices",
               "takeable": true,
               "readable": true,
-              "text": "(L4 fills this bag with the clue the plan gives it.)"
+              "text": "A sheaf of dealer invoices."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_23",
+              "name": "Sandwich",
+              "takeable": true,
+              "readable": true,
+              "text": "A cheese sandwich in paper."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_13",
+              "name": "Folded sheet",
+              "takeable": true,
+              "readable": true,
+              "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
             }
           ]
         },
@@ -1216,7 +1367,7 @@
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
-          "requires": "0000",
+          "requires": "0906",
           "contents": [
             {
               "type": "notes",
@@ -1225,6 +1376,14 @@
               "takeable": true,
               "readable": true,
               "text": "A front-row selfie at the lecture, stamped 21:13."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_14",
+              "name": "Note",
+              "takeable": true,
+              "readable": true,
+              "text": "Insurer: leaf 213 travels with you tonight. Do not leave it in the van."
             }
           ]
         },
@@ -1252,11 +1411,19 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_wrona_duffel_placeholder",
-              "name": "Personal effects",
+              "id": "lodge_item_21",
+              "name": "Oilskins",
               "takeable": true,
               "readable": true,
-              "text": "(L4 fills this bag with the clue the plan gives it.)"
+              "text": "Folded oilskins, smelling of the harbour."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_11",
+              "name": "Flask",
+              "takeable": true,
+              "readable": true,
+              "text": "A dented steel hip flask, half full."
             }
           ]
         },
@@ -1313,6 +1480,19 @@
       },
       "npcs": [],
       "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_item_12",
+          "name": "Flask",
+          "takeable": true,
+          "readable": true,
+          "text": "A hip flask left on the end of the bench.",
+          "position": {
+            "x": 4.6,
+            "y": 4.4
+          },
+          "sprite": "notes"
+        },
         {
           "type": "notes",
           "id": "lodge_smokers_bench",
@@ -1590,11 +1770,19 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_quayle_handbag_placeholder",
-              "name": "Personal effects",
+              "id": "lodge_item_20",
+              "name": "Glasses case",
               "takeable": true,
               "readable": true,
-              "text": "(L4 fills this bag with the clue the plan gives it.)"
+              "text": "Reading glasses, a cloth and a lens wipe."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_10",
+              "name": "Ring",
+              "takeable": true,
+              "readable": true,
+              "text": "A heavy ring. A star is cut into the bezel, sinking under three wavy lines."
             }
           ]
         },
@@ -1622,11 +1810,27 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_hargreaves_tote_placeholder",
-              "name": "Personal effects",
+              "id": "lodge_item_24",
+              "name": "Notes",
               "takeable": true,
               "readable": true,
-              "text": "(L4 fills this bag with the clue the plan gives it.)"
+              "text": "A thesis notebook and two biros."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_25",
+              "name": "Snacks",
+              "takeable": true,
+              "readable": true,
+              "text": "A packet of oat biscuits."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_15",
+              "name": "Photocopy",
+              "takeable": true,
+              "readable": true,
+              "text": "A photocopy of a leaf of the Codex, the margins marked in highlighter."
             }
           ]
         },
@@ -1643,7 +1847,25 @@
           "sprite": "phone3",
           "locked": true,
           "lockType": "pin",
-          "requires": "0000"
+          "requires": "1403",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_18",
+              "name": "Photo",
+              "takeable": true,
+              "readable": true,
+              "text": "\"creepy door!!\" A dark door with a brass plate, stamped 21:14."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_item_16",
+              "name": "Picture",
+              "takeable": true,
+              "readable": true,
+              "text": "A photo of a photocopied leaf, held up to the light."
+            }
+          ]
         },
         {
           "type": "photocopier",
@@ -1781,6 +2003,21 @@
       ],
       "objects": [
         {
+          "type": "notes",
+          "id": "lodge_tea_mug",
+          "name": "Mug",
+          "takeable": false,
+          "position": {
+            "x": 6.6,
+            "y": 3.8
+          },
+          "observations": "A mug on the secretary's desk.",
+          "sprite": "coffee_cups1",
+          "hasFingerprint": true,
+          "fingerprintOwner": "lodge_print_c",
+          "fingerprintDifficulty": "easy"
+        },
+        {
           "type": "pc",
           "id": "lodge_siobhan_pc",
           "name": "Siobhan's PC",
@@ -1789,7 +2026,20 @@
             "x": 3.6,
             "y": 2.6
           },
-          "observations": "Siobhan's PC, holding the membership roll."
+          "observations": "Siobhan's PC, holding the membership roll.",
+          "locked": true,
+          "lockType": "password",
+          "requires": "harbourlight",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "lodge_item_28",
+              "name": "Membership roll",
+              "takeable": true,
+              "readable": true,
+              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle. Menon, R.: online as DeepOne. Oduya, D.: private address on file. Wrona, T.: online none. Hargreaves, M. L.: online as Mei Lin Hargreaves."
+            }
+          ]
         },
         {
           "type": "pc",
@@ -1847,7 +2097,7 @@
               "name": "Sticky note",
               "takeable": true,
               "readable": true,
-              "text": "(L4: the PC's password, the second route beside the keylogger; R2-m1.)"
+              "text": "PC: harbourlight"
             }
           ]
         },
@@ -1863,6 +2113,7 @@
           "observations": "The door controller's log panel.",
           "minigameData": {
             "logSource": "door_controller",
+            "anomaly": {"rowId": "s7"},
             "flagActionLabel": "Flag it",
             "flagCue": true,
             "flagActions": [
@@ -1993,7 +2244,7 @@
       "door_sign": "Members of the inner circle only",
       "locked": true,
       "lockType": "biometric",
-      "requires": "lodge_vestry_print",
+      "requires": ["lodge_print_a", "lodge_print_b", "lodge_print_c"],
       "biometricMatchThreshold": 0.7,
       "connections": {
         "south": "lodge_hall",
@@ -2013,6 +2264,7 @@
           "observations": "The vestry reader's log panel.",
           "minigameData": {
             "logSource": "vestry_reader",
+            "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
             "flagCue": true,
             "flagActions": [
@@ -2034,6 +2286,20 @@
             "y": 5.4
           },
           "observations": "The reader's small display.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_vestry_print === \"lodge_print_a\"",
+              "value": "Last print accepted: H. Quayle."
+            },
+            {
+              "condition": "globalVars.lodge_vestry_print === \"lodge_print_b\"",
+              "value": "Last print accepted: R. Menon."
+            },
+            {
+              "condition": "globalVars.lodge_vestry_print === \"lodge_print_c\"",
+              "value": "Last print accepted: S. Doyle."
+            }
+          ],
           "sprite": "hq_badge_reader1"
         },
         {
@@ -2055,10 +2321,7 @@
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
-              "revealsFacts": [
-                "lodge_quayle_have_2"
-              ],
-              "text": "A folded robe."
+              "text": "A folded robe, a name tape sewn in and a star stitched under the collar."
             }
           ]
         },
@@ -2104,7 +2367,7 @@
     }
   },
   "gameClock": {
-    "start": "Fri 20:30",
+    "start": "Fri 21:30",
     "rate": 1
   },
   "logSources": {
@@ -2121,7 +2384,94 @@
           "lodge_sea_steps"
         ]
       },
-      "seedRows": []
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "21:02",
+          "event": "badge_swipe",
+          "as": "ded_l_menon",
+          "where": {
+            "kind": "door",
+            "id": "lodge_hall"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s2",
+          "at": "21:05",
+          "event": "badge_swipe",
+          "as": "ded_l_oduya",
+          "where": {
+            "kind": "door",
+            "id": "lodge_hall"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s3",
+          "at": "21:05",
+          "event": "badge_swipe",
+          "as": "ded_l_wrona",
+          "where": {
+            "kind": "door",
+            "id": "lodge_terrace"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s4",
+          "at": "21:13",
+          "event": "badge_swipe",
+          "as": "ded_l_quayle",
+          "where": {
+            "kind": "door",
+            "id": "lodge_vestry"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s5",
+          "at": "21:20",
+          "event": "badge_swipe",
+          "as": "ded_l_wrona",
+          "where": {
+            "kind": "door",
+            "id": "lodge_terrace"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s6",
+          "at": "21:21",
+          "event": "badge_swipe",
+          "where": {
+            "kind": "door",
+            "id": "lodge_vestry"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s7",
+          "at": "21:22",
+          "event": "badge_swipe",
+          "where": {
+            "kind": "door",
+            "id": "lodge_sea_steps"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s8",
+          "at": "21:25",
+          "event": "badge_swipe",
+          "as": "ded_l_oduya",
+          "where": {
+            "kind": "door",
+            "id": "lodge_hall"
+          },
+          "result": "ok"
+        }
+      ]
     },
     "vestry_reader": {
       "title": "Vestry reader",
@@ -2133,10 +2483,143 @@
           "lodge_vestry_reader"
         ]
       },
-      "seedRows": []
+      "seedRows": [
+        {
+          "id": "s1",
+          "at": "21:13",
+          "event": "badge_swipe",
+          "as": "ded_l_quayle",
+          "where": {
+            "kind": "object",
+            "id": "lodge_vestry_reader"
+          },
+          "result": "ok"
+        },
+        {
+          "id": "s2",
+          "at": "21:14",
+          "event": "badge_swipe",
+          "where": {
+            "kind": "object",
+            "id": "lodge_vestry_reader"
+          },
+          "result": "denied"
+        }
+      ]
     }
   },
   "social": {
+    "osint": {
+      "title": "The Society's forum and Tidings",
+      "sites": [
+        {
+          "id": "lodge_forum",
+          "name": "Society forum",
+          "url": "forum.rlyeh-society.example",
+          "type": "company-site",
+          "logo": false,
+          "pages": [
+            {
+              "id": "posts",
+              "title": "Latest posts",
+              "path": "/latest",
+              "blocks": [
+                {
+                  "id": "lodge_head",
+                  "kind": "heading",
+                  "text": "Latest posts"
+                },
+                {
+                  "id": "lodge_post_a",
+                  "text": "Tuesday. Notes on the harbour tide tables of 1790, for the lecture."
+                },
+                {
+                  "id": "lodge_post_quayle",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "Prof. H. Quayle",
+                  "fact": "lodge_quayle_online"
+                },
+                {
+                  "id": "lodge_post_b",
+                  "text": "Wednesday. Anyone else finding the new member's reading list a bit steep?"
+                },
+                {
+                  "id": "lodge_post_hargreaves",
+                  "kind": "field",
+                  "label": "Signed",
+                  "value": "Mei Lin Hargreaves",
+                  "fact": "lodge_hargreaves_online"
+                },
+                {
+                  "id": "lodge_post_c",
+                  "text": "DeepOne, Friday 21:30. Rare first editions, sale notice: viewing by appointment."
+                },
+                {
+                  "id": "lodge_post_meta",
+                  "kind": "field",
+                  "label": "Posted from",
+                  "value": "DELPHINE-PHONE",
+                  "fact": "lodge_oduya_online"
+                }
+              ]
+            },
+            {
+              "id": "directory",
+              "title": "Directory",
+              "path": "/directory",
+              "blocks": [
+                {
+                  "id": "lodge_dir_head",
+                  "kind": "heading",
+                  "text": "Forum accounts"
+                },
+                {
+                  "id": "lodge_dir_note",
+                  "text": "Accounts: Prof. H. Quayle, R. Menon (moderator), D. Oduya, M. L. Hargreaves. No account is held in the name of T. Wrona.",
+                  "fact": "lodge_wrona_online"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "lodge_tidings",
+          "name": "Tidings",
+          "url": "tidings.example",
+          "type": "social",
+          "logo": false,
+          "profiles": [
+            {
+              "person": "ded_l_oduya",
+              "name": "Delphine Oduya",
+              "handle": "@oduyabooks",
+              "bio": "Antiquarian bookseller.",
+              "posts": [
+                {
+                  "id": "lodge_tid_a",
+                  "text": "Twenty years of Oduya Books today! Cake in the shop.",
+                  "date": "9 June"
+                }
+              ]
+            },
+            {
+              "person": "ded_l_hargreaves",
+              "name": "Mei Lin Hargreaves",
+              "handle": "@meilin_folk",
+              "bio": "Folklore, cats, tea.",
+              "posts": [
+                {
+                  "id": "lodge_tid_b",
+                  "text": "Biscuit is three today!! Tuna for everyone.",
+                  "date": "14 March"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "captures": {
       "revealSecret": true
     },
@@ -2230,21 +2713,27 @@
         "text": "Prof. Quayle's forum posts all carry her own name, 'Prof. H. Quayle'. Never a handle.",
         "label": "Quayle: posts under her own name",
         "subject": "ded_l_quayle",
-        "source": "lodge_catalogue_pc",
+        "source": "lodge_post_quayle",
         "deduction": {
           "suspect": "ded_l_quayle",
           "clue": "own_name",
           "routes": [
-            {
-              "via": "osint",
-              "room": "lodge_library",
-              "place": "her signed forum posts, on the catalogue PC"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_wrona"
-            }
-          ]
+          {
+            "via": "osint",
+            "room": "lodge_library",
+            "place": "her signed forum posts, on the catalogue PC"
+          },
+          {
+            "via": "npc",
+            "id": "ded_l_wrona"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_19",
+            "place": "the membership roll on Siobhan's PC",
+            "room": "lodge_office"
+          }
+        ]
         }
       },
       "lodge_quayle_have_1": {
@@ -2276,7 +2765,21 @@
         "deduction": {
           "suspect": "ded_l_quayle",
           "clue": "drowned_sigil",
-          "routes": []
+          "routes": [
+          {
+            "via": "trigger",
+            "id": "t_lodge_09",
+            "place": "Quayle's handbag, by the library armchair",
+            "room": "lodge_library",
+            "closedBy": "deduction_faded_lodge_quayle_have_2"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_10",
+            "place": "the robing chest in the vestry",
+            "room": "lodge_vestry"
+          }
+        ]
         }
       },
       "lodge_menon_where": {
@@ -2288,13 +2791,19 @@
           "suspect": "ded_l_menon",
           "clue": "in_hall",
           "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_02",
-              "place": "the door controller in the secretary's office",
-              "room": "lodge_office"
-            }
-          ]
+          {
+            "via": "trigger",
+            "id": "t_lodge_02",
+            "place": "the door controller in the secretary's office",
+            "room": "lodge_office"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_17",
+            "place": "the recording on the AV laptop",
+            "room": "lodge_hall"
+          }
+        ]
         }
       },
       "lodge_menon_online": {
@@ -2382,7 +2891,7 @@
         "text": "Delphine Oduya posts her sale notices as DeepOne, on a login Ravi lent her.",
         "label": "Oduya: posts as DeepOne",
         "subject": "ded_l_oduya",
-        "source": "lodge_catalogue_pc",
+        "source": "lodge_post_meta",
         "deduction": {
           "suspect": "ded_l_oduya",
           "clue": "posts_as_deepone",
@@ -2417,13 +2926,26 @@
           "suspect": "ded_l_oduya",
           "clue": "codex_leaf",
           "routes": [
-            {
-              "via": "mail",
-              "room": "lodge_office",
-              "place": "Oduya's mailbox, after the collector's lure",
-              "_why": "her private address is only on the membership roll in the secretary's office, so the lure waits for it (G2)"
-            }
-          ]
+          {
+            "via": "trigger",
+            "id": "t_lodge_13",
+            "place": "Oduya's briefcase on a bar stool",
+            "room": "lodge_bar",
+            "closedBy": "deduction_faded_lodge_oduya_have_1"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_14",
+            "place": "Oduya's phone, charging by her stool",
+            "room": "lodge_bar"
+          },
+          {
+            "via": "mail",
+            "room": "lodge_office",
+            "place": "Oduya's mailbox, after the collector's lure",
+            "_why": "her private address is only on the membership roll in the secretary's office, so the lure waits for it (G2)"
+          }
+        ]
         }
       },
       "lodge_wrona_where": {
@@ -2452,17 +2974,23 @@
         "text": "Tomasz Wrona has no account on the forum.",
         "label": "Wrona: not on the forum",
         "subject": "ded_l_wrona",
-        "source": "lodge_catalogue_pc",
+        "source": "lodge_dir_note",
         "deduction": {
           "suspect": "ded_l_wrona",
           "clue": "not_on_forum",
           "routes": [
-            {
-              "via": "osint",
-              "room": "lodge_library",
-              "place": "the forum directory, on the catalogue PC"
-            }
-          ]
+          {
+            "via": "osint",
+            "room": "lodge_library",
+            "place": "the forum directory, on the catalogue PC"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_19",
+            "place": "the membership roll on Siobhan's PC",
+            "room": "lodge_office"
+          }
+        ]
         }
       },
       "lodge_wrona_have_1": {
@@ -2474,12 +3002,18 @@
           "suspect": "ded_l_wrona",
           "clue": "wave_tattoo",
           "routes": [
-            {
-              "via": "npc",
-              "id": "ded_l_wrona",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
-            }
-          ]
+          {
+            "via": "npc",
+            "id": "ded_l_wrona",
+            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+          },
+          {
+            "via": "object",
+            "id": "lodge_notice_board",
+            "place": "the harbour pilots' photo on the foyer notice board",
+            "room": "lodge_foyer"
+          }
+        ]
         }
       },
       "lodge_wrona_have_2": {
@@ -2491,11 +3025,24 @@
           "suspect": "ded_l_wrona",
           "clue": "hip_flask",
           "routes": [
-            {
-              "via": "npc",
-              "id": "ded_l_menon"
-            }
-          ]
+          {
+            "via": "trigger",
+            "id": "t_lodge_11",
+            "place": "Wrona's duffel by a bar stool",
+            "room": "lodge_bar",
+            "closedBy": "deduction_faded_lodge_wrona_have_2"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_12",
+            "place": "the smokers' bench on the terrace",
+            "room": "lodge_terrace"
+          },
+          {
+            "via": "npc",
+            "id": "ded_l_menon"
+          }
+        ]
         }
       },
       "lodge_hargreaves_where": {
@@ -2507,28 +3054,40 @@
           "suspect": "ded_l_hargreaves",
           "clue": "at_vestry",
           "routes": [
-            {
-              "via": "npc",
-              "id": "ded_l_steward"
-            }
-          ]
+          {
+            "via": "npc",
+            "id": "ded_l_steward"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_18",
+            "place": "Hargreaves's phone, charging on her desk",
+            "room": "lodge_library"
+          }
+        ]
         }
       },
       "lodge_hargreaves_online": {
         "text": "Mei Lin Hargreaves posts on the forum under her own name.",
         "label": "Hargreaves: posts under her own name",
         "subject": "ded_l_hargreaves",
-        "source": "lodge_catalogue_pc",
+        "source": "lodge_post_hargreaves",
         "deduction": {
           "suspect": "ded_l_hargreaves",
           "clue": "own_name",
           "routes": [
-            {
-              "via": "osint",
-              "room": "lodge_library",
-              "place": "her forum posts, on the catalogue PC"
-            }
-          ]
+          {
+            "via": "osint",
+            "room": "lodge_library",
+            "place": "her forum posts, on the catalogue PC"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_19",
+            "place": "the membership roll on Siobhan's PC",
+            "room": "lodge_office"
+          }
+        ]
         }
       },
       "lodge_hargreaves_have_1": {
@@ -2540,16 +3099,29 @@
           "suspect": "ded_l_hargreaves",
           "clue": "codex_leaf",
           "routes": [
-            {
-              "via": "npc",
-              "id": "ded_l_hargreaves",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_oduya"
-            }
-          ]
+          {
+            "via": "trigger",
+            "id": "t_lodge_15",
+            "place": "Hargreaves's tote by the library desk",
+            "room": "lodge_library",
+            "closedBy": "deduction_faded_lodge_hargreaves_have_1"
+          },
+          {
+            "via": "trigger",
+            "id": "t_lodge_16",
+            "place": "Hargreaves's phone, charging on her desk",
+            "room": "lodge_library"
+          },
+          {
+            "via": "npc",
+            "id": "ded_l_hargreaves",
+            "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does"
+          },
+          {
+            "via": "npc",
+            "id": "ded_l_oduya"
+          }
+        ]
         }
       },
       "oduya_address": {
@@ -3076,6 +3648,17 @@
     "deduction_faded_lodge_menon_have_1": false,
     "deduction_faded_lodge_oduya_where": false,
     "deduction_faded_lodge_quayle_where": false,
+    "deduction_faded_lodge_quayle_have_2": false,
+    "deduction_faded_lodge_wrona_have_2": false,
+    "deduction_faded_lodge_oduya_have_1": false,
+    "deduction_faded_lodge_hargreaves_have_1": false,
+    "lodge_taught_bags": false,
+    "lodge_taught_devices": false,
+    "lodge_taught_raffle": false,
+    "lodge_taught_vestry": false,
+    "lodge_taught_office": false,
+    "lodge_vestry_print": "",
+    "se_osint_state": {},
     "eh_circle_warned": false,
     "eh_gate_known": false,
     "eh_sea_door_known": false,
@@ -3501,6 +4084,336 @@
           "type": "hint",
           "title": "Handler",
           "message": "Both of them away at once. Make it count."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_09",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_10"
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_lodge_quayle_have_2",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_10",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_09"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_11",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_11"
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_lodge_wrona_have_2",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_12",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_12"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_have_2"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_13",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_13"
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_lodge_oduya_have_1",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_have_1"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_14",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_14"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_have_1"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_15",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_15"
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_faded_lodge_hargreaves_have_1",
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_have_1"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_16",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_16"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_have_1"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_17",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_17"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_menon_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_18",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_18"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_where"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_19",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_28"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_online"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_online"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_online"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "oduya_address"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_word_out",
+      "on": "global_variable_changed:ded_l_barman_reported",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "condition": "!globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "deduction_tamper",
+          "facts": [
+            "lodge_wrona_have_2",
+            "lodge_quayle_have_2",
+            "lodge_oduya_have_1",
+            "lodge_hargreaves_have_1"
+          ],
+          "text": "Word's got round that you're asking questions. Someone has been tidying away what they don't want found.",
+          "emptyText": "Word's got round, but there was nothing left to tidy."
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_bags",
+      "on": "object_interacted",
+      "where": {
+        "objectType": "suitcase"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_bags",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_phone",
+      "on": "object_interacted",
+      "where": {
+        "objectType": "phone"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_devices",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_laptop",
+      "on": "object_interacted",
+      "where": {
+        "objectType": "laptop"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_devices",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_raffle",
+      "on": "item_picked_up:hq_poster_postit",
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_raffle",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_vestry",
+      "on": "door_unlock_attempt",
+      "where": {
+        "connectedRoom": "lodge_vestry"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_vestry",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_office",
+      "on": "door_unlock_attempt",
+      "where": {
+        "connectedRoom": "lodge_office"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_office",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_print_1",
+      "on": "biometric_scan",
+      "where": {
+        "targetId": "lodge_vestry",
+        "result": "accepted",
+        "owner": "lodge_print_a"
+      },
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_vestry_print",
+          "value": "lodge_print_a"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_print_2",
+      "on": "biometric_scan",
+      "where": {
+        "targetId": "lodge_vestry",
+        "result": "accepted",
+        "owner": "lodge_print_b"
+      },
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_vestry_print",
+          "value": "lodge_print_b"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_print_3",
+      "on": "biometric_scan",
+      "where": {
+        "targetId": "lodge_vestry",
+        "result": "accepted",
+        "owner": "lodge_print_c"
+      },
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_vestry_print",
+          "value": "lodge_print_c"
         }
       ]
     }
