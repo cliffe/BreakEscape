@@ -137,7 +137,7 @@ idle for one continuous second: no open minigame or conversation, no open confir
    the rite's confirm stays down while a hostile suspect is within its attack range of the player, is chasing and closing
    in, or has hit the player in the last 4 seconds. **Pass:** the confirm does not open over a running hit; it opens
    after the fight has been quiet for the idle second (or after the suspect is calmed or knocked out). Record the player's
-   HP when it opens (it should not fall behind the modal) and take the screenshot.
+   HP when it opens (it should not fall behind the modal) and take the screenshot. The suspects' hostile numbers are now the m08 norm (`attackDamage` 4, `chaseSpeed` 90; they were the engine default 10 and 145, which took a full-HP player to a KO in about 12 s): record the HP lost and the time of the fight.
 3. **Minigame.** (fresh game, 77 as Part 3's opening) Open any minigame you can reach in the lodge (the lock screen at a door, a log
    terminal) and, with it open, make the third wrong call with `window.deductionRuntime.recordVerdict(...)`.
    **Pass:** the level reaches 100 and the confirm waits until the minigame closes, then appears once.
@@ -151,18 +151,13 @@ idle for one continuous second: no open minigame or conversation, no open confir
    how long after the punch it showed). Choose "Go below".
    Because the confirm now waits for a quiet moment (Part 3 step 2), it may not appear while she is still swinging: stay
    out of reach (leave the room, or let her calm) until it does, or, if you need the mid-fight close itself, close from the
-   handler's hub with `window.deductionRuntime.close()` while she is hostile.
+   handler's hub with `window.deductionRuntime.close()` while she is hostile (both go through the same `close()`; since live run 2
+   the stand-down also calms a punched suspect, who is hostile in the hostile system only: `isNPCHostile` false and the debrief
+   opens a moment later; run it once from the hub and once with `close()`).
    **Pass:** no error in the console; the fight ends (closing the case calms every hostile suspect: `npcHostileSystem.isNPCHostile`
    false for all five, no further "You were attacked!"), the case closes (`deduction_closed`), the debrief opens, no
    hostile left running in the foyer or hall, no double debrief. A suspect already knocked out stays down.
-2. **Reload mid-fight after `lose_ally` (EP1 d17 review m6).** Fresh game. Make a fight verdict on a suspect whose own
-   outcome list has `lose_ally` (Quayle: confirm the EP1 punch, so the naming is the fight). Check first that the key `ded_fl:ded_l_quayle` is set (see "Reading `ded_fl:` keys" above); if it is not, the setup
-   was not a fight verdict and the step is not testable yet. While she is **still
-   hostile** (do not defeat her), reload the page, answer "RESUME SESSION?" with Resume, and wait for `game_loaded`. The
-   player returns to `lodge_foyer` (expected); walk back to the library. **Pass:** she is still in the library and still
-   hostile (not walked out at once), the global `ded_fl:ded_l_quayle` is still set, and she walks out only once she
-   calms or you leave the room. **Fail:** she walks out of the room while hostile right after the reload (the replay ran
-   before the saved hostility was restored; record the order of the `game_loaded` and hostile-restore log lines).
+2. **Reload mid-fight after `lose_ally` (EP1 d17 review m6).** **Not testable in the lodge:** every lodge `lose_ally` has `leave: false` (the named member stays and will not help again), so a fight verdict there never defers a walk-out and never writes `ded_fl:` (live run 2: Quayle gave `right_guilty` and no key, and no other lodge suspect differs). Run this step on `test_social_deduction_a` instead (`tools/playtest/swap-scenario-game.rb test_social_deduction_a <scenario>`): Venn's outcome lists both hold a `lose_ally` that leaves by default. Confirm the EP1 punch on Venn, check first that `window.gameState.globalVariables['ded_fl:ded_a_venn']` is set (if not, the step is not testable), and while he is **still hostile** reload, answer "RESUME SESSION?" with Resume (`bootstrap` now leaves a rite or fight confirm alone, so it is safe, or use `dismiss`), and wait for `game_loaded`. **Pass:** he is still in his room and hostile (not walked out at once), `ded_fl:ded_a_venn` is still set, and he walks out only once he calms or you leave the room. **Fail:** he walks out while hostile right after the reload (the replay ran before the saved hostility was restored; record the order of the `game_loaded` and hostile-restore log lines).
 
 ## Part 5. Reload
 
