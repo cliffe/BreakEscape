@@ -569,3 +569,15 @@ Checks:
 - **D bridge pins:** `bridge-deduction-d.jsonl:78` (d_door2) and `:107` (d_door3) both check "Take what matters first" and "Wait for the stop?", which match the new text. The d_door1 pin was not changed and is not at those lines.
 
 **Verdict:** both builds pass. 0 blockers and 0 majors; 8 minors (OT-1 to OT-4, BL-1 to BL-3, plus the OT-2 and OT-3 coverage gaps counted within them) and 2 info.
+
+### Slice 4 minors: outcomes (3 Dec)
+
+| ID | Outcome |
+|---|---|
+| OT-1 | Fixed. `postConclude` (`conclude-mission.js`) answers `{stale}` for 401, 419 and a 422 whose body is `invalid_authenticity_token` (the shape `application_controller.rb:17` returns). `postConcludeFresh` refreshes the token (`refreshCsrfToken`: meta tag again, else the current page fetched and its meta read; the app has no token endpoint) and retries once. A stale answer that persists is `failed`, so offline handling, never MISSION ENDED. A real refusal (the 403 Not authorized from `user_not_authorized`, or a 422 with any other body) is still `refused`, with no refresh. Used by `concludeWithRetry` and the background retry. |
+| OT-2 | Tests added in `conclude-offline-title.test.mjs`: stale then success (422, 401, 419), stale that persists then offline, real refusal then MISSION ENDED, background retry stops on a refusal quietly, background retry keeps going on a stale token. |
+| OT-3 | New `conclude-refused-routing.test.mjs` pins `scenario-music-events.js` routing: refused opens the refused options, closes the ringer, no background retry; offline opens the offline options and queues the retry. `ending-check.test.mjs` row 28 was already failing since 17349586d (it counted two ringer-closing branches; the refused branch makes three): updated to three. |
+| OT-4 | Plan P10-OT row and AP-3 text now describe the two titles. |
+| BL-1 | A's `closeRoute` no longer says "stays free" (the sentence is removed); pinned in `deduction-fixture-backlog-r1.test.mjs`. |
+| BL-2 | D's brief now says "Any three cult signs make a cultist, whichever three they are." The test pins it and that the old example is gone. The D bridge pins did not quote the example. |
+| BL-3 | No scenario uses a `status` and `sourceIp` only anomaly (`sis02_energy` has an account). Restored: an anomaly with no account and no user but a status or sourceIp marks the rows with that status on that IP; only an account-less anomaly naming a user takes the EQ15 path. Test added in `log-filter-anomaly-highlight.test.mjs`. |

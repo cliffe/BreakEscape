@@ -63,3 +63,98 @@ test('P10-OT: success is unchanged', async () => {
     const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => ({ ok: true, json: async () => ({ success: true, score: 80 }) }) });
     assert.deepEqual(r, { concluded: true, missing: [], score: 80, offline: false });
 });
+
+// ---- stale CSRF token or session: refresh and retry; never MISSION ENDED ----
+
+const staleBody = { ok: false, status: 422, json: async () => ({ error: 'invalid_authenticity_token' }) };
+
+test('P10-OT: a stale token (422 invalid_authenticity_token), refreshed, then the retry succeeds', async () => {
+    const sent = [];
+    const r = await c.concludeWithRetry(7, {
+        ...noWait, csrf: 'old',
+        refreshCsrf: async (old) => { assert.equal(old, 'old'); return 'new'; },
+        fetch: async (url, init) => {
+            sent.push(init.headers['X-CSRF-Token']);
+            return sent.length === 1 ? staleBody : { ok: true, json: async () => ({ success: true, score: 70 }) };
+        },
+    });
+    assert.deepEqual(sent, ['old', 'new']);
+    assert.deepEqual(r, { concluded: true, missing: [], score: 70, offline: false });
+});
+
+test('P10-OT: 401 and 419 also refresh and retry', async () => {
+    for (const status of [401, 419]) {
+        let n = 0;
+        const r = await c.concludeWithRetry(7, {
+            ...noWait, csrf: 'old', refreshCsrf: async () => 'new',
+            fetch: async () => (++n === 1 ? { ok: false, status } : { ok: true, json: async () => ({ success: true }) }),
+        });
+        assert.equal(n, 2);
+        assert.equal(r.concluded, true);
+        assert.equal(r.offline, false);
+        assert.ok(!r.refused);
+    }
+});
+
+test('P10-OT: a stale token that persists is offline handling, not MISSION ENDED', async () => {
+    for (const refreshCsrf of [async () => 'new', async () => '']) {
+        let n = 0;
+        const r = await c.concludeWithRetry(7, { ...noWait, csrf: 'old', refreshCsrf, fetch: async () => { n++; return staleBody; } });
+        assert.equal(r.offline, true);
+        assert.equal(r.concluded, true);
+        assert.ok(!r.refused);
+        assert.ok(n >= 3, 'every attempt was tried');
+    }
+});
+
+test('P10-OT: a real refusal (403 Not authorized, or a 422 with another body) is MISSION ENDED', async () => {
+    let refreshed = 0;
+    for (const res of [{ ok: false, status: 403, json: async () => ({ error: 'Not authorized' }) },
+                       { ok: false, status: 422, json: async () => ({ error: 'nope' }) }]) {
+        const r = await c.concludeWithRetry(7, { ...noWait, refreshCsrf: async () => { refreshed++; return 'x'; }, fetch: async () => res });
+        assert.equal(r.refused, true);
+        assert.equal(r.offline, false);
+    }
+    assert.equal(refreshed, 0, 'a real refusal does not refresh');
+    assert.equal(c.refusedEndingOptions({}).headerText, 'MISSION ENDED');
+});
+
+// ---- the background retry ----
+
+const fakeWindow = () => ({ addEventListener() {}, removeEventListener() {}, setInterval, clearInterval });
+
+test('P10-OT: the background retry stops on a real refusal, quietly, and never records', async () => {
+    const notes = [];
+    let n = 0;
+    const q = c.queueConcludeRetry(7, {
+        window: fakeWindow(), every: 1e9, sync: async () => {}, notify: (...a) => notes.push(a),
+        fetch: async () => { n++; return { ok: false, status: 403, json: async () => ({ error: 'Not authorized' }) }; },
+    });
+    const res = await q.attempt();
+    assert.equal(res.refused, true);
+    assert.equal(n, 1);
+    assert.equal(await q.attempt(), null, 'stopped: no further request');
+    assert.equal(n, 1);
+    assert.deepEqual(notes, []);
+});
+
+test('P10-OT: the background retry keeps going on a stale token, and records after a refresh', async () => {
+    const notes = [];
+    let n = 0;
+    const q = c.queueConcludeRetry(7, {
+        window: fakeWindow(), every: 1e9, sync: async () => {}, notify: (...a) => notes.push(a), csrf: 'old',
+        refreshCsrf: async () => 'new',
+        fetch: async () => (++n === 1 ? staleBody : { ok: true, json: async () => ({ success: true, score: 5 }) }),
+    });
+    const res = await q.attempt();
+    assert.equal(res.concluded, true);
+    assert.equal(notes[0][0], c.RECORDED_NOTICE);
+    q.stop();
+    const q2 = c.queueConcludeRetry(7, {
+        window: fakeWindow(), every: 1e9, sync: async () => {}, notify: () => {}, csrf: 'old',
+        refreshCsrf: async () => '', fetch: async () => staleBody,
+    });
+    assert.equal((await q2.attempt()).failed, true);
+    assert.equal((await q2.attempt()).failed, true, 'still trying');
+    q2.stop();
+});

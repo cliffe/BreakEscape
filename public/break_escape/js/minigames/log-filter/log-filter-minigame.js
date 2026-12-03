@@ -686,6 +686,12 @@ export class LogFilterMinigame extends MinigameScene {
             if (!this._anomaly) return false;
             // An anomaly with no `account` (a `user`-keyed one over explicit entries, or a keyless one)
             // used to compare undefined === undefined and mark every row (EQ15): match it by user and IP.
+            // An anomaly keyed only by `status` and `sourceIp` (no account, no user) keeps its old marking:
+            // the rows with that status on that IP.
+            const a = this._anomaly;
+            if (a.account == null && a.user == null && (a.status != null || a.sourceIp != null)) {
+                return entry.status === a.status && entry.sourceIp === a.sourceIp;
+            }
             if (this._anomaly.account == null) return this._isAnomalyEntry(entry);
             return entry.account === this._anomaly.account ||
                    entry.user === this._anomaly.account ||

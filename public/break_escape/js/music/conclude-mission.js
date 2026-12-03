@@ -29,10 +29,56 @@ export const RECORDED_NOTICE = 'Mission result recorded.';
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+/** The page's CSRF token, re-read from the meta tag (a page that re-renders it, or a host that rotates it). */
+function readCsrfMeta() {
+    return typeof document !== 'undefined'
+        ? document.querySelector('meta[name="csrf-token"]')?.content || '' : '';
+}
+
+/**
+ * A fresh CSRF token after a stale answer. The app has no token endpoint, so: the meta tag again,
+ * and when that is the token that just failed, the current page fetched (same origin, with the
+ * session cookie) and its meta tag read. Resolves '' when no new token could be found.
+ * @param {string} oldToken - the token that was rejected
+ * @param {object} [deps] - refreshCsrf (replaces all of this), fetch
+ */
+export async function refreshCsrfToken(oldToken, deps = {}) {
+    if (deps.refreshCsrf) return (await deps.refreshCsrf(oldToken)) || '';
+    const fromMeta = readCsrfMeta();
+    if (fromMeta && fromMeta !== oldToken) return fromMeta;
+    const fetchImpl = deps.fetch ?? (typeof fetch === 'function' ? fetch : null);
+    if (!fetchImpl || typeof location === 'undefined') return '';
+    try {
+        const res = await fetchImpl(location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+        if (!res.ok) return '';
+        const m = /<meta[^>]*name=["']csrf-token["'][^>]*content=["']([^"']+)["']/i.exec(await res.text());
+        return m && m[1] !== oldToken ? m[1] : '';
+    } catch (err) {
+        return '';
+    }
+}
+
+/**
+ * postConclude, refreshing the CSRF token and trying once more when the answer says the token or
+ * session is stale. A stale answer that persists is { failed: true }: offline handling, never a refusal.
+ */
+async function postConcludeFresh(gameId, deps) {
+    let result = await postConclude(gameId, deps);
+    if (!result.stale) return result;
+    const used = deps.csrf ?? readCsrfMeta();
+    const token = await refreshCsrfToken(used, deps);
+    if (!token) return { failed: true, why: `HTTP ${result.status}: session or token stale and no fresh token found` };
+    deps.csrf = token;
+    result = await postConclude(gameId, deps);
+    if (result.stale) return { failed: true, why: `HTTP ${result.status}: session or token still stale after a refresh` };
+    return result;
+}
+
 /**
  * One conclude request. Resolves { concluded, missing } when the server answered,
  * { refused: true, status } when it answered with a 4xx (408 and 429 excepted: those
- * are "try again", not a refusal), or { failed: true, why } when it gave no usable
+ * are "try again", not a refusal; 401, 419 and a 422 invalid-token body give
+ * { stale: true, status }, which is not an answer about the result), or { failed: true, why } when it gave no usable
  * answer (network error, 5xx, a body that is not JSON).
  * @param {string|number} gameId
  * @param {object} [deps] - fetch, csrf
@@ -52,6 +98,14 @@ export async function postConclude(gameId, deps = {}) {
         return { failed: true, why: `request did not reach the server (${err?.message || err})` };
     }
     if (!response.ok) {
+        // A stale CSRF token (Rails answers 422 with error: invalid_authenticity_token) or an expired
+        // session (401, 419) is not the server judging the result: the caller refreshes and retries.
+        if (response.status === 401 || response.status === 419) return { stale: true, status: response.status };
+        if (response.status === 422) {
+            let body = null;
+            try { body = await response.json?.(); } catch (err) { body = null; }
+            if (body && body.error === 'invalid_authenticity_token') return { stale: true, status: 422 };
+        }
         if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
             return { refused: true, status: response.status };
         }
@@ -78,12 +132,13 @@ export async function postConclude(gameId, deps = {}) {
  */
 export async function concludeWithRetry(gameId, deps = {}) {
     if (!gameId) return { concluded: true, missing: [], offline: false };
+    deps = { ...deps };
     const delays = deps.delays ?? CONCLUDE_RETRY_DELAYS_MS;
     const wait = deps.wait ?? sleep;
     let last;
     for (let attempt = 0; attempt <= delays.length; attempt++) {
         if (attempt > 0) await wait(delays[attempt - 1]);
-        last = await postConclude(gameId, deps);
+        last = await postConcludeFresh(gameId, deps);
         // A refusal is an answer: no retry, and not offline.
         if (last.refused) return { concluded: false, missing: [], offline: false, refused: true, status: last.status };
         if (!last.failed) return { ...last, offline: false };
@@ -175,6 +230,7 @@ export function queueConcludeRetry(gameId, deps = {}) {
     const w = deps.window ?? (typeof window !== 'undefined' ? window : null);
     const every = deps.every ?? BACKGROUND_RETRY_MS;
     const notify = deps.notify ?? ((msg, type, title) => w?.gameAlert?.(msg, type, title, 5000));
+    deps = { ...deps };
     let timer = null;
     let done = false;
     let busy = false;
@@ -191,7 +247,7 @@ export function queueConcludeRetry(gameId, deps = {}) {
         busy = true;
         try {
             await (deps.sync ?? w?.stateSync?.sync?.bind(w.stateSync))?.();
-            const result = await postConclude(gameId, deps);
+            const result = await postConcludeFresh(gameId, deps);
             if (result.failed) return result;
             if (result.refused) { stop(); return result; }
             stop();

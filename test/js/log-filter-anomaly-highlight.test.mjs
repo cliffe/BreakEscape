@@ -97,3 +97,16 @@ test('status and sourceIp still match an anomaly row that has another account', 
     const trs = table({ logType: 'ics_rdp', logEntries: entries, anomaly: { account: 'c.ellison', sourceIp: '10.2.4.12', status: 'ACTIVE' } });
     assert.deepEqual(trs.map(r => r.classes.has('lf-anomaly-row')), [false, true]);
 });
+
+// BL-3 (final_R1): an anomaly keyed only by status and sourceIp (no account, no user) over explicit
+// entries keeps its old marking: the rows with that status on that IP. Only an account-less anomaly
+// that names a user takes the new path.
+test('BL-3: a status + sourceIp anomaly with no account or user marks the matching rows', () => {
+    const entries = [
+        { account: 'a.one', sourceIp: '10.0.0.1', status: 'CLOSED' },
+        { account: 'c.ellison', sourceIp: '10.2.4.12', status: 'ACTIVE' },
+        { account: 'b.two', sourceIp: '10.2.4.12', status: 'CLOSED' }
+    ];
+    const trs = table({ logType: 'ics_rdp', logEntries: entries, anomaly: { sourceIp: '10.2.4.12', status: 'ACTIVE' } });
+    assert.deepEqual(trs.map(r => r.classes.has('lf-anomaly-row')), [false, true, false]);
+});

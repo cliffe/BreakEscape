@@ -45,7 +45,15 @@ test('R1-F8: A\'s altar confirm does not claim unnamed guests are still to go fr
   assert.equal(c[0].text, 'End the evening here?');
 });
 
-test('R1-F10: D\'s brief gives a worked example of marked clues making a cultist', { skip }, () => {
+test('R1-F10: D\'s brief states the three-sign rule without naming any suspect\'s clues', { skip }, () => {
   const d = render('test_social_deduction_d');
-  assert.match(d.scenario_brief, /Three cult signs make a cultist: a sigil ring, a burner SIM and a promotion, say\./);
+  assert.match(d.scenario_brief, /Devotee: Has three or more marked clues\. Any three cult signs make a cultist, whichever three they are\./);
+  assert.doesNotMatch(d.scenario_brief, /sigil ring, a burner SIM and a promotion/);
+});
+
+test('R1-BL1: A\'s closeRoute does not claim unnamed guests stay free', { skip }, () => {
+  const a = render('test_social_deduction_a');
+  const hits = collect(a, (o) => typeof o.closeRoute === 'string');
+  assert.ok(hits.length >= 1);
+  for (const h of hits) assert.doesNotMatch(h.closeRoute, /stays free/);
 });
