@@ -1085,6 +1085,7 @@ module ValidateSocial
       issues.concat(dl14_refs(d))
       issues.concat(dl14_solved(d))
       issues.concat(dl14_notes(d))
+      issues.concat(dl14_show_marked(d))
       issues.concat(dl14_unlockable(d))
       issues.uniq
     end
@@ -1230,6 +1231,20 @@ module ValidateSocial
         issues << err("DL14: the ink of '#{n['id']}' completes solved task '#{solved}'; only the runtime may")
       end
       issues
+    end
+
+    # showMarked: a boolean, or a condition string over declared globals (the board's evaluateActionCondition grammar)
+    def self.dl14_show_marked(d)
+      return [] unless d.ded.key?('showMarked')
+
+      sm = d.ded['showMarked']
+      return [] if sm == true || sm == false
+
+      unless sm.is_a?(String) && BreakEscape::ActionCondition.well_formed?(sm) && !BreakEscape::ActionCondition.globals_in(sm).empty?
+        return [err("DL14: deduction 'showMarked' must be true, false or a condition the engine can read (globalVars.x ...): #{sm.inspect}")]
+      end
+      BreakEscape::ActionCondition.globals_in(sm).reject { |g| d.ctx.all_globals.key?(g) }
+        .map { |g| err("DL14: deduction 'showMarked' reads '#{g}', which is not declared") }
     end
 
     def self.dl14_notes(d)

@@ -2018,6 +2018,7 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "showMarked": {"oneOf": [{"type": "boolean"}, {"type": "string"}], "description": "Whether the board shows the marked star (markedLabel) on clues: true, false, or a condition string over declared globals (globalVars.x === true, the action-condition grammar), re-read on every draw. Absent means true. Board view only: the solver, markedAtLeast, the debrief and the server still use marked. A closed board always shows the star."},
         "markedLabel": {"type": "string"},
         "earlyCollapse": {
           "type": "object",

@@ -494,6 +494,19 @@ test('DL10: the brief holds each profile, implies no count, and says guiltyCount
   expectOnly(r[4], 10, "'The one who' implies there is one ENTROPY agent (ink of 'ded_b_security_manager')");
 });
 
+test('DL14: showMarked is a boolean or a readable condition over declared globals', { skip }, () => {
+  const r = lintAll([
+    { json: mut((j) => { ded(j).showMarked = false; }) },
+    { json: mut((j) => { ded(j).showMarked = 'globalVars.c_released_x === true'; }) },
+    { json: mut((j) => { ded(j).showMarked = 'sometimes'; }) },
+    { json: mut((j) => { ded(j).showMarked = 3; }) },
+  ]);
+  assert.deepEqual(r[0].filter((m) => /showMarked/.test(m)), [], 'false is fine');
+  expectOnly(r[1], 14, "deduction 'showMarked' reads 'c_released_x', which is not declared");
+  expectOnly(r[2], 14, "deduction 'showMarked' must be true, false or a condition the engine can read");
+  expectOnly(r[3], 14, "deduction 'showMarked' must be true, false or a condition the engine can read");
+});
+
 test('DL14: references, keys and the solved task', { skip }, () => {
   const r = lintAll([
     { json: mut((j) => {
