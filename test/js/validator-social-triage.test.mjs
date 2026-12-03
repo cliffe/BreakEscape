@@ -97,7 +97,8 @@ function mini() {
 }
 
 test('a clean triage and defender scenario raises nothing', { skip }, () => {
-  assert.deepEqual(lint('tr_clean'), []);
+  // tr_clean shares the found jed_pc account, whose client-set gate draws the expected best-effort warning.
+  assert.deepEqual(lint('tr_clean').filter((s) => !/best-effort gate/.test(s)), []);
 });
 
 test('the minimal inline scenario is clean (guards the mutation tests below)', { skip }, () => {
@@ -253,7 +254,8 @@ test('05 N5: playerSent entries and the playerSentAuth table', { skip }, () => {
   has(/❌.*sent_notable\]\.messages\[s1\]: a playerSent entry has no set-level playerSentAuth/);
   has(/❌.*sent_notable\]\.playerSentAuth must be an object/);
   // {account_address} and {domain} are the only placeholders and the clean fixture's rows use them
-  assert.deepEqual(lint('tr_clean'), []);
+  // tr_clean shares the found jed_pc account, whose client-set gate draws the expected best-effort warning.
+  assert.deepEqual(lint('tr_clean').filter((s) => !/best-effort gate/.test(s)), []);
 });
 
 test('05 N5: playerSentAuth needs a row per landing-page domain id when the scenario has a menu', { skip }, () => {
@@ -398,7 +400,8 @@ test('03 N6 defender: factMitigations, reduceNote, options and completion global
   has(/❌.*defender\.indicators must be an array/);
   has(/⚠️.*more than one defender-mode case-file/);
   // the clean fixture's defender block (two facts, each with a good and a wrong pick) raised nothing
-  assert.deepEqual(lint('tr_clean'), []);
+  // tr_clean shares the found jed_pc account, whose client-set gate draws the expected best-effort warning.
+  assert.deepEqual(lint('tr_clean').filter((s) => !/best-effort gate/.test(s)), []);
 });
 
 test('03 N6 defender: the block must exist and be completable', { skip }, () => {
@@ -463,7 +466,8 @@ test('the CLI under --strict-social exits 1 on the broken fixture and 0 on the c
   // missing triage-workstation sprite, which the wiring packet (P3-W) adds; that check is not this area's.
   const good = cli(join(fx, 'tr_clean/scenario.json.erb'), '--strict-social');
   const social = good.stdout.split('\n').filter((l) => /❌ ERROR: SOCIAL|⚠️ SOCIAL/.test(l));
-  assert.deepEqual(social.filter((l) => !/assets\/objects\/.*\.png does not exist/.test(l)), []);
+  // The found jed_pc account's client-set gate draws the expected best-effort warning; that is the mail area's.
+  assert.deepEqual(social.filter((l) => !/assets\/objects\/.*\.png does not exist/.test(l) && !/best-effort gate/.test(l)), []);
 });
 
 test('05 "Either tick counts": truth.flagAlternatives shape and membership', { skip }, () => {
