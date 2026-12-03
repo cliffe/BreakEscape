@@ -161,14 +161,14 @@ const errorText = () => {
     return { box, msg: box?._html || '', detail: flat(screen).find(e => e.className === 'flipper-error-detail')?.textContent };
 };
 
-test('emulating with no reader (cloner opened from inventory) says so', () => {
+test('emulating with no reader (cloner opened from inventory) says to go to a reader', () => {
     const refused = [];
     const g = makeGame({ mode: 'unlock', availableCards: [], hasCloner: true, onRefused: (r) => refused.push(r) });
     g.handleEmulate(em());
     const { box, msg, detail } = errorText();
-    assert.match(msg, /No reader here/);
+    assert.match(msg, /Hold it at a reader/);
     assert.match(box.className, /flipper-notice/);
-    assert.match(detail, /door's card reader/);
+    assert.match(detail, /Emulating needs a card reader/);
     assert.deepEqual(refused, [], 'not a door refusal');
     g.cleanup();
 });
