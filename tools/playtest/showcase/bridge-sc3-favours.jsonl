@@ -83,14 +83,14 @@
 {"cmd": "moveToNear", "id": "sc3_manager"}
 {"cmd": "interact", "id": "sc3_manager"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c = window.__s.choices(); if (!(c.length === 4 && c[2] === 'What was it you needed?' && !c.some(x => /Need a hand/.test(x)) && !c.some(x => /4417/.test(x)))) return false; window.__lines = []; if (!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L = window.__s.lines().join(' | '); return window.__s.g().sc3_manager_asked === true && /My spare keycard\\. It's in lost property, locker room, code 4417\\. Bring it back and you can keep a guest card\\./.test(L); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c = window.__s.choices(); if (!(c.length === 4 && c[0] === 'What was it you needed?' && !c.some(x => /Need a hand/.test(x)) && !c.some(x => /4417/.test(x)))) return false; window.__lines = []; if (!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L = window.__s.lines().join(' | '); return window.__s.g().sc3_manager_asked === true && /My spare keycard\\. It's in lost property, locker room, code 4417\\. Bring it back and you can keep a guest card\\./.test(L); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "moveToNear", "id": "sc3_developer"}
 {"cmd": "moveToNear", "id": "sc3_developer"}
 {"cmd": "interact", "id": "sc3_developer"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c = window.__s.choices(); if (!(c.length === 4 && c[2] === 'What was it you needed?' && !c.some(x => /Need a hand/.test(x)) && !c.some(x => /4417/.test(x)))) return false; window.__lines = []; if (!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L = window.__s.lines().join(' | '); return window.__s.g().sc3_developer_asked === true && /My charger\\. It's in locker 3, locker room, code 4417\\. Bring it back and I'll let you in\\./.test(L); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c = window.__s.choices(); if (!(c.length === 4 && c[0] === 'What was it you needed?' && !c.some(x => /Need a hand/.test(x)) && !c.some(x => /4417/.test(x)))) return false; window.__lines = []; if (!(await window.__s.pick('What was it you needed'))) return false; await window.__s.hub(); const L = window.__s.lines().join(' | '); return window.__s.g().sc3_developer_asked === true && /My charger\\. It's in locker 3, locker room, code 4417\\. Bring it back and I'll let you in\\./.test(L); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "note", "message": "J1.4 members PC: both handle fields; Osei clear by count; Halloway and Pike both still open (the aha)"}
