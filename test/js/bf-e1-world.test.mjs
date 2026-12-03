@@ -74,6 +74,24 @@ test('E1-a: the line needs every fact held; a list with a new fact shows none', 
     assert.doesNotMatch(window.__panels[0].body, /already/);
 });
 
+test('E1-a: a deduction route-form grant (no fact ids) says "already" only once the runtime vouches for the route', () => {
+    setup();
+    const routeList = [panelList[1], { type: 'grant_facts', facts: [], route: 0, place: 'the log' }];
+    const opts = { source: 'object_interact', objectId: 'gw', objectData: obj };
+    const seen = [];
+    window.deductionRuntime = { routeHeld: (o, n) => { seen.push([o.objectId, n]); return window.__held === true; } };
+    window.__held = false;
+    quietly(() => applyActions(routeList, opts));
+    assert.doesNotMatch(window.__panels[0].body, /already/, 'first click: the claim has not settled');
+    window.__held = true;
+    quietly(() => applyActions(routeList, opts));
+    assert.match(window.__panels[1].body, /Noted: already in your case file\./);
+    assert.deepEqual(seen[1], ['gw', 0]);
+    delete window.deductionRuntime;
+    quietly(() => applyActions(routeList, opts));
+    assert.doesNotMatch(window.__panels[2].body, /already/, 'no runtime: not held');
+});
+
 test('E1-a: without display "panel" a hint is still a toast (no panel)', () => {
     setup();
     click([{ type: 'hint', title: 'T', message: 'Plain hint.' }]);

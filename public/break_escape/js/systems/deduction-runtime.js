@@ -472,6 +472,9 @@ export function installDeductionRuntime({
                 return { granted: false };
             }
             const facts = await grantEntries(answer.facts, options);
+            // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
+            // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
+            if (key.startsWith(PREFIX.pr)) routeFacts.set(key, facts.slice());
             return { granted: true, facts };
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
@@ -500,6 +503,15 @@ export function installDeductionRuntime({
     }
 
     const warnedNoRow = new Set();
+    // The cells each settled route claim earned this session, by its ded_pr key (not kept over a reload).
+    const routeFacts = new Map();
+    /** True once the route's claim settled and every cell it earned is held (the "already in your case file" line). */
+    function routeHeld(options, n) {
+        const claim = claimFor(options);
+        if (!claim || typeof n !== 'number') return false;
+        const facts = routeFacts.get(`${PREFIX.pr}${claim.via}:${claim.id ?? ''}:${n}`);
+        return Array.isArray(facts) && facts.length > 0 && facts.every((f) => globals()[intelGlobal(f)] === true);
+    }
     /** The route form of a shipped grant (§4.1): options through the claim table, `ded_pr` before the post. */
     function claimRoute(options, n) {
         const claim = claimFor(options);
@@ -1291,6 +1303,7 @@ export function installDeductionRuntime({
         startFight,
         claimCell,
         claimRoute,
+        routeHeld,
         claimFor,
         close,
         submitFinal,

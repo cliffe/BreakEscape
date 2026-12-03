@@ -587,6 +587,22 @@ test('cells: one claim per row; a refused claim grants nothing; a non-cell fact 
     r.rt.uninstall();
 });
 
+test('routeHeld: false until the route claim settles and its cells are held; per source and number', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt', 'y_debt'] } } });
+    const opts = { source: 'object_interact', objectId: 'o1' };
+    assert.equal(t.rt.routeHeld(opts, 0), false, 'nothing claimed yet');
+    await t.rt.claimRoute(opts, 0);
+    t.g.se_intel_x_debt = true; t.g.se_intel_y_debt = true;
+    assert.equal(t.rt.routeHeld(opts, 0), true);
+    delete t.g.se_intel_y_debt;
+    assert.equal(t.rt.routeHeld(opts, 0), false, 'one of the two cells is no longer held');
+    t.g.se_intel_y_debt = true;
+    assert.equal(t.rt.routeHeld(opts, 1), false, 'another route number');
+    assert.equal(t.rt.routeHeld({ source: 'object_interact', objectId: 'o2' }, 0), false, 'another object');
+    assert.equal(t.rt.routeHeld({ source: 'osint' }, 0), false);
+    t.rt.uninstall();
+});
+
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
     const t = setup({ stub: { routeGrants: { 'trigger:t1:2': ['x_debt', 'y_debt'] } } });
     let pr;

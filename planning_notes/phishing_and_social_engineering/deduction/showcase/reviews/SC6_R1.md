@@ -418,3 +418,16 @@ Run after the bridge fixes in 5a9bdc880 at HEAD `bd035c466336f9da49d4833dbaed3b2
 | sc6 | 57/61 FAIL | bridge line 251 (seq 251): gateway panel again, "already in your case file" line not found | `/data/tmp/scratch/ded-scbr2/sc6/sc6.log` |
 
 Later failure: bridge line 265 (seq 265), the contract pinboard step. Its DIAG shows `"r":false` with room `sc6_it_room` and `mg:null`, with a toast "You have enough to decide a...". That matches the cascade from the first panel not being shut, as above.
+
+## Bridge diagnosis 2 (2026-12-03, logs in `/data/tmp/scratch/ded-scbr2/sc6/`; logs and code only, no live game)
+
+Port note: the re-run above used 3085, which AGENTS.md reserves. Any re-run uses 3087 or higher.
+
+| Failure | Cause | Class | Evidence | Action |
+|---|---|---|---|---|
+| bridge line 125 (seq 251), gateway again, "already in your case file" | Engine, not the bridge, and not the close path. The first panel did close: line 120 passed, `moveToNear sc6_gateway` and `interact` ran without a blocking-UI refusal (seq 242-249). The second click opened a real panel with no "already" line (the held-line is added only when `factsAlreadyHeld` finds ids). In a deduction case the server ships the gateway's `grant_facts` in the route form (`deduction_case.rb:1094-1108`, no fact ids), so the check saw no facts | Engine bug (fixed): see the SC3 section's "Engine bug found" | `apply-actions.js` `factsAlreadyHeld`; real modules checked in a Node probe: a plain list gives the line on click 2 | `routeHeld` in the runtime and the route form handled in `apply-actions.js`; tests in `bf-e1-world.test.mjs` and `social-deduction-runtime.test.mjs` |
+| bridge line 125, the panel is still open 0.2 s after `panelShut` (seq 257: blocking-UI shows the gateway panel) | Not proven. One panel per click would be shut by one X click, but the DIAG did not record the panel count or text. A click that opens two panels would leave one | Unproven | Log seq 250-257 | `panelShut` now closes every panel (up to three) and records the largest count in `S.panelsSeen`; line 125's DIAG prints it |
+| bridge line 132 (seq 265), contract pinboard | Cascade: the gateway panel was still open, so `moveToNear` and `interact` returned `blocking-ui` (seq 257-263). The pinboard's own "already" line has the same route-form cause as line 125 | Cascade, plus the same engine bug | | |
+| lines 317 and 321 (referral list) | Not touched; another agent owns the referral list (see the diagnosis above) | | | |
+
+Re-run: `sc6`. Wait for the R3 plan? The concern form and the close are what R3 rewrites; the run's gateway and pinboard steps are not, so a run now settles lines 125 and 132, but its results after the concern form will move. Worth running now only to confirm the engine fix; the full pass is after R3.

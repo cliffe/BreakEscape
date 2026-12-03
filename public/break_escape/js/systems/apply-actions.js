@@ -253,15 +253,23 @@ function hasPanelHint(actions) {
 
 // True when the list grants at least one fact and every fact it grants is already held (its
 // se_intel_ global is true). Conditions are not read: a list is one object's clue set.
-function factsAlreadyHeld(actions) {
+// In a deduction case the server ships a cell grant in the route form (a numeric `route`, no fact
+// ids): such a grant counts as held when the runtime's routeHeld says its claim settled and its
+// cells are held. A list with a route the runtime cannot vouch for is not held.
+function factsAlreadyHeld(actions, options = {}) {
     const globals = (typeof window !== 'undefined' && window.gameState?.globalVariables) || {};
     const ids = [];
+    const routes = [];
     for (const a of actions) {
         if (!a) continue;
         if (a.type === 'grant_fact' && typeof a.fact === 'string' && a.fact) ids.push(a.fact);
         else if (a.type === 'grant_facts' && Array.isArray(a.facts)) ids.push(...a.facts.filter(f => typeof f === 'string' && f));
+        if ((a.type === 'grant_fact' || a.type === 'grant_facts') && typeof a.route === 'number') routes.push(a.route);
     }
-    return ids.length > 0 && ids.every(id => globals[id.startsWith('se_intel_') ? id : `se_intel_${id}`] === true);
+    if (ids.length === 0 && routes.length === 0) return false;
+    const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
+    if (routes.some(n => !(rt && typeof rt.routeHeld === 'function' && rt.routeHeld(options, n)))) return false;
+    return ids.every(id => globals[id.startsWith('se_intel_') ? id : `se_intel_${id}`] === true);
 }
 
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
@@ -284,7 +292,7 @@ export function applyActions(actions, options = {}) {
     let stopped = false;   // a gated remove took over the rest of the list
     // Hint panel line (BF-E1 E1-a): read before any action in the list runs, so a grant earlier in
     // the list cannot make its own facts look already held. Only for a list with a panel hint.
-    const clueHeld = hasPanelHint(actions) ? factsAlreadyHeld(actions) : false;
+    const clueHeld = hasPanelHint(actions) ? factsAlreadyHeld(actions, options) : false;
     for (const [index, action] of actions.entries()) {
         if (stopped) break;
         if (action && action.condition !== undefined) {
