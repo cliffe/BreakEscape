@@ -12,7 +12,9 @@ Built 3 Dec 2026 from `build/deduction` at HEAD 30b1018a2. One table of every op
 | Nit | 5 |
 | **Total** | **87** |
 
-"Open" includes fixes whose live proof is still owed (status says so). Gated work (art, voice, disk, owner forms) is listed separately and not counted. Severity for Walkthrough items: its "must fix" maps to Major, "should fix" and "minor" to Minor, except Problem 6, promoted to Major.
+"Open" includes fixes whose live proof is still owed (status says so). Gated work (art, voice, disk, owner forms) is listed separately and not counted.
+
+**Wave 4 sweep (3 Dec, `LODGE_WAVE4_CHECKLIST.md`):** the Status column of the minors and nits was re-checked against the build at 85d2650c7. 21 rows are now marked fixed with a hash, 2 obsolete. The counts table above is the original and has not been recomputed; the checklist has the live counts. Severity for Walkthrough items: its "must fix" maps to Major, "should fix" and "minor" to Minor, except Problem 6, promoted to Major.
 
 ## Sources read
 
@@ -46,47 +48,47 @@ Owner key: data = scenario.json.erb, ink = scenarios/eh_lodge/ink, engine = app 
 | F-018 | Major | Finish click gave "The case file could not be closed yet" in a first game; cause not found, fresh game closed | L7_LIVE_RUN Part 1 step 3 | engine | open | Related 6fed71f47 pins two failed Finishes give two reopens; root cause unknown. |
 | F-019 | Major | Rite confirm never opens while a suspect is hostile (hub "Go below" unreachable mid-fight; only close() reaches it); close() at full HP mid-fight unproven; Venn leave-room after reload untested | L6_LIVE_RUN run 3 Q2, P4 step 1, Q3; L6_R1 R2-n3 | engine | open | 5025f36e2 and the progress cap (L6_LIVE1_FIXES m1) landed; no run proves the full chain. |
 | F-020 | Major | One-mistake "waking" Dreamer fight: not downed in about 30 presses (KO) before the staged finale; not re-run on the staged build | L7_LIVE_RUN Part 3 (run 3) | engine | open | Run 2 of Part 5 passed the worst case only. L10 step 8 / 9. |
-| F-021 | Minor | Tide drifts 0.25/min and stops at 35; brief promises "watch the tide" | LODGE_DESIGN m1 | data | open |  |
-| F-022 | Minor | Board is a fixed foyer object but the handler calls it "your notebook" | LODGE_DESIGN m2 | ink + data | open |  |
+| F-021 | Minor | Tide drifts 0.25/min and stops at 35; brief promises "watch the tide" | LODGE_DESIGN m1 | data | fixed 73f0a6d33 (checked wave 4 sweep) |  |
+| F-022 | Minor | Board is a fixed foyer object but the handler calls it "your notebook" | LODGE_DESIGN m2 | ink + data | fixed 73f0a6d33 (checked wave 4 sweep) |  |
 | F-023 | Minor | Vestry door sign reuses the NPC-only doors' "inner circle only" wording | LODGE_DESIGN m3 | data | open |  |
 | F-024 | Minor | Officer's robe grants "carries the sigil" from a robe in a chest; robe text does not describe the sigil | LODGE_DESIGN m4 | data | open |  |
-| F-025 | Minor | Credits silent on right vouches, Wrona's sea door, Hargreaves's ward, eh_end_a/_b | LODGE_DESIGN m5 | data | open |  |
+| F-025 | Minor | Credits silent on right vouches, Wrona's sea door, Hargreaves's ward, eh_end_a/_b | LODGE_DESIGN m5 | data | fixed 9645623a2 (checked wave 4 sweep) |  |
 | F-026 | Minor | Key safe and both phones have no maxAttempts (plan says 3); prints show four digits (24 orders) | LODGE_DESIGN m6 | data | open | Decide: keep and say so in plan 6.2, or add the cap. |
 | F-027 | Minor | Solved finale is two punches (owner chose one wave; note) | LODGE_DESIGN m7 | owner | open |  |
-| F-028 | Minor | Handler topics "About the sigil." and "I'm ready to go below." listed last | LODGE_DESIGN m9 | ink | open |  |
+| F-028 | Minor | Handler topics "About the sigil." and "I'm ready to go below." listed last | LODGE_DESIGN m9 | ink | fixed 631cacff4 (checked wave 4 sweep) |  |
 | F-029 | Minor | Office, vestry, sea steps, undercroft have no puzzle_graph_unlocks | LODGE_DESIGN m10 | data | open |  |
-| F-030 | Minor | Phone PINs are DDMM of the Tidings dates; nothing says so beyond the print kit and a "people use dates" line | Walkthrough 4 | ink | open |  |
-| F-031 | Minor | AV laptop password is not independent of Menon's bag: other routes are a cultist's favour tip (backfire) or a keylogger needing Menon away | Walkthrough 5 | data | open |  |
-| F-032 | Minor | Door log has two unnamed rows (s6 vestry 21:21, s7 sea steps 21:22); the sea-steps swipe hints at nothing that pays off | Walkthrough 7 | data | open |  |
-| F-033 | Minor | "I'm ready to go below" hidden until a call is made; no message for a player who made none | Walkthrough 9 | ink + data | open |  |
-| F-034 | Minor | Menon's favour tip names "Kwame never washes his cup", matching no object (prints: hall cup Menon, bar sherry glass Quayle, office mug Siobhan) | Walkthrough 10 | data | open | erb:3630. |
+| F-030 | Minor | Phone PINs are DDMM of the Tidings dates; nothing says so beyond the print kit and a "people use dates" line | Walkthrough 4 | ink | fixed 6f123cade (checked wave 4 sweep) |  |
+| F-031 | Minor | AV laptop password is not independent of Menon's bag: other routes are a cultist's favour tip (backfire) or a keylogger needing Menon away | Walkthrough 5 | data | fixed dd50f1ec3 (checked wave 4 sweep) |  |
+| F-032 | Minor | Door log has two unnamed rows (s6 vestry 21:21, s7 sea steps 21:22); the sea-steps swipe hints at nothing that pays off | Walkthrough 7 | data | obsolete: plan keeps s6 unnamed; reader line dd50f1ec3 |  |
+| F-033 | Minor | "I'm ready to go below" hidden until a call is made; no message for a player who made none | Walkthrough 9 | ink + data | fixed 631cacff4 (checked wave 4 sweep) |  |
+| F-034 | Minor | Menon's favour tip names "Kwame never washes his cup", matching no object (prints: hall cup Menon, bar sherry glass Quayle, office mug Siobhan) | Walkthrough 10 | data | fixed dd50f1ec3 (checked wave 4 sweep) | erb:3630. |
 | F-035 | Minor | DL12: Siobhan and Gwen have no reports threshold (by design for Gwen) | Walkthrough 12; L2_R1 m8 | owner | open | Accept by name or add; unread lure globals sit in F-003. |
-| F-036 | Minor | Kwame's glasses point only at the unowned glass; "rinsed her sherry glass" undercuts the print | LODGE_DIALOGUE m1; L3_R1 trivia-2 | ink | open |  |
-| F-037 | Minor | Gwen's witness line "Only young Mei Lin" falsely clears two who passed elsewhere (truth rule S12) | LODGE_DIALOGUE m2 | ink | open | Truth-rule defect; fix before the freeze. |
-| F-038 | Minor | Lost-property rule said up to twelve times in a sitting | LODGE_DIALOGUE m3 | ink | open |  |
+| F-036 | Minor | Kwame's glasses point only at the unowned glass; "rinsed her sherry glass" undercuts the print | LODGE_DIALOGUE m1; L3_R1 trivia-2 | ink | fixed e6a4c4daf (checked wave 4 sweep) |  |
+| F-037 | Minor | Gwen's witness line "Only young Mei Lin" falsely clears two who passed elsewhere (truth rule S12) | LODGE_DIALOGUE m2 | ink | fixed e6a4c4daf (checked wave 4 sweep) | Truth-rule defect; fix before the freeze. |
+| F-038 | Minor | Lost-property rule said up to twelve times in a sitting | LODGE_DIALOGUE m3 | ink | fixed 0d017e04d (checked wave 4 sweep) |  |
 | F-039 | Minor | Circle-warned toast and the knot repeat each other | LODGE_DIALOGUE m4 | ink | open |  |
-| F-040 | Minor | Kwame's reporting push does not say he reported; "I've told you what I saw" can be untrue | LODGE_DIALOGUE m5 | ink | open |  |
-| F-041 | Minor | Siobhan and Ravi disagree on how the doors were installed | LODGE_DIALOGUE m6 | ink | open |  |
-| F-042 | Minor | Repeated jokes and verbatim facts across speakers ("has opinions", third stair, Ravi login, DeepOne) | LODGE_DIALOGUE m7 | ink | open |  |
+| F-040 | Minor | Kwame's reporting push does not say he reported; "I've told you what I saw" can be untrue | LODGE_DIALOGUE m5 | ink | fixed 0d017e04d (checked wave 4 sweep) |  |
+| F-041 | Minor | Siobhan and Ravi disagree on how the doors were installed | LODGE_DIALOGUE m6 | ink | fixed 0d017e04d (checked wave 4 sweep) |  |
+| F-042 | Minor | Repeated jokes and verbatim facts across speakers ("has opinions", third stair, Ravi login, DeepOne) | LODGE_DIALOGUE m7 | ink | fixed 0d017e04d (checked wave 4 sweep) |  |
 | F-043 | Minor | Barks identical across five voices (raffle scan, phone) | LODGE_DIALOGUE m8 | data | open |  |
 | F-044 | Minor | 17 spoken lines use semicolons (TTS strips them) | LODGE_DIALOGUE m9 | ink | open | Do before the freeze: each rewrite orphans a clip. |
 | F-045 | Minor | Close warning "Anyone you haven't named stands in the circle" is untrue of innocents and pushes naming | LODGE_DIALOGUE m10 | ink | open | Plan 8.2 has the same wording in three places. |
-| F-046 | Minor | Gwen's keys vanish after a wrong call with no reason given | LODGE_DIALOGUE m11 | ink | open |  |
+| F-046 | Minor | Gwen's keys vanish after a wrong call with no reason given | LODGE_DIALOGUE m11 | ink | fixed 0d017e04d (checked wave 4 sweep) |  |
 | F-047 | Minor | Wrona's Polish voice marked in one line only; Kwame least marked | LODGE_DIALOGUE m12 | ink | open |  |
 | F-048 | Minor | Off-screen intentions in worry beats (buyer later, harbour office may ring, after the vote of thanks) | LODGE_DIALOGUE m13 | ink | open |  |
-| F-049 | Minor | Validator false positive: has_key "read but never set" for Gwen | LODGE_DIALOGUE m14; LODGE_DESIGN phase 1 | engine | open | Validator owner: treat declared has_<type> as synced from itemsHeld. |
+| F-049 | Minor | Validator false positive: has_key "read but never set" for Gwen | LODGE_DIALOGUE m14; LODGE_DESIGN phase 1 | engine | fixed fb0d185f1 (checked wave 4 sweep) | Validator owner: treat declared has_<type> as synced from itemsHeld. |
 | F-050 | Minor | L3 R2 queue: wary mappings (needsHome now each suspect's bag object; lockpick_used_in_view sets _wary) - data fixed, live bark proof owed | DEDUCTION_BUILD_LOG L3 R2 queue; L3_R1 R2-m1 | data (Haiku live check) | fixed 15ab060c3, proof owed | Verified: erb:661 needsHome is lodge_menon_bag. Not yet live-run. |
 | F-051 | Minor | L3 R2 queue: reload restarted ink at start - fixed with VAR <s>_met guards in all eight person inks and eh_briefing_done in the handler; live reload proof owed (L10 step 9) | L3_R1 R2-m2; LODGE_DIALOGUE | ink (Haiku live check) | fixed 15ab060c3, proof owed | Dialogue review confirms the guards in the files. |
-| F-052 | Minor | L3 R2 queue: named lines assuming face-to-face accusation - hub greetings fixed; leftovers quayle.ink:100 and wrona.ink:35 still read as said to the face; sigil "act" leaves Quayle in her armchair | L3_R1 R2-m3; LODGE_DIALOGUE known-issues table | ink | open | Both lines verified unchanged. Reviewer's suggested wording is in LODGE_DIALOGUE_R1. |
+| F-052 | Minor | L3 R2 queue: named lines assuming face-to-face accusation - hub greetings fixed; leftovers quayle.ink:100 and wrona.ink:35 still read as said to the face; sigil "act" leaves Quayle in her armchair | L3_R1 R2-m3; LODGE_DIALOGUE known-issues table | ink | fixed c8466723f (checked wave 4 sweep) | Both lines verified unchanged. Reviewer's suggested wording is in LODGE_DIALOGUE_R1. |
 | F-053 | Minor | Refused show-me stays on the named member's menu; option (b) validator change (npc_grant_open?) left to the owner | L3_R1 R2-m4 | engine / owner | open |  |
-| F-054 | Minor | Favour hand-over has no confirm (irreversible, backfires on a guilty giver) | L3_R1 m7 | ink | open | Optional. |
+| F-054 | Minor | Favour hand-over has no confirm (irreversible, backfires on a guilty giver) | L3_R1 m7 | ink | fixed 6d5295dcd (checked wave 4 sweep) | Optional. |
 | F-055 | Minor | code_in? is case-sensitive (band-name password trap) | L2_R1 m7 | engine | open | Validator owner. |
 | F-056 | Minor | Found-account mailbox claim via:mail accepted without a check | L4_L5_R1 m7 | engine (BE0) | open |  |
 | F-057 | Minor | Lever dwell 6 s in the build vs 4 in condition 13; aim about 24 s; not measured live | L4_L5_R1 m9 | owner | open |  |
 | F-058 | Minor | Menon's raffle carry never measured; drum keeps useSeconds 4 | L4_L5_R1 m10 | owner | open |  |
 | F-059 | Minor | Plan conditions 12 and 13 text not written | L4_L5_R1 m13 | owner | open |  |
 | F-060 | Minor | Sim: falls-first runs not covered (m2 d skipped) | L6_R1 m2(d) | engine | open |  |
-| F-061 | Minor | "Turned early" line can fire for marks crossed before the briefing | L6_R1 m10 | ink | open | Recorded for L3; no briefing condition added. |
+| F-061 | Minor | "Turned early" line can fire for marks crossed before the briefing | L6_R1 m10 | ink | fixed 73f0a6d33 (checked wave 4 sweep) | Recorded for L3; no briefing condition added. |
 | F-062 | Minor | Five notices stack on one crossing call (judge from a live screenshot) | L6_R1 m11 | owner | open |  |
 | F-063 | Minor | Plan walkthroughs 13.3, 13.5, d4 still carry stale tide numbers (47 now 50) | L6_R1 R2-n1 | owner | open |  |
 | F-064 | Minor | Falls-first lone mistake can stir later on a drift tick with no visible cause | L6_R1 R2-n4 | owner | open |  |
@@ -104,13 +106,13 @@ Owner key: data = scenario.json.erb, ink = scenarios/eh_lodge/ink, engine = app 
 | F-076 | Minor | Live checks pending on fixes already landed: lodge phone dials the desk line (29569a7d9), sea-door doormen hold the stair foot, figure reveal distance, S4 stair-route patrol (8b711936c) | L7_LIVE_RUN Part 5 run 2 closing notes; L7_STAGED_R1 S2/S3/S4 | owner (Haiku run) | fixed, proof owed |  |
 | F-077 | Minor | L7_LIVE_RUN.md:249 says lodge_wrona_online sits behind the Members' portal sign-in. Wrong: it is free from the catalogue PC directory. The favour-gated BLOCKED rows (P2 s3, s7, P4b east door and sea steps) can be run, and the "blocked favour chain" blocker is a doc error | LODGE_DESIGN reachability table (coordinator note) | owner (doc) then Haiku | open | Part 5 run 2 earned the favour for real. |
 | F-078 | Minor | Dreamer can be reached with the doormen in tow if outwalked (plan should say "met alone if fought in order") | L7_STAGED_R1 S4 | owner | open |  |
-| F-079 | Minor | app-mode-exit.test.mjs fails on a missing utils/conditional-text.js stub (pre-existing at L7 staged review) | L7_STAGED_R1 test-fail | engine | open | Not re-checked now. |
+| F-079 | Minor | app-mode-exit.test.mjs fails on a missing utils/conditional-text.js stub (pre-existing at L7 staged review) | L7_STAGED_R1 test-fail | engine | fixed 10e0d422e (checked wave 4 sweep) | Not re-checked now. |
 | F-080 | Minor | Capped area-attack wave re-armed by a reload (in memory) | LODGE_LIVE2_FIXES_R1 | engine | open |  |
 | F-081 | Minor | Lighting plan details: tour script hardcodes port 3001; provisional closet and hall coordinates; flicker, undercroft darkness and window tint fallbacks; LIGHTING_LOG record; five owner choices | L7L_LIGHTING_PLAN sections 5, 7, 8, 9 | data + owner | open | Closes with the lighting pass (F-015). |
 | F-082 | Minor | Stale untracked scenarios/eh_lodge/ink/*.ink.json (nine files) sit in the tree; a freeze must recompile and commit, or confirm they are generated | L10_PLAN section 0; L9_TTS_PLAN; L4_L5_R1 R2-n1 | ink | open | git status shows them untracked now. Never rm. |
 | F-083 | Nit | Gwen says "love" twice in her first two lines; Siobhan's "second left" loo line echoes fixture A | L3_R1 trivia-1, trivia-3 | ink | open |  |
-| F-084 | Nit | Hargreaves's charm has item type key-ring | L3_R1 R2-trivia-2 | data | open |  |
-| F-085 | Nit | Roll: only Oduya's row carries "private address on file" | L4_L5_R1 R3-n1 | data | open | Optional. |
+| F-084 | Nit | Hargreaves's charm has item type key-ring | L3_R1 R2-trivia-2 | data | obsolete: keepsake sprite choice, not a defect |  |
+| F-085 | Nit | Roll: only Oduya's row carries "private address on file" | L4_L5_R1 R3-n1 | data | fixed (verified erb:2268: every roll row says so) | Optional. |
 | F-086 | Nit | Lodge suspects have no explicit maxHP (engine default 100) | LODGE_LIVE2_FIXES_R1 | data | open |  |
 | F-087 | Nit | completionActions lighting_dip ms 6000 (engine clamps to 4000) | L7L_LIGHTING_PLAN section 5 | data | open | erb:2763; tidy in the lighting commit. |
 
