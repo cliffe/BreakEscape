@@ -122,8 +122,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const closed = cv.closed === true;
     const nudgeOn = ded.nudge === true;
     // R3-1.2: "summary" shows one nameless line instead of per-card nudges; R3-1.1: "grid" counts show pips and found names only
-    const nudgeSummaryOn = ded.nudge === 'summary';
-    const gridCounts = ded.countsView === 'grid';
+    // FUN_AUDIT item 1(c): a mission that sets nothing gets the leak-free forms (summary nudge, grid counts); "list" and true are opt-in
+    const nudgeSummaryOn = ded.nudge === 'summary' || ded.nudge === undefined || ded.nudge === null;
+    const gridCounts = ded.countsView !== 'list';
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -583,7 +584,9 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             .map((n) => n.text);
 
         let otherProfile = null;
-        if (outcome === 'right_guilty' && savedMark && savedMark.mark === 'guilty' && savedMark.profile && t.matched && savedMark.profile !== t.matched) {
+        if (outcome === 'right_guilty' && savedMark && savedMark.mark === 'guilty' && savedMark.profile && t.matched && savedMark.profile !== t.matched
+            // a suspect can fit several profiles; only a marked profile they fit none of is "the wrong one"
+            && !(t.profiles && t.profiles[savedMark.profile] === 'T')) {
             otherProfile = {
                 truthLabel, markedLabel: profileLabel[savedMark.profile] || '',
                 line: fillString(S.otherProfile, { 'truth profile label': truthLabel, 'marked profile label': profileLabel[savedMark.profile] || '' })

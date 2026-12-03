@@ -734,6 +734,14 @@ test('otherProfile: a right guilty call marked as another profile; null otherwis
     assert.equal(other.mark.text, 'Cultist (Devotee)');
 });
 
+test('otherProfile: none when the suspect also fits the profile the player marked', () => {
+    const held = ALL('A');
+    const r = revealed('A', { suspects: { ded_a_okafor: { held, outcome: 'right_guilty' } }, heldNow: held, globals: { 'ded_mark:ded_a_okafor': { mark: 'guilty', profile: 'devotee' } } },
+        (s) => { const k = s.deduction.profiles.find((p) => p.id === 'keyholder'); const d = s.deduction.profiles.find((p) => p.id === 'devotee'); d.rule = JSON.parse(JSON.stringify(k.rule)); });
+    const c = card(M.buildDebriefModel(r.social, r.globals, { verdicts: { ded_a_okafor: { value: 'guilty', kind: 'accuse' } }, disclosed: true }), 'ded_a_okafor');
+    assert.equal(c.otherProfile, null);
+});
+
 test('marks and reasons: a clear mark lists its reasons by cell label', () => {
     const held = ['b_lindqvist_device', 'b_lindqvist_access'];
     const r = revealed('B', { suspects: { ded_b_lindqvist: { held, outcome: 'right_clear' } }, heldNow: held, globals: { 'ded_mark:ded_b_lindqvist': { mark: 'clear', because: ['b_lindqvist_device'] } } });
