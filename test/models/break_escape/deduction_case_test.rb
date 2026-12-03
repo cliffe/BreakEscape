@@ -62,6 +62,16 @@ module BreakEscape
       assert_not narrow.player_state.key?('deduction')
     end
 
+    test 'the public view carries countsView and the summary nudge, and none when the case sets neither' do
+      s = case_scenario
+      s['social']['deduction'].merge!('countsView' => 'grid', 'nudge' => 'summary')
+      view = create(s).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_equal 'grid', view['countsView']
+      assert_equal 'summary', view['nudge']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('countsView')
+    end
+
     test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
       s = case_scenario
       s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',

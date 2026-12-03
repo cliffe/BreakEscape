@@ -19,7 +19,9 @@ export const OVERRIDABLE_KEYS = [
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
     'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
-    'makeCall', 'confirmCall', 'clueAlreadyHeld'
+    'makeCall', 'confirmCall', 'clueAlreadyHeld',
+    // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
+    'countsHeadingGrid', 'nudgeSummary'
 ];
 
 const TABLE = {
@@ -36,6 +38,7 @@ const TABLE = {
     // counts
     countsHeading: 'Clues in this case (guilty or not)',
     countsSummary: 'Clue counts (<n>)',
+    countsHeadingGrid: 'How many of each',
     remainingLine: 'Still hidden here: <n> clues, <whose>. Not yet found: <clues>.',
     remainingLineOne: 'Still hidden here: 1 clue, <whose>. Not yet found: <clues>.',
     remainingBoth: 'both <name>',
@@ -78,6 +81,7 @@ const TABLE = {
     nudgeHowGuiltyCount: 'Check how many there are.',
     nudgeHowCard: "Check what's on their card against the profiles.",
     nudgeMarked: 'Check your mark against the profiles.',
+    nudgeSummary: 'You could settle <n> more of them now.',
     // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
     boardIntroNotes: 'Check each suspect against what to look for.',
     notesLine: 'Your marks are notes, not calls. <how>',

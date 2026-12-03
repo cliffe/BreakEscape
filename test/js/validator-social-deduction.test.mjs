@@ -147,6 +147,8 @@ test('DL1: shape, suspects and names', { skip }, () => {
     { json: mut((j) => { delete ded(j).nudge; }) },
     { json: mut((j) => { ded(j).guiltyCount = 5; }) },
     { json: mut((j) => { ded(j).verdictNoun.clear = ''; }) },
+    { json: mut((j) => { ded(j).nudge = 'summary'; delete j.globalVariables.deduction_decidable_ded_b_morgan; }) },
+    { json: mut((j) => { ded(j).nudge = 'sometimes'; }) },
   ]);
   expectOnly(r[0], 1, "suspect 'ded_b_morgen' is not an NPC in any room", [
     [1, "suspect 'ded_b_morgen' has no social.people name"],
@@ -158,6 +160,25 @@ test('DL1: shape, suspects and names', { skip }, () => {
   expectOnly(r[1], 1, "deduction has no 'nudge': each case says true or false");
   expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4', [[10, 'guiltyCount is 5 but neither the brief nor briefText says so']]);
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
+  // R3-E1: "summary" is accepted, and DL13 asks for no decidable globals under it (the runtime writes none)
+  assert.deepEqual(r[4].filter((x) => rule(x) === 1 || rule(x) === 13), [], `summary: ${r[4].join('\n')}`);
+  expectOnly(r[5], 1, 'must be true, false or "summary"');
+});
+
+test('DL12: a story reading deduction_decidable_* warns unless nudge is true (R3-E1)', { skip }, () => {
+  const readsDecidable = (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, `${readFileSync(f, 'utf8')}\nVAR reads_it = deduction_decidable_ded_b_okoro\n`);
+  };
+  const r = lintAll([
+    { json: mut((j) => { ded(j).nudge = 'summary'; }), inkEdit: readsDecidable },
+    { json: mut((j) => { ded(j).nudge = false; }), inkEdit: readsDecidable },
+    { json: B(), inkEdit: readsDecidable },
+  ]);
+  const hit = (issues) => issues.filter((x) => rule(x) === 12 && x.includes("reads 'deduction_decidable_ded_b_okoro'"));
+  assert.equal(hit(r[0]).length, 1, r[0].join('\n'));
+  assert.equal(hit(r[1]).length, 1, r[1].join('\n'));
+  assert.equal(hit(r[2]).length, 0, 'nudge: true writes them, so no warning');
 });
 
 test('DL2: a clue names an undeclared slot', { skip }, () => {

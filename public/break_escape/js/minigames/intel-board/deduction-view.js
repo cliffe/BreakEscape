@@ -108,6 +108,14 @@ function profileCard(model) {
     }
     for (const grp of bySlot) {
         const div = h('div', { class: 'ded-count-slot' }, h('h5', { class: 'ded-h', text: grp.label }));
+        if (model.countsView === 'grid') {
+            div.appendChild(h('ul', { class: 'ded-count-list ded-count-grid' }, grp.rows.map((r) => h('li', { class: 'ded-count ded-count-row' },
+                h('span', { class: 'ded-count-label', text: r.label }),
+                h('span', { class: 'ded-pips', role: 'img', 'aria-label': `${r.found} of ${r.count}` }, r.pips.map((on) => h('span', { class: on ? 'ded-pip ded-pip-on' : 'ded-pip', 'aria-hidden': 'true', text: on ? '\u25cf' : '\u25cb' }))),
+                h('span', { class: 'ded-count-names', text: r.foundOn.join(', ') })))));
+            counts.appendChild(div);
+            continue;
+        }
         div.appendChild(h('ul', { class: 'ded-count-list' }, grp.rows.map((r) => h('li', { class: 'ded-count', text: r.line }))));
         const left = model.remainingBySlot.find((x) => x.slot === grp.slot);
         if (left) div.appendChild(h('p', { class: 'ded-remaining', text: left.line }));
@@ -353,6 +361,7 @@ export function renderDeductionBoard(root, model, handlers) {
         root.appendChild(h('p', { class: 'ded-notes', 'data-marked': String(!!model.notesMarkedLine) },
             icon('pencil'), h('span', { text: model.notesMarkedLine || model.notesLine })));
     }
+    if (model.nudgeSummary) root.appendChild(h('p', { class: 'se-notice ded-nudge-summary', text: model.nudgeSummary }));
     root.appendChild(h('ul', { class: 'ded-cards' }, model.suspects.map((s) => suspectCard(s, model, handlers.social, handlers, pop))));
 
     const foot = h('footer', { class: 'ded-foot' });

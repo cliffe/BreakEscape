@@ -56,6 +56,10 @@
 
 .ded-root .ded-joiner b { font-weight: normal; text-decoration: underline; }
 
+.ded-root .ded-count-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 2px 0; }
+.ded-root .ded-pips { letter-spacing: 2px; }
+.ded-root .ded-count-names { color: #4a3d2e; }
+
 .ded-root .ded-counts-summary {
     cursor: pointer;
     min-height: 44px;

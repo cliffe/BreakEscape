@@ -119,6 +119,9 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const allowed = Array.isArray(verdictsCfg.allowed) ? verdictsCfg.allowed : [];
     const closed = cv.closed === true;
     const nudgeOn = ded.nudge === true;
+    // R3-1.2: "summary" shows one nameless line instead of per-card nudges; R3-1.1: "grid" counts show pips and found names only
+    const nudgeSummaryOn = ded.nudge === 'summary';
+    const gridCounts = ded.countsView === 'grid';
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -145,13 +148,15 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             }
             const base = typeof def.countLine === 'string' && def.countLine ? def.countLine : fillString(S.countLine, { Label: cap(def.label || ''), n: def.count });
             const tail = foundOn.length === 0 ? S.countNone : fillString(found >= def.count ? S.countFoundAll : S.countFound, { names: joinList(foundOn) });
-            counts.push({ clue: c, slot: y.id, slotLabel: y.label || '', label: def.label || '', line: `${base} ${tail}`, count: def.count, found, foundOn });
+            const row = { clue: c, slot: y.id, slotLabel: y.label || '', label: def.label || '', line: `${base} ${tail}`, count: def.count, found, foundOn };
+            if (gridCounts) row.pips = Array.from({ length: Math.max(0, Number(def.count) || 0) }, (_, i) => i < found);
+            counts.push(row);
         }
     }
 
     // what is left, per slot
     const remainingBySlot = [];
-    for (const y of slots) {
+    for (const y of gridCounts ? [] : slots) {
         const hiddenBy = [];
         for (const s of ded.suspects) {
             const n = cellList.filter((c) => c.suspect === s && c.slot === y.id && !held.has(c.fact) && !isFaded(g, c.fact)).length;
@@ -240,6 +245,12 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         };
     });
 
+    // R3-1.2 (m1's guards): one line counting only unmarked decidable suspects; hidden at 0 and while fewer than
+    // two cards hold any found clue, so it can never point at one card.
+    const cardsWithClue = suspects.filter((x) => x.found > 0).length;
+    const settleN = suspects.filter((x) => x.decidable && x.mark === 'undecided' && !x.locked).length;
+    const nudgeSummary = nudgeSummaryOn && !closed && settleN > 0 && cardsWithClue >= 2 ? fillString(S.nudgeSummary, { n: settleN }) : null;
+
     const allVerdicts = suspects.every((x) => x.verdict);
     const footerLine = closed ? null : (allVerdicts ? (ded.closeHint || S.closeHint) : (ded.closeRoute || null));
     const clearsByDefault = !allowed.includes('trust') && !allowed.includes('final');
@@ -279,7 +290,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         title: ded.title || '',
         nouns,
         labels: {
-            profilesHeading: S.profilesHeading, profilesIntro, countsHeading: S.countsHeading,
+            profilesHeading: S.profilesHeading, profilesIntro, countsHeading: gridCounts ? S.countsHeadingGrid : S.countsHeading,
             countsSummary: fillString(S.countsSummary, { n: counts.length }),
             markUndecided: S.markUndecided, markGuilty: nouns.guilty, markClear: nouns.clear,
             notesLabel: S.notesLabel, profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
@@ -293,6 +304,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         progress,
         profiles,
         counts,
+        countsView: gridCounts ? 'grid' : null,
+        nudgeSummary,
         remainingBySlot,
         stakes,
         suspects,

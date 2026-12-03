@@ -783,3 +783,22 @@ test('the popover closes on focus-out of its row, not on a focus loss with no ta
     ctl(scene, 'mark-undecided', 'ded_a_venn').focus();
     assert.equal(sel(), null, 'Tab to another card closes it');
 });
+
+test('R3-E1: the grid counts view draws rows with pips and names; the summary nudge sits above the cards', async () => {
+    const held = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
+    const { social, globals } = pub('B', held, (s) => { s.deduction.countsView = 'grid'; s.deduction.nudge = 'summary'; });
+    window.innerWidth = 1024;
+    const { scene } = await open({ social, globals });
+    const det = scene.container.querySelector('details.ded-counts');
+    assert.match(det.textContent, /How many of each/);
+    assert.ok(det.querySelectorAll('.ded-count-row').length > 0);
+    assert.ok(det.querySelector('.ded-pip'));
+    assert.equal(det.querySelector('.ded-remaining'), null, 'no "Still hidden here" line in grid mode');
+    assert.doesNotMatch(det.textContent, /Still hidden|Not yet found/);
+    const line = scene.container.querySelector('.ded-nudge-summary');
+    assert.ok(line, 'the summary line is drawn');
+    assert.match(line.textContent, /^You could settle \d+ more of them now\.$/);
+    assert.equal(scene.container.querySelectorAll('.ded-nudge').length, 0, 'no per-card nudge');
+    assert.ok(line.compareDocumentPosition(scene.container.querySelector('.ded-cards')) & 4, 'above the cards');
+    assert.doesNotMatch(text(scene), /enough to decide about/);
+});

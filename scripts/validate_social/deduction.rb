@@ -380,8 +380,8 @@ module ValidateSocial
       REQUIRED.each { |k| issues << err("DL1: deduction has no '#{k}'") unless ded.key?(k) }
       if !ded.key?('nudge')
         issues << err("DL1: deduction has no 'nudge': each case says true or false")
-      elsif ded['nudge'] != true && ded['nudge'] != false
-        issues << err("DL1: deduction 'nudge' must be true or false")
+      elsif ded['nudge'] != true && ded['nudge'] != false && ded['nudge'] != 'summary'
+        issues << err("DL1: deduction 'nudge' must be true, false or \"summary\"")
       end
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
@@ -3187,11 +3187,11 @@ module ValidateSocial
     end
 
     def self.dl12_nudge_reads(d)
-      return [] unless d.ded['nudge'] == false
+      return [] if d.ded['nudge'] == true
 
       stories(d).filter_map do |path, _|
         name = story_source(d, path)[/\bdeduction_decidable_\w+/]
-        warn_("DL12: '#{path}' reads '#{name}', which the runtime never writes with nudge: false") if name
+        warn_("DL12: '#{path}' reads '#{name}', which the runtime never writes unless nudge is true") if name
       end
     end
 

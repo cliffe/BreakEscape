@@ -192,8 +192,8 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
 });
 
 test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
-    // nineteen: twelve, EP1's four (fightConfirm, its two buttons, debriefNamedByFight) and BF-E2's three (makeCall, confirmCall, clueAlreadyHeld)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 19, 'a new overridable row updates this count');
+    // twenty-one: twelve, EP1's four, BF-E2's three and R3-E1's two (countsHeadingGrid, nudgeSummary)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 21, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -1031,4 +1031,87 @@ test('EP1-R1: the board\'s locked line and verdict line say "started a fight" fo
     };
     assert.deepEqual(lockedOf({ 'ded_fight:ded_a_okafor': true }), ['Verdict given: Cultist (started a fight)', 'Verdict: Cultist (started a fight)']);
     assert.deepEqual(lockedOf({}), ['Verdict given: Cultist (knocked out)', 'Verdict: Cultist (knocked out)']);
+});
+
+// ---- R3-E1: countsView "grid" and nudge "summary" ----------------------------------------------------------
+
+const HELD_B4 = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
+
+test('countsView grid: pips and found names only; absent keeps the sentence view', () => {
+    const held = ['b_okoro_grievance', 'b_haddad_grievance'];
+    const plain = pub('B', held);
+    const mp = M.buildDeductionModel(plain.social, plain.globals, {});
+    assert.equal(mp.countsView, null);
+    assert.ok(mp.counts.every((r) => r.pips === undefined));
+    assert.ok(mp.remainingBySlot.length > 0, 'today: a "still hidden" line per slot');
+    assert.equal(mp.labels.countsHeading, 'Clues in this case (guilty or not)');
+
+    const { social, globals } = pub('B', held, (s) => { s.deduction.countsView = 'grid'; });
+    const m = M.buildDeductionModel(social, globals, {});
+    assert.equal(m.countsView, 'grid');
+    assert.deepEqual(m.remainingBySlot, [], 'no "Still hidden here" or "Not yet found" text in grid mode');
+    assert.equal(m.labels.countsHeading, 'How many of each');
+    for (const r of m.counts) {
+        assert.equal(r.pips.length, r.count);
+        assert.equal(r.pips.filter(Boolean).length, r.found);
+        assert.equal(r.foundOn.length, r.found);
+    }
+    const found = m.counts.filter((r) => r.found > 0);
+    assert.ok(found.length > 0);
+    // no suspect named beside a value that has an unfound pip
+    const names = m.suspects.map((x) => x.name);
+    for (const r of m.counts.filter((x) => x.found < x.count)) {
+        for (const n of names) if (!r.foundOn.includes(n)) assert.ok(!JSON.stringify(r.pips).includes(n));
+    }
+    // the heading is overridable
+    const o = pub('B', held, (s) => { s.deduction.countsView = 'grid'; s.deduction.strings = { countsHeadingGrid: 'Tally' }; });
+    assert.equal(M.buildDeductionModel(o.social, o.globals, {}).labels.countsHeading, 'Tally');
+});
+
+test('nudge summary: no per-card lines, no guessLine, one nameless line for unmarked decidable suspects', () => {
+    const { social, globals } = pub('B', HELD_B4, (s) => { s.deduction.nudge = 'summary'; });
+    const m = M.buildDeductionModel(social, globals, {});
+    assert.equal(m.nudgeOn, false);
+    for (const x of m.suspects) { assert.equal(x.nudge, false); assert.deepEqual(x.nudgeLines, []); }
+    const n = m.suspects.filter((x) => x.decidable && x.mark === 'undecided').length;
+    assert.ok(n >= 1);
+    assert.equal(m.nudgeSummary, `You could settle ${n} more of them now.`);
+    for (const x of m.suspects) assert.ok(!m.nudgeSummary.includes(x.name));
+    // n excludes marked suspects
+    const g2 = { ...globals, 'ded_mark:ded_b_haddad': { mark: 'clear', because: [] } };
+    const m2 = M.buildDeductionModel(social, g2, {});
+    const n2 = m2.suspects.filter((x) => x.decidable && x.mark === 'undecided').length;
+    assert.equal(n2, n - 1);
+    assert.equal(m2.nudgeSummary, n2 > 0 ? `You could settle ${n2} more of them now.` : null);
+    // nothing to settle once every decidable suspect is marked
+    const g3 = { ...globals };
+    for (const x of m.suspects) if (x.decidable) g3[`ded_mark:${x.id}`] = { mark: 'clear', because: [] };
+    assert.equal(M.buildDeductionModel(social, g3, {}).nudgeSummary, null);
+    // closed: hidden
+    assert.equal(M.buildDeductionModel(social, globals, { closed: true }).nudgeSummary, null);
+    // the final panel names nobody in summary mode
+    const f = pub('B', HELD_B4, (s) => { s.deduction.nudge = 'summary'; s.deduction.verdicts = { allowed: ['final'], when: 'final', reveal: 'end', finalCall: { requiresAll: false } }; });
+    const gf = { ...f.globals };
+    for (const id of f.social.deduction.suspects) gf[`ded_mark:${id}`] = { mark: 'clear', because: [] };
+    const mf = M.buildDeductionModel(f.social, gf, {}, { allowSubmit: true });
+    assert.ok(mf.finalPanel, 'the final panel is up');
+    assert.equal(mf.finalPanel.guessLine, null);
+});
+
+test('nudge summary guard: hidden while fewer than two cards hold a clue, so it never points at one card', () => {
+    // one clue on one card: decidable or not, no line
+    const one = pub('B', ['b_okoro_grievance'], (s) => { s.deduction.nudge = 'summary'; });
+    assert.equal(M.buildDeductionModel(one.social, one.globals, {}).nudgeSummary, null);
+    // many clues on one card only
+    const oneCard = pub('B', ['b_haddad_grievance', 'b_haddad_access'], (s) => { s.deduction.nudge = 'summary'; });
+    const mc = M.buildDeductionModel(oneCard.social, oneCard.globals, {});
+    assert.equal(mc.suspects.filter((x) => x.found > 0).length, 1);
+    assert.equal(mc.nudgeSummary, null);
+    // true and false behave as today
+    const t = pub('B', HELD_B4, (s) => { s.deduction.nudge = true; });
+    const mt = M.buildDeductionModel(t.social, t.globals, {});
+    assert.equal(mt.nudgeSummary, null);
+    assert.ok(mt.suspects.some((x) => x.nudgeLines.length > 0));
+    const f = pub('B', HELD_B4, (s) => { s.deduction.nudge = false; });
+    assert.equal(M.buildDeductionModel(f.social, f.globals, {}).nudgeSummary, null);
 });
