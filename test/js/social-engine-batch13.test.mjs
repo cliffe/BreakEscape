@@ -317,6 +317,20 @@ test('item 4: strings.sendOff replaces the line and an empty string drops it', (
     assert.ok(cur().container.querySelector('.epr-send-off') === null);
 });
 
+test('F6: strings.replayLine shows under the send-off after Finish only, and is absent by default', () => {
+    runToDebrief(episode({ concernForm: cfConfig() }));
+    rclick('.stub-finish');
+    assert.ok(cur().container.querySelector('.epr-replay-line') === null, 'no default replay line');
+    const ep = episode({ concernForm: cfConfig(), strings: { replayLine: 'Play it again and choose differently.' } });
+    runToDebrief(ep);
+    rclick('.stub-finish');
+    assert.equal(cur().container.querySelector('.epr-replay-line').textContent, 'Play it again and choose differently.');
+    FW.forceCloseMinigame();
+    startEpisodeRunner(kiosk(ep.id), { deps });
+    assert.ok(cur().container.querySelector('.epr-finished'));
+    assert.ok(cur().container.querySelector('.epr-replay-line') === null, 'a reopen shows no replay line');
+});
+
 // ── item 3 and item 6: the inbox ─────────────────────────────────────────────────
 let currentTriage = null;
 function openTriage(set) {

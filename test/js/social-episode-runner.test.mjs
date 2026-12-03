@@ -1420,3 +1420,29 @@ test('assistant recap: the approval row reaches the debrief with the chosen and 
     cur().complete(true);
     assert.deepEqual(calls.debrief.at(-1).assistantRecap, [row]);
 });
+
+// ca16 round 2: the debrief gets the truth truthWhen resolved from the live globals and the sort answers.
+test('ca16 r2: the runner hands the debrief a set whose truth follows truthWhen (globals and sort answers)', () => {
+    const ep = { ...fullEpisode(), id: 'e1_fixture_defend', variant: 'defendOnly' };
+    setup(ep, { beat_done: true });
+    const set = window.gameScenario.social.triageSets[0];
+    set.messages = [
+        { id: 'tw_a', from: 'A', subject: 'x', body: 'y', truth: { isPhish: true, flags: [], ifTrusted: 'Base.' },
+          truthWhen: [
+              { condition: 'globalVars.beat_done === true', truth: { ifTrusted: 'From a global.' } },
+              { condition: "globalVars.sort_tw_b === 'delete'", truth: { reportReply: 'From a sort answer.' } }
+          ] },
+        { id: 'tw_b', from: 'B', subject: 'x', body: 'y', truth: { isPhish: true, flags: [], ifTrusted: 'B base.' } }
+    ];
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    cur().gameResult = { setId: set.id, percent: 100, reportRate: 1, answers: [{ id: 'tw_b', verdict: 'delete' }] };
+    cur().complete(true);
+    const shown = calls.debrief.at(-1).set.messages;
+    assert.equal(shown[0].truth.ifTrusted, 'From a global.');
+    assert.equal(shown[0].truth.reportReply, 'From a sort answer.');
+    assert.equal(shown[1].truth.ifTrusted, 'B base.', 'a message without truthWhen keeps its own truth');
+    assert.equal(set.messages[0].truth.ifTrusted, 'Base.', 'the stored set is not mutated');
+    click('.stub-finish');
+});

@@ -13,6 +13,7 @@
 
 import { resolveAccounts, domainOf } from '../mail-client/mail-data.js';
 import { isNonEmail, defaultSubject, hostOf, kindLabel } from './triage-kinds.js';
+import { evaluateActionCondition } from '../../utils/global-condition.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isStr = (v) => typeof v === 'string' && v.length > 0;
@@ -265,6 +266,39 @@ export function plainSentMessage(rec, entry = null) {
         ...(isStr(rec.hiddenText) && rec.hiddenText ? { hiddenText: rec.hiddenText, ...(isStr(rec.hiddenTextLabel) ? { hiddenTextLabel: rec.hiddenTextLabel } : {}) } : {}),
         truth: { isPhish: true, flags: [] }
     });
+}
+
+/**
+ * m-10: feedback that knows earlier choices. A message may carry `truthWhen`, an array of
+ * { condition, truth } entries. Each condition is a global-condition string (global-condition.js),
+ * read against the live globals plus one pseudo-global per answer already given in this round,
+ * `sort_<messageId>` = the verdict ("trust", "report", "delete", "verify"). Every entry that holds
+ * patches the message's own truth, in order: an object field merges one level deep (so a
+ * perFlagNote or reportReplyByVerdict entry can change alone), anything else replaces. The
+ * authored truth is untouched; a message with no truthWhen returns its truth as it was.
+ */
+export function resolveTruth(msg, globals, answers) {
+    const base = isObj(msg?.truth) ? msg.truth : { isPhish: false, flags: [] };
+    if (!Array.isArray(msg?.truthWhen) || !msg.truthWhen.length) return base;
+    const ctx = isObj(globals) ? { ...globals } : {};
+    const list = answers instanceof Map ? [...answers.values()] : (Array.isArray(answers) ? answers : []);
+    for (const a of list) if (isObj(a) && isStr(a.id) && isStr(a.verdict)) ctx[`sort_${a.id}`] = a.verdict;
+    let out = base;
+    for (const entry of msg.truthWhen) {
+        if (!isObj(entry) || !isStr(entry.condition) || !isObj(entry.truth)) continue;
+        if (evaluateActionCondition(entry.condition, ctx) !== true) continue;
+        out = { ...out };
+        for (const [k, v] of Object.entries(entry.truth)) {
+            out[k] = isObj(v) && isObj(out[k]) ? { ...out[k], ...v } : v;
+        }
+    }
+    return out;
+}
+
+/** The set with every message's truth resolved (see resolveTruth); the debrief reads this copy. */
+export function withResolvedTruth(set, globals, answers) {
+    if (!isObj(set) || !Array.isArray(set.messages) || !set.messages.some((m) => isObj(m) && Array.isArray(m.truthWhen))) return set;
+    return { ...set, messages: set.messages.map((m) => (isObj(m) && Array.isArray(m.truthWhen) ? { ...m, truth: resolveTruth(m, globals, answers) } : m)) };
 }
 
 /**
