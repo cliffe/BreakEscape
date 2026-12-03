@@ -1,0 +1,266 @@
+// EP1 (lodge plan §8.1, d17): the deduction runtime's first-punch gate. fightGate answers "confirm" only for a
+// calm case suspect with no verdict while the case is open and attacks are on; startFight opens the game's
+// confirm ("Not yet" first and focused, the cancel), "Not yet" sends nothing and asks again next time,
+// "Fight" records the ko verdict through the server-graded route, and a refusal or no answer starts no
+// fight and queues nothing. Harness copied from social-deduction-runtime-events.test.mjs.
+// Run with: bin/test-js test/js/deduction-fight-gate.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (p) => readFileSync(join(js, p), 'utf8');
+const FIX = JSON.parse(readFileSync(join(here, 'fixtures/social_deduction/runtime-core.json'), 'utf8'));
+const { createRouteStub } = await import('./fixtures/social_deduction/route-stub.mjs');
+
+const writerUrl = dataUrl(read('systems/global-writer.js'));
+const evalUrl = dataUrl(read('systems/social-deduction.js'));
+const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
+const RT = await import(dataUrl(read('systems/deduction-runtime.js')
+    .split("'./social-deduction.js'").join(`'${evalUrl}'`)
+    .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)
+    .split("'./social-intel.js'").join(`'${intelUrl}'`)));
+const intel = await import(intelUrl);
+const { deductionStrings } = await import(stringsUrl);
+const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+
+// ---- harness (the shape of social-deduction-runtime.test.mjs's) --------------------------------------
+const S = deductionStrings({});
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const settle = async (n = 10) => { for (let i = 0; i < n; i++) await tick(); };
+
+function spyDispatcher() {
+    const d = new Dispatcher();
+    d.calls = [];
+    for (const m of ['on', 'off', 'emit']) {
+        const orig = d[m].bind(d);
+        d[m] = (...a) => { d.calls.push([m, a[0]]); return orig(...a); };
+    }
+    return d;
+}
+
+function fakeDocument() {
+    const children = [];
+    return {
+        children,
+        body: { appendChild(n) { children.push(n); } },
+        createElement() {
+            return {
+                attrs: {}, style: {}, textContent: '',
+                setAttribute(k, v) { this.attrs[k] = v; },
+                remove() { const i = children.indexOf(this); if (i >= 0) children.splice(i, 1); }
+            };
+        }
+    };
+}
+
+function apiFrom(stub, log) {
+    return {
+        async post(endpoint, body) {
+            const route = endpoint.split('/').pop();
+            log.push({ route, body: clone(body) });
+            const { status, body: json } = stub.handle(route, body);
+            if (status >= 200 && status < 300) return json;
+            const err = new Error(json.error || 'stub'); err.status = status; err.body = json;
+            throw err;
+        }
+    };
+}
+
+const SLOTS = [{ id: 'access', label: 'Access' }, { id: 'motive', label: 'Motive' }];
+
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {} } = {}) {
+    const scenario = clone({ social: FIX.social, ...bootstrap, ...scenarioKeys });
+    Object.assign(scenario.social.deduction, { slots: SLOTS }, deduction);
+    const dispatcher = spyDispatcher();
+    const toasts = [];
+    const writes = [];
+    const ran = [];
+    const g = { ...globals };
+    globalThis.document = fakeDocument();
+    globalThis.window = {
+        gameState: { globalVariables: g },
+        gameScenario: scenario,
+        eventDispatcher: dispatcher,
+        gameAlert: (...a) => toasts.push(a),
+        MinigameFramework: { currentMinigame: current },
+        npcHostileSystem: hostile,
+        addEventListener() {},
+        removeEventListener() {},
+        stateSync: {
+            nextClientTs() { return 1; },
+            applyServerWrites(answer) { Object.assign(window.gameState.globalVariables, answer.serverGlobals || {}); },
+            sync() { writes.push(['#sync']); },
+            async syncConfirmed() { return true; }
+        },
+        async applyActions(actions, opts) { ran.push({ actions: clone(actions), opts: clone(opts || {}) }); }
+    };
+    const proxy = new Proxy(g, {
+        set(t, k, v) { writes.push([k, clone(v ?? null)]); t[k] = v; return true; },
+        deleteProperty(t, k) { delete t[k]; return true; }
+    });
+    window.gameState.globalVariables = proxy;
+    const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
+    const log = [];
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log), verdictLimitMs: 200 });
+    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
+}
+const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
+const named = (t, name) => t.writes.filter((w) => w[0] === name);
+const alertText = () => document.children.find((n) => n.attrs.role === 'alert')?.textContent;
+
+
+const verdicts = (t) => t.log.filter((l) => l.route === 'verdict').map((l) => [l.body.suspect, l.body.value, l.body.kind, l.body.source]);
+function confirmWith(answers) {
+    const asked = [];
+    window.gameConfirm = (...a) => { asked.push(a); return Promise.resolve(answers.shift()); };
+    return asked;
+}
+const calm = () => ({ isNPCHostile: () => false, isNPCKO: () => false });
+
+test('fightGate: "confirm" for a calm suspect with no verdict; "pass" for a non-suspect, a hostile or KO suspect, and with attacks off', () => {
+    let hostile = false; let ko = false;
+    const t = setup({ hostile: { isNPCHostile: () => hostile, isNPCKO: () => ko } });
+    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    assert.equal(t.rt.fightGate('guard_1'), 'pass');
+    hostile = true;
+    assert.equal(t.rt.fightGate('ded_x'), 'pass');
+    hostile = false; ko = true;
+    assert.equal(t.rt.fightGate('ded_x'), 'pass');
+    t.rt.uninstall();
+    const u = setup({ hostile: calm(), scenarioKeys: { disableAttacks: true } });
+    assert.equal(u.rt.fightGate('ded_x'), 'pass');
+    u.rt.uninstall();
+});
+
+test('fightGate: "pass" for a suspect already named (any kind), and once the case is closed', async () => {
+    const t = setup({ hostile: calm(), bootstrap: { deductionCase: { verdicts: { ded_y: { value: 'guilty', kind: 'report' } } } } });
+    assert.equal(t.rt.fightGate('ded_y'), 'pass');
+    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    t.rt.uninstall();
+    const u = setup({ hostile: calm(), bootstrap: { deductionCase: { closed: true } } });
+    assert.equal(u.rt.fightGate('ded_x'), 'pass');
+    u.rt.uninstall();
+});
+
+test('the confirm: the full name and the cost, "Fight" and "Not yet" (the cancel, placed first)', async () => {
+    const t = setup({ hostile: calm() });
+    const asked = confirmWith([false]);
+    await t.rt.startFight('ded_x');
+    assert.equal(asked.length, 1);
+    const [text, ok, cancel, opts] = asked[0];
+    assert.match(text, /^Start a fight with Ada Okafor\? They'll fight back/);
+    assert.match(text, /counts as naming them/);
+    assert.deepEqual([ok, cancel], ['Fight', 'Not yet']);
+    assert.equal(opts.safeFirst, true);
+    t.rt.uninstall();
+});
+
+test('"Not yet": no request, no verdict, no global; the next punch asks again', async () => {
+    const t = setup({ hostile: calm() });
+    const asked = confirmWith([false, false]);
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'not yet' });
+    await settle();
+    assert.equal(t.log.length, 0);
+    assert.equal(t.rt.isLocked('ded_x'), false);
+    assert.equal(t.g['ded_fight:ded_x'], undefined);
+    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    await t.rt.startFight('ded_x');
+    assert.equal(asked.length, 2);
+    t.rt.uninstall();
+});
+
+test('one confirm at a time: a second punch while it is open opens no second one', async () => {
+    const t = setup({ hostile: calm() });
+    let answer;
+    const asked = [];
+    window.gameConfirm = (...a) => { asked.push(a); return new Promise((r) => { answer = r; }); };
+    const first = t.rt.startFight('ded_x');
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'asking' });
+    assert.deepEqual(await t.rt.startFight('ded_y'), { started: false, reason: 'asking' });
+    answer(false);
+    await first;
+    assert.equal(asked.length, 1);
+    t.rt.uninstall();
+});
+
+test('"Fight": one ko verdict through the verdict route (source "fight"); started once recorded; the gate then passes', async () => {
+    const t = setup({ hostile: calm() });
+    confirmWith([true]);
+    const out = await t.rt.startFight('ded_x');
+    assert.equal(out.started, true);
+    assert.deepEqual(verdicts(t), [['ded_x', 'guilty', 'ko', 'fight']]);
+    assert.equal(t.rt.case.verdicts.ded_x.kind, 'ko');
+    assert.equal(t.rt.isLocked('ded_x'), true);
+    assert.equal(t.g['ded_mark:ded_x'].mark, 'guilty');
+    assert.equal(t.g['ded_fight:ded_x'], true);
+    assert.equal(t.g['ded_pv:ded_x'], undefined, 'never queued');
+    assert.equal(t.rt.fightGate('ded_x'), 'pass');
+    // the fresh hit's npc_attacked (wasFriendly) adds no warning toast, and the knockout no second verdict
+    const before = t.toasts.length;
+    window.eventDispatcher.emit('npc_attacked:ded_x', { npcId: 'ded_x', wasFriendly: true });
+    window.eventDispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await settle();
+    assert.equal(t.toasts.length, before);
+    assert.deepEqual(verdicts(t), [['ded_x', 'guilty', 'ko', 'fight']]);
+    t.rt.uninstall();
+});
+
+test('a refused verdict starts no fight: a warning, nothing queued, the gate still asks', async () => {
+    const t = setup({ hostile: calm() });
+    t.stub.script('verdict', { recorded: false, reason: 'kind not allowed' });
+    confirmWith([true]);
+    const out = await t.rt.startFight('ded_x');
+    assert.deepEqual(out, { started: false, reason: 'kind not allowed' });
+    assert.equal(t.toasts.at(-1)[0], S.fightRefused);
+    assert.equal(t.toasts.at(-1)[1], 'warning');
+    assert.equal(t.g['ded_fight:ded_x'], undefined);
+    assert.equal(t.g['ded_pv:ded_x'], undefined);
+    t.rt.uninstall();
+});
+
+test('no answer (a 503) starts no fight and is never retried later', async () => {
+    const t = setup({ hostile: calm() });
+    t.stub.fail('verdict', 503);
+    confirmWith([true]);
+    const out = await t.rt.startFight('ded_x');
+    assert.equal(out.started, false);
+    assert.equal(t.toasts.at(-1)[0], S.fightRefused);
+    assert.equal(t.g['ded_pv:ded_x'], undefined, 'not saved for a retry');
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(verdicts(t).length, 1, 'only the one failed send');
+    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    t.rt.uninstall();
+});
+
+test('offline: no request at all', async () => {
+    const t = setup({ hostile: calm() });
+    confirmWith([true]);
+    const had = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
+    try {
+        const out = await t.rt.startFight('ded_x');
+        assert.deepEqual(out, { started: false, reason: 'offline' });
+        assert.equal(t.log.length, 0);
+        assert.equal(t.toasts.at(-1)[0], S.fightRefused);
+    } finally {
+        if (had) Object.defineProperty(globalThis, 'navigator', had); else delete globalThis.navigator;
+    }
+    t.rt.uninstall();
+});
+
+test('the mission\'s strings replace the confirm text and both labels', async () => {
+    const t = setup({ hostile: calm(), deduction: { strings: { fightConfirm: 'Fight <name>? It names them a cultist.', fightConfirmFight: 'Fight', fightConfirmNotYet: 'Not yet' } } });
+    const asked = confirmWith([false]);
+    await t.rt.startFight('ded_y');
+    assert.equal(asked[0][0], 'Fight Ben Venn? It names them a cultist.');
+    t.rt.uninstall();
+});

@@ -191,12 +191,16 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
     assert.equal(hidden.stakes.briefText, null);
 });
 
-test('A\'s strings: each of the twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 12, 'a new overridable row updates this count');
+test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
+    // sixteen with EP1's four (fightConfirm, its two buttons, debriefNamedByFight), which A does not set
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 16, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
-    for (const k of STR.OVERRIDABLE_KEYS) assert.equal(a[k], FX.A.deduction.strings[k], k);
+    for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
+    for (const k of STR.OVERRIDABLE_KEYS) assert.equal(a[k], FX.A.deduction.strings[k] ?? base[k], k);
     assert.equal(Object.keys(FX.A.deduction.strings).length, 12);
+    const ep1 = STR.deductionStrings({ fightConfirm: 'F <name>', fightConfirmFight: 'Go', fightConfirmNotYet: 'Wait', debriefNamedByFight: 'By fight.' });
+    assert.deepEqual([ep1.fightConfirm, ep1.fightConfirmFight, ep1.fightConfirmNotYet, ep1.debriefNamedByFight], ['F <name>', 'Go', 'Wait', 'By fight.']);
     for (const k of Object.keys(base)) if (!STR.OVERRIDABLE_KEYS.includes(k)) assert.equal(a[k], base[k], k);
     // an unknown key is ignored, a blank one is ignored
     const odd = STR.deductionStrings({ stakesLight: 'nope', stakesStrict: '  ', madeUp: 'x' });
@@ -407,6 +411,17 @@ test('action nouns on B: mark buttons, confirmations, verdict line and the truth
     assert.equal(d.cards[1].truth.line, 'The evidence says: No further action (matched no profile)');
     assert.equal(d.cards[0].mark.text, 'Refer to HR (Insider)');
     assert.equal(d.cards[0].verdict.line, 'Verdict: Refer to HR (reported)');
+});
+
+test('EP1: a ko verdict recorded at a fight\'s first punch says "Named by starting a fight."; a knockout keeps its kind word', () => {
+    const nouns = { guilty: 'Refer to HR', clear: 'No further action' };
+    const held = ALL('B');
+    const build = (globals) => {
+        const r = revealed('B', { suspects: { ded_b_okoro: { held, outcome: 'right_guilty' } }, heldNow: held, globals }, (s) => { s.deduction.verdictNoun = nouns; });
+        return M.buildDebriefModel(r.social, r.globals, { verdicts: { ded_b_okoro: { value: 'guilty', kind: 'ko' } }, disclosed: true });
+    };
+    assert.equal(build({ 'ded_fight:ded_b_okoro': true }).cards[0].verdict.line, 'Verdict: Refer to HR. Named by starting a fight.');
+    assert.equal(build({}).cards[0].verdict.line, 'Verdict: Refer to HR (knocked out)');
 });
 
 test('the board model leaves truth, grade, settling and deciders to the debrief', () => {

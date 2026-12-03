@@ -1,0 +1,158 @@
+// EP1 (lodge plan §8.1, d17): the first-punch confirm, combat's side (player-combat.js checkForHits).
+// A swing with a gated case suspect in it is held whole (no damage, no hostility, no npc_attacked for
+// anyone), one confirm for the nearest gated suspect; on started: true a fresh hit lands on that suspect
+// only. No deduction runtime (a scenario without a case, m01's Derek), a hostile suspect, a koImmune
+// witness: the punch is unchanged. The runtime is stubbed here; deduction-fight-gate.test.mjs tests it.
+// Run with: bin/test-js test/js/deduction-fight-gate-combat.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+
+const emitted = [];
+const npcs = new Map();
+globalThis.window = {
+    eventDispatcher: { emit: (type, data) => emitted.push({ type, data }) },
+    gameState: { globalVariables: {}, unlockedRooms: [] },
+    npcManager: { getNPC: (id) => npcs.get(id) || null },
+    npcBehaviorManager: { getBehavior: () => null }
+};
+
+const configUrl = dataUrl(readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
+const eventsUrl = dataUrl(readFileSync(join(js, 'events/combat-events.js'), 'utf8'));
+const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
+    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
+    .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
+    .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
+    .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
+const { initNPCHostileSystem, isNPCKOImmune } = await import(dataUrl(hostileSrc));
+const sys = initNPCHostileSystem();
+window.npcHostileSystem = sys;
+
+const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
+    .split("'../config/combat-config.js'").join(`'${configUrl}'`)
+    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {}')}'`)
+    .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
+    .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
+const { PlayerCombat } = await import(dataUrl(combatSrc));
+
+const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+let damaged = [];
+// One punch landing on every listed NPC (cone stubbed to "hit"); sprites at x = distance from the player
+function punch(sprites) {
+    window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
+    window.rooms = { hall: { npcSprites: sprites.map(([npcId, x]) => ({ npcId, x, y: -31, visible: true, body: {} })) } };
+    damaged = [];
+    const fake = {
+        getCurrentModeConfig: () => ({ damage: 10 }),
+        bodyOverlapsCone: () => true,
+        applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
+        hitboxGraphics: null
+    };
+    quiet(() => PlayerCombat.prototype.checkForHits.call(fake));
+}
+// A stub deduction runtime: the gate from a set of suspects, startFight answering as told
+function stubRuntime(suspects, answer) {
+    const asked = [];
+    let resolveFight;
+    window.deductionRuntime = {
+        fightGate: (id) => (suspects.has(id) && !sys.isNPCHostile(id) ? 'confirm' : 'pass'),
+        startFight: (id) => { asked.push(id); return answer === 'wait' ? new Promise((r) => { resolveFight = r; }) : Promise.resolve(answer); }
+    };
+    return { asked, resolve: (v) => resolveFight(v) };
+}
+const reset = () => { emitted.length = 0; delete window.deductionRuntime; };
+const named = (id) => emitted.filter((e) => e.type.includes(id)).map((e) => e.type);
+
+test('no case (no deduction runtime): a calm NPC turns hostile and is hurt at once, as before (m01 Derek)', () => {
+    reset();
+    npcs.set('derek', { id: 'derek' });
+    punch([['derek', 10]]);
+    assert.deepEqual(damaged, ['derek']);
+    assert.equal(sys.isNPCHostile('derek'), true);
+    assert.ok(emitted.some((e) => e.type === 'npc_attacked:derek' && e.data.wasFriendly === true));
+});
+
+test('a case, but not a suspect: unchanged, and startFight is never called', () => {
+    reset();
+    npcs.set('porter', { id: 'porter' });
+    const f = stubRuntime(new Set(['ded_a']), { started: true });
+    punch([['porter', 10]]);
+    assert.deepEqual(damaged, ['porter']);
+    assert.deepEqual(f.asked, []);
+});
+
+test('a suspect in the swing holds it whole: no damage, no hostility, no npc_attacked for anyone; one confirm, for the nearest', async () => {
+    reset();
+    for (const id of ['ded_a', 'ded_b', 'bystander']) npcs.set(id, { id });
+    const f = stubRuntime(new Set(['ded_a', 'ded_b']), 'wait');
+    punch([['bystander', 5], ['ded_b', 30], ['ded_a', 12]]);
+    assert.deepEqual(damaged, []);
+    for (const id of ['ded_a', 'ded_b', 'bystander']) assert.equal(sys.isNPCHostile(id), false, id);
+    assert.equal(emitted.filter((e) => e.type.startsWith('npc_attacked')).length, 0);
+    assert.deepEqual(f.asked, ['ded_a']);
+    // "Not yet": nothing lands
+    f.resolve({ started: false, reason: 'not yet' });
+    await tick(); await tick();
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_a'), false);
+});
+
+test('"Fight" recorded: a fresh hit lands on that suspect only (hostile, npc_attacked, damage)', async () => {
+    reset();
+    for (const id of ['ded_c', 'ded_d']) npcs.set(id, { id });
+    const f = stubRuntime(new Set(['ded_c', 'ded_d']), 'wait');
+    punch([['ded_d', 25], ['ded_c', 8]]);
+    assert.deepEqual(f.asked, ['ded_c']);
+    f.resolve({ started: true });
+    await tick(); await tick();
+    assert.deepEqual(damaged, ['ded_c']);
+    assert.equal(sys.isNPCHostile('ded_c'), true);
+    assert.equal(sys.isNPCHostile('ded_d'), false);
+    assert.deepEqual(named('npc_attacked:ded_c'), ['npc_attacked:ded_c']);
+    assert.equal(named('npc_attacked:ded_d').length, 0);
+    // the next swing asks about the next one; the hostile one is no longer gated
+    punch([['ded_c', 8], ['ded_d', 25]]);
+    assert.deepEqual(f.asked, ['ded_c', 'ded_d']);
+    assert.deepEqual(damaged, []);
+});
+
+test('a refused or unanswered verdict: no fight', async () => {
+    reset();
+    npcs.set('ded_e', { id: 'ded_e' });
+    const f = stubRuntime(new Set(['ded_e']), { started: false, reason: 'case closed' });
+    punch([['ded_e', 8]]);
+    await tick(); await tick();
+    assert.deepEqual(f.asked, ['ded_e']);
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_e'), false);
+});
+
+test('a suspect already hostile is hit as before, with no confirm', () => {
+    reset();
+    npcs.set('ded_f', { id: 'ded_f' });
+    sys.setNPCHostile('ded_f', true);
+    emitted.length = 0;
+    const f = stubRuntime(new Set(['ded_f']), { started: true });
+    punch([['ded_f', 8]]);
+    assert.deepEqual(damaged, ['ded_f']);
+    assert.deepEqual(f.asked, []);
+});
+
+test('a koImmune witness never reaches the gate', () => {
+    reset();
+    npcs.set('witness', { id: 'witness', koImmune: true });
+    let gated = 0;
+    window.deductionRuntime = { fightGate: () => { gated++; return 'confirm'; }, startFight: () => Promise.resolve({ started: true }) };
+    punch([['witness', 8]]);
+    assert.equal(gated, 0);
+    assert.deepEqual(damaged, []);
+    assert.equal(emitted.length, 0);
+});

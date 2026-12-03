@@ -22,7 +22,8 @@ import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', saved: 'ded_saved:', ran: 'ded_ran:',
-    pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:'
+    pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
+    fight: 'ded_fight:'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -991,6 +992,50 @@ export function installDeductionRuntime({
         warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
     }
 
+    // ---- the first-punch confirm (EP1, lodge plan §8.1, d17) -----------------------------------------
+    // Starting a fight with a case suspect is a naming. player-combat.js asks fightGate before a punch
+    // lands; on "confirm" it holds the whole swing and calls startFight, which asks the player ("Not yet"
+    // first and focused, Esc safe) and, on "Fight", records the `ko` verdict through the server-graded
+    // route. Only once the server answers recorded: true does combat land a fresh hit. Never queued: a
+    // refusal or no answer means no fight. A scenario with no case has no runtime, so no gate (§4.10).
+    const hostileNow = (s) => { try { return window.npcHostileSystem?.isNPCHostile?.(s) === true; } catch (e) { return false; } };
+    let fightAsking = null;
+    /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; else "pass". */
+    function fightGate(s) {
+        if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
+        if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
+        return 'confirm';
+    }
+    /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
+    async function startFight(s) {
+        if (fightGate(s) !== 'confirm') return { started: false, reason: 'pass' };
+        if (fightAsking) return { started: false, reason: 'asking' };
+        const ask = window.gameConfirm;
+        if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        fightAsking = s;
+        try {
+            let yes = false;
+            try {
+                yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
+            } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
+            const offline = typeof navigator !== 'undefined' && navigator && navigator.onLine === false;
+            if (refusal || offline) { warn(S.fightRefused); return { started: false, reason: refusal || 'offline' }; }
+            const earlyOpen = !decidable(s);
+            const out = await enqueue(async () => {
+                const answer = await request('verdict', { suspect: s, value: 'guilty', kind: 'ko', source: 'fight' });
+                if (answer && answer.recorded) writeState(`${PREFIX.fight}${s}`, true);
+                return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen);
+            });
+            if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            warn(S.fightRefused);
+            return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
+        } finally {
+            fightAsking = null;
+        }
+    }
+
     // Tampering
     const isHeld = (f) => globals()[intelGlobal(f)] === true;
     const isFaded = (f) => truthy(`${PREFIX.faded}${f}`) || truthy(`${FADED}${f}`);
@@ -1136,6 +1181,8 @@ export function installDeductionRuntime({
 
     const runtime = {
         recordVerdict,
+        fightGate,
+        startFight,
         claimCell,
         claimRoute,
         claimFor,

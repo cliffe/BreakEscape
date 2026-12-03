@@ -102,6 +102,9 @@ function whoseText(S, hiddenBy) {
  * caseView: the server's client view ({ verdicts, closed, retry, disclosed, finished, favours, outcomes }).
  * options: allowSubmit (the board was opened to make the final call), hideScore (the host hides results).
  */
+/** True when two labels read the same, so the profile need not repeat the verdict word in brackets. */
+function sameWord(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+
 export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false } = {}) {
     const g = globals || {};
     const cv = caseView || {};
@@ -219,7 +222,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             verdictLine = none ? S.notNamed : fillString(S.verdictLine, { noun, 'kind word': kindWord(S, verdict.kind) });
         }
         const confirmations = {
-            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label })])),
+            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, (sameWord(p.label, nouns.guilty) ? fillString(S.confirmClear, { name, noun: nouns.guilty }) : fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label }))])),
             clear: fillString(S.confirmClear, { name, noun: nouns.clear }),
             undecided: fillString(S.confirmUndecided, { name })
         };
@@ -249,7 +252,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         finalPanel = {
             rows: suspects.map((x) => ({
                 name: x.name,
-                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] ? ` (${profileLabel[x.profile]})` : ''}`
+                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] && !(x.mark === 'guilty' && sameWord(profileLabel[x.profile], nouns.guilty)) ? ` (${profileLabel[x.profile]})` : ''}`
             })),
             confirmText: S.finalConfirm,
             undecidedLine: undecided.length ? S.finalUndecided : null,
@@ -493,9 +496,15 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             : ({ right_guilty: S.outcomeRightGuilty, wrong_guilty: S.outcomeWrongGuilty, missed_guilty: S.outcomeMissedGuilty, right_clear: S.outcomeRightClear })[outcome];
         const good = outcome === 'right_guilty' || outcome === 'right_clear';
 
+        // EP1: a `ko` verdict recorded at a fight's first punch may never reach a knockout, so the card
+        // says how the member was named (`ded_fight:<s>`, written by the runtime's startFight)
+        const vNoun = verdictRaw && verdictRaw.value === 'guilty' ? nouns.guilty : nouns.clear;
+        const byFight = !!verdictRaw && verdictRaw.kind === 'ko' && readValue(g[`ded_fight:${s}`]) === true;
         const verdict = verdictRaw ? {
             value: verdictRaw.value, kind: verdictRaw.kind,
-            line: none ? S.notNamed : fillString(S.verdictLine, { noun: verdictRaw.value === 'guilty' ? nouns.guilty : nouns.clear, 'kind word': kindWord(S, verdictRaw.kind) })
+            line: none ? S.notNamed
+                : byFight ? fillString(S.verdictLineFight, { noun: vNoun, how: S.debriefNamedByFight })
+                    : fillString(S.verdictLine, { noun: vNoun, 'kind word': kindWord(S, verdictRaw.kind) })
         } : null;
 
         let mark = null;

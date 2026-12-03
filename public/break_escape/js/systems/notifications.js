@@ -1209,6 +1209,8 @@ export function gameDisplay(message, title = '', options = {}) {
 // options.closeX === true: the confirm carries one named button (confirmLabel) and the corner X
 // is the way out (resolves false); cancelLabel is ignored. For a confirm whose only other
 // answer is "never mind", so the dialog follows the one-X rule (sis02 blind playtest m8).
+// options.safeFirst === true: the cancel (safe) button is placed first, before the confirm button
+// (the deduction first-punch confirm, "Not yet" first; lodge plan §8.1). Focus is on it either way.
 export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', options = {}) {
     return new Promise(resolve => {
         const plainText = !(options && options.html === true);
@@ -1236,6 +1238,7 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             overlay.querySelector('.game-confirm-ok').textContent = confirmLabel;
             const cancelEl = overlay.querySelector('.game-confirm-cancel');
             if (cancelEl) cancelEl.textContent = cancelLabel;
+            if (cancelEl && options && options.safeFirst === true) cancelEl.parentNode.insertBefore(cancelEl, cancelEl.parentNode.firstChild);
         } else {
             overlay.innerHTML = `
             <div class="game-confirm-dialog">

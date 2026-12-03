@@ -4,7 +4,7 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Twelve rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). Sixteen rows may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
@@ -15,7 +15,9 @@
 // rows from `verdicts.allowed` unless the mission sets it (blind playtests, P10-BL).
 export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
-    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow'
+    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
+    // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight'
 ];
 
 const TABLE = {
@@ -98,6 +100,13 @@ const TABLE = {
     firstPunch: 'Knocking out a suspect counts as accusing them.',
     firstPunchAttacksOn: "Knocking out a suspect counts as accusing them. It can't be undone.",
     firstPunchStrict: ' A wrong one loses the mission.',
+    // the first-punch confirm (EP1, lodge plan §8.1): the punch is held until the player answers
+    fightConfirm: "Start a fight with <name>? They'll fight back, and once it starts you won't easily stop. It counts as naming them, with everything that follows.",
+    fightConfirmFight: 'Fight',
+    fightConfirmNotYet: 'Not yet',
+    fightRefused: "You can't start that now.",
+    debriefNamedByFight: 'Named by starting a fight.',
+    verdictLineFight: 'Verdict: <noun>. <how>',
     // confirmations (live region)
     confirmGuilty: 'Marked <name>: <noun> (<profile label>).',
     confirmClear: 'Marked <name>: <noun>.',
@@ -198,7 +207,7 @@ const TABLE = {
     closeHint: "Everyone has a verdict. Close the case when you're ready."
 };
 
-/** The table with the mission's overrides applied. Only the eleven overridable keys, only non-empty strings. */
+/** The table with the mission's overrides applied. Only the overridable keys, only non-empty strings. */
 export function deductionStrings(overrides) {
     const out = { ...TABLE };
     if (overrides && typeof overrides === 'object') {
