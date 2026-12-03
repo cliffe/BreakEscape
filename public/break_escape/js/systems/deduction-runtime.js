@@ -462,6 +462,10 @@ export function installDeductionRuntime({
         return ids;
     }
 
+    // The cells each settled route claim earned this session, by its ded_pr key (not kept over a reload).
+    // Declared before sendClaim, which writes it, so no early settle can reach it in its temporal dead zone.
+    const routeFacts = new Map();
+
     async function sendClaim(key, body, options) {
         try {
             if (readG(key) === undefined) return { granted: false, reason: 'settled' };
@@ -474,6 +478,9 @@ export function installDeductionRuntime({
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
             // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
+            // Accepted limit (ROUTEHELD R1 minor 1): only the cells this answer granted are recorded, not the route's
+            // full list. A multi-cell route whose cells pass different gates can say "already" on the click that
+            // earns its last cell. Rare and cosmetic (a hint footer), so it is left.
             if (key.startsWith(PREFIX.pr)) routeFacts.set(key, facts.slice());
             return { granted: true, facts };
         } catch (error) {
@@ -503,8 +510,6 @@ export function installDeductionRuntime({
     }
 
     const warnedNoRow = new Set();
-    // The cells each settled route claim earned this session, by its ded_pr key (not kept over a reload).
-    const routeFacts = new Map();
     /** True once the route's claim settled and every cell it earned is held (the "already in your case file" line). */
     function routeHeld(options, n) {
         const claim = claimFor(options);

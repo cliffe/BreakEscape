@@ -92,6 +92,34 @@ test('E1-a: a deduction route-form grant (no fact ids) says "already" only once 
     assert.doesNotMatch(window.__panels[2].body, /already/, 'no runtime: not held');
 });
 
+test('E1-a: a mixed list (plain id plus route) needs both halves held; a two-route list needs every route', () => {
+    setup();
+    const opts = { source: 'object_interact', objectId: 'gw', objectData: obj };
+    const heldRoutes = new Set();
+    window.deductionRuntime = { routeHeld: (o, n) => heldRoutes.has(n) };
+    const mixed = [panelList[1], { type: 'grant_fact', fact: 'plan_a' }, { type: 'grant_facts', facts: [], route: 0 }];
+    // route held, plain id not held
+    heldRoutes.add(0);
+    quietly(() => applyActions(mixed, opts));
+    assert.doesNotMatch(window.__panels[0].body, /already/, 'the plain id is new');
+    // plain id now held (the first run granted it), route not held
+    heldRoutes.clear();
+    quietly(() => applyActions(mixed, opts));
+    assert.doesNotMatch(window.__panels[1].body, /already/, 'the route is not held');
+    // both held
+    heldRoutes.add(0);
+    quietly(() => applyActions(mixed, opts));
+    assert.match(window.__panels[2].body, /Noted: already in your case file\./);
+    // two routes: one held is not enough
+    const two = [panelList[1], { type: 'grant_facts', facts: [], route: 0 }, { type: 'grant_fact', route: 1 }];
+    quietly(() => applyActions(two, opts));
+    assert.doesNotMatch(window.__panels[3].body, /already/, 'route 1 is not held');
+    heldRoutes.add(1);
+    quietly(() => applyActions(two, opts));
+    assert.match(window.__panels[4].body, /Noted: already in your case file\./);
+    delete window.deductionRuntime;
+});
+
 test('E1-a: without display "panel" a hint is still a toast (no panel)', () => {
     setup();
     click([{ type: 'hint', title: 'T', message: 'Plain hint.' }]);

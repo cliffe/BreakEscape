@@ -603,6 +603,31 @@ test('routeHeld: false until the route claim settles and its cells are held; per
     t.rt.uninstall();
 });
 
+test('routeHeld: a refused claim, a claim that granted no cells, and a failed repeat never say held', async () => {
+    const opts = { source: 'object_interact', objectId: 'o1' };
+    // refused: the route has no grant, so the server answers granted:false
+    const a = setup({ stub: { routeGrants: {} } });
+    const refused = await a.rt.claimRoute(opts, 0);
+    assert.equal(refused.granted, false);
+    assert.equal(a.rt.routeHeld(opts, 0), false, 'a refused claim records nothing');
+    a.rt.uninstall();
+    // granted:true with no cells (a fact id the cell table does not carry): nothing to hold
+    const b = setup({ stub: { routeGrants: { 'object:o1:0': ['no_such_cell'] } } });
+    const empty = await b.rt.claimRoute(opts, 0);
+    assert.deepEqual(empty.facts, []);
+    assert.equal(b.rt.routeHeld(opts, 0), false, 'zero cells is not held');
+    b.rt.uninstall();
+    // a failed repeat leaves an earlier success standing
+    const c = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    await c.rt.claimRoute(opts, 0);
+    assert.equal(c.rt.routeHeld(opts, 0), true);
+    c.stub.fail('fact', 503);
+    const again = await c.rt.claimRoute(opts, 0);
+    assert.equal(again.granted, false);
+    assert.equal(c.rt.routeHeld(opts, 0), true, 'the 503 repeat did not wipe the record');
+    c.rt.uninstall();
+});
+
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
     const t = setup({ stub: { routeGrants: { 'trigger:t1:2': ['x_debt', 'y_debt'] } } });
     let pr;

@@ -51,3 +51,11 @@ deduction-runtime.js:507 (`const routeFacts`) is declared after `sendClaim` (:47
 ## Counts
 
 blocker 0, major 0, minor 3, note 1.
+
+## Fixes (round 1)
+
+- **M1:** accepted. A code comment at the `routeFacts.set` in `sendClaim` (deduction-runtime.js) records the limit: only the cells a claim answer granted are kept, so a multi-cell route with different per-cell gates can say "already" on the click that earns its last cell. Rare, cosmetic, left.
+- **M3:** accepted, left as is (the existing comment stays).
+- **M2:** tests added. social-deduction-runtime.test.mjs: "routeHeld: a refused claim, a claim that granted no cells, and a failed repeat never say held". bf-e1-world.test.mjs: a mixed list (plain id plus route) and a two-route list through `factsAlreadyHeld`. deduction-fight-gate.test.mjs: "routeHeld end to end", a real runtime wired to the real `applyActions` (click 1 no line, click 2 "Noted: already in your case file.").
+- **N1:** `const routeFacts` moved above `sendClaim` in deduction-runtime.js.
+- Run (Node 22): bf-e1-world 11/11, social-deduction-runtime 56/56, deduction-fight-gate 31/31; the nine files bf-e1-world, social-deduction-runtime, -events, -hunks, social-apply-actions-deduction, apply-actions-gated-remove, apply-actions-hint-give, deduction-fight-gate, -combat all pass (9 of 9).

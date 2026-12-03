@@ -483,6 +483,29 @@ test('d17: end to end with the real apply-actions lose_ally: deferred while host
     M.t.rt.uninstall();
 });
 
+test('routeHeld end to end: a real runtime and the real apply-actions say "already in your case file" on the repeat click only', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    window.applyActions = AA.applyActions;
+    window.deductionRuntime = t.rt;
+    const panels = [];
+    window.gameDisplay = (body) => panels.push(body);
+    const quiet = console.log; console.log = () => {};
+    try {
+        const list = [{ type: 'grant_fact', route: 0 }, { type: 'hint', display: 'panel', title: 'Log', message: 'A debt note.' }];
+        const opts = { source: 'object_interact', objectId: 'o1', objectData: { name: 'Log', observations: 'A log.' } };
+        AA.applyActions(list, opts);
+        await settle();
+        assert.equal(t.g.se_intel_x_debt, true, 'the claim earned the cell');
+        assert.equal(panels.length, 1);
+        assert.doesNotMatch(panels[0], /already/, 'click 1: nothing was held when the panel was built');
+        AA.applyActions(list, opts);
+        await settle();
+        assert.equal(panels.length, 2);
+        assert.match(panels[1], /Noted: already in your case file\./, 'click 2: the claim settled and its cell is held');
+    } finally { console.log = quiet; }
+    t.rt.uninstall();
+});
+
 test('d17 m2: "left the room" is the NPC\'s current room, not its home: a chaser crossing a door still follows, a multiRoom patroller settles when the player goes elsewhere', async () => {
     // the home room is 'hall'; she is chasing in 'corridor'. The player crosses into 'corridor' with her: no settle.
     const A = leaveSetup();
