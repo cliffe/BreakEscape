@@ -4044,7 +4044,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "5e753e74d0a0dd79cc44fec951fe1ea69c15bb25e82d87dac4db874f16e23737",
+      "sourceHash": "544e6d2a83f3ebf20865db79bfb7c7dd89eea18f37e0464417ca64306a168b5b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
