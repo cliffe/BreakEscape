@@ -1,6 +1,6 @@
-# eh_lodge: the lodge redress, rev 5 (a bigger lodge in three acts; plan only)
+# eh_lodge: the lodge redress, rev 6 (a bigger lodge in three acts; plan only)
 
-Status: PLAN, **rev 5** (3 Dec 2026; rev 4 is cb8d49b87, rev 3 0db92cc90, rev 2 7c59ecef7). §10, the phase-0 progress, is kept
+Status: PLAN, **rev 6** (3 Dec 2026; rev 5 is 3f56a3a1a, rev 4 cb8d49b87, rev 3 0db92cc90, rev 2 7c59ecef7). §10, the phase-0 progress, is kept
 as history. Nothing here is applied: the scenario, maps and tests are untouched by this plan. **No PixelLab run until the owner
 has seen a redone foyer**; every batch goes back to the owner's form with a count (§8). Cites are at 82a515bae (`erb` =
 `scenarios/eh_lodge/scenario.json.erb`; its line numbers move often, so the key is the real anchor).
@@ -31,7 +31,7 @@ rev 2, `../CULT_PENALTY_PLAN.md` (final: Route A, the Dagon cutscene at the ERB 
 | **2, members' night** (indoors) | foyer, hall, bar, library, office, cloakroom, terrace, secretariat, AV room, kitchen, records room, organ loft, vestry, belfry, sea steps, culvert | the case, 35-50 min | the deduction, logic unchanged; more places to look, more people at work |
 | **3, below** | undercroft (20x10, Dagon in the middle) | 3-8 min | the finale, the fed cutscene, the tide gate |
 
-Today 10 rooms; the biggest campaign mission has 13 (m02). Rev 5 has **21** (10 kept, 11 new), built in tranches (§6.3).
+Today 10 rooms; the biggest campaign mission has 13 (m02). Rev 6 has **21** (10 kept, 11 new), built in tranches (§6.3).
 The harbour act is also the natural home for the owner's Innsmouth note (deep ones, a decayed fishing town): the quay's
 fishermen and the town's old bargain carry that flavour here; the creature seeds stay in the EH planning notes for later
 missions.
@@ -98,7 +98,8 @@ no new fact id is added. Where a new object repeats a fact, its grant names that
 | Room | NPC | Class | Behaviour |
 |---|---|---|---|
 | quay | net-mender | optional flavour | chatter only ("Tide's making early tonight."); points at the chapel and the sea wall |
-| secretariat | membership clerk, treasurer, IT volunteer | ambient | `needsHome` at their own desk PCs (seated; fixed chairs), `needsRooms` kitchen; **owner-return**: a staff member who comes back and finds the player at their own PC fires `npc_caught_at_post:<npcId>` (`npc-needs.js:3751-3764`, as the lodge already does for Menon, `erb:931`), which plays a voiced bark ("Can I help you with that?") and ends that PC's window. Staff do not react to the player at someone else's PC (no witness feature exists; not planned) |
+| secretariat | membership clerk, treasurer, IT volunteer | ambient | `needsHome` at their own desk PCs (seated; fixed chairs), `needsRooms` kitchen; **owner-return**: a staff member who comes back and finds the player at their own PC fires `npc_caught_at_post:<npcId>` (`npc-needs.js:3751-3764`, as the lodge already does for Menon, `erb:931`), which plays a voiced bark ("Can I help you with that?"). The window ends when the owner reaches the desk and sits down
+(the PC is in use again); the event only emits and no action closes an open PC screen, so the bark is the player's warning. Staff do not react to the player at someone else's PC (no witness feature exists; not planned) |
 | AV room | AV technician | ambient | CCTV desk; breaks to the kitchen only (no route through the hall or library carry lanes) |
 | kitchen | caterer | ambient | urn and trays; kitchen-only unless the carry check stays green with a route to the bar |
 
@@ -134,23 +135,34 @@ Seated staff use atlases already imported with seated frames.
     (repeats the free `own_name` fact).
   - Treasurer's PC (login; password by keylogger from the existing kit, or on the blotter): the dues ledger, "Oduya Books"
     (her shop's own name, `erb:3617`) paying the forum's hosting. Repeats Oduya's free DeepOne fact and grants the lure pretext fact behind
-    `lodge_forum_hosting` by the server-recorded path the lure packet chooses (LURE_JUDGE_PORT). Nothing here decides a
-    suspect, so the blotter password is safe under DL8's "code given freely" rule.
+    `lodge_forum_hosting` by the server-recorded path the lure packet chooses (LURE_JUDGE_PORT). That fact's subject is
+    Menon (`erb:4158-4170`): he runs the forum's host, and the hosting lure (`lodge_lure_forum`) targets him. The ledger shows
+    Oduya's side of the lent login: her shop pays the bill for the forum Menon administers. Nothing here decides a suspect, so
+    the blotter password is safe under DL8's "code given freely" rule.
 - **AV room** (10x10, N of the secretariat; open): racks, the CCTV screen, projector spares, the technician, and the
   **network drop box** on the bench (a found item). Network ops on the "Society office network" (`hosts`, `networks`,
-  `techniques`; pattern `scenarios/demo_ops_terminal/scenario.json.erb:330-372`): plug in, scan, test, confirm.
+  `techniques`; pattern `scenarios/demo_ops_terminal/scenario.json.erb:330-372`): plug in, scan, test, confirm, use.
+  Beside the drop box lies one **technique card**, "Default sign-ins" (`lodge_card_default_creds`, `worksOn.class:
+  default_creds`), the only card in the lodge: `use_technique!` refuses without a held card of the finding's class
+  (`network_ops.rb:511-519`).
   - `lodge_booking_srv` (headless): `default_creds` -> session -> the key-loan records: Menon signed out the spare ring for
     the AV set-up. **A new route to Menon's spare-keys fact (`lodge_menon_have_1`)**. An object or trigger claim checks only
     `player_reached_room?` (`deduction_case.rb:1049`, `game.rb:581`) and both rooms are open, so the route uses a new claim
     via **`ops`** in `CLAIM_VIAS` (`deduction_case.rb:21`), checked against the server-owned `opsUsed` that
-    `use_technique!` (`network_ops.rb:522`) writes when the `default_creds` session is granted. No new global and no synced
+    `use_technique!` (`network_ops.rb:522`) writes when the `default_creds` session is granted. The session's account is the
+    IT volunteer (`ded_l_staff_it`, the box's admin), listed in the host's `access.people` so `ops_grant_of`
+    (`network_ops.rb:557-572`) admits it. No new global and no synced
     state: forging it needs scan, check and use in order from a held foothold, which is playing the step. Server packet
-    **E-OPS** (Sonnet): the via, the route requirement form, schema and validator rows, and a Rails test that refuses the
-    claim without the `opsUsed` entry and accepts it with one. Menon is clear, so DL8 is not at stake.
-  - `lodge_cctv_nvr`: `unpatched` -> stills: a man with a pipe on the terrace at 21:13 (repeats Wrona's free terrace fact)
-    and a hooded figure at the sea-steps door at 21:22 (lore; the door log's anomaly seen from outside).
-  - `lodge_print_srv`: `misconfig` -> the print history ("Tidings notice", from Oduya's laptop: repeats DeepOne).
-  - One decoy per host (`falseBecause`). The ops engine has no NPC reaction; the staff's sight lines are the tension.
+    **E-OPS** (Sonnet): the via with an explicit `when 'ops'` branch in `deduction_claim_ok?` (which ends `else true`,
+    `deduction_case.rb:1052`), the route requirement form, schema and validator rows, and a Rails test that refuses the claim
+    without the `opsUsed` entry and accepts it with one. Menon is clear, so DL8 is not at stake.
+  - `lodge_cctv_nvr` and `lodge_print_srv` carry **decoys only** (`falseBecause`: an old firmware banner that is only a
+    label; a print share that turns out read-only), so the scan teaches "test before you trust" and no second card is needed.
+    The booking server has one decoy too. Their content is physical instead: the CCTV monitor in the AV room shows stills of a
+    man with a pipe on the terrace at 21:13 (repeats Wrona's free terrace fact) and a hooded figure at the sea-steps door at
+    21:22 (lore; the door log's anomaly seen from outside); the printer's front panel lists the print history ("Tidings
+    notice", from Oduya's laptop: repeats DeepOne).
+  - The ops engine has no NPC reaction; the owner-return barks are the tension.
 - **Kitchen** (10x10, S of the secretariat): urn, kettle, fridge; the staff's break target. No clue.
 
 ### 3.3 Spooky exploration rooms (families **timber**: dusty boards; **cave**: wet rock)
@@ -170,14 +182,16 @@ loft (new). Each room rewards with clues that repeat or point, never decide (§3
   height, the gate mechanism behind a grille. **Lore plus the gate tip** (`eh_gate_known`, today the cane favour's reward).
   That changes scoring: the gate tip completes "Find the tide gate", which lifts LOST from 55 to 65
   (`CULT_PENALTY_PLAN.md:194-195`) and weakens the cane favour's bait. Owner Q6; until it is answered, the culvert gives lore
-  only.
+  only. The culvert itself is unlocked, so the server serves it at any time (`games_controller.rb:605-619`); that is harmless
+  while it holds lore only. If Q6 becomes (a), the culvert gets a lock that Finish opens (an `unlock_door` row beside the sea
+  steps' at `erb:4525-4527`).
 
 ### 3.4 Case-logic changes (each flagged; the solution is unchanged)
 
 | # | Change | Why | Guard |
 |---|---|---|---|
 | L1 | `startRoom` lodge_quay; the call rings there | an opening beat and the sea | `eh_briefing_done` unchanged; drift starts there (about 2 ft spent outside, capped at 35 as now); the brief lines that send the player to "the case board on the foyer wall" are reworded (§6.4) |
-| L2 | spooky rooms give **pointers and repeats only** | exploration pays without making the case trivial | the player starts with a lockpick (`erb:80`) and Quayle's tattoo is free, so a pickable room holding her at-vestry fact would decide her within minutes. DL8's walk (`scripts/validate_social/deduction.rb:2264-2352`, `lock_open?` at `:2341`) never counts the lockpick, so validator packet **V-PK** (Sonnet) adds a "pickable counts open" mode: key locks open when the start inventory holds a lockpick, per its `puzzle_graph_unlocks` (`erb:83`); the facts reached feed `DeductionEval.settling_facts` (`lib/break_escape/deduction_eval.rb:514`) and must decide no guilty suspect beyond today's result; a fixture test with a pickable room holding a deciding fact must fail it. Real cells would need non-pickable locks with keys earned by a real step (Q2) |
+| L2 | spooky rooms give **pointers and repeats only** | exploration pays without making the case trivial | the player starts with a lockpick (`erb:80`) and Quayle's tattoo is free, so a pickable room holding her at-vestry fact would decide her within minutes. DL8's walk (`scripts/validate_social/deduction.rb:2264-2352`, `lock_open?` at `:2341`) never counts the lockpick, so validator packet **V-PK** (Sonnet) adds a "pickable counts open" mode: **every `lockType: key` lock, room or container, counts as open** when the start inventory holds a lockpick, because the server lets the pick open any key lock (`game.rb:5320-5325`; `puzzle_graph_unlocks`, `erb:83`, is only a graph annotation, `generate_dungeon_graph.rb:179`). V-PK runs DL8's own decision check (`EVAL.evaluate_all(opening_facts ...)`, `deduction.rb:2629-2643`) in pick mode. The baseline is **pick mode on today's lodge**, recorded first: it already opens the five bags, and Oduya's briefcase with her free DeepOne fact probably decides her. The rule: no suspect decided beyond that baseline. A fixture with a pickable room holding a deciding fact must fail it. Real cells would need non-pickable locks with keys earned by a real step (Q2) |
 | L3 | the booking server is a new route to Menon's keys | the network kit earns a real cell | the `ops` claim via checked against `opsUsed` (§3.2, E-OPS); Menon is clear |
 | L4 | sea route: terrace -> sea steps -> culvert -> undercroft | the 20x10 arena and a spooky room on the route | same RFID seal and `eh_sea_door_known` gate |
 | L5 | `lodge_font`'s text moves to a back-wall plaque, id kept | the font becomes the sunken basin Dagon rises from | §5 |
@@ -241,7 +255,7 @@ Dagon 96 px = 3 tiles; doormen 112 px = 3.5; figures and backfire 192 px = 6.
 | hooks A, B (west wall strip) | (0.5, 4.0), (0.5, 6.0) | 9.7 and 9.5 from Dagon; B within 3.5 of doorman 2, so reading it wakes him |
 | doormen 1, 2 | (3.2, 5.6), (2.5, 7.0) | 3.80 and 4.74 from the arrival (>= 3.7); >= 3 from the door; >= 3.9 from the sea door, gate and fight spot |
 | robed figures 1, 2 | (6.5, 3.0), (13.5, 3.0) | >= 4 from both arrivals; 4.6 from Dagon (>= 3.5); >= 3 from the doormen |
-| backfire a, b | (6.0, 7.0), (14.0, 7.0) | 4.1 from Dagon; 4.0 from the figures; >= 3 from every player spot |
+| backfire a, b | (5.8, 7.0), (14.0, 7.0) | 4.3 and 4.1 from Dagon; 4.1 and 4.0 from the figures; >= 3 from every player spot, including the fight spot (3.2) |
 
 `dreamerStand` becomes (8.8, 6.0). The doormen's deferred patrol waypoints (`erb:3114`, `:3125`; today (2.4, 3.4) and
 (2.2, 4.4)) are rebased on the new posts with the same offsets, about (3.6, 2.8) and (3.1, 3.6), and the sim's walk-past and
@@ -249,20 +263,27 @@ patrol cases re-run on them. Dressing: stone sheet, vaults painted in the wall f
 brine channel from the font to the culvert door, the Drowned Star sinking under waves (no closed ring, R1 C3/G4), wall-strip
 decals, webbed handprints on the font's rim, clear 3-tile lanes from Dagon to both doors.
 
-**The fed cutscene's framing.** The fed Dagon (non-hostile, Route A) is revealed at the same post, and the chat opens on
-`lodge_fed_speaks` (CULT_PENALTY §3). Dagon is 9 tiles from either arrival. At 1366x768 with zoom +1 the scale is 3, about
-14x8 tiles visible (half-width about 7), so he is **off screen from the door** (`main.js:300-328`). The 45 s fallback
-(`lodge_fed_end_t`) sets `lodge_lost` without opening the chat, so a player who waits at the door would lose without seeing
-Dagon. So `lodge_fed_speaks` gets two writers, whichever comes first, both well before 45 s:
+**The fed cutscene's framing and timing.** The fed Dagon (non-hostile, Route A) is revealed at the same post, and the chat opens
+on `lodge_fed_speaks` (CULT_PENALTY §3). Dagon is 9 tiles from either arrival. At 1366x768 with zoom +1 the scale is 3, about
+14x8 tiles visible (half-width about 7), so he is **off screen from the door** (`main.js:300-328`). So `lodge_fed_speaks` gets
+two writers, whichever comes first:
 1. **the zone:** the player about 3 tiles into the room. No zone or proximity event exists in data (checked), so this is a small
-   engine key, a trigger zone firing `zone_entered:<id>`, with a JS test, in the CP engine packet;
-2. **a 12 s timer** from `lodge_fed_below`, replacing today's 1.5 s `lodge_fed_rise_t`. The chat's talk portrait is Dagon, so
-   even a player still at the door sees him.
+   engine key, a trigger zone firing `zone_entered:<id>`, with a JS test, in the CP engine packet. Its trigger is **fed-only and
+   once only**: condition `globalVars.lodge_fed_below === true && globalVars.lodge_fed_speaks !== true`. A JS test runs a
+   non-fed finale through the zone and asserts no fed chat opens;
+2. **a 6 s timer** from `lodge_fed_below`, replacing today's 1.5 s `lodge_fed_rise_t`: long enough to see the rise when the
+   player walks in, short enough to beat the fallbacks. The chat's talk portrait is Dagon, so a player still at the door sees
+   him.
 
-The arrival line tells the player to walk in. At T0 the CP plan's "the room is small enough that the middle is on screen from
-either door" (`CULT_PENALTY_PLAN.md:66-67`) is rewritten to this. **S0e** (after T0): screenshots from both arrivals at
-1366x768 with zoom +1 and at the default, the zone firing, and the timer firing for a player who stands still. The boss bar
-(COMBAT_PLAN P7) is unaffected by the room; the fed Dagon has no bar.
+The fallback must not cut the chat off: the voiced chat runs about 25-35 s, and `lodge_fed_end_t` (45 s, wall time) does not
+pause. So the 45 s timer sets `lodge_lost` **only when `lodge_fed_speaks !== true`** (the chat never opened; done as the timer
+setting a marker global and a conditioned trigger, if timers take no condition), and a second, unconditional backstop at
+**120 s** catches a chat that opened and never closed. The arrival line tells the player to walk in. At T0 the CP plan's "the
+room is small enough that the middle is on screen from either door" (`CULT_PENALTY_PLAN.md:66-67`) and its fallback paragraph
+(`:80`) are rewritten to this. **S0e** (after T0): screenshots from both arrivals at 1366x768 with zoom +1 and at the default;
+the zone firing; the timer firing for a player who stands still; and a **fully voiced five-mistake chat timed** end to end,
+which must finish well inside the 120 s backstop. The boss bar (COMBAT_PLAN P7) is unaffected by the room; the fed Dagon has
+no bar.
 
 **Tests that change (constants only).** `SEA_SPOTS` (`:763`) -> [(19, 2.5), the gate's spot]; the door list and sea arrival in
 the arrival test (`:907-921`); `dreamerStand` and the sea-door point (`:934-937`); the S2 "old posts" comparison (`:941-946`)
@@ -303,7 +324,7 @@ office (rooms now below them), the library (new W door) and the terrace (door to
 | S0d | phone NPCs on the quay, resume into the foyer (§4) | Sonnet | S0b |
 | S0e | cutscene framing (§5) | Haiku | T0 |
 | E-OPS | the `ops` claim via against `opsUsed` (§3.2), Rails test | Sonnet | - |
-| V-PK | validator "pickable counts open" mode for DL8 feeding `DeductionEval.settling_facts`, fixture test (§3.4 L2) | Sonnet | - |
+| V-PK | validator "pickable counts open" mode running DL8's own check against a pick-mode baseline of today's lodge, fixture test (§3.4 L2) | Sonnet | - |
 | **T0** | quay, porch, the waypoints, the phone NPCs and net-mender on the quay; finish cloakroom, vestry, sea steps; undercroft at 20x10 with the §5 posts, patrol waypoints and sim edits; **culvert grey box** (lore only), because the sea route runs through it from T0 on; the live one-way door proof (proof 7) | Sonnet | S0a, S0b, S0c, S0d, CP-D |
 | **T1** | secretariat, AV room, kitchen: office-life (the skill's plan with its five review rounds) and network ops | Sonnet; reviews opus55 | T0, E-OPS |
 | perf | frame time after T1 with lights, emitters and about 15 NPCs ticking needs (or stand-ins), every room visited | Haiku | T1 |
@@ -334,7 +355,7 @@ office (rooms now below them), the library (new W door) and the terrace (door to
     the walk in from the quay, or resume with `lodge_inside`.
 - **Per packet:** T0 the sim, the moved-phone test, the waypoint data against E-SP's validator rules; T1 the E-OPS Rails
   test for the booking route, the office-life proof, an ops end-to-end check (confirm the true weaknesses, refuse the decoys);
-  T2-T3 the V-PK check (pickable locks counted open) with the deciding sets unchanged.
+  T2-T3 the V-PK check: nothing decided beyond the pick-mode baseline.
 
 ### 6.6 Proof per room (rev 2 §3.1 kept, plus)
 
@@ -389,6 +410,9 @@ together with theirs after the foyer is approved. Run `pixellab_pipeline.py bala
 
 ## 9. Owner questions
 
+These six are on the owner form. Rev 6 changes no option and no recommendation; it only clarifies Q3(b): after T1 the
+outdoor act is the quay and porch alone (the chapel yard and boathouse are T3).
+
 1. **The one-way entry.** (a) The front door, walked through and barred behind, with a fade and "The door booms shut behind
    you" (no new engine: S0a proves it in a unit test and a test scenario; the live proof comes in T0). (b) A true teleport
    (a new action, and the outdoor block laid out apart from the lodge). **Recommend (a).**
@@ -397,8 +421,8 @@ together with theirs after the foyer is approved. Run `pixellab_pipeline.py bala
    the vestry, Oduya's leaf). Those then need **non-pickable** locks with keys earned by a real step: the player starts with a
    lockpick and Quayle's tattoo is free, so a pickable loft would decide Quayle within minutes, and DL8 cannot see it until the
    V-PK mode is built. **Recommend (a):** the case stays fair and the rooms still reward looking; (b) costs new key chains.
-3. **Scope.** (a) All 21 rooms in tranches T0-T3. (b) Stop after T1 (16 rooms: the outdoor act, Dagon and the culvert, the
-   office spaces). **Recommend (a)**, with T3 the first cut if performance or time runs short.
+3. **Scope.** (a) All 21 rooms in tranches T0-T3. (b) Stop after T1 (16 rooms: the outdoor act as the quay and porch only, Dagon and
+   the culvert, the office spaces). **Recommend (a)**, with T3 the first cut if performance or time runs short.
 4. **Art.** (a) Batch A (the foyer sample, 4 generations) after the grey box, then about 18 more once you have seen the foyer
    (cap 30). (b) Grey box only for now. **Recommend (a).**
 5. **Should office staff react to the player at their PCs?** (a) Yes, on owner-return: a staff member who comes back to her
