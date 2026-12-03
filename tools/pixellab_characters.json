@@ -1627,6 +1627,16 @@
       "use": "68fee007-78ad-464c-9d15-0b5a012013b4"
     }
   },
+  "samira_nawaz": {
+    "character_id": "6b736ac4-086c-4e4f-9d12-49b91902d1d4",
+    "name": "Make portrait for Samira Nawaz\nA British Pakistani...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "4178ab4f-2336-4a72-9e55-39126b7393fe"
+  },
   "sarah_kim": {
     "character_id": "1792c7b7-4189-4a22-857e-4a0a738bd83d",
     "name": "An East Asian (Korean) woman in her forties, the C...",
