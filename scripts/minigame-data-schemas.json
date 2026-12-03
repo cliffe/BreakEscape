@@ -19,6 +19,8 @@
       "interactionType",
       "label",
       "confirmDesc",
+      "confirmTitle",
+      "confirmButtonText",
       "unauthorizedText",
       "unauthorizedTextVariants",
       "alreadyActiveText",
@@ -67,6 +69,8 @@
     "optional": [
       "anomaly",
       "flagActionLabel",
+      "flagCue",
+      "instructionText",
       "flagActions",
       "completionActions"
     ]
@@ -89,6 +93,7 @@
       "flagConfirmStep",
       "flagRejectedBody",
       "instructionText",
+      "flagCue",
       "additionalTabs",
       "requireAllTabs",
       "stateOverrides",
@@ -250,12 +255,19 @@
       "headerRef",
       "claimsManager",
       "openVar",
+      "requiresGlobal",
+      "lockedMessage",
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",
       "outcomeQuotes",
       "submittedVar",
-      "headerOrg"
+      "headerOrg",
+      "sectionDefaults",
+      "refLabel",
+      "managerLabel",
+      "submitLabel",
+      "submittedLabel"
     ]
   },
   "claims_management_system": {
@@ -467,6 +479,7 @@
       "deposits",
       "withdrawals",
       "slotLabel",
+      "skipFinalTrace",
       "filesLabel",
       "completionText"
     ]

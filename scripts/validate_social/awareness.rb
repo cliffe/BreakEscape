@@ -98,7 +98,7 @@ module ValidateSocial
         issues.concat(state_global_checks(ctx, id))
         return issues
       end
-      issues.concat(concern_form_checks(ep)) if ep.key?('concernForm')
+      issues.concat(concern_form_checks(ep, ctx)) if ep.key?('concernForm')
       issues.concat(privacy_panel_checks(ctx, ep)) if ep.key?('privacyPanel')
       issues.concat(world_checks(ctx, ep)) if ep.key?('world')
       issues.concat(assistant_checks(ctx, ep))
@@ -617,6 +617,7 @@ module ValidateSocial
       issues.concat(flip_by_choice_checks(ctx, strings['flipDefenderLineByChoice'])) if strings.key?('flipDefenderLineByChoice')
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
+      issues.concat(copy_array_checks(ctx, 'strings.defendIntro', strings['defendIntro'])) if strings['defendIntro'].is_a?(Array)
       issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
@@ -2836,7 +2837,7 @@ module ValidateSocial
 
     # `concernForm` runs inside the defend stage (after any sortDrill, before the triage set). The lints
     # keep every fact chip usable (a known kind, a unique id) and the minimum reachable.
-    def self.concern_form_checks(ep)
+    def self.concern_form_checks(ep, ctx = nil)
       f = ep['concernForm']
       return [err('concernForm must be an object { factChips, conclusionChips?, guidance?, minFacts? }')] unless f.is_a?(Hash)
 
@@ -2845,15 +2846,41 @@ module ValidateSocial
       if check_mission?(ep) || !(stages.is_a?(Array) && stages.include?('defend'))
         issues << err("concernForm runs inside the defend stage; this episode's stages #{stages.inspect} have none to host it")
       end
-      issues.concat(concern_form_config_checks(f))
+      issues.concat(concern_form_config_checks(f, ctx))
+    end
+
+    # m-14: strings.defendIntro and concernForm.strings.launchText may be an array of { condition?, text };
+    # the first entry whose condition holds is shown. Each condition gets the engine's grammar check.
+    def self.copy_array_checks(ctx, label, list)
+      issues = []
+      issues << err("#{label} is an empty list; the line would show nothing") if list.empty?
+      list.each_with_index do |entry, i|
+        ew = "#{label}[#{i}]"
+        unless entry.is_a?(Hash)
+          issues << err("#{ew} must be an object { condition?, text }")
+          next
+        end
+        issues << err("#{ew}.text is empty or missing") if !entry['text'].is_a?(String) || entry['text'].strip.empty?
+        issues.concat(ValidateSocial::Triage.copy_condition_checks(ctx, ew, entry['condition'])) if entry.key?('condition')
+      end
+      if list.any? && list.all? { |e| e.is_a?(Hash) && e.key?('condition') }
+        issues << warn_("every #{label} entry has a condition; a learner for whom none holds would see no line")
+      end
+      issues
     end
 
     # The form's own rules, shared by an episode and a social.exercises entry. `kinds` (a list of ids
     # or { id, label }) replaces the default four; a chip's kind must be one of them.
-    def self.concern_form_config_checks(f)
+    #
+    # `declared:` is the scenario's declared globals (a Hash keyed by name), passed by the exercise
+    # lint, which has the scenario. With it, a chip's `showIf` must name a declared global. The episode
+    # caller passes none and skips that one check; the showIf shape and `feedback` are checked either way.
+    def self.concern_form_config_checks(f, ctx = nil, declared: nil)
       return [err('concernForm must be an object { factChips, conclusionChips?, guidance?, minFacts? }')] unless f.is_a?(Hash)
 
       issues = []
+      lt = f.dig('strings', 'launchText') if f['strings'].is_a?(Hash)
+      issues.concat(copy_array_checks(ctx, 'concernForm.strings.launchText', lt)) if lt.is_a?(Array)
       kinds = CONCERN_KINDS
       if f.key?('kinds')
         listed = f['kinds']
@@ -2884,6 +2911,7 @@ module ValidateSocial
           issues << err("#{cw}.kind '#{c['kind']}' is not one of #{kinds.join(', ')}") unless kinds.include?(c['kind'])
           issues << err("concernForm.factChips: id '#{c['id']}' is used more than once") if ids.include?(c['id'])
           ids << c['id']
+          issues.concat(concern_chip_extras_checks(c, cw, declared))
         end
       else
         issues << err('concernForm.factChips must be a non-empty array; the learner builds the report from facts')
@@ -2900,6 +2928,7 @@ module ValidateSocial
         end
         issues << err("concernForm.conclusionChips: id '#{c['id']}' is also used by another chip") if ids.include?(c['id'])
         ids << c['id']
+        issues.concat(concern_chip_extras_checks(c, "concernForm.conclusionChips[#{c['id']}]", declared))
       end
       if f.key?('minFacts')
         min = f['minFacts']
@@ -2910,6 +2939,27 @@ module ValidateSocial
           issues << err("concernForm.minFacts #{min} is more than the #{fact_count} fact chips, so no report could be complete")
         end
       end
+      issues
+    end
+
+    # A chip's opt-in `showIf` (a global's name, or a { name: value } object) and `feedback` (a
+    # non-empty string). A showIf name must be a declared global when the caller knows them.
+    def self.concern_chip_extras_checks(c, where, declared)
+      issues = []
+      if c.key?('showIf')
+        si = c['showIf']
+        names = nil
+        names = [si] if si.is_a?(String) && !Mail.blank?(si)
+        names = si.keys if si.is_a?(Hash) && !si.empty? && si.keys.all? { |k| k.is_a?(String) && !Mail.blank?(k) }
+        if names.nil?
+          issues << err("#{where}.showIf must be a global's name or a { name: value } object")
+        elsif declared.is_a?(Hash)
+          names.each do |name|
+            issues << err("#{where}.showIf names '#{name}', which is not declared in globalVariables; the chip would never show") unless declared.key?(name)
+          end
+        end
+      end
+      issues << err("#{where}.feedback must be a non-empty string") if c.key?('feedback') && (!c['feedback'].is_a?(String) || Mail.blank?(c['feedback']))
       issues
     end
 

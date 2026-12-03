@@ -22,7 +22,7 @@
     "lighting_dip":      { "required": [], "optional": ["level", "ms"] },
     "confirm_action":    { "required": ["text"], "optional": ["onConfirm", "confirmLabel", "cancelLabel", "closeX"] },
     "show_end_screen":   { "required": [], "optional": ["title", "outcome", "body", "buttonText"] },
-    "hint":              { "required": ["message"], "optional": ["title"] },
+    "hint":              { "required": ["message"], "optional": ["title", "display"] },
     "grant_foothold":    { "required": ["pc"], "optional": ["needsSession", "path", "needsDropped", "needsHeld", "name"] },
     "start_patrol":      { "required": ["npc"], "optional": ["speed"] },
     "resume_patrol":     { "required": ["npc"], "optional": ["speed"] },
@@ -34,6 +34,7 @@
     "reveal_hostiles":   { "required": ["npcs"], "optional": [] },
     "lose_ally":         { "required": ["npc"], "optional": ["global", "leave", "text"] },
     "open_wifi_panel":   { "required": [], "optional": ["objectId"] },
-    "lock_screen":       { "required": [], "optional": ["objectId"] }
+    "lock_screen":       { "required": [], "optional": ["objectId"] },
+    "doom_add":          { "required": ["source"], "optional": ["revealsOutcome"] }
   }
 }

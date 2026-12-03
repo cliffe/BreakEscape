@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: High Water, Who Opened the Weir",
+  "description": "A doom bar showcase with a small case: a pumping station on a storm night, a water gauge on the HUD, two keepers and one question. Shows a call's cost on the gauge, where a wrong call costs more than a right one, marks on the gauge that change the station, and an ending you can always reach.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks"
+}

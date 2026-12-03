@@ -70,8 +70,8 @@ Imogen Marsh: Saved my evening. Here's your secret, filed under oddities: that s
 - else:
     Narrator: Once it's said, it stays said.
 }
-+ [Name her. This can't be undone.] -> accuse_go
 + [Not yet.] -> hub.topics
++ [Name her. This can't be undone.] -> accuse_go
 
 === accuse_go ===
 Narrator: You tell Marsh what you've found. #verdict:accuse

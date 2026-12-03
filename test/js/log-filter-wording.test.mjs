@@ -100,13 +100,26 @@ test('reopen: the completion global marks it done; tab_viewed globals mark tabs 
     assert.equal(explicit._sessionFlagged, false, 'completedGlobal wins over the derived one');
 });
 
-test('instructionText adds a cue to the status bar on the log tab, and is absent by default', () => {
-    const plain = make(vpn());
-    plain._dom = { statusBar: new FakeEl('div') };
-    plain._currentTab = 'session_log';
-    plain._updateStatusBar();
-    assert.ok(!plain._dom.statusBar.querySelector('.lf-status-bar-instruction'));
+test('flag cue is on by default for a log with an anomaly; flagCue: false opts out; instructionText wins; no anomaly, no cue (R1-O1)', () => {
+    const cueOf = (data) => {
+        const m = make(vpn(data));
+        m._dom = { statusBar: new FakeEl('div') };
+        m._currentTab = 'session_log';
+        m._updateStatusBar();
+        return m._dom.statusBar.querySelector('.lf-status-bar-instruction');
+    };
+    assert.equal(cueOf({}).textContent, "Select the entry that doesn't fit, then press [FLAG SESSION].", 'default on, names the button');
+    assert.equal(cueOf({ flagCue: true }).textContent, "Select the entry that doesn't fit, then press [FLAG SESSION].");
+    assert.ok(!cueOf({ flagCue: false }), 'flagCue: false opts out');
+    assert.ok(!cueOf({ anomaly: undefined }), 'no flag target, no cue');
+    assert.ok(!cueOf({ anomaly: undefined, flagCue: true }), 'no flag target, no cue even with flagCue');
+    assert.equal(cueOf({ instructionText: 'Click a row to read it.' }).textContent, 'Click a row to read it.', 'authored wording wins');
+    assert.equal(cueOf({ instructionText: 'Click a row to read it.', flagCue: false }).textContent, 'Click a row to read it.');
+    const noAnomalyCued = cueOf({ anomaly: undefined, instructionText: 'Click a row to read it.' });
+    assert.equal(noAnomalyCued.textContent, 'Click a row to read it.');
+});
 
+test('instructionText adds a cue to the status bar on the log tab', () => {
     const cued = make(vpn({ instructionText: 'Click a row to read it.' }));
     cued._dom = { statusBar: new FakeEl('div') };
     cued._currentTab = 'session_log';

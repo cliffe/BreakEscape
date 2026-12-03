@@ -28,7 +28,7 @@ put('stubs/ink.js', 'export default class InkEngine {}');
 put('stubs/config.js', "export const CSRF_TOKEN = 'x';");
 put('stubs/info-label.js', 'export function setHudLabel() {} export function clearHudLabel() {}');
 for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js', 'systems/global-writer.js', 'systems/social-intel.js',
-    'systems/apply-actions.js', 'utils/display-dashes.js', 'utils/author-html.js', 'utils/escape-html.js']) copy(rel);
+    'systems/apply-actions.js', 'utils/display-dashes.js', 'utils/author-html.js', 'utils/escape-html.js', 'utils/conditional-text.js']) copy(rel);
 copy('systems/inventory.js', [
     ["'../core/rooms.js'", "'../stubs/rooms.js'"], ["'./ink/ink-engine.js'", "'../stubs/ink.js'"],
     ["'../config.js'", "'../stubs/config.js'"], ["'../ui/info-label.js'", "'../stubs/info-label.js'"]]);

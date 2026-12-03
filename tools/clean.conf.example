@@ -60,6 +60,14 @@
 #CLEAN_OWN_SCRATCH=
 # Extra roots safe-rm may delete inside (it also accepts the roots above).
 #CLEAN_RM_ROOTS=
+# Package caches tools/clean-caches.sh may clear: exact cache folders (these lie
+# inside $HOME, so they are NOT roots for safe-rm and are never checked as roots).
+# Only these paths, only for the known tools: ~/.cache/uv (uv cache clean),
+# ~/.cache/yarn (yarn cache clean), ~/.npm (npm cache clean --force). A tool's own
+# cache dir must equal a listed path or it is skipped. If the tool is missing the
+# folder's contents are removed instead, with the same guards. Never list
+# ~/.cache/ms-playwright (refused anyway). Empty means clean-caches does nothing.
+#CLEAN_CACHE_ROOTS="$HOME/.cache/uv $HOME/.cache/yarn $HOME/.npm"
 # disk-clean --if-low acts only when a covered volume is at least this full (%).
 #CLEAN_LOW_PCT=90
 

@@ -21,7 +21,7 @@ tools/phone_calls/ev.sh $GID /tmp/pc-hist-$GID.js | tail -n 1 | jq '.result' > "
 $S $GID '{"cmd":"sync"}' >/dev/null
 $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
 sleep 8
-$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":false}' 120 >/dev/null
+$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":false}' 120 | tools/playtest/bootstrap-check.sh
 sleep 3
 tools/phone_calls/ev.sh $GID /tmp/pc-hist-$GID.js | tail -n 1 | jq '.result' > "$OUT/history_after_reload.json"
 echo "window.eventDispatcher.emit('ring_dee', {}); return true;" > /tmp/pc-emit-$GID.js

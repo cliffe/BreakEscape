@@ -634,13 +634,13 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagActions', 'completionActions']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
         optional: ['minigameId', 'title', 'logType', 'anomaly', 'threatIntel', 'accountHistory', 'flagActionLabel', 'flagConfirmTitle', 'flagConfirmBody', 'flagConfirmBodyClosed', 'flagConfirmStep',
             // deduction fixture C added these two: the minigame already reads them (log-filter-minigame.js:205-206)
-            'flagRejectedBody', 'instructionText',
+            'flagRejectedBody', 'instructionText', 'flagCue',
             'additionalTabs', 'requireAllTabs', 'stateOverrides', 'flagActions', 'completionActions', 'progressActions', 'nextTabPrompt', 'nextTabButton', 'completeBanner']
     }, 'the log-filter entry is unchanged');
 
@@ -856,4 +856,20 @@ test('flag: the flagged row has its own look, none before a right flag, in squar
     assert.ok(rule, 'a flagged-row rule exists');
     assert.match(rule[1], /repeating-linear-gradient/, 'it is not just a tint like a selected row');
     assert.doesNotMatch(css, /border-radius:\s*[1-9]|blur|box-shadow/);
+});
+
+test('flag: the status bar cue is on by default; flagCue: false opts out; an authored line wins; no flag target, no cue (R1-O1)', async () => {
+    hooks();
+    const cue = (m) => root(m).querySelector('[data-ops-log="instruction"]');
+    const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
+    assert.equal(cue(m).textContent, "Select the entry that doesn't fit, then press FLAG SWIPE.", 'default on');
+    assert.ok(!/s2/.test(cue(m).textContent), 'it does not say which row');
+    const off = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE', flagCue: false } });
+    assert.equal(cue(off), null, 'flagCue: false builds no instruction element');
+    const own = await openFlaggable({ data: { instructionText: 'Find the swipe that is out of place.' } });
+    assert.equal(cue(own).textContent, 'Find the swipe that is out of place.', 'an authored line wins and needs no flagCue');
+    const plain = await open({ answers: [answer(rowsWithAnomaly())] });
+    await settle();
+    assert.equal(cue(plain), null, 'no flag target, no instruction element');
+    unhook();
 });

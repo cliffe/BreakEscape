@@ -123,7 +123,7 @@ module BreakEscape
     end
 
     test 'favour and sync_state interleaved: both writes kept' do
-      game = new_game
+      game = new_game({ 'encounteredNPCs' => %w[ded_b] }) # R1-S1: a favour needs the suspect met
       r, s = interleave(game, deduction_favour_game_path(game), { suspect: 'ded_b' })
       assert_both_kept(game, r, s, 'b_helped')
     end

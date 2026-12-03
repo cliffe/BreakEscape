@@ -153,6 +153,20 @@ export function applyKnockback(target, sourceX, sourceY, strength = null, durati
 }
 
 /**
+ * A scenario's opt-in punch knockback (`combat.punchKnockbackPx`), as the
+ * strength/duration pair applyKnockback takes: the push distance is
+ * strength * duration / 1000, so it equals the pixels asked for.
+ * Returns null when the scenario sets nothing valid (default knockback).
+ * @returns {{strength:number,duration:number}|null}
+ */
+export function punchKnockbackFor(scenario) {
+  const px = scenario?.combat?.punchKnockbackPx;
+  if (typeof px !== 'number' || !Number.isFinite(px) || px < 0) return null;
+  const duration = KNOCKBACK_CONFIG.npc.duration;
+  return { strength: px * 1000 / duration, duration };
+}
+
+/**
  * Check if sprite is currently in knockback state
  * @param {Phaser.GameObjects.Sprite} sprite
  * @returns {boolean}

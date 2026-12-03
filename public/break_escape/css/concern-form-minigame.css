@@ -48,6 +48,22 @@
 .cf-reload-note { margin: 0 0 12px; max-width: 60ch; font-size: 16px; color: var(--cf-dim); }
 .cf-button { font-family: var(--se-font-readable); font-size: 16px; min-height: 44px; margin-top: 12px; padding: 8px 18px; }
 
+/* BC3: Done is the one primary action once a report is checked, so it reads as a button and not as a
+   line of text under Check my report; Check stays the plain button. */
+.cf-finish {
+    display: block;
+    min-width: 160px;
+    margin-top: 16px;
+    font-weight: 700;
+    color: #10152a;
+    background: var(--cf-accent);
+    border: 3px solid var(--cf-ink);
+    box-shadow: 4px 4px 0 var(--cf-line);
+}
+.cf-root.aw-skin .cf-finish { color: #fff; }
+.cf-finish:hover { background: var(--cf-accent); filter: brightness(1.1); }
+.cf-finish:focus-visible { outline: 3px solid var(--cf-ink); outline-offset: 2px; }
+
 .cf-group { margin: 0 0 12px; }
 .cf-kind { margin: 0 0 6px; font-size: 16px; color: var(--cf-dim); }
 .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "4f1157dc3131aeedc88de76657c2cbb8c5ccf9d2feb2c88dce5961768937c4b0",
+      "sourceHash": "482fb277d2c5ef15d0f4078b7d5761a300a4eb125fba0dcbb691107dc1a7c891",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2083,7 +2083,9 @@
         "Checking door alignment...",
         "✓ Room layout geometry OK — no world-space overlaps",
         "",
-        "✓ Door alignment OK",
+        "⚠️ Door alignment: 1 note(s):",
+        "",
+        "1. ⚠️ WARNING: DOOR1: Room 'cafe' (room_ca20_cafe) has a door on its south side to 'cafe_porch' whose lane is blocked: collision rectangles in the map leave a free gap of 10 px, narrower than the player's 18 px body, so the player gets stuck in the doorway. Use a different room type for this door side or move the door (see scripts/check_door_lanes.py --maps).",
         "",
         "Validating against schema...",
         "Checking for common issues...",
@@ -2141,7 +2143,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 20 warnings",
+        "Result: 0 errors (0 known), 21 warnings",
         ""
       ],
       "graphExit": 0,
@@ -4044,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "a6f7985c557ce7c8fc77d3f85b363b6b244085dcc85a66d9a465fed737ab973e",
+      "sourceHash": "3606f0e1859bfe3e4914b190e42297ea90dad01072fec8ab2b759207790f57bc",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4080,11 +4082,13 @@
         "✓ No dialogue lint findings",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 2 objective wiring warning(s):",
+        "⚠️ Found 3 objective wiring warning(s):",
         "",
         "1. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:hall' (indices 6, 7), of which onceOnly handler(s) at index 7 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "2. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_safe_opened' (indices 25, 26), of which onceOnly handler(s) at index 25, 26 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "3. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'door_gate_closed' (indices 34, 40), of which onceOnly handler(s) at index 40 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -4147,7 +4151,7 @@
         "42. ℹ️ Outage: resource 'lw_post_printer' is down while \"lw_post_printer_jammed\" holds; it starts up.",
         "43. ℹ️ Reachable without a foothold: sign-in host 'hot_desk_pc' in open room 'open_plan'",
         "44. ℹ️ Reachable without a foothold: sign-in host 'staff_pc_2' in open room 'open_plan'",
-        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 18, above its cap of 10 (plan section 7). A plan that needs more must say why.",
+        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 20, above its cap of 10 (plan section 7). A plan that needs more must say why.",
         "",
         "NPC habits report (for authors and regression testers; never shown to a tester playing blind):",
         "- hampshire: level high (its own awareness)",
@@ -4161,7 +4165,7 @@
         "ℹ️ Work kieran: lw_post_printer (admitted, down while lw_post_printer_jammed).",
         "ℹ️ Workaround kieran[0] prop_door at 50: opens room 'P1', which stays open for the mission; 2 failed use(s) at perFail 25; tell 1, tell 2, then the workaround; about 40 s of outage; earliest by a modified browser 2 s after the first counted fail.",
         "",
-        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 18/10; office-life items 2/4; small keys 30/64",
+        "ℹ Office-life sync budget (V8): workstation globals 6/24; frustration 1/6; workaround slots 1/4; workaround and onUse globals 1/8; heard_ globals 1/8; reveal and left-behind globals 3/6; office-life onceOnly mappings 20/10; office-life items 2/4; small keys 32/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -4170,7 +4174,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 13 warnings",
+        "Result: 0 errors (0 known), 14 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7135,6 +7139,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 debrief evidence flags and abort-call text (fix/m01-debrief-evidence)",
+      "date": "2026-12-03"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "door lane check DOOR1 (b1e92b3fa)",
       "date": "2026-12-03"
     }
   ]

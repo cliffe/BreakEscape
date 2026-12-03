@@ -949,7 +949,14 @@ export class MailClientMinigame extends SocialOverlayScene {
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
-            onEdit: () => { this._dismissChecklist(); if ((sendInfo.result && sendInfo.result.landed) || this._sendCapReached()) this.closeCompose(); }
+            onEdit: () => {
+                this._dismissChecklist();
+                const landed = !!(sendInfo.result && sendInfo.result.landed);
+                if (landed || this._sendCapReached()) this.closeCompose();
+                // Opt-in (mailClient.doneClosesClient): after a landing, "Done" leaves the client,
+                // as the concern form's "Done" leaves its window. Default off: "Done" returns to the inbox.
+                if (landed && this.config.doneClosesClient === true) this.requestClose();
+            }
         });
         // With no resend left, "Edit & resend" would be a lie.
         if (this._sendCapReached()) {

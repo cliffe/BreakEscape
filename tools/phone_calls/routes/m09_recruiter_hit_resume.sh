@@ -23,7 +23,7 @@ echo "after Close: minigame=$($S $GID '{"cmd":"brief"}' 20 | jq -r '.result.acti
 $S $GID '{"cmd":"sync"}' >/dev/null
 $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
 sleep 8
-$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+$S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
 waitmg phone-chat 60 && echo "re-ring: phone-chat open after ${i}s" || echo "re-ring: none"
 sleep 3
 $S $GID "{\"cmd\":\"screenshot\",\"path\":\"$OUT/m09_hit_3_rering.png\"}" >/dev/null

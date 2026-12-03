@@ -16,9 +16,14 @@ import { staticFile } from 'remotion';
  *  3. "Play now" and the URL are drawn inside the curtain layer (HexRain labels), so each column shows them only once the red has reached them.
  * shot.layout[aspect] = { clip {cx,cy,zoom}, logo {cx,cy,w}, play {cx,cy,size}, url {cx,cy,size} } (fractions of the frame).
  * shot.no_clip (Labs close, no spy): skips the laptop clip and its shade, leaving the dark plate; curtain.morph_at past the shot length keeps the logo on Labs.
+ * shot.theme === 'labs' (Labs close, owner 3 Dec): no red hex curtain and no spy clip. The Hacktivity logo is centred (default layout cy 0.5), assembles, and the
+ *   Cyber Security Labs -> Games glitch morph plays (curtain.morph_at / morph_frames as above); "Play now" and the URL then glitch in below it in Press Start 2P.
+ *   curtain.morph_reverse: true (labs only) starts on Games and morphs to Labs, then holds on Labs; absent, the morph runs Labs -> Games as before.
+ *   Only curtain.logo_at, assemble, morph_at, morph_frames, play, url are read; shot.layout[aspect].{logo, play, url} override the defaults below. Absent theme: unchanged.
  * shot.curtain = { start, fall, cw, ch, seed, logo_at, assemble, morph_at, morph_frames, play, url }.
  */
 export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number; frames: number; fps: number; aspect: string }> = ({ shot, w, h, frame, fps, aspect }) => {
+  const labs = shot.theme === 'labs';
   const clip = shot.clip, cu = shot.curtain || {};
   const L = shot.layout?.[aspect] || {};
   const start = cu.start ?? 96, fall = cu.fall ?? 57;
@@ -26,23 +31,23 @@ export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number;
   const logoAt = cu.logo_at ?? 3;
   const lf = frame - logoAt;
 
-  const lg = L.logo || { cx: 0.735, cy: 0.5, w: 0.38 };
+  const lg = L.logo || (labs ? LABS_LOGO[aspect] || LABS_LOGO['16:9'] : { cx: 0.735, cy: 0.5, w: 0.38 });
   const LW = Math.round(w * lg.w), LH = logoHeight(LW);
   const lx = Math.round(w * lg.cx - LW / 2), ly = Math.round(h * lg.cy - LH / 2);
   // as the red reaches the logo (the front of a column is q^1.6 of the height; p = lag(~0.3) + 0.65 q) it glitches for a few frames
   const qTop = Math.pow(Math.max(0, ly - 10) / (h + 56), 1 / 1.6);
   const pHit = 0.3 + 0.65 * qTop;
-  const gk = Math.max(0, Math.min(1, 1 - Math.abs(p - pHit) / 0.09)) * (p > 0 ? 1 : 0);
-  const covered = start + fall + 6;
+  const gk = labs ? 0 : Math.max(0, Math.min(1, 1 - Math.abs(p - pHit) / 0.09)) * (p > 0 ? 1 : 0);
+  const covered = labs ? Infinity : start + fall + 6;
   const o = Math.max(2, Math.round(LW / 240));
   const logoShadow = `drop-shadow(0 ${o * 2}px ${o * 5}px rgba(0,0,0,0.85))`;
-  const logoNode = <LogoMorph W={LW} frame={lf} A={cu.assemble ?? 24} t1={cu.morph_at ?? 57} M={cu.morph_frames ?? 12} />;
+  const logoNode = <LogoMorph W={LW} frame={lf} A={cu.assemble ?? 24} t1={cu.morph_at ?? 57} M={cu.morph_frames ?? 12} reverse={labs && cu.morph_reverse === true} />;
 
   const sz = (f: number) => Math.max(8, Math.round((w * f) / 8) * 8);
-  const pl = L.play || { cx: 0.5, cy: 0.44, size: 0.058 }, ul = L.url || { cx: 0.5, cy: 0.58, size: 0.033 };
+  const pl = L.play || (labs ? LABS_PLAY[aspect] || LABS_PLAY['16:9'] : { cx: 0.5, cy: 0.44, size: 0.058 }), ul = L.url || (labs ? LABS_URL[aspect] || LABS_URL['16:9'] : { cx: 0.5, cy: 0.58, size: 0.033 });
   // shot.cta_title = { svg?, scale: {aspect: n}, cy: {aspect: frac} }: the game's pixel title above "Play now", integer scale,
   // crisp black outline (four 0-blur shadows), uncovered column by column by the falling red (clip to the curtain's per-column fronts, no glitch)
-  const ct = shot.cta_title;
+  const ct = labs ? null : shot.cta_title;
   let titleEl: React.ReactNode = null;
   if (ct) {
     const sc = Math.max(1, Math.round(ct.scale?.[aspect] ?? 10));
@@ -69,7 +74,7 @@ export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number;
   ];
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#070409' }}>
-      {shot.no_clip ? null : (
+      {shot.no_clip || labs ? null : (
         <>
           <ClipBg file={clip.file} frame={frame} frames={clip.frames ?? 117} reverse={clip.reverse_frames ?? 0} w={w} h={h} crop={L.clip} />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(7,4,9,0) 40%, rgba(7,4,9,0.45) 100%)' }} />
@@ -83,10 +88,32 @@ export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number;
         </div>
       ) : null}
       {shot.burned_line && frame >= Math.round((shot.burned_line.from ?? 0) * fps) && frame < Math.round((shot.burned_line.to ?? 0) * fps) ? <BurnedLine text={shot.burned_line.text} w={w} h={h} /> : null}
-      {frame >= start ? <HexRain frame={frame} w={w} h={h} p={p} cw={cu.cw ?? 20} ch={cu.ch ?? 28} seed={cu.seed ?? 5} label={labels} /> : null}
+      {labs ? <LabsLines labels={labels} frame={frame} at={logoAt + (cu.morph_at ?? 57) + (cu.morph_frames ?? 12) + 4} w={w} h={h} /> : null}
+      {!labs && frame >= start ? <HexRain frame={frame} w={w} h={h} p={p} cw={cu.cw ?? 20} ch={cu.ch ?? 28} seed={cu.seed ?? 5} label={labels} /> : null}
       {titleEl}
     </div>
   );
+};
+
+/** Labs close defaults (fractions of the frame): the logo dead centre, "Play now" and the URL stacked below it. */
+const LABS_LOGO: Record<string, any> = { '16:9': { cx: 0.5, cy: 0.5, w: 0.5 }, '9:16': { cx: 0.5, cy: 0.5, w: 0.8 }, '1:1': { cx: 0.5, cy: 0.5, w: 0.6 } };
+const LABS_PLAY: Record<string, any> = { '16:9': { cx: 0.5, cy: 0.76, size: 0.04 }, '9:16': { cx: 0.5, cy: 0.68, size: 0.07 }, '1:1': { cx: 0.5, cy: 0.74, size: 0.055 } };
+const LABS_URL: Record<string, any> = { '16:9': { cx: 0.5, cy: 0.86, size: 0.025 }, '9:16': { cx: 0.5, cy: 0.76, size: 0.04 }, '1:1': { cx: 0.5, cy: 0.85, size: 0.033 } };
+
+/** Labs close lines: white "Play now" then plum URL, Press Start 2P with a hard 2 px shadow, glitching in for 6 frames from frame `at`. */
+const LabsLines: React.FC<{ labels: { text: string; cx: number; cy: number; size: number }[]; frame: number; at: number; w: number; h: number }> = ({ labels, frame, at, w, h }) => {
+  if (frame < at) return null;
+  const k = Math.max(0, 1 - (frame - at) / 6);
+  const o = (size: number) => Math.max(2, Math.round(size / 12));
+  const node = (
+    <div style={{ position: 'absolute', inset: 0 }}>
+      {labels.map((l, i) => (
+        <div key={i} style={{ position: 'absolute', left: l.cx, top: l.cy, transform: 'translate(-50%, -50%)', fontFamily: PIXEL_FONT, fontSize: l.size, lineHeight: 1, whiteSpace: 'nowrap', color: i === 0 ? '#f5f5f5' : '#dda0dd', textShadow: `${o(l.size)}px ${o(l.size)}px 0 #000`, WebkitFontSmoothing: 'none' as any, textRendering: 'optimizeSpeed' as any }}>{l.text}</div>
+      ))}
+    </div>
+  );
+  if (k <= 0) return node;
+  return <GlitchFX id="labs-lines" w={w} h={h} params={{ seed: frame * 13 + 7, k, maxShift: Math.round(w * 0.05), split: Math.max(2, Math.round(w * 0.006)), thick: 0.1, hide: k * 0.4 }}>{node}</GlitchFX>;
 };
 
 /**

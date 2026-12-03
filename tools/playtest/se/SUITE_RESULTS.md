@@ -128,3 +128,17 @@ board-indicators 3/13 FAIL, p7-episode 37/37 PASS. Re-run one at a time with the
 bridge expectations, not engine regressions (the SE Close is a "×" with its label in `aria-label` since
 e509a4091; slice-triage globals undefined rather than false; the scope board has 5 items and 4 sorts).
 Detail: `planning_notes/phishing_and_social_engineering/deduction/DEDUCTION_BUILD_LOG.md` (P10-B0).
+
+## 2026-12-02 (deduction P10-Q regression, branch build/deduction, run from 03bdc6272 to 171b36d59, Node 22, port 3050)
+
+Caveat: other agents have uncommitted edits in the tree, and the host load was 50 to 190 during the run. Known host-only failures (capture-log #2, lab-ux-ui #27, train-tier) were not in this run's files.
+
+- **T1 grep:** PASS (excluding `test_social_deduction_*`, `showcase_deduction_*`; the 57 hits are all in the showcases). `remove_item`: 19 uses, all with `item`.
+- **Corpus diff (T7)**, 232 scenarios, both modes, against the main 87cd80988 baseline: 229 identical (only the "Loaded N valid item types" line moved, 1233 to 1234, from an asset another agent added). Three differ: `lab_physical_pentest` (lab 4a to 4c commits from main, not deduction), `test_open_book` (transient, identical on re-run) and **`chat_minigame_demo` FAIL**: one new warning (X22, a player starter avatar sprite on NPC `vega`) from P10-C2b, `scripts/validate_scenario.rb:5607-5613`. It is documented and intended in b0a2d4051 ("warning elsewhere, one shipped case"), but it is changed output outside the fixtures, so it needs an owner decision.
+- **JS:** PASS, 43 files, all exit 0 (the deduction tests, the 30 files that copy `chat-helpers.js` or `intel-board-minigame.js`, `social-tag-processor`, `social-scenario-triggers`-style gating, `social-apply-actions-deduction`).
+- **Rails:** PASS, the 14 deduction test files (controllers, lib, models): 227 runs, 4956 assertions, 0 failures. Not the full suite.
+- **SE bridges** (one at a time, same counts as the 2026-12-02 baseline above): 1a 34/38, 3 24/32, 6 23/36, board-indicators 3/13, p7-episode 37/37. All equal to baseline. Earlier runs under load gave 1a 30/38 (the extra failures were the reload evals), 3 at 16/32, 17/32, 9/32 and 0/32, 1a at 1/38 and 0/38 (`page.goto` timeouts and the browser closing): host load, not code, since the re-runs came back to baseline.
+- **§11.7 items 9 to 13:** 9 PASS (the "not installed" node cases pass; m01 loads clean, room `reception_area`, no errors in the drain). 10 PASS at node level (`social-tag-processor` green; no live Derek/KO run). 11 PASS (30 copiers, all green). 12 PASS (T1). 13 PASS: `test_simple_success` shows one "MISSION COMPLETE" overlay, "Return to Missions", `shellReturnUrl` null, identical to B0.
+- **Loads:** m09 PASS (`loading_dock`, no errors; the first try timed out under load), m10 PASS (`forward_post`), m01 PASS (the AVATAR FAIL is gone). Server on 3050 stopped.
+
+P10-Q follow-up (orchestrator): the one corpus FAIL (`chat_minigame_demo`, X22 vega warning) was fixed by d6ab1c935 (X22 runs only in a deduction case); re-run at that commit: 0 starter/vega lines, so the corpus diff is clean outside the deduction fixtures and showcases. `lab_physical_pentest` differs only by main's lab 4a-4c commits. P10-Q: PASS.

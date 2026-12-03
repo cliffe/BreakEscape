@@ -69,6 +69,7 @@ function setup({ gate = { openFor: ['guard'], openRadius: 56, holdMs: 2500, play
         assert.equal(gates.register(b, null), true);
     }
     const g = gates.groupsFor('vault')[0];
+    events.length = 0;   // the initial door_gate_closed on registration has its own tests
     return { gates, g, a, b, guard, behaviour, events, pmCalls, sounds };
 }
 const names = (events) => events.map(e => e[0]);
@@ -318,6 +319,7 @@ test('exitOpen on one of two gates off one room opens only that one', () => {
     gates.register(mk(100, 'a'), { openFor: ['g1'] });
     gates.register(mk(400, 'b'), { openFor: ['g2'] });
     assert.equal(gates.groupsFor('hall').length, 2);
+    events.length = 0;   // the initial door_gate_closed on registration has its own tests
     window.currentPlayerRoom = 'a';
     const ga = gates.groupsFor('a')[0];
     const gb = gates.groupsFor('b')[0];

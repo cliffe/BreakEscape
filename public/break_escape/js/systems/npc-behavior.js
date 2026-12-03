@@ -42,6 +42,12 @@ const NPC_STUCK_NUDGE_MAX_PX = TILE_SIZE;   // never nudge further than one tile
 const NPC_NUDGE_OWN_CELL_PX = 6;    // half an 8 px grid cell's diagonal: the nearest walkable centre is the body's own cell
 const NPC_NUDGE_BODY_PX = 14;       // a needs nudge keeps this far from another moving body's centre
 const NPC_STUCK_PLAYER_PX = TILE_SIZE * 1.5; // the player this close: not wedged, held up
+// Held-up cap: the player beside a walker re-arms the stuck watch (the player holding it up is
+// play, not a wedge), but only for so long. A player who stands within NPC_STUCK_PLAYER_PX for
+// this long without the NPC making progress has held it up, and the normal recovery then runs
+// (re-path, nudge, drop the target; at a route waypoint with an action, count it as arrived).
+// Per NPC: behavior.heldUpCapMs (a number of ms, or false for no cap).
+export const NPC_HELD_UP_CAP_MS = 8000;
 // Wedged this close to a route waypoint that carries an action (unlockRoom at a badge
 // reader), the NPC has arrived: a chair or another body is standing on the spot.
 const ROUTE_ACTION_REACH_PX = TILE_SIZE * 1.5;
@@ -673,7 +679,11 @@ export class NPCBehavior {
             // The restore built this state before any config existed: apply the NPC's own
             // combat numbers whatever its state (a KO or calm NPC is never announced)
             window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
-            if (restored.hostile) {
+            // Read the hostile system, not the saved flag: a suspect calmed after the close
+            // (deduction stand-down) has live state calm, so no stale red tint or hostile flag
+            const stillHostile = restored.hostile
+                && window.npcHostileSystem?.isNPCHostile?.(npcId) !== false;
+            if (stillHostile) {
                 this.hostile = true;
                 if (!restored.ko) {
                     this.sprite?.setTint?.(0xff6666);
@@ -709,6 +719,8 @@ export class NPCBehavior {
             facePlayerDistance: config.facePlayerDistance || 96,
             // false: this NPC never squeezes past the player's body (_mayPassPlayer)
             squeezePastPlayer: config.squeezePastPlayer !== false,
+            // ms a player beside the NPC may hold it up before its stuck recovery runs; false: no cap
+            heldUpCapMs: config.heldUpCapMs,
             patrol: {
                 enabled: config.patrol?.enabled || false,
                 speed: config.patrol?.speed || 100,
@@ -744,6 +756,9 @@ export class NPCBehavior {
                 maxHP: config.hostile?.maxHP,
                 attackCooldown: config.hostile?.attackCooldown,
                 attackRange: config.hostile?.attackRange,
+                // Optional [{ condition, attackDamage, maxHP, ... }], first match wins
+                // (npc-hostile.js configuredHostileStats; doom DB-J)
+                statsWhen: Array.isArray(config.hostile?.statsWhen) ? config.hostile.statsWhen : undefined,
                 // Chase leash (7.1a), opt-in with leash: true: px from the
                 // NPC's post, and whether it still follows the player out of
                 // its room (npc-chase-leash.js). Unleashed NPCs ignore both.
@@ -753,7 +768,11 @@ export class NPCBehavior {
                 pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
                 // How it fights (fight-styles.js): brawler (default), guarded,
                 // slugger or cower
-                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined
+                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined,
+                // Opt-in telegraphed area attack (EP3, npc-area-attack.js): kept as authored and
+                // range-checked there; undefined for every NPC without it
+                areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
+                    ? { ...config.hostile.areaAttack } : undefined
             }
         };
 
@@ -1665,14 +1684,32 @@ export class NPCBehavior {
                 path: this.currentPath, pathIndex: this.pathIndex, attempts: 0 };
             return false;
         }
-        const rearm = !(time >= w.lastSeen) || time - w.lastSeen > NPC_STUCK_GAP_MS ||
-            this._pathfindingInProgress || !(this.config.patrol.speed > 0) || this._playerBeside(x, y);
+        let rearm = !(time >= w.lastSeen) || time - w.lastSeen > NPC_STUCK_GAP_MS ||
+            this._pathfindingInProgress || !(this.config.patrol.speed > 0);
+        let heldCapped = false;
+        if (rearm) {
+            w.besideSince = 0; w.heldReleased = false;
+        } else if (this._playerBeside(x, y)) {
+            // Held up by the player: re-arm, until the cap, then recover as for a wedge
+            if (!w.besideSince) w.besideSince = time;
+            const cap = this._heldUpCapMs();
+            if (time - w.besideSince < cap) rearm = true;
+            else heldCapped = true;
+        } else {
+            w.besideSince = 0; w.heldReleased = false;
+        }
         w.lastSeen = time;
         w.path = this.currentPath;
         w.pathIndex = this.pathIndex;
         if (rearm) {
             w.x = x; w.y = y; w.since = time;
             return false;
+        }
+        if (heldCapped && !w.heldReleased) {
+            // Held up for the cap: no further wait, the recovery runs now (later steps keep NPC_STUCK_MS)
+            w.heldReleased = true;
+            w.since = time - NPC_STUCK_MS;
+            this._emitHeldUpReleased('stuck');
         }
         if (time - w.since < NPC_STUCK_MS) return false;
 
@@ -1695,6 +1732,19 @@ export class NPCBehavior {
         const cell = pfm.findNearestWalkableStartCell?.(x, y);
         if (!cell || (cell.x - x) ** 2 + (cell.y - y) ** 2 < NPC_NUDGE_OWN_CELL_PX ** 2) return false;
         return !this._dynamicBlockers().some(b => (b.x - cell.x) ** 2 + (b.y - cell.y) ** 2 < NPC_NUDGE_BODY_PX ** 2);
+    }
+
+    /** The held-up cap in ms for this NPC: behavior.heldUpCapMs, or NPC_HELD_UP_CAP_MS; false means none. */
+    _heldUpCapMs() {
+        const v = this.config?.heldUpCapMs;
+        if (v === false) return Infinity;
+        return Number.isFinite(Number(v)) && Number(v) >= 0 && v !== null && v !== '' ? Number(v) : NPC_HELD_UP_CAP_MS;
+    }
+
+    /** Say that the held-up cap ran out, once per hold (a scenario may hang an "Excuse me" bark on it). */
+    _emitHeldUpReleased(source) {
+        console.log(`🚧 [${this.npcId}] Held up by the player for the cap: running the recovery (${source})`);
+        window.eventDispatcher?.emit?.('npc_held_up_released', { npcId: this.npcId, source, roomId: this.roomId });
     }
 
     /** Is the player's body within NPC_STUCK_PLAYER_PX of (x, y)? */
@@ -2969,6 +3019,18 @@ export class NPCBehavior {
             return true;
         }
 
+        // An NPC with an area attack (EP3) stops to wind it up when the player comes near
+        // and holds still through it, whatever pauseToAttack says
+        if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
+            (window.npcAreaAttacks.holding(this.npcId, this.sprite) ||
+             window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
+            this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            return true;
+        }
+
         const pathfindingManager = this.pathfindingManager || window.pathfindingManager;
         const chaseSpeed = this.config.hostile.chaseSpeed || 145;
 
@@ -3866,7 +3928,10 @@ export class NPCBehavior {
         // early return below records nothing and a reload would re-apply startHostile (R3 m1)
         if (!hostile && this._startHostileOnReveal) window.npcHostileSystem?.recordCalm?.(this.npcId);
         this._startHostileOnReveal = false;
-        if (this.hostile === hostile) return; // No change
+        // No change, unless the hostile system still has it hostile: a punched NPC is turned hostile
+        // through the system alone (player-combat landPunch), so this flag can read calm while the
+        // system says hostile, and a calm set must still reach the system (live run 2, Part 4 step 1)
+        if (this.hostile === hostile && (hostile || window.npcHostileSystem?.isNPCHostile?.(this.npcId) !== true)) return;
         if (hostile) { window.seating?.unseatNPC?.(this); this._playerPass = null; }
 
         this.hostile = hostile;

@@ -23,7 +23,7 @@ mkdirSync(join(dir, 'utils'), { recursive: true });
 mkdirSync(join(dir, 'core'), { recursive: true });
 
 // The real modules under test.
-for (const f of ['index.js', 'aim.js']) writeFileSync(join(sysBridge, f), readFileSync(join(bridgeSrc, f), 'utf8'));
+for (const f of ['index.js', 'aim.js', 'pick-lock.js']) writeFileSync(join(sysBridge, f), readFileSync(join(bridgeSrc, f), 'utf8'));
 
 // Engine stubs, steered per test through globalThis.
 const G = 'globalThis';
@@ -35,8 +35,9 @@ writeFileSync(join(sysBridge, 'state.js'),
     `export const engineInteractDistance = () => 0;\n` +
     'export const sessionOverlayShowing = () => false;\nexport const sessionOverlayButtons = () => [];\n' +
     `export const solveStandingPoint = (...a) => { ${G}.__solveArgs = a; return null; };\n` +
-    ['getState', 'plainNearestEntity', 'roomContents', 'doorways']
-        .map(n => `export const ${n} = () => null;`).join('\n') + '\n');
+    ['getState', 'plainNearestEntity', 'roomContents']
+        .map(n => `export const ${n} = () => null;`).join('\n') + '\n' +
+    `export const doorways = (...a) => (${G}.__doorways ? ${G}.__doorways(...a) : null);\n`);
 writeFileSync(join(sysBridge, 'input.js'),
     'export const sleepFrames = async () => {};\nexport const sleep = async () => {};\n' +
     `export const clickWorld = async (x, y) => { ${G}.__clicks.push([x, y]); if (${G}.__onClick) await ${G}.__onClick(x, y); return true; };\n` +
@@ -159,6 +160,26 @@ test('claimants skip hidden objects, KO\'d NPCs and the target door\'s far side;
     assert.equal(by['door:a->c'].inReach, true, 'shut, 50 px away');
     assert.equal(by['door:b->d'].inReach, false, 'open doors are never gathered');
     delete window.npcHostileSystem;
+});
+
+test('interactableNear uses the engine\'s reach: a tall console the player stands under claims a tap near its origin (SC6)', () => {
+    // SC6 IT room, as logged: player sprite (52,-492), gateway console origin (64,-544), 52x41.
+    // Centre to origin is 53 px, but the engine measures to the console's nearest part (16 px),
+    // so a tap at enter's align point (48,-520), 29 px from the origin, opens the console.
+    reset({ player: { x: 52, y: -492 } });
+    const gw = obj('sc6_gateway', 64, -544, 52, 41);
+    window.rooms = { sc6_it_room: { objects: { gw }, npcSprites: [], doorSprites: [] } };
+    window.isObjectInInteractionRange = (s) => {
+        const b = s.getBounds(), q = window.player;
+        const rx = Math.max(b.left, Math.min(q.x, b.right)), ry = Math.max(b.top, Math.min(q.y, b.bottom));
+        return Math.hypot(rx - q.x, ry - q.y) <= 32;
+    };
+    assert.equal(I.interactableNear(48, -520)?.id, 'sc6_gateway', 'the align point is a console tap');
+    assert.equal(I.interactableNear(48, -440), null, 'the far side of the door is a plain move');
+    // Out of the engine's reach, a tap near the origin (outside the bounds) is a plain move.
+    reset({ player: { x: 52, y: -400 } });
+    window.rooms = { sc6_it_room: { objects: { gw }, npcSprites: [], doorSprites: [] } };
+    assert.equal(I.interactableNear(48, -520), null);
 });
 
 test('liveSpriteFor takes the live copy of an object id, not a hidden one listed first', () => {
@@ -502,4 +523,22 @@ test('pressKey: keys reach the overlap menu when it is the open blocking UI, and
     assert.deepEqual(globalThis.__keys, []);
     globalThis.__detect = null;
     document.elementsFromPoint = () => [];
+});
+
+test('enterRoom crosses from where the feet stand when already square to the opening, instead of walking into the room first (SC6 uncalled)', async () => {
+    // SC6 IT room's south door at (48,-480), feet at (52,-455) just inside it: the old align walked 65 px
+    // to the near point beside the gateway console, and the cross then failed under load.
+    reset({ player: { x: 52, y: -486 } });
+    window.player.body.center = { x: 52, y: -455 };
+    globalThis.currentPlayerRoom = 'sc6_it_room';
+    window.currentPlayerRoom = 'sc6_it_room';
+    const d = { id: 'door:sc6_it_room->sc6_hr_office', to: 'sc6_hr_office', x: 48, y: -480, direction: 'south',
+        gap: { axis: 'x', min: 32, max: 64, feetMin: 41, feetMax: 55 }, sprite: { present: true, open: true } };
+    globalThis.__doorways = () => [d];
+    globalThis.__onClick = (x, y) => { window.player.body.center = { x, y }; if (y > -440) window.currentPlayerRoom = 'sc6_hr_office'; };
+    const r = await bridge.enterRoom('sc6_hr_office');
+    delete globalThis.__doorways;
+    assert.equal(r.ok, true);
+    assert.equal(r.trace[0].alignVia, 'skipped(square-to-opening)');
+    assert.deepEqual(globalThis.__clicks, [[48, -432]], 'one click, across the threshold; no walk to (48,-520)');
 });

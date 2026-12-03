@@ -4606,11 +4606,11 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **A forum handle is never proof alone.** Sometimes an innocent shares a handle. Make a handle one clue among several, and write the profile rule so it needs a second (`all` over the handle and a codex, a login time or a badge) before it applies.
 
-**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared.
+**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared. Set `favourGrants: "reward"` (in `social.deduction`) and a favour pays only its own reward and backfire, never the suspect's clues: it is then a tool earned by helping, not a shortcut to the case. `unlockFact` may be left out, and the favour is offered once the suspect has been met.
 
 **Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`: set `stakes.rigidity` to match (DL9 errors on a mismatch). Under `reveal: "end"` the outcome globals are not written before the close, so a wrong call cannot be felt early, except through stakes actions marked `"at": "verdict"`, which land at once (fixture C does this on purpose). Use `reveal: "now"` if it should. A stakes or `onEarn` condition the server runs may use only `globalVars` terms joined by `&&` and `||` (DL34 errors otherwise). An NPC may not unlock a room that `onClose` unlocks (DL35 errors), so an end-game room opens only from `onClose`. A wrong guess at a code or password never burns evidence. A wrong accusation can.
 
-**The nudge is chosen per mission.** `nudge` is a required `true` or `false`: there is no default. On, the board helps the player see where they stand and warns before a call the clues cannot yet decide. Off, they work it out themselves. Pick the one that matches your audience, and write a per-suspect warning line in ink if you use it.
+**The nudge is chosen per mission.** `nudge` is a required `true` or `false`: there is no default. On, the board helps the player see where they stand and warns before a call the clues cannot yet decide. Off, they work it out themselves. Pick the one that matches your audience. Its lines name only what the player already holds: "you have enough to decide about <name>", then how to check (the counts, the card, or the marks against the profiles). For a warning line of your own, ink can read the `deduction_decidable_<suspect>` global (fixture A's `ded_a_marsh.ink` does). A board opened without the final call (the tag and mapping routes, or an object with no `allowSubmit`) shows marks as notes, with a line saying how to make the call. It is chosen from `verdicts.allowed`, and `strings.notesHow` overrides it.
 
 **Framing comes from `verdictNoun` and `strings`.** The engine has no built-in tone. `verdictNoun` gives your two nouns: "Cultist" and "Not a cultist", "ENTROPY agent" and "Not an agent". `markedLabel`, `closeHint`, `closeRoute`, `tamperText`, `debrief.closingLine` and the optional `strings` overrides carry the rest. Do not write "the <noun>" unless `guiltyCount` is 1, because it implies one.
 
@@ -4638,11 +4638,245 @@ The board's final call, an object's `confirm_action` or the ink `#verdict_close`
 
 A device can be the verdict: a seal lever, a network isolation map, a door locked on someone. It records an `act` verdict through a `confirm_action` that names the suspect and what it does, and says it cannot be undone. Give it `when: "anytime"` and `act` in `allowed`. If it also closes the case, add `verdict_close` after the `verdict` in `onConfirm` and say so in the confirm text. It may be the only way to close.
 
+### The case data, key by key
+
+The rules above say what a case is. This is what it looks like in the scenario file. The example is fixture A trimmed to two suspects (Okafor is guilty, Venn is clear), four clues and one favour. It passes the validator with `--strict-social` and no errors. The only warnings are DL8's "one room decides every suspect", which a two-suspect case cannot avoid. The comments are for reading: JSON has none, so leave them out of the file.
+
+A case lives in four places:
+
+- `social.people`: one entry with a `name` for each suspect (and each witness NPC).
+- `social.intelFacts`: the clues. A fact with a `deduction` field is a **cell**; one without is an ordinary fact.
+- `social.deduction`: the case itself.
+- Top-level `triggers`: grants a fact when something happens (engine-wide; see [Scenario triggers](#scenario-triggers)).
+
+**A trigger that grants a clue** (top-level `triggers`):
+
+```jsonc
+{
+  "id": "t_a_badge_log",
+  "on": "global_variable_changed:a_badge_log_done",  // the server finds the room from the object that sets this global
+  "where": { "value": true },
+  "actions": [  // grant_facts names intel facts; place is the "From" line on the board
+    { "type": "grant_facts", "facts": ["a_okafor_pass", "a_venn_pass"], "place": "the badge log in the archive" }
+  ]
+}
+```
+
+**The clue facts** (`social.intelFacts`). The first three are cells; the last is a plain fact the favour pays out:
+
+```jsonc
+{
+  "a_okafor_pass": {
+    "text": "Ifeoma Okafor's visitor badge went into the lecture hall and stayed there.",
+    "label": "Okafor: in the lecture hall",
+    "subject": "ded_a_okafor",  // the NPC the fact is about
+    "source": "a_badge_log",  // where it came from (shown in the case file)
+    "deduction": {  // a cell: this fact fills one clue for one suspect
+      "suspect": "ded_a_okafor",
+      "clue": "lecture_hall",  // a key of deduction.clues
+      "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ]  // every way to earn it; the server grants only these
+    }
+  },
+  "a_venn_pass": {
+    "text": "Helen Venn's visitor badge opened the Archive.",
+    "label": "Venn: in the Archive",
+    "subject": "ded_a_venn",
+    "source": "a_badge_log",
+    "deduction": {
+      "suspect": "ded_a_venn",
+      "clue": "archive_pass",
+      "routes": [ { "via": "trigger", "id": "t_a_badge_log", "place": "the badge log in the archive" } ]
+    }
+  },
+  "a_okafor_carry_1": {
+    "text": "Ifeoma Okafor carries the brass Society key: the lecture hall feed shows her slipping it into her pocket.",
+    "label": "Okafor: the brass key",
+    "subject": "ded_a_okafor",
+    "source": "a_camera",
+    "deduction": {
+      "suspect": "ded_a_okafor",
+      "clue": "brass_key",
+      "routes": [ { "via": "object", "id": "a_camera", "place": "the camera monitor in the archive" } ]
+    }
+  },
+  "a_venn_carry_1": {
+    "text": "Helen Venn carries a ward charm, stitched into her coat lining.",
+    "label": "Venn: a ward charm",
+    "subject": "ded_a_venn",
+    "source": "ded_a_barstaff",
+    "deduction": {
+      "suspect": "ded_a_venn",
+      "clue": "ward_charm",
+      "routes": [ { "via": "npc", "id": "ded_a_barstaff" } ]
+    }
+  },
+  "a_okafor_tip": {  // a plain fact: no deduction field, so not a cell
+    "text": "Okafor says the sanctum door takes no key: it opens by arrangement, or not at all.",
+    "label": "Okafor: a tip about the sanctum",
+    "subject": "ded_a_okafor",
+    "source": "ded_a_okafor"
+  }
+}
+```
+
+A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_fact:<id>`), `object` (its `triggerOnInteract` or `revealsFacts`), `trigger` (a top-level trigger's `id`), `timer`, `osint`, `mail` or `favour`. The server grants a claim only for a declared route, and only once the player has reached its room. It works the room out for `npc`, `object` and `trigger`; add `room` when it cannot (DL30, DL38). Add `closedBy: "<global>"` on a route that a fade closes (DL7), and give the fact a second route. Each cell's clue count must match the clue's `count` (DL3).
+
+**The case** (`social.deduction`):
+
+```jsonc
+{
+  "title": "Open evening",  // shown on the board
+  "verdictNoun": { "guilty": "Cultist", "clear": "Not a cultist" },  // your two nouns (required)
+  "suspects": ["ded_a_okafor", "ded_a_venn"],  // 1 to 6 NPC ids, each with a social.people name
+  "slots": [  // up to 4 questions; exactlyOne or oneOrMore answers per suspect
+    { "id": "pass", "label": "Where they were", "perSuspect": "exactlyOne" },
+    { "id": "carry", "label": "What they carry", "perSuspect": "oneOrMore" }
+  ],
+  "clues": {  // answers to the slots; count = how many facts hold it
+    "archive_pass": { "slot": "pass", "label": "In the Archive", "count": 1, "clause": "was in the Archive" },
+    "lecture_hall": { "slot": "pass", "label": "In the lecture hall", "count": 1, "clause": "was in the lecture hall" },
+    "brass_key": { "slot": "carry", "label": "brass key", "count": 1, "clause": "carries the brass Society key" },
+    "ward_charm": { "slot": "carry", "label": "ward charm", "count": 1, "clause": "carries a ward charm" }
+  },
+  "profiles": [  // up to 4 public rules for guilt
+    { "id": "keyholder", "label": "Keyholder", "text": "Carries the brass Society key. There is only one.", "rule": { "has": "brass_key" } }
+  ],
+  "solution": { "ded_a_okafor": "keyholder", "ded_a_venn": null },  // suspect to the profile that makes them guilty, else null; never shipped
+  "guiltyCount": 1,  // optional; if set, the brief must say so
+  "brief": { "source": "scenario_brief" },  // the profile texts must appear verbatim in the brief
+  "verdicts": {  // when is required: "anytime" or "final"
+    "allowed": ["final"],
+    "when": "final",
+    "reveal": "end",
+    "finalCall": { "requiresAll": true, "requireGlobal": "a_badge_log_done" }  // requiresAll: every suspect marked first; requireGlobal: not before this is true
+  },
+  "stakes": {  // what a wrong call costs
+    "rigidity": "light",  // strict, costly or light: must match what the costs are
+    "disclosure": "brief",  // brief (say it in briefText) or hidden (twistNote)
+    "briefText": "Name an innocent guest and the lodge will close ranks against you. Miss a cultist and they will be waiting at the ritual.",
+    "onRightGuilty": [ { "type": "set_global", "key": "a_ritual_weakened", "value": true } ],
+    "onWrongGuilty": [ { "type": "set_global", "key": "a_lodge_suspicious", "value": true, "at": "verdict", "_why": "The lodge turns on the player at once, on purpose." } ],  // at: "verdict" lands at once; DL9 wants a _why
+    "onMissedGuilty": [ { "type": "set_global", "key": "a_ritual_ready", "value": true } ],
+    "onRightClear": [],  // four shared outcome lists, run by the server
+    "suspects": {  // extra lists for one suspect, run as well
+      "ded_a_venn": {
+        "onWrongGuilty": [ { "type": "set_global", "key": "a_venn_hurt", "value": true } ]
+      }
+    },
+    "escalation": [  // after this many wrong calls
+      { "wrongCount": 2, "actions": [ { "type": "set_global", "key": "a_thrown_out", "value": true } ] }
+    ],
+    "retry": 0,  // 0 or 1: a second try after a wrong final call
+    "solvedTask": "a_case_solved",  // completed only if every call is right
+    "scoreLine": true,  // needs solvedTask and mission.json scoring "tasks"
+    "onClose": [ { "type": "set_global", "key": "a_case_closed", "value": true } ]  // runs when the case closes
+  },
+  "closeRoute": "How this case closes: use the case file in the hall once you have the badge log. Anyone you haven't named stays free.",  // tells the player how the case closes
+  "onEarn": {  // cell fact id: set_global only, run once when it is earned
+    "a_okafor_carry_1": [
+      { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "!globalVars.deduction_closed" }
+    ]
+  },
+  "favourGrants": "cells",  // optional: "cells" (default) also earns the suspect's clues; "reward" pays only the reward and backfire
+  "favours": {  // suspect id: an errand they ask
+    "ded_a_okafor": {
+      "unlockFact": "a_okafor_pass",  // a cell of that suspect; the favour is offered once it is held
+      "room": "a_cloakroom",
+      "item": "a_okafor_notebook",  // a takeable item in that room (not a key or notes item)
+      "reward": [ { "type": "grant_fact", "fact": "a_okafor_tip" } ],  // always paid
+      "onBackfire": [ { "type": "hint", "title": "Across the hall", "message": "That notebook was how she signalled the others." } ],  // runs only if the suspect is guilty
+      "debriefLine": "You fetched Okafor's notebook before clearing her: it was how she signalled the others."  // shown in the debrief
+    }
+  },
+  "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",  // the toast when a clue fades
+  "nudge": true,  // required true or false
+  "strings": {  // override only the rows your tone changes
+    "notesHow": "To name a cultist, use the case file in the hall.",  // how a call is made, when marks are only notes
+    "finalConfirm": "This closes the case. Once it's done, it stays done."
+  },
+  "debrief": {  // closingLine, plus notes: [{ suspect, condition, text }]
+    "closingLine": "The key had one owner. A ward charm cleared Venn. Counting what was left settled as much as finding it."
+  }
+}
+```
+
+Opt-in verdict beat (all default off; other missions are unchanged):
+
+- `social.deduction.verdictBeat: "ink"`: a verdict made in ink (`#verdict`) raises no outcome toast, because the next ink line says the outcome. Branch on `deduction_outcome_<suspect>` (the server writes it with `reveal: "now"`) and keep the `else` branch silent; the offline "noted" toast still covers that. Fight and KO verdicts still toast, at once, as a warning. The validator warns (DL12) about a `#verdict` line with no `deduction_outcome_<s>` branch in its knot. The key is in `PUBLIC_KEYS`, so the browser receives it.
+- `stakes.solvedTaskLost: "verdict"` (needs `solvedTask` and `reveal: "now"`): a `wrong_guilty` or `missed_guilty` outcome skips the solved task on the server at once and returns it as `skippedTasks`. Finish's later skip is a no-op.
+- A task's `"skippedLabel": "lost"`: the word the objectives panel shows for a skipped task (default "skipped").
+
+Not in the example, all optional: a clue's `marked` and `countLine`; a profile's `parts` (the rule as short lines for the board); `markedLabel`; `allowEarly` and `earlyCollapse` (DL8); `stakes.twistNote` (for `disclosure: "hidden"`); `debrief.heading`, `finishEndsLine`, `finishGoesOnLine` and `notes` (see fixture C below). `closedBy` and a fade (`deduction_tamper`) are in fixture D.
+
+What the scenario file also needs, around the case:
+
+- **Globals**, declared in `globalVariables` (DL13): `se_intel_<fact>` for every fact (false), `deduction_closed`, `deduction_wrong_calls`, `deduction_verdict_<s>` and `deduction_outcome_<s>` (empty strings), `deduction_decidable_<s>` (false) and `deduction_favour_<s>` for each suspect with a favour, and any global your own actions set.
+- **A case-file object** to open the board, with `minigameData.mode: "deduction"` and, for a final call, `allowSubmit: true`.
+- **A cue on any log that grants on a flag.** A case log (a `log-filter` or `ops-log` object) whose flagged row grants a clue gets a status-bar cue by default ("Select the entry that doesn't fit, then …"), so the player knows what to flag. It shows on any log with an `anomaly` (a flag target); your own `instructionText` in `minigameData` replaces the default wording, and `"flagCue": false` opts out. A log with no `anomaly` never shows the cue. (On by default since the owner's 3 Dec choice; `DEFAULT_FLAG_CUE` in each minigame is the one-line switch.)
+- **The task** that `solvedTask` names, in `objectives`, and `scoring: "tasks"` in `mission.json` if you use `scoreLine`.
+- **Ink** for each suspect, with the grant tags and `#verdict` tags (see `README_ink_best_practices.md`, "Deduction Tags").
+
+### Which lint catches what
+
+Run `ruby scripts/validate_scenario.rb <scenario> --strict-social --no-graph`. Errors fail it; warnings (W) are advice. The lints are in `scripts/validate_social/`.
+
+| Lint | Catches |
+|---|---|
+| DL1 | Missing required key, no `nudge`, bad `verdictNoun`, 1 to 6 suspects, no `verdicts.when`, bad `guiltyCount` |
+| DL2 | Slots (1 to 4), clue ids and counts, a clue naming an undeclared slot |
+| DL3 | A fact's suspect or clue is unknown, clue count differs from the facts that hold it, `exactlyOne` or `oneOrMore` broken |
+| DL4 | Profiles (1 to 4) and their rules; W: a profile true for nobody |
+| DL5 | `solution` names a non-suspect or disagrees with the clues; `guiltyCount` disagrees |
+| DL6 | A suspect who can be decided only by a knockout |
+| DL7 | A fact that can fade needs a `closedBy` route and one other route |
+| DL8 | The opening rooms already decide the case; `allowEarly` without `_why`; W: one room decides all |
+| DL9 | Stakes: `rigidity` matches the costs, cost globals read by a gate, `briefText` and `disclosure`, `scoreLine` needs a task, early costs need `_why` |
+| DL10 | The brief: profile text verbatim, no hint at how many are guilty, marked clues explained, `guiltyCount` said |
+| DL11 | `ko` and `disableAttacks` agree |
+| DL12 | Verdict kinds against `when`, close routes and confirms, `verdict_close` shape, a close line that reaches the ending |
+| DL13 | Every global the case writes is declared with the right start value |
+| DL14 | References: ids, action types and keys, favour rooms and items, `onEarn` cells, debrief notes, solved task |
+| DL15 | Banned or warned words in player-facing text |
+| DL16 | Trigger shape and conditions; W: loops, `door_unlocked` on `roomId` alone |
+| DL17 | `finalCall` without `final`, an undeclared `requireGlobal` |
+| DL18 | Every cell has a route that exists, grants the fact and has a place |
+| DL19 | The schema's closed keys and enums (reported as schema errors, not DL lines) |
+| DL20 | Launch routes: a board with no case, `allowSubmit` without `final`, `mode` outside `minigameData` (DL20b) |
+| DL21 | W: the cell layout shows the answer before any clue |
+| DL22 | A lost case can still reach the mission's ending |
+| DL23 | W: a profile's text does not name its clues |
+| DL24 | `allowSubmit` on a tag or mapping route, which is ignored |
+| DL25 | A PIN or password lock that grants a cell on first touch (W on other locks) |
+| DL26 | `triggerOnInteract` that grants and returns before the contents |
+| DL27 | Command boards read no grade and no cell text before it is earned |
+| DL28 | A cell only from dusting needs a fallback for a lost lift |
+| DL29 | A verdict armed by the nudge global |
+| DL30 | Every cell has a route the server can earn or check |
+| DL31 | W: a cell granted by the suspect's own word |
+| DL32 | Nothing shipped to the browser names the answer (ids, items, hidden foes, parity, `se_intel_` reads) |
+| DL33 | A server-written global also written by a client route |
+| DL34 | A stakes or `onEarn` condition the server cannot run |
+| DL35 | An NPC opens a room that `onClose` opens |
+| DL36 | W: an `onEarn` global read without a `deduction_closed` guard |
+| DL37 | W: a server-written global compared to `''` |
+| DL38 | A trigger route with no room the server can infer |
+| DL39 | A flag reward that also grants the cell |
+| DL40 | W: two irreversible calls in one ink knot with no confirm |
+
+### Models to copy
+
+- **Smallest valid case:** `test/js/fixtures/social_deduction/good/scenario.json` (one 4-suspect case, final call).
+- **Real missions' shape:** the four fixtures in `scenarios/test_social_deduction_{a,b,c,d}/` (`scenario.json.erb`, with the ink beside them). A has marked clues, favours and costs; B a `report` verdict and light stakes; C releases, `at: "verdict"` and escalation; D a timed night with `deduction_tamper` fades, a command board and a strict final call.
+- **One feature at a time:** `scenarios/showcase_deduction_*`. `board` (case board, clue counts, a keypad), `favours` (favours and a suspicious forum account), `tamper` (clues that burn, and recovery), `verdicts` (accuse, vouch, act) and `kit` and `channels` (clues from a badge clone, a mail log and an awareness test).
+- The rules for the ink are in `README_ink_best_practices.md`.
+- **Don't copy fixture A's badge log.** It is a `log_filter_terminal` relabelled as a door log, kept only as an engine test. In the Eldritch Hacker setting, door and badge logs use the ops-log minigame (`ops_log_terminal`, `logSource: "door_controller"`); the log-filter (a VPN/auth log) is for SAFETYNET settings only.
+
 ### Authoring notes
 
 - A later print of the same owner keys on `fingerprint_collected:<ownerId>` with `where: { objectId, identified: true }`. `fingerprint_identified:<ownerId>` fires only once per owner.
 - Every evidence item that a trigger or route names needs an `id`.
 - A `text_file` read fires on every read, so a trigger on one needs `once`.
+- A `coverage-decision-form`'s `submittedVar` holds an object once submitted, so it is not an ink global. Declare it `null` or `false`, never `{}`, and read it from the scenario, not from ink.
 - A backup-recovery console used as a recovery route needs `network_isolated: true` set first, or a clean restore reinfects after 30 seconds.
 
 ### Fixture examples
@@ -4662,9 +4896,15 @@ Each is a rule and the reason for it.
 
 - **Parity is mechanics as well as tone** (partly linted: DL32(c) checks only the outcome-test parity, not interaction shape). Give every suspect the same interaction shape: an influence block, charged and free questions, refusals, wary paths, favours, lock parity, the same number of topics, which topics grant clues, and when new choices appear (timing). Why: players read a difference in shape as a tell.
 - **An unasked prompt never offers an instant verdict as its first choice.** Put the safe choice first (no lint). Why: a player who taps through must not condemn someone by accident.
+- **Every choice that makes a verdict goes through a confirm, with "Not yet" first.** The hub choice only asks; a second step names the person and the cost, then offers "Not yet" before the act (fixture C: each contact's `wait_ask`, HaX's lock, releases and pull-out). Keep the same shape for every suspect (no lint). Why: choices vanish as they are used, so the numbers shift and a newcomer tapping the old number sent the wrong person away.
 - **After the close, nothing may change outcomes or credits.** The server already runs no `onEarn` once the case is disclosed. Guard whatever reads an `onEarn` global (event mappings, triggers, ink choices) and the favour choices with `deduction_closed`: `!globalVars.deduction_closed` in a condition, `not deduction_closed` in ink (fixture A: the `a_key_sighted` mappings and ink, and the favour choices). DL36 warns on an unguarded `onEarn` reader; favour choices are not linted unless they read an `onEarn` global. Why: the debrief has been shown, and a later grant or reward would contradict it.
+- **Set an in-chat gate global with `~` as well.** A once-only choice gated on a global that only a tag or a grant sets stays offered for the rest of that conversation. Also assign the ink variable (`~ b_heard_alarm = true`) before the line (fixtures B and C; no lint). Why: ink assignment is seen at once, a tag is not.
+- **Mark a contained clue note `takeable: true`.** A clue note inside a container is granted by `item_picked_up`, which fires only for an item the player can take. A non-takeable note opens the reader and grants nothing (no lint).
+- **Declare `room` on a trigger route the server cannot trace.** The server grants a route's claim only once the player has reached its room. A trigger on a timer, a wildcard or a global nothing in a room writes has no room to infer, so add `room` to the route (DL38 errors).
+- **Match `door_unlocked` on `connectedRoom`.** `roomId` is the room the door stands in; `connectedRoom` is the locked room behind it (DL16 warns on `roomId` alone). Also listen for `door_unlocked_by_npc`.
+- **No spoilers in `mission.json`.** The `display_name` and `description` show before the player starts: no guilty count, no culprit, no verdict (DL10 reads both for a guilty number).
 - **Put the board's `mode` inside `minigameData`** (`"minigameData": { "mode": "deduction" }`). Why: the board reads its mode from there (DL20b checks this on `case-file` and `intel-board` objects only).
-- **Keep a starter sprite free of NPCs.** The starter sprites are the avatar menu's list (the hoods, office worker, security guard, telecom and more). The playtest and take tooling gives the player `female_office_worker_v2` if the mission offers it, else the first offered starter that no mission character claims (the female hood, then the male hood, `avatar_swap.rb:60-67`). Why: an NPC wearing the player's sprite looks like the player, and if the mission offers only NPC avatars the game will not start (`AvatarSwap::Error`). No lint.
+- **Keep a starter sprite free of NPCs.** The starter sprites are the avatar menu's list (the hoods, office worker, security guard, telecom and more). The playtest and take tooling gives the player `female_office_worker_v2` if the mission offers it, else the first offered starter that no mission character claims (the female hood, then the male hood, `avatar_swap.rb:60-67`). Why: an NPC wearing the player's sprite looks like the player, and if the mission offers only NPC avatars the game will not start (`AvatarSwap::Error`). The validator checks the four hood sprites (an error in a deduction case; not checked elsewhere yet, `chat_minigame_demo`'s vega is the known one).
 - **A code given only in a once-only line strands the player.** Make it always re-askable (fixture C's `office_code` choice stays on the hub; no lint). Why: a player who missed the line has no other way to the door.
 - **`reveal: "end"` hides outcomes, not stakes with `at: "verdict"`.** Fixture C's `stakes.onWrongGuilty` actions marked `"at": "verdict"` land in play (the keycard goes at once), while the rest wait for the close; an action with no `at` is the rest. `at` works on any stakes action, escalation steps included (fixture C's `c_pull_out`). Use this when a cost is meant to be felt; DL9 warns unless the action has a `_why`.
 

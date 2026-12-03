@@ -1,6 +1,7 @@
 import { displayDashes } from '../utils/display-dashes.js';
 import { authorHtml } from '../utils/author-html.js';
 import { writeGlobal } from './global-writer.js';
+import { resolveObjectField } from '../utils/conditional-text.js';
 import { grantFact, readyToastText, readyToastTitle } from './social-intel.js';
 
 /**
@@ -205,7 +206,8 @@ function runtimeCall(fn, type) {
  *   take_off       { itemId? }:      takes the worn item off
  *   remove_world_item { item, roomId?, roomIds? } — takes the learner's dropped object back
  *   start_patrol / resume_patrol { npc, speed? } — an NPC's authored patrol starts or resumes
- *   hint           { message, title? }: shows an informational alert to the player, for a time set by its length
+ *   hint           { message, title?, display? }: shows an informational alert to the player, for a time set by its length;
+ *                    display "panel" opens the examine panel instead (a repeat click adds "already in your case file")
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
@@ -244,6 +246,34 @@ function findObjectData(id) {
     return null;
 }
 
+// A `hint` with "display": "panel" opens the examine panel instead of a toast (BF-E1 E1-a).
+function hasPanelHint(actions) {
+    return actions.some(a => a && a.type === 'hint' && a.display === 'panel' && a.message);
+}
+
+// True when the list grants at least one fact and every fact it grants is already held (its
+// se_intel_ global is true). Conditions are not read: a list is one object's clue set.
+// In a deduction case the server ships a cell grant in the route form (a numeric `route`, no fact
+// ids): such a grant counts as held when the runtime's routeHeld says its claim settled and its
+// cells are held. A list with a route the runtime cannot vouch for is not held.
+function factsAlreadyHeld(actions, options = {}) {
+    const globals = (typeof window !== 'undefined' && window.gameState?.globalVariables) || {};
+    const ids = [];
+    const routes = [];
+    for (const a of actions) {
+        if (!a) continue;
+        if (a.type === 'grant_fact' && typeof a.fact === 'string' && a.fact) ids.push(a.fact);
+        else if (a.type === 'grant_facts' && Array.isArray(a.facts)) ids.push(...a.facts.filter(f => typeof f === 'string' && f));
+        if ((a.type === 'grant_fact' || a.type === 'grant_facts') && typeof a.route === 'number') routes.push(a.route);
+    }
+    if (ids.length === 0 && routes.length === 0) return false;
+    const rt = typeof window !== 'undefined' ? window.deductionRuntime : null;
+    if (routes.some(n => !(rt && typeof rt.routeHeld === 'function' && rt.routeHeld(options, n)))) return false;
+    return ids.every(id => globals[id.startsWith('se_intel_') ? id : `se_intel_${id}`] === true);
+}
+
+const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
+
 // objectId: the scenario id of the object whose interaction runs these actions (its
 // triggerOnInteract, directly or through a confirm_action); remove_item sends it as used_on.
 // objectData: that object's scenario data, so a remove_item can tell whether its USB policy gates the
@@ -251,7 +281,7 @@ function findObjectData(id) {
 // The options object itself is kept whole for the deduction route form (grant_fact or grant_facts
 // with a numeric `route`), which hands it unread to window.deductionRuntime.claimRoute.
 export function applyActions(actions, options = {}) {
-    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null } = options || {};
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -260,6 +290,9 @@ export function applyActions(actions, options = {}) {
     if (!Array.isArray(actions) || actions.length === 0) return gives;
 
     let stopped = false;   // a gated remove took over the rest of the list
+    // Hint panel line (BF-E1 E1-a): read before any action in the list runs, so a grant earlier in
+    // the list cannot make its own facts look already held. Only for a list with a panel hint.
+    const clueHeld = hasPanelHint(actions) ? factsAlreadyHeld(actions, options) : false;
     for (const [index, action] of actions.entries()) {
         if (stopped) break;
         if (action && action.condition !== undefined) {
@@ -294,7 +327,9 @@ export function applyActions(actions, options = {}) {
                     // along so a deduction cell claim knows its route (plan 5.5); npcId too, for an
                     // ink #grant_fact (chat helpers pass { source: 'ink', npcId }).
                     const granted = grantFact(action.fact, { source, objectId, npcId });
-                    if (granted.granted) {
+                    if (granted.granted && options?.batch) {
+                        options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
+                    } else if (granted.granted) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
                         window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
@@ -369,6 +404,19 @@ export function applyActions(actions, options = {}) {
 
             case 'hint':
                 if (action.message) {
+                    if (action.display === 'panel' && typeof window.gameDisplay === 'function') {
+                        // The examine layout (interactions.js gameDisplayParts): title, the object's
+                        // observations in <em>, the message, and a line when the clues were already held.
+                        const obsRaw = objectData ? resolveObjectField(objectData, 'observations') : '';
+                        const obs = typeof obsRaw === 'string' ? obsRaw : '';
+                        const msg = String(action.message);
+                        const held = clueHeld
+                            ? (window.deductionStrings?.clueAlreadyHeld || CLUE_ALREADY_HELD) : '';
+                        const body = (obs && obs !== msg ? `<em>${authorHtml(obs)}</em>\n\n` : '') + authorHtml(msg) +
+                            (held ? `\n\n${authorHtml(held)}` : '');
+                        window.gameDisplay(body, authorHtml(action.title || objectData?.name || 'Intelligence Received'), { html: true });
+                        break;
+                    }
                     // A hint is a sentence or two to read, so it lasts by length like the
                     // refusal hints (utils/locked-hint.js hintToastMs: 300 ms a word, 6 to
                     // 12 s). It used to last 5 s whatever its length, and a 21 word pointer
@@ -712,23 +760,44 @@ export function applyActions(actions, options = {}) {
                     for (const [id, entry] of Object.entries(action.entries || {})) bare[String(id).replace(/^se_intel_/, '')] = entry;
                     mergeEarnedFactEntries(bare);
                 }
-                if (typeof action.route === 'number') claimDeductionRoute(options, action.route, 'grant_facts');
+                // One batch for the whole action. A withheld cell or a route is claimed from the server
+                // and resolves later; the runtime counts it in `open`, grants its answer into the batch
+                // with no toast of its own, and calls flush() as it settles. The one toast shows when
+                // the sync grants are counted (closed) and no claim is still open (R2-1).
+                const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
+                const batch = {
+                    open: 0, count: 0, ready: [], closed: false, shown: false, limit: false,
+                    flush() {
+                        if (!this.closed || (this.open > 0 && !this.limit) || this.shown) return;
+                        this.shown = true;
+                        if (this.count > 0) {
+                            const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
+                            window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
+                        }
+                        if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
+                    },
+                    add(granted) {
+                        if (this.shown) { // a claim that settled after the flush limit: its own toast
+                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
+                            const late = granted?.readiness?.newlyReady || [];
+                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
+                            return;
+                        }
+                        this.count++;
+                        for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
+                    },
+                };
+                if (typeof action.route === 'number') claimDeductionRoute({ ...options, batch }, action.route, 'grant_facts');
                 const ids = Array.isArray(action.facts) ? action.facts : [];
-                let count = 0;
-                const ready = [];
                 for (const fact of ids) {
                     if (typeof fact !== 'string' || !fact) continue;
-                    const granted = grantFact(fact, { source, objectId, npcId });
-                    if (!granted.granted) continue;
-                    count++;
-                    for (const t of granted.readiness?.newlyReady || []) if (!ready.includes(t)) ready.push(t);
+                    const granted = grantFact(fact, { source, objectId, npcId, batch });
+                    if (granted.granted) batch.add(granted);
                 }
-                if (count > 0) {
-                    const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
-                    const clues = count === 1 ? '1 clue' : `${count} clues`;
-                    window.gameAlert?.(place ? `Noted: ${clues} from ${place}` : `Noted: ${clues}`, 'info', 'Case file', 4000);
-                }
-                if (ready.length) window.gameAlert?.(readyToastText(ready), 'success', readyToastTitle(), 6000);
+                batch.closed = true;
+                batch.flush();
+                // A claim that never answers must not hold the toast for ever (PM-2).
+                if (!batch.shown) setTimeout(() => { batch.limit = true; batch.flush(); }, 6000);
                 break;
             }
 
@@ -775,7 +844,8 @@ export function applyActions(actions, options = {}) {
                 if (typeof action.global === 'string' && action.global) {
                     writeGlobal(action.global, true, { emitAlways: true, openChat: false });
                 }
-                if (action.leave !== false) {
+                // deferLeave(npc) true: the caller (a fight verdict, d17) keeps the walk-out for when the fight ends
+                if (action.leave !== false && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
                     const bm = window.npcBehaviorManager;
                     const registered = !!window.npcManager?.getNPC?.(action.npc);
                     if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});
@@ -785,6 +855,13 @@ export function applyActions(actions, options = {}) {
                 if (typeof action.text === 'string' && action.text) window.gameAlert?.(action.text, 'info', '', 5000);
                 break;
             }
+
+            case 'doom_add':
+                // A client-run rise: the doom bar counts it, queues `POST doom/add` and the bar moves when the
+                // answer lands (doom contract section 3). Inert, with a warning, in a scenario without `doom`.
+                if (window.doomBar && typeof window.doomBar.addSource === 'function') window.doomBar.addSource(action.source);
+                else console.warn(`[applyActions] doom_add ${action.source}: this scenario has no doom bar`);
+                break;
 
             // The player's own laptop (ca20 E1/E2). `objectId` rides on the authored action itself
             // (the action menu passes no object). open_wifi_panel opens that object's wifiPanel,

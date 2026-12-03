@@ -59,6 +59,47 @@ module BreakEscape
       assert_not npc['itemsHeld'][0].key?('revealsFacts')
     end
 
+    test 'a string facts on a grant_facts flag reward is coerced and withheld, never shipped raw (X3 R2-1)' do
+      scenario = DeductionCaseScenario.scenario
+      st = scenario['rooms']['lobby']['objects'].find { |o| o['id'] == 'station' }
+      st['flagRewards'] = [{ 'type' => 'grant_facts', 'facts' => 'c_b_flag', 'place' => 'the station' }]
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+      body = room(game, 'lobby')
+      assert_not_includes JSON.generate(body), 'c_b_flag'
+      assert_empty DeductionCaseScenario.cell_ties(body)
+      station = objects_of(body).find { |o| o['id'] == 'station' }
+      assert_equal [], Array(station['flagRewards'])
+    end
+
+    # X3 R3-1, R3-3: a string or object `facts` on an onConfirm grant_facts is coerced, numbered and withheld.
+    [['a string', 'c_a_means'], ['an object', { 'c_a_means' => true }]].each do |label, facts|
+      test "#{label} facts on a confirm_action grant_facts never ships its cell id raw (X3 R3-1)" do
+        scenario = DeductionCaseScenario.scenario
+        desk = scenario['rooms']['lobby']['objects'].find { |o| o['id'] == 'desk' }
+        desk['triggerOnInteract'][2]['onConfirm'] = [{ 'type' => 'grant_facts', 'facts' => facts, 'place' => 'desk' }]
+        game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+        body = room(game, 'lobby')
+        assert_not_includes JSON.generate(body), 'c_a_means'
+        assert_empty DeductionCaseScenario.cell_ties(body)
+        shipped = objects_of(body).find { |o| o['id'] == 'desk' }['triggerOnInteract'][2]['onConfirm'][0]
+        assert_equal [], shipped['facts']
+        assert_kind_of Integer, shipped['route']
+        # the route claim is granted and the cell earned (X3 R4-3)
+        post deduction_fact_game_url(game), params: { via: 'object', id: 'desk', n: shipped['route'] }, as: :json
+        assert_response :success
+        assert response.parsed_body['granted'], "claim refused: #{response.parsed_body}"
+        assert_includes game.reload.player_state.dig('deduction', 'earned'), 'c_a_means'
+      end
+    end
+
+    test 'an object facts on a grant_facts flag reward is withheld too (X3 R3-3)' do
+      scenario = DeductionCaseScenario.scenario
+      st = scenario['rooms']['lobby']['objects'].find { |o| o['id'] == 'station' }
+      st['flagRewards'] = [{ 'type' => 'grant_facts', 'facts' => { 'c_b_flag' => true } }]
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+      assert_not_includes JSON.generate(room(game, 'lobby')), 'c_b_flag'
+    end
+
     test 'an earned cell keeps its revealsFacts id and its board lines' do
       body = room(case_game('deduction' => { 'v' => 1, 'earned' => %w[c_a_item c_a_motive c_a_said] }), 'lobby')
       objects = objects_of(body)

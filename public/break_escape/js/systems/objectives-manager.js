@@ -1215,7 +1215,7 @@ export class ObjectivesManager {
     this.persistUnlock('task', taskId);
     this.revealAimForTask(task);
     
-    this.showTaskUnlockedNotification(task);
+    this.queueTaskUnlockToast(task);
     this.notifyListeners();
   }
   
@@ -1489,6 +1489,7 @@ export class ObjectivesManager {
   }
 
   showTaskCompleteNotification(task) {
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
@@ -1503,6 +1504,52 @@ export class ObjectivesManager {
     }
   }
   
+  /**
+   * Unlock toasts raised in the same synchronous run (an eventMapping with several
+   * unlockTask ids, an ink line with several #unlock_task tags) merge into one toast.
+   * Only the notification is batched; the unlock itself, its persistence and the panel
+   * update happen at once. One unlock in the run shows exactly the usual toast, in the
+   * same task (a microtask later). A task or aim toast about to show flushes the batch
+   * first, so toasts keep the order they were raised in.
+   *
+   * Known and accepted: a lone unlock toast fires one microtask late, so it can swap order with
+   * a non-objective gameAlert raised later in the same synchronous handler. Nothing depends on
+   * that order today.
+   */
+  queueTaskUnlockToast(task) {
+    if (!this._pendingUnlockToasts) this._pendingUnlockToasts = [];
+    this._pendingUnlockToasts.push(task);
+    if (this._unlockToastQueued) return;
+    this._unlockToastQueued = true;
+    queueMicrotask(() => this.flushUnlockToasts());
+  }
+
+  flushUnlockToasts() {
+    this._unlockToastQueued = false;
+    const tasks = this._pendingUnlockToasts || [];
+    this._pendingUnlockToasts = [];
+    if (tasks.length === 0) return;
+    if (tasks.length === 1) {
+      this.showTaskUnlockedNotification(tasks[0]);
+      return;
+    }
+    this.showTasksUnlockedNotification(tasks);
+  }
+
+  showTasksUnlockedNotification(tasks) {
+    const allOptional = tasks.every(t => t.optional === true || this.aimIndex[t.aimId]?.optional === true);
+    const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
+    // A phone: the pill blinks and its count and sheet show the new tasks
+    if (window.objectivesPanel?.foldToast?.('New tasks', headline)) return;
+    if (window.gameAlert) {
+      const MAX_LISTED = 3;
+      // "Optional: " in a title repeats the headline when every task is optional
+      const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
+      const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
+      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated');
+    }
+  }
+
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
@@ -1512,6 +1559,7 @@ export class ObjectivesManager {
   }
   
   showAimCompleteNotification(aim) {
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
@@ -1526,6 +1574,7 @@ export class ObjectivesManager {
   }
   
   showAimUnlockedNotification(aim) {
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {

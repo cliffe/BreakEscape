@@ -303,9 +303,71 @@ puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'defi
     ['action', { type: 'remove_world_items', item: 'mug' }],
     ['flagReward', { type: 'grant_fact', fact: 'f' }],
     ['flagReward', { type: 'grant_facts', facts: ['f'] }],
+    ['flagReward', { type: 'grant_facts', facts: 'f' }], // review R2-1: the server withholds only an array
   ];
   const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
   assert.equal(r.status, 0, r.stderr);
   const n = JSON.parse(r.stdout.trim().split('\n').pop());
-  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false]);
+  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false, true]);
+});
+
+// lints_extra X20 (P10-C2b): an action's facts, place and route are known only on the types apply-actions.js reads
+// them for (x-type-only): facts on grant_facts and deduction_tamper, place on grant_facts, route on grant_fact and
+// grant_facts. Any other type still warns.
+test('X20: facts, place and route are known keys on grant_fact, grant_facts and deduction_tamper only', { skip }, () => {
+  const obj = (actions) => ({ scenario_brief: 'x', startRoom: 'a',
+    rooms: { a: { type: 'room_office', connections: {}, objects: [{ id: 'log', type: 'notes', name: 'Log', triggerOnInteract: actions }] } } });
+  const quiet = unknownFields(obj([
+    { type: 'grant_facts', facts: ['f'], place: 'the log', route: 0 },
+    { type: 'grant_fact', fact: 'f', route: 1 },
+    { type: 'deduction_tamper', facts: ['f'] },
+  ]));
+  assert.deepEqual(quiet.filter((m) => /'(facts|place|route)'/.test(m)), [], quiet.join('\n'));
+  const loud = unknownFields(obj([
+    { type: 'set_global', key: 'k', value: true, facts: ['f'] },
+    { type: 'grant_fact', fact: 'f', place: 'the log' },
+    { type: 'hint', message: 'm', route: 2 },
+  ]));
+  assert.equal(loud.filter((m) => /unknown field '(facts|place|route)'/.test(m)).length, 3, loud.join('\n'));
+});
+
+// review X3 R3-1: a grant_facts action's facts must be an array of strings; other action types stay loose (X20 above)
+test('X20b schema: a grant_facts action with a string or object facts is a schema error; an array and other types are not', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions' => sch['definitions'], '$ref' => '#/definitions/action' }, a).size })`;
+  const cases = [
+    { type: 'grant_facts', facts: ['f'] },
+    { type: 'grant_facts', facts: 'f' },
+    { type: 'grant_facts', facts: { f: true } },
+    { type: 'grant_facts', facts: [1] },
+    { type: 'deduction_tamper', facts: 'f' },
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop()).map((x) => x > 0);
+  assert.deepEqual(n, [false, true, true, true, false]);
+});
+
+// review R1 F2: facts, place and route carry no JSON-schema type, so another action type is no stricter than before
+test('X20 schema: a wrongly typed facts, place or route on another action type raises no schema error', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions' => sch['definitions'], '$ref' => '#/definitions/action' }, a).size })`;
+  const cases = [
+    { type: 'set_global', key: 'k', value: true, route: 'oops', facts: 'str', place: 5 },
+    { type: 'grant_facts', facts: ['f'], place: 'the log', route: 0 },
+    { type: 'grant_fact', fact: 'f', route: 1 },
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [0, 0, 0]);
 });

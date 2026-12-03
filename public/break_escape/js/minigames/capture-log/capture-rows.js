@@ -8,6 +8,7 @@
 // state sync so a capture made a moment ago is on the server first.
 
 import { captureList, capturesReveal, displaySecret, maskSecret, SECRET_LOADING_TEXT, SECRET_FAILED_TEXT } from '../../systems/captures.js';
+import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 
 export { captureList, capturesReveal };
 
@@ -16,6 +17,43 @@ function el(tag, cls, text) {
     if (cls) node.className = cls;
     if (text != null) node.textContent = text;
     return node;
+}
+
+/**
+ * The captures in tablet order: credentials (the short, actionable rows) first, then footholds
+ * (the long finding paragraphs). Each group keeps the order it came in (oldest first), and the
+ * input list is not changed.
+ */
+export function credentialsFirst(entries) {
+    const list = Array.isArray(entries) ? entries : [];
+    return [...list.filter((e) => e?.kind !== 'foothold'), ...list.filter((e) => e?.kind === 'foothold')];
+}
+
+/**
+ * A "More below" cue for a scrolling list, in the same pixel look as the patch panel and the
+ * network view. Returns { cue, update }: put `cue` after the list; it shows while the list runs
+ * past its bottom edge and hides at the end. The list also takes .pixel-scroll for a themed
+ * scrollbar. `update` is called on scroll, on a resize and once the layout has settled.
+ */
+export function attachMoreBelow(listEl) {
+    const cue = el('div', 'lpb-captures-more');
+    cue.hidden = true;
+    cue.setAttribute('aria-hidden', 'true');
+    cue.appendChild(el('span', 'lpb-captures-more-arrow'));
+    cue.appendChild(el('span', null, MORE_BELOW_TEXT));
+    listEl.classList.add('pixel-scroll');
+    const update = () => {
+        const more = (listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop) > 2;
+        cue.hidden = !more;
+        listEl.dataset.overflow = more ? 'more' : 'none';
+        return more;
+    };
+    listEl.addEventListener('scroll', update, { passive: true });
+    if (typeof ResizeObserver === 'function') {
+        try { new ResizeObserver(update).observe(listEl); } catch { /* the scroll and timer paths cover it */ }
+    }
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(update);
+    return { cue, update };
 }
 
 /** The note above a list of captures: shown in full (reveal) or acknowledged only (awareness). */

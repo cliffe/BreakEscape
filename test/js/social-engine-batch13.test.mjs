@@ -317,6 +317,20 @@ test('item 4: strings.sendOff replaces the line and an empty string drops it', (
     assert.ok(cur().container.querySelector('.epr-send-off') === null);
 });
 
+test('F6: strings.replayLine shows under the send-off after Finish only, and is absent by default', () => {
+    runToDebrief(episode({ concernForm: cfConfig() }));
+    rclick('.stub-finish');
+    assert.ok(cur().container.querySelector('.epr-replay-line') === null, 'no default replay line');
+    const ep = episode({ concernForm: cfConfig(), strings: { replayLine: 'Play it again and choose differently.' } });
+    runToDebrief(ep);
+    rclick('.stub-finish');
+    assert.equal(cur().container.querySelector('.epr-replay-line').textContent, 'Play it again and choose differently.');
+    FW.forceCloseMinigame();
+    startEpisodeRunner(kiosk(ep.id), { deps });
+    assert.ok(cur().container.querySelector('.epr-finished'));
+    assert.ok(cur().container.querySelector('.epr-replay-line') === null, 'a reopen shows no replay line');
+});
+
 // ── item 3 and item 6: the inbox ─────────────────────────────────────────────────
 let currentTriage = null;
 function openTriage(set) {
@@ -462,11 +476,12 @@ test('item 5: resumeSpawnFor is null without the key, on a fresh game, or before
 test('item 5: game.js takes resumeSpawn first and otherwise keeps the startPosition / centre spawn', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(src, /import \{ resumeSpawnFor \} from '\.\/resume-spawn\.js';/);
-    const at = src.indexOf('const resumeAt = resumeSpawnFor(gameScenario');
+    // the respawn checkpoint (1895c47f6) wins over everything: `checkpoint ? null : resumeSpawnFor(...)`
+    const at = src.indexOf('const resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario');
     assert.ok(at > 0, 'the spawn path asks resumeSpawnFor');
     const block = src.slice(at, at + 900);
-    assert.match(block, /if \(resumeAt\) \{[\s\S]*?resumeAt\.x \* TILE_SIZE[\s\S]*?\} else if \(gameScenario\.startPosition\) \{[\s\S]*?startPosition\.x \* TILE_SIZE[\s\S]*?\} else \{/,
-        'resumeSpawn, then startPosition, then the room centre');
+    assert.match(block, /if \(checkpoint\) \{[\s\S]*?\} else if \(resumeAt\) \{[\s\S]*?resumeAt\.x \* TILE_SIZE[\s\S]*?\} else if \(gameScenario\.startPosition\) \{[\s\S]*?startPosition\.x \* TILE_SIZE[\s\S]*?\} else \{/,
+        'checkpoint, then resumeSpawn, then startPosition, then the room centre');
     // The live game merges the saved globals into gameState before the spawn, so whenGlobal sees them.
     assert.ok(src.indexOf('Object.assign(window.gameState.globalVariables, gameScenario.savedGlobalVariables)') < at);
 });

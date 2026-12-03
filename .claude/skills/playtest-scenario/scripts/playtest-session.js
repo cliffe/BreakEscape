@@ -81,7 +81,7 @@ const { lockOutcome, padGone, attemptSnapshot, awaitAttempt } = require('./lock-
 const { redactTyped, isFlagTyped, stateSecrets, scrub } = require('./typed-redact');
 const { createVmSteps } = require('./vm-steps');
 const { completeConfiguration } = require('./config-gate');
-const { pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction } = require('./bootstrap-steps');
+const { isGameConfirm, pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
 const { installToastCapture } = require('./toast-capture');
 const { createResponseCapture } = require('./response-capture');
 const endingGuard = require('./ending-overlay-guard');
@@ -357,9 +357,12 @@ const vmSteps = createVmSteps({
    * with the dialogue in `state`, and `settled:false` (the run is not ready to play
    * until the briefing is done; call bootstrap again afterwards). `autoBrief:true` opts in to the old
    * behaviour (choice 1 at each menu, hubs exit on a repeat).
+   * A deduction or doom confirm ("Go below"/"Not yet", "Fight"/"Not yet") is left alone: bootstrap returns
+   * confirmPending:true with its text and buttons, settled:false; answer it with dismiss. `leaveConfirms:false`
+   * restores the old first-button answer.
    */
   async function bootstrap({ tutorial = 'decline', resume = 'resume', maxSteps = 400,
-                             settleChecks = 4, settleMs = 900, autoBrief = false, timeoutMs = 90000 } = {}) {
+                             settleChecks = 4, settleMs = 900, autoBrief = false, timeoutMs = 90000, leaveConfirms = true } = {}) {
     const trace = [];
     const deadline = Date.now() + timeoutMs;
     const closeCounts = new Map();
@@ -540,6 +543,15 @@ const vmSteps = createVmSteps({
       if (bl) {
         clear = 0;
         const labels = bl.buttons.map(b => b.label);
+        // A deduction or doom confirm is the player's decision, not a dialogue to clear (isGameConfirm):
+        // stop and report it; the caller answers it with dismiss {"label": ...}
+        const gameRuntime = leaveConfirms
+          ? await page.evaluate(() => ({ deduction: !!window.deductionRuntime, doom: !!window.doomBar }))
+          : null;
+        if (leaveConfirms && isGameConfirm(bl, gameRuntime)) {
+          trace.push(`left alone: confirm "${bl.text.split('\n')[0]}" (${labels.join(' | ')})`);
+          return { trace, settled: false, confirmPending: { text: bl.text, buttons: labels }, state: await brief() };
+        }
         let pick;
         if (/tutorial/i.test(bl.classes) || /tutorial/i.test(bl.text)) {
           pick = labels.find(l => tutorial === 'accept' ? /yes/i.test(l) : /no|figure/i.test(l));
@@ -580,7 +592,14 @@ const vmSteps = createVmSteps({
 
   const handlers = {
     bootstrap: (c) => bootstrap(c),
-    state: () => page.evaluate(() => window.__test.getState()),
+    state: (c) => page.evaluate(o => window.__test.getState(o), { radius: c.radius, radiusTiles: c.radiusTiles, limit: c.limit }),
+    // {"cmd":"scan"} the interactables in reach of the player. "radius" is PIXELS (default 192);
+    // "radiusTiles" is the same in 32 px tiles. Empty while a minigame is open: close it first.
+    scan: (c) => page.evaluate(o => {
+      const open = !!window.MinigameFramework?.currentMinigame;
+      const found = window.__test.scan(o.radius !== undefined ? o.radius : (o.radiusTiles !== undefined ? o.radiusTiles * 32 : undefined), o.limit);
+      return { room: window.__test.getState().room, count: found.length, minigameOpen: open, nearby: found };
+    }, { radius: c.radius, radiusTiles: c.radiusTiles, limit: c.limit }),
     brief: () => brief(),
 
     /**
@@ -783,6 +802,8 @@ const vmSteps = createVmSteps({
       let turns = 0;
       let endingAccepted = false;
       let idleWaits = 0;
+      const pickRepeats = new Map(); // "choice label|line shown" -> times taken
+      let repeatedPick = null;
       for (; turns < maxTurns; turns++) {
         // The debrief choice can carry #ending_check, which raises the "Before the
         // mission ends" overlay (systems/ending-check.js) when optional objectives
@@ -859,6 +880,16 @@ const vmSteps = createVmSteps({
             // Everything on offer has been taken: the conversation is a hub with
             // nothing new left. Leave rather than circling.
             exhaustedBranches = true;
+            break;
+          }
+          // The same named choice, taken again with the same line on screen, N times: a hub that
+          // goes nowhere (the phone briefing's "Where do I start?" just after bootstrap). Stop with
+          // a clear error rather than clicking it until the session restarts.
+          // A topic not taken before in this call is progress (main's sticky-hub walk), so only a
+          // revisit with the same line on screen counts toward the guard.
+          const rec = recordPick(pickRepeats, labels[idx], d.text, undefined, { fresh: !seen.has(labels[idx]) });
+          if (rec.stop) {
+            repeatedPick = { choice: labels[idx], times: rec.times, options: labels.map((t, i) => `${i + 1}. ${t}`) };
             break;
           }
           seen.add(labels[idx]);
@@ -953,7 +984,9 @@ const vmSteps = createVmSteps({
         // ok:false at a stop: the run's rule is that ok:false means "stop and
         // decide", and a stop at an unnamed choice is exactly that (with the
         // conversation still open and the world input-locked unless close:true).
-        ok: !pendingChoice && !after.activeMinigame && !nothingHappened,
+        ok: !pendingChoice && !repeatedPick && !after.activeMinigame && !nothingHappened,
+        repeatedChoice: repeatedPick || undefined,
+        error: repeatedPick ? `converse: choice "${repeatedPick.choice}" taken ${repeatedPick.times} times with the same line on screen; stopped (loop guard). Name a different choice, or use "explore":true.` : undefined,
         stoppedAtChoice: pendingChoice || undefined,
         awaitingChoice: awaitingChoice ? true : undefined,
         choices: awaitingChoice ? awaitingChoice.options : undefined,
@@ -966,7 +999,7 @@ const vmSteps = createVmSteps({
         transcript,
         closed,
         inventory: after.inventory,
-        reason: pendingChoice ? (keepOpen ? 'stopped-at-choice' : 'closed-at-choice')
+        reason: repeatedPick ? 'repeated-choice' : pendingChoice ? (keepOpen ? 'stopped-at-choice' : 'closed-at-choice')
           : openedMinigame ? 'opened-minigame'
           : after.activeMinigame ? 'still-open-after-close'
           : (nothingHappened ? 'no-dialogue-appeared' : undefined),

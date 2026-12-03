@@ -47,8 +47,10 @@ const shown = (obj) => {
  * @param {object|Array} roomObjects - window.rooms[roomId].objects (id -> sprite) or a list
  * @param {{x:number,y:number}} point - the player's feet, room pixels
  * @param {string|null} tag - the item's needsTag
+ * @param {number} [extraTiles] - widens every radius by this many tiles (the floating labels
+ *   show a little before "Put in" is offered); 0 for the menu itself
  */
-export function receptaclesInRange(roomObjects, point, tag) {
+export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0) {
     if (!roomObjects || !point) return [];
     const list = Array.isArray(roomObjects) ? roomObjects : Object.values(roomObjects);
     const out = [];
@@ -56,7 +58,7 @@ export function receptaclesInRange(roomObjects, point, tag) {
         const r = receptacleOf(obj);
         if (!r || !shown(obj)) continue;
         if (Array.isArray(r.accepts) && !r.accepts.includes(tag)) continue;
-        const radius = (Number.isFinite(r.radius) && r.radius > 0 ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) * TILE_PX;
+        const radius = ((Number.isFinite(r.radius) && r.radius > 0 ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0)) * TILE_PX;
         const distance = distToRect(point, rectOf(obj));
         if (distance > radius) continue;
         const id = obj.scenarioData?.id ?? obj.objectId ?? '';
@@ -65,3 +67,64 @@ export function receptaclesInRange(roomObjects, point, tag) {
     out.sort((a, b) => (a.distance - b.distance) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     return out;
 }
+
+/**
+ * Client-pixel box round a list of world-space bounds ({left,top,right,bottom}), projected
+ * the way the tap menu's tappedScreenBox does (camera worldView and zoom, canvas rect against
+ * canvas pixel size). null when there is nothing to box or the view cannot be worked out.
+ *
+ * @param {Array<{left:number,top:number,right:number,bottom:number}>} boundsList
+ * @param {{view:{x:number,y:number}, zoom?:number, rect:{left:number,top:number,width:number,height:number}, canvasWidth:number, canvasHeight:number}} cam
+ */
+export function clientBoxOf(boundsList, cam) {
+    if (!cam?.view || !cam.rect || !cam.canvasWidth || !cam.canvasHeight) return null;
+    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const b of boundsList || []) {
+        if (!b) continue;
+        box.left = Math.min(box.left, b.left); box.top = Math.min(box.top, b.top);
+        box.right = Math.max(box.right, b.right); box.bottom = Math.max(box.bottom, b.bottom);
+    }
+    if (!Number.isFinite(box.left)) return null;
+    const zoom = cam.zoom || 1;
+    const sx = cam.rect.width / cam.canvasWidth;
+    const sy = cam.rect.height / cam.canvasHeight;
+    const toX = (wx) => cam.rect.left + (wx - cam.view.x) * zoom * sx;
+    const toY = (wy) => cam.rect.top + (wy - cam.view.y) * zoom * sy;
+    return { left: toX(box.left), top: toY(box.top), right: toX(box.right), bottom: toY(box.bottom) };
+}
+
+/** The camera facts clientBoxOf needs, read off the game scene; null when unavailable. */
+export function cameraFactsOf(scene) {
+    try {
+        const cam = scene?.cameras?.main;
+        const canvas = scene?.sys?.game?.canvas ?? scene?.game?.canvas;
+        const rect = canvas?.getBoundingClientRect?.();
+        if (!cam || !rect) return null;
+        return { view: cam.worldView, zoom: cam.zoom, rect, canvasWidth: canvas.width, canvasHeight: canvas.height };
+    } catch (e) { return null; }
+}
+
+/** World bounds of a receptacle entry's sprite (getBounds when the sprite has it, else its rectangle). */
+export function receptacleBounds(entry) {
+    const sp = entry?.obj;
+    if (!sp) return null;
+    const b = sp.getBounds?.();
+    if (b) return { left: b.left ?? b.x, top: b.top ?? b.y, right: b.right ?? (b.x + b.width), bottom: b.bottom ?? (b.y + b.height) };
+    const r = rectOf(sp);
+    return { left: r.x, top: r.y, right: r.x + r.w, bottom: r.y + r.h };
+}
+
+/**
+ * The box the tray menu keeps clear of: the union of the in-range receptacles' sprites in
+ * client pixels (ca16 M-1). null when there are none or the view is unknown.
+ */
+export function receptacleAvoidBox(entries, cam, labelRoom = LABEL_ROOM_PX) {
+    const box = clientBoxOf((entries || []).map(receptacleBounds), cam);
+    // the floating labels sit above the sprites and can be wider than them
+    return box ? { left: box.left - LABEL_SIDE_PX, top: box.top - labelRoom, right: box.right + LABEL_SIDE_PX, bottom: box.bottom } : null;
+}
+
+/** Client pixels above the sprites kept clear for the floating labels (two stacked rows). */
+export const LABEL_ROOM_PX = 64;
+/** Client pixels either side kept clear, for a label wider than its sprite. */
+export const LABEL_SIDE_PX = 48;

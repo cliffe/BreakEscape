@@ -30,6 +30,7 @@ const applyActionsUrl = dataUrl(swap(read('systems/apply-actions.js'), {
     '../utils/display-dashes.js': 'export const displayDashes = (s) => s;',
     '../utils/author-html.js': 'export const authorHtml = (s) => String(s == null ? "" : s);',
     './global-writer.js': 'export function writeGlobal(k, v) { window.gameState.globalVariables[k] = v; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
     './social-intel.js': 'export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }'
 }));
 const applyMod = await import(applyActionsUrl);

@@ -20,7 +20,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 // Result messages can name a card from the scenario: escaped once on the way into HTML.
 
 /** Shown under "No keycards in inventory" on the Read screen. */
-export const NO_KEYCARDS_HINT = 'The cloner reads a badge at close range: one you hold, or one someone is carrying.';
+export const NO_KEYCARDS_HINT = 'Reads a badge up close: one you hold, one someone carries, or a card left out (tap it).';
 
 /** How long the emulation screen (card name, protocol, data) stays up before the result. */
 export const EMULATION_HOLD_MS = 1500;
