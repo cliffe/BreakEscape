@@ -886,29 +886,83 @@ module ValidateSocial
       max_of(d) ? [total, max_of(d)].min : total
     end
 
-    # The server hard-enforces unlocks. A threshold whose actions unlock a door or object, or complete a task, must
-    # not be crossable by client-run rises (POST doom/add checks counts, never that the ink or event was reached).
-    # Drift is server time, so a mark that drift alone reaches is a time unlock and is left alone (a console can only
-    # bring it forward). A deliberate in-world consequence (a wrong valve opens the culvert) can say so with
-    # `_clientCrossable: "<why>"` on the threshold, which downgrades the error to a warning.
+    # Every `condition` string under `node`, skipping an onConfirm (it runs in the browser).
+    def self.condition_strings(node, out = [])
+      case node
+      when Hash
+        node.each do |k, v|
+          next if k == 'onConfirm'
+
+          v.is_a?(String) && k == 'condition' ? out << v : condition_strings(v, out)
+        end
+      when Array then node.each { |v| condition_strings(v, out) }
+      end
+      out
+    end
+
+    # Globals a SERVER-evaluated condition reads: a conclusion aim's concludeRequires.globals, a gate's
+    # playerMayPassIf and conditions, every condition in social.deduction (list actions, debrief notes, stakes,
+    # onClose, favours) and in a threshold's own actions (all run by the server, never the browser).
+    def self.server_read_globals(json)
+      names = Set.new
+      Array(json['objectives']).grep(Hash).each do |aim|
+        Array(aim.dig('concludeRequires', 'globals')).each { |g| names << g.to_s } if aim['concludeRequires'].is_a?(Hash)
+      end
+      rooms(json).each_value do |r|
+        Array(r['doors']).grep(Hash).each do |door|
+          gate = door['gate']
+          next unless gate.is_a?(Hash)
+
+          names << gate['playerMayPassIf'] if text?(gate['playerMayPassIf'])
+          condition_strings(gate).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+        end
+      end
+      conds = []
+      conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
+      thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
+      conds.each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+      names
+    end
+
+    # The server hard-enforces unlocks. A threshold whose actions unlock a door or object, or complete a task,
+    # must not be crossable by client-run rises (POST doom/add checks counts, never that the ink or event was
+    # reached). The same holds for a threshold whose set_global targets (or doom_threshold_<id>) a server-evaluated
+    # condition reads: that is a reward one step removed. Drift is server time, so a mark that drift alone reaches
+    # is a time unlock and is left alone. A deliberate in-world consequence can say so with `_clientCrossable:
+    # "<why>"` on the threshold (a warning instead). A set_global on a client-crossable mark that no
+    # server condition reads is a warning.
     def self.db21(f)
       d = f.doom
       return [] unless d
 
       reach = client_reach(d, f)
       drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
-      thresholds(f.json).filter_map do |t|
-        next unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
+      read = server_read_globals(f.json)
+      thresholds(f.json).flat_map do |t|
+        next [] unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
 
-        types = Array(t['actions']).grep(Hash).map { |a| a['type'] }.select { |ty| %w[unlock_door unlock_object complete_task].include?(ty) }.uniq
-        next if types.empty?
-
-        msg = "threshold '#{t['id']}' (at #{t['at']}) runs #{types.join(', ')}, but client-run sources alone can lift the bar to #{reach}: POST doom/add can cross it with no ink or event reached."
-        if text?(t['_clientCrossable'])
-          warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
-        else
-          err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or accept it with `_clientCrossable`")
+        actions = Array(t['actions']).grep(Hash)
+        types = actions.map { |a| a['type'] }.select { |ty| %w[unlock_door unlock_object complete_task].include?(ty) }.uniq
+        written = actions.filter_map { |a| a['key'] if a['type'] == 'set_global' && text?(a['key']) }.uniq
+        read_back = (written + (t['id'].is_a?(String) ? ["doom_threshold_#{t['id']}"] : [])).select { |g| read.include?(g) }
+        unread = written - read_back
+        out = []
+        crossable = text?(t['_clientCrossable'])
+        honoured = crossable
+        what = types.dup
+        what << "set_global #{read_back.join(', ')} (read by a server-evaluated condition)" unless read_back.empty?
+        unless what.empty?
+          msg = "threshold '#{t['id']}' (at #{t['at']}) runs #{what.join(', ')}, but client-run sources alone can lift the bar to #{reach}: POST doom/add can cross it with no ink or event reached."
+          if honoured
+            out << warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
+          elsif !crossable
+            out << err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or accept it with `_clientCrossable`")
+          end
         end
+        unless unread.empty?
+          out << warn_("DB21: threshold '#{t['id']}' (at #{t['at']}) sets #{unread.join(', ')} and client-run sources alone can cross it (bar reaches #{reach}); no server condition reads it, so this is cosmetic only if nothing client-side trusts it.")
+        end
+        out
       end
     end
 

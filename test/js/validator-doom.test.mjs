@@ -14,7 +14,7 @@ const env = { ...process.env, LANG: 'C.UTF-8' };
 
 function lintAll(list) {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
-    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil) }
+    out = JSON.parse($stdin.read).map { |j| ValidateSocial.check(j, repo_root: ${JSON.stringify(root)}, valid_item_types: nil,) }
     puts JSON.generate(out)`;
   const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(list), maxBuffer: 64 << 20 });
   assert.equal(r.status, 0, r.stderr);
@@ -541,5 +541,44 @@ test('DB21: _clientCrossable on the threshold downgrades the error to a warning'
   j.doom.thresholds[0]._clientCrossable = 'a wrong valve opens the culvert, on purpose';
   const issues = lint(j);
   assert.deepEqual(errs(issues, 21), []);
-  assert.equal(warns(issues, 21).length, 1);
+  assert.ok(warns(issues, 21).length >= 1);
+});
+
+// DB21 gap 1: a threshold's set_global (and doom_threshold_<id>) is a reward when a server-evaluated condition reads it.
+const readers = [
+  ['an aim concludeRequires.globals', (j, g) => { j.objectives = [{ aimId: 'a', missionConclusion: true, tasks: [], concludeRequires: { globals: [g] } }]; }],
+  ['a door gate playerMayPassIf', (j, g) => { j.rooms.hall.doors = [{ connectedRoom: 'culvert', gate: { openFor: ['n'], playerMayPassIf: g } }]; }],
+  ['a deduction list action condition', (j, g) => { j.social.deduction.stakes.onWrongGuilty.push({ type: 'set_global', key: 'z', value: true, condition: `globalVars.${g}` }); }],
+  ['a deduction onClose condition', (j, g) => { j.social.deduction.stakes.onClose = [{ type: 'set_global', key: 'z', value: true, condition: `globalVars.${g} === true` }]; }],
+  ['a debrief note condition', (j, g) => { j.social.deduction.debrief = { notes: [{ text: 'x', condition: `!globalVars.${g}` }] }; }],
+];
+for (const [name, plant] of readers) {
+  for (const global of ['vault_open', 'doom_threshold_flood']) {
+    test(`DB21 gap 1 error: ${global} read by ${name}`, { skip }, () => {
+      const j = clone();
+      j.doom.sources.alarm = { amount: 70, reason: 'Alarm' };
+      plant(j, global);
+      const hit = errs(lint(j), 21).filter((s) => /'flood'/.test(s));
+      assert.ok(hit.some((s) => s.includes('read by a server-evaluated condition')), JSON.stringify(hit));
+    });
+  }
+}
+test('DB21 gap 1: a doom_threshold_<id> read of a crossable mark with no set_global is still an error', { skip }, () => {
+  const j = clone();
+  j.doom.thresholds[1].actions = [{ type: 'hint', text: 'x' }];
+  j.doom.sources.alarm = { amount: 70, reason: 'Alarm' };
+  j.objectives = [{ aimId: 'a', missionConclusion: true, tasks: [], concludeRequires: { globals: ['doom_threshold_flood'] } }];
+  assert.ok(errs(lint(j), 21).some((s) => /'flood'/.test(s)));
+});
+test('DB21 gap 1 credit: a server-read global on a mark client-run sources cannot reach is clean', { skip }, () => {
+  const j = clone();
+  j.objectives = [{ aimId: 'a', missionConclusion: true, tasks: [], concludeRequires: { globals: ['vault_open'] } }];
+  assert.deepEqual(errs(lint(j), 21), []);
+});
+test('DB21 gap 1 warning: a set_global on a client-crossable mark that no server condition reads', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 70, reason: 'Alarm' };
+  const w = warns(lint(j), 21).filter((s) => /'flood'/.test(s));
+  assert.equal(w.length, 1, JSON.stringify(w));
+  assert.ok(w[0].includes('vault_open'));
 });
