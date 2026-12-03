@@ -290,10 +290,10 @@
     /* Scroll cue, hard-edged like the rest of the skin: a 4px bar shows at an edge that has
        more rows past it; the local layers cover it once the table is scrolled to that end. */
     background:
-        linear-gradient(#0e0e1c, #0e0e1c) top / 100% 4px no-repeat local,
-        linear-gradient(#0e0e1c, #0e0e1c) bottom / 100% 4px no-repeat local,
-        linear-gradient(#5555aa, #5555aa) top / 100% 4px no-repeat scroll,
-        linear-gradient(#5555aa, #5555aa) bottom / 100% 4px no-repeat scroll,
+        linear-gradient(#0e0e1c 0px, #0e0e1c 4px, transparent 4px) top / 100% 4px no-repeat local,
+        linear-gradient(#0e0e1c 0px, #0e0e1c 4px, transparent 4px) bottom / 100% 4px no-repeat local,
+        linear-gradient(#5555aa 0px, #5555aa 4px, transparent 4px) top / 100% 4px no-repeat scroll,
+        linear-gradient(#5555aa 0px, #5555aa 4px, transparent 4px) bottom / 100% 4px no-repeat scroll,
         #0e0e1c;
 }
 
