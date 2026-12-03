@@ -76,8 +76,8 @@ async function postConcludeFresh(gameId, deps) {
 
 /**
  * One conclude request. Resolves { concluded, missing } when the server answered,
- * { refused: true, status } when it answered with a 4xx (408 and 429 excepted: those
- * are "try again", not a refusal; 401, 419 and a 422 invalid-token body give
+ * { refused: true, status } when it definitively refused (410, a 4xx body with refused: true, or a 404
+ * with our JSON error body; any other 4xx, 403 included, is { failed } and retried; 401, 419 and a 422 invalid-token body give
  * { stale: true, status }, which is not an answer about the result), or { failed: true, why } when it gave no usable
  * answer (network error, 5xx, a body that is not JSON).
  * @param {string|number} gameId
@@ -106,8 +106,17 @@ export async function postConclude(gameId, deps = {}) {
             try { body = await response.json?.(); } catch (err) { body = null; }
             if (body && body.error === 'invalid_authenticity_token') return { stale: true, status: 422 };
         }
-        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
-            return { refused: true, status: response.status };
+        // Only a definitive answer is a refusal: the server saying so (body.refused), a 410, or a 404 whose
+        // body is our own JSON error (a proxy's HTML 404 is not). Everything else, 403 (Pundit, which an
+        // expired session also gets) and 400 included, is not a verdict on the result: retry and queue.
+        if (response.status === 410) return { refused: true, status: 410 };
+        if (response.status >= 400 && response.status < 500) {
+            let body = null;
+            try { body = await response.json?.(); } catch (err) { body = null; }
+            const ours = body && typeof body === 'object';
+            if (ours && (body.refused === true || (response.status === 404 && (body.error || body.success === false)))) {
+                return { refused: true, status: response.status };
+            }
         }
         return { failed: true, why: `HTTP ${response.status}` };
     }

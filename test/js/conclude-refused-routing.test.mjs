@@ -47,7 +47,7 @@ export const withScoreLine = (c) => c; export const withCaseClosedLine = (c) => 
 }
 
 test('playEntry: a refused conclude opens the refused ending, closes the ringer, no background retry, no alert', async () => {
-    const log = await play({ concluded: false, missing: [], offline: false, refused: true, status: 403 });
+    const log = await play({ concluded: false, missing: [], offline: false, refused: true, status: 410 });
     assert.equal(log.opened.kind, 'refused');
     assert.ok(log.includes('close') && log.includes('credits'));
     assert.deepEqual(globalThis.__retries, []);

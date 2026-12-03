@@ -34,20 +34,47 @@ test('P10-OT: a network failure is offline (retried), not refused', async () => 
     assert.equal(r5.offline, true);
 });
 
-test('P10-OT: a 4xx answer is a refusal: no retry, not offline', async () => {
-    for (const status of [400, 403, 404, 422]) {
+test('P10-OT: a definitive answer is a refusal: no retry, not offline', async () => {
+    const cases = [
+        { status: 410 },
+        { status: 404, json: async () => ({ error: 'Not found' }) },
+        { status: 403, json: async () => ({ refused: true }) },
+        { status: 422, json: async () => ({ refused: true }) },
+    ];
+    for (const c0 of cases) {
         let n = 0;
-        const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => { n++; return { ok: false, status }; } });
+        const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => { n++; return { ok: false, ...c0 }; } });
         assert.equal(n, 1);
         assert.equal(r.refused, true);
-        assert.equal(r.status, status);
+        assert.equal(r.status, c0.status);
         assert.equal(r.concluded, false);
         assert.equal(r.offline, false);
     }
+});
+
+test('S4-M1: 403, a proxy 404, 400 and 429 are retried and go offline, never refused', async () => {
+    const cases = [
+        { status: 403, json: async () => ({ error: 'Not authorized' }) },
+        { status: 403 },
+        { status: 404, json: async () => { throw new Error('<html>'); } },
+        { status: 400, json: async () => ({ success: false, message: 'x' }) },
+        { status: 408 }, { status: 429 },
+    ];
+    for (const c0 of cases) {
+        let n = 0;
+        const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => { n++; return { ok: false, ...c0 }; } });
+        assert.equal(n, 3, `HTTP ${c0.status} is retried`);
+        assert.equal(r.offline, true);
+        assert.equal(r.concluded, true);
+        assert.ok(!r.refused);
+    }
+});
+
+test('S4-M1: a one-off 403 then success records normally', async () => {
     let n = 0;
-    const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => { n++; return { ok: false, status: 429 }; } });
-    assert.equal(n, 3, '429 is retried');
-    assert.equal(r.offline, true);
+    const r = await c.concludeWithRetry(7, { ...noWait, fetch: async () => (++n === 1 ? { ok: false, status: 403, json: async () => ({}) } : { ok: true, json: async () => ({ success: true, score: 9 }) }) });
+    assert.equal(r.concluded, true);
+    assert.equal(r.offline, false);
 });
 
 test('P10-OT: the refused ending says MISSION ENDED with no complete and no scenario credits', () => {
@@ -107,10 +134,11 @@ test('P10-OT: a stale token that persists is offline handling, not MISSION ENDED
     }
 });
 
-test('P10-OT: a real refusal (403 Not authorized, or a 422 with another body) is MISSION ENDED', async () => {
+test('P10-OT: a real refusal (410, refused:true body, or our own JSON 404) is MISSION ENDED', async () => {
     let refreshed = 0;
-    for (const res of [{ ok: false, status: 403, json: async () => ({ error: 'Not authorized' }) },
-                       { ok: false, status: 422, json: async () => ({ error: 'nope' }) }]) {
+    for (const res of [{ ok: false, status: 410 },
+                       { ok: false, status: 404, json: async () => ({ error: 'nope' }) },
+                       { ok: false, status: 403, json: async () => ({ refused: true }) }]) {
         const r = await c.concludeWithRetry(7, { ...noWait, refreshCsrf: async () => { refreshed++; return 'x'; }, fetch: async () => res });
         assert.equal(r.refused, true);
         assert.equal(r.offline, false);
@@ -128,7 +156,7 @@ test('P10-OT: the background retry stops on a real refusal, quietly, and never r
     let n = 0;
     const q = c.queueConcludeRetry(7, {
         window: fakeWindow(), every: 1e9, sync: async () => {}, notify: (...a) => notes.push(a),
-        fetch: async () => { n++; return { ok: false, status: 403, json: async () => ({ error: 'Not authorized' }) }; },
+        fetch: async () => { n++; return { ok: false, status: 410 }; },
     });
     const res = await q.attempt();
     assert.equal(res.refused, true);
