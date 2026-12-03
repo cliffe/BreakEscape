@@ -1901,3 +1901,20 @@ test('BF-L DL44: a verdict-conditioned name menu warns only when JSON triggers w
   assert.ok(!r[2].some((s) => rule(s) === 44), 'no JSON verdict is quiet');
   assert.ok(!r[3].some((s) => rule(s) === 44), 'a menu with every name visible is quiet');
 });
+
+test('DL8 walk (m7): a mailbox grant that is a favour\'s unlockFact opens the favour route, repeated to a fixed point', { skip }, () => {
+  // The HR summary (opening room) sets `acct_b_okoro` through onEarn, which opens a mailbox whose highlight grants
+  // b_haddad_access: the unlockFact of Haddad's favour. Held, it makes the favour route (kitchen, an opening room)
+  // open Haddad's other cells, which the route walk had already finished with before the mailbox walk ran.
+  const mail = (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_haddad_access' }] }] };
+    ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const r = lintAll([onFix('favour', FV, mail), onFix('favour', FV, (j) => { mail(j); delete j.social.mailClient.seededMessages[0].highlights; })]);
+  expectOnly(r[0], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
+  assert.ok(!r[1].some((x) => rule(x) === 8), r[1].filter((x) => rule(x) === 8).join('\n'));
+});

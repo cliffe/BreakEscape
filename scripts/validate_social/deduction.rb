@@ -2241,14 +2241,21 @@ module ValidateSocial
     def self.facts_at(d, rooms, containers = [])
       open_ids = opening(d)[:open_ids]
       held = Set.new
-      [false, true].each do |favours|
-        d.cells.each_key do |f|
-          next if held.include?(f)
+      # m7: a mailbox a held cell opens can hold a favour's unlockFact or grant a cell that opens a route, so the route
+      # walk and the mailbox walk repeat until neither adds a cell (a fixed point)
+      loop do
+        before = held.size
+        [false, true].each do |favours|
+          d.cells.each_key do |f|
+            next if held.include?(f)
 
-          held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
+            held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
+          end
         end
+        onearn_mail_facts(d, held)
+        break if held.size == before
       end
-      onearn_mail_facts(d, held)
+      held
     end
 
     # DL8 walk (F-002): a held cell whose onEarn sets a global that is an account's `unlockedBy` opens that account's
