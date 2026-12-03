@@ -98,6 +98,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._sites = [];
         this._feedback = new Map();     // block id -> { outcome, text } (this session)
         this._collected = [];           // fact ids granted by this browser instance
+        this._noteToasted = new Set();  // fact ids already toasted by noteToast
         this._shown = new Map();        // fact id -> block, for every noteable block drawn this session (leaveReminder)
         this._openCards = new Set();
         this._propsOpen = false;
@@ -925,7 +926,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 // Opt-in (osint.noteToast): a toast at the moment of recording, for a scenario whose blocks
                 // are easy to read without picking (the inline "Noted" line sits under the block, off screen
                 // in a long page). Once per fact: a repeat click on a pending cell stays quiet.
-                if (this.osint.noteToast === true && res.granted) {
+                // A withheld deduction cell answers pending (the server decides), and its own "Noted" toast waits
+                // behind this open browser, so pending toasts here too (once per fact, tracked in _noteToasted).
+                if (this.osint.noteToast === true && (res.granted || res.pending) && !this._noteToasted.has(fact)) {
+                    this._noteToasted.add(fact);
                     window.gameAlert?.(`Noted: ${factText}`, 'success', this.osint.noteToastTitle || 'Noted', 3500);
                 }
                 // The grant_fact action toasts this; the browser calls grantFact
@@ -1005,7 +1009,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _remindUnnoted() {
         const lr = this.osint.leaveReminder;
         if (!lr || this._answerSpec() || this.params.suspended === true) return 0;
-        const left = [...this._shown.keys()].filter((f) => !isHeld(this.globals, f)).length;
+        const left = [...this._shown.keys()].filter((f) => !isHeld(this.globals, f) && !this._collected.includes(f)).length;
         if (!left) return 0;
         const base = typeof lr === 'string' && lr
             ? lr

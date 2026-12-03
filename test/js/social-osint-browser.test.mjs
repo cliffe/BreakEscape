@@ -1072,3 +1072,32 @@ test('F6: a withheld deduction cell says Noted once per block; a second click wh
         assert.equal(s.container.querySelectorAll('[data-for="row_baker"]').length, 1, 'one Noted line for the block');
     } finally { delete window.deductionRuntime; }
 });
+
+test('noteToast and leaveReminder on a withheld (pending) deduction cell: toasts once, and the picked block is not counted as left', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    setGlobals();
+    social.osint.noteToast = true;
+    social.osint.leaveReminder = true;
+    social.deduction = { skeleton: { cell_x: { suspect: 'a', slot: 'motive' } } };
+    const patch = (n) => { if (Array.isArray(n)) n.forEach(patch); else if (n && typeof n === 'object') { if (n.id === 'row_baker') n.fact = 'cell_x'; Object.values(n).forEach(patch); } };
+    patch(social);
+    window.deductionRuntime = {
+        claimFor: () => ({ via: 'osint', id: 'row_baker' }),
+        claimCell: () => Promise.resolve({ granted: false })
+    };
+    try {
+        const s = open();
+        pick(s, 'row_baker');
+        pick(s, 'row_baker');
+        assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 1, 'one toast for the pending pick');
+        alerts.length = 0;
+        s.complete(true);
+        const drawn = s.getTestState().osint.blocks.filter((x) => x.fact).length;
+        const left = alerts.filter((a) => a[1] === 'warning');
+        if (drawn > 1) {
+            assert.equal(left.length, 1);
+            assert.match(left[0][0], new RegExp(`${drawn - 1} clue`), 'the pending pick is not counted as left');
+        } else assert.equal(left.length, 0);
+    } finally { delete window.deductionRuntime; delete window.gameAlert; }
+});
