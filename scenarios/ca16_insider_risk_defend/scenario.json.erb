@@ -2,7 +2,7 @@
   "scenario_id": "ca16_insider_risk_defend",
   "scenario_name": "Insider risk: a leaver's week",
   "titleScreenName": "Insider risk",
-  "scenario_brief": "You're on a training day at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+  "scenario_brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
   "endGoal": "Raise a concern fairly, then sort the messages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -143,7 +143,7 @@
         "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
         "id": "e16_leaver_week_inbox",
         "title": "A leaver's week",
-        "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone. Company data stays in company systems, even in someone's last week, so a request to move it out is one to report.",
+        "brief": "It's a colleague's last week and six messages are waiting: an offer, a login request, a sign-in prompt, a favour, an email from IT and a phone call. Choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold) for each, then tick what you noticed. Keep your login to yourself, report what's offered to you, and keep company data in company systems. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time. You're not being asked to investigate anyone.",
         "scoringProfile": "awareness",
         "scoring": {
           "criticalPenalty": 5,
@@ -171,7 +171,7 @@
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risks stopped",
+          "phishCaughtLabel": "Risky messages stopped",
           "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
         },
         "channelTells": [
@@ -460,6 +460,7 @@
               }
             ],
             "truth": {
+              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
               "isPhish": false,
               "flags": [],
               "reportReplyByVerdict": {
@@ -486,7 +487,7 @@
       },
       "variant": "defendOnly",
       "durationTargetMin": 8,
-      "scopeNote": "Training day at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages.",
+      "scopeNote": "Training at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages.",
       "stages": [
         "brief",
         "defend",
@@ -501,12 +502,12 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training day at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+        "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
         "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
         "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
-        "mondayCard": "On Monday: think of the one person here you'd tell if you noticed something, and keep your login and your prompts to yourself.",
+        "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
         "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
         "stepAway": "Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.",
@@ -608,7 +609,7 @@
           "launchHeading": "Raise a concern",
           "launchText": "This week an unknown contact offered you money for access. A colleague, Samira, has seemed to be having a hard week, and at lunch Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone.",
           "launchButton": "Open the form",
-          "intro": "Write it as facts you saw yourself, not a verdict on anyone. Anything offered to you, like this approach for access, belongs in the report; a worry about a colleague's wellbeing is one for your manager or HR instead. Pick the facts to put in the report.",
+          "intro": "Write it as facts you saw yourself, not a verdict on anyone. Pick the facts to put in the report.",
           "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
           "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
           "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",

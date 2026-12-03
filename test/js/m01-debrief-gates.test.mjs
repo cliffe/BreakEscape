@@ -134,6 +134,7 @@ test('abort-call guard: m01_debrief_offered is declared, set on entering closing
     assert.match(erb, /"m01_debrief_offered": false/);
     const a = erb.indexOf('"eventPattern": "attack_aborted"');
     const seg = erb.slice(a, erb.indexOf('"id": "closing_debrief_person"'));
-    assert.equal(seg.match(/start_debrief_cutscene !== true/g).length, 6);
-    assert.equal(seg.match(/start_debrief_cutscene !== true && globalVars\.m01_debrief_offered !== true/g).length, 6);
+    // 6 abort rings plus the debrief-prompt text after the abort call (conversation_closed:agent_0x99), all guarded
+    assert.equal(seg.match(/start_debrief_cutscene !== true/g).length, 7);
+    assert.equal(seg.match(/start_debrief_cutscene !== true && globalVars\.m01_debrief_offered !== true/g).length, 7);
 });

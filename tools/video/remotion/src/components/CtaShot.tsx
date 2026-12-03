@@ -15,6 +15,7 @@ import { staticFile } from 'remotion';
  *     the picture (the clip holds its last frame after clip.frames, or first plays clip.reverse_frames frames backwards) and covers the logo, which glitches for a few frames as the red reaches it;
  *  3. "Play now" and the URL are drawn inside the curtain layer (HexRain labels), so each column shows them only once the red has reached them.
  * shot.layout[aspect] = { clip {cx,cy,zoom}, logo {cx,cy,w}, play {cx,cy,size}, url {cx,cy,size} } (fractions of the frame).
+ * shot.no_clip (Labs close, no spy): skips the laptop clip and its shade, leaving the dark plate; curtain.morph_at past the shot length keeps the logo on Labs.
  * shot.curtain = { start, fall, cw, ch, seed, logo_at, assemble, morph_at, morph_frames, play, url }.
  */
 export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number; frames: number; fps: number; aspect: string }> = ({ shot, w, h, frame, fps, aspect }) => {
@@ -68,8 +69,12 @@ export const CtaShot: React.FC<{ shot: any; w: number; h: number; frame: number;
   ];
   return (
     <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', background: '#070409' }}>
-      <ClipBg file={clip.file} frame={frame} frames={clip.frames ?? 117} reverse={clip.reverse_frames ?? 0} w={w} h={h} crop={L.clip} />
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(7,4,9,0) 40%, rgba(7,4,9,0.45) 100%)' }} />
+      {shot.no_clip ? null : (
+        <>
+          <ClipBg file={clip.file} frame={frame} frames={clip.frames ?? 117} reverse={clip.reverse_frames ?? 0} w={w} h={h} crop={L.clip} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg, rgba(7,4,9,0) 40%, rgba(7,4,9,0.45) 100%)' }} />
+        </>
+      )}
       {lf >= 0 && frame < covered ? (
         <div style={{ position: 'absolute', left: lx, top: ly, width: LW, height: LH, filter: logoShadow }}>
           {gk > 0 ? (

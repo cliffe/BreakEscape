@@ -14,6 +14,7 @@
 //   report           { slot, heading, lines: [..] }   the firm's side: the row that never answered
 //   last             { text, safe, unsafe }           the closing card and the two endings
 //   youWere          { beat }                         the mistake beat that picks the ending
+//   asksScope        'picked' lists only asks the player sent; anything else (default) lists every ask no reply explained
 //   asksHeading      heading above the purposes of asks the player never saw explained
 // Ending: unsafeBeats (the recap's beat ids) holds youWere.beat -> 'unsafe'; an array without it
 // -> 'safe'; null (unknown, an older save) -> 'none'.
@@ -71,7 +72,8 @@ export function normaliseConfig(raw) {
             report: { slot: report.slot, heading: isStr(report.heading) ? report.heading : '', lines: strs(report.lines) },
             last: { text: isStr(last.text) ? last.text : '', safe: isStr(last.safe) ? last.safe : '', unsafe: isStr(last.unsafe) ? last.unsafe : '' },
             youWere: isObj(src.youWere) && isStr(src.youWere.beat) ? { beat: src.youWere.beat } : null,
-            asksHeading: isStr(src.asksHeading) ? src.asksHeading : ''
+            asksHeading: isStr(src.asksHeading) ? src.asksHeading : '',
+            asksScope: src.asksScope === 'picked' ? 'picked' : 'all'
         }
     };
 }
@@ -93,6 +95,7 @@ export class ReplyBoard {
         this.pickedAsk = null;
         this.sentTo = new Map(); // slot -> messages sent to that number
         this.explained = new Set(); // ask ids whose purpose the player has been shown
+        this.sentAsks = new Set(); // ask ids the player actually sent
         this.log = []; // [{ slot, askId, lines: [{ who: 'you'|'them'|'note', text }] }]
     }
 
@@ -121,6 +124,7 @@ export class ReplyBoard {
         const ask = this.askFor(this.pickedAsk);
         const before = this.sentTo.get(row.slot) || 0;
         this.sentTo.set(row.slot, before + 1);
+        this.sentAsks.add(ask.id);
         const o = this.config.outcomes;
         const lines = [{ who: 'you', text: ask.label }];
         let replied = false;
@@ -175,7 +179,8 @@ export class ReplyBoard {
 
     /** Purposes of asks the player never saw explained (none replied to them), in config order. */
     unexplained() {
-        return this.config.asks.filter((a) => a.purpose && !this.explained.has(a.id));
+        const pickedOnly = this.config.asksScope === 'picked';
+        return this.config.asks.filter((a) => a.purpose && !this.explained.has(a.id) && (!pickedOnly || this.sentAsks.has(a.id)));
     }
 
     /** The paragraphs of the last card: the summary, the unexplained purposes, the personal ending. */

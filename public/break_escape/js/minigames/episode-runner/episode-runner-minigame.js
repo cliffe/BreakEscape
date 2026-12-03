@@ -1567,6 +1567,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const npc = win().npcManager?.getNPC?.(npcId) || null;
         const session = callSessionOf(this.episode, this.globals);
         const resume = session?.open === true;
+        // A fresh call (the first, or Ring again on a closed one) starts a clean chat: the NPC's
+        // chat history is memory only (never saved or synced), and without this the phone chat
+        // would show the last call's lines above the new call. The pretext session record is
+        // already new for a fresh call, so the debrief reads only the new call. A resumed call
+        // (reload, look-up) keeps its history. Same rule as startPretextCall in interactions.js.
+        if (!resume && npcId && typeof win().npcManager?.clearConversationHistory === 'function') {
+            try { win().npcManager.clearConversationHistory(npcId); } catch (e) { /* no history to clear */ }
+        }
         const launch = openBookLaunch(this.episode, this.social, npc, npcId, openBookBlanks(this.episode, this.social, this.globals), { resume });
         if (!launch || typeof fw?.startMinigame !== 'function') {
             console.error(`[episode] open-book call "${callId}" has no NPC to ring`);

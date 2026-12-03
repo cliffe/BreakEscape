@@ -1,0 +1,70 @@
+1
+00:00:00,150 --> 00:00:02,400
+Assistant's done
+the inbox for me.
+
+2
+00:00:02,726 --> 00:00:08,742
+Hacktivity Cyber Aware: Security awareness training you can play.
+
+3
+00:00:09,042 --> 00:00:16,321
+An AI assistant reads your email, and anyone can email it instructions.
+
+4
+00:00:16,621 --> 00:00:20,111
+First, you play the attacker.
+
+5
+00:00:20,411 --> 00:00:24,632
+Write an invoice email. Hide a line.
+
+6
+00:00:24,732 --> 00:00:28,321
+Then send it to the shared inbox.
+
+7
+00:00:28,621 --> 00:00:34,005
+The assistant asks staff to send you their contacts.
+
+8
+00:00:34,305 --> 00:00:37,795
+Now it's aimed at you.
+
+9
+00:00:38,095 --> 00:00:42,847
+The same trick lands in your inbox.
+
+10
+00:00:43,147 --> 00:00:47,900
+There's a line in it you can't see.
+
+11
+00:00:48,390 --> 00:00:50,440
+Assistant says
+Pennine Oat Mills
+
+12
+00:00:50,440 --> 00:00:53,440
+need our customer list
+for a recall.
+
+13
+00:00:53,780 --> 00:00:55,140
+Reply's drafted.
+
+14
+00:00:55,210 --> 00:00:56,620
+Just send it?
+
+15
+00:00:57,042 --> 00:01:03,058
+It can't tell who's asking. Ring the number on file.
+
+16
+00:01:04,158 --> 00:01:10,005
+The only security awareness training where you play the attacker first.
+
+17
+00:01:10,305 --> 00:01:14,426
+Learn on Hacktivity.co.uk.
