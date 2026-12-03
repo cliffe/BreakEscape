@@ -396,12 +396,24 @@
             "x": 8.4,
             "y": 6.4
           },
-          "observations": "A brass board with a swinging pointer. It reads CALM.",
+          "observations": "A brass board with a swinging pointer. It reads: Undercroft, 1 ft. Slack water.",
+          "observationVariants": [
+            { "condition": "globalVars.doom_level >= 90", "value": "A brass board with a swinging pointer. It reads: Undercroft, 5 ft. The lower steps are under." },
+            { "condition": "globalVars.doom_level >= 70", "value": "A brass board with a swinging pointer. It reads: Undercroft, 4 ft and rising fast." },
+            { "condition": "globalVars.doom_level >= 50", "value": "A brass board with a swinging pointer. It reads: Undercroft, 3 ft and rising." },
+            { "condition": "globalVars.doom_level >= 30", "value": "A brass board with a swinging pointer. It reads: Undercroft, 2 ft." }
+          ],
           "sprite": "wall_clock1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "CALM"
+          "text": "Undercroft: 1 ft. Slack water.",
+          "textVariants": [
+            { "condition": "globalVars.doom_level >= 90", "value": "Undercroft: 5 ft. The lower steps are under." },
+            { "condition": "globalVars.doom_level >= 70", "value": "Undercroft: 4 ft and rising fast." },
+            { "condition": "globalVars.doom_level >= 50", "value": "Undercroft: 3 ft and rising." },
+            { "condition": "globalVars.doom_level >= 30", "value": "Undercroft: 2 ft." }
+          ]
         },
         {
           "type": "sideboard",
@@ -2460,7 +2472,15 @@
             "y": 6.0
           },
           "observations": "A lectern holding the Codex.",
-          "sprite": "lectern1"
+          "sprite": "lectern1",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "The Codex lies open at a page of tide tables. The margin is blank.",
+          "textVariants": [
+            { "condition": "globalVars.lodge_codex_margin >= 2", "value": "The Codex lies open at a page of tide tables. In the margin, a second line in the same brown ink: THE STAIRS ARE WET. THE ROBES ARE ON THEM." },
+            { "condition": "globalVars.lodge_codex_margin >= 1", "value": "The Codex lies open at a page of tide tables. In the margin, in a thin brown ink that was not there before: THE WATER HAS HEARD YOUR NAME." }
+          ]
         }
       ]
     },
@@ -3488,10 +3508,15 @@
         "rigidity": "costly",
         "disclosure": "brief",
         "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
-        "_L6_hooks": "L6 adds the tide: doom_add on onWrongGuilty (wrong_call), onMissedGuilty (vouched) and onRightGuilty (right_call), each with condition globalVars.deduction_closed !== true (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3, so onRightClear gets a doom_add with a negative amount and the same condition; the close grades unnamed innocents right_clear too, which the condition skips at Finish.",
-        "onRightGuilty": [],
-        "onWrongGuilty": [],
+        "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
+        "onRightGuilty": [
+          { "type": "doom_add", "source": "right_call", "condition": "globalVars.deduction_closed !== true" }
+        ],
+        "onWrongGuilty": [
+          { "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }
+        ],
         "onMissedGuilty": [
+          { "type": "doom_add", "source": "vouched", "condition": "globalVars.deduction_closed !== true" },
           {
             "type": "hint",
             "title": "The tide",
@@ -3501,7 +3526,9 @@
             "_why": "a vouched cultist is felt at once, in the same breath as the call"
           }
         ],
-        "onRightClear": [],
+        "onRightClear": [
+          { "type": "doom_add", "source": "right_clear", "condition": "globalVars.deduction_closed !== true" }
+        ],
         "suspects": {
           "ded_l_quayle": {
             "onRightGuilty": [
@@ -4146,7 +4173,59 @@
       }
     ]
   },
+  "doom": {
+    "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
+    "label": "Tide",
+    "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
+    "style": "tide",
+    "icon": "wave",
+    "max": 100,
+    "start": 20,
+    "showWhen": "eh_briefing_done",
+    "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },
+    "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35, "pauseIn": ["vm", "conversation", "minigame"] },
+    "driftBelowMarks": true,
+    "expectMinutes": 45,
+    "sources": {
+      "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3 },
+      "vouched": { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2 },
+      "right_call": { "amount": 1, "reason": "Word gets round that someone is asking", "repeat": 5, "toast": false },
+      "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3 },
+      "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
+    },
+    "thresholds": [
+      {
+        "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
+        "actions": [
+          { "type": "hint", "condition": "globalVars.deduction_closed !== true", "title": "Handler", "message": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" }
+        ]
+      },
+      {
+        "id": "robes", "at": 70, "label": "Robes on the stairs", "icon": "eye",
+        "actions": [
+          { "type": "hint", "condition": "globalVars.deduction_closed !== true", "title": "Handler", "message": "Handler: \"Another foot. There are robes on the vestry stairs now.\"" }
+        ]
+      },
+      {
+        "id": "rite", "at": 100, "label": "The rite begins", "icon": "skull",
+        "actions": [
+          {
+            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true",
+            "text": "The water's in the undercroft. Go down now? Anyone you haven't named stands in the circle.",
+            "cancelLabel": "Not yet",
+            "confirmLabel": "Go below",
+            "onConfirm": [ { "type": "verdict_close" } ]
+          }
+        ]
+      }
+    ]
+  },
   "globalVariables": {
+    "doom_level": 20,
+    "doom_threshold_stirs": false,
+    "doom_threshold_robes": false,
+    "doom_threshold_rite": false,
+    "lodge_codex_margin": 0,
     "se_intel_lodge_quayle_where": false,
     "se_intel_lodge_quayle_online": false,
     "se_intel_lodge_quayle_have_1": false,
@@ -4396,6 +4475,28 @@
     }
   ],
   "triggers": [
+    {
+      "id": "t_lodge_tide_stirs",
+      "on": "doom_threshold",
+      "where": { "id": "stirs" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "_why": "The browser emits doom_threshold with the mark's id (doom-bar.js:246), not doom_threshold:<id>, so the id goes in where. Silent after the close (checklist 18).",
+      "actions": [
+        { "type": "lighting_dip", "level": 0.6, "ms": 2500 },
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 }
+      ]
+    },
+    {
+      "id": "t_lodge_tide_robes",
+      "on": "doom_threshold",
+      "where": { "id": "robes" },
+      "once": true,
+      "condition": "globalVars.deduction_closed !== true",
+      "actions": [
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 }
+      ]
+    },
     {
       "id": "t_lodge_01",
       "on": "global_variable_changed:lodge_door_log_done",
@@ -5114,6 +5215,10 @@
           ],
           "text": "Word's got round that you're asking questions. Someone has been tidying away what they don't want found.",
           "emptyText": "Word's got round, but there was nothing left to tidy."
+        },
+        {
+          "type": "doom_add",
+          "source": "word_out"
         }
       ]
     },

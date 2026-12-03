@@ -1225,7 +1225,7 @@ found mixed the combined and drift-only readings, is withdrawn).
   "style": "tide", "icon": "wave",
   "max": 100, "start": 20,                       // 20 reads "1 ft": the night starts at slack water
   "showWhen": "eh_briefing_done",                // doom Q12 (owner, pending): the bar draws once the brief has explained it
-  "display": { "format": "unit", "unit": " ft", "scale": 0.05, "decimals": 0 },
+  "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },   // L6: "ft", not " ft" (contract section 2: the readout adds the space)
   "drift": { "perMinute": 0.25, "from": "eh_briefing_done", "until": 35,       // drift's own rise: at most +15
              "pauseIn": ["vm", "conversation", "minigame"] },                  // replaces rev 7's pauseInVm
   "driftBelowMarks": true,                       // DB17: until 35 < the first mark, 50
@@ -1234,6 +1234,7 @@ found mixed the combined and drift-only readings, is withdrawn).
     "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3 },
     "vouched":    { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2 },
     "right_call": { "amount": 1,  "reason": "Word gets round that someone is asking", "repeat": 5, "toast": false },
+    "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3 },   // L6, R2-m8
     "word_out":   { "amount": 3,  "reason": "Kwame has been talking", "repeat": 1 }
   },
   "thresholds": [
@@ -1291,20 +1292,27 @@ row, including the two close rows.
 
 | Run | Calls | Counted min | Level at the close | Added at Finish | Marks crossed | Finale tier (§10.2) |
 |---|---|---|---|---|---|---|
-| Careful (§13.4) | 5 right (2 named, 3 vouched) | 40 | 20 + 5 + 10 = **35** | 0 | none | solved: the circle falters |
-| Careful, slow, Kwame pressed | 5 right, `word_out` | 60+ | 20 + 5 + 15 + 3 = **43** | 0 | none | solved |
-| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 20 + 2 + 5 = **27** | 0 (rev 7: +6) | none | solved |
-| One mistake among right calls | 1 wrong, 4 right | 45 | 20 + 27 + 4 + 11 = **62** | 0 | stirs | waking |
-| One mistake, worst case | 1 wrong, 4 right, `word_out` | 60+ | 20 + 27 + 4 + 15 + 3 = **69** | 0 | stirs | waking (never robes) |
-| One mistake, as the only call at minute 3 | 1 wrong | 0 | **47** | — | none yet (stirs at the next call or after 12 counted minutes) | — |
-| Recovering (§13.3) | 1 wrong, 2 right, two unnamed innocents | 30 | 20 + 27 + 2 + 7 = **56** | 0 | stirs | waking |
-| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 20 + 1 + 5 = **26** | 0 (rev 7: +20 +6, a false vestry line) | none | waking, one robed figure |
-| Two mistakes, at once | 2 wrong | 2 | 20 + 54 = **74** | — | stirs, robes | — |
-| Hasty (§13.5) | 2 wrong, 1 right, Oduya and Hargreaves unnamed | 10 | 20 + 54 + 1 + 2 = **77** | 0 (rev 7: +22, crossing `rite` during Finish) | stirs, robes | risen, doormen, one robed figure |
-| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 3 right | 30 | 20 + 54 + 3 + 7 = **84** | 0 | stirs, robes | risen, one robed figure |
-| Two mistakes, worst case | 2 wrong, 3 right, `word_out` | 60+ | 20 + 54 + 3 + 15 + 3 = **95** | 0 | stirs, robes | risen (never the rite) |
-| Guesser, minute 3 | names all five cultists: 3 wrong, 2 right | 0 | 20 + 81 + 2 = 103, clamped to **100** at the third wrong | 0 | all three; the rite's offer at the third wrong | stands |
-| Three wrong, nothing else | 3 wrong | 0 | 20 + 81 = **100** (101 clamped) | — | all three | stands |
+| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 20 + 2 - 9 + 10 = **23** | 0 | none | solved: the circle falters |
+| Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 20 + 2 - 9 + 15 + 3 = **31** | 0 | none | solved |
+| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 20 + 2 + 5 = **27** | 0 | none | solved |
+| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 20 + 27 + 2 - 6 + 11 = **54** | 0 | stirs | waking |
+| One mistake, worst case | the same, `word_out` | 60+ | 20 + 27 + 2 - 6 + 15 + 3 = **61** | 0 | stirs | waking (never robes) |
+| One mistake, as the only call at minute 3 | 1 wrong | 0 | **47** | - | none yet (stirs after 12 counted minutes; a vouched innocent takes it to 44) | - |
+| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 20 + 27 + 2 + 7 = **56** | 0 | stirs | waking |
+| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 20 + 1 + 5 = **26** | 0 | none | waking, one robed figure |
+| Two mistakes, at once | 2 wrong | 2 | 20 + 54 = **74** | - | stirs, robes | - |
+| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 20 + 54 + 1 + 2 = **77** | 0 | stirs, robes | risen, doormen, one robed figure |
+| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 20 + 54 + 1 - 6 + 7 = **76** | 0 | stirs, robes | risen, one robed figure |
+| Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 20 + 54 + 2 + 15 + 3 = **94** | 0 | stirs, robes | risen (never the rite) |
+| Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 20 + 81 + 2, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
+| Three wrong, nothing else | 3 wrong | 0 | 20 + 81 = **100** (101 clamped) | - | all three | stands |
+
+Rev 8.1 / L6: the table is re-run in `test/js/lodge-tide-sim.test.mjs` with the right vouch's fall of -3 (source
+`right_clear`, `repeat` 3), and the close rows (unnamed members, a close at 98, a mark crossed after the close) too.
+What the sim found, for the owner: **one mistake still stops short of the robes (at most 69), but a lone mistake no longer
+always stirs** (a vouched cultist, one cultist named, three innocents vouched, 40 minutes: 49); **two mistakes can sit at
+65 at zero drift** (both cultists vouched, three innocents vouched), and three mistakes can end at 94 (the rises clamp at
+100 first) or 95. Recommend keeping -3: nothing here costs the player, since the rite is only an offer.
 
 So, under the drift-only cap and with no help from drift or right calls: **one mistake** (a wrong call or a
 vouched cultist) **makes the circle stir** by the end of a full run (51 to 69 with the other four named; 47 as
@@ -1315,8 +1323,8 @@ bar's markers show what is coming (per DOOM_BAR_DESIGN Q10: labels shown in adva
 
 **The marks** (latched; each runs once; every effect is a line, a light, music, a global or the warned
 close, never a fade or a grant, §5.3 condition 16; every one is silent after the close, condition 18):
-- `stirs` (50): the hint above; a top-level trigger on `doom_threshold:stirs`, with `condition:
-  "!globalVars.deduction_closed"`, runs a `lighting_dip` and adds the Codex lectern's next marginalia line.
+- `stirs` (50): the hint above; a top-level trigger (L6: `on: "doom_threshold"` with `where: { id: "stirs" }`, because the browser emits that event with the id in its data, doom-bar.js:246, and never `doom_threshold:<id>`) with `condition:
+  "globalVars.deduction_closed !== true"`, runs a `lighting_dip` and adds the Codex lectern's next marginalia line.
 - `robes` (70): the hint; the music's heavier layer. Nothing hostile appears mid-case: the doormen are
   revealed only at the close, read through `doom_threshold_robes` (§10.2).
 - `rite` (100): **an offer, once, that can be declined** (doom rev 2 §2.3, Q4, DB16): the warned confirm above,
