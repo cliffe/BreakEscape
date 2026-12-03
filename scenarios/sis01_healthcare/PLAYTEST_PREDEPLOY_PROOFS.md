@@ -29,3 +29,27 @@ Scenario-only option, not applied: none needed. If the owner wants the tally har
 
 ## Clean up
 restore-sprite.sh run for 15347, 15348, 15356, 15357, 15360. Server on :3002 stopped (port closed). No playtest-session.js process left.
+
+## NAS toast proof
+
+Commit under test: 686e6e117 (`nas_integrity_scan` hint action "NAS scan finished"). Port 3002, headless, one browser session. Harness: `tools/playtest/sis01-nas-toast-proof-session.jsonl` (gitignored, kept locally).
+
+**Result: PASS on the DOM evidence. The screenshot was not captured.** The toast was on screen when the poll found it, but it had gone by the time a screenshot could be taken (the hint toast is a 5 s toast by default), and the timer is `onceOnly`, so the game cannot raise it again.
+
+Steps:
+1. Game 15379 (`sis01_healthcare`, no head start, `BE_SPRITE=female_office_worker_v2`, SPRITE_PINNED confirmed). Start room `ward_7`. The IT door is RFID-locked; `moveToNear`, `interact`, then `enter it_security_office` got through with the visitor card from Sarah's briefing.
+2. `converse ravi_anand` with the route "Tell me what you know" / "I'll start on the SIEM" / "Can we trust the NAS backups?" / "Scan it." Ravi: "On it. I'll shout when it's done." Closed with "I'll leave you to it."
+3. `state` before the reload: `room: it_security_office`, `nas_scan_requested: true`, `nas_integrity_checked: false`.
+4. `stateSync.sync()`, then reload with `?skip_resume=1`, `bootstrap`. Room after reload: `ward_7` (the scenario's start room, as intended).
+5. DOM poll every 5 s from roughly 1796262271 (unix time, after the bootstrap). Ward 7 stayed the room throughout. The poll saw `NAS scan finished` at poll +53 s, on `.notification-title` inside `.toast-live-region`. Every poll before that read false. The poll covered about 87 s from the `nas_scan_requested` read, which fits the 90 s delay.
+6. After the toast: `room: ward_7`, `nas_scan_requested: true`, `nas_integrity_checked: true`.
+
+Not done: `window.__test.throttleFps` (not needed; the timer ran at normal speed). Screenshot (see above).
+
+Earlier attempt, discarded: game 15378 was created with `--start-room it_security_office` to save the walk. Its reload spawned in the IT office, not Ward 7, so it could not test the reload case. It is not evidence for this section.
+
+Notes for the reviewer:
+- `new-game.rb` printed mapping warnings for the start-room-only test game (15378) only. Game 15379 had none.
+- The toast's stated text is "NAS scan finished". The DOM check matches that exact phrase.
+
+Re-run for a screenshot: the toast only fires once per game and lasts about 5 s, so a screenshot needs a fresh game, the same route, and a poll that fires the screenshot within a second of the toast appearing.
