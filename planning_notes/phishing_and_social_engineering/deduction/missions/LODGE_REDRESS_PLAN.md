@@ -106,11 +106,10 @@ no new fact id is added. Where a new object repeats a fact, its grant names that
 All six are `koImmune: true` (as Gwen, Kwame and Siobhan, `erb:159`, `:1265`, `:2363`). The carry check re-runs after T1.
 Sprites come from the cyber awareness course cast (standing rule D53), all with seated frames (`sit_east`), chosen to vary
 ethnicity and age against the lodge cast (which uses the generic `_v2` sheets): net-mender `hamza_iqbal`, clerk
-`thandiwe_moyo`, treasurer `nilesh_solanki`, IT volunteer `jun_watanabe`, AV technician `lerato_dlamini`, caterer
-`camila_ospina`. `hamza_iqbal`, `camila_ospina`, `nilesh_solanki` and `jun_watanabe` appear in no m01-m10 or eh_* scenario;
-`thandiwe_moyo` (m05) and `lerato_dlamini` (m06) are also used there, so check at build that neither is a named story NPC's key. Ages are checked on the
-atlas previews at build, and a pick swaps within the unused course cast (`anjali_rao`, `chidi_okeke`, `lorna_easton`,
-`yasmin_chaudhry`, `ama_owusu`) if two read alike.
+`yasmin_chaudhry`, treasurer `nilesh_solanki`, IT volunteer `jun_watanabe`, AV technician `ama_owusu`, caterer
+`camila_ospina`. None of the six sheets is used in any m01-m10 or eh_* scenario (`thandiwe_moyo` and `lerato_dlamini` are named NPCs in m05
+and m06, so they are not used here). Ages are checked on the
+atlas previews at build, and a pick swaps within the unused course cast (`anjali_rao`, `chidi_okeke`, `lorna_easton`) if two read alike.
 
 ---
 
