@@ -60,8 +60,8 @@ export function attachMoreBelow(listEl) {
 export function captureBannerText(reveal, hasCracked = false) {
     if (reveal) return 'Passwords and PINs this engagement has recorded, shown in full here and masked in the report.';
     return hasCracked
-        ? 'A sign-in was captured here. In a real attack this is the victim’s password; this exercise does not record captured passwords (a password you cracked yourself is shown).'
-        : 'A sign-in was captured here. In a real attack this is the victim’s password; this exercise does not record it.';
+        ? 'A sign-in was captured here. In a real attack this is the victim’s password; this training does not record captured passwords (a password you cracked yourself is shown).'
+        : 'A sign-in was captured here. In a real attack this is the victim’s password; this training does not record it.';
 }
 
 /**

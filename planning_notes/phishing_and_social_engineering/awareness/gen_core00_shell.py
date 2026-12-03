@@ -373,7 +373,7 @@ def build(bare=False):
         row = None   # only apply_training_room.py --kit touches a hand-authored shell
     sc = scenario(
         MISSION, 'Before you start: how this works',
-        "You're on a training exercise at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
+        "You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
         'Read the brief at the training kiosk.',
         ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],

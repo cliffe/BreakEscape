@@ -196,7 +196,7 @@ test('starter: episode ids are compared exactly (case and whitespace matter); a 
     assert.equal(cur(), null);
 });
 
-test('starter: the kiosk title is the kiosk name, else the brand name, else "Exercise"', () => {
+test('starter: the kiosk title is the kiosk name, else the brand name, else "Training"', () => {
     const ep = fullEpisode();
     setup(ep);
     assert.equal(startEpisodeRunner({ scenarioData: { name: 'Front desk', minigameData: { episodeId: ep.id } } }, { deps }).title, 'Front desk');
@@ -204,7 +204,7 @@ test('starter: the kiosk title is the kiosk name, else the brand name, else "Exe
     assert.equal(startEpisodeRunner({ scenarioData: { minigameData: { episodeId: ep.id } } }, { deps }).title, 'Fixture Foods');
     while (FW.currentMinigame) FW.forceCloseMinigame();
     delete window.gameScenario.social.awarenessEpisode.brand;
-    assert.equal(startEpisodeRunner({ scenarioData: { minigameData: { episodeId: ep.id } } }, { deps }).title, 'Exercise');
+    assert.equal(startEpisodeRunner({ scenarioData: { minigameData: { episodeId: ep.id } } }, { deps }).title, 'Training');
 });
 
 // ── corrupt or stale saved state ─────────────────────────────────────────────

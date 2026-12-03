@@ -2,7 +2,7 @@
 
 # ca_post_hr_ab — Scenario Graph Reference
 
-The second of two short checks for HR and recruitment staff at Tarrowby Logistics, a fictional company. Ten new emails from the Tarrowby recruitment inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for HR and recruitment staff at Tarrowby Logistics. Ten new emails from the Tarrowby recruitment inbox, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

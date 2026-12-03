@@ -2,7 +2,7 @@
 
 # ca_post_mobile_ab — Scenario Graph Reference
 
-The second of two short checks for staff with a work phone at Tarrowby Logistics, a fictional company. Ten new items from a Tarrowby work phone, the same kinds as before. If you took the first check, the end screen shows how the two compare.
+The second of two short checks for staff with a work phone at Tarrowby Logistics. Ten new items from a Tarrowby work phone, the same kinds as before. If you took the first check, the end screen shows how the two compare.
 
 ## Scenario Statistics
 

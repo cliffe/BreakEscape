@@ -2,7 +2,7 @@
 
 # ca18_credential_attacks_at_scale — Scenario Graph Reference
 
-You're on an authorised exercise at Merrin & Sallow Architects, a fictional London architecture practice. First you're on the red team: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.
+You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.
 
 ## Scenario Statistics
 
@@ -199,13 +199,23 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_ama_owusu_2("Ama Owusu")
+  rc_kit_sofa_2{"Sofa"}
+  rc_kit_ca18_pc_3{"Lorna's PC"}
+  rc_kit_ca18_journals_4{"Journal stack"}
+  rc_npc_ama_owusu_5("Ama Owusu")
+  rc_npc_lorna_easton_6("Lorna Easton")
+  rc_npc_delphine_arvanitis_7("Delphine Arvanitis")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_ama_owusu_2
+  training_room --> rc_kit_sofa_2
+  training_room --> rc_kit_ca18_pc_3
+  training_room --> rc_kit_ca18_journals_4
+  training_room --> rc_npc_ama_owusu_5
+  training_room --> rc_npc_lorna_easton_6
+  training_room --> rc_npc_delphine_arvanitis_7
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_ama_owusu_2 npc
+  class rc_training_kiosk_1,rc_kit_sofa_2,rc_kit_ca18_pc_3,rc_kit_ca18_journals_4 item
+  class rc_npc_ama_owusu_5,rc_npc_lorna_easton_6,rc_npc_delphine_arvanitis_7 npc
   class node_start start
 ```
