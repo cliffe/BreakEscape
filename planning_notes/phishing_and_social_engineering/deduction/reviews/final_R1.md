@@ -529,3 +529,43 @@ Built and tested in the worktree, not yet committed (a landing gate holds `app/`
 - **R1-F10 done, with a correction.** The review's example said "Two cult signs"; D's Devotee needs `markedAtLeast: 3`, so the brief says "Three cult signs make a cultist: a sigil ring, a burner SIM and a promotion, say." Same test file.
 - **EQ15 done, and it was not hypothetical.** The review said no case hits it because `user` is normalised to `account`; that happens only for synthetic VPN logs (`log-filter-minigame.js:237`). A, C and the kit showcase give explicit `logEntries` with a `user`-keyed anomaly, so `isAnomaly` compared `undefined === undefined` and marked every row. Fix: an anomaly with no `account` is matched by `_isAnomalyEntry` (user plus IP); an `account`-keyed anomaly takes the old path unchanged. Grep of every shipped `anomaly`: the only account-less ones with explicit entries are A, C and the kit (all case scenarios); sis01 is synthetic, sis02 has `account`, the rest are ops-log `rowId`. So non-case behaviour is unchanged. Test: `test/js/log-filter-anomaly-highlight.test.mjs` (2 fail without the fix, 2 pin the account-keyed shapes). Add it to invariant 9's list of engine edits.
 - **PM-2 / PM2 info.** PM-2 was fixed in the pre-mission round. PM2-5 (timer never cleared, harmless), PM2-6 (exact batch counts may split under load; flake note only) and PM2-7 (fixed in PM2 outcomes) need no work. Dropped.
+
+## Slice 4 reviews: P10-OT and backlog
+
+Read-only review, 3 Dec. `docs/agents/DEDUCTION_BUILD_BRIEF.md` (scratch `/data/tmp/scratch/ded-OTrv/`) was not at that path, so I worked from the commits, the P10-OT row, plan section 5.4 and AP-3. Tests ran with Node 22; a revert check restored each file byte-for-byte afterwards.
+
+### A. 17349586d, P10-OT (AP-3)
+
+| ID | Severity | Finding | Outcome |
+|---|---|---|---|
+| OT-1 | Minor | Every 4xx except 408 and 429 is treated as a refusal. That includes 401 and 419, and Rails answers a stale CSRF token with 422. A session or token expiry therefore gives a permanent "MISSION ENDED" with no retry, although the server never judged the result. Within the owner's choice, but 401, 419 and 422 are probably transient. | Open: owner call (optionally treat 401/419/422 as offline) |
+| OT-2 | Minor | The background retry stops on a refusal (`conclude-mission.js` attempt: `if (result.refused) { stop(); ... }`) but is silent. A refusal after the offline credits leaves the row on "PENDING SYNC" with no notice, and no test covers it. The new test does not call `queueConcludeRetry`. | Open |
+| OT-3 | Minor | `playEntry` routing (`scenario-music-events.js:343-348`: refused to `refusedEndingOptions`, no `queueConcludeRetry`) is read, not tested. `phone-ring-suspend` only stubs the export. | Open |
+| OT-4 | Minor | The plan row says "OFFLINE_TITLE only; nothing else changes", and AP-3 approves one string. The commit adds `REFUSED_TITLE`, `REFUSED_NOTE`, `refusedEndingOptions`, `postConclude` and `concludeWithRetry` branches, and a `scenario-music-events.js` branch (the owner's later choice). The plan, section 5.4 and APPROVAL_LOG still describe the one-string scope. | Open: update the docs |
+| OT-5 | Info | A 200 with `success:false` and `missing` (the server's "not yet") is unchanged. The controller returns that as 200, so the 4xx path cannot be hit by it. | Verified |
+
+Checks:
+- **4xx and offline split:** correct. 4xx (not 408/429) gives `{refused}` with one request and no retry. Network errors, 5xx, 408, 429 and a non-JSON 200 are `failed`, and after retries give `offline:true` (3 attempts verified).
+- **No COMPLETE or SUCCESS:** none on either path. The offline strings are "RESULT NOT YET RECORDED", "// WILL SYNC", "PENDING SYNC" and the note. The refused strings are "MISSION ENDED", "The server did not accept this result." and "NOT RECORDED". The refused credits drop the scenario's own credits entirely.
+- **Success path:** unchanged. The pinned deepEqual `{concluded:true, missing:[], score:80, offline:false}` passes.
+- **Retry stops on refusal:** yes, by code reading (OT-2 and OT-3 on test coverage).
+- **Tests naming `conclude-mission.js`:** all 6 pass (86 tests, 0 fail): `ending-credits-audio`, `gate-engine-minors`, `vm-weave-engine`, `phone-ring-suspend`, `conclude-offline-title`, `credits-score-line`.
+- **Revert check:** with the pre-commit `conclude-mission.js`, `conclude-offline-title.test.mjs` gives 2 pass and 4 fail, so it bites.
+
+### B. 2761c1f9d, P10-R2 backlog
+
+| ID | Severity | Finding | Outcome |
+|---|---|---|---|
+| BL-1 | Minor | A's `closeRoute` string (`test_social_deduction_a/scenario.json.erb:940`) still says "Anyone you haven't named stays free". A's `onMissedGuilty` is `reveal_hostiles`, so a missed cultist waits at the ritual. It is the same claim F8 removed from the altar, and it is softer, since the cultist is literally free. No test pins it. | Open: reword or accept |
+| BL-2 | Minor | The F10 brief example (ring, SIM, promotion) is exactly de Vries's three marked clues, so the brief names the Devotee's clue set. It is true on every route, because the clues are fixed per suspect. It says "say", but it is a mild spoiler. | Open: design call |
+| BL-3 | Minor | EQ15 also changes an anomaly keyed only by `status` and `sourceIp` over explicit entries. The old code marked every row (undefined equals undefined); the new path marks none. No shipped scenario has one, and the test covers only the all-absent case. | Open (accept) |
+| BL-4 | Info | History: 9c7776772 restored the F5/F8/F10/EQ15 paths after a Doom DB-A commit reverted them. The current tree has them, and the tests pass on the current tree. | Verified |
+
+Checks:
+- **Truth (F5):** `deduction_tamper` shows `text` only when a fact actually fades, meaning it is neither held nor faded. If the fact was already gained (any route) it shows `emptyText`. Each "may turn up elsewhere" is true, because every fact has a second route (conductor; `t_d_shred`; the carriage 4 kiosk). The carriage and object names match the scenario (rack in car 1, coat hooks in car 2, seat 3B in car 3). The stop warnings exist for stops 1 to 3 only, and stop 4 has no tamper, so "at each stop" is right where it is shown. A's "End the evening here?" is true.
+- **Validator `--strict-social --no-graph`:** A gives 0 errors, 5 warnings (DL8 etc.), D gives 0 errors, 1 warning, both exit 0.
+- **EQ15 scope:** only an anomaly with no `account` (after normalization) over explicit `logEntries` takes the new path. The scenarios with a log-filter `anomaly` and `logEntries` are `test_social_deduction_a`, `test_social_deduction_c` and `showcase_deduction_kit` (all user-keyed, cases or showcase) and `sis02_energy` (has `account`, unchanged). `sis01_healthcare` is user-keyed with no `logEntries`, so it uses the synthetic log, which normalizes `user` to `account`. `demo_ops_*` and `test_ops_logs` are ops-log `rowId` anomalies. No non-case scenario is affected.
+- **Tests fail without the changes:** `log-filter-anomaly-highlight` gives 2 pass and 2 fail on the old minigame. The 7 tests in `deduction-fixture-backlog-r1` and `log-filter-anomaly-highlight` all pass now. The F5, F8 and F10 tests read scenario text, so they fail by construction on the old strings.
+- **D bridge pins:** `bridge-deduction-d.jsonl:78` (d_door2) and `:107` (d_door3) both check "Take what matters first" and "Wait for the stop?", which match the new text. The d_door1 pin was not changed and is not at those lines.
+
+**Verdict:** both builds pass. 0 blockers and 0 majors; 8 minors (OT-1 to OT-4, BL-1 to BL-3, plus the OT-2 and OT-3 coverage gaps counted within them) and 2 info.
