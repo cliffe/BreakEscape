@@ -1501,7 +1501,7 @@
         "required": ["type", "item"]
       },
       "allOf": [
-        { "not": {
+        { "x-id-map": false, "not": {
           "description": "X3 R3-1: a grant_facts action's `facts` is an array of id strings. A string or object reached the client raw before the server coerced it; the validator now refuses it (deduction_tamper and other types stay loose, X20).",
           "properties": {
             "type": { "enum": ["grant_facts"] },
@@ -1528,9 +1528,9 @@
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
         "display": { "type": "string", "enum": ["panel"], "description": "hint: \"panel\" opens the examine panel (title, the object's observations, the message) instead of a toast; a repeat click adds a line when every fact the same list grants is already held. Without it the hint is a toast." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
-        "facts": { "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
-        "place": { "description": "grant_facts: where the clues came from, for the one 'Case file' toast (apply-actions.js)." },
-        "route": { "description": "grant_fact / grant_facts: the route form of a deduction case's withheld cell (a numeric route the runtime claims; written by the server on the shipped copy, deduction plan 4.1)." },
+        "facts": { "x-id-map": false, "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
+        "place": { "x-id-map": false, "description": "grant_facts: where the clues came from, for the one 'Case file' toast (apply-actions.js)." },
+        "route": { "x-id-map": false, "description": "grant_fact / grant_facts: the route form of a deduction case's withheld cell (a numeric route the runtime claims; written by the server on the shipped copy, deduction plan 4.1)." },
         "emptyText": { "type": "string", "description": "deduction_tamper: the optional text shown when the faded evidence leaves nothing to name (deduction plan 4.1)." },
         "value": {"x-free-data": true},
         "event_name": { "type": "string" },
