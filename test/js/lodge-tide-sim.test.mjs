@@ -219,7 +219,10 @@ for (const order of [[WG, WG, WG, RG, RG], [RG, RG, WG, WG, WG]]) {
         assert.equal(levelOf(config, run.state), 100);
         assert.deepEqual(run.state.crossed, ['stirs', 'robes', 'rite']);
         assert.deepEqual(run.offers, ['rite']);
-        assert.deepEqual(run.lines, ['stirs', 'robes']);
+        // D1: the stirs and robes marks carry their handler text in toast (actions: []), so no hint line reaches run.lines
+        assert.deepEqual(run.lines, []);
+        assert.equal(doom.thresholds.find((t) => t.id === 'stirs').toast, `Your handler: "The tide's turned early. They know someone's asking, and they've moved the rite up."`);
+        assert.equal(doom.thresholds.find((t) => t.id === 'robes').toast, `Your handler: "Another foot. There are robes on the vestry stairs now."`);
         if (order[0] === WG) assert.deepEqual(steps, [51, 78, 100, 100, 100]);
     });
 }
@@ -463,7 +466,7 @@ test('the Dreamer variants: hidden, one KO global, EP3 numbers within the caps, 
     assert.deepEqual([a('stands').damage, a('stands').cooldownMs, a('stands').rings], [15, 7000, 1]);
     for (const k of Object.keys(dreamer)) {
         const ar = a(k);
-        assert.equal(ar.radius, 3); assert.equal(ar.windUpMs, 2000); assert.equal(ar.blockedBy, 'lodge_ward_up');
+        assert.equal(ar.radius, 2); assert.equal(ar.windUpMs, 2000); assert.equal(ar.blockedBy, 'lodge_ward_up');
         // the engine floor for a 3-tile ring is 96 px / 150 px/s + 0.5 s = 1140 ms; 2000 leaves a slower reader most of a second more
         assert.ok(ar.windUpMs >= 3 * 32 / 150 * 1000 + 500 + 800);
         assert.equal(dreamer[k].behavior.hostile.aggroDistance, 96, `${k} wakes within its ring's radius, not at the engine's 5 tiles`);
@@ -571,15 +574,26 @@ test('checklist 18: every outcome doom_add, the vouched line, the rite confirm a
     for (const a of adds) assert.equal(a.condition, GUARD, a.source);
     for (const list of LISTS) for (const a of stakes[list]) assert.equal(a.condition, GUARD, `${list} ${a.type}`);
     for (const t of doom.thresholds) for (const a of t.actions) {
+        if (t.id === 'rite') continue; // its two confirm rows carry their own conditions, checked below
         // the stirs line also waits for the handler's brief (F-061): a wrong call before it must not talk of a tide the player was never told of
         const want = t.id === 'stirs' && a.type === 'hint' ? `${GUARD} && globalVars.eh_briefing_done === true` : GUARD;
         assert.equal(a.condition, want, `${t.id} ${a.type}`);
         assert.ok(a.type === 'hint' || a.type === 'confirm_action', `${t.id}: lines are hints, never toasts`);
         assert.equal(t.toast, undefined, `${t.id}: a toast cannot carry a condition`);
     }
-    const rite = doom.thresholds.find((t) => t.id === 'rite').actions[0];
-    assert.equal(rite.cancelLabel, 'Not yet');
-    assert.deepEqual(rite.onConfirm, [{ type: 'verdict_close' }]);
+    // D1: the rite is two confirm rows, split on whether every member has a verdict; each row is guarded by the close
+    const [unjudged, judged] = doom.thresholds.find((t) => t.id === 'rite').actions;
+    assert.equal(doom.thresholds.find((t) => t.id === 'rite').actions.length, 2);
+    assert.equal(unjudged.type, 'confirm_action');
+    assert.equal(unjudged.condition, `globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_menon === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_oduya === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_wrona === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_hargreaves === ''`);
+    assert.equal(unjudged.cancelLabel, 'Name someone first');
+    assert.equal(unjudged.confirmLabel, 'Go below');
+    assert.deepEqual(unjudged.onConfirm, [{ type: 'verdict_close' }]);
+    assert.equal(judged.type, 'confirm_action');
+    assert.equal(judged.condition, `globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle !== '' && globalVars.deduction_verdict_ded_l_menon !== '' && globalVars.deduction_verdict_ded_l_oduya !== '' && globalVars.deduction_verdict_ded_l_wrona !== '' && globalVars.deduction_verdict_ded_l_hargreaves !== ''`);
+    assert.equal(judged.cancelLabel, 'One moment');
+    assert.equal(judged.confirmLabel, 'Go below');
+    assert.deepEqual(judged.onConfirm, [{ type: 'verdict_close' }]);
     assert.equal(sc.globalVariables.deduction_closed, false);
 });
 
@@ -692,8 +706,8 @@ test('worst-case fallbacks: every switch renders, defaults match the plan, and e
     assert.deepEqual(['ded_l_backfire_a', 'ded_l_backfire_b'].map((id) => npcOf(fired, id).behavior.hostile.attackDamage), [6, 6]);
     const fast = one('<% fb_crowd_speed = 100 %>', '<% fb_crowd_speed = 145 %>');
     assert.ok(fast.rooms.lodge_undercroft.npcs.filter((n) => !/manifest/.test(n.id)).every((n) => n.behavior.hostile.chaseSpeed === 145));
-    assert.deepEqual(sc.playerRegen, { delayMs: 6000, tickMs: 1000, hpPerTick: 1, capFraction: 0.6 });
-    assert.equal(one("<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %>", '<% fb_regen = nil %>').playerRegen, undefined);
+    assert.deepEqual(sc.playerRegen, { delayMs: 5000, tickMs: 1000, hpPerTick: 2, capFraction: 0.8 });
+    assert.equal(one("<% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %>", '<% fb_regen = nil %>').playerRegen, undefined);
     // fb_staged = false is the old shape: every figure at Finish by its onClose row, no stage triggers, the old wake distance
     const old = one('<% fb_staged = true %>', '<% fb_staged = false %>');
     assert.deepEqual(rowsOf(old).filter((id) => /doorman|figure_|backfire/.test(id)).sort(),
@@ -869,7 +883,7 @@ test('staged finale: each stage has an immediate tell (a light dip) and a line; 
     // signposts: the doormen at Finish, the sea door's advantage when it is known, the ward on arrival
     const hint = (g) => runOnClose(g).hints;
     const rite = all.find((r) => r.crossed.includes('rite'));
-    assert.ok(hint(rite.globals).includes('Two robed doormen hold the foot of the vestry stair.'));
+    assert.ok(hint(rite.globals).includes('Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. The stair is out of their reach: catch your breath there.'));
     assert.ok(!hint(rite.globals).some((h) => /comes in behind them/.test(h)));
     assert.ok(hint({ ...rite.globals, eh_sea_door_known: true }).some((h) => /comes in behind them/.test(h)));
     assert.ok(sc.triggers.find((t) => t.id === 't_lodge_go_down').actions.some((a) => a.condition === 'globalVars.eh_player_warded' && a.type === 'hint'));
