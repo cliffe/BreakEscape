@@ -815,10 +815,10 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
-     "maxHP": 40,
-     "currentHP": 40,
+     "maxHP": 50,
+     "currentHP": 50,
      "startHP": null,
-     "attackDamage": 3,
+     "attackDamage": 4,
      "attackRange": 32,
      "attackCooldown": 2000
     },
@@ -833,10 +833,10 @@
      "startHostile": true,
      "influenceThreshold": -50,
      "fightStyle": null,
-     "maxHP": 40,
-     "currentHP": 40,
+     "maxHP": 50,
+     "currentHP": 50,
      "startHP": null,
-     "attackDamage": 3,
+     "attackDamage": 4,
      "attackRange": 32,
      "attackCooldown": 2000
     },
@@ -949,6 +949,7 @@
    "defaultNpcs": [
     "ded_l_barman",
     "ded_l_handler",
+    "ded_l_manifest_fed",
     "ded_l_secretary",
     "ded_l_secretary_line",
     "ded_l_steward"
@@ -3938,6 +3939,10 @@
     "bob"
    ]
   },
+  "test_one_way_door": {
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_open_book": {
    "hostile": {},
    "defaultNpcs": [
@@ -4134,6 +4139,14 @@
     "ep_host"
    ]
   },
+  "test_resume_foyer": {
+   "hostile": {},
+   "defaultNpcs": [
+    "test_rf_desk_line",
+    "test_rf_handler",
+    "test_rf_mender"
+   ]
+  },
   "test_seating": {
    "hostile": {},
    "defaultNpcs": [
@@ -4311,6 +4324,36 @@
     "ded_d_sato",
     "ded_d_steward",
     "ded_d_volkov"
+   ]
+  },
+  "test_social_deduction_icons": {
+   "hostile": {
+    "c9_guard": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    }
+   },
+   "defaultNpcs": [
+    "c9_ash",
+    "c9_birch",
+    "c9_cedar",
+    "c9_clerk",
+    "c9_dune",
+    "c9_elm"
    ]
   },
   "test_social_docs_proof": {
