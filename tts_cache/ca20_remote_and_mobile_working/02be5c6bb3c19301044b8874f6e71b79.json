@@ -1,0 +1,13 @@
+{
+  "key": "02be5c6bb3c19301044b8874f6e71b79",
+  "npc": "agnieszka_duda",
+  "text": "Nice one, catching that. Saved the whole floor a headache.",
+  "voice": "Callirrhoe",
+  "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:51:49Z"
+}
