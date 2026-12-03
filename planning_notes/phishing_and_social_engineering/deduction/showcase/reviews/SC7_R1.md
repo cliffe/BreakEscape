@@ -557,3 +557,31 @@ Worked from the logs in `/data/tmp/scratch/ded-dbg2/` and the code only (no serv
 Other changes: A2 (`bridge-sc7-age-1`) now writes the server level and the client level to the page log and a `drain` prints it, so the run shows the number whether it passes or not. D7 (`bridge-sc7-doom`) writes the two toast indexes and the whole toast list in order, then a `drain`. Both bridges still return a plain boolean.
 
 **Re-run list (each on a fresh game from `swap-scenario-game.rb`):** `bridge-sc7-doom` (watch line 21 and D5 onwards; D7 is the first real check of H-m7), `bridge-sc7-fall` (F4), `bridge-sc7c-wrong`, `bridge-sc7c-right`, then `run-sc7-aging.sh` stages 1 to 4 (read the A2 line and the A6 dump in the drained log; A6c is the toast check), and one screenshot of the gallery's south-west corner (blue valve) and the pump house (Brindle). `bridge-sc7-forged` is unchanged in behaviour and need not be re-run.
+
+## DB-G re-run 2
+
+Run on `e3f43ad15` (HEAD at the start, `git status --short` 20 lines from other agents' work, untouched). Keyless server on :3081 started at that HEAD and stopped at the end. Each job used a fresh game from `swap-scenario-game.rb`, with `run-job.sh` in `/data/tmp/scratch/ded-dbg3/`. Logs: `/data/tmp/scratch/ded-dbg3/<job>/`. Disk before each job: `/data` 3.9 GB free, `/` 1.1 GB free; no trim needed.
+
+| Job | Game | Passed/expected | First failing line | Log |
+|---|---|---|---|---|
+| `bridge-sc7-doom` | 1413 | 20/24 (was 17/24) | line 63: D7 (`Wrong valve` not in the toast list); D10 (line 91), D13 (119) and D14 (121) also fail | `sc7-doom/sc7-doom.log` |
+| `bridge-sc7-fall` | 1415 | 14/14 PASS (was 13/14) | none (F4 passes) | `sc7-fall/sc7-fall.log` |
+| `bridge-sc7c-wrong` | 1416 | 12/14 (was 5/14) | line 45: C4, no `Wrong keeper named` toast within 15 s; C6 (line 53) also fails | `sc7c-wrong/sc7c-wrong.log` |
+| `bridge-sc7c-right` | 1417 | 17/18 (was 10/18) | line 131: the lever's `waitConfirm` ("Drop it") | `sc7c-right/sc7c-right.log` |
+| `run-sc7-aging.sh` | 1418 | stage 1 6/6 PASS, stage 2 5/5 PASS, stage 3 4/5 FAIL; stage 4 not run | line 11 of `sc7-age-3`: A6 | `sc7-aging/sc7-age-<n>.log` |
+| screenshots | 1419 | n/a | n/a | `shots/` (see below) |
+
+Answers to the watch list:
+
+- **Line 21 (Brindle's first visit):** passes. **D5 onwards:** D5 and D6 pass; D7 fails. A `Wrong valve` toast does not exist: the valve's toast title is `Red valve`.
+- **D7 toast order:** the note reads `-1, 4`. The drained toast list, in order: `Flood bell`, `Water rises`, `PIN Rejected`, `Red valve | The wheel spins. Below the floor, the river pours in.`, `The culvert grate gives` (the mark, index 4). So the cause (index 3) comes before its mark (index 4). The order is right; the step's text match was wrong. Not fixed (bridges are out of scope).
+- **A2 (aging stage 1) levels:** server level 27, client level 27, nominal 27 (`sc7-age-1.log`, the A2 note).
+- **A6 dump (stage 3):** client level 85, crossed `["gallery","warden"]`, toasts so far `["The Warden walks | Something in oilskins climbs out of the stairwell water."]`. Level and crossed pass; the warden toast is present; `wardenShown()` was false, which fails line 11. Stage 4 was not run.
+- **Screenshots:** `/data/tmp/scratch/ded-dbg3/shots/gallery-sw-blue-valve.png` (blue valve, gallery south-west, game 1419) and `/data/tmp/scratch/ded-dbg3/shots/pump-house-brindle.png` (Brindle, pump house). Captured by the bridge; not visually inspected for the overlap question.
+
+Notes for the next fix:
+
+- `bridge-sc7-doom` D7 looks for `Wrong valve`; the toast title is `Red valve`. Bridge text fix needed (owner: whoever owns the showcase bridges).
+- The D10, D13 and D14 failures sit after the culvert step; the sluice route was not completed in this run.
+- The `sc7c-wrong` C4 toast (`Wrong keeper named`) did not appear within 15 s; the toast list for that run was not drained into the log, so the cause is not yet known.
+- A6 `wardenShown()` returns false although the warden is crossed and its toast is present; check how `wardenShown` reads the reveal.
