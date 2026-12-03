@@ -444,3 +444,32 @@ Result: `sc6` 58/61 FAIL. Failing checks: line 265 (contract pinboard), 317 and 
 - Lines 317 and 321 (referral list, HR office): not touched, per the diagnosis above; they fail with the same DIAG shape in `sc6.log` (seq 317, 321).
 
 Log: `/data/tmp/scratch/ded-scbr3/sc6/sc6.log`.
+
+## R3 live run (2026-12-03, keyless server on :3091, logs in `/data/tmp/scratch/ded-r3live/`)
+
+Start: HEAD `4f51c5c4b83d94fb8cd25493228ae310c53d2bf9` (see SC3_R1.md, R3 live run). `git status --short` showed 10 lines (other agents' untracked files, not touched). Each job ran on a fresh game through `ONLY=<job> PLAYTEST_PORT=3091 tools/playtest/se/run-suite.sh`, one at a time, `df -B1M /data /` before each (never under 800 MB).
+
+| Job | Result | First failure | DIAG lines | Log |
+|---|---|---|---|---|
+| `sc6` | 65/66 FAIL | line 291 (seq 291): the contract pinboard check (IT room, lead already held) returned false | 1 (seq 291, `r:false`, snap in `sc6_it_room`) | `/data/tmp/scratch/ded-r3live/sc6/sc6.log` |
+| `sc6-quick` | 33/43 FAIL | line 187 (seq 187): `S.panelWait is not a function` (page error) | 6 (sampled: `r:false` snaps in `sc6_it_room`) | `/data/tmp/scratch/ded-r3live/sc6-quick/sc6-quick.log` |
+| `sc6-noreferral` | 32/42 FAIL | line 187: same page error | 6 | `/data/tmp/scratch/ded-r3live/sc6-noreferral/sc6-noreferral.log` |
+| `sc6-overlap` | 33/44 FAIL | line 187: same page error | 4 | `/data/tmp/scratch/ded-r3live/sc6-overlap/sc6-overlap.log` |
+| `sc6-uncalled` | 32/42 FAIL | line 187: same page error | 4 | `/data/tmp/scratch/ded-r3live/sc6-uncalled/sc6-uncalled.log` |
+| `sc6-reload` | 47/47 PASS | none | 0 | `/data/tmp/scratch/ded-r3live/sc6-reload/sc6-reload.log` |
+
+Watch items (main `sc6` run):
+
+- Confirm-on-top step (bridge line 187, "the confirm is on top of the open form"): passed.
+- factsNone step (bridge line 61, concern form before the records are found): passed.
+- Pack-chip step (bridge line 157, the pack chip holds Done, generic line not shown): passed.
+- Gateway-again step (bridge line 138, seq 276): returned `true`, so the `panelsSeen` DIAG did not print in this run and no `panelsSeen` value was logged.
+- Line 291 DIAG (the first and only failure): the walk to the HR office was refused at seq 279 (`enter` returned ok:false), then blocked (seq 283 to 289, `blocking-ui`) by a "Mail gateway console" display dialog ("Noted: already in your case file.") that the gateway-again step left on screen. The pinboard check then ran in `sc6_it_room` and returned false. Probable cause: the gateway panel is not dismissed after the second open. Not confirmed by a fix or a second run.
+
+Helper-bridge defect (the four variant bridges): `bridge-sc6-quick`, `-noreferral`, `-overlap` and `-uncalled` do not define `S.panelWait` or the gateway-again step (grep: 0 definitions; `bridge-sc6` and `bridge-sc6-reload` have them). Every one of the four fails at line 187 with `S.panelWait is not a function`, so their later checks are not testing the game. Fix belongs to the bridge owner; not edited here.
+
+Extra run (not in the suite list; screenshot run): the harness has no screenshot step in `bridge-sc6`, so `/data/tmp/scratch/ded-r3live/sc6-shot-bridge.jsonl` is a scratch copy of it with one `{"cmd":"screenshot"}` line after the pack-chip eval (line 157). Run on a fresh game (GAME_ID 1497), it scored 61/66 FAIL, first failure line 267 (seq 267, the gateway step, `r:false` in `sc6_hr_office`). Its gateway-again step did fail (seq 277 DIAG: `"r":{"left":[],"pt":"","seen":1},"panelsSeen":1`: the "Outside recipients" panel did not reopen on the second use). That is the `panelsSeen` DIAG the review asked about, and it contradicts the main run, where the same step passed. This points to a timing-dependent gateway step, not a fixed bug. Other DIAGs in that run: seq 315 (concern form, `r:false`), seq 325 (phone chat), seq 415 (case stood, `bad`/`nog` flags).
+
+Screenshot: `/data/tmp/scratch/ded-r3live/sc6-chips.png` (taken at the pack-chip step of the extra run). It shows the concern form "Raise a concern with HR" with the chips drawn: the facts "Gateway log: Fern's account sent design files to the client's review address" and "Device check: Callum's and Joss's personal phones are not enrolled", the conclusion chip "Anyone who opened the pack is a risk", the "Your report" box, and "Check my report".
+
+Nothing was edited, committed or trimmed in code, scenarios or bridges.

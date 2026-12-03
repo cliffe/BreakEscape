@@ -470,3 +470,30 @@ Notes:
 - The line 169 backfire check now passes on the helper fix from 48c288e2b (the key is seen in the ring). The first key-held check ran and returned `true` before the 15 s wait.
 - The floor-plan stall did not recur. The move to `sc3_floor_plan` arrived at (188,88), `interact` returned ok (seq 113), and the courier-desk wait returned `true` (seq 115). `roomContents('sc3_floor')` was not recorded because there was no stall to read.
 - The "Noted: already in your case file" check at line 119 (seq 118) passed in the full run.
+
+## R3 live run (2026-12-03, keyless server on :3091, logs in `/data/tmp/scratch/ded-r3live/`)
+
+Start: HEAD `4f51c5c4b83d94fb8cd25493228ae310c53d2bf9` (one commit past the requested f579c886c, which is its ancestor: `L6 live R1 fixes`). `git status --short` showed 10 lines (untracked `scenarios/eh_lodge/ink/ded_l_*.ink.json` from other agents; not touched). Server on :3091 restarted at that HEAD and stopped after the last job. Each job ran on a fresh game through `ONLY=<job> PLAYTEST_PORT=3091 tools/playtest/se/run-suite.sh`, one at a time. Disk before each job: /data 3.5 to 3.8 GB free, / 1.03 to 1.06 GB free (the 800 MB stop line was never near).
+
+Five of the eight jobs are in run-suite's JOBS list. `sc3-favours-checked`, `sc3-favours-cardholder` and `sc3-favours-backfire-checked` are not, so their bridge files were run by hand with the same harness, check-bridge and sprite-restore steps (`/data/tmp/scratch/ded-r3live/run-unlisted.sh`). They write `.check` and `.log` but no `table.md`.
+
+| Job | Result | First failure | DIAG | Log |
+|---|---|---|---|---|
+| `sc3-favours` | 47/48 FAIL | line 309 (seq 309, bridge line 154): the board check ran 1 ms after `waitBoard` and returned false; the failing conjunct was not isolated | none | `/data/tmp/scratch/ded-r3live/sc3-favours/sc3-favours.log` |
+| `sc3-favours-checked` (by hand) | 27/28 FAIL | line 69 (seq 69): hub choice "Who's been in this week..." not offered | none | `/data/tmp/scratch/ded-r3live/sc3-favours-checked/sc3-favours-checked.log` |
+| `sc3-favours-cardholder` (by hand) | 9/9 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-cardholder/sc3-favours-cardholder.log` |
+| `sc3-favours-backfire` | 37/37 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-backfire/sc3-favours-backfire.log` |
+| `sc3-favours-backfire-checked` (by hand) | 23/24 FAIL | line 49 (seq 49): same hub choice as `checked` | none | `/data/tmp/scratch/ded-r3live/sc3-favours-backfire-checked/sc3-favours-backfire-checked.log` |
+| `sc3-favours-declined` | 25/26 FAIL | line 147 (seq 147): board cell check (same shape as the line-309 failure) returned false | none | `/data/tmp/scratch/ded-r3live/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours-lost` | 23/23 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-lost/sc3-favours-lost.log` |
+| `sc3-favours-release` | 35/35 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-release/sc3-favours-release.log` |
+
+Watch items:
+
+- J1.1b leak check (before the drawer): the leak eval at seq 28 returned `true` (seq 29); the parity probe at seq 32 returned `true` (seq 33).
+- J1.5a leak check (after the cupboard and master key, drawer still shut): eval at seq 266 returned `true` (seq 267).
+- "Two minutes" text: the wait for "I've asked IT for a pass. Two minutes..." returned `true` (seq 163).
+- The board-open check in `sc3-favours` (line 309) and `sc3-favours-declined` (line 147) failed on the same kind of board-cell assertion. Not diagnosed in this run; the next step is to dump `board()` at that point.
+- The hub choice "Who's been in this week..." is missing in both the `checked` and `backfire-checked` runs (lines 69 and 49). Shared cause likely; not diagnosed here.
+
+Nothing was edited, committed or trimmed: no bridge, scenario or code change; logs stayed under the size limit.
