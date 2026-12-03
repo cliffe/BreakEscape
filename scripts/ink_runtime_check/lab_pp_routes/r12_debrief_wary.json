@@ -1,0 +1,48 @@
+{
+ "globals": {
+  "kp_creds_captured": true,
+  "kp_signed_in": true,
+  "kp_usb_foothold": true,
+  "kp_store_picked": true,
+  "kp_badge_tailgated": true,
+  "kp_dev_wary": true
+ },
+ "steps": [
+  {
+   "note": "Debrief: a wary Dev gets the no-host-name line and no easy line"
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Walk me through it",
+    "Paper, people"
+   ]
+  },
+  {
+   "said": [
+    "Dev got wary the moment you had no host"
+   ],
+   "notSaid": [
+    "came off the visitor book"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "File it"
+   ]
+  },
+  {
+   "said": [
+    "I'll file it with no names in"
+   ],
+   "notSaid": [
+    "Today was easy",
+    "nobody challenged you"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
