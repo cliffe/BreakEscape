@@ -1191,6 +1191,11 @@
         "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. A figure too dark to make out in the corridor was still a fact you could be sure of.",
         "notes": [
           {
+            "suspect": "sc1_partner",
+            "condition": "globalVars.deduction_outcome_sc1_partner === 'right_guilty'",
+            "text": "Rufus Thorne was the one clue nobody could show you: no photo, slip or log places him at nine. Two guests were seen elsewhere and two had to be in the corridor, so the count left him there."
+          },
+          {
             "suspect": "sc1_niece",
             "condition": "globalVars.deduction_outcome_sc1_niece === 'wrong_guilty'",
             "text": "Ada Pellow inherits and was on the landing, but the keypad log shows she never had the study code."

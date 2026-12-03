@@ -18,7 +18,7 @@ Rufus Thorne: Still at it? Fair enough. Ask away.
 
 === ask_nine ===
 Rufus Thorne: About the house, here and there. I'd not noticed the clock; Aubrey hated people who did.
-Rufus Thorne: Aubrey's gadgets log everything now, doors and photos and all. You'd know better than me.
+Rufus Thorne: Aubrey's gadgets log everything now, doors and photos and all. Nothing I know of has me down at nine.
 -> hub.topics
 
 === ask_own ===
