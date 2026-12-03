@@ -24,14 +24,16 @@
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings } from '../../systems/deduction-strings.js';
+import { readout as doomReadout } from '../../systems/doom-model.js';
+import { renderIconBoard, closeIconLayers, newIconState, iconTestState } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
 
-const txt = (s) => displayDashes(s == null ? '' : String(s));
+export const txt = (s) => displayDashes(s == null ? '' : String(s));
 
-function h(tag, props = {}, ...kids) {
+export function h(tag, props = {}, ...kids) {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
         if (v === undefined || v === null || v === false) continue;
@@ -46,25 +48,26 @@ function h(tag, props = {}, ...kids) {
     return node;
 }
 
-function icon(name, size = 16) {
+export function icon(name, size = 16) {
     return h('img', { class: 'ib-icon ded-icon', src: `${ICON}${name}.png`, alt: '', 'aria-hidden': 'true', width: size, height: size });
 }
 
 const OUTCOME_KEY = { right_guilty: 'outcomeRightGuilty', wrong_guilty: 'outcomeWrongGuilty', missed_guilty: 'outcomeMissedGuilty', right_clear: 'outcomeRightClear' };
 const GOOD = new Set(['right_guilty', 'right_clear']);
 
-function outcomeRow(word, good) {
+export function outcomeRow(word, good) {
     return h('p', { class: `ded-outcome ${good ? 'ded-good' : 'ded-bad'}` }, icon(good ? 'mark-tick' : 'mark-cross'), h('span', { class: 'ded-outcome-word', text: word }));
 }
 
 /** A radio group with a roving tabindex: Tab enters on the checked one, the arrow keys move and select. */
-function radioGroup({ label, suspect, options, checked, onPick, onReclick, cls }) {
+export function radioGroup({ label, suspect, options, checked, onPick, onReclick, cls }) {
     const group = h('div', { class: `ded-radios ${cls || ''}`.trim(), role: 'radiogroup', 'aria-label': label });
     let viaArrow = false;
     const btns = options.map((o) => {
         const on = o.value === checked;
         const b = h('button', { type: 'button', class: `ded-radio${on ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(on),
-            tabindex: on || (checked == null && o === options[0]) ? '0' : '-1', 'data-suspect': suspect, 'data-control': o.control, text: o.label });
+            tabindex: on || (checked == null && o === options[0]) ? '0' : '-1', 'data-suspect': suspect, 'data-control': o.control, text: o.iconUrl ? null : o.label, 'aria-label': o.iconUrl ? o.label : null, title: o.iconUrl ? o.label : null },
+            o.iconUrl ? [h('img', { class: 'ded-radio-icon', src: o.iconUrl, alt: '', 'aria-hidden': 'true', width: 32, height: 32 }), h('span', { class: 'ded-radio-word', text: o.label })] : null);
         b.addEventListener('click', () => { if (!on) onPick(o.value, { viaArrow }); else if (onReclick) onReclick(o.value); });
         return b;
     });
@@ -143,18 +146,18 @@ function partsList(parts, withLead) {
 // ---------------------------------------------------------------- the verdict popover
 
 /** The popover state lives on the board's body, which outlives every re-render: { suspect, focus, off }. */
-function popState(root) {
+export function popState(root) {
     if (!root._dedPop) root._dedPop = { suspect: null, focus: false, off: null };
     return root._dedPop;
 }
 
-function teardownPop(root) {
+export function teardownPop(root) {
     const pop = root._dedPop;
     if (pop && pop.off) { pop.off(); pop.off = null; }
 }
 
 /** Does this mark have anything to open? Guilty with several profiles, or clear with a clue held. */
-function popoverFor(model, s, mark) {
+export function popoverFor(model, s, mark) {
     if (mark === 'guilty') return model.profiles.length > 1;
     if (mark === 'clear') return s.slots.some((y) => y.cells.some((c) => c.state === 'shown'));
     return false;
@@ -246,7 +249,7 @@ export function closePopover(root) {
     return true;
 }
 
-function headshot(suspectId, social) {
+export function headshot(suspectId, social) {
     const person = (Array.isArray(social?.people) ? social.people : []).find((p) => p && p.id === suspectId) || {};
     const box = h('span', { class: 'ded-headshot', 'aria-hidden': 'true' });
     const record = npcRecordFor({ npcId: person.npcId || person.npc || suspectId });
@@ -489,6 +492,37 @@ export class DeductionBoard {
         this._busy = false;
         this._seenDone = false;
         this._notesPointed = false;
+        this._icon = null; // the icon view's own state (words, key sheet, tip, strips), made on first use
+    }
+
+    /** The doom bar's state for the header tide chip: { shown, readout, labels, level }, or null without a bar. */
+    doomView() {
+        try {
+            const bar = typeof window !== 'undefined' ? window.doomBar : null;
+            if (!bar || typeof bar.getView !== 'function') return null;
+            const v = bar.getView();
+            const cfg = bar.config || {};
+            const max = Number(cfg.max) || 100;
+            const level = typeof v.level === 'number' ? v.level : 0;
+            const NEAR = 0.15; // hideLabelsUntilNear, as the bar's own labels (doom-bar-ui.js)
+            const marks = (cfg.thresholds || []).filter((t) => t && typeof t.at === 'number').map((t) => {
+                const passed = (v.crossed || []).includes(t.id);
+                const label = !cfg.hideLabelsUntilNear || passed || level >= t.at - NEAR * max ? (t.label || t.id) : '?';
+                return { id: t.id, at: t.at, passed, label };
+            });
+            return { shown: v.shown === true, readout: doomReadout(cfg.display, level, max), labels: { name: cfg.label || '', marks }, level };
+        } catch (e) { return null; }
+    }
+
+    /** What the runtime remembers of each call this session (memory only), for the result strips. */
+    lastVerdicts() {
+        const out = {};
+        const rt = this.runtime;
+        if (!rt || typeof rt.lastVerdict !== 'function') return out;
+        for (const id of this.social?.deduction?.suspects || []) {
+            try { const v = rt.lastVerdict(id); if (v) out[id] = v; } catch (e) { /* no memory of that call */ }
+        }
+        return out;
     }
 
     get runtime() {
@@ -577,11 +611,22 @@ export class DeductionBoard {
         this._scrollView = this.view;
         const cv = this.caseView();
         const S = this.S;
-        this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() });
+        const icons = this.social?.deduction?.boardView === 'icons';
+        const session = icons ? (this._icon ||= newIconState()).session : null;
+        const opts = { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() };
+        if (icons && this.view === 'board') {
+            Object.assign(opts, {
+                iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
+                lastVerdicts: this.lastVerdicts(), doomView: this.doomView()
+            });
+        }
+        this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.
         if (this.model.introLine) this._intro = this.model.introLine;
         else if (this._intro && !this.model.closed) this.model.introLine = this._intro;
         this.dmodel = null;
+        let tipFire = false;
+        this._iconMsgs = [];
         this.progress.textContent = txt(this.model.progress.line);
         if (this.view === 'debrief') {
             this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv, { finishEnds: this.runtime?.getState?.()?.finishEnds });
@@ -592,18 +637,39 @@ export class DeductionBoard {
             renderRetry(this.body, this.M.buildRetryModel(cv), { S, retry: () => this.retry(), decline: () => this.decline() });
         } else {
             this.title.textContent = txt(this.model.title);
-            renderDeductionBoard(this.body, this.model, {
+            const handlers = {
                 S, social: this.social, retryDue: cv.retry === 'due',
                 mark: (s, m, o) => this.setMark(s, m, o),
                 refresh: () => this.render(),
                 makeCall: () => this.makeCall(),
                 viewDebrief: () => this.showView('debrief')
-            });
+            };
+            if (this.model.boardView === 'icons') {
+                tipFire = this._renderIcons(handlers);
+            } else {
+                renderDeductionBoard(this.body, this.model, handlers);
+            }
         }
         this.body.setAttribute('aria-label', txt(this.title.textContent));
         this._restoreFocus(key);
         this.body.scrollTop = scrollTop;
         if (this.view === 'board') settlePopover(this.body);
+        // The one-time count tip is marked seen last, after the baseline is kept (the runtime's write may re-render)
+        if (tipFire) { try { this.runtime?.markTipSeen?.('count'); } catch (e) { /* the tip shows again next time */ } }
+    }
+
+    /** Draw the icon board, then keep the session facts the next build needs. True when the count tip fired. */
+    _renderIcons(handlers) {
+        const st = this._icon;
+        const ib = this.model.iconBoard;
+        if (ib.tip.fire) { st.tipOpen = true; st.tipShown = true; }
+        const msgs = renderIconBoard(this.body, this.model, handlers, st) || [];
+        if (ib.ready !== null) { st.session.readySeen = true; if (ib.readyAppears) msgs.push(ib.labels.readyLive); }
+        if (ib.rows.some((r) => r.newlyFull)) st.session.fullPulsed = true;
+        st.session.baseline = ib.full.slice();
+        this._iconMsgs = msgs.filter(Boolean);
+        if (this._iconMsgs.length) this.announce(this._iconMsgs.join(' '));
+        return ib.tip.fire;
     }
 
     // ── marks ──
@@ -627,7 +693,8 @@ export class DeductionBoard {
         // The first note of a visit, with no call made yet: the banner now says how a call is made; read it out once
         const pointer = mark !== 'undecided' && !this._notesPointed ? this.model.notesMarkedLine : null;
         if (pointer) this._notesPointed = true;
-        if (said || pointer) this.announce([said, pointer].filter(Boolean).join(' '));
+        // the Sherlock click (or any icon cue) that this mark just caused is read after the confirmation, not instead of it
+        if (said || pointer) this.announce([said, pointer, ...(this._iconMsgs || [])].filter(Boolean).join(' '));
     }
 
     // ── the final call ──
@@ -705,6 +772,7 @@ export class DeductionBoard {
     /** × and Esc (when no layer is open) reach here through the scene's requestClose(). */
     requestClose() {
         if (this.view === 'board' && closePopover(this.body)) return;
+        if (this.view === 'board' && this.model?.boardView === 'icons' && closeIconLayers(this._icon, () => this.render())) return;
         if (this.view === 'retry') { this.decline(); return; }
         if (this.view === 'debrief') { this.finish(); return; }
         this.markSeen();
@@ -728,7 +796,9 @@ export class DeductionBoard {
         const counts = {};
         for (const c of m.counts) counts[c.clue] = { count: c.count, found: c.found };
         const dm = this.dmodel;
+        const icons = iconTestState(m, this._icon);
         return {
+            ...icons,
             view: this.view, title: m.title, closed: m.closed, canSubmit: m.canSubmit,
             submitBlockedBy: m.submitBlockedBy ? [...m.submitBlockedBy] : null,
             progress: { found: m.progress.found, total: m.progress.total },
@@ -757,6 +827,7 @@ export class DeductionBoard {
 
     destroy() {
         teardownPop(this.body);
+        if (this._icon?.offTile) { this._icon.offTile(); this._icon.offTile = null; }
         this._closeConfirm();
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
     }
