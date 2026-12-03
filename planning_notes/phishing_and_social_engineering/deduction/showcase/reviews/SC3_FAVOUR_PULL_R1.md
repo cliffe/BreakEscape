@@ -410,3 +410,24 @@ sync and start-tip knot are correct. Fix: `bridge-sc3-favours-checked` line 69 a
 only the text after the last "Where do I start?" prompt of the final snapshot; test
 `test/js/sc3-start-tip-bridge.test.mjs`. Re-run of sc3-favours-checked on :3101: 29/29 PASS (logs in
 /data/tmp/scratch/sc3-fp-fix/).
+
+## FP-P live run 2
+
+HEAD b7f0441fe3d30e2d94b4314b21e359de34d1bf45 at run start. Keyless server on :3101 at that commit (the shared
+tree also held 22 uncommitted edits from other sessions, unchanged by this run). One job at a time, a fresh game
+per job, `ONLY=<job> PLAYTEST_PORT=3101 tools/playtest/se/run-suite.sh`. Logs in
+/data/tmp/scratch/sc3-fp-live2/ (one folder per job). Order as run: late first; its PASS allowed the rest.
+
+| # | Job | Pass count | First failure | LANE_TIMES (door to book / door to call) |
+|---|---|---|---|---|
+| 1 | sc3-favours-late | 36/36 PASS | none (three non-failing waitFor warnings) | door_to_book_ms=182266 door_to_call_ms=193228 |
+| 2 | sc3-favours-backfire | 26/38 FAIL | line 163 (seq 163): the minigame-open wait (`currentMinigame`) returned false; 12 assertions failed in all | none noted |
+| 3 | sc3-favours-backfire-checked | 22/22 PASS | none | none noted |
+| 4 | sc3-favours-declined | 30/30 PASS | none | none noted |
+| 5 | sc3-favours-lost | 23/23 PASS | none | none noted |
+| 6 | sc3-favours | 50/50 PASS | none | none noted |
+| 7 | sc3-favours-release | 35/35 PASS | none | none noted |
+
+Only sc3-favours-late wrote a LANE_TIMES note into its log. The other jobs' logs and check files contain none.
+sc3-favours-backfire failed on the first run after late passed; per the run order only a late failure was a stop, so the
+rest ran. Disk stayed above 800 MB free on both / and /data before every job.
