@@ -340,3 +340,11 @@ it calls `recordVerdict`.
    | `npc-hostile-config` | 5/5 |
    | `punch-seated-pair` | 3/3 |
    | `combat-input` | 3/3 |
+
+### Round 2 outcomes (fixes)
+
+- **R2-1:** `punchOrigin(player)` (player-combat.js) is the one origin, used by `checkForHits` and `stillInReach`, which still calls the real `bodyOverlapsCone`. New combat tests use the real cone with a real `PlayerCombat`: nobody moved, the hit lands (22 px below the feet); stepped 40 px away, hostile and `npc_attacked` with no damage.
+- **R2-2:** `fightPending` is per suspect and lasts until the request settles; a second punch gets `reason: 'asking'` with no confirm and no request. The mark is cleared only when no verdict is held. A late recorded answer starts the fight (`lateFight`: hostile + `npc_attacked`, no damage), so "started a fight" is true. Test: time out, punch again, then resolve.
+- **R2-3:** the R1-5 test uses a slow stub and checks the mark at the moment the request goes out; a dropped connection (no status) keeps the mark; a refusal clears it. The hung-request test asserts the mark stays after `limit`.
+- **R2-4:** both bridges lost the console shortcut (a punch that never reaches the suspect fails the step) and now assert hostile and `hp < maxHP` after "Fight". Bridge results are below.
+- **R2-5:** "Not yet" asserts no `ded_fight` global again. **R2-6:** left for the server-side `source` (rare).

@@ -53,6 +53,12 @@ function landPunch(combat, npcId, damage, wasHostile) {
   if (damage > 0) combat.applyDamage(npcId, damage);
 }
 
+/** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */
+export function punchOrigin(player) {
+  const footOffsetY = player.isAtlas ? 31 : 23;
+  return { x: player.x, y: player.y + footOffsetY };
+}
+
 export class PlayerCombat {
   /** Is this NPC (still) inside the punch cone with a clear line from the player's feet? */
   stillInReach(npcSprite, punchRange) {
@@ -60,7 +66,8 @@ export class PlayerCombat {
       if (!npcSprite || !window.player) return false;
       const feet = playerFeet(window.player) || { x: window.player.x, y: window.player.y };
       const direction = window.player.lastDirection || 'down';
-      if (!this.bodyOverlapsCone(npcSprite.body, window.player.x, window.player.y, direction, punchRange)) return false;
+      const origin = punchOrigin(window.player);
+      if (!this.bodyOverlapsCone(npcSprite.body, origin.x, origin.y, direction, punchRange)) return false;
       return wallClearFrom(feet, npcSprite, { combat: true });
     } catch (e) { return false; }
   }
@@ -426,12 +433,8 @@ export class PlayerCombat {
       return;
     }
 
-    const isAtlas = window.player.isAtlas;
-    // Foot-centre offset from sprite pivot (sprite uses 0.5 anchor = centre)
-    const footOffsetY = isAtlas ? 31 : 23;
-
-    const playerX = window.player.x;          // Horizontally centred
-    const playerY = window.player.y + footOffsetY; // Feet position
+    // Foot-centre origin (sprite uses 0.5 anchor = centre); shared with stillInReach
+    const { x: playerX, y: playerY } = punchOrigin(window.player);
     const punchRange = COMBAT_CONFIG.player.punchRange;
     
     // Get damage from current mode

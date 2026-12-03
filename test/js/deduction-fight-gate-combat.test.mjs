@@ -39,7 +39,7 @@ const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {}')}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
-const { PlayerCombat } = await import(dataUrl(combatSrc));
+const { PlayerCombat, punchOrigin } = await import(dataUrl(combatSrc));
 
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -172,4 +172,48 @@ test('EP1-R1-3: "Fight" recorded but the suspect has moved out of reach: hostile
     assert.deepEqual(damaged, []);
     assert.equal(sys.isNPCHostile('ded_g'), true);
     assert.deepEqual(named('npc_attacked:ded_g'), ['npc_attacked:ded_g']);
+});
+
+// EP1-R2-1: the fresh hit after "Fight" measures from the feet with the REAL cone (no stub): nobody moved, it lands;
+// moved out of reach, it does not. A real PlayerCombat instance, so bodyOverlapsCone / isInCone are the shipped code.
+function realPunch(sprites, runtime) {
+    window.player = { x: 100, y: 100, lastDirection: 'down', isAtlas: true };
+    const body = (x, y) => ({ left: x - 9, right: x + 9, top: y - 5, bottom: y + 5, width: 18, height: 10 });
+    const made = sprites.map(([npcId, x, y]) => ({ npcId, x, y, visible: true, body: body(x, y) }));
+    window.rooms = { hall: { npcSprites: made } };
+    window.deductionRuntime = runtime;
+    damaged = [];
+    const pc = Object.create(PlayerCombat.prototype);
+    pc.getCurrentModeConfig = () => ({ damage: 10 });
+    pc.applyDamage = (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); };
+    pc.hitboxGraphics = null;
+    quiet(() => pc.checkForHits());
+    return made;
+}
+test('EP1-R2-1: real cone, nobody moved: the hit after "Fight" lands; the origin is the feet', async () => {
+    reset();
+    npcs.set('ded_h', { id: 'ded_h' });
+    assert.deepEqual(punchOrigin({ x: 100, y: 100, isAtlas: true }), { x: 100, y: 131 });
+    assert.deepEqual(punchOrigin({ x: 100, y: 100 }), { x: 100, y: 123 });
+    let resolve;
+    // 22 px below the feet, facing down: in the cone from the feet, outside it from the sprite centre
+    realPunch([['ded_h', 100, 153]], { fightGate: () => 'confirm', startFight: () => new Promise((r) => { resolve = r; }) });
+    assert.deepEqual(damaged, []);
+    resolve({ started: true });
+    await tick(); await tick();
+    assert.deepEqual(damaged, ['ded_h']);
+    assert.equal(sys.isNPCHostile('ded_h'), true);
+});
+test('EP1-R2-1: real cone, the suspect stepped 40 px away during the confirm: hostile, npc_attacked, no damage', async () => {
+    reset();
+    npcs.set('ded_i', { id: 'ded_i' });
+    let resolve;
+    const made = realPunch([['ded_i', 100, 153]], { fightGate: () => 'confirm', startFight: () => new Promise((r) => { resolve = r; }) });
+    const s = made[0];
+    s.y += 40; s.body = { left: 91, right: 109, top: 188, bottom: 198, width: 18, height: 10 };
+    resolve({ started: true });
+    await tick(); await tick();
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_i'), true);
+    assert.deepEqual(named('npc_attacked:ded_i'), ['npc_attacked:ded_i']);
 });

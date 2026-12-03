@@ -1000,16 +1000,25 @@ export function installDeductionRuntime({
     // refusal or no answer means no fight. A scenario with no case has no runtime, so no gate (§4.10).
     const hostileNow = (s) => { try { return window.npcHostileSystem?.isNPCHostile?.(s) === true; } catch (e) { return false; } };
     let fightAsking = null;
+    const fightPending = new Set(); // suspects whose fight request has not settled (EP1-R2-2)
     /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; else "pass". */
     function fightGate(s) {
         if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
         if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
         return 'confirm';
     }
+    /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
+    function lateFight(s) {
+        try {
+            if (hostileNow(s) || koNow(s)) return;
+            window.npcHostileSystem?.setNPCHostile?.(s, true);
+            window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+        } catch (e) { /* the verdict stands either way */ }
+    }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
     async function startFight(s) {
         if (fightGate(s) !== 'confirm') return { started: false, reason: 'pass' };
-        if (fightAsking) return { started: false, reason: 'asking' };
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         const ask = window.gameConfirm;
         if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
         fightAsking = s;
@@ -1031,23 +1040,31 @@ export function installDeductionRuntime({
             // it is cleared when the answer is not a recorded verdict (R1-5)
             const fightKey = `${PREFIX.fight}${s}`;
             writeState(fightKey, true);
+            // The mark stays while the answer may still arrive; it goes only when no verdict is held (R2-2, R2-3)
+            const dropMark = () => { if (!kase.verdicts?.[s]) writeState(fightKey, null); };
+            fightPending.add(s);
             const job = enqueue(async () => {
                 const answer = await request('verdict', { suspect: s, value: 'guilty', kind: 'ko', source: 'fight' });
-                if (!(answer && answer.recorded)) writeState(fightKey, null);
+                if (!(answer && answer.recorded)) dropMark();
                 return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen, 'fight');
             });
+            job.then(() => fightPending.delete(s), () => fightPending.delete(s));
             // No time limit on the server is no fight (R1-2); a late recorded answer still updates the case
             let timer = null;
             const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, limit: true }), verdictLimitMs); });
             const out = await Promise.race([job, limit]);
             clearTimeout(timer);
             if (out && out.limit) {
-                job.then((late) => { if (!(late && late.recorded)) writeState(fightKey, null); }, () => writeState(fightKey, null));
+                // A late recorded answer makes the toast true: the fight starts then (hostile, npc_attacked, no damage)
+                job.then((late) => {
+                    if (late && late.recorded) lateFight(s);
+                    else if (!(late && late.error && keepsEntry(late.error))) dropMark();
+                }, () => {});
                 warn(S.fightRefused);
                 return { started: false, reason: 'limit' };
             }
             if (out && out.recorded === true) return { started: true, outcome: out.outcome };
-            writeState(fightKey, null);
+            if (!(out && out.error && keepsEntry(out.error))) dropMark();
             warn(S.fightRefused);
             return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
         } finally {

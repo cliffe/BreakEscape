@@ -76,7 +76,7 @@ function apiFrom(stub, log) {
 
 const SLOTS = [{ id: 'access', label: 'Access' }, { id: 'motive', label: 'Motive' }];
 
-function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {}, hang = false } = {}) {
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {}, hang = false, slow = false, drop = false } = {}) {
     const scenario = clone({ social: FIX.social, ...bootstrap, ...scenarioKeys });
     Object.assign(scenario.social.deduction, { slots: SLOTS }, deduction);
     const dispatcher = spyDispatcher();
@@ -109,8 +109,14 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, curren
     window.gameState.globalVariables = proxy;
     const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
     const log = [];
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: hang ? { post: () => new Promise(() => {}) } : apiFrom(routeStub, log), verdictLimitMs: 200 });
-    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
+    // slow: each post waits for release(); `atRequest` holds g['ded_fight:ded_x'] as it was when the request went out
+    let release = () => {};
+    const gate = new Promise((r) => { release = r; });
+    const atRequest = [];
+    const real = apiFrom(routeStub, log);
+    const slowApi = { async post(endpoint, body) { atRequest.push(g['ded_fight:ded_x']); await gate; return real.post(endpoint, body); } };
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: drop ? { post: async () => { throw new Error('connection dropped'); } } : slow ? slowApi : hang ? { post: () => new Promise(() => {}) } : apiFrom(routeStub, log), verdictLimitMs: 200 });
+    return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log, release, atRequest };
 }
 const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
 const named = (t, name) => t.writes.filter((w) => w[0] === name);
@@ -170,6 +176,7 @@ test('"Not yet": no request, no verdict, no global; the next punch asks again', 
     await settle();
     assert.equal(t.log.length, 0);
     assert.equal(t.rt.isLocked('ded_x'), false);
+    assert.equal(t.g['ded_fight:ded_x'], undefined);
     assert.equal(t.rt.fightGate('ded_x'), 'confirm');
     await t.rt.startFight('ded_x');
     assert.equal(asked.length, 2);
@@ -214,7 +221,7 @@ test('"Fight": one ko verdict through the verdict route (source "fight"); starte
 
 test('a refused verdict starts no fight: a warning, nothing queued, the gate still asks', async () => {
     const t = setup({ hostile: calm() });
-    t.stub.script('verdict', { recorded: false, reason: 'kind not allowed' });
+    t.stub.script('verdict', { recorded: false, reason: 'kind not allowed', case: {} });
     confirmWith([true]);
     const out = await t.rt.startFight('ded_x');
     assert.deepEqual(out, { started: false, reason: 'kind not allowed' });
@@ -271,8 +278,9 @@ test('EP1-R1-2: a hung verdict request gives up at the limit: "You can\'t start 
     assert.deepEqual(out, { started: false, reason: 'limit' });
     assert.equal(t.toasts.at(-1)[0], S.fightRefused);
     assert.equal(t.rt.fightGate('ded_x'), 'confirm');
-    await t.rt.startFight('ded_x');
-    assert.equal(asked.length, 2, 'not stuck asking');
+    assert.equal(t.g['ded_fight:ded_x'], true, 'the mark is kept while the answer may still come');
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'asking' });
+    assert.equal(asked.length, 1, 'single-flight: no second confirm while the request is pending');
     t.rt.uninstall();
 });
 
@@ -294,20 +302,48 @@ test('EP1-R1-4: a strict case adds "A wrong one loses the mission." to the defau
     own.rt.uninstall();
 });
 
-test('EP1-R1-5: the fight mark is written before the request and cleared when the answer is not recorded', async () => {
-    const t = setup({ hostile: calm() });
+test('EP1-R1-5 / R2-3: the fight mark is on before the request goes out, cleared on a refusal, kept when the answer is lost', async () => {
+    const t = setup({ hostile: calm(), slow: true });
     confirmWith([true]);
-    await t.rt.startFight('ded_x');
-    const marks = named(t, 'ded_fight:ded_x').map((w) => w[1]);
-    assert.equal(marks[0], true);
-    assert.equal(named(t, 'ded_fight:ded_x')[0] && t.writes.indexOf(named(t, 'ded_fight:ded_x')[0]) < t.writes.length, true);
+    const p = t.rt.startFight('ded_x');
+    await settle();
+    assert.deepEqual(t.atRequest, [true], 'written before the request');
+    t.release();
+    assert.equal((await p).started, true);
     t.rt.uninstall();
     const r = setup({ hostile: calm() });
-    r.stub.script('verdict', { recorded: false, reason: 'kind not allowed' });
+    r.stub.script('verdict', { recorded: false, reason: 'kind not allowed', case: {} });
     confirmWith([true]);
     await r.rt.startFight('ded_x');
-    assert.equal(r.g['ded_fight:ded_x'], undefined);
+    assert.equal(named(r, 'ded_fight:ded_x')[0][1], true);
+    assert.equal(r.g['ded_fight:ded_x'], undefined, 'a refusal clears it');
     r.rt.uninstall();
+    // a dropped connection (no status): the answer may have been stored, so the mark stays
+    const lost = setup({ hostile: calm(), drop: true });
+    confirmWith([true]);
+    const out = await lost.rt.startFight('ded_x');
+    assert.equal(out.started, false);
+    assert.equal(lost.g['ded_fight:ded_x'], true, 'a lost answer keeps the mark');
+    lost.rt.uninstall();
+});
+
+test('EP1-R2-2: after the time limit a second punch opens no second confirm and keeps the mark; the late answer starts the fight', async () => {
+    const hostileSet = new Set();
+    const hostile = { isNPCHostile: (s) => hostileSet.has(s), isNPCKO: () => false, setNPCHostile: (s) => hostileSet.add(s) };
+    const t = setup({ hostile, slow: true });
+    const asked = confirmWith([true, true]);
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'limit' });
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'asking' });
+    assert.equal(asked.length, 1);
+    assert.equal(t.g['ded_fight:ded_x'], true);
+    assert.equal(hostileSet.has('ded_x'), false, 'calm until the answer');
+    t.release();
+    await settle(30);
+    assert.equal(t.g['ded_fight:ded_x'], true, 'the recorded verdict keeps its mark');
+    assert.equal(hostileSet.has('ded_x'), true, 'the late answer makes "started a fight" true');
+    assert.equal(emitted(t, 'npc_attacked:ded_x').length, 1);
+    assert.equal(verdicts(t).length, 1, 'one request only');
+    t.rt.uninstall();
 });
 
 test('EP1-R1-6: a suspect who turns hostile during the confirm: no request, no "can\'t start" toast', async () => {
