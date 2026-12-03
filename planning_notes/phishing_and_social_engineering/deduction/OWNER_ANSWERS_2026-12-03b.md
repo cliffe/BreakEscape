@@ -24,6 +24,7 @@ Relayed by BE0 (the integrator) from the owner's form. Owner notes are quoted ex
 - sc7_start_level: b, start 29 with the bell at +10 (**differs**).
 - lodge_lures_mailbox: b, port the server lure judge as its own packet (**differs**).
 - sc3_locker_door: b, fix the map now and probe after (**differs**).
+- tide_feedback (owner note): "Getting calls wrong and seeing the doom/tide progress should provide useful feedback." Folded into `CULT_PENALTY_PLAN.md` §5 (a beat per call outcome, the delta pill, the gauge legend).
 - All a: lodge_tide_start, lodge_finale_damage, lodge_sea_door_skip, lodge_worst_case_difficulty, lodge_prefight_heal, lodge_handler_voiced, lodge_wrong_call_cost, sc3_price_after_check, sc3_askers_walk_out, sc3_retire_cardholder, sc3_closing_line, lodge_sigil_line, lodge_hint_scope, lodge_vouch_caution, lodge_rite_deadline, lodge_every_call_lost, lodge_kwame_report, sc3_wren_check.
 
 ## Order requested by BE0
