@@ -5941,6 +5941,11 @@ module BreakEscape
         return { success: false, error: 'Task is server-completed only' }
       end
 
+      # Cult penalty plan E-A1 (opt-in task keys): the task needs a server-written global true, and
+      # it is closed while another one is. Neither key present: nothing changes.
+      key_refusal = task_global_key_refusal(task, skipping: false)
+      return { success: false, error: key_refusal } if key_refusal
+
       # Validate based on task type
       case task['type']
       when 'collect_items'
@@ -6017,6 +6022,10 @@ module BreakEscape
       # Process onComplete actions
       process_task_completion(task)
 
+      # skipsOnComplete: the story closes these tasks as this one completes (trusted skips, from
+      # scenario_data only). Before the aim check, so the aim can complete with the gaps.
+      skipped_ids = skip_tasks_on_complete!(task)
+
       # Check if aim is now complete (may set mission_concluded_at)
       # Returns false when a missionConclusion aim's concludeRequires gate is unmet
       conclusion_result = check_aim_completion(task['aimId'])
@@ -6026,8 +6035,8 @@ module BreakEscape
       # and was blocked pending this one — re-check those too.
       recheck_pending_mission_conclusions!
 
-      # Update statistics
-      self.tasks_completed = (self.tasks_completed || 0) + 1
+      # Update statistics (scored: false keeps a task out of the count, as set_scoring_totals leaves it out of the total)
+      self.tasks_completed = (self.tasks_completed || 0) + 1 unless task_unscored?(task)
       self.score = calculate_task_score.round
 
       save!
@@ -6038,6 +6047,7 @@ module BreakEscape
       mission_just_concluded = was_not_concluded_before && mission_concluded_at.present?
       record_server_mission_concluded(task_id) if trusted && mission_just_concluded
       response = { success: true, taskId: task_id, missionConcluded: mission_just_concluded }
+      response[:skippedTasks] = skipped_ids if skipped_ids.any?
       response[:warning] = 'Complete required objectives first to conclude the mission.' if conclusion_result == false
       response
     end
@@ -6070,6 +6080,14 @@ module BreakEscape
       # the guard here.
       if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
         return { success: false, error: 'Task is server-completed only' }
+      end
+
+      # refuseWhenServerGlobal: an untrusted skip of a task closed by a server global is refused
+      # (a trusted skip, such as the story's own LOST skip, still runs). requireServerGlobal does not
+      # apply to a skip.
+      unless trusted
+        key_refusal = task_global_key_refusal(task, skipping: true)
+        return { success: false, error: key_refusal } if key_refusal
       end
 
       was_not_concluded_before = mission_concluded_at.nil?
@@ -7578,7 +7596,7 @@ module BreakEscape
             # process_task_completion expects aimId on the task hash
             process_task_completion(task.merge('aimId' => aim_id))
             check_aim_completion(aim_id)
-            self.tasks_completed = (self.tasks_completed || 0) + 1
+            self.tasks_completed = (self.tasks_completed || 0) + 1 unless task_unscored?(task)
             completed_tasks << task_id
           else
             updated_tasks << task_id
@@ -7806,6 +7824,60 @@ module BreakEscape
       player_state['objectivesState']['aims'][aim_id]['status'] = 'active'
     end
 
+    # E-A1 task keys (cult penalty plan section 7), all opt-in and read from scenario_data only.
+    #
+    # requireServerGlobal: <name>  complete_task! refuses unless the global is server-owned at run
+    #                              time and true (a forged client write never counts).
+    # refuseWhenServerGlobal: <n>  while that server-owned global is true, complete_task! and an
+    #                              untrusted skip_task! refuse the task. A trusted skip still runs.
+    # skipsOnComplete: [ids]       trusted skips after this task completes.
+    # scored: false                the task is out of total_tasks and tasks_completed.
+    # conclusionCredit: false      once completed, its aim never adds to objectives_completed.
+    # endingCheck: false           client only (the ending warning); nothing to do here.
+    def task_global_key_refusal(task, skipping:)
+      unless skipping
+        required = task['requireServerGlobal']
+        if required.present? && !(server_owned_global_name?(required) &&
+                                  player_state.dig('globalVariables', required.to_s) == true)
+          return 'Not available yet'
+        end
+      end
+      closed = task['refuseWhenServerGlobal']
+      if closed.present? && server_owned_global_name?(closed) &&
+         player_state.dig('globalVariables', closed.to_s) == true
+        return 'Closed off'
+      end
+      nil
+    end
+
+    def task_unscored?(task)
+      task.is_a?(Hash) && task['scored'] == false
+    end
+
+    # The ids a completed task closes through skipsOnComplete: only tasks the scenario defines, only
+    # ones not yet settled, each skipped as the server's own (trusted) skip. Returns the ids skipped.
+    def skip_tasks_on_complete!(task)
+      ids = Array(task['skipsOnComplete']).map(&:to_s)
+      return [] if ids.empty?
+
+      skipped = []
+      ids.each do |id|
+        next if id == task['taskId'].to_s
+
+        result = skip_task!(id, trusted: true)
+        skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
+      end
+      skipped
+    end
+
+    # conclusionCredit: false on a completed task of the aim: the aim's completion adds nothing to
+    # objectives_completed, whichever path completes it (skip, later completion).
+    def aim_withholds_conclusion_credit?(aim)
+      Array(aim['tasks']).any? do |t|
+        t['conclusionCredit'] == false && task_status(t['taskId']) == 'completed'
+      end
+    end
+
     # Check if all tasks in an aim are complete
     def check_aim_completion(aim_id)
       aim = scenario_data['objectives']&.find { |a| a['aimId'] == aim_id }
@@ -7832,7 +7904,7 @@ module BreakEscape
           'status' => 'completed',
           'completedAt' => Time.current.iso8601
         }
-        self.objectives_completed = (self.objectives_completed || 0) + 1
+        self.objectives_completed = (self.objectives_completed || 0) + 1 unless aim_withholds_conclusion_credit?(aim)
         check_mission_conclusion(aim)  # returns true (concluded), false (gate blocked), nil (not a conclusion aim)
       end
     end
@@ -8403,7 +8475,7 @@ module BreakEscape
 
       objectives = scenario_data['objectives'] || []
 
-      self.total_tasks = objectives.sum { |aim| (aim['tasks'] || []).size }
+      self.total_tasks = objectives.sum { |aim| (aim['tasks'] || []).count { |task| !task_unscored?(task) } }
       self.total_aims = objectives.size
 
       Rails.logger.info "Game #{id}: Set total_tasks=#{total_tasks}, total_aims=#{total_aims}"
