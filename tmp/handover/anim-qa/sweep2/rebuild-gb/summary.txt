@@ -1,0 +1,7 @@
+pierce ok diff_exit=0
+yusuf_demir ok diff_exit=0
+the_architect IMPORT-FAILED the_architect.png has 3 frame(s) edited by hand and not saved as overrides, e.g. pose_drink_north_frame_000, pose_phone_north_frame_000, pose_use_north_frame_000. Adopt them first: python3 tools/pixellab_drift_audit.py the_architect --adopt  (or pass --ignore-drift to discard them) 
+lucia_moreno ok diff_exit=0
+dani_okonkwo ok diff_exit=0
+tomasz_wisniewski ok diff_exit=0
+DONE
