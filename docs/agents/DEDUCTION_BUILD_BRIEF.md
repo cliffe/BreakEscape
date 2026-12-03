@@ -33,7 +33,7 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   copies of the repo; check `df -h / /data` before anything large.
 - **Node:** the default `node` here is v10 and fails on the tests. Prefix every JS command with
   `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH` (`bin/test-js`, the sim, ink tools).
-- **Ruby:** `RBENV_VERSION=2.7.8` for `bin/rubocop` and the validator if the default fails.
+- **Ruby:** this host has no rbenv; `/usr/bin/ruby` 2.7.0 runs everything (`RBENV_VERSION` does nothing here). Keep code Ruby 2.7-safe.
 - **Rails tests share one test database** with every session. Always run them under the shared lock:
   `flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test <files>`. Never the whole Rails suite.
 - **Disk:** `/data` is about 95 % full. No large outputs in the worktree; keep logs in your scratch folder.
