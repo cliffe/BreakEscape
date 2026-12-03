@@ -633,6 +633,7 @@
           "spriteSheet": "male_nerd_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_menon.json",
           "currentKnot": "start",
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
           "itemsHeld": [
             {
               "type": "cable",
@@ -1113,6 +1114,7 @@
           "spriteSheet": "female_blowse_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_oduya.json",
           "currentKnot": "start",
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
           "itemsHeld": [
             {
               "type": "book",
@@ -1238,6 +1240,7 @@
           "spriteSheet": "male_security_guard_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
           "itemsHeld": [
             {
               "type": "lamp",
@@ -1648,6 +1651,7 @@
           "spriteSheet": "female_scientist_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_quayle.json",
           "currentKnot": "start",
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
           "itemsHeld": [
             {
               "type": "id_badge",
@@ -1757,6 +1761,7 @@
           "spriteSheet": "female_telecom_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
+          "behavior": { "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true } },
           "itemsHeld": [
             {
               "type": "key-ring",
@@ -2610,7 +2615,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": 8, "maxHP": 30, "chaseSpeed": 110<% if solved_wave %>,
+              "startHostile": true, "attackDamage": 5, "maxHP": 30, "chaseSpeed": 110<% if solved_wave %>,
               "areaAttack": { "radius": 3, "windUpMs": 1500, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up" }<% end %>
             }
           }
