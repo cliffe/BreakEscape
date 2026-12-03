@@ -1,7 +1,7 @@
 # SC7 "High Water": case sheet (the doom bar showcase, packet DB-F)
 
 Status: **built** (2026-12-03, packet DB-F; static proof only, §12). **Revised for SC7 R1** (2026-12-03): the variant
-(DB-F2, §16), the felt pressure (M2: start 2.5 ft, 0.3 ft a minute, the stair code on the gallery's duty board), the
+(DB-F2, §16), the felt pressure (M2: start 2.5 ft, 0.5 ft a minute, the stair code on the gallery's duty board), the
 restaged aging bridges (B1) and the minors; `reviews/SC7_R1.md` "Outcomes" lists each. Sources: `../../DOOM_BAR_DESIGN.md` rev 5.1
 (§7 DB-F row and "The showcase scenario", §3.2, §3.4 to §3.6, §6); `../../doom/CONTRACT.md` (§5, §6 with `rev`,
 §9 "For DB-F"); `../../reviews/DOOM_DBH_R1.md` (DB-F GO; H-m3, H-m7, H-n7); `../SHOWCASE_PLAN.md` §0 (SC1 to SC6
@@ -84,7 +84,7 @@ Final values (the file is the authority):
 | `max` / `start` | 100 / **25** | SC7 R1 M2 (design §7 said 10): a storm night starts at 2.5 ft |
 | `showWhen` | `sc7_gauge_shown` (Brindle's first line names the gauge) | H-n7: the line that shows the bar says what it is |
 | `display` | `unit`, `unit: "ft"`, `scale: 0.1`, `decimals: 1` | "1.0 ft" to "10.0 ft", 7 characters (DB11's 8 holds); marks at 4.0, 7.0, 10.0 ft |
-| `drift` | `perMinute: 3`, `from: "sc7_note_read"`, `until: 75`, `pauseIn: ["vm", "conversation"]` | SC7 R1 M2 and m2 (design §7 said 2, 60, `["vm"]`): drift still adds at most 50; the 4 ft mark comes about five minutes after the note; drift alone stops at 7.5 ft, past the Warden; it holds while you talk (Brindle says so) |
+| `drift` | `perMinute: 5`, `from: "sc7_note_read"`, `until: 75`, `pauseIn: ["vm", "conversation"]` | SC7 R1 M2 and m2 (design §7 said 2, 60, `["vm"]`): drift still adds at most 50; the 4 ft mark comes three minutes after the note (R2 m3: was 3 a minute and five minutes, which a focused newcomer beat); drift alone stops at 7.5 ft, past the Warden; it holds while you talk (Brindle says so) |
 | `expectMinutes` | 10 | DB5 |
 | sources | `wrong_valve` +20 ×2; `bell` +10; `pump_primed` −15 | design §7; none in a deduction list (DB18) |
 | `gallery` at 40 | `unlock_door sc7_culvert`, `set_global sc7_gallery_wet` (server-owned, M5), toast | design §7 |
@@ -209,7 +209,7 @@ PLAYTEST_PORT=3043 tools/playtest/showcase/run-sc7-aging.sh /data/tmp/scratch/de
 
 | Stage | Design step | Assertions (ranges: a tick's gap is wall time) |
 |---|---|---|
-| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (25); A2 about two real minutes, a forced tick every 40 s: server level 29 to 33 (nominal 31) |
+| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (25); A2 half a real minute, then a forced tick: server level 26 to 30 (nominal 27) |
 | `sc7-age-2` | 3, 4 | (+1 min) A3 a tick: server 32 to 38, `gallery` not passed (31 + 3, plus the gap between the stages when under 90 s); A4 the bell (+10) crosses `gallery` **on this page**: the mark's toast, culvert 200, the Warden hidden, under 70 |
 | `sc7-age-3` | 7b | (+10 min) A6 a tick: drift alone crosses `warden` **on this page**: 72 to 85, `doom_threshold_warden`, the "oilskins" toast, the Warden visible; A6b no `sluice` offer |
 | `sc7-age-4` | 7a, 8 | (+15 min) A7 a tick: drift at its cap, exactly 85 (25 + 10 + 50), no offer; A7b the red valve (+20) takes it to 100 **on this page**: the `sluice` confirm; A8 "Not yet" closes it, no end screen; A9 the next tick does not offer it again; A10 the culvert, the lever, the flooded body |
@@ -228,12 +228,12 @@ treats as a pause (n12), so the stages force their own ticks (`window.__test.doo
 
 1. Talk to Foreman Brindle. She names the gauge on your screen; it appears now (`showWhen`). Reading her note first
    shows it too.
-2. Read her note on the bench. The water (2.5 ft at the start) starts to creep up, 3 tenths of a foot a minute, at
+2. Read her note on the bench. The water (2.5 ft at the start) starts to creep up, 5 tenths of a foot a minute, at
    most 5 ft in all. **It holds while you are in a conversation** (`pauseIn: ["vm", "conversation"]`; a hidden tab
    always pauses). The note says the stair code is on the duty board in the gallery.
 3. Choose a route. **Dry:** go north to the gallery, read the duty board (**2611**), go west to the stair door, enter
-   2611, then north to the sluice room. The creep alone opens the culvert about five minutes after the note, so a
-   newcomer on the dry route usually sees the 4 ft mark pass. **Wet:** raise the water to 4.0 ft (the flood bell is +1 ft, each of the red and blue valves +2 ft, and the
+   2611, then north to the sluice room. The creep alone opens the culvert three minutes after the note, which is about when a
+   focused newcomer reaches the stair door; a newcomer who dawdles or talks less than the creep allows sees the 4 ft mark pass (talking pauses it). **Wet:** raise the water to 4.0 ft (the flood bell is +1 ft, each of the red and blue valves +2 ft, and the
    creep adds the rest) and the culvert grate gives way; go north through the culvert and west into the sluice room.
 4. Pull the sluice gate lever and choose "Drop it". Below 7 ft the shift ends dry; at 7 ft or more it ends flooded.
    Both are the same success (the task completes).
@@ -248,7 +248,7 @@ Notes:
   below 1.5 ft, so the fall always takes its full 15 and the most the water can reach after priming is 110: the 10 ft
   mark stays reachable either way, and the lever ends it as always. (At the first version's start of 10 the clamp
   mattered; see git history.) DB12's positive-only sum does not see the fall.
-- **The marks.** 4.0 ft: the culvert opens (the creep alone gets there about five minutes after the note). 7.0 ft (the creep alone reaches 7.5 ft after about 17 minutes): the Warden climbs out of the stairwell water (a guarded fighter,
+- **The marks.** 4.0 ft: the culvert opens (the creep alone gets there three minutes after the note). 7.0 ft (the creep alone reaches 7.5 ft after about 9 minutes): the Warden climbs out of the stairwell water (a guarded fighter,
   60 HP; it stays in the stair, so the culvert route avoids it). 10.0 ft: the game offers to drop the gate from where
   you stand ("Not yet" declines, and it is not offered again; the lever still works).
 - **DB4.** The pump's fall runs in a client list. A forged client could take it early; it only lowers its own water.
@@ -285,9 +285,8 @@ object text matches what the data does (the marks' feet, the plate's band, the c
     by another agent (SC7 R1 m6): **DB-G runs after H-m7 lands**; until then D7 and C4 fail by design and name H-m7.
 12. **Mission row:** `new-game.rb showcase_doom_bar` (and `showcase_doom_bar_case`) needs a Mission row; per the plan's §2 "Playtests" bullet, DB-G
     makes the game with `tools/playtest/swap-scenario-game.rb` if the row does not exist before landing.
-13. **SC7 R1 M2 (felt pressure).** Start 25, drift 3 a minute (DB6's limit is 3.33), `until: 75`, and the stair code
-    moved from the note to the gallery's duty board. A newcomer on the dry route spends about five minutes after the
-    note, which is when the creep alone crosses 4 ft; a dawdler reaches 7.5 ft (the Warden) at about 17 minutes. The
+13. **SC7 R1 M2 (felt pressure).** Start 25, drift 5 a minute (R2 m3; start 31 was the review's other option, but it breaks the exact-level assertions in D1, D3, D6, D8, D11, X1 and X3), `until: 75`, and the stair code
+    moved from the note to the gallery's duty board. The creep alone crosses 4 ft three minutes after the note, near the stair door; a dawdler reaches 7.5 ft (the Warden) at about 9 minutes (drift caps at +5 ft in 10). The
     ending stays fair: the lever works at any level, and both bodies complete the same task.
 14. **SC7 R1 m3 (truth on repeat).** The bell, both wrong valves and the green valve each carry two hints, conditioned
     on their own global before the list's `set_global`: the first use says what happens; a second says it already
@@ -303,7 +302,7 @@ duty board. Design §7 l.1257-1259 and l.1284; owner's d4 (a wrong call costs mo
 
 **The case.** Someone opened the weir gates at 21:32 without the bell. Two keepers hold the weir key, both at the
 station tonight: **Ned Hesketh** (weir keeper, the obvious suspect, on watch in the gallery) and **Tamsin Rowe**
-(lock keeper, in the pump house, a little taken with the river's noise). Profile **Weir opener**: "Had the weir key
+(lock keeper, in the pump house; before a verdict both keepers talk in the same flat, ordinary way, and the river's "it asked me to" comes only in her accuse reply, R2 m2). Profile **Weir opener**: "Had the weir key
 when the gates opened, and was at the weir." Solution: Rowe.
 
 | Slot | Clue (count) | Hesketh | Rowe | Where |
@@ -339,10 +338,14 @@ yet." (DL12). No threshold offers `verdict_close`. The `sluice` mark's `confirm_
 so both suspects are decided early. That is on purpose: the variant shows the call's cost on the gauge, not the
 search. `allowEarly: ["sc7c_hesketh", "sc7c_rowe"]` with a `_why` saying so; DL8 quiet.
 
-**DL9.** Rigidity is `light` because DL9's play-changing list has no `doom_add`; in play a wrong call does change
-what you can do (it opens the culvert, and with a missed opener wakes the Warden). The ⚠️ "a wrong call on
-'sc7c_hesketh' changes nothing in play" is that same gap; `stakes._why` notes it. For the DL9 owner: count a
-`doom_add` whose amount can cross a threshold with `unlock_door` or `reveal_hostiles` as play-changing.
+**DL9 (R2 M1).** Rigidity is `costly`: a wrong call changes what you can do (from 1.0 ft it adds 3.5 ft, crosses 4 ft and opens
+the culvert, and with a missed opener it crosses 7 ft and wakes the Warden). `strings.stakesCostly` is unset, so the board
+shows the default "Stakes: a wrong call will change what you can do next." (DL9's required opening), with the score line
+appended. DL9 now counts a positive `doom_add` as play-changing (`b25139ce9`), so `--strict-social` gives 0 errors.
+**The lever (R2 m1).** The sluice lever says "Brindle wants the keepers settled before the gate goes down" until
+`sc7c_case_closed`, and its confirm only offers once the case is closed, so the stair route cannot skip the call. The `sluice`
+mark at 100 keeps its own confirm (DB16). **Nits:** the pump plate reads "Hallam and Pike"; the bell tells "the weir hut"; the
+Hesketh `where` fact reads "is on the duty board for the Pump No. 4 watch from 20:00".
 
 **Main path (19 steps, ≤ 25).** Brindle (2: talk, "I'm going"), the pegboard, the telephone, the gallery, the duty
 board, Rowe (3: talk, "You opened the weir", "Say it"), Brindle (3: talk, "I've made my call", "I'm done"), Finish on

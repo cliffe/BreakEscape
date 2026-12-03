@@ -5,14 +5,14 @@ VAR deduction_verdict_sc7c_rowe = ""
 
 === start ===
 Tamsin Rowe: Relief engineer? Brindle said you'd come. I came down when the water got loud.
-Tamsin Rowe: Hear that? The river's never this loud. You'd think it was saying something.
+Tamsin Rowe: The river's loud tonight. I keep the lock, so I know what you're about to ask me.
 -> hub.topics
 
 === hub ===
 { deduction_verdict_sc7c_rowe != "":
     Tamsin Rowe: You've made up your mind. The river doesn't mind what you think.
 - else:
-    Tamsin Rowe: Still here? Listen to it. Go on, listen.
+    Tamsin Rowe: Still asking? Ask quick. The lock wants me.
 }
 -> topics
 
@@ -23,7 +23,7 @@ Tamsin Rowe: Hear that? The river's never this loud. You'd think it was saying s
 + [Leave it there.] -> leave
 
 === ask_night ===
-Tamsin Rowe: The noise. I've kept the lock nine years and I've never heard it like tonight.
+Tamsin Rowe: The water. I've kept the lock nine years and it's never come up this fast.
 -> hub.topics
 
 === ask_lock ===
@@ -41,5 +41,5 @@ Tamsin Rowe: It asked me to. You'd have done the same, if you'd heard it. #exit_
 -> hub.topics
 
 === leave ===
-Tamsin Rowe: Go on. It'll still be talking when you come back. #exit_conversation
+Tamsin Rowe: Mind the valves on your way. #exit_conversation
 -> hub.topics

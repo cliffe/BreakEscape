@@ -12,6 +12,6 @@
 {"cmd": "interact", "id": "sc7_foreman_note"}
 {"cmd": "waitFor", "kind": "global", "name": "sc7_note_read", "expected": true, "timeoutMs": 15000}
 {"cmd": "eval", "fn": "async () => { /* route: close the note (drift starts) */ await window.__s.sleep(500); await window.__s.closeAny(); return true; }"}
-{"cmd": "eval", "fn": "async () => { /* X6 SC7 R1 m7: with drift on (the note read), ten forged ticks in a burst add no more than the wall time allows: 0.3 ft a minute over the burst plus at most one 90 s grace gap */ await window.__test.doom.tick(); const l0=(await window.__s.server()).savedDoom.level; const t0=Date.now(); for(let i=0;i<10;i++) await window.__s.post('/doom/tick',{}); const l1=(await window.__s.server()).savedDoom.level; const cap=Math.ceil(3*(Date.now()-t0+90000)/60000); return l1>=l0 && l1-l0<=cap && l1<=100; }"}
+{"cmd": "eval", "fn": "async () => { /* X6 SC7 R1 m7: with drift on (the note read), ten forged ticks in a burst add no more than the wall time allows: 0.5 ft a minute over the burst plus at most one 90 s grace gap */ await window.__test.doom.tick(); const l0=(await window.__s.server()).savedDoom.level; const t0=Date.now(); for(let i=0;i<10;i++) await window.__s.post('/doom/tick',{}); const l1=(await window.__s.server()).savedDoom.level; const cap=Math.ceil(5*(Date.now()-t0+90000)/60000); return l1>=l0 && l1-l0<=cap && l1<=100; }"}
 {"cmd": "sync"}
 {"cmd": "quit"}

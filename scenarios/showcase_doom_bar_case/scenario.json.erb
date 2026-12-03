@@ -274,7 +274,7 @@
           "takeable": false,
           "interactable": true,
           "active": true,
-          "observations": "A brass bell on a bracket, its rope tied off. One ring tells the weir keeper upstream to open the gates.",
+          "observations": "A brass bell on a bracket, its rope tied off. One ring tells the weir hut upstream to open the gates.",
           "triggerOnInteract": [
             {
               "type": "hint",
@@ -425,7 +425,7 @@
             {
               "type": "hint",
               "title": "Pump No. 4",
-              "message": "Maker's plate: Hallam and Rowe, 1907. Priming band: GREEN.",
+              "message": "Maker's plate: Hallam and Pike, 1907. Priming band: GREEN.",
               "display": "panel"
             }
           ]
@@ -637,7 +637,14 @@
           "observations": "The lever that drops the sluice gate. Once it's down, the tide stays outside.",
           "triggerOnInteract": [
             {
+              "type": "hint",
+              "title": "Sluice gate lever",
+              "message": "Brindle wants the keepers settled before the gate goes down. Make your call, then tell her.",
+              "condition": "!globalVars.sc7c_case_closed"
+            },
+            {
               "type": "confirm_action",
+              "condition": "globalVars.sc7c_case_closed",
               "text": "Drop the sluice gate?",
               "confirmLabel": "Drop it",
               "cancelLabel": "Not yet",
@@ -721,8 +728,8 @@
         }
       },
       "sc7c_hesketh_where": {
-        "text": "Ned Hesketh has been on watch at Pump No. 4 in the gallery since 20:00.",
-        "label": "Hesketh: on watch in the gallery",
+        "text": "Ned Hesketh is on the duty board for the Pump No. 4 watch in the gallery from 20:00.",
+        "label": "Hesketh: on the gallery watch",
         "subject": "sc7c_hesketh",
         "source": "sc7c_duty_board",
         "deduction": {
@@ -848,7 +855,7 @@
       "closeHint": "Both keepers have a verdict, or you have seen enough. Tell Brindle you've made your call.",
       "closeRoute": "How this case closes: tell Foreman Brindle you've made your call. A keeper you haven't named goes free.",
       "stakes": {
-        "rigidity": "light",
+        "rigidity": "costly",
         "disclosure": "brief",
         "briefText": "Name the wrong keeper and the other goes back up and opens the last gate: the water comes up three and a half feet. Name the right one and the gates close, though the water already in still settles half a foot.",
         "onRightGuilty": [
@@ -879,7 +886,7 @@
             "value": true
           }
         ],
-        "_why": "DL9 derives 'light' because doom_add is not in its play-changing list. In play a wrong call does change what you can do: from 10 it crosses the gallery mark and opens the culvert, and with a missed opener it crosses warden (SC7 case sheet section 16)."
+        "_why": "Costly: a wrong call changes what you can do. From 1.0 ft it adds 3.5 ft, crosses the 4 ft mark and opens the culvert, and with the opener missed it crosses 7 ft and wakes the Warden. The default stakesCostly line is used (SC7 case sheet section 16)."
       },
       "nudge": true,
       "strings": {

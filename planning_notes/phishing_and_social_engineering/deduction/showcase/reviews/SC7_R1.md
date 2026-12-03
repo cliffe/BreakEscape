@@ -459,3 +459,13 @@ recomputed, or stage 1 ends at about 37 and aging pushes it past 40 before the b
 4. The nits, as time allows.
 
 None of these needs another review round: R2-M1 is proven by the validator, and the rest by DB-G's live runs.
+
+## Round 2 fixes, 2026-12-03
+
+- **R2-M1:** `showcase_doom_bar_case` `stakes.rigidity` is `costly` with the default stakes line; `stakes._why` and case sheet section 16 reworded. Validator `--strict-social --no-graph`: variant 0 errors (1 warning); main 0 errors (2 warnings: DB4 accepted, the timedConversation recommendation).
+- **R2-m1:** the sluice lever shows a "settle the keepers first" hint until `sc7c_case_closed`, and its confirm waits for it.
+- **R2-m2:** both keepers' pre-verdict lines are flat and ordinary (same shape: two topics, "Mind the valves", "Still asking? Ask quick."); Rowe's eerie line stays only in her accuse reply.
+- **R2-m3:** the main file's drift is 5 a minute (was 3), so 4 ft comes 3 minutes after the note. Start 31 was not used: it would break the exact-level assertions in `bridge-sc7-doom`, `-forged` and the others. Aging bridges restaged: stage 1 is half a minute (26 to 30), A4 waits for 41 or more, A6 and A7 unchanged (cap still 85); `bridge-sc7-forged` X6 cap uses 5. Not run live.
+- **R2-m4:** A3 now accepts 31 to 39 (27 + 5 aged + gap up to 7; 40 would cross). The lower bound is 31, not 32, because of the restage.
+- **Nits:** n1 fact reworded, n2 plate "Hallam and Pike" (Hesketh's `ask_pump` matches), n3 "weir hut".
+- **Proof:** inklecate compiles both changed stories; dialoguelint "Totals by rule: none"; inkcheck and loopcheck on Rowe and Hesketh: 0 runaway, 0 failing, no runtime errors; the five edited bridges parse (every `eval` body).

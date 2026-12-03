@@ -24,11 +24,11 @@ Ned Hesketh: I've been at this pump since eight. If it stops drawing, the galler
 
 === ask_weir ===
 Ned Hesketh: Five gates on the weir. Tonight they've opened four. Somebody stopped at four, at least.
-Ned Hesketh: Everybody looks at me when the weir opens. That's what keeping it gets you.
+Ned Hesketh: Thirty years I've kept it. Mind the valves in the gallery.
 -> hub.topics
 
 === ask_pump ===
-Ned Hesketh: Number Four's sound. Hallam and Rowe built her, no relation to Tamsin.
+Ned Hesketh: Number Four's sound. Hallam and Pike built her.
 -> hub.topics
 
 === accuse_check ===
