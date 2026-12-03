@@ -112,3 +112,15 @@ decision, and date the change.
   (`planning_notes/MAYBE-LATER-phishing_and_social_engineering_secgen/`) is parked and out of scope,
   kept for reference. If ever revisited, C6 (campaign forensics, existing modules, no victim bot) is
   the cheapest candidate.
+
+## Ideas for future EH missions (owner, 3 Dec 2026)
+
+> "Not sure if we are missing an opportunity to include deep ones, Mother Hydra, Cthulhu, star spawn, shoggoths? Inspirations from Shadow over Insmouth, Call of Cthulhu, etc. Modern. Maybe other EH missions can revolve around these other creatures? Some more notes for the planning docs, and this can be considered further."
+
+Seeds only, not decisions. Each pairs a creature with a possible mission hook:
+
+- **Deep Ones (Shadow over Innsmouth):** a coastal town's fish-processing or harbour firm whose staff are being recruited through a cult-friendly "community" programme; the player tests the vetting process.
+- **Mother Hydra:** a cult tied to a lab or a water-treatment site; the hook is a contaminated sample supply the player has to trace through procurement records.
+- **Star Spawn:** a remote observatory or data centre whose logs show a signal pattern; the player works out which staff member is being used to receive it.
+- **Shoggoths:** a runaway automated system or maintenance bot that copies whatever it is fed; the hook is a social-engineering path that poisons its training or update feed.
+- **Cthulhu (cult apex, not a fight):** the reveal layer for a late mission where the player learns who has been funding the cell, with the creature kept offstage.
