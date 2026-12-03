@@ -502,8 +502,8 @@ test('P10: the truth line names the profiles the player\'s own held set met; non
     const ids = revealedProfiles();
     assert.equal(line(undefined).line, 'The evidence says: Cultist (matched the Keyholder profile)', 'old save: today\'s line');
     assert.equal(line([ids.courier]).line, 'The evidence says: Cultist (matched the Courier profile)', 'only the held set\'s profile');
-    assert.equal(line([ids.keyholder, ids.courier]).line, 'The evidence says: Cultist (matched the Keyholder, Courier profiles)');
-    assert.equal(line([]).line, 'The evidence says: Cultist (your evidence had not met a profile yet)');
+    assert.equal(line([ids.keyholder, ids.courier]).line, 'The evidence says: Cultist (matched the Keyholder and Courier profiles)');
+    assert.equal(line([]).line, 'The evidence says: Cultist (you named them by the count, before a profile was met)');
     assert.deepEqual(line([ids.courier]).heldProfiles, [ids.courier]);
 });
 

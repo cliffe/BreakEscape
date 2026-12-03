@@ -290,6 +290,7 @@ module BreakEscape
       assert_equal ['insider'], cb.dig('reveal', 'suspects', 'ded_a', 'profiles'), 'no cell held: the pigeonhole count still met the profile'
       old = ded_game(verdict_when: 'final')
       ded(old, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      old.reload
       old.player_state['deduction']['verdicts']['ded_a'].delete('profiles')
       old.save!
       assert_not ded(old, 'close', {}).dig('reveal', 'suspects', 'ded_a').key?('profiles'), 'an old save has no key'

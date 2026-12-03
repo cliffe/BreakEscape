@@ -27,6 +27,8 @@ const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1)
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const keyOf = (rule) => Object.keys(rule)[0];
 const joinList = (list) => list.join(', ');
+// P10 wording: a profile list reads "A and B", or "A, B and C"
+const andList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list.join(''));
 const DEFAULT_STRICT = deductionStrings({}).stakesStrict;
 
 function readValue(raw) {
@@ -516,7 +518,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
         else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
         else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
-        else truthLine = fillString(S.truthGuiltyMany, { noun: nouns.guilty, 'profile labels': joinList(heldProfiles.map((id) => profileLabel[id])) });
+        else truthLine = fillString(S.truthGuiltyMany, { noun: nouns.guilty, 'profile labels': andList(heldProfiles.map((id) => profileLabel[id])) });
 
         const outcome = rvS.outcome || (isObj(cv.outcomes) && cv.outcomes[s]) || D.gradeVerdict(verdictRaw && verdictRaw.value === 'guilty' ? 'guilty' : 'clear', t.status);
         const outcomeWord = outcome === 'right_clear' && none ? S.outcomeNotNamedInnocent
