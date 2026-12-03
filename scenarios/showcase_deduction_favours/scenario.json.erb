@@ -192,7 +192,6 @@
     "sc3_briefed": false,
     "sc3_manager_asked": false,
     "sc3_developer_asked": false,
-    "sc3_keycard_returned": false,
     "sc3_has_spare_keycard": false,
     "sc3_has_charger_box": false,
     "sc3_lunt_leaving": false,
@@ -208,6 +207,8 @@
     "sc3_manager_checked_at_favour": false,
     "sc3_parcel_record_seen": false,
     "sc3_it_pass_sent": false,
+<%# client-only: written only by the HaX item_unlocked mapping, read only by the inks and HaX conditions. Never put it in a reward, a container textVariant, a requireGlobal or a reward condition (a server write would make it a server global and the client mapping a DL33 error). %>
+    "sc3_drawer_open": false,
     "sc3_pedestal_key_given": false,
     "sc3_ending": false,
     "se_osint_state": {}
@@ -453,7 +454,7 @@
               "eventPattern": "global_variable_changed:sc3_cupboard_tried",
               "condition": "value === true && globalVars.sc3_manager_offer === true && !globalVars.deduction_favour_sc3_manager && !globalVars.deduction_closed",
               "onceOnly": true,
-              "bark": "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and you can keep a guest card.",
+              "bark": "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.",
               "barkDelay": 1500
             },
             {
@@ -468,16 +469,6 @@
               "condition": "globalVars.sc3_manager_left === true",
               "cooldown": 0,
               "setVisible": false
-            }
-          ],
-          "itemsHeld": [
-            {
-              "type": "keycard",
-              "id": "sc3_guest_card",
-              "name": "Guest card",
-              "takeable": true,
-              "opens_lock": "sc3_it_card",
-              "observations": "A guest keycard on a Quayside Works lanyard. Opens the staff doors."
             }
           ]
         },
@@ -499,7 +490,7 @@
               "eventPattern": "global_variable_changed:sc3_cupboard_tried",
               "condition": "value === true && globalVars.sc3_developer_offer === true && !globalVars.deduction_favour_sc3_developer && !globalVars.deduction_closed",
               "onceOnly": true,
-              "bark": "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll let you in.",
+              "bark": "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.",
               "barkDelay": 3000
             },
             {
@@ -660,6 +651,12 @@
                 "delay": 2500,
                 "message": "The member you helped has just walked out, and pages are missing from the parcel book. Ezra's scanner keeps its own record, if he's still about."
               }
+            },
+            {
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === 'sc3_reception_drawer' && !globalVars.sc3_drawer_open",
+              "onceOnly": true,
+              "setGlobal": { "sc3_drawer_open": true }
             }
           ]
         }
@@ -737,7 +734,7 @@
             "y": 4
           },
           "sprite": "exec_desk_drawer1",
-          "observations": "The reception drawer, where the parcel book lives. Locked; the master key for the drawers hangs in the IT cupboard.",
+          "observations": "The reception drawer, where the parcel book lives. The master key for the drawers hangs in the IT cupboard.",
           "contents": [
             {
               "type": "notes",
@@ -1244,14 +1241,14 @@
         }
       },
       "sc3_manager_tip": {
-        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
-        "label": "Halloway: a tip about the parcel book",
+        "text": "The reception drawer is open to you on Wren Halloway's say-so. The parcel book is kept there.",
+        "label": "Halloway: you're in on her say-so",
         "subject": "sc3_manager",
         "source": "sc3_manager"
       },
       "sc3_developer_tip": {
-        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
-        "label": "Pike: a tip about the parcel book",
+        "text": "The reception drawer is open to you on Dario Pike's say-so. The parcel book is kept there.",
+        "label": "Pike: you're in on his say-so",
         "subject": "sc3_developer",
         "source": "sc3_developer"
       }
@@ -1544,6 +1541,10 @@
           "item": "sc3_spare_keycard",
           "reward": [
             {
+              "type": "unlock_object",
+              "objectId": "sc3_reception_drawer"
+            },
+            {
               "type": "grant_fact",
               "fact": "sc3_manager_tip"
             }
@@ -1560,8 +1561,8 @@
               "value": true
             }
           ],
-          "debriefLine": "You returned Wren Halloway's spare keycard before clearing her. This time it was only a keycard.",
-          "_why": "Her onBackfire never runs (it runs for a guilty asker only, deduction_case.rb). It mirrors Pike's set_global pair so both role globals are server-written names and a forged sync write cannot separate the askers (R4-m1). The debrief lists favours for guilty suspects only. Her guest card is a held item given in her hand-over ink (SR1-20)."
+          "debriefLine": "You fetched Wren Halloway's spare keycard before clearing her. She walked out, and the drop went with her.",
+          "_why": "Her onBackfire never runs (it runs for a guilty asker only, deduction_case.rb). It mirrors Pike's set_global pair so both role globals are server-written names and a forged sync write cannot separate the askers (R4-m1). The debrief lists favours for guilty suspects only. Her reward, like Pike's, is the server's unlock_object on the reception drawer."
         },
         "sc3_developer": {
           "unlockFact": "sc3_developer_desk",
@@ -1569,8 +1570,8 @@
           "item": "sc3_charger_box",
           "reward": [
             {
-              "type": "unlock_door",
-              "room_id": "sc3_it_cupboard"
+              "type": "unlock_object",
+              "objectId": "sc3_reception_drawer"
             },
             {
               "type": "grant_fact",

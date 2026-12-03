@@ -1,9 +1,13 @@
-// SC3 "Hot Desk": Dario Pike, freelance developer (an asker). Per SC3_CASE_SHEET.md 11.1 and 11.2.
+// SC3 "Hot Desk": Dario Pike, freelance developer (an asker). Per SC3_CASE_SHEET.md 11.1, 11.2 and 19.
 // Identical shape to Halloway's. The code 4417 is said only inside { sc3_developer_asked: } blocks. His
-// reward (the IT cupboard door, the tip) comes from the server, not from ink.
+// reward (the reception drawer, the tip) comes from the server, not from ink.
 VAR deduction_closed = false
 VAR se_intel_sc3_developer_desk = false
 VAR deduction_favour_sc3_developer = false
+// Synced scenario global.
+VAR sc3_drawer_open = false
+// Synced scenario global.
+VAR deduction_favour_sc3_manager = false
 // Synced scenario global.
 VAR sc3_developer_asked = false
 // Synced scenario global.
@@ -14,7 +18,11 @@ VAR sc3_cupboard_tried = false
 === start ===
 Dario Pike: Hi. Headphones are on, but I can still hear you. Mostly. Wave if it's important.
 { sc3_developer_asked and not deduction_favour_sc3_developer and not deduction_closed:
-    Dario Pike: Locked out of the IT cupboard? I can sort that. Ask me about my charger.
+    { sc3_drawer_open or deduction_favour_sc3_manager:
+        Dario Pike: Got a minute? I still need my charger back. Ask me about it.
+    - else:
+        Dario Pike: Still after the parcel book? I can help with that. Ask me about my charger.
+    }
 }
 -> hub.topics
 
@@ -49,11 +57,18 @@ Dario Pike: Not that I've touched it this week. Desk 7, headphones on, client cr
 ~ sc3_developer_asked = true
 Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch never catches. #set_global:sc3_developer_asked:true
 { sc3_has_charger_box:
-    Dario Pike: Oh, you've got it already! Hand it over and I'll open the IT cupboard.
-    Dario Pike: The forum console lives in there, and the master key for the drawers hangs there too.
+    { sc3_drawer_open or deduction_favour_sc3_manager:
+        Dario Pike: Oh, you've got it already! Hand it over and I'll owe you one.
+    - else:
+        Dario Pike: Oh, you've got it already! Hand it over and I'll get the reception drawer opened.
+        Dario Pike: The parcel book's in there.
+    }
 - else:
-    Dario Pike: Bring it back and I'll open the IT cupboard for you.
-    Dario Pike: The forum console lives in there, and the master key for the drawers hangs there too.
+    { sc3_drawer_open or deduction_favour_sc3_manager:
+        Dario Pike: Bring it back and I'll owe you one.
+    - else:
+        Dario Pike: Bring it back and I'll get the reception drawer opened for you. The parcel book's in there.
+    }
 }
 { sc3_developer_asked:
     Dario Pike: The locker-room code is 4417. The lockers are along the back wall.
@@ -62,7 +77,11 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
 
 === code_again ===
 { sc3_developer_asked:
-    Dario Pike: My charger. It's in locker 3, locker room, code 4417. Bring it back and I'll let you in.
+    { sc3_drawer_open or deduction_favour_sc3_manager:
+        Dario Pike: My charger. It's in locker 3, locker room, code 4417. Bring it back and I'll owe you one.
+    - else:
+        Dario Pike: My charger. It's in locker 3, locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.
+    }
 }
 -> hub.topics
 
@@ -75,7 +94,11 @@ Narrator: Hand it over and you'll see everything about Dario Pike. If Dario Pike
 === favour_done ===
 Narrator: You hand it over. #deduction_favour
 Dario Pike: Cheers! You've saved my battery and my afternoon.
-Dario Pike: The IT cupboard's open now. Wren gave me the door app for the printer. Go and say hello to that console.
+{ sc3_drawer_open or deduction_favour_sc3_manager:
+    Dario Pike: I owe you one, then.
+- else:
+    Dario Pike: The reception drawer's open now. The parcel book's in there.
+}
 -> hub.topics
 
 === leave ===

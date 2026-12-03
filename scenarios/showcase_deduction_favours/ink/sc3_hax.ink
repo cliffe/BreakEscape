@@ -3,6 +3,12 @@
 // Synced scenario global.
 VAR sc3_briefed = false
 VAR deduction_closed = false
+// Synced scenario global.
+VAR sc3_drawer_open = false
+// Synced scenario global.
+VAR deduction_favour_sc3_manager = false
+// Synced scenario global.
+VAR deduction_favour_sc3_developer = false
 
 === start ===
 { deduction_closed:
@@ -31,7 +37,11 @@ You get one call, and I act on every name you give me. Make it count.
 
 === start_tip ===
 The floor plan on the wall first, then the members' PC. The forum shows where each post was sent from.
-The key to the parcel book is behind the IT cupboard door.
+{ sc3_drawer_open or deduction_favour_sc3_manager or deduction_favour_sc3_developer:
+    The reception drawer's open now. That's where the parcel book is kept.
+- else:
+    The key to the parcel book is behind the IT cupboard door.
+}
 -> hub.choices
 
 === profile ===
