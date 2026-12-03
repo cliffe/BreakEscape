@@ -126,6 +126,13 @@ module BreakEscape
               "locked" => false,
               "connections" => { "east" => "lobby" },
               "objects" => []
+            },
+            # Two doors from the lobby, never reached: what an NPC opening a closed room relies on
+            "far_unlocked" => {
+              "type" => "office",
+              "locked" => false,
+              "connections" => { "east" => "office_unlocked" },
+              "objects" => []
             }
           }
         },
@@ -285,6 +292,39 @@ module BreakEscape
 
       @game.reload
       assert_includes @game.player_state['unlockedRooms'], 'office_unlocked'
+    end
+
+    # An NPC opening a shut room (NPC_UNLOADED_ROOM_PLAN section 3) sends the player's own
+    # 'unlocked' handshake. Pinned: no adjacency or reach check, and a repeat adds nothing.
+    test "unlocked door: a room never reached and not adjacent is served and promoted" do
+      assert_not_includes @game.player_state['unlockedRooms'], 'far_unlocked'
+      before = @game.reload.player_state.deep_dup
+
+      post unlock_game_url(@game), params: { targetType: 'door', targetId: 'far_unlocked', attempt: nil, method: 'unlocked' }
+
+      assert_response :success
+      json = JSON.parse(@response.body)
+      assert json['success']
+      assert json['roomData'], "Expected roomData for the unreached unlocked room"
+      @game.reload
+      assert_includes @game.player_state['unlockedRooms'], 'far_unlocked'
+      # nothing else in the player state moves: only the room joins unlockedRooms
+      after = @game.player_state.deep_dup
+      assert_equal before['unlockedRooms'] + ['far_unlocked'], after['unlockedRooms']
+      assert_equal before.except('unlockedRooms'), after.except('unlockedRooms'),
+        "only unlockedRooms should change when a shut, unlocked room is opened"
+    end
+
+    test "unlocked door: the same handshake twice succeeds twice and records the room once" do
+      2.times do
+        post unlock_game_url(@game), params: { targetType: 'door', targetId: 'far_unlocked', attempt: nil, method: 'unlocked' }
+        assert_response :success
+        assert JSON.parse(@response.body)['success']
+      end
+
+      @game.reload
+      assert_equal 1, @game.player_state['unlockedRooms'].count('far_unlocked'),
+        "far_unlocked should appear once in unlockedRooms"
     end
 
     # =============================================================================

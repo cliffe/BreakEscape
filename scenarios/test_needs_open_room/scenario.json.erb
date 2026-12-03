@@ -1,0 +1,219 @@
+{
+  "scenario_id": "test_needs_open_room",
+  "scenario_name": "Test: NPCs open a closed room",
+  "scenario_brief": "TEST: NPCs open a closed room\n\nThrowaway engine test. The office has a kitchen to the north (shut, not locked), a pantry to the east behind a gate, and a store to the south (locked with a key). Each holds a fridge. Nothing to solve. Switch the snack machine off at the wall socket and watch who opens the kitchen.",
+  "endGoal": "Demo only: watch the staff.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 6 },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "globalVariables": {
+    "office_snacks_off": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "watch_the_door",
+      "title": "Watch the staff",
+      "description": "Nothing to solve.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "see_kitchen_opened", "title": "Someone opens the kitchen door to reach the fridge", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Open-Plan Office",
+      "connections": { "north": "kitchen", "east": "pantry", "south": "store" },
+      "doors": [
+        { "connectedRoom": "pantry", "direction": "east",
+          "gate": { "openFor": [], "openRadius": 56, "holdMs": 2500 } }
+      ],
+      "objects": [
+        {
+          "type": "key",
+          "id": "store_key",
+          "name": "Store key",
+          "takeable": true,
+          "opens_lock": "store_key",
+          "keyPins": [30, 45, 35, 50],
+          "observations": "A small brass key labelled STORE."
+        },
+        {
+          "type": "pc",
+          "id": "ann_pc",
+          "name": "Ann's PC",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 2, "y": 3 },
+          "observations": "Ann's desk PC.",
+          "affordance": { "useSeconds": 5 }
+        },
+        {
+          "type": "pc",
+          "id": "ben_pc",
+          "name": "Ben's PC",
+          "takeable": false,
+          "locked": false,
+          "position": { "x": 8, "y": 3 },
+          "observations": "Ben's desk PC.",
+          "affordance": { "useSeconds": 5 }
+        },
+        {
+          "type": "vending_machine1",
+          "id": "snack_machine",
+          "name": "Snack machine",
+          "sprite": "vending_machine1",
+          "position": { "x": 8.2, "y": 0.44 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "Crisps, chocolate and one sad sandwich. Takes cards.",
+          "affordance": { "satisfies": "hunger", "restores": 40, "useSeconds": 10, "useFrom": { "dx": 0, "dy": 1.5 }, "useSound": "eat_snack" },
+          "offWhen": "office_snacks_off",
+          "_comment": "The office's own hunger source. While office_snacks_off holds it is no source, so Ann and Ben look for the kitchen fridge (the room they know holds food); the snack machine is the same pattern as lab_physical_pentest."
+        },
+        {
+          "type": "power_socket_drop1",
+          "id": "snack_machine_socket",
+          "name": "Wall socket",
+          "position": { "x": 7.0625, "y": 0.5 },
+          "wallMounted": true,
+          "spriteVariants": [{ "condition": "globalVars.office_snacks_off", "value": "power_socket_drop_off1" }],
+          "takeable": false,
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.office_snacks_off",
+              "text": "Switch off the snack machine at the wall?",
+              "confirmLabel": "Switch off",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "office_snacks_off", "value": true },
+                { "type": "hint", "title": "Wall socket", "message": "The snack machine is switched off at the wall." }
+              ]
+            },
+            {
+              "type": "confirm_action",
+              "condition": "globalVars.office_snacks_off",
+              "text": "Switch the snack machine back on at the wall?",
+              "confirmLabel": "Switch on",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "office_snacks_off", "value": false },
+                { "type": "hint", "title": "Wall socket", "message": "The snack machine is switched on at the wall." }
+              ]
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "ann",
+          "displayName": "Ann Walker",
+          "npcType": "person",
+          "position": { "x": 2, "y": 5 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_needs_sims/ink/tom.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "ann_pc",
+          "needsSpeed": 90,
+          "needs": { "hunger": { "decayPerMin": 30, "urgentAt": 40, "initial": 50 } },
+          "needsKnownRooms": { "kitchen": ["hunger"] },
+          "_comment": "Hungry about 20 s in. She knows the kitchen holds food, so with the snack machine off she opens the kitchen door herself (the kitchen is shut and unloaded)."
+        },
+        {
+          "id": "ben",
+          "displayName": "Ben Hughes",
+          "npcType": "person",
+          "position": { "x": 8, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_needs_sims/ink/tom.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "ben_pc",
+          "needsSpeed": 90,
+          "needs": { "hunger": { "decayPerMin": 30, "urgentAt": 40, "initial": 55 } },
+          "needsKnownRooms": { "kitchen": ["hunger"] },
+          "_comment": "Hungry about 30 s in, after Ann. He knows the kitchen too, but waits for her trip rather than start his own. The parked_wake proof variant clears this list at run time to show a colleague woken after the grid rebuilds."
+        }
+      ]
+    },
+
+    "kitchen": {
+      "type": "room_office",
+      "door_sign": "Kitchen",
+      "connections": { "south": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "kitchen_fridge",
+          "name": "Kitchen fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The kitchen fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    },
+
+    "pantry": {
+      "type": "room_office",
+      "door_sign": "Pantry",
+      "connections": { "west": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pantry_fridge",
+          "name": "Pantry fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The pantry fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    },
+
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "locked": true,
+      "lockType": "key",
+      "requires": "store_key",
+      "keyPins": [30, 45, 35, 50],
+      "connections": { "north": "office" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "store_fridge",
+          "name": "Store fridge",
+          "sprite": "qdc_fridge1",
+          "position": { "x": 5, "y": 1 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The store fridge.",
+          "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" }
+        }
+      ]
+    }
+  }
+}

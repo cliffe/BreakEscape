@@ -31,6 +31,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { attachScrollCue } from '../../utils/scroll-cue.js';
+import { writeGlobal } from '../../systems/global-writer.js';
 
 /**
  * The status-bar count. The table dims the rows a filter rules out rather than hiding them (the
@@ -939,6 +940,18 @@ export class LogFilterMinigame extends MinigameScene {
         return null;
     }
 
+    /** A record's optional `onOpen: { key, value }` is written when the record is looked up, anomaly or not. */
+    _applyOnOpen(record) {
+        const o = record?.onOpen;
+        if (o && o.key) {
+            // once per record per instance: a later change to the global by another path is not undone by a re-render
+            this._openApplied = this._openApplied || new Set();
+            if (this._openApplied.has(record)) return;
+            this._openApplied.add(record);
+        }
+        if (o && o.key) writeGlobal(o.key, o.value === undefined ? true : o.value);
+    }
+
     _intelMatchesAnomaly(entry) {
         const ti = this._lookupThreatIntel(entry);
         if (!ti || !this._anomaly) return false;
@@ -1044,6 +1057,7 @@ export class LogFilterMinigame extends MinigameScene {
     _renderThreatIntelOverlay(panel) {
         const entry = this._selectedEntry;
         const ti = entry ? this._lookupThreatIntel(entry) : null;
+        this._applyOnOpen(ti);
         const body = this._overlayHeader(panel, 'THREAT INTELLIGENCE: IP LOOKUP');
         const grid = this._el('div', 'lf-threat-grid');
 
@@ -1081,6 +1095,7 @@ export class LogFilterMinigame extends MinigameScene {
     _renderAccountHistoryOverlay(panel) {
         const entry = this._selectedEntry;
         const ah = entry ? this._lookupAccountHistory(entry) : null;
+        this._applyOnOpen(ah);
         if (!ah) {
             this._renderAccountSummaryOverlay(panel, entry);
             return;

@@ -262,6 +262,12 @@ def check_cracking(json_data)
   (reveal_entries.flat_map { |e| Array(e[:item]['revealsFacts']).grep(String) }.to_set | grant_fact_ids).each do |fid|
     next unless other_paths.key?(fid)
 
+    # A deduction cell (an intelFacts entry with `deduction`, in a scenario with social.deduction) that
+    # declares routes is accepted by the server through any declared route (deduction_case.rb
+    # deduction_claim_ok?), so its second path works.
+    cell = json_data.dig('social', 'intelFacts', fid, 'deduction') if json_data.dig('social', 'deduction').is_a?(Hash)
+    next if cell.is_a?(Hash) && Array(cell['routes']).any? { |r| r.is_a?(Hash) }
+
     err.call("fact `#{fid}` is awarded by an item or flag reward and also by #{other_paths[fid].first}; the server withholds it until it sees it earned there, so the second path does nothing. Give each fact one award path")
   end
 

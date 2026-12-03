@@ -1054,7 +1054,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     if (opts?.handshake) {
         const resp = opts.handshake.response;
         if (resp && resp.success) {
-            unlockTarget(lockable, type, lockable.layer, resp);
+            unlockTarget(lockable, type, lockable.layer, resp, { method: 'unlocked' });
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
         }
@@ -1072,7 +1072,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     // Check if locks are disabled for testing
     if (window.DISABLE_LOCKS) {
         console.log('LOCKS DISABLED FOR TESTING - Unlocking directly');
-        unlockTarget(lockable, type, lockable.layer);
+        unlockTarget(lockable, type, lockable.layer, undefined, { method: 'disabled' });
         return;
     }
     
@@ -1086,7 +1086,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
-                unlockTarget(lockable, type, lockable.layer, serverResponse);
+                unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
             }
@@ -1107,7 +1107,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         // Call server to verify and grant access
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
-                unlockTarget(lockable, type, lockable.layer, serverResponse);
+                unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
             }
@@ -1134,7 +1134,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (typeof stepsBefore === 'number' && window.lockStep?.runCount?.() === stepsBefore) {
                         window.gameAlert?.('Approved earlier. The door opens.', 'info', '', 3000);
                     }
-                    unlockTarget(lockable, type, lockable.layer, answer);
+                    unlockTarget(lockable, type, lockable.layer, answer, { method: 'npc' });
                     if (window.eventDispatcher) {
                         window.eventDispatcher.emit('door_unlocked_by_npc', { roomId, npcId: opener, source: 'npc', retry: true });
                     }
@@ -1247,7 +1247,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         window.gameAlert(method === 'lockpick' ? 'Successfully picked the lock!' : 'Successfully unlocked with the correct key!',
                             'success', 'Unlock Successful', 4000);
                     }
-                    unlockTarget(lockable, type, layer, serverResponse);
+                    unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
                 startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification);
             } else if (hasLockpick) {
@@ -1297,7 +1297,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         setTimeout(() => {
                             // No toast here: minigame-starters.js already showed the pick or
                             // key success the moment the minigame completed (two toasts before)
-                            unlockTarget(lockable, type, lockable.layer, serverResponse);
+                            unlockTarget(lockable, type, lockable.layer, serverResponse, { method });
                         }, 100);
                     } else {
                         console.log('LOCKPICK FAILED');
@@ -1858,7 +1858,9 @@ export function getLockRequirementsForItem(item) {
 // opts.autoOpen false: an object with contents is unlocked and its contents kept, but the
 // container minigame is not launched (a late access-list yes, when the player may be
 // elsewhere or in another minigame: UX slice 3b R1 M1).
-export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true } = {}) {
+// opts.method: how it opened ('key', 'lockpick', 'npc', 'rfid', ...); it rides on the unlock events,
+// and falls back to the lock's own type when the caller does not say.
+export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method } = {}) {
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
@@ -1878,7 +1880,8 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 roomId: doorProps.roomId,
                 connectedRoom: doorProps.connectedRoom,
                 direction: doorProps.direction,
-                lockType: doorProps.lockType
+                lockType: doorProps.lockType,
+                method: method || doorProps.lockType
             });
         }
     } else {
@@ -1905,7 +1908,8 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         itemId: lockable.scenarioData.id,
                         itemType: lockable.scenarioData.type,
                         itemName: lockable.scenarioData.name,
-                        lockType: lockable.scenarioData.lockType
+                        lockType: lockable.scenarioData.lockType,
+                        method: method || lockable.scenarioData.lockType
                     });
                 }
 

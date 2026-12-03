@@ -395,3 +395,36 @@ test('the options the ink and mapping routes pass run too: onComplete after the 
     assert.equal(cur()._sceneType, 'assistant-chat', 'the returnTo scene reopened');
     assert.equal(cur().params.marker, 'back');
 });
+
+test('recordCompletion: concern-form writes picked_<chip> before done, only for concern-form, none on a reopen', () => {
+    reset();
+    const resolved = { scene: 'concern-form', prefix: 'ex_cf_', exerciseId: null, config: { title: 'Form' } };
+    const result = { factIds: ['f1', 'f2'], conclusionIds: ['c1'] };
+    const order = [];
+    const g = {};
+    const write = (n, v) => { order.push(n); g[n] = v; };
+    const events = [];
+    const emit = (e) => events.push(order.length);
+    Station.recordCompletion(resolved, result, { write, emit, globals: g, sync: () => {} });
+    assert.deepEqual(order, ['ex_cf_picked_f1', 'ex_cf_picked_f2', 'ex_cf_picked_c1', 'ex_cf_done']);
+    assert.deepEqual(events, [4], 'emit comes after every write');
+    order.length = 0;
+    Station.recordCompletion(resolved, result, { write, emit, globals: g, sync: () => {} });
+    assert.deepEqual(order, ['ex_cf_done'], 'a reopen writes no new picked global');
+    order.length = 0;
+    Station.recordCompletion({ ...resolved, scene: 'sort-drill' }, result, { write, emit, globals: {}, sync: () => {} });
+    assert.deepEqual(order, ['ex_cf_done'], 'other scenes write none');
+});
+
+test('recordCompletion: a reopen with different chips clears the dropped pick', () => {
+    reset();
+    const resolved = { scene: 'concern-form', prefix: 'ex_cf_', exerciseId: null, config: { title: 'Form' } };
+    const g = {};
+    const order = [];
+    const write = (n, v) => { order.push([n, v]); g[n] = v; };
+    const args = { write, emit: () => {}, globals: g, sync: () => {} };
+    Station.recordCompletion(resolved, { factIds: ['f1', 'f2'] }, args);
+    order.length = 0;
+    Station.recordCompletion(resolved, { factIds: ['f2', 'f3'] }, args);
+    assert.deepEqual(order, [['ex_cf_picked_f1', false], ['ex_cf_picked_f3', true], ['ex_cf_done', true]]);
+});

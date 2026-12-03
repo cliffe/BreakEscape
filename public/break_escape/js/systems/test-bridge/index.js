@@ -2309,6 +2309,37 @@ const bridge = {
         }
     },
 
+    // ── NPC room opens (systems/doors.js openRoomForNpc) ───────────────────
+
+    /**
+     * Holds an NPC's room open at the point after the server has granted the room and the client
+     * has loaded it, with the door still shut (doors.js reads window._npcOpenHolds).
+     * heldAt(room).waiting turns true once an open is parked there. JSON in and out.
+     */
+    doors: {
+        holdNpcOpen(roomId) {
+            if (!roomId) return { ok: false, reason: 'no-room' };
+            if (!(window._npcOpenHolds instanceof Map)) window._npcOpenHolds = new Map();
+            // A second hold would strand an open already parked on the first: keep the live one
+            if (window._npcOpenHolds.has(roomId)) return { ok: true, existing: true, roomId, point: 'after_handshake' };
+            let release;
+            const promise = new Promise((r) => { release = r; });
+            window._npcOpenHolds.set(roomId, { promise, release, waiting: false });
+            return { ok: true, roomId, point: 'after_handshake' };
+        },
+        heldAt(roomId) {
+            const h = window._npcOpenHolds?.get?.(roomId);
+            return { held: !!h, waiting: !!h?.waiting };
+        },
+        releaseNpcOpen(roomId) {
+            const h = window._npcOpenHolds?.get?.(roomId);
+            if (!h) return { ok: false };
+            window._npcOpenHolds.delete(roomId);
+            h.release();
+            return { ok: true };
+        }
+    },
+
     // ── NPC walk-in / walk-out (systems/npc-walk.js) ───────────────────────
 
     /**

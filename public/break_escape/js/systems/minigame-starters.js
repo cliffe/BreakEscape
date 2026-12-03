@@ -1234,14 +1234,20 @@ export function startIntelBoardMinigame(sprite, options = {}) {
         window.MinigameFramework.init(window.game);
     }
     const data = sprite?.scenarioData?.minigameData || {};
-    window.MinigameFramework.startMinigame('intel-board', null, socialOverlayParams({
+    const params = {
         title: sprite?.scenarioData?.name || 'Case File',
-        mode: data.mode || 'recon',
+        // Deduction plan 5.12 (S24): options win over minigameData; `||` keeps an empty mode on recon
+        mode: options.mode || data.mode || 'recon',
         returnTo: options.returnTo,
         onComplete: (success, result) => {
             if (typeof options.onComplete === 'function') options.onComplete(success, result);
         }
-    }));
+    };
+    // `view` and `allowSubmit` only when given, so a launch without them passes today's params.
+    // allowSubmit only from a placed object (it carries objectId); a tag or mapping launch never closes the case.
+    if (options.view) params.view = options.view;
+    if (data.allowSubmit) params.allowSubmit = !!sprite?.objectId;
+    window.MinigameFramework.startMinigame('intel-board', null, socialOverlayParams(params));
 }
 window.startIntelBoardMinigame = startIntelBoardMinigame;
 

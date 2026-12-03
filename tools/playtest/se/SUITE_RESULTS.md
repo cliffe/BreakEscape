@@ -120,3 +120,11 @@ Root causes are three evals; the rest follow from the mail client closing early.
 - **PL4**: the wrong-answer "why" texts were reworded. Expected `simulated and reported, not stored` (now "simulated, reported and dropped"), `Naming people suppresses reporting` (now "Name people and they stop reporting"), `never what was submitted` (now "never what was typed"), `cannot observe` (now "Ledgerwell has no report button yet, so there is nothing to count"). The first expectation (`bar disruption`) and the state checks still hold. Stale wording.
 
 No fixes were made in that run.
+
+## 2026-12-02 (deduction P10-B0 baseline, branch build/deduction at f9c082aaf, Node 22, port 3043)
+
+Subset only (`ONLY="1a 3 6 board-indicators p7-episode"`): 1a 34/38 FAIL, 3 24/32 FAIL, 6 23/36 FAIL,
+board-indicators 3/13 FAIL, p7-episode 37/37 PASS. Re-run one at a time with the same counts. Causes: stale
+bridge expectations, not engine regressions (the SE Close is a "×" with its label in `aria-label` since
+e509a4091; slice-triage globals undefined rather than false; the scope board has 5 items and 4 sorts).
+Detail: `planning_notes/phishing_and_social_engineering/deduction/DEDUCTION_BUILD_LOG.md` (P10-B0).

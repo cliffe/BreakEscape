@@ -1,6 +1,7 @@
 # 12 — Deduction board: who is the cultist?
 
 > The implementation plan lives in `../deduction/DEDUCTION_IMPLEMENTATION_PLAN.md` and wins where they differ.
+> Lint ids DL1 to DL33 are defined in the implementation plan's §8; they are lint ids, not work items of this design.
 
 Status: proposal, 2026-10-22. Not scheduled. Narrative examples are provisional (see
 `../../eldritch_hacker/DIRECTION.md`: the cult, cast and setting await the universe-bible pass).
@@ -16,7 +17,7 @@ the evidence.
 
 It fits Eldritch Hacker first, because "identifying cult members" is one of that game's stated mission
 objectives. A corporate re-skin (which of these staff is the insider, which caller is the impostor) could
-serve Incident Simulations later; see "Other uses".
+serve the new SAFETYNET game (find the ENTROPY agents); see "Other uses". (Sign-off S6, 2026-12-02: the Incident Simulations corporate voice is dropped.)
 
 ## Decisions (user, 2026-10-22)
 
@@ -36,7 +37,7 @@ serve Incident Simulations later; see "Other uses".
   No "tokens", "Mystic", "Fez Council" or "Quest cards" in anything the player sees. The player sees
   clues, profiles, marks and favours.
 - **No Licence to Hack missions.** Use cases are new-game missions in the same universe (Eldritch Hacker,
-  or Incident Simulations for the corporate skin).
+  or the new SAFETYNET game, where the player finds the ENTROPY agents).
 
 ## The source: Horror on the Orient Express, the board game
 
@@ -359,7 +360,7 @@ Five guests at a Tesseract Institute open evening; the player is undercover as a
 - **Tests:** all three profile types, multiple guilty, a favour that may backfire, mid-mission verdicts
   with mechanical cost but no fail state.
 
-### B. Night shift insider (Incident Simulations, corporate skin)
+### B. Night shift insider (superseded: fixture B is now a SAFETYNET "find the ENTROPY agents" case, plan §9.1)
 
 One of four staff on a night shift let an intruder in. Corporate wording throughout: "insider", not
 "cultist".
@@ -454,7 +455,7 @@ Steps 1 to 4 can be done before the universe-bible pass, using placeholder names
 
 ## Other uses
 
-- **Incident Simulations / insider-risk:** "One of these four staff accounts was used to exfiltrate the
+- **SAFETYNET, find the ENTROPY agents (was Incident Simulations / insider-risk, dropped by sign-off S6):** "One of these four staff accounts was used to exfiltrate the
   file." Criteria from insider-risk indicators (access outside role, a personal device, a recent
   grievance), evidence from logs, interviews and the help desk. Corporate skin, same engine.
 - **Awareness episode:** a small three-suspect version for E7 (voice): which of three callers is the

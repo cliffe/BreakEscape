@@ -1,0 +1,61 @@
+// P10b-E10: stateWrites.onMatched writes a deposit's global on its correct link only.
+// Run with: node --test test/js/mixer-match-onmatched.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const src = (f) => readFileSync(join(js, f), 'utf8');
+const writes = [];
+globalThis.__w = writes;
+// Load the board with stubbed imports (no DOM, no Phaser).
+let board = src('minigames/blockchain-explorer/mixer-match-board.js')
+    .replace(/import \{ writeGlobal, readGlobal \}[^\n]*\n/, 'const writeGlobal = (n, v) => globalThis.__w.push([n, v]); const readGlobal = (n) => !!globalThis.__traced && n === globalThis.__traced;\n')
+    .replace(/import \{ escapeHtml as esc \}[^\n]*\n/, 'const esc = String;\n')
+    .replace(/import \{[^}]*\} from '\.\/mixer-match-model\.js';/, "import * as MM from '__MODEL__';\nconst { evaluateLink, expectedPayout, formatHold, payoutPercent, holdMinutes, requiredDeposits, reusedSlot, candidatesFor, checkCase, problemText, parseTime } = MM;");
+const modelUrl = 'data:text/javascript;base64,' + Buffer.from(src('minigames/blockchain-explorer/mixer-match-model.js')).toString('base64');
+board = board.replace('__MODEL__', modelUrl);
+const { MixerMatchBoard } = await import('data:text/javascript;base64,' + Buffer.from(board).toString('base64'));
+
+const md = (sw) => ({
+    mixer: { name: 'pool', feePercent: 1.5, minHoldHours: 6 },
+    deposits: [
+        { id: 'a', wallet: 'wA', amount: 2400000, time: '2025-07-14T21:40Z', required: true },
+        { id: 'b', wallet: 'wB', amount: 1200000, time: '2025-07-29T22:10Z', required: true }
+    ],
+    withdrawals: [
+        { id: 'a_ok', slot: '4471', amount: 2364000, time: '2025-07-15T04:20Z' },
+        { id: 'b_ok', slot: '4471', amount: 1182000, time: '2025-07-30T05:05Z' }
+    ],
+    stateWrites: sw
+});
+const make = (sw) => { const b = new MixerMatchBoard({}, md(sw)); b.render = () => {}; writes.length = 0; return b; };
+
+test('a correct link writes its deposit global once; a wrong link writes nothing', () => {
+    const b = make({ onMatched: { a: 'matched_a', b: 'matched_b' } });
+    b.selected = 'a'; b.tryLink('b_ok');
+    assert.deepEqual(writes, []);
+    b.selected = 'a'; b.tryLink('a_ok');
+    assert.deepEqual(writes, [['matched_a', true]]);
+    b.selected = 'a'; b.tryLink('a_ok');
+    assert.equal(writes.length, 1);
+});
+
+test('without onMatched nothing is written; onTraced is unchanged', () => {
+    const b = make({ onTraced: 'traced' });
+    b.selected = 'a'; b.tryLink('a_ok');
+    b.selected = 'b'; b.tryLink('b_ok');
+    assert.deepEqual(writes, []);
+    b.nameSlot('4471');
+    assert.deepEqual(writes, [['traced', true]]);
+});
+
+test('the already-solved restore writes the onMatched globals too (change-only, so harmless)', () => {
+    globalThis.__traced = 'traced';
+    const b = make({ onTraced: 'traced', onMatched: { a: 'matched_a', b: 'matched_b' } });
+    b.init();
+    delete globalThis.__traced;
+    assert.deepEqual(writes.sort(), [['matched_a', true], ['matched_b', true]]);
+});

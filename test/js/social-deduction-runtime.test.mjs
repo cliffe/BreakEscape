@@ -1,0 +1,1104 @@
+// The deduction runtime, core half (deduction plan 5.5, 11.3; P10-U1a): the install gate (T2, T3, T9),
+// the route client, the one ordered queue, verdicts, cell and route claims, close, the offline queue
+// and persistence, against P10-S1's route stub; Finish, the retry and openDebrief (P10-U1b) at the end.
+// Run with: bin/test-js test/js/social-deduction-runtime.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (p) => readFileSync(join(js, p), 'utf8');
+const FIX = JSON.parse(readFileSync(join(here, 'fixtures/social_deduction/runtime-core.json'), 'utf8'));
+const { createRouteStub } = await import('./fixtures/social_deduction/route-stub.mjs');
+
+// ---- T3: import every new module in a bare context ---------------------------------------------------
+const keysBefore = Object.keys(globalThis).sort().join();
+const writerUrl = dataUrl(read('systems/global-writer.js'));
+const condUrl = dataUrl(read('utils/global-condition.js'));
+const evalUrl = dataUrl(read('systems/social-deduction.js'));
+const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
+const realEval = await import(evalUrl);
+// A spy on the evaluator (T10): the truth-reading functions record each call
+const BANNED = ['truth', 'grade', 'gradeVerdict', 'settlingFacts', 'deciders'];
+const spySrc = [`import * as R from '${evalUrl}';`]
+    .concat(Object.keys(realEval).map((k) => (typeof realEval[k] === 'function' && BANNED.includes(k)
+        ? `export function ${k}(...a) { (globalThis.__dedSpy ||= []).push('${k}'); return R.${k}(...a); }`
+        : `export const ${k} = R.${k};`))).join('\n');
+const runtimeSrc = read('systems/deduction-runtime.js')
+    .split("'./social-deduction.js'").join(`'${dataUrl(spySrc)}'`)
+    .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)
+    .split("'./social-intel.js'").join(`'${intelUrl}'`);
+const RT = await import(dataUrl(runtimeSrc));
+const triggersMod = await import(dataUrl(read('systems/scenario-triggers.js')
+    .split("'../utils/global-condition.js'").join(`'${condUrl}'`)
+    .split("'./global-writer.js'").join(`'${writerUrl}'`)));
+const intel = await import(intelUrl);
+const { deductionStrings } = await import(stringsUrl);
+const { default: Dispatcher } = await import(dataUrl(read('systems/npc-events.js')));
+const keysAfter = Object.keys(globalThis).filter((k) => k !== '__dedSpy').sort().join();
+
+test('T3: importing the runtime, the evaluator, the strings, the writer and social-intel changes nothing', () => {
+    assert.equal(keysAfter, keysBefore);
+    assert.equal(typeof globalThis.window, 'undefined');
+    assert.equal(typeof globalThis.document, 'undefined');
+    assert.equal(typeof RT.installDeductionRuntime, 'function');
+});
+
+// ---- harness -----------------------------------------------------------------------------------------
+const S = deductionStrings({});
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const settle = async (n = 8) => { for (let i = 0; i < n; i++) await tick(); };
+
+function spyDispatcher() {
+    const d = new Dispatcher();
+    d.calls = [];
+    for (const m of ['on', 'off', 'once', 'emit']) {
+        const orig = d[m].bind(d);
+        d[m] = (...a) => { d.calls.push([m, a[0]]); return orig(...a); };
+    }
+    return d;
+}
+
+function fakeDocument() {
+    const children = [];
+    return {
+        children,
+        body: { appendChild(n) { children.push(n); n.parent = children; } },
+        createElement() {
+            return {
+                attrs: {}, style: {}, textContent: '',
+                setAttribute(k, v) { this.attrs[k] = v; },
+                remove() { const i = children.indexOf(this); if (i >= 0) children.splice(i, 1); }
+            };
+        }
+    };
+}
+
+/** A transport shaped like ApiClient.post over the stub; `gate(route)` may delay or fail a request. */
+function apiFrom(stub, log) {
+    const api = {
+        gate: null,
+        async post(endpoint, body) {
+            const route = endpoint.split('/').pop();
+            log.push({ route, body: clone(body), ts: currentTs() });
+            if (api.gate) await api.gate(route, body);
+            const { status, body: json } = stub.handle(route, body);
+            if (status >= 200 && status < 300) return json;
+            const err = new Error(json.error || 'stub'); err.status = status; err.body = json;
+            throw err;
+        }
+    };
+    return api;
+}
+let currentTs = () => 0;
+
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, board = null, doc = true, hostile = null, limit = 5000, fixture = FIX, opts = {}, win = {} } = {}) {
+    const scenario = clone({ social: fixture.social, ...(fixture.music ? { music: fixture.music } : {}), ...bootstrap });
+    Object.assign(scenario.social.deduction, deduction);
+    const dispatcher = spyDispatcher();
+    const toasts = [];
+    const writes = [];
+    const serverWrites = [];
+    const ran = [];
+    const winEvents = {};
+    let ts = 0;
+    currentTs = () => ts;
+    const g = { ...globals };
+    globalThis.document = doc ? fakeDocument() : undefined;
+    if (!doc) delete globalThis.document;
+    globalThis.window = {
+        gameState: { globalVariables: g },
+        gameScenario: scenario,
+        eventDispatcher: dispatcher,
+        gameAlert: (...a) => toasts.push(a),
+        MinigameFramework: { currentMinigame: board },
+        npcHostileSystem: hostile,
+        addEventListener(n, f) { (winEvents[n] ||= []).push(f); },
+        removeEventListener(n, f) { winEvents[n] = (winEvents[n] || []).filter((x) => x !== f); },
+        dispatch(n) { for (const f of winEvents[n] || []) f(); },
+        winEvents,
+        stateSync: {
+            syncs: 0,
+            confirmed: true,
+            nextClientTs() { ts += 1; return ts; },
+            applyServerWrites(answer, clientTs) {
+                serverWrites.push({ clientTs, answer: clone(answer) });
+                if (clientTs < (this.newest || 0)) return;
+                Object.assign(g, answer.serverGlobals || {});
+            },
+            sync() { this.syncs += 1; },
+            async syncConfirmed() { this.confirmCalls = (this.confirmCalls || 0) + 1; return this.confirmed; }
+        },
+        ...win,
+        async applyActions(actions, opts) {
+            ran.push({ actions: clone(actions), opts: clone(opts || {}) });
+            for (const a of actions) {
+                if (a.type === 'grant_fact' && a.entry) {
+                    window.gameScenario.social.intelFacts[a.fact] = clone(a.entry);
+                    intel.grantFact(a.fact, { source: opts?.source, npcId: opts?.npcId, objectId: opts?.objectId });
+                }
+            }
+        }
+    };
+    // Record every global write as it lands (writeGlobal writes gameState directly)
+    const origWrite = Object.getOwnPropertyDescriptor;
+    void origWrite;
+    const proxy = new Proxy(g, {
+        set(t, k, v) { writes.push([k, clone(v ?? null)]); t[k] = v; return true; },
+        deleteProperty(t, k) { delete t[k]; return true; }
+    });
+    window.gameState.globalVariables = proxy;
+    const routeStub = createRouteStub({ suspects: fixture.social.deduction.suspects, cells: fixture.cells, ...stub });
+    const log = [];
+    const api = apiFrom(routeStub, log);
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api, verdictLimitMs: limit, ...opts });
+    return { rt, scenario, dispatcher, toasts, writes, serverWrites, ran, g: proxy, stub: routeStub, api, log };
+}
+
+const deferred = () => { let resolve; const p = new Promise((r) => { resolve = r; }); return { p, resolve }; };
+
+// ---- T2: not installed ---------------------------------------------------------------------------------
+test('T2: no social.deduction installs nothing (no listener, window key, global write or DOM node)', () => {
+    for (const scenario of [{}, { social: {} }, { social: { intelFacts: {} } }, { social: { deduction: null } }]) {
+        const dispatcher = spyDispatcher();
+        const doc = fakeDocument();
+        globalThis.document = doc;
+        const g = {};
+        let wrote = 0;
+        globalThis.window = { gameState: { globalVariables: new Proxy(g, { set(t, k, v) { wrote += 1; t[k] = v; return true; } }) }, eventDispatcher: dispatcher };
+        const before = Object.keys(window).sort().join();
+        let imported = 0;
+        const out = RT.installDeductionRuntime({ scenario, dispatcher, api: { post() { imported += 1; } } });
+        assert.equal(out, null);
+        assert.equal(window.deductionRuntime, undefined);
+        assert.equal(Object.keys(window).sort().join(), before);
+        assert.equal(dispatcher.calls.length, 0);
+        assert.equal(wrote, 0);
+        assert.equal(doc.children.length, 0);
+        assert.equal(imported, 0);
+    }
+    // a saved game whose globals lack every new name: still nothing
+    globalThis.window = { gameState: { globalVariables: { se_intel_x: true } } };
+    assert.equal(RT.installDeductionRuntime({ scenario: { social: { intelFacts: {} } } }), null);
+    assert.equal(window.deductionRuntime, undefined);
+    delete globalThis.document;
+});
+
+// ---- T9: the gate pin on core/game.js --------------------------------------------------------------------
+test('T9: the two install calls in core/game.js are lifted and evaluated against the gate cases', () => {
+    const src = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const trig = src.match(/installScenarioTriggers\(\{[^\n]*\}\);/g) || [];
+    const ded = src.match(/installDeductionRuntime\(\{[^\n]*\}\);/g) || [];
+    assert.equal(trig.length, 1, 'one installScenarioTriggers call');
+    assert.equal(ded.length, 1, 'one installDeductionRuntime call');
+    assert.match(src, /import \{ installScenarioTriggers \} from '\.\.\/systems\/scenario-triggers\.js'/);
+    assert.match(src, /import \{ installDeductionRuntime \} from '\.\.\/systems\/deduction-runtime\.js'/);
+    // Both before the game_loaded emit
+    assert.ok(src.indexOf(ded[0]) < src.indexOf("emit('game_loaded'"));
+    assert.ok(src.indexOf(trig[0]) < src.indexOf("emit('game_loaded'"));
+    const run = new Function('installScenarioTriggers', 'installDeductionRuntime', 'gameScenario', 'window',
+        `return [${trig[0].replace(/;$/, '')}, ${ded[0].replace(/;$/, '')}];`);
+    const cases = [
+        [{}, false, false],
+        [{ social: {} }, false, false],
+        [{ social: { deduction: {} } }, false, true],
+        [{ triggers: [] }, false, false],
+        [{ triggers: [{ id: 't1', on: 'game_loaded', actions: [] }] }, true, false]
+    ];
+    for (const [scenario, wantTrig, wantDed] of cases) {
+        const dispatcher = spyDispatcher();
+        globalThis.window = { gameState: { globalVariables: {} }, eventDispatcher: dispatcher, breakEscapeConfig: {}, gameScenario: {} };
+        const [t, d] = run(triggersMod.installScenarioTriggers, RT.installDeductionRuntime, scenario, window);
+        assert.equal(t !== null && t !== undefined, wantTrig, `triggers for ${JSON.stringify(scenario)}`);
+        assert.equal(d !== null && d !== undefined, wantDed, `runtime for ${JSON.stringify(scenario)}`);
+        if (!wantDed) assert.equal(window.deductionRuntime, undefined);
+        if (!wantTrig && !wantDed) assert.equal(dispatcher.calls.length, 0);
+        d?.uninstall();
+        t?.uninstall?.();
+    }
+});
+
+test('install: a second install uninstalls the first; one pair of announcement nodes; uninstall removes them', () => {
+    const a = setup();
+    const doc = globalThis.document;
+    assert.equal(doc.children.length, 2);
+    assert.deepEqual(doc.children.map((n) => n.attrs.role), ['status', 'alert']);
+    assert.equal(doc.children[0].attrs['aria-live'], 'polite');
+    const rt2 = RT.installDeductionRuntime({ scenario: a.scenario, dispatcher: a.dispatcher, api: a.api });
+    assert.equal(doc.children.length, 2);
+    assert.equal(window.deductionRuntime, rt2);
+    const ons = a.dispatcher.calls.filter((c) => c[0] === 'on').length;
+    const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
+    // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
+    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended
+    assert.equal(ons - offs, 10, 'one live set of listeners');
+    assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
+    assert.equal(window.winEvents.online.length, 1);
+    rt2.uninstall();
+    assert.equal(doc.children.length, 0);
+    assert.equal(window.deductionRuntime, undefined);
+});
+
+// ---- claim table -------------------------------------------------------------------------------------------
+test('claimFor: one row each (npc, object, timer, trigger, osint, mail); no row gives null', () => {
+    assert.deepEqual(RT.claimFor({ source: 'ink', npcId: 'n1' }), { via: 'npc', id: 'n1' });
+    assert.deepEqual(RT.claimFor({ npcId: 'n1' }), { via: 'npc', id: 'n1' });
+    assert.deepEqual(RT.claimFor({ source: 'object_interact', objectId: 'o1' }), { via: 'object', id: 'o1' });
+    assert.deepEqual(RT.claimFor({ source: 'timer:tm:1' }), { via: 'timer', id: 'tm:1' });
+    assert.deepEqual(RT.claimFor({ source: 'trigger:t:1' }), { via: 'trigger', id: 't:1' });
+    assert.deepEqual(RT.claimFor({ source: 'osint' }), { via: 'osint' });
+    assert.deepEqual(RT.claimFor({ source: 'mail' }), { via: 'mail' });
+    for (const o of [{ source: 'event_mapping' }, { source: 'object_interact' }, { source: 'interaction_warning' },
+        { source: 'esd_minigame' }, { source: 'wearable' }, null]) assert.equal(RT.claimFor(o), null);
+});
+
+// ---- verdicts -------------------------------------------------------------------------------------------
+test('recordVerdict: local refusals send nothing', async () => {
+    const t = setup({ bootstrap: { deductionCase: { verdicts: { ded_y: { value: 'guilty', kind: 'accuse' } } } } });
+    const cases = [
+        [['nobody', 'guilty', 'accuse'], 'unknown suspect'],
+        [['ded_x', 'guilty', 'act'], 'kind'],
+        [['ded_x', 'clear', 'none'], 'kind'],
+        [['ded_x', 'clear', 'accuse'], 'value'],
+        [['ded_x', 'guilty', 'trust'], 'value'],
+        [['ded_y', 'guilty', 'accuse'], 'verdict already given']
+    ];
+    for (const [args, reason] of cases) assert.deepEqual(await t.rt.recordVerdict(...args), { recorded: false, reason });
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+    const f = setup({ deduction: { verdicts: { allowed: ['accuse', 'final', 'report'], when: 'final', reveal: 'end' } } });
+    assert.equal((await f.rt.recordVerdict('ded_x', 'guilty', 'accuse')).reason, 'kind');
+    const c = setup({ bootstrap: { deductionCase: { closed: true } } });
+    assert.equal((await c.rt.recordVerdict('ded_x', 'guilty', 'accuse')).reason, 'case closed');
+    assert.equal(c.log.length + f.log.length, 0);
+    c.rt.uninstall();
+});
+
+test('verdict (reveal end): ded_pv before the request, one request, mark locked, effects in order, "Verdict recorded" toast', async () => {
+    const t = setup({ stub: { effects: { 'v:ded_x': [{ type: 'set_global', name: 'a', value: 1 }] }, writes: { verdict: { serverGlobals: { deduction_verdict_ded_x: 'guilty' } } } } });
+    let pvAtRequest;
+    t.api.gate = async () => { pvAtRequest = clone(window.gameState.globalVariables['ded_pv:ded_x']); };
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(out, { recorded: true, outcome: undefined });
+    assert.deepEqual({ value: pvAtRequest.value, kind: pvAtRequest.kind, source: pvAtRequest.source }, { value: 'guilty', kind: 'accuse', source: 'ink' });
+    assert.equal(typeof pvAtRequest.earlyOpen, 'boolean', 'the early flag is saved for a replay');
+    assert.deepEqual(t.log.map((l) => l.route), ['verdict']);
+    assert.deepEqual(t.log[0].body, { suspect: 'ded_x', value: 'guilty', kind: 'accuse', source: 'ink' });
+    assert.equal(t.g['ded_pv:ded_x'], undefined, 'cleared by the answer');
+    assert.equal(t.g['ded_mark:ded_x'].mark, 'guilty');
+    assert.equal(t.rt.isLocked('ded_x'), true);
+    assert.deepEqual(t.rt.setMark('ded_x', 'clear', {}), { ok: false });
+    assert.equal(t.g['ded_ran:v:ded_x'], true);
+    assert.deepEqual(t.ran.map((r) => r.actions[0].type), ['set_global']);
+    // server writes applied with the dispatch clientTs, before the call resolved
+    assert.equal(t.g.deduction_verdict_ded_x, 'guilty');
+    assert.equal(t.serverWrites[0].clientTs, t.log[0].ts, 'the clientTs taken at dispatch');
+    const recorded = t.toasts.find((x) => x[0].startsWith('Verdict recorded: Ada Okafor, accused.'));
+    assert.ok(recorded, 'the verdictRecorded line');
+    assert.equal(globalThis.document.children[0].textContent, recorded[0], 'announced in the polite node');
+    // a second verdict changes nothing
+    assert.equal((await t.rt.recordVerdict('ded_x', 'guilty', 'accuse')).reason, 'verdict already given');
+    assert.equal(t.log.length, 1);
+    t.rt.uninstall();
+});
+
+test('verdict (reveal now): the outcome toast from the answer', async () => {
+    const t = setup({ deduction: { verdicts: { allowed: ['accuse', 'trust'], when: 'anytime', reveal: 'now' } } });
+    t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });
+    const out = await t.rt.recordVerdict('ded_y', 'guilty', 'accuse');
+    assert.equal(out.outcome, 'wrong_guilty');
+    assert.ok(t.toasts.some((x) => x[0] === 'Wrong call: Ben Venn matched no profile.'));
+    t.rt.uninstall();
+});
+
+test('server writes: a late verdict answer does not overwrite a newer sync', async () => {
+    const t = setup({ stub: { writes: { verdict: { serverGlobals: { gate_g: 'old' } } } } });
+    const d = deferred();
+    t.api.gate = () => d.p;
+    const p = t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    window.stateSync.newest = window.stateSync.nextClientTs(); // a sync dispatched after the verdict
+    t.g.gate_g = 'new';
+    d.resolve();
+    await p;
+    assert.equal(t.g.gate_g, 'new');
+    t.rt.uninstall();
+});
+
+test('the close hint shows once when every suspect has a verdict; the case stays open', async () => {
+    const t = setup();
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    await t.rt.recordVerdict('ded_y', 'clear', 'trust');
+    assert.equal(t.toasts.filter((x) => x[0] === S.closeHint).length, 1);
+    assert.equal(t.g.ded_hint.hinted, true);
+    assert.equal(t.log.filter((l) => l.route === 'close').length, 0);
+    t.rt.uninstall();
+});
+
+// ---- the ordered queue ------------------------------------------------------------------------------------
+test('queue: a late verdict then an ink close: the close goes only after the verdict answer', async () => {
+    const t = setup();
+    const d = deferred();
+    t.api.gate = (route) => (route === 'verdict' ? d.p : null);
+    const v = t.rt.recordVerdict('ded_x', 'guilty', 'report');
+    const c = t.rt.close({ source: 'ink' });
+    assert.equal(t.g.ded_pc, true, 'ded_pc written before any await');
+    await settle();
+    assert.deepEqual(t.log.map((l) => l.route), ['verdict']);
+    d.resolve();
+    await v; const out = await c;
+    assert.deepEqual(t.log.map((l) => l.route), ['verdict', 'close']);
+    assert.equal(out.ok, true);
+    assert.equal(t.g.ded_pc, undefined);
+    assert.equal(t.stub.case.verdicts.ded_x.kind, 'report', 'the server never saw none for ded_x');
+    t.rt.uninstall();
+});
+
+test('queue: a failing verdict holds the close: the board refuses, an ink close stays as ded_pc', async () => {
+    const t = setup({ deduction: { verdicts: { allowed: ['report', 'final'], when: 'final', reveal: 'end' } }, limit: 50 });
+    t.api.gate = (route) => { if (route === 'verdict') throw new Error('offline'); };
+    const v = await t.rt.recordVerdict('ded_x', 'guilty', 'report');
+    assert.deepEqual(v, { recorded: false, pending: true });
+    assert.ok(t.toasts.some((x) => /Your call is noted/.test(x[0])));
+    assert.deepEqual({ value: t.g['ded_pv:ded_x'].value, kind: t.g['ded_pv:ded_x'].kind }, { value: 'guilty', kind: 'report' });
+    assert.equal(t.rt.isLocked('ded_x'), true);
+    const board = await t.rt.submitFinal();
+    assert.equal(board.ok, false);
+    assert.ok(t.toasts.some((x) => x[0] === S.reachFailed && x[1] === 'warning' && x[3] === 10000));
+    const ink = await t.rt.close({ source: 'ink' });
+    assert.equal(ink.ok, false);
+    assert.equal(t.g.ded_pc, true);
+    assert.equal(t.log.filter((l) => l.route === 'close').length, 0);
+    // the connection comes back: a successful sync files the verdict, then the close (one of each)
+    t.api.gate = null;
+    window.dispatch('break-escape:sync-ok');
+    await settle(20);
+    assert.deepEqual(t.log.filter((l) => l.route !== 'verdict' || true).map((l) => l.route).slice(-2), ['verdict', 'close']);
+    assert.equal(t.g.ded_pc, undefined);
+    assert.equal(t.g['ded_pv:ded_x'], undefined);
+    t.rt.uninstall();
+});
+
+test('ink waits: a slow answer is awaited; a silent one releases at the limit, keeps ded_pv and is filed after the next sync (one request)', async () => {
+    const t = setup({ limit: 60, stub: { writes: { verdict: { serverGlobals: { deduction_verdict_ded_x: 'guilty' } } } } });
+    t.api.gate = () => new Promise((r) => setTimeout(r, 20));
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.equal(t.g.deduction_verdict_ded_x, 'guilty', 'the next ink line sees the server value');
+    const u = setup({ limit: 30 });
+    const never = deferred();
+    let fail = true;
+    u.api.gate = () => (fail ? never.p : null);
+    const out = await u.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.deepEqual(out, { recorded: false, pending: true });
+    assert.deepEqual({ value: u.g['ded_pv:ded_x'].value, kind: u.g['ded_pv:ded_x'].kind }, { value: 'guilty', kind: 'accuse' });
+    // the hung request finally fails; the next sync files it once
+    fail = false;
+    u.api.gate = () => { throw new Error('dropped'); };
+    never.resolve();
+    await settle();
+    u.api.gate = null;
+    window.dispatch('break-escape:sync-ok');
+    await settle(20);
+    assert.equal(u.stub.calls.filter((c) => c.route === 'verdict').length, 1);
+    assert.equal(u.g['ded_pv:ded_x'], undefined);
+    u.rt.uninstall();
+});
+
+test('game_loaded: saved ded_pf, ded_pr, ded_pv and ded_pc go in that order, each from its stored value', async () => {
+    const t = setup({
+        globals: {
+            'ded_pc': true,
+            'ded_pv:ded_y': { value: 'clear', kind: 'trust' },
+            'ded_pr:trigger:t:1:2': { via: 'trigger', id: 't:1', n: 2 },
+            'ded_pf:x_debt': { via: 'npc', id: 'n1' }
+        },
+        stub: { routeGrants: { 'trigger:t:1:2': ['y_badge'] } }
+    });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle(30);
+    assert.deepEqual(t.log.map((l) => l.route), ['fact', 'fact', 'verdict', 'close']);
+    assert.deepEqual(t.log[0].body, { fact: 'x_debt', via: 'npc', id: 'n1' });
+    assert.deepEqual(t.log[1].body, { via: 'trigger', id: 't:1', n: 2 });
+    for (const k of ['ded_pc', 'ded_pv:ded_y', 'ded_pr:trigger:t:1:2', 'ded_pf:x_debt']) assert.equal(t.g[k], undefined, k);
+    assert.equal(t.g.se_intel_y_badge, true);
+    assert.equal(t.g.se_intel_x_debt, true);
+    t.rt.uninstall();
+});
+
+test('repeats: a replayed verdict runs its unmarked effects once; "already given" clears ded_pv and shows the stored mark', async () => {
+    const t = setup({
+        globals: { 'ded_pv:ded_x': { value: 'guilty', kind: 'accuse' }, 'ded_pv:ded_y': { value: 'guilty', kind: 'accuse' } },
+        stub: { case: { verdicts: { ded_x: { value: 'guilty', kind: 'accuse' }, ded_y: { value: 'clear', kind: 'trust' } } } }
+    });
+    t.stub.script('verdict', { effects: [{ token: 'v:ded_x', actions: [{ type: 'set_global', name: 'b', value: 1 }] }] });
+    await t.rt.flushPending();
+    assert.equal(t.ran.length, 1);
+    assert.equal(t.g['ded_ran:v:ded_x'], true);
+    assert.equal(t.g['ded_mark:ded_x'].mark, 'guilty');
+    assert.equal(t.g['ded_pv:ded_y'], undefined);
+    assert.equal(t.g['ded_mark:ded_y'].mark, 'clear', 'the mark from the answer case');
+    await t.rt.runEffects([{ token: 'v:ded_x', actions: [{ type: 'set_global', name: 'b', value: 1 }] }]);
+    assert.equal(t.ran.length, 1, 'a marked token is skipped');
+    t.rt.uninstall();
+});
+
+test('effects: a deduction_tamper effect runs only after syncConfirmed(); a failed sync holds it, the next sync runs it once', async () => {
+    const t = setup();
+    window.stateSync.confirmed = false;
+    const e = [{ token: 'e:1:v', actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] }];
+    await t.rt.runEffects(e);
+    assert.equal(t.g['ded_ran:e:1:v'], undefined, 'the mark waits for the sync, so a reload re-runs the effect');
+    assert.equal(t.ran.length, 0);
+    window.stateSync.confirmed = true;
+    window.dispatch('break-escape:sync-ok');
+    await settle();
+    assert.equal(t.ran.length, 1);
+    assert.equal(t.g['ded_ran:e:1:v'], true);
+    await t.rt.runEffects(e); // a bootstrap replay after the mark landed
+    assert.equal(t.ran.length, 1, 'at most once');
+    t.rt.uninstall();
+});
+
+test('reload: deductionEffects run once on game_loaded; a second load with the token marked runs nothing', async () => {
+    const effects = [{ token: 'c:ded_x', actions: [{ type: 'reveal_hostiles', npcs: ['h1'] }] }];
+    const t = setup({ bootstrap: { deductionEffects: effects } });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(t.ran.filter((r) => r.actions[0].type === 'reveal_hostiles').length, 1);
+    const saved = { ...t.g };
+    t.rt.uninstall();
+    const u = setup({ bootstrap: { deductionEffects: effects }, globals: saved });
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(u.ran.length, 0);
+    u.rt.uninstall();
+});
+
+// ---- cells and route claims ----------------------------------------------------------------------------------
+test('cells: grantFact on a withheld cell claims it; granted merges the entry then grants; ded_pf before the request', async () => {
+    const t = setup();
+    const seen = [];
+    window.eventDispatcher.on('intel_collected', (d) => seen.push(d.id));
+    let pf;
+    t.api.gate = () => { pf = clone(t.g['ded_pf:x_debt']); };
+    const out = t.rt.grantFact('x_debt', { source: 'ink', npcId: 'n1' });
+    assert.deepEqual(out, { granted: false, pending: true, id: 'x_debt' });
+    await settle();
+    assert.deepEqual(pf, { via: 'npc', id: 'n1' });
+    assert.deepEqual(t.log[0].body, { fact: 'x_debt', via: 'npc', id: 'n1' });
+    assert.equal(t.g['ded_pf:x_debt'], undefined);
+    assert.equal(t.g.se_intel_x_debt, true);
+    assert.ok(window.gameScenario.social.intelFacts.x_debt);
+    assert.deepEqual(seen, ['x_debt']);
+    t.rt.uninstall();
+});
+
+test('cells: one claim per row; a refused claim grants nothing; a non-cell fact takes the old path', async () => {
+    const rows = [
+        [{ source: 'ink', npcId: 'n1' }, { via: 'npc', id: 'n1' }],
+        [{ source: 'object_interact', objectId: 'o1' }, { via: 'object', id: 'o1' }],
+        [{ source: 'timer:tm1' }, { via: 'timer', id: 'tm1' }],
+        [{ source: 'trigger:t1' }, { via: 'trigger', id: 't1' }],
+        [{ source: 'osint' }, { via: 'osint' }],
+        [{ source: 'mail' }, { via: 'mail' }]
+    ];
+    for (const [opts, claim] of rows) {
+        const t = setup();
+        intel.grantFact('y_debt', opts); // social-intel's own branch, as applyActions calls it
+        await settle();
+        assert.deepEqual(t.log[0].body, { fact: 'y_debt', ...claim });
+        t.rt.uninstall();
+    }
+    const r = setup({ stub: { cells: {} } });
+    r.rt.grantFact('y_debt', { source: 'osint' });
+    await settle();
+    assert.equal(r.g.se_intel_y_debt, undefined);
+    assert.equal(r.g['ded_pf:y_debt'], undefined, 'cleared by a refusal');
+    // a held, non-cell fact: no request
+    const n = r.rt.grantFact('x_badge', { source: 'ink', npcId: 'n1' });
+    assert.equal(n.granted, true);
+    assert.equal(r.log.length, 1);
+    // no claim row: logged, no request, not granted
+    assert.equal(r.rt.grantFact('y_badge', { source: 'event_mapping' }).granted, false);
+    assert.equal(r.log.length, 1);
+    r.rt.uninstall();
+});
+
+test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
+    const t = setup({ stub: { routeGrants: { 'trigger:t1:2': ['x_debt', 'y_debt'] } } });
+    let pr;
+    t.api.gate = () => { pr = clone(t.g['ded_pr:trigger:t1:2']); };
+    const out = await t.rt.claimRoute({ source: 'trigger:t1' }, 2);
+    assert.deepEqual(pr, { via: 'trigger', id: 't1', n: 2 });
+    assert.deepEqual(t.log[0].body, { via: 'trigger', id: 't1', n: 2 });
+    assert.deepEqual(out.facts, ['x_debt', 'y_debt']);
+    assert.equal(t.ran.filter((r) => r.actions[0].type === 'grant_fact').length, 2);
+    assert.equal(t.g['ded_pr:trigger:t1:2'], undefined);
+    t.api.gate = null;
+    const refused = await t.rt.claimRoute({ source: 'object_interact', objectId: 'o9' }, 1);
+    assert.equal(refused.granted, false);
+    assert.equal(t.g['ded_pr:object:o9:1'], undefined);
+    t.stub.fail('fact', 503);
+    await t.rt.claimRoute({ source: 'timer:tm1' }, 3);
+    assert.deepEqual(t.g['ded_pr:timer:tm1:3'], { via: 'timer', id: 'tm1', n: 3 });
+    const before = t.log.length;
+    await t.rt.claimRoute({ source: 'event_mapping' }, 1);
+    await t.rt.claimRoute({ source: 'object_interact' }, 1);
+    assert.equal(t.log.length, before);
+    // a close queued behind the kept claim sends it again first
+    await t.rt.close({ source: 'ink' });
+    assert.deepEqual(t.log.slice(before).map((l) => l.route), ['fact', 'close']);
+    t.rt.uninstall();
+});
+
+// ---- marks, submitFinal, getState, reconcileKOs ------------------------------------------------------------------
+test('setMark persists one key per write and syncs; undecided deletes; refused after close', () => {
+    const t = setup();
+    const n = t.writes.length;
+    assert.deepEqual(t.rt.setMark('ded_x', 'guilty', { profile: 'insider' }), { ok: true });
+    assert.deepEqual(t.g['ded_mark:ded_x'], { mark: 'guilty', profile: 'insider', because: [] });
+    assert.equal(t.writes.length - n, 1);
+    assert.ok(JSON.stringify({ 'ded_mark:ded_x': t.g['ded_mark:ded_x'] }).length < 100, 'a mark delta is tens of bytes');
+    assert.ok(window.stateSync.syncs >= 1);
+    t.rt.setMark('ded_x', 'undecided', {});
+    assert.equal('ded_mark:ded_x' in t.g, false);
+    t.rt.uninstall();
+    const c = setup({ bootstrap: { deductionCase: { closed: true } } });
+    assert.deepEqual(c.rt.setMark('ded_x', 'guilty', {}), { ok: false });
+    c.rt.uninstall();
+});
+
+test('submitFinal: refusals send nothing; otherwise reconcileKOs, one close with every mark as final and the KO list, one showView', async () => {
+    const final = { verdicts: { allowed: ['final', 'ko'], when: 'final', reveal: 'end', finalCall: { requireGlobal: 'may_call', requiresAll: true } } };
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const t = setup({ deduction: final, board, hostile: { isNPCKO: (id) => id === 'ded_y' } });
+    assert.equal((await t.rt.submitFinal()).reason, 'requireGlobal');
+    t.g.may_call = true;
+    assert.equal((await t.rt.submitFinal()).reason, 'requiresAll');
+    assert.equal(t.log.length, 0);
+    t.rt.setMark('ded_x', 'guilty', { profile: 'insider' });
+    const out = await t.rt.submitFinal();
+    assert.equal(out.ok, true);
+    assert.deepEqual(t.log.map((l) => l.route), ['verdict', 'close']);
+    assert.deepEqual(t.log[0].body, { suspect: 'ded_y', value: 'guilty', kind: 'ko', source: 'ko' });
+    assert.deepEqual(t.log[1].body, { ko: ['ded_y'], verdicts: [{ suspect: 'ded_x', value: 'guilty' }] });
+    assert.deepEqual(views, ['debrief']);
+    // the reveal merged: cells join intelFacts, the rest joins social.deduction.reveal
+    assert.ok(window.gameScenario.social.deduction.reveal);
+    t.rt.uninstall();
+    const none = setup();
+    assert.equal((await none.rt.submitFinal()).reason, 'kind');
+    none.rt.uninstall();
+});
+
+test('reconcileKOs: one ko verdict per KO-d suspect with none; a second call posts nothing; getState calls it first', async () => {
+    const t = setup({ hostile: { isNPCKO: (id) => id === 'ded_x' || id === 'h1' } });
+    const st = t.rt.getState();
+    assert.equal(st.truth, null);
+    await settle();
+    assert.deepEqual(t.log.map((l) => l.body.suspect), ['ded_x']);
+    assert.equal(t.log[0].body.kind, 'ko');
+    t.rt.reconcileKOs();
+    await settle();
+    assert.equal(t.log.length, 1);
+    assert.equal(t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith('npc_ko')).length, 0);
+    t.rt.uninstall();
+});
+
+test('close: the reveal merges and the debrief view is asked for; retry due shows the panel with nothing outcome-based', async () => {
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const reveal = { suspects: { ded_x: { outcome: 'right_guilty' } }, notes: [], favours: {}, closingLine: 'Done.', facts: { y_debt: FIX.cells.y_debt } };
+    const t = setup({ board, stub: { reveal } });
+    await t.rt.close({ source: 'ink' });
+    assert.deepEqual(views, ['debrief']);
+    assert.ok(window.gameScenario.social.intelFacts.y_debt, 'the cell joins intelFacts');
+    assert.equal(window.gameScenario.social.deduction.reveal.closingLine, 'Done.');
+    assert.notEqual(t.rt.getState().truth, null, 'truth only after the reveal');
+    t.rt.uninstall();
+    const views2 = [];
+    const r = setup({ board: { mode: 'deduction', showView: (v) => views2.push(v) }, stub: { retryDue: true, reveal } });
+    await r.rt.close({ source: 'ink' });
+    assert.deepEqual(views2, ['retry']);
+    assert.equal(window.gameScenario.social.deduction.reveal, undefined);
+    assert.equal(window.gameScenario.social.intelFacts.y_debt, undefined);
+    r.rt.uninstall();
+    // no deduction board open: the view waits for openDebrief's idle launch (U1b)
+    const launches = [];
+    const o = setup({ stub: { reveal }, opts: { pollMs: 5, idleMs: 10, loadRegistry: async () => ({ startRegisteredMinigame: (...a) => launches.push(a) }) } });
+    await o.rt.close({ source: 'ink' });
+    assert.equal(launches.length, 0, 'never at once');
+    await new Promise((r) => setTimeout(r, 60));
+    assert.deepEqual(launches.map((a) => a[2]), [{ view: 'debrief' }]);
+    o.rt.uninstall();
+});
+
+test('markSeen writes ded_seen:<fact> once per held clue fact; getState reads them back', () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    assert.deepEqual(t.rt.markSeen(), ['x_badge']);
+    assert.deepEqual(t.rt.markSeen(), []);
+    assert.deepEqual(t.rt.getState().state.seen, ['x_badge']);
+    t.rt.uninstall();
+});
+
+test('T10: no runtime path calls truth, grade, gradeVerdict, settlingFacts or deciders before a reveal is merged', async () => {
+    globalThis.__dedSpy = [];
+    const t = setup({ globals: { se_intel_x_badge: true }, hostile: { isNPCKO: () => false } });
+    t.rt.getState();
+    t.rt.setMark('ded_x', 'guilty', { profile: 'insider' });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    t.rt.grantFact('x_debt', { source: 'osint' });
+    await settle();
+    t.rt.markSeen();
+    t.rt.getState();
+    assert.deepEqual(globalThis.__dedSpy, []);
+    t.rt.uninstall();
+});
+
+test('delta size: a verdict writes one small key at a time', async () => {
+    const t = setup();
+    const n = t.writes.length;
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    const mine = t.writes.slice(n).filter(([k]) => k.startsWith('ded_'));
+    assert.ok(mine.length >= 2);
+    for (const [k, v] of mine) assert.ok(JSON.stringify({ [k]: v }).length < 100, `${k} is tens of bytes`);
+    t.rt.uninstall();
+});
+
+test('every runtime string comes from deductionStrings(deduction.strings)', async () => {
+    const t = setup({ deduction: { strings: { verdictRecorded: 'Filed: <name> (<kind word>).' } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'report');
+    assert.ok(t.toasts.some((x) => x[0] === 'Filed: Ada Okafor (reported).'));
+    assert.equal(t.toasts[0][2], S.toastTitle);
+    t.rt.uninstall();
+});
+
+// ---- P10-U1b: Finish, the retry, openDebrief, the concluded branch, the inventory guard ----------------
+const FX = Object.fromEntries(['A', 'B', 'D'].map((n) => [n, JSON.parse(readFileSync(join(here, `fixtures/social_deduction/runtime-${n}.json`), 'utf8'))]));
+const guardMod = await import(dataUrl(read('systems/forced-minigame-guard.js')));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const FAST = { pollMs: 5, idleMs: 20, finishRetryMs: 40, creditsWaitMs: 80 };
+const closedCase = (extra = {}) => ({ closed: true, disclosed: true, retry: 'none', finished: false, ...extra });
+const revealOf = (fx) => ({ suspects: {}, notes: [], favours: {}, closingLine: 'Done.', facts: fx.cells });
+
+/** A closed, disclosed, unfinished case of a fixture, as a reload gives it. */
+function finishSetup(name, { stub = {}, win = {}, opts = {}, bootstrap = {}, kase = {} } = {}) {
+    const fx = FX[name];
+    const c = closedCase(kase);
+    const launches = [];
+    const t = setup({
+        fixture: fx,
+        bootstrap: { deductionCase: c, deductionReveal: revealOf(fx), ...bootstrap },
+        stub: { case: c, reveal: revealOf(fx), effects: { close: [{ type: 'set_global', key: `${name.toLowerCase()}_closed_effect`, value: true }] }, ...stub },
+        win: { player: { disableMovement: false }, ...win },
+        opts: { ...FAST, loadRegistry: async () => ({ startRegisteredMinigame: (...a) => { launches.push(a); return true; } }), ...opts }
+    });
+    t.launches = launches;
+    return t;
+}
+
+test('Finish (D): movement and the guard held from the call; one syncConfirmed, one finish, skippedTasks, the effects; credits hold movement until the visualiser is up', async () => {
+    let visOpen = false;
+    const skipped = [];
+    const order = [];
+    const t = finishSetup('D', { win: { BondVisualiser: { isOpen: () => visOpen, isMissionOver: () => false }, objectivesManager: { skipTask: (id) => { skipped.push(id); order.push('skip'); } } } });
+    t.stub.script('finish', { serverGlobals: { d_ending: true }, skippedTasks: ['d_case_solved'] });
+    window.stateSync.syncConfirmed = async () => { order.push('sync'); return true; };
+    const origApply = window.applyActions;
+    window.applyActions = async (a, o) => { order.push(`effect:${a[0].key}`); return origApply(a, o); };
+    const p = t.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, true);
+    assert.equal(t.rt.blockingInventory, true);
+    assert.equal(guardMod.inventoryBlockedByForcedMinigame({ framework: { currentMinigame: null } }), true, 'the real guard blocks with no minigame');
+    assert.deepEqual(await t.rt.finishDebrief(), { ok: false, reason: 'running' }, 'a second call returns at once');
+    const out = await p;
+    assert.deepEqual(out, { ok: true, settled: true });
+    const fin = t.log.filter((l) => l.route === 'finish');
+    assert.equal(fin.length, 1);
+    assert.deepEqual(fin[0].body, { endingConfirmed: false });
+    assert.deepEqual(order, ['sync', 'skip', 'effect:d_closed_effect']);
+    assert.deepEqual(skipped, ['d_case_solved']);
+    assert.equal(t.g.d_ending, true, 'server writes applied');
+    assert.equal(t.rt.blockingInventory, false);
+    assert.equal(guardMod.inventoryBlockedByForcedMinigame({ framework: { currentMinigame: null } }), false);
+    assert.equal(window.player.disableMovement, true, 'held for the credits');
+    visOpen = true;
+    await wait(40);
+    assert.equal(window.player.disableMovement, false, 'given back once the credits are up');
+    assert.equal(t.rt.case.finished, true);
+    t.rt.uninstall();
+});
+
+test('Finish: a credits global and no visualiser gives movement back after the wait; a success-screen ending gives it back at once, to the value found', async () => {
+    const t = finishSetup('D', { win: { BondVisualiser: { isOpen: () => false } } });
+    t.stub.script('finish', { serverGlobals: { d_ending: true } });
+    await t.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, true);
+    await wait(150);
+    assert.equal(window.player.disableMovement, false);
+    t.rt.uninstall();
+    const b = finishSetup('B', { win: { player: { disableMovement: 'found' } } });
+    b.stub.script('finish', { serverCompletedTasks: ['b_case_closed'], serverMissionConcluded: true });
+    await b.rt.finishDebrief();
+    assert.equal(window.player.disableMovement, 'found', 'restored at once, only the value found');
+    b.rt.uninstall();
+});
+
+test('Finish step 0 (B): Keep going sends nothing, gives movement and the guard back and toasts; End now carries endingConfirmed', async () => {
+    let answer = false;
+    const asked = [];
+    const t = finishSetup('B', { bootstrap: { deductionFinishEnds: true }, win: { endingCheck: { needsAnswer: () => true, confirm: async (o) => { asked.push(o); return answer; } } } });
+    const out = await t.rt.finishDebrief();
+    assert.equal(out.reason, 'keep going');
+    assert.deepEqual(asked, [{ reason: 'deduction' }]);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0);
+    assert.equal(window.player.disableMovement, false);
+    assert.equal(t.rt.blockingInventory, false);
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStays));
+    answer = true;
+    await t.rt.finishDebrief();
+    assert.deepEqual(t.log.filter((l) => l.route === 'finish').map((l) => l.body), [{ endingConfirmed: true }]);
+    t.rt.uninstall();
+    // finishEnds false (from the close answer): no question
+    const n = finishSetup('B', { bootstrap: { deductionFinishEnds: false }, win: { endingCheck: { needsAnswer: () => true, confirm: async () => { throw new Error('asked'); } } } });
+    assert.equal((await n.rt.finishDebrief()).ok, true);
+    n.rt.uninstall();
+});
+
+test('Finish: settled false and a failed request toast "could not be closed yet", leave the case unfinished and give everything back', async () => {
+    const t = finishSetup('B');
+    const realHandle = t.stub.handle;
+    let unsettle = true;
+    t.stub.handle = (route, body) => {
+        const r = realHandle(route, body);
+        if (route === 'finish' && unsettle) { r.body.settled = false; r.body.case.finished = false; }
+        return r;
+    };
+    assert.equal((await t.rt.finishDebrief()).reason, 'unsettled');
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStopped && x[1] === 'warning'));
+    assert.equal(t.rt.case.finished, false);
+    unsettle = false;
+    t.stub.fail('finish', 503);
+    t.toasts.length = 0;
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    assert.ok(t.toasts.some((x) => x[0] === S.toastFinishStopped));
+    assert.equal(window.player.disableMovement, false);
+    assert.equal(t.rt.blockingInventory, false);
+    assert.equal((await t.rt.finishDebrief()).ok, true, 'reopening offers Finish again');
+    t.rt.uninstall();
+});
+
+test('Finish refuses without a request unless the case view is closed, disclosed and not finished', async () => {
+    const t = setup({ fixture: FX.B });
+    assert.equal((await t.rt.finishDebrief()).reason, 'state');
+    assert.equal(t.log.length, 0);
+    t.rt.uninstall();
+});
+
+test('retry (D with retry due): Try again unlocks the final marks and shows the board once; See the debrief merges the reveal and shows the debrief', async () => {
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const fx = FX.D;
+    const t = setup({ fixture: fx, board, globals: { d_last_stop: true }, stub: { retryDue: true, reveal: revealOf(fx) }, opts: FAST });
+    for (const s of fx.social.deduction.suspects) t.rt.setMark(s, 'clear', { because: [] });
+    await t.rt.submitFinal();
+    assert.deepEqual(views, ['retry']);
+    assert.ok(fx.social.deduction.suspects.every((s) => t.rt.isLocked(s)));
+    assert.deepEqual(await t.rt.retryCall(), { ok: true });
+    assert.deepEqual(t.log.filter((l) => l.route === 'retry').map((l) => l.body), [{ choice: 'retry' }]);
+    assert.deepEqual(views, ['retry', 'board']);
+    assert.ok(fx.social.deduction.suspects.every((s) => !t.rt.isLocked(s)), 'final marks unlocked');
+    t.rt.uninstall();
+    const v2 = [];
+    const d = setup({ fixture: fx, board: { mode: 'deduction', showView: (v) => v2.push(v) }, bootstrap: { deductionCase: { closed: true, retry: 'due' } }, stub: { case: { closed: true, retry: 'due' }, reveal: revealOf(fx) }, opts: FAST });
+    assert.deepEqual(await d.rt.declineRetry(), { ok: true });
+    assert.deepEqual(v2, ['debrief']);
+    assert.equal(d.rt.case.disclosed, true);
+    assert.ok(window.gameScenario.social.intelFacts[Object.keys(fx.cells)[0]], 'the reveal merged');
+    d.stub.fail('retry', 503);
+    assert.equal((await d.rt.declineRetry()).ok, false);
+    assert.ok(d.toasts.some((x) => x[0] === S.reachFailed));
+    d.rt.uninstall();
+});
+
+test('openDebrief: showView on the open board; else one launch through the registry after the idle second; never twice; the flag clears when the board closes', async () => {
+    const views = [];
+    const t = finishSetup('A', { win: { MinigameFramework: { currentMinigame: { mode: 'deduction', showView: (v) => views.push(v) } } } });
+    assert.equal(t.rt.openDebrief(), true);
+    assert.deepEqual(views, ['debrief']);
+    assert.equal(t.launches.length, 0);
+    t.rt.uninstall();
+    const fw = { currentMinigame: { mode: 'person-chat' } };
+    const shown = [];
+    const o = finishSetup('A', { win: { MinigameFramework: fw }, opts: { loadRegistry: async () => ({ startRegisteredMinigame: (...a) => { shown.push(a); fw.currentMinigame = { mode: 'deduction', showView() {} }; } }) } });
+    o.rt.openDebrief();
+    assert.equal(o.rt.openDebrief(), false, 'a second launch is stopped');
+    await wait(60);
+    assert.equal(shown.length, 0, 'no launch over an open chat');
+    fw.currentMinigame = null;
+    await wait(80);
+    assert.deepEqual(shown, [['case-file', { minigameData: { mode: 'deduction' } }, { view: 'debrief' }]]);
+    o.rt.openDebrief();
+    await wait(60);
+    assert.equal(shown.length, 1, 'the open board takes showView, no launch');
+    fw.currentMinigame = null; // the board closes
+    await wait(30);
+    o.rt.openDebrief();
+    await wait(80);
+    assert.equal(shown.length, 2, 'launched again once the board closed');
+    o.rt.uninstall();
+});
+
+test('openDebrief idle wait: a minigame seen at a poll restarts the second; the ending-check overlay and a pending delayed mapping count as busy', async () => {
+    const fw = { currentMinigame: null };
+    const inner = new Map([['k', 1]]);
+    let overlay = true;
+    const t = finishSetup('B', { win: { MinigameFramework: fw, npcManager: { _delayedMappings: new Map([['npc', inner]]) } }, opts: { pollMs: 10, idleMs: 40 } });
+    document.getElementById = (id) => (id === 'ending-check-overlay' && overlay ? {} : null);
+    t.rt.openDebrief();
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'overlay showing');
+    overlay = false;
+    await wait(80);
+    assert.equal(t.launches.length, 0, 'a delayed mapping pending');
+    inner.clear();
+    await wait(25);
+    fw.currentMinigame = { mode: 'phone-chat' };
+    await wait(25);
+    fw.currentMinigame = null;
+    await wait(25);
+    assert.equal(t.launches.length, 0, 'the busy poll restarted the second');
+    await wait(80);
+    assert.equal(t.launches.length, 1);
+    t.rt.uninstall();
+});
+
+test('game_loaded with a closed, unfinished case opens the debrief (retry panel when due) once the game is idle', async () => {
+    const t = finishSetup('B', { kase: { disclosed: false, retry: 'due' } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(80);
+    assert.deepEqual(t.launches.map((a) => a[2]), [{ view: 'retry' }]);
+    t.rt.uninstall();
+});
+
+test('concluded mission (missionConcludedAt): game_loaded sends one Finish, no launch, no idle wait, no ending question; a later mission_concluded sends none', async () => {
+    const asked = [];
+    const t = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: '2026-12-01' }, BondVisualiser: { isOpen: () => true, isMissionOver: () => true }, endingCheck: { needsAnswer: () => true, confirm: async () => { asked.push(1); return true; } } } });
+    t.dispatcher.emit('game_loaded', {});
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    assert.equal(t.launches.length, 0);
+    assert.equal(asked.length, 0);
+    assert.equal(window.player.disableMovement, false, 'movement back at once');
+    t.dispatcher.emit('mission_concluded', {});
+    t.dispatcher.emit('game_loaded', {});
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    t.rt.uninstall();
+    // unconcluded: the visualiser open keeps the idle wait and sends nothing
+    const u = finishSetup('D', { win: { BondVisualiser: { isOpen: () => true, isMissionOver: () => false } } });
+    u.dispatcher.emit('game_loaded', {});
+    await wait(60);
+    assert.equal(u.log.length, 0);
+    assert.equal(u.launches.length, 0);
+    u.dispatcher.emit('mission_concluded', {});
+    await wait(30);
+    assert.equal(u.log.filter((l) => l.route === 'finish').length, 1, 'mission_concluded sends one Finish');
+    u.rt.uninstall();
+    // a concluded mission with the case open: nothing
+    const c = setup({ fixture: FX.D, win: { breakEscapeConfig: { missionConcludedAt: 'x' } }, opts: FAST });
+    c.dispatcher.emit('game_loaded', {});
+    c.dispatcher.emit('mission_concluded', {});
+    await wait(30);
+    assert.equal(c.log.length, 0);
+    c.rt.uninstall();
+});
+
+test('concluded mission: a failing Finish retries every finishRetryMs and on online with no toast; stops once settled or on uninstall', async () => {
+    const t = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    t.stub.fail('finish', 503);
+    t.stub.fail('finish', 502);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(20);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    window.dispatch('online');
+    await wait(10);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 2, 'online retries at once');
+    await wait(60);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 3, 'then the timer');
+    assert.equal(t.rt.case.finished, true);
+    await wait(80);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 3, 'nothing after settled');
+    assert.ok(!t.toasts.some((x) => x[0] === S.toastFinishStopped), 'no toast');
+    t.rt.uninstall();
+    const u = finishSetup('D', { win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    u.stub.fail('finish', 503);
+    u.dispatcher.emit('game_loaded', {});
+    await wait(15);
+    u.rt.uninstall();
+    await wait(80);
+    assert.equal(u.log.filter((l) => l.route === 'finish').length, 1, 'no request after uninstall');
+});
+
+test('credits conclusion (isMissionOver only), Finish failing: the poll stops at the first sight; retries follow finishRetryMs, not the poll', async () => {
+    const t = finishSetup('D', { opts: { pollMs: 5, finishRetryMs: 40 }, win: { BondVisualiser: { isOpen: () => false, isMissionOver: () => true } } });
+    for (let i = 0; i < 20; i++) t.stub.fail('finish', 503);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(200);
+    const n = t.log.filter((l) => l.route === 'finish').length;
+    assert.ok(n >= 2 && n <= Math.ceil(200 / 40) + 1, `finish requests stay within the retry cadence (got ${n})`);
+    t.rt.uninstall();
+});
+
+test('concluded mission: a 4xx refusal of Finish is not retried; a 503 is', async () => {
+    const t = finishSetup('D', { opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    for (let i = 0; i < 10; i++) t.stub.fail('finish', 422);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(120);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1, 'one request, no retry after a 422');
+    t.rt.uninstall();
+});
+
+test('credits conclusion (isMissionOver only): the poll sends one Finish, step 0 skipped, no launch; a due retry is declined with no view first', async () => {
+    let over = false;
+    const views = [];
+    const t = finishSetup('A', { opts: { idleMs: 400 }, win: { BondVisualiser: { isOpen: () => over, isMissionOver: () => over }, endingCheck: { needsAnswer: () => true, confirm: async () => { throw new Error('asked'); } } } });
+    t.rt.openDebrief();
+    await wait(10);
+    over = true;
+    await wait(40);
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1);
+    assert.equal(t.launches.length, 0);
+    t.rt.uninstall();
+    // after a Keep going, with nothing waiting: the interval poll
+    let over2 = false;
+    const k = finishSetup('A', { bootstrap: { deductionFinishEnds: true }, win: { BondVisualiser: { isOpen: () => over2, isMissionOver: () => over2 }, endingCheck: { needsAnswer: () => true, confirm: async () => false } } });
+    await k.rt.finishDebrief();
+    over2 = true;
+    await wait(40);
+    assert.equal(k.log.filter((l) => l.route === 'finish').length, 1);
+    k.rt.uninstall();
+    // retry due
+    let over3 = false;
+    const r = finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, win: { MinigameFramework: { currentMinigame: null }, BondVisualiser: { isOpen: () => over3, isMissionOver: () => over3 } } });
+    window.MinigameFramework.currentMinigame = null;
+    over3 = true;
+    await wait(40);
+    assert.deepEqual(r.log.map((l) => [l.route, l.body.choice]), [['retry', 'decline'], ['finish', undefined]]);
+    assert.equal(r.launches.length, 0);
+    assert.deepEqual(views, []);
+    r.rt.uninstall();
+});
+
+test('a 403 on a verdict keeps ded_pv (state-sync treats 403 as a refusal to retry later, not a drop)', async () => {
+    const t = setup();
+    t.stub.fail('verdict', 403);
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal(out.pending, true);
+    assert.equal(t.g['ded_pv:ded_x'].value, 'guilty');
+    assert.equal(t.g['ded_pv:ded_x'].kind, 'accuse');
+    t.rt.uninstall();
+});
+
+// ---- wave 2 client R2 (R2-1 to R2-3) ---------------------------------------------------------------
+const TAMPER = (token) => ({ token, actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] });
+
+test('R2-1: two overlapping runs of one tamper token (game_loaded waiting on syncConfirmed, then a server repeat) run the effect once', async () => {
+    const e = TAMPER('v:ded_x');
+    const t = setup({ bootstrap: { deductionEffects: [e] } });
+    window.stateSync.syncConfirmed = async () => { await wait(20); return true; };
+    t.dispatcher.emit('game_loaded', {});
+    await wait(5);
+    await t.rt.runEffects([clone(e)]); // the repeat answer's effects, same token, while the first still waits
+    await wait(60);
+    assert.equal(t.ran.length, 1, 'one fade');
+    assert.equal(t.g['ded_ran:v:ded_x'], true);
+    t.rt.uninstall();
+});
+
+test('R2-2: overlapping runWaitingTamper calls do not throw, and the game_loaded chain still flushes and launches the debrief', async () => {
+    const rejections = [];
+    const onRej = (r) => rejections.push(r);
+    process.on('unhandledRejection', onRej);
+    const t = finishSetup('D');
+    window.stateSync.confirmed = false;
+    await t.rt.runEffects([TAMPER('e:1:v')]);
+    assert.equal(t.ran.length, 0);
+    window.stateSync.syncConfirmed = async () => { await wait(15); return true; };
+    window.dispatch('break-escape:sync-ok'); // a first waiting-tamper run starts
+    t.dispatcher.emit('game_loaded', {}); // the chain's run overlaps it
+    await wait(120);
+    process.off('unhandledRejection', onRej);
+    assert.deepEqual(rejections, []);
+    assert.equal(t.ran.length, 1, 'the effect ran once');
+    assert.equal(t.launches.length, 1, 'the chain reached the debrief launch');
+    t.rt.uninstall();
+});
+
+test('R2-3: a concluded mission\'s failed decline step with a 4xx is not retried; a 503 is', async () => {
+    const mk = () => finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    const t = mk();
+    for (let i = 0; i < 10; i++) t.stub.fail('retry', 422);
+    t.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(t.log.filter((l) => l.route === 'retry').length, 1, 'one decline, no forever-retry');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 0);
+    t.rt.uninstall();
+    const u = mk();
+    for (let i = 0; i < 10; i++) u.stub.fail('retry', 503);
+    u.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.ok(u.log.filter((l) => l.route === 'retry').length >= 2, 'a 503 retries on the finish cadence');
+    u.rt.uninstall();
+});
+
+// ---- wave 2 client R3 (R3-1, R3-2, R3-4) -----------------------------------------------------------
+test('R3-1: a sync-ok that arrives while a waiting run is inside a failing confirm triggers one more pass', async () => {
+    const t = finishSetup('D');
+    window.stateSync.confirmed = false;
+    await t.rt.runEffects([TAMPER('e:1:v')]);
+    assert.equal(t.ran.length, 0);
+    let calls = 0;
+    window.stateSync.syncConfirmed = async () => { calls++; if (calls === 1) { await wait(20); return false; } return true; };
+    window.dispatch('break-escape:sync-ok'); // the first run starts and waits
+    await wait(5);
+    window.dispatch('break-escape:sync-ok'); // arrives while it waits: must not be dropped
+    await wait(80);
+    assert.equal(calls, 2, 'one more confirm');
+    assert.equal(t.ran.length, 1, 'the fade ran');
+    t.rt.uninstall();
+});
+
+test('R3-2: a failed decline whose answer carries a disclosed case still goes on to Finish', async () => {
+    const t = finishSetup('D', { kase: { disclosed: false, retry: 'due' }, stub: { case: { closed: true, retry: 'due' } }, opts: { finishRetryMs: 20 }, win: { breakEscapeConfig: { missionConcludedAt: 'x' } } });
+    t.api.gate = (route) => {
+        if (route !== 'retry') return null;
+        const err = new Error('no retry due'); err.status = 422;
+        err.body = { error: 'no retry due', case: { closed: true, disclosed: true, retry: 'used' } };
+        throw err;
+    };
+    t.dispatcher.emit('game_loaded', {});
+    await wait(150);
+    assert.equal(t.log.filter((l) => l.route === 'retry').length, 1, 'one decline');
+    assert.equal(t.log.filter((l) => l.route === 'finish').length, 1, 'Finish sent');
+    t.rt.uninstall();
+});
+
+test('R3-4: a tamper effect does nothing when the runtime is uninstalled during its confirm', async () => {
+    const t = setup();
+    window.stateSync.syncConfirmed = async () => { await wait(20); return true; };
+    const p = t.rt.runEffects([TAMPER('v:ded_x')]);
+    await wait(5);
+    t.rt.uninstall();
+    await p;
+    await wait(30);
+    assert.equal(t.ran.length, 0, 'no fade');
+    assert.equal(t.g['ded_ran:v:ded_x'], undefined, 'no mark');
+});

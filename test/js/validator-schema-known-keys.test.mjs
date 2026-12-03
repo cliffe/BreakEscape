@@ -144,7 +144,9 @@ const NO_READER = [
   'reportAlwaysVisible',  // social awareness defend: "Reserved, not read"
   'showTitleScreen',      // top level: "No reader on main"
   'walkFrameEnd',         // player and npc spriteConfig
-  'walkFrameStart'        // player and npc spriteConfig
+  'walkFrameStart',       // player and npc spriteConfig
+  // social.deduction: every key now has a reader (twistNote: DL9(d), P10-C2b). A new key goes here until its reader
+  // lands: the test fails on a stale entry.
 ];
 
 const declaredKeys = (schema) => {
@@ -255,4 +257,55 @@ test('room-level password pad options doors.js reads are declared, so no unknown
     passwordHint: 'h', showHint: true, postitNote: 'n', showPostit: true, showKeyboard: true };
   const w = unknownFields({ scenario_brief: 'x', startRoom: 'a', rooms: { a: room } });
   assert.deepEqual(w.filter((m) => /passwordHint|showHint|postitNote|showPostit|showKeyboard/.test(m)), []);
+});
+
+// F2 (deduction milestone R1): an id (string or list) as `item` belongs to remove_item and
+// remove_world_item only; give_item takes the item object (apply-actions.js).
+test('schema: give_item.item must be an object; string and list ids are for remove_item and remove_world_item', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+doc = { 'definitions' => sch['definitions'], '$ref' => '#/definitions/action' }
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate(doc, a).size })`;
+  const cases = [
+    { type: 'give_item', item: { type: 'key', name: 'Key' } },
+    { type: 'give_item', item: 'key_id' },
+    { type: 'give_item', item: ['key_id'] },
+    { type: 'remove_item', item: 'key_id' },
+    { type: 'remove_item', item: ['a', 'b'] },
+    { type: 'hint', item: 'key_id' },
+    { type: 'hint', message: 'x' },
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(n.map((x) => x > 0), [false, true, true, false, false, true, false]);
+});
+
+// lints_extra X15 (P10-C2b): remove_world_item is an action type (apply-actions.js), with roomId or roomIds; a
+// EQ13: flagRewards accepts grant_facts. In a deduction case the server's flag rewards (games_controller.rb
+// process_flag_rewards) earn its facts; without a case it still answers 'unknown' and earns nothing.
+test('X15 schema: remove_world_item is an action type; flagRewards accepts grant_facts (EQ13)', { skip }, () => {
+  const script = `$PROGRAM_NAME = 'x'
+require 'json'
+require 'set'
+require 'json-schema'
+sch = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+cases = JSON.parse(STDIN.read)
+puts JSON.generate(cases.map { |(ref, a)| JSON::Validator.fully_validate({ 'definitions' => sch['definitions'], '$ref' => "#/definitions/#{ref}" }, a).size })`;
+  const cases = [
+    ['action', { type: 'remove_world_item', item: 'mug' }],
+    ['action', { type: 'remove_world_item', item: 'mug', roomIds: ['a', 'b'] }],
+    ['action', { type: 'remove_world_item', item: { id: 'mug' } }], // apply-actions.js reads a string id only
+    ['action', { type: 'remove_world_items', item: 'mug' }],
+    ['flagReward', { type: 'grant_fact', fact: 'f' }],
+    ['flagReward', { type: 'grant_facts', facts: ['f'] }],
+  ];
+  const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(cases), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+  assert.equal(r.status, 0, r.stderr);
+  const n = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(n.map((x) => x > 0), [false, false, true, true, false, false]);
 });

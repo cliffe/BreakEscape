@@ -13,7 +13,7 @@ import PhoneChatConversation from './phone-chat-conversation.js';
 import PhoneChatHistory from './phone-chat-history.js';
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from '../person-chat/person-chat-pretext.js';
-import { processGameActionTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
 import { choiceIndexFromKey } from './phone-chat-choices.js';
@@ -1931,36 +1931,9 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
 
-    /**
-     * Copy the globals a line's #set_global tags just wrote into the story being read.
-     * The tag broadcasts only to stories in npcManager.inkEngineCache, and the phone reads
-     * its own InkEngine, so without this the story keeps its old copy until the thread is
-     * reopened (F16). Only the names the tags set, and only declared globals.
-     */
+    /** The story this phone reads is its own, not the cached one: see pushSetGlobalsToStory. */
     _pushSetGlobalsToStory(tags, conversation) {
-        const vars = conversation?.engine?.story?.variablesState;
-        const globals = window.gameState?.globalVariables;
-        if (!vars || !globals) return;
-        const manager = window.npcConversationStateManager;
-        for (const tag of tags) {
-            const text = String(tag).trim();
-            const i = text.indexOf(':');
-            if (i < 0 || text.slice(0, i).trim().toLowerCase() !== 'set_global') continue;
-            const name = text.slice(i + 1).split(':')[0].trim();
-            if (!name || !(name in globals)) continue;
-            if (manager?.isGlobalVariable && !manager.isGlobalVariable(name)) continue;
-            if (!vars.GlobalVariableExistsWithName(name)) continue;
-            // Quiet write, as the cache broadcast does: the observer would only echo it back
-            const observer = vars.variableChangedEvent;
-            try {
-                vars.variableChangedEvent = null;
-                vars[name] = globals[name];
-            } catch (err) {
-                console.warn(`⚠️ Could not push ${name} into the story:`, err.message);
-            } finally {
-                vars.variableChangedEvent = observer;
-            }
-        }
+        pushSetGlobalsToStory(tags, conversation?.engine?.story);
     }
 
     /**
@@ -1995,7 +1968,16 @@ export class PhoneChatMinigame extends MinigameScene {
         this._socialRunNpc = npcId;
         this._socialRunId = `chat:${npcId}:${Date.now()}`;
         influence.beginRun?.(this._socialRunId);
-        this._undoTrackTurns = influence.trackTurns?.(this.conversation?.engine || this.inkEngine, this._socialRunId) || null;
+        const engine = this.conversation?.engine || this.inkEngine;
+        this._undoTrackTurns = influence.trackTurns?.(engine, this._socialRunId) || null;
+        // se_influence in an ordinary chat (a pretext call binds it through attachPretext)
+        if (!this.params?.pretextCallId) {
+            try {
+                influence.bindInfluenceExternals?.(engine, {
+                    npcId, characterId: influence.resolveCharacter?.(npcId)?.characterId, channel: 'phone', runId: this._socialRunId
+                });
+            } catch (e) { console.warn('[phone-chat] bindInfluenceExternals failed:', e.message); }
+        }
     }
 
     /** End the influence ledger run, unwrap ChooseChoiceIndex and the pretext hooks. */

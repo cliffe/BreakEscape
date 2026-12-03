@@ -21,6 +21,7 @@ Encoding.default_external = Encoding::UTF_8
 require_relative 'validate_cracking'
 require_relative '../lib/break_escape/crack_difficulty'
 require_relative '../lib/break_escape/declared_grants'
+require_relative 'validate_social/deduction' # Deduction.server_owned_names (the gate_splits? mirror)
 require_relative '../lib/break_escape/cached_accounts'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/network_model'
@@ -511,7 +512,8 @@ end
 # otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or an rfid_cloner present.
 DG_SERVER_OWNED_GLOBALS = (BreakEscape::WearableModel.worn_globals(scenario) +
   Array(scenario['importGlobals']).filter_map { |e| e.is_a?(Hash) ? (e['as'] || e['completed'] || e['var']) : nil } +
-  %w[se_captures]).map(&:to_s).to_set
+  %w[se_captures] +
+  ValidateSocial::Deduction.server_owned_names(scenario).first).map(&:to_s).to_set # a case's globals (P10-C2a, §5.14)
 dg_cloner_walk = lambda do |node|
   case node
   when Array then node.any? { |n| dg_cloner_walk.call(n) }

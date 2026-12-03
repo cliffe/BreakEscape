@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
+import { processGameActionTags, pushSetGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import TTSManager from '../../systems/tts-manager.js';
@@ -983,6 +983,14 @@ export class PersonChatMinigame extends MinigameScene {
         this._socialRunId = `chat:${npcId}:${Date.now()}`;
         influence.beginRun?.(this._socialRunId);
         this._undoTrackTurns = influence.trackTurns?.(this.inkEngine, this._socialRunId) || null;
+        // se_influence in an ordinary chat (a pretext call binds it through attachPretext)
+        if (!this.params?.pretextCallId) {
+            try {
+                influence.bindInfluenceExternals?.(this.inkEngine, {
+                    npcId, characterId: influence.resolveCharacter?.(npcId)?.characterId, channel: 'person', runId: this._socialRunId
+                });
+            } catch (e) { console.warn('[person-chat] bindInfluenceExternals failed:', e.message); }
+        }
     }
 
     /** End the influence ledger run and unwrap ChooseChoiceIndex. */
@@ -1347,7 +1355,9 @@ export class PersonChatMinigame extends MinigameScene {
             // give_item / remove_npc read the NPC from this global, and cleanup() nulls
             // it while an earlier tag is still awaiting; set it again for every call
             window.currentConversationNPCId = this.npcId;
-            return processGameActionTags(batch, this.ui, this._tagOptions());
+            const done = processGameActionTags(batch, this.ui, this._tagOptions());
+            pushSetGlobalsToStory(batch, this.inkEngine?.story);
+            return done;
         };
         const onError = err => console.error('❌ Error flushing pending reply tags:', err);
         try {
@@ -1413,6 +1423,7 @@ export class PersonChatMinigame extends MinigameScene {
                 const { fast, slow } = partitionSlowTags(
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
                 if (fast.length > 0) processGameActionTags(fast, this.ui, this._tagOptions());
+                pushSetGlobalsToStory(fast, this.inkEngine?.story);
                 if (slow.length > 0) processGameActionTags(slow, this.ui, this._tagOptions());
                 
                 // Check for exit_conversation tag

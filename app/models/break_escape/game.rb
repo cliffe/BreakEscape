@@ -10,6 +10,7 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -203,6 +204,7 @@ module BreakEscape
     def server_owned_global_name?(name)
       return false if name.blank?
       (worn_global_names + imported_global_names + server_credit_global_names +
+       server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
        self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
     end
 
@@ -437,6 +439,8 @@ module BreakEscape
           end
         end
       end
+      # P10-S2: a case's solved task and deduction complete_task targets (deduction plan §5.14)
+      ids.concat(deduction_task_ids_in(data))
       ids.uniq.sort
     end
 
@@ -521,7 +525,8 @@ module BreakEscape
 
       pass_global = gate['playerMayPassIf']
       return false unless pass_global.present? && server_owned_global_name?(pass_global)
-      return false unless global_variable_value(pass_global)
+      # Truthy as the client counts it: a server-written count of 0 (deduction_wrong_calls) is no pass
+      return false if [nil, false, 0, ''].include?(global_variable_value(pass_global))
 
       promote_route_room!(room_id, 'viaPass')
     end
@@ -812,6 +817,7 @@ module BreakEscape
       copy = item.deep_dup
       copy.delete('saved_cards')
       filter_inventory_for_client!(copy)
+      withhold_case_ties!(copy) # P10-S1: no unearned cell id on an answer item (deduction plan §4.1)
       # Step 2b (plan item 3): author notes never ship. One item handed over; Node of an item.
       AuthorNotes.strip_notes!(copy, ScenarioSchema.at('#/definitions/item'))
       copy
@@ -968,7 +974,12 @@ module BreakEscape
       # them), and the gated-door credit globals (GATED_DOOR §3.4: only the server's creditOnPass
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
+      read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
+      read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
+      # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
+      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true
       variables.each do |key, value|
+        next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
           # Grow-only union (the left-card consequence, apply-actions.js revoke_card, only ever
           # adds ids). A client that drops or clears the key on a later sync cannot un-revoke a
@@ -1495,7 +1506,14 @@ module BreakEscape
     def lock_referenced_object_ids
       @lock_referenced_object_ids ||= begin
         refs = Set.new
-        collect_lock_references(scenario_data, refs) if scenario_data.is_a?(Hash)
+        if scenario_data.is_a?(Hash)
+          # EQ16: a top-level trigger's `where` (itemId and the like) names what the trigger watches,
+          # not a lock's key, so it is not a lock reference; the rest of each trigger still is
+          collect_lock_references(scenario_data.except('triggers'), refs)
+          Array(scenario_data['triggers']).each do |trigger|
+            collect_lock_references(trigger.is_a?(Hash) ? trigger.except('where') : trigger, refs)
+          end
+        end
         refs
       end
     end
@@ -1941,6 +1959,7 @@ module BreakEscape
 
       inventory.deep_dup.tap do |items|
         filter_inventory_for_client!(items)
+        withhold_case_ties!(items) # P10-S1: no unearned cell id in an inventory echo (deduction plan §4.1)
         # Step 2b (plan item 3): author notes never ship. A list of items; Node of a contents list.
         AuthorNotes.strip_notes!(items, ScenarioSchema.at('#/definitions/item/properties/contents'))
       end
@@ -2750,6 +2769,9 @@ module BreakEscape
       withhold_feed_facts!(filtered)
       # S7 review R1-S1: and an item's or a flag reward's fact until it is earned
       withhold_unearned_facts!(filtered)
+      # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
+      # and every tie to one are withheld. Returns at once without a case.
+      apply_deduction_public_view!(filtered)
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -3037,6 +3059,9 @@ module BreakEscape
       # deep_dup), after this method's own filtering, with the Node of a room. Covers GET /room/:id,
       # the door answer's roomData from POST /unlock (serve_opened_room) and POST /npc_workaround.
       BreakEscape::AuthorNotes.strip_notes!(room, BreakEscape::ScenarioSchema.at('#/definitions/room'))
+
+      # P10-S1 (deduction plan §4.1): in a case, no item, object or hook in the room ties to a cell
+      withhold_case_ties!(room)
 
       room
     end
@@ -5993,7 +6018,9 @@ module BreakEscape
     #  - never satisfies concludeRequires.tasksCompleted.
     # A completed task is left alone, and complete_task! can still complete a
     # skipped one later. Mirrors ObjectivesManager#skipTask.
-    def skip_task!(task_id)
+    # trusted: the server's own skip (P10-S2, deduction plan §5.14: the solved task of a lost case);
+    # it bypasses the server-completed-only guard only. The /skip_task route never passes it.
+    def skip_task!(task_id, trusted: false)
       initialize_objectives
 
       task = find_task_in_scenario(task_id)
@@ -6009,7 +6036,7 @@ module BreakEscape
       # skipped branch so an honest re-post of a credited task already completed by the server gets
       # the idempotent "Already completed"; a forge targets a not-yet-settled task and still hits
       # the guard here.
-      if server_completed_only_task_ids.include?(task_id.to_s)
+      if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
         return { success: false, error: 'Task is server-completed only' }
       end
 
@@ -8326,6 +8353,10 @@ module BreakEscape
       if scenario_data.is_a?(Hash)
         self.player_state['serverCreditGlobals'] = self.class.credit_global_names_in(scenario_data)
         self.player_state['serverCompletedOnly'] = self.class.completed_only_task_ids_in(scenario_data)
+        # P10-S2 (deduction plan §4.4): only a case seeds the memo
+        if scenario_data.dig('social', 'deduction').is_a?(Hash)
+          self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
+        end
       end
     end
 

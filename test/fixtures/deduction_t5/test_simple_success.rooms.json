@@ -1,0 +1,65 @@
+{
+  "rooms": {
+    "test_room": {
+      "status": 200,
+      "body": {
+        "room_id": "test_room",
+        "room": {
+          "type": "room_office",
+          "objects": [
+            {
+              "id": "test_room_notes_0",
+              "name": "Instructions",
+              "text": "TEST: Simple Success\n\nInteract with the MISSION TERMINAL (centre of room) to:\n  1. Complete the 'Activate the Mission Terminal' task\n  2. Trigger the success end screen\n\nExpected result: task completes, aim completes, success screen appears.",
+              "type": "notes",
+              "position": {
+                "x": 2,
+                "y": 2
+              },
+              "readable": true,
+              "takeable": false,
+              "observations": "A note with test instructions."
+            },
+            {
+              "id": "success_terminal",
+              "name": "Mission Terminal",
+              "type": "pc",
+              "active": true,
+              "locked": false,
+              "position": {
+                "x": 5,
+                "y": 4
+              },
+              "takeable": false,
+              "interactable": true,
+              "observations": "The Mission Terminal. Interacting with it will complete the mission.",
+              "triggerOnInteract": [
+                {
+                  "type": "complete_task",
+                  "taskId": "activate_terminal"
+                },
+                {
+                  "body": "<strong>Test passed.</strong><br>You activated the Mission Terminal &ndash; objective completion and the success end screen work. A tag outside the allowed set shows as typed: <u>u</u>",
+                  "type": "show_end_screen",
+                  "title": "MISSION COMPLETE",
+                  "outcome": "success",
+                  "buttonText": "Return to Missions"
+                }
+              ]
+            }
+          ],
+          "door_sign": "Test Room",
+          "connections": {}
+        }
+      }
+    }
+  },
+  "containers": {
+    "success_terminal": {
+      "status": 404,
+      "body": {
+        "error": "Container not found: success_terminal"
+      }
+    }
+  }
+}

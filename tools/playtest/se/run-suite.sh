@@ -14,8 +14,8 @@
 # tmp/se-suite-<timestamp>). ONLY="1b 4" limits the run to those bridges. Exit status is 1 if any bridge fails.
 set -uo pipefail
 cd "$(dirname "$0")/../../.."
-NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}
-PORT=${PLAYTEST_PORT:-3001}
+NODE=${NODE:-$HOME/.cache/ms-playwright-go/1.57.0/node}; [ -x "$NODE" ] || NODE=$(command -v node); if [ "$("$NODE" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)" -lt 18 ]; then for n in "$HOME"/.local/node-v2*/bin/node; do [ -x "$n" ] && NODE=$n; done; fi
+PORT="${PLAYTEST_PORT:-3001}"
 OUT=${1:-tmp/se-suite-$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 HARNESS=.claude/skills/playtest-scenario/scripts/playtest-session.js
@@ -50,6 +50,11 @@ JOBS=(
   e17-defend:ca17_acceptable_use_defend
   core00:ca00_first_play
   core17:ca_annual_2027_defend
+  deduction-d:test_social_deduction_d deduction-d-end:test_social_deduction_d deduction-d-fail:test_social_deduction_d
+  deduction-b:test_social_deduction_b deduction-b-wrong:test_social_deduction_b deduction-b-600:test_social_deduction_b:600
+  deduction-a:test_social_deduction_a deduction-a-wrong:test_social_deduction_a deduction-a-out:test_social_deduction_a
+  deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
+  deduction-c:test_social_deduction_c deduction-c-wrong:test_social_deduction_c deduction-c-wary:test_social_deduction_c deduction-c-release:test_social_deduction_c
 )
 
 new_game() { # scenario -> game id
