@@ -5445,6 +5445,10 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Flag lock validation: result=#{result}"
             return result
           when 'pin', 'password'
+            # An open object with no secret has nothing to check; a blank secret only
+            # refuses while the lock is in force. An open one with a secret still compares.
+            return true if !lock_in_force && object['requires'].to_s.strip.empty?
+
             result = self.class.secret_matches?(object['requires'], attempt)
             Rails.logger.info "[BreakEscape] Password validation result: #{result}"
             return result
