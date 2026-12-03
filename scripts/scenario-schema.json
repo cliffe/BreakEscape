@@ -1157,9 +1157,8 @@
         "sources": {
           "type": "object",
           "description": "The named rises and falls. A doom_add names one; the server looks up its amount and limit, never taking an amount from the browser. Ids match ^[a-z][a-z0-9_]{0,31}$ (DB4).",
-          "patternProperties": {
-            "^_": {}
-          },
+          "x-id-map": true,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9_]{0,31}$" },
           "additionalProperties": {
             "$ref": "#/definitions/doomSource"
           }
