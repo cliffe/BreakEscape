@@ -296,3 +296,9 @@ Counts: 0 blockers, 1 major (new), 0 minors, 2 nits (new); all six round 1 items
 The round 1 fixes all went in cleanly and their tests are honest. The loop **does not close yet**: M2 is new and
 would turn the train check red. It is a bridge-only fix; after it, a round 3 delta (Sonnet) that checks the bridge
 edit and a Haiku run of `deduction-a` and `deduction-a-wrong` showing green should close the loop.
+
+### Round 2 fixes: outcomes
+
+- **M2 closed.** `closeAny` in the fixture A bridge helpers (`bridge-deduction-a.jsonl`, `-a-wrong`, `-a-out`) now also closes an open `.game-display-dialog` by clicking its own `.game-modal-close` X. No bridge unit tests exist for the helper. Live: `deduction-a` 42/42 PASS and `deduction-a-wrong` 26/26 PASS (`run-suite.sh`, port 3071, one at a time). The first `deduction-a` run was 41/42: a stale A0 assertion (line 11) still expected the old `closeRoute` footer ending "Anyone you haven't named stays free." which c81b72161 had dropped from the scenario; the assertion now matches the scenario text.
+- **n5 closed.** `routeOsint` / `routeMail` are now "your research" / "your mail" (as `placeResearch` / `placeMail`); the model comment and the board-model test follow.
+- **n6 closed.** The E1-d harness removes its temp folder (`rmSync`) right after the module import.
