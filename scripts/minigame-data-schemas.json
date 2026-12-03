@@ -86,6 +86,7 @@
       "flagConfirmTitle",
       "flagConfirmBody",
       "flagConfirmBodyClosed",
+      "flagConfirmStep",
       "flagRejectedBody",
       "instructionText",
       "additionalTabs",
