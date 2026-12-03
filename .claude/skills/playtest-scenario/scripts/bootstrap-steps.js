@@ -100,4 +100,18 @@ function recordPick(counts, label, text, max = MAX_SAME_PICK, { fresh = false } 
   return { times, stop: times >= max };
 }
 
-module.exports = { pickConverseChoice, recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };
+/**
+ * A game decision that bootstrap must leave alone: a deduction or doom confirm ("Go below" / "Not yet", "Fight" /
+ * "Not yet", an ending's "Keep going"). Bootstrap answers a blocking dialogue with its first button, which picked
+ * "Go below" after a reload and closed a case nobody chose to close (lodge live runs, L6 Part 3 step 2 and
+ * L7). The tutorial and resume overlays are not these. Run with {"leaveConfirms":false} for the old behaviour.
+ */
+const GAME_CONFIRM_BUTTON = /^\s*(go below|not yet|fight|keep going|end the mission|end now)\b/i;
+function isGameConfirm(bl) {
+  if (!bl || !Array.isArray(bl.buttons)) return false;
+  if (/tutorial/i.test(bl.classes || '') || /tutorial/i.test(bl.text || '')) return false;
+  if (/resume|session/i.test(bl.id || '') || /RESUME SESSION/i.test(bl.text || '')) return false;
+  return bl.buttons.some((b) => GAME_CONFIRM_BUTTON.test((b && b.label) || ''));
+}
+
+module.exports = { isGameConfirm, pickConverseChoice, recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };

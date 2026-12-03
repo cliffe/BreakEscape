@@ -81,7 +81,7 @@ const { lockOutcome, padGone, attemptSnapshot, awaitAttempt } = require('./lock-
 const { redactTyped, isFlagTyped, stateSecrets, scrub } = require('./typed-redact');
 const { createVmSteps } = require('./vm-steps');
 const { completeConfiguration } = require('./config-gate');
-const { pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
+const { isGameConfirm, pickConverseChoice, nextBootstrapTarget, readBootstrapFacts, converseEnding, converseIdleAction, recordPick } = require('./bootstrap-steps');
 const { installToastCapture } = require('./toast-capture');
 const { createResponseCapture } = require('./response-capture');
 const endingGuard = require('./ending-overlay-guard');
@@ -357,9 +357,12 @@ const vmSteps = createVmSteps({
    * with the dialogue in `state`, and `settled:false` (the run is not ready to play
    * until the briefing is done; call bootstrap again afterwards). `autoBrief:true` opts in to the old
    * behaviour (choice 1 at each menu, hubs exit on a repeat).
+   * A deduction or doom confirm ("Go below"/"Not yet", "Fight"/"Not yet") is left alone: bootstrap returns
+   * confirmPending:true with its text and buttons, settled:false; answer it with dismiss. `leaveConfirms:false`
+   * restores the old first-button answer.
    */
   async function bootstrap({ tutorial = 'decline', resume = 'resume', maxSteps = 400,
-                             settleChecks = 4, settleMs = 900, autoBrief = false, timeoutMs = 90000 } = {}) {
+                             settleChecks = 4, settleMs = 900, autoBrief = false, timeoutMs = 90000, leaveConfirms = true } = {}) {
     const trace = [];
     const deadline = Date.now() + timeoutMs;
     const closeCounts = new Map();
@@ -540,6 +543,12 @@ const vmSteps = createVmSteps({
       if (bl) {
         clear = 0;
         const labels = bl.buttons.map(b => b.label);
+        // A deduction or doom confirm is the player's decision, not a dialogue to clear (isGameConfirm):
+        // stop and report it; the caller answers it with dismiss {"label": ...}
+        if (leaveConfirms && isGameConfirm(bl)) {
+          trace.push(`left alone: confirm "${bl.text.split('\n')[0]}" (${labels.join(' | ')})`);
+          return { trace, settled: false, confirmPending: { text: bl.text, buttons: labels }, state: await brief() };
+        }
         let pick;
         if (/tutorial/i.test(bl.classes) || /tutorial/i.test(bl.text)) {
           pick = labels.find(l => tutorial === 'accept' ? /yes/i.test(l) : /no|figure/i.test(l));

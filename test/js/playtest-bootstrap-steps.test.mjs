@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const scripts = join(root, '.claude/skills/playtest-scenario/scripts');
-const { nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS } = require(join(scripts, 'bootstrap-steps.js'));
+const { nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, isGameConfirm } = require(join(scripts, 'bootstrap-steps.js'));
 
 const chat = { id: 'person-chat' };
 const overlay = { id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: [{ label: 'Resume' }] };
@@ -137,4 +137,15 @@ test('pickConverseChoice walks a sticky hub instead of re-picking the first matc
   // stale cut-off with choices up stays open unless close was asked
   assert.equal(converseEnding({ awaitingChoice: true }), 'leave-choice');
   assert.equal(converseEnding({ awaitingChoice: true, closeAsked: true }), 'close');
+});
+
+// Lodge live runs: bootstrap answered a rite confirm with its first button ("Go below") after a reload
+test('isGameConfirm: deduction and doom confirms are left alone; tutorial, resume and plain dialogs are not', () => {
+    const btn = (...l) => l.map((label) => ({ label }));
+    assert.equal(isGameConfirm({ id: 'confirm', text: "The water's in the undercroft. Go down now?", buttons: btn('Go below', 'Not yet') }), true);
+    assert.equal(isGameConfirm({ text: 'Start a fight with X?', buttons: btn('Not yet', 'Fight') }), true);
+    assert.equal(isGameConfirm({ text: 'Welcome', classes: 'tutorial-prompt-modal', buttons: btn("NO, I'LL FIGURE IT OUT") }), false);
+    assert.equal(isGameConfirm({ id: 'session-resume-overlay', text: 'RESUME SESSION?', buttons: btn('Resume') }), false);
+    assert.equal(isGameConfirm({ text: 'Notice', buttons: btn('OK') }), false);
+    assert.equal(isGameConfirm(null), false);
 });
