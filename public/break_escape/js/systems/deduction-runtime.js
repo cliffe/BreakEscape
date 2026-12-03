@@ -51,6 +51,9 @@ export function tideEntriesSince(prev, next) {
 export const FINISH_RETRY_MS = 30000;
 /** Finish holds movement until the credits are up, or this long. */
 export const CREDITS_WAIT_MS = 10000;
+/** The minigame scene types that are a chat (F1 holds its card while one is open). */
+export const CHAT_SCENES = Object.freeze(['person-chat', 'phone-chat', 'person-chat-minigame']);
+export const LOAD_SETTLED_CAP_MS = 10000;
 // Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
 // first, so the line moves there without a change here.
 const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
@@ -245,7 +248,7 @@ export function installDeductionRuntime({
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
-            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_server' });
+            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_restore' });
             if (r.granted) fixed.push(f);
         }
         if (fixed.length) console.log('[deduction] restored server-earned cells', fixed);
@@ -600,13 +603,14 @@ export function installDeductionRuntime({
      * The saved entries in the fixed order (ded_pf, ded_pr, ded_pv), each request built from its stored
      * value, never from its key (an id may hold `:`).
      */
+    const RESTORE = { source: 'deduction_restore' }; // saved entries re-sent after a load, sync or close: F1 stays silent for them
     function savedEntries() {
         const out = [];
         for (const { key, value } of entries(PREFIX.pf)) {
-            if (isObj(value)) out.push({ key, send: () => sendClaim(key, { fact: key.slice(PREFIX.pf.length), ...value }, {}) });
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, { fact: key.slice(PREFIX.pf.length), ...value }, RESTORE) });
         }
         for (const { key, value } of entries(PREFIX.pr)) {
-            if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, {}) });
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, RESTORE) });
         }
         for (const { key, value } of entries(PREFIX.pv)) {
             if (isObj(value)) out.push({ key, send: () => sendVerdict(key.slice(PREFIX.pv.length), value.value, value.kind, value.source || 'retry', value.earlyOpen === true) });
@@ -1061,13 +1065,26 @@ export function installDeductionRuntime({
         events.on(event, fn);
         listeners.push([event, fn]);
     }
+    // loadSettled(): the game_loaded chain, then a sentinel on the ordered queue (so every claim already queued has
+    // settled); never rejects; capped 10 s after game_loaded (request has no timeout). Created here, not on demand.
+    let settleLoad = () => {};
+    const loadSettledPromise = new Promise((resolve) => { settleLoad = resolve; });
+    let loadCapTimer = null;
     on('game_loaded', () => {
-        const effects = scenario.deductionEffects;
-        reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
-        // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
-        const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
-        Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
-            .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+        if (!loadCapTimer && installed) loadCapTimer = setTimeout(() => { loadCapTimer = null; settleLoad(); }, LOAD_SETTLED_CAP_MS);
+        try {
+            const effects = scenario.deductionEffects;
+            reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
+            // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
+            const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
+            const chain = Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
+                .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+            chain.catch(() => {}).then(() => enqueue(() => null)).finally(() => { if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; } settleLoad(); });
+        } catch (e) {
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
+            throw e;
+        }
     });
     on('mission_concluded', () => {
         concludedSeen = true;
@@ -1084,7 +1101,7 @@ export function installDeductionRuntime({
     const DECIDABLE = 'deduction_decidable_';
     const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
     const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
-    const isChat = (m) => !!m && ['person-chat', 'phone-chat', 'person-chat-minigame'].includes(m._sceneType);
+    const isChat = (m) => !!m && CHAT_SCENES.includes(m._sceneType);
     // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
     // with a chat open removes at once and the chat stays open)
     const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
@@ -1433,6 +1450,8 @@ export function installDeductionRuntime({
         fightBusy: () => !!fightAsking || fightPending.size > 0,
         runEffects,
         reconcileEarned,
+        /** Resolves (never rejects) once the game_loaded chain and every claim queued before it have settled, or 10 s after game_loaded. */
+        loadSettled: () => loadSettledPromise,
         flushPending,
         announce,
         isLocked,
@@ -1448,6 +1467,8 @@ export function installDeductionRuntime({
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
             if (typeof window.removeEventListener === 'function') window.removeEventListener('online', onOnline);
             for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }
             listeners.length = 0;

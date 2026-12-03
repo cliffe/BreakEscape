@@ -1376,3 +1376,146 @@ test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon v
     assert.deepEqual(u.toasts.find((x) => x[2] === 'Noted')[4], {}, 'text view: no icon');
     u.rt.uninstall();
 });
+
+// ---- B3b: loadSettled(), the deduction_restore tag, CHAT_SCENES ---------------------------------------------
+const collectSources = (t) => { const out = []; t.dispatcher.on('intel_collected', (e) => out.push([e.id, e.source])); return out; };
+const flushMicro = async (n = 50) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+const raceSettled = (p) => Promise.race([p.then(() => 'settled', () => 'rejected'), new Promise((r) => setTimeout(() => r('pending'), 20))]);
+
+test('B3b loadSettled: created at install, resolves at once after game_loaded on an empty queue', async () => {
+    const t = setup();
+    assert.equal(typeof t.rt.loadSettled, 'function');
+    assert.equal(t.rt.loadSettled(), t.rt.loadSettled(), 'one promise, made at install');
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'pending', 'not before game_loaded');
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: waits for a claim onSyncOk sent before game_loaded (the load flush skips it as in flight)', async () => {
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const gate = deferred();
+    t.api.gate = (route) => (route === 'fact' ? gate.p : null);
+    window.dispatch('break-escape:sync-ok'); // before game_loaded
+    await settle(5);
+    assert.equal(t.log.filter((l) => l.route === 'fact').length, 1);
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'pending', 'the claim is still on the wire');
+    gate.resolve();
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    assert.equal(t.log.filter((l) => l.route === 'fact').length, 1, 'sent once');
+    assert.equal(t.g.se_intel_x_debt, true);
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: resolves 10 s after game_loaded when a request never answers', async (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    t.api.gate = () => new Promise(() => {});
+    ctx.mock.timers.tick(60000); // install time does not count toward the cap
+    let done = false;
+    t.rt.loadSettled().then(() => { done = true; });
+    window.eventDispatcher.emit('game_loaded', {});
+    await flushMicro();
+    ctx.mock.timers.tick(9999);
+    await flushMicro();
+    assert.equal(done, false, 'not at 9.999 s');
+    ctx.mock.timers.tick(1);
+    await flushMicro();
+    assert.equal(done, true, 'at 10 s from game_loaded');
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: a throwing game_loaded chain still resolves it, never rejects', async () => {
+    const t = setup();
+    t.scenario.deductionEffects = [{ token: 'e:1:v', actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] }];
+    window.stateSync.syncConfirmed = async () => { throw new Error('boom'); };
+    const seen = [];
+    const onRej = (e) => seen.push(e);
+    process.on('unhandledRejection', onRej);
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    await settle(3);
+    process.off('unhandledRejection', onRej);
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: uninstall resolves it and clears the cap timer', async (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const cleared = [];
+    const realClear = globalThis.clearTimeout;
+    globalThis.clearTimeout = (h) => { cleared.push(h); return realClear(h); };
+    ctx.after(() => { globalThis.clearTimeout = realClear; });
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    t.api.gate = () => new Promise(() => {});
+    let done = false;
+    t.rt.loadSettled().then(() => { done = true; });
+    window.eventDispatcher.emit('game_loaded', {});
+    await flushMicro();
+    assert.equal(done, false);
+    const before = cleared.length;
+    t.rt.uninstall();
+    await flushMicro();
+    assert.equal(done, true);
+    assert.ok(cleared.length > before, 'the cap timer is cleared');
+    // before game_loaded too: a fresh install resolves on uninstall
+    const u = setup();
+    let doneU = false;
+    u.rt.loadSettled().then(() => { doneU = true; });
+    u.rt.uninstall();
+    await flushMicro();
+    assert.equal(doneU, true);
+});
+
+test('B3b source tags: reconcileEarned and every savedEntries send carry deduction_restore; live claims keep their source', async () => {
+    // reconcileEarned (the load grant)
+    const r = setup({ bootstrap: { deductionCase: { earned: ['x_debt'] } } });
+    r.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    const rs = collectSources(r);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle(10);
+    assert.deepEqual(rs, [['x_debt', 'deduction_restore']]);
+    r.rt.uninstall();
+
+    // the load flush, an onSyncOk retry, and a close's inline retry send from savedEntries
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' }, 'ded_pr:trigger:t:1:2': { via: 'trigger', id: 't:1', n: 2 } }, stub: { routeGrants: { 'trigger:t:1:2': ['y_badge'] } } });
+    const ts = collectSources(t);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle(30);
+    assert.deepEqual(ts.sort(), [['x_debt', 'deduction_restore'], ['y_badge', 'deduction_restore']]);
+    t.rt.uninstall();
+
+    const s = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const ss = collectSources(s);
+    s.stub.fail('fact', 503); // the first send is kept for a retry
+    window.dispatch('break-escape:sync-ok');
+    await settle(20);
+    window.dispatch('break-escape:sync-ok'); // the retry
+    await settle(20);
+    assert.deepEqual(ss, [['x_debt', 'deduction_restore']]);
+    s.rt.uninstall();
+
+    const c = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const cs = collectSources(c);
+    await c.rt.close({});
+    await settle(20);
+    assert.ok(cs.every(([, src]) => src === 'deduction_restore'), JSON.stringify(cs));
+    c.rt.uninstall();
+
+    // live claims keep their route source
+    const l = setup({ stub: { routeGrants: { 'object:o1:1': ['y_badge'] } } });
+    const ls = collectSources(l);
+    await l.rt.claimCell('x_debt', { via: 'object', id: 'o1' }, { source: 'object_interact', objectId: 'o1' });
+    await l.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 1);
+    assert.ok(ls.length >= 1);
+    assert.ok(ls.every(([, src]) => src === 'object_interact'), JSON.stringify(ls));
+    l.rt.uninstall();
+});
+
+test('B3b CHAT_SCENES: exported, frozen, and isChat is built from it', () => {
+    assert.deepEqual([...RT.CHAT_SCENES], ['person-chat', 'phone-chat', 'person-chat-minigame']);
+    assert.ok(Object.isFrozen(RT.CHAT_SCENES));
+    const src = readFileSync(join(js, 'systems/deduction-runtime.js'), 'utf8');
+    assert.match(src, /const isChat = \(m\) => !!m && CHAT_SCENES\.includes\(m\._sceneType\);/);
+    assert.doesNotMatch(src, /\['person-chat', 'phone-chat', 'person-chat-minigame'\]\.includes/);
+});
