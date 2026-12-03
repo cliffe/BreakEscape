@@ -1,7 +1,7 @@
 // SC3 "Hot Desk": Wren Halloway, community manager (an asker). Per SC3_CASE_SHEET.md 11.1, 11.2 and 19.
 // Her favour (the spare keycard) has the same shape as Pike's. The locker-room code is said only inside
-// { sc3_manager_asked: } blocks. Her reward (the reception drawer, the tip)
-// comes from the server, not from ink.
+// { sc3_manager_asked: } blocks. Her reward (the reception drawer, the tip) and its price (the day pass)
+// come from the server, not from ink.
 VAR deduction_closed = false
 VAR se_intel_sc3_manager_desk = false
 VAR deduction_favour_sc3_manager = false
@@ -9,6 +9,8 @@ VAR deduction_favour_sc3_manager = false
 VAR sc3_drawer_open = false
 // Synced scenario global.
 VAR deduction_favour_sc3_developer = false
+// Synced scenario global.
+VAR sc3_pass_off = false
 // Synced scenario global.
 VAR sc3_manager_asked = false
 // Synced scenario global.
@@ -75,6 +77,9 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
         Wren Halloway: Bring it back and I'll get the reception drawer opened for you. The parcel book's in there.
     }
 }
+{ not sc3_pass_off:
+    Wren Halloway: Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours.
+}
 { sc3_manager_asked:
     Wren Halloway: The locker-room code is 4417. Lost property is the crate by the lockers.
 }
@@ -87,6 +92,9 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
     - else:
         Wren Halloway: My spare keycard. It's in lost property, locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.
     }
+    { not sc3_pass_off:
+        Wren Halloway: Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours.
+    }
 }
 -> hub.topics
 
@@ -98,7 +106,11 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
     ~ sc3_manager_checked_at_favour = false
     Narrator: You take it out. Have you checked Wren Halloway? #set_global:sc3_manager_checked_at_favour:false
 }
-Narrator: Hand it over and you'll see everything about Wren Halloway. If Wren Halloway is the Collector, this helps the drop. Hand it over now?
+Narrator: Hand it over and you'll see everything about Wren Halloway.
+{ not sc3_pass_off:
+    Narrator: Building IT will cancel your day pass.
+}
+Narrator: If Wren Halloway is the Collector, this helps the drop. Hand it over now?
 + [Not yet.] -> hub.topics
 + {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 

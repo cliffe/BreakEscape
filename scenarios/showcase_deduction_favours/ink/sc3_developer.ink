@@ -1,6 +1,6 @@
 // SC3 "Hot Desk": Dario Pike, freelance developer (an asker). Per SC3_CASE_SHEET.md 11.1, 11.2 and 19.
 // Identical shape to Halloway's. The code 4417 is said only inside { sc3_developer_asked: } blocks. His
-// reward (the reception drawer, the tip) comes from the server, not from ink.
+// reward (the reception drawer, the tip) and its price (the day pass) come from the server, not from ink.
 VAR deduction_closed = false
 VAR se_intel_sc3_developer_desk = false
 VAR deduction_favour_sc3_developer = false
@@ -8,6 +8,8 @@ VAR deduction_favour_sc3_developer = false
 VAR sc3_drawer_open = false
 // Synced scenario global.
 VAR deduction_favour_sc3_manager = false
+// Synced scenario global.
+VAR sc3_pass_off = false
 // Synced scenario global.
 VAR sc3_developer_asked = false
 // Synced scenario global.
@@ -70,6 +72,9 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
         Dario Pike: Bring it back and I'll get the reception drawer opened for you. The parcel book's in there.
     }
 }
+{ not sc3_pass_off:
+    Dario Pike: Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours.
+}
 { sc3_developer_asked:
     Dario Pike: The locker-room code is 4417. The lockers are along the back wall.
 }
@@ -82,12 +87,19 @@ Dario Pike: Now you mention it, yes. My charger's still in locker 3. The latch n
     - else:
         Dario Pike: My charger. It's in locker 3, locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.
     }
+    { not sc3_pass_off:
+        Dario Pike: Mind, you'd be in on my say-so then, so building IT would cancel any day pass of yours.
+    }
 }
 -> hub.topics
 
 === hand_over ===
 Narrator: You take it out. Have you checked Dario Pike?
-Narrator: Hand it over and you'll see everything about Dario Pike. If Dario Pike is the Collector, this helps the drop. Hand it over now?
+Narrator: Hand it over and you'll see everything about Dario Pike.
+{ not sc3_pass_off:
+    Narrator: Building IT will cancel your day pass.
+}
+Narrator: If Dario Pike is the Collector, this helps the drop. Hand it over now?
 + [Not yet.] -> hub.topics
 + {sc3_developer_asked and sc3_has_charger_box and not deduction_favour_sc3_developer and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 
