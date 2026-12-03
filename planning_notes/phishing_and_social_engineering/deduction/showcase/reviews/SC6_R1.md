@@ -1,0 +1,396 @@
+# SC6 "Referral": review round 1
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: `scenarios/showcase_deduction_channels/` (data and ink)
+against `cases/SC6_CASE_SHEET.md`, `SHOWCASE_PLAN.md` §0 and §7, and the handovers `SC6-data.md` and `SC6-ink.md`.
+All paths below are under `scenarios/showcase_deduction_channels/` unless they name another folder.
+
+## Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 5 warnings, no DL finding, no mail note.** The warnings are
+  the four `grant_facts` `facts`/`place` schema warnings and the 1500 ms `timedConversation`. Door alignment OK.
+- dialoguelint on the mission folder: "Totals by rule: none". (Passed the `.erb` alone, it lints the mail templates
+  as ink and reports three `voiced-variable` errors on `{account_name}`, `{account_address}` and `{project}`
+  (`scenario.json.erb:1426`, `:1436`). That is a misuse of the tool, not a finding: the folder form is the one
+  the tool documents, `dialoguelint.mjs:5-7`.)
+- inkcheck: all six clean at `start`; the members are also clean at `hub` with `sc6_test_note_sent=true`.
+- loopcheck: `start` and `hub` clean in all six; HaX `referrals` clean with `sc6_concern_done=true`.
+
+## The simulation framing
+
+Each point checked against the data, the ink and the lab rules the sheet cites (§4.3).
+
+| Rule | Holds? | Where |
+|---|---|---|
+| RoE gate first, both purposes and both signatories before anything is sent | Holds | `ink/sc6_hr.ink:26-42`: the RoE runs in full before `stop_q`. Purposes are at `:28-31` and signatories at `:37`. Nothing can be sent early: the contact is `revealedBy: sc6_roe_signed` (`scenario.json.erb:1484`, enforced at `mail-data.js:67`), the To list is contacts-only, and the PC sits behind a key that is handed over only inside `{ sc6_roe_signed: }` (`sc6_hr.ink:62-66`). The stop-rule question loops with a reason for each wrong answer (`:44-56`). The law line comes once (`:61`). |
+| Work addresses only, `.example` brands | Holds | The one contact is `design-team@brightwater.example` (`:1478-1486`). The sender is `brightwater-sim.example` with `spoofsFrom: false` (`:1468`). No personal address appears anywhere in the mail config. |
+| No landing page, link kit or credential capture | Holds | `payloadKit: []` (`:1505`). There is no `expectedLink`, no `foothold` and no landing page. The ask names the intranet path in plain text (`:1454`). The RoE says nothing typed is collected (`sc6_hr.ink:33`). |
+| The measure is a visit | Holds | `outcome.setGlobal sc6_pack_visited` (`:1595`). The console says "Device and enrolment per visit only" with no times (`:676`). |
+| "A click is never a disciplinary finding" | Holds | RoE (`sc6_hr.ink:31`), HaX's first call (`sc6_handler.ink:43`), HR `inquiry` (`sc6_hr.ink:73`), the note "Nobody is in trouble" (`scenario.json.erb:567`) and the `closingLine` (`:1378`). See F2 for the strain the profile wording puts on it. |
+| A match earns an interview, never a verdict | Holds | `verdictNoun` "Refer for interview". HR: "A match on the evidence earns someone an interview. It never makes them guilty" (`sc6_hr.ink:73`). HaX: "A referral is a step, not a verdict." (`sc6_handler.ink:146`). The success body says "Interviews are HR's next step" (`scenario.json.erb:81`). |
+
+Nothing reads as covert phishing or credential harvesting. The two problems below are coherence problems inside a
+sanctioned test, not safety problems: F1 (retries send more mail than the RoE allows) and F2 (the profile wording
+makes the visit itself sound incriminating).
+
+## Contract and engine facts
+
+- **Trigger `where` keys.** Every `where` is `{ "value": true }` on a `global_variable_changed:` event, and every
+  emitter carries `value` (`npc-game-bridge.js:63`, `scenario-timer-dispatcher.js:369`, `mail-scheduler.js:780`
+  through the shared writer). `matchesWhere` compares keys strictly (`scenario-triggers.js:23-29`). The four
+  `t_sc6_nfa_*` triggers have no `where` and gate on `condition`, which is correct: a `false` write fails the
+  condition and does not use up the trigger.
+- **X18 (every route can be placed in a room).** The four `device` trigger routes declare `room: "sc6_hr_office"`
+  (`:1105-1176`). The object routes name `sc6_gateway` (IT room) and `sc6_contract_board` (HR office). Every route
+  has a `place`.
+- **DL25 and DL26.** No locked object grants a clue. The gateway, the contract and the noticeboard are unlocked
+  `notes` objects with no `contents`, no minigame and `takeable: false`, so the validator is quiet.
+- **EQ16.** No trigger has `where.itemId`, so it does not apply.
+- **Board `mode`.** It is inside `minigameData` (`:437`), with no top-level `mode`.
+- **"No further action" before the close.** The four `nfa` writes come before `sc6_review_done` in
+  `completionActions` (`:826-850`). `t_sc6_review_done` reads `!deduction_closed` (`:263-280`). The outbox confirm
+  carries its own `condition` and its own text, plus a hint after the close (`:975-1006`).
+- **Critical path.** It is no longer 24: see F4.
+- **Contract.** Rooms, objects, globals, the deduction block, mail data, objectives and mission.json all match the
+  sheet. Each recorded deviation has a reason:
+  - the full-displayName speaker prefixes;
+  - two placements moved (`sc6_admin` to 3,3 and the noticeboard to 8,4);
+  - the swapped "Not yet" order;
+  - the new `concern_reply` gate.
+
+## Parity P-a to P-l
+
+- **P-a holds.**
+  - The four member stories are structurally identical: three hub choices, two lines each in `ask_week` and
+    `ask_own`, one `#exit_conversation`, the same VAR and the same `{stopping:}` shape (`sc6_*.ink:5`, `:12-19`).
+  - The four bark mappings differ only in their line and delay.
+  - The simulation is one target, one event and one four-cell batch.
+- **The ink agent's `VAR sc6_test_note_sent`** (against §11.3's "no VARs"): **accept it.**
+  - It is read identically in all four stories.
+  - It gates only a reaction on re-entry: no choice, grant or tag.
+  - It gives each member a reaction in their own voice, which is the plan's "hear the office take it" beat.
+  - It does not break P-a, because the shape is the same.
+  - Record it in the sheet (F6). The bridge's parity probe should assert the identical VAR list.
+- **P-b holds:** no member topic grants anything.
+- **P-c holds:** HR's `inquiry` names all four, once each (`sc6_hr.ink:71`).
+- **P-d holds:** no member has a container.
+- **P-e holds:** all four react to the one note event.
+- **P-f holds:**
+  - the gateway speaks to all four `sent` cells;
+  - the contract is Whitlock's clear twin;
+  - the console speaks to every `device` cell.
+- **P-g holds.** A blind read by a fresh Sonnet reader, not told the truth, gave these scores out of 10:
+
+  | Member | Score | Note |
+  |---|---|---|
+  | Amari (clear) | 6 | Her "Is this about the email?" is the innocent tell the sheet allows. |
+  | Baird (clear) | 4 | |
+  | Whitlock (clear) | 3 | |
+  | Reyes (guilty) | 3 | |
+
+  - The reader's best guess was **Amari at about 35 %**, which is wrong.
+  - The reader found no structural difference between the four stories and nothing diagnostic in the four reactions.
+  - The reader found no shaming. Ollie's "so nobody else feels daft" is self-deprecating, not disciplinary.
+- **P-h and P-k do not apply.**
+- **P-i holds:** cell ids follow `sc6_<role>_<slot>`, and the rows and sections are in surname order.
+- **P-j holds:** HaX's acting choices (`sc6_handler.ink:52-54`, `:75-78`), the form triggers, the form's confirm
+  trigger and the outbox all read `deduction_closed`.
+- **P-l holds:**
+  - the brief warns both kinds of call;
+  - HaX warns at `roe_signed` (`:58`) and before an empty referral (`:112`);
+  - every "No further action" sublabel warns;
+  - both confirms warn.
+
+## Fun and teaching (a play-through in the head)
+
+- **What works.** The opening is clear and warm. The stop-rule question is a real choice with kind corrections.
+  Building the lure is a small puzzle: choose the pretext, then the project (one decoy each), with a hint ladder.
+  The console rows landing one a second, the note and four barks, and the gateway twist ("everyone opened it, so a
+  visit says nothing") are the game's best minute. The debrief lands the lesson.
+- **What sags.**
+  - The RoE is 12 narrator lines in a row (see F5).
+  - The last third is three forms back to back with no person in between (F7): about 13 of the 25 interactions.
+  - Neither sinks the case, but the end reads more like paperwork than play.
+
+## Findings
+
+### Major
+
+**F1. Retries send more email to the team than the RoE allows.**
+- Files: `scenario.json.erb:1587`, with `:1589-1592` and `sc6_hr.ink:32`.
+- The RoE scope is "One email to the design-team work list". The design expects missed sends: the desk-pass decoy,
+  the Harbour decoy, and the hint ladder that starts on the second miss.
+- Each missed send replies "Auto-reply: delivered to 4 members of design-team. No visits...". So in the story, every
+  failed draft really went to the staff, and a learner who retries three times has broken the signed scope three
+  times, in a case whose lesson is "run it by the signed rules".
+- **Fix:** make a miss a draft that is held before sending, not a delivery. For example, set `replies.missed` to
+  "Held for HR sign-off, not sent: the team isn't expecting this, so it would test nothing. Try again."
+- Adjust the job 1 assertion text (sheet §13.1 step 5) to match.
+- Optionally, make `replies.landed` say the email has gone and the visits are showing on the console, so that only
+  one send is ever "delivered".
+
+**F2. The profile words make the visit sound incriminating.**
+- Files:
+  - `scenario.json.erb:1285`, `:1297-1299`, `:1322-1326` and `:1393`;
+  - the brief at `:3`;
+  - sheet §4 and §10.1.
+- The slot, the `unmanaged` clue, the clause, the profile text, the brief line "Leak: Opened the pack on an
+  unmanaged phone, and sent design files outside" and Reyes's "Why" note all name **opening the test email's page**
+  as half of what gets someone referred.
+- That pulls against "a click is never a disciplinary finding", against purpose (2) (the inquiry reads only device
+  type and enrolment), and against the plan's own SR3-2 move, which made the concern chip "an asset fact, not a
+  visit" (`:717`).
+- The brief already gives the real profile: "shared from a phone outside device management".
+- **Fix (plan owner's call; it touches the sheet and the brief together):**
+  - relabel the slot and profile part "Uses a phone outside device management";
+  - set the `unmanaged` label and clause to "uses a phone outside device management" (DL23 lower-case match);
+  - set `managed` to "uses managed devices only";
+  - change Reyes's `missed_guilty` note to "uses a phone outside device management";
+  - leave the cell texts as they are, because they correctly say the simulation is where the device was logged.
+- Re-run the validator for DL9(d), DL10 and DL23.
+
+### Minor
+
+**F3. The noticeboard note contradicts the email.**
+- File: `scenario.json.erb:567`.
+- The note says "The real pack is on the intranet as usual", but the email sent people to the real intranet page
+  (`:1455`), and the console says "4 of 4 opened the pack on the intranet" (`:676`). That implies the test pack
+  was fake when it was not.
+- **Fix:** "The pack is real and stays on the intranet; the email just came from the test sender."
+- Also consider dropping "nothing you typed was collected", since nobody was asked to type anything. It could be
+  "nothing was collected but device and enrolment".
+
+**F4. The critical path is 25, not 24.**
+- Files: `ink/sc6_handler.ink:66-71`; sheet §13.0 and plan §0.5.
+- The ink handover's change makes `concern_reply` ask "Not yet / Go through the names." before the list, which adds
+  one interaction.
+- With the optional console it is 26, one over the §0.5 cap of 25 if the console is counted.
+- **Fix:** update §13.0 and §0.5 to 25, and add "Go through the names." as step 16 in job 1. The alternative is to
+  keep the safe-first prompt but drop one step elsewhere: for example, auto-select the only contact, which gives 24.
+
+**F5. The RoE is 12 Narrator lines in a row, with no beat between them.**
+- File: `ink/sc6_hr.ink:27-38`.
+- It is the right text, but in play it is a wall of legal text before the first choice.
+- **Fix, keeping the text word for word:** put one short Hale-Okoro line between the purposes (`:31`) and the
+  scope (`:32`), for example "That second purpose is why I asked our data protection officer to sign too." It
+  teaches purpose limitation in a person's voice. The `inkcheck` RoE join test must then skip her line.
+
+**F6. The member VAR deviation is not recorded in the contract.**
+- Files: sheet §11.3 ("no VARs") and §14 P-a.
+- **Fix:** amend §11.3 to allow `VAR sc6_test_note_sent` read only in `hub`, with the same shape in all four.
+- Add to the job 1 parity probe (§13.1 step 2) that the four stories declare the same VAR list.
+- Note that the reaction plays only on a re-entry (`start` goes straight to `hub.topics`, `sc6_designer.ink:9`).
+  A player who first talks to a member after posting the note hears the plain intro, not the reaction. That is
+  acceptable, but say so.
+
+**F7. The end game is three forms with no person in between.**
+- Files: `scenario.json.erb:688-862`, `sc6_handler.ink:66-118`.
+- The concern form, HaX's list and the review form plus confirm come back to back.
+- **Fix (cheap):** let Dr Hale-Okoro react once, in person, after the review is sent. For example, give her hub a
+  `{deduction_closed:}` line: "Thank you. Facts, one referral, and the clears on record. That's how it should look."
+  This also gives her a reason to be in the lobby at the end.
+
+**F8. The "facts never sent" note implies a referral that cannot exist.**
+- File: `scenario.json.erb:1388`.
+- HaX's referral list is gated on `sc6_concern_done` (`sc6_handler.ink:54`, `:71`), so whenever this note shows,
+  Reyes was never referred.
+- **Fix:** "You never sent HR the facts, so there was nothing to refer him on."
+
+## Counts
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 2 (F1, F2) |
+| Minor | 6 (F3 to F8) |
+
+## Round 1 outcomes
+
+Fixed 2026-12-02, commit "Showcase SC6: review R1 fixes".
+
+- **F1, fixed.** A miss is a draft that the list holds for HR's sign-off, and it never reaches the team. The seeded
+  "Simulation sender ready" mail says so. `replies.missed` is the list's hold notice. `replies.byChoice.<pretext>.sentLine`
+  replaces the banner "It did not land." with "Held as a draft for HR. Nothing went to the team." Only the one released
+  send says "delivered". Dr Hale-Okoro also says it during the RoE ("Anything that misses the brief stays a draft").
+  Engine limit, recorded in §4.1: every send is still filed under Sent; in the story that is the sign-off queue.
+- **F2, fixed (orchestrator's decision).**
+  - The slot, the clues, the clause, the profile and the brief now read "uses a phone outside device management" or
+    "uses managed devices only".
+  - The four device cells name the device-enrolment check (RoE purpose 2) instead of the visit. The route `place` is
+    "the device-enrolment check on the HR office console", so the toast text changes.
+  - The Reyes, Amari and Baird debrief notes and the `closingLine` no longer use opening the pack as a reason. The
+    closing line says opening it "counted against nobody", and the console's Result row adds "and that is never a
+    finding".
+  - Sheet §15 item 18 records the change. The clue ids, counts and globals are unchanged, so DL6, DL8 and §12 still
+    hold. Validator `--strict-social`: 0 errors, the same 5 warnings, no DL finding.
+- **F3, fixed.** The noticeboard now says "nothing was collected but device and enrolment. The pack is real and stays
+  on the intranet; the email just came from the test sender."
+- **F4, fixed.** The count is 25 (26 with the console). Updated: sheet §1, §13.0 and job 1 step 10 ("Go through the
+  names."), and SHOWCASE_PLAN §0.5 and the §7 steps.
+- **F5, fixed.** Two lines from Dr Hale-Okoro break up the RoE: one after the purposes (purpose limitation) and one
+  after the scope (one email, drafts held). The Narrator text is word for word. A join check must skip her lines.
+- **F6, fixed.** §11.3 records the one `VAR sc6_test_note_sent` (read only in `hub`, the same shape in all four, and
+  playing only on re-entry). The job 1 parity probe asserts that the four stories have the same VAR list, and P-a
+  notes it.
+- **F7, fixed.** After the close, Dr Hale-Okoro's `hub` gives a two-line reaction in person, and `start` routes to it.
+  HaX's `after_close` points the player to her in reception.
+- **F8, fixed.** The note now reads "You never sent HR the facts, so there was nothing to refer him on."
+- **Blind read** (fresh Sonnet, read-only). It found no line that ties a click to guilt, and it judged the held
+  draft consistent with "one email". From its comments I also:
+  - made the `closingLine` tail outcome-neutral ("facts to HR first, then a call on everyone");
+  - softened the miss reply ("wouldn't be a fair test");
+  - changed the stop-rule rebukes to "Not quite."
+  I declined two of its suggestions: closing beats for the four members (they would put parity at risk) and changes to
+  the guarded lines (they are P-g by design).
+- **For the bridge writer:**
+  - Changed: the toast place text, the banners and replies for a miss and a landing, `sc6_hr` `start`/`hub` after the
+    close, and HaX `after_close`, which now has two lines.
+  - Unchanged: knot names, cell ids and globals.
+- **Proof.** Ink compiled 6/0. dialoguelint: "Totals by rule: none". inkcheck and loopcheck are clean on all six
+  (`sc6_hr` also with `deduction_closed=true`). Door alignment OK.
+
+## Round 2 (delta)
+
+Reviewer: fresh read-only reviewer, 2026-12-02. Scope: the fix commit 466e06a91 against the R1 findings, and a
+re-check of the simulation framing and parity on the current `scenarios/showcase_deduction_channels/`. Paths are
+under that folder unless they name another.
+
+### Proof run
+
+- Validator `--strict-social --no-graph`: **0 errors, 5 warnings** (the same four `grant_facts` `facts`/`place`
+  schema warnings and the 1500 ms `timedConversation`). No DL finding, no mail note.
+- inkcheck: all six clean at `start`. The four members are also clean at `hub` with `sc6_test_note_sent=true`, and
+  `sc6_hr` is clean at `start` with `deduction_closed=true`.
+- loopcheck: `start` and `hub` are clean in all six. `sc6_hr` `hub` is clean with `deduction_closed=true`, and
+  `sc6_handler` `after_close` is clean.
+- No `.ink` is newer than its `.json`.
+
+### R1 findings
+
+| R1 | Status | Evidence |
+|---|---|---|
+| F1 | **Fixed** | See the note below the table. |
+| F2 | **Fixed** | See the note below the table. |
+| F3 | **Fixed** | The note no longer contradicts the email (`scenario.json.erb:567`). |
+| F4 | **Fixed** | Sheet §13.0 counts steps 1 to 25, with "Go through the names." at 16 and "26 with the console". SHOWCASE_PLAN `:209` says 25/26/24. The two new RoE lines add no choice, so the count holds. |
+| F5 | **Fixed** | Two of her lines break the run (`ink/sc6_hr.ink:39`, `:42`). The Narrator text is unchanged, and sheet §11.1 records that the join check skips her lines. |
+| F6 | **Fixed** | Sheet §11.3 records the one VAR and the job 1 VAR-list probe. |
+| F7 | **Fixed** | `sc6_hr.ink:9-21` adds the after-close reaction. HaX's `after_close` points the player to her (`sc6_handler.ink:155`). |
+| F8 | **Fixed** | `scenario.json.erb:1388`. |
+
+**F1: only one send reaches the team.**
+- In the data, every miss is a held draft:
+  - `replies.missed` (`:1587`) is the list's hold notice.
+  - `byChoice.sc6_pre_brand_pack.missed` (`:1591`) covers the Harbour decoy.
+  - `byChoice.sc6_pre_desk_pass.missed` (`:1598`) covers the desk-pass decoy.
+- The engine picks these as expected. `dataOnlyText` picks the byChoice entry by `result.landed`, and
+  `sentResultLine` picks `sentLine.missed` in place of "It did not land." (`mail-bridge.js:585-591`, `:615-629`).
+  Both key on the chosen pretext (`sentTemplateIdOf`, `:544-548`).
+- The desk-pass pretext cannot land: its topic is `facilities`, `pretextRelevant` fails, and the target's interests
+  are `brand` only.
+- "Delivered" appears only in the `landed` text.
+- The engine files every send under Sent. That does not contradict "one email" in what the player sees:
+  - the seeded "Simulation sender ready" mail says the list holds every email for HR's sign-off (`:1499`);
+  - Dr Hale-Okoro says so during the RoE (`sc6_hr.ink:42`);
+  - each send's banner names its fate.
+- The only gap is a send after the landing: see N1.
+
+**F2: nothing ties opening the pack to guilt.**
+- The slot, the clues, the clause and the profile all say "uses a phone outside device management" or "uses managed
+  devices only" (`:1285`, `:1294-1305`, `:1322-1328`). So does the brief (`:3`).
+- The four device cells name the device-enrolment check, purpose 2 of the signed RoE (`:1106-1172`). The route
+  `place` says so too.
+- The console's Result row says the opening "is never a finding" (`:676`). The `closingLine` says it "counted
+  against nobody" and names the DPO's purpose (`:1378`). Her new RoE line, "The inquiry gets the device, never the
+  click" (`sc6_hr.ink:39`), teaches purpose limitation in a person's voice.
+- The evidence has an honest route: a visit records device and enrolment under a purpose both signatories signed, and
+  the inquiry reads only that.
+- A grep of the data and ink for opening, visiting or clicking finds no line that counts any of them against anyone.
+- DL6 and DL8 still hold:
+  - the clue ids, counts and cells are unchanged (2 `unmanaged`, 2 `managed`, 2 `sent_out`, 2 `not_sent`);
+  - `solution` is unchanged;
+  - the strict validator is quiet.
+- The blind reader also found no such line.
+
+### The simulation framing (re-checked after the changes)
+
+| Rule | Holds? | Where |
+|---|---|---|
+| RoE first, both purposes, both signatories | Holds | The RoE runs in full before `stop_q` (`sc6_hr.ink:33-50`). The note copy has the same text (`scenario.json.erb:378`). The contact is `revealedBy: sc6_roe_signed` (`:1484`; `mail-data.js:63-70`). The new lines sit inside the RoE and send nothing. |
+| `.example` only | Holds | `:1463`, `:1481`, `:1494`. `spoofsFrom: false`. |
+| Nothing capturable | Holds | `payloadKit: []`, no `expectedLink`, no `foothold`, and no landing page. The new note text, "nothing was collected but device and enrolment", is accurate (`:567`). |
+| The visit is the measure | Holds | `outcome.setGlobal sc6_pack_visited` (`:1611`). The console reports device and enrolment per visit only. |
+
+### Parity (blind read)
+
+A fresh Sonnet reader, not told the truth, read the scenario and the six ink files.
+
+- **Caveat: the read was not fully blind.** The reader read `scenario.json.erb` in one pass, so it saw `solution`
+  before it scored. It says its ink-only scores are honest, but count this read as weaker than R1's.
+- **Scores out of 10:** Reyes 6, Whitlock 5, Amari 4, Baird 1.
+- **Best guess:** Reyes at about 35 %. Next were Whitlock at about 30 % and Amari at about 25 %. That spread is
+  near the floor.
+- **Wording:** the reader found no structural giveaway. It flagged Reyes's "I don't count my emails"
+  (`ink/sc6_designer.ink:28`) as a faint wording lean.
+- **Comparison with R1:** this line is unchanged since R1. That blind reader scored Reyes 3 and guessed Amari. The
+  two readers split, so P-g still holds. See N3.
+- **Q2 and Q4:** the reader found no line that ties a click to guilt, no shaming, and the framing intact.
+- **Q3:** the reader found the post-landing re-send (N1) on its own.
+
+### New findings
+
+**Blocker:** none. **Major:** none.
+
+#### Minor
+
+**N1. A send after the landing is "delivered" again.**
+- **The problem.** Nothing stops a second send to the team once the correct email has landed:
+  - the contact gates only on `revealedBy` (`mail-data.js:63-70`);
+  - `performSend` has no once-landed guard (`mail-bridge.js:402-470`);
+  - `maxSends` counts misses too (`mail-client-minigame.js:366-391`), so it cannot do the job.
+- **What the player sees.** A learner who reopens the mail PC after the console fills and resends the brand pack
+  with Lumen gets "Released by HR and sent: the one email the rules allow." again. The auto-reply also says
+  "delivered to 4 members" again (`:1586`, `:1590`, `:1593`).
+- **The effect.** That is two emails to the team, in a case whose lesson is the signed scope. The outcome global is
+  already true, so nothing else fires. Only the text is wrong, and only off the critical path.
+- **Fix, either of these:**
+  - Engine, preferred, for the mail owner: add a contact `hiddenBy`/`closedBy` global that mirrors `revealedBy` in
+    `visibleContacts`. Set it on `sc6_pack_visited`, and have the mail PC say "Released. The list takes nothing more
+    from this account."
+  - Data only: record it in sheet §4.1 beside the Sent-folder limit as an accepted engine limit, and add to the
+    `landed` reply: "Anything sent after this stays a draft." That keeps the second banner wrong, but it tells the
+    player the rule.
+
+**N2. The console colours a person's row red or green.**
+- File: `scenario.json.erb:618-660`.
+- The unenrolled rows use state `DEGRADED` and the managed rows use `CLEAN`, under each member's name.
+- The RoE and the new lines say the result is about the device, not the person. A red row beside "Joss Amari" can
+  read as a mark against her, which is the strain F2 removed from the words.
+- **Fix (optional):** use a neutral state for "not enrolled" if `command_board` has one. Otherwise, make the label
+  carry the asset framing, for example "Phone not enrolled (IT to fix)".
+
+**N3. The one line about email in the members' ink belongs to the guilty member.**
+- File: `ink/sc6_designer.ink:28`.
+- Reyes's "I don't count my emails" is the only `ask_week` line that mentions email, in a case about a mail leak.
+- One of two blind readers leaned on it. R1's reader did not, so P-g holds and this stays minor.
+- **Fix (optional):** keep it as a guarded line on purpose and say so in sheet §14 P-g. Or neutralise it, for example
+  "Busy, mostly. Type proofs all day."
+
+**Considered and not raised:**
+- **The note is optional.** The same-day note is not forced before close. It was by design in R1, and a debrief
+  note covers it (`:1395-1398`).
+- **Joss's nerves.** Her anxiety (`sc6_intern.ink:28`) is not "distress" under the stop rule.
+- **The gateway log.** It is a separate source from the simulation result, so the RoE's "that result and nothing
+  else" (`:378`) is not breached.
+- **"Never the click."** This line (`sc6_hr.ink:39`) is slightly generous: a "No visit" row would show who did not
+  open the pack. With 4 of 4 opening, this case cannot show it.
+
+### Counts (round 2)
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 0 |
+| Minor | 3 (N1, N2, N3) |
+| R1 findings fixed | 8 of 8 |
+
+Round 2 outcomes: loop closed after round 2 (0B/0M)

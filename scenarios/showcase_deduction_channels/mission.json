@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: Referral",
+  "description": "A deduction showcase: run a company's authorised phishing-awareness test by its signed rules, then use what it measured, a mail log and a contract to send HR facts and make the review calls. Shows reporting channels, a trust verdict on a form, and next-step verdict nouns.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "completion"
+}

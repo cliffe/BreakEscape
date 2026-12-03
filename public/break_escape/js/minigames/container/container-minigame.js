@@ -1989,6 +1989,13 @@ export class ContainerMinigame extends MinigameScene {
                 this.openedByKey = true;
                 try { itemImg.click(); } finally { this.openedByKey = false; }
             });
+            // A click on the slot's name or margin does what a click on the picture does: the
+            // slot is a button, and a player clicks the name as often as the picture (fixture C
+            // newcomer playtest: "Baptiste's bag" did nothing when its name was clicked)
+            slot.addEventListener('click', (e) => {
+                if (!acts || e.target === itemImg) return;
+                itemImg.click();
+            });
 
             slot.appendChild(itemImg);
             slot.appendChild(label);

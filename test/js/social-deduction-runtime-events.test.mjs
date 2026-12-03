@@ -362,7 +362,7 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true } });
     // x_badge and x_debt decide Okafor on her card; Okafor's badge (count 1) clears Venn by the count
     earn(t, 'x_debt');
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     assert.equal(t.toasts[0][2], 'Case file');
     assert.equal(t.g.deduction_decidable_ded_x, true);
     assert.equal(t.g['ded_nudged:ded_x'], true);
@@ -377,7 +377,7 @@ test('nudge: the count how line, and the marked line when the suspect is already
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');
     assert.deepEqual(t.toasts.map((x) => x[0]), [
-        "You have enough to decide about Ada Okafor. Check what's on their card.",
+        "You have enough to decide about Ada Okafor. Check what's on their card against the profiles.",
         'You have enough to decide about Ben Venn. Check the counts. Check your mark against the profiles.'
     ]);
     assert.equal(t.g.deduction_decidable_ded_y, true);
@@ -416,7 +416,7 @@ test('nudge: with a chat open the global is written at once and only the toast w
     window.MinigameFramework.currentMinigame = null;
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.g['ded_nudged:ded_x'], true);
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card.", 'You have enough to decide about Ben Venn. Check the counts.']);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles.", 'You have enough to decide about Ben Venn. Check the counts.']);
     window.eventDispatcher.emit('minigame_ended', { success: true });
     assert.equal(t.toasts.length, 2);
     t.rt.uninstall();
@@ -428,7 +428,7 @@ test('nudge: a reload with one "pending" shows it on game_loaded', async () => {
     assert.equal(t.toasts.length, 0);
     window.eventDispatcher.emit('game_loaded', {});
     await settle();
-    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card."]);
+    assert.deepEqual(t.toasts.map((x) => x[0]), ["You have enough to decide about Ada Okafor. Check what's on their card against the profiles."]);
     assert.equal(t.g['ded_nudged:ded_x'], true);
     t.rt.uninstall();
 });
@@ -532,4 +532,44 @@ test('reconcile: a route answer whose case lists a newly earned cell with its en
     await settle();
     assert.equal(t.g.se_intel_y_badge, true);
     t.rt.uninstall();
+});
+
+test('reconcile: a fade the server accepted, then the cell earned by a route that skips the check, stays faded (EQ19 R2-1, R2-2)', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'], fadedEarned: ['x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, true, 'the server kept the fade: "(recovered)" stays');
+    assert.equal(t.g['ded_faded:x_debt'], true);
+    // the tamper is spent: a later answer that no longer lists it does not clear the (now server-sent) fade
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.rt.uninstall();
+});
+
+test('reconcile: a fade this browser wrote on a cell the server had already earned is cleared when the answer says so (EQ19 R1 minor 1); a server-sent fade is left', async () => {
+    const t = setup({ globals: { se_intel_x_badge: true } });
+    t.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    assert.equal(t.rt.tamper(['x_badge', 'x_debt'], {}), 'x_debt');
+    assert.equal(t.g.deduction_faded_x_debt, true);
+    t.stub.handle = () => ({ status: 200, body: { recorded: true, case: { earned: ['x_badge', 'x_debt'] } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'board' });
+    await settle();
+    assert.equal(t.g.se_intel_x_debt, true, 'now held');
+    assert.equal(t.g.deduction_faded_x_debt, undefined, 'the fade is gone');
+    assert.equal(t.g['ded_faded:x_debt'], undefined);
+    t.rt.uninstall();
+    // a fade the server sent (present at boot) is not this browser's tamper: kept, shows "(recovered)"
+    const u = setup({ globals: { se_intel_x_badge: true, deduction_faded_x_debt: true, 'ded_faded:x_debt': true }, bootstrap: { deductionCase: { earned: ['x_badge', 'x_debt'] } } });
+    u.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle();
+    assert.equal(u.g.se_intel_x_debt, true);
+    assert.equal(u.g.deduction_faded_x_debt, true);
+    u.rt.uninstall();
 });

@@ -39,7 +39,7 @@ Claire Baptiste: Hello. You'll be the one in the spare room. The coffee's fresh,
 + [Where were you the night of the leak?] -> press
 + {not asked_crossword} [Is that a crossword?] -> crossword
 + {not ded_c_baptiste_kind_given} [Thanks for the coffee.] -> kind_word
-+ {not c_comms_locked} [Ask Baptiste to wait in the comms room. She won't be back to help.] -> wait_comms
++ {not c_comms_locked} [Ask Baptiste to wait in the comms room.] -> wait_ask
 + [I'll let you get on.] -> leave
 
 === show_kit ===
@@ -88,6 +88,16 @@ Claire Baptiste: A cryptic one. Please don't read over my shoulder. I can't stan
 ~ se_influence(20, "kind_word")
 Claire Baptiste: You're welcome. It's nice to have someone here who says thank you.
 -> hub.topics
+
+=== wait_ask ===
+// The confirm (newcomer playtest): the hub choice only asks; the act is the second choice here,
+// after the safe one, and names the person and the cost. Same shape for all three contacts.
+Narrator: Sending Baptiste to wait is a call against her. She leaves the case and won't be back to help you.
+Narrator: If she turns out to be clean, HaX can still let her go, until the comms room is locked.
++ [Not yet. Keep talking.]
+    Narrator: You leave it for now.
+    -> hub.topics
++ [Send Baptiste to wait. She won't be back to help.] -> wait_comms
 
 === wait_comms ===
 Claire Baptiste: The comms room? All right. I'll bring my crossword.

@@ -124,10 +124,13 @@ module BreakEscape
 
         out[s] = v['outcome']
       end
+      earned = deduction_earned_cells & deduction_cell_ids
+      # EQ19 R2-1: earned cells whose fade the server kept (recovered after a fade). Earned cells are already
+      # held by the player, so this gives nothing away; the client clears only a local tamper not listed here.
       { 'verdicts' => verdicts.transform_values { |v| v.is_a?(Hash) ? v.slice('value', 'kind') : {} },
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes,
-        'earned' => deduction_earned_cells & deduction_cell_ids }
+        'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.
@@ -478,6 +481,13 @@ module BreakEscape
       end
       return { status: :unprocessable_entity, body: { error: 'case closed', case: deduction_client_case } } if rec['closed'] == true
 
+      # R1-S1: the favour must have been offered. Its unlockFact (a cell of this suspect) is earned, or, with
+      # no unlockFact, the suspect has been met. Otherwise a forged request would earn the suspect's cells and,
+      # for a guilty one, return the onBackfire effects, which tell the client the suspect is guilty.
+      unless deduction_favour_offered?(s, favour)
+        return { status: :unprocessable_entity, body: { error: 'not offered', case: deduction_client_case } }
+      end
+
       item = favour['item']
       if item.is_a?(String) && !item.empty? && !deduction_holds_item?(item)
         return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }
@@ -494,6 +504,13 @@ module BreakEscape
       effects = run_deduction_actions!(actions, token)
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    def deduction_favour_offered?(suspect, favour)
+      fact = favour['unlockFact']
+      return deduction_earned_cells.include?(fact) if fact.is_a?(String) && !fact.empty?
+
+      npc_encountered?(suspect)
     end
 
     # POST deduction/finish { endingConfirmed } (P10-S3, §5.14 "Finish", §5.5 "Endings"). Refuses unless
@@ -570,7 +587,7 @@ module BreakEscape
             effect['entry'] = entry if entry
           end
         when 'grant_facts'
-          cells = Array(action['facts']) & deduction_cell_ids
+          cells = BreakEscape::DeductionRoutes.fact_ids(action['facts']) & deduction_cell_ids
           if cells.any?
             earn_cells!(cells, fade_check: false)
             effect['entries'] = deduction_cell_entries(cells)
@@ -737,11 +754,23 @@ module BreakEscape
       body
     end
 
-    # §5.14: whether Finish reaches the mission's ending: a conclusion-aim task among the tasks Finish
-    # completes or skips (a skipped solved task can complete its aim with a gap), or an onClose set_global
-    # that a credits or closing-card music entry keys on.
+    # §5.14: whether Finish reaches the mission's ending: a conclusion aim whose every task Finish settles
+    # (completes, or skips: a skipped solved task can complete its aim with a gap) or that is already settled,
+    # so Finish itself finishes the aim (R2-3: one task among several, with another still open, does not end
+    # it), or an onClose set_global that a credits or closing-card music entry keys on.
     def deduction_finish_ends?
-      return true if deduction_finish_plan[:tasks].any? { |t| deduction_conclusion_task_ids.include?(t) }
+      finish_tasks = deduction_finish_plan[:tasks]
+      statuses = player_state.dig('objectivesState', 'tasks')
+      statuses = {} unless statuses.is_a?(Hash)
+      settled = ->(id) { finish_tasks.include?(id) || %w[completed skipped].include?(statuses.dig(id, 'status')) }
+      closes_aim = deduction_conclusion_aims.any? do |aim|
+        tasks = Array(aim['tasks']).select { |t| t.is_a?(Hash) }
+        # Optional tasks do not hold an aim open unless every task is optional (game.rb check_aim_completion).
+        tasks = tasks.reject { |t| t['optional'] == true } if tasks.any? { |t| t['optional'] != true }
+        ids = tasks.map { |t| t['taskId'].to_s }
+        ids.any? { |id| finish_tasks.include?(id) } && ids.all?(&settled)
+      end
+      return true if closes_aim
 
       sets = Array(deduction_config.dig('stakes', 'onClose')).select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }
       sets.any? { |a| music_ending_keys_on?(a['key'].to_s) }
@@ -1038,7 +1067,7 @@ module BreakEscape
 
       case action['type']
       when 'grant_fact' then cells.include?(action['fact'])
-      when 'grant_facts' then action['facts'].is_a?(Array) && action['facts'].any? { |f| cells.include?(f) }
+      when 'grant_facts' then BreakEscape::DeductionRoutes.fact_ids(action['facts']).any? { |f| cells.include?(f) }
       when 'confirm_action' then Array(action['onConfirm']).any? { |a| cell_grant?(a, cells) }
       else false
       end
@@ -1055,7 +1084,7 @@ module BreakEscape
           action.delete('fact')
           action.delete('entry')
         else
-          action['facts'] = action['facts'].reject { |f| cells.include?(f) }
+          action['facts'] = BreakEscape::DeductionRoutes.fact_ids(action['facts']).reject { |f| cells.include?(f) }
           action.delete('entries')
         end
         action['route'] = g['n']
@@ -1068,9 +1097,10 @@ module BreakEscape
       strip = lambda do |r|
         next r unless r.is_a?(Hash)
         next nil if r['type'] == 'grant_fact' && cells.include?(r['fact'])
-        next r unless r['type'] == 'grant_facts' && r['facts'].is_a?(Array)
+        next r unless r['type'] == 'grant_facts'
 
-        kept = r['facts'].reject { |f| cells.include?(f) }
+        # A non-array facts (a string) is coerced, as the earning side does, so it is withheld too.
+        kept = BreakEscape::DeductionRoutes.fact_ids(r['facts']).reject { |f| cells.include?(f) }
         kept.empty? ? nil : r.merge('facts' => kept)
       end
       case rewards

@@ -359,12 +359,19 @@ module BreakEscape
         when 'grant_fact'
           out << grant_entry(out, [action['fact']], action) if cells.include?(action['fact'])
         when 'grant_facts'
-          ids = action['facts'].is_a?(Array) ? action['facts'].select { |f| cells.include?(f) } : []
+          ids = fact_ids(action['facts']).select { |f| cells.include?(f) }
           out << grant_entry(out, ids, action) unless ids.empty?
         when 'confirm_action'
           number_grants(action['onConfirm'], cells, out)
         end
       end
+    end
+
+    # The ids a grant_facts action's `facts` names, however the author wrote it: an array, a lone
+    # string (coerced, as the earning side does) or an object (its keys, so they are withheld and never
+    # shipped). X3 R3-1, R3-3.
+    def fact_ids(facts)
+      (facts.is_a?(Hash) ? facts.keys : Array(facts)).grep(String)
     end
 
     def grant_entry(out, facts, action)

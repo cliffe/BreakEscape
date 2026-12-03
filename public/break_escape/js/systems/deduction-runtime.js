@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
@@ -47,7 +47,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [], fadedEarned: [] };
 }
 
 /**
@@ -207,6 +207,20 @@ export function installDeductionRuntime({
         const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
         const fixed = [];
         for (const f of Array.isArray(kase.earned) ? kase.earned : []) {
+            // EQ19/EQ16 R1 minor 1: a fade this browser wrote (tamper) on a cell the server had already earned
+            // was dropped by the server (earned fades are read-only), so clear it here; a fade that came from
+            // the server (a reload) is left alone and still shows "(recovered)".
+            // EQ19 R2-1: a cell in the server's `fadedEarned` kept its fade (faded, then earned by a route that
+            // skips the fade check): that fade is real, so keep it and show "(recovered)".
+            if (typeof f === 'string' && tamperedHere.has(f)) {
+                tamperedHere.delete(f);
+                if (!(Array.isArray(kase.fadedEarned) && kase.fadedEarned.includes(f))) {
+                    for (const [name] of fadePairs(f)) {
+                        writeGlobal(name, null, { openChat: false });
+                        try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                    }
+                }
+            }
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
@@ -254,6 +268,7 @@ export function installDeductionRuntime({
 
     // ---- effects (§5.5 "Talking to the server") ---------------------------------------------------
     const waitingTamper = [];
+    const tamperedHere = new Set(); // cells this browser faded this session (reconcileEarned undoes one the server had earned)
     const tamperBusy = new Set(); // tokens whose tamper effect is mid-wait or mid-run (one run per token)
     const holdsTamper = (e) => Array.isArray(e?.actions) && e.actions.some((a) => a && a.type === 'deduction_tamper');
     async function runActions(actions, opts) {
@@ -460,7 +475,13 @@ export function installDeductionRuntime({
     }
     function claimJob(key, body, options) {
         inFlight.add(key);
-        return enqueue(() => sendClaim(key, body, options).finally(() => inFlight.delete(key)));
+        // A grant_facts batch (R2-1): held open until this claim settles, then it may show its one toast
+        const batch = isObj(options) && isObj(options.batch) ? options.batch : null;
+        if (batch) batch.open += 1;
+        return enqueue(() => sendClaim(key, body, options).finally(() => {
+            inFlight.delete(key);
+            if (batch) { batch.open -= 1; if (typeof batch.flush === 'function') batch.flush(); }
+        }));
     }
 
     /** Claim one withheld cell: `ded_pf:<fact>` before the request; the entry merges then grants. */
@@ -998,6 +1019,7 @@ export function installDeductionRuntime({
             return null;
         }
         writeTogether(fadePairs(f));
+        tamperedHere.add(f);
         // After close the fade is recorded for the debrief and nothing else shows
         if (!kase.closed) {
             const line = text || deduction.tamperText || tamperDefault(f);
@@ -1069,9 +1091,9 @@ export function installDeductionRuntime({
     const nudgedKey = (s) => `${PREFIX.nudged}${s}`;
     const nudgedRaw = (s) => globals()[nudgedKey(s)];
     function nudgeText(s) {
-        let by = null;
-        try { by = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()).decidedBy; } catch (e) { by = null; }
-        const parts = [fillString(S.nudge, { name: nameOf(s) }), by === 'card' ? S.nudgeHowCard : S.nudgeHowCount];
+        let ev = null;
+        try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
         if (['guilty', 'clear'].includes(markOf(s).mark)) parts.push(S.nudgeMarked);
         return parts.join(' ');
     }

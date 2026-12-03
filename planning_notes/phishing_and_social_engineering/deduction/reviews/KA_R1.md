@@ -705,3 +705,340 @@ Scope: commit d0b9da15a ("P10-K-A: review R4 minors"), fixture A. Truth: Okafor 
 | **Total** | **0** | **1** | **1** |
 
 Loop closed after round 5. Still open: R5-1 (optional minor wording, `ded_a_venn.ink:35`); KA-R4-1 is decided by plan amendment.
+
+## Blind playtest finding
+
+A hasty blind tester picked "I'm ready for the sanctum." then "Go in" with 0 of 18 clues and no calls, and closed the case in 77 s; the board went straight to the debrief. Fixed in `ded_a_handler.ink`: the choice now shows only once the player holds `SANCTUM_MIN_CLUES` (8) of the 18 clue facts (the badge log alone gives 5, so three more are needed); before that "Where do I start?" gives one nudge (`tips`). The `close_check` confirm now says how many guests are still unnamed ("You haven't named anyone yet; they'd all walk free." when none), with "Not yet" still first. Re-askable; no guilt in the wording.
+
+## Blind playtest fix: delta review
+
+Scope: commits 3753b8f4f (`ded_a_handler.ink`: clue gate, `tips`, honest confirm) and df8835206 (`bridge-deduction-a-wrong.jsonl` W4 grant). Delta review, read-only; the gate was traced against `scenario.json.erb` and the other NPC ink. Truth: unchanged.
+
+**1. Count.** The 18 `se_intel_a_*` globals declared at `ded_a_handler.ink:30-47` map one-to-one onto the 18 clue facts in `scenario.json.erb` (5 pass, 5 want, 8 carry). There are no duplicates, and the two `_tip` facts (`scenario.json.erb:875,881`) are correctly left out. The ink names match the scenario's globals (`:90-109`), and each fact is a plain boolean, so a clue is counted once. A fact granted by a trigger or the server still sets its `se_intel_` global through `grantIntelFact`, so those grants count too.
+- Count that is not counted: `a_marsh_carry_2` (burner SIM, `scenario.json.erb:846-852`, `routes: []`) has no grant site in the scenario or any ink (only a plan note says "from her favour"; the favour's reward at `:971` is `a_marsh_tip`). The player can reach at most 17 of the 18 clues. That does not affect the gate, but it is an existing fact-A issue (see KA2-4).
+
+**2. Stuck?** The threshold is reachable on every route that leaves clue sources open. The archive alone gives 7 (log 5 + camera + desk), and the forum laptop, the intern, the barstaff or the coats each add more, so a KO of an NPC or a fade of one clue does not cut it below 8. Held facts are never un-held by a fade or a KO. The thrown-out choice (`:149`) and the evening ending are not behind the gate, so those paths are fine. One real gap:
+- All five guests can carry a verdict with fewer than 8 clues (board verdicts are `anytime`; KO and accuse need no clue). The runtime then toasts "Message HaX when you're ready for the sanctum" (`deduction-runtime.js:381`, `closeHint` `scenario.json.erb:932`), but the choice is hidden (`ded_a_handler.ink:151`). The player has then decided everything and cannot close until they hunt clues they no longer need (and the cloakroom coats close after a wrong call).
+
+**3. Unnamed count.** `unnamed_count` (`:108-125`) reads the five `deduction_verdict_ded_a_*` globals declared at `:26-29`, and those are the right names. It is a pure read, so it is correct after a declined call and after a retry. Two small points: the globals are synced into ink at conversation open, so after a `key_seen` confront/seize in the same chat the confirm can still count Okafor as unnamed; and a `clear` verdict (kind `trust` or `final`) counts as "named", so "named all five" can include cleared guests.
+
+**4. House rules.**
+- "Not yet" is first in `close_check` (`:182-195`) and in `thrown_out`; "Nothing for now" stays first in the hub.
+- The call is re-askable: both declines return to `hub`.
+- The wording is truth-only and matches `closeRoute` ("Anyone you haven't named stays free").
+- There are no spoilers: `tips` (`:153-155`) names no suspect, only the archive, the badge log, the barstaff and the intern (rooms and sources, not guests).
+- Gap: `tips` and `closeRoute` (`:933`) never say the call needs clues, so a player who has done the log and the camera sees the choice missing and gets no reason.
+
+**5. Bridge.** The W4 step is a fair negative test of the gate (it checks the choice is absent first, then present), but it is weak as written:
+- `rt.grantFact` runs inside `try/catch {}`, and the loop then forces `gv['se_intel_'+f]=true` on the client and does `held++` unconditionally, so `held===8` is always true and a failed grant would pass. The forced globals are client-only (the server may not hold the facts).
+- It grants the five pass facts plus three wants, not a route a player walks, so the gate on a real route is covered only by the right-path bridge (`bridge-deduction-a.jsonl:108`), which must hold at least 8.
+
+### Findings
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA2-1 | major | `ded_a_handler.ink:151` | With all five verdicts given and under 8 clues held, the "message HaX" toast promises a call the hub hides; the player is stuck | Condition becomes `(clue_count() >= SANCTUM_MIN_CLUES or unnamed_count() == 0)`; add a bridge step for it |
+| KA2-2 | minor | `ded_a_handler.ink:153-155`, `scenario.json.erb:933` | Nothing says the call waits for clues, so the missing choice looks like a bug | Add "The sanctum call comes once you have a handful of clues" to `tips` |
+| KA2-3 | minor | `bridge-deduction-a-wrong.jsonl:37` | `held++` is unconditional and the `gv[...]=true` fallback hides a failed grant; the check always passes | Count only facts whose server grant succeeded (`r.granted`); drop the forced write, or log it as assisted |
+| KA2-4 | minor | `scenario.json.erb:846-852` | `a_marsh_carry_2` has no route, so 17 of 18 clues are reachable and Marsh's third marked clue is unobtainable (existing; plan 4665 says the favour grants it) | Settle with the plan owner; add the grant to the Marsh favour reward or fix the "18" wording |
+| KA2-5 | minor | `ded_a_handler.ink:108-125` | `unnamed_count` counts a `clear` verdict as named; in-chat verdicts are stale until reopen | Count only non-empty and non-"clear"? or reword to "no verdict yet"; or accept |
+| KA2-6 | minor | `ded_a_handler.ink:50-107` | The 18-global list is hand-kept; a new fact silently drifts the count | Validator/test that the `se_intel_a_` list in the ink equals the scenario clue facts |
+
+| Severity | Count |
+|---|---|
+| Blocker | 0 |
+| Major | 1 |
+| Minor | 5 |
+| **Total** | **6** |
+
+Verdict: not clean (one major, KA2-1). The count mapping, the house rules and the stuck-path coverage otherwise hold.
+
+## Outcomes (KA2 fixes)
+
+| # | Outcome | Where |
+|---|---|---|
+| KA2-1 | Fixed: the sanctum choice shows when `clue_count() >= SANCTUM_MIN_CLUES or unnamed_count() == 0`. | `ded_a_handler.ink:156` |
+| KA2-2 | Fixed: `tips` says in HaX's voice that the sanctum call waits for a fair few clues (no number); `closeRoute` says the same and adds the "or every guest has a verdict" case. | `ded_a_handler.ink` tips; `scenario.json.erb` `closeRoute` |
+| KA2-3 | Fixed: W4 counts a fact only when `grantFact` returns `granted` and the global reads true afterwards; the forced `gv[...]=true` is gone, so a failed grant fails the step. | `bridge-deduction-a-wrong.jsonl:37` |
+| KA2-4 | Fixed: new trigger `t_a_phone_marsh` (`item_picked_up:phone`, `a_marsh_phone`) grants `a_marsh_carry_2`, truth-only, same shape as the coat triggers; the fact's route is now that trigger. The favour fetch picks up the same phone, so the favour and the clue share one object. All 18 clues are findable. | `scenario.json.erb` triggers, `a_marsh_carry_2` |
+| KA2-5 | Decided: a `clear` is a verdict, so it counts. The confirm now says "verdict" ("no verdict yet", "Every guest has a verdict"), not "named". The in-chat refresh is not simple (verdicts sync at conversation open): accepted and noted in the ink header. | `ded_a_handler.ink` close_check |
+| KA2-6 | Comment added (KEEP IN SYNC) beside the list; lint idea logged as X24 in `lints_extra.md`, not built. | `ded_a_handler.ink` header |
+| Extra | Done | After the close, `after_close` tells the player to go through the archive to the sanctum and use the altar; the task now reads "End the evening at the altar in the sanctum (or get out)" (`scenario.json.erb` task `a_evening_over`, active from the start). `close_check`'s "no verdict" line says marks are only notes; `strings.notesHow` added. |
+| Proof | | Validator `--strict-social --no-graph` 0 errors; dialoguelint none; inkcheck, loopcheck (hub, close_check) clean; `deduction-a-wrong` 25/25 on :3047 (W2 picks up Marsh's phone and holds the burner SIM; W4 earns eight clues through the intern, badge log and desk with nothing forced). The final two wording edits (notes line, `notesHow`) came after that run and were checked by validator and lints only. |
+
+## Round 3 (Opus delta)
+
+Scope: commit 171b36d59 ("Fixture A: KA2 fixes"), fixture A only. Read-only delta review against the KA2 findings above. Truth: unchanged (Okafor and Marsh guilty). No browser. Note: fixture A allows only `accuse`, `ko` and `act` (`scenario.json.erb:936`), so every verdict global is a guilty-type call and "has a verdict" means "named".
+
+### KA2 item status
+
+- **KA2-1 (major): fixed.** `ded_a_handler.ink:156` shows the call when `clue_count() >= 8 or unnamed_count() == 0`. Probed with inkjs on the compiled JSON (it matches a fresh `bin/inklecate` compile byte for byte). The choice is hidden at 0 and 7 clues and shown at 8 clues. It also shows with all five verdicts and 0 clues. With 4 verdicts and 7 clues it stays hidden, but that is not stuck: every guest's accuse choice is ungated apart from their own verdict (`ded_a_okafor.ink:32`, `ded_a_venn.ink:29`, `ded_a_marsh.ink:38`, `ded_a_ishikawa.ink:24`, `ded_a_delacroix.ink:38`), and more than 8 clues stay open after a wrong call (the badge log 5, camera, desk, intern, barstaff, glass and phone; only the coats close).
+  - Thrown out: `:154` is ungated, and `get_out` closes.
+  - KO: a KO is a `ko` verdict (`deduction-runtime.js:973-977`).
+  - Fade: tamper fades only unheld facts (`deduction-runtime.js:1002-1009`), and fixture A has no tamper source.
+  - The evening ending: after the close, `after_close` sends the player to the altar (`a_altar`, `scenario.json.erb:649`). The task title matches.
+  - One residual gap is KA3-2.
+- **KA2-2: fixed.** The extra line in `tips` (`:161`) gives no number, and `closeRoute` (`scenario.json.erb:939`) gives both conditions. The wording nit is KA3-6.
+- **KA2-3: not fixed as claimed (KA3-1).** The new W4 drops the forced writes and earns its clues on a real route: intern, badge log, desk and the W2 phone, which make 9 at the check (good). But the negative half, "no sanctum choice under 8", is a double-encoded JSON string (`bridge-deduction-a-wrong.jsonl:42`), so it never runs. The KA2-3 outcome row also describes a `grantFact`/`granted` check that is not in the file.
+- **KA2-4: fixed.**
+  - `t_a_phone_marsh` (`scenario.json.erb:219-224`) grants only `a_marsh_carry_2`. Its text is true: Marsh is guilty, and `burner_sim` is a marked clue (`:913`).
+  - The grant matches how the other guilty carries are granted: Okafor's camera and desk (`:592`, `:603`) and Marsh's glass trigger (`:226-230`) carry no condition either. Only the innocent coats close on `a_lodge_suspicious`, so leaving the condition off is right, though it is not the "same shape as the coat triggers" the outcome row says.
+  - The route works. The trigger exists, the route is server-mapped (`lib/break_escape/deduction_routes.rb:206-208`), the trigger fires once (`scenario-triggers.js:111`), and a pickup restored from a save is ignored (`:107`). The cloakroom opens with the starting lockpick. The wrong-path bridge proves the grant live.
+  - This matters more than "17 of 18". Marsh is the Devotee (`markedAtLeast: 3`, `:927`, `:932`), and her marked clues are promotion, ring and SIM, so before this fix the board could never decide her.
+- **KA2-5: decided (accepted).** The interaction with the KA2-1 gate is KA3-2.
+- **KA2-6: done** (header note, X24 logged). The recount is under Checks. The header bullet got mangled (KA3-7).
+
+### Checks
+
+- Validator `--strict-social --no-graph --skip-ink` on the `.erb`: 0 errors, 7 warnings. The parent commit, run on a scratch copy, gives 0 errors and 6 warnings. The new warning is DL14 (KA3-3). The two DL40 `key_seen` warnings predate this commit; they come from the X21 lint in d6ab1c935 and are outside this delta.
+- dialoguelint on the fixture: "Totals by rule: none". The handler's longest line is 22 words.
+- inkcheck on the handler, from (start), start, hub, hub with 8 clues, hub with all verdicts, `a_thrown_out`, `a_key_sighted`, and start after the close: all clean (runaway 0, failing 0).
+- loopcheck on hub, close_check, hub with `a_thrown_out`, after_close with `deduction_closed`, and tips: no runtime errors.
+- The 18-clue gate, recounted from the JSON: the 18 `social.intelFacts` with a `deduction.clue` are the 18 `VAR se_intel_a_*` and the 18 `clue_count` terms. All three sets are equal. Every clue has a route, and every trigger route names an existing trigger. `SANCTUM_MIN_CLUES = 8`.
+- Tests: `bin/test-js` passes `deduction-fixtures-schema`, `validator-social-deduction`, `validator-social-deduction-eval` and `social-deduction-eval`. `bin/rails test test/models/break_escape/deduction_skeleton_test.rb` (under the lock): 5 runs, 0 failures.
+
+### The phone pickup (question 3)
+
+- **Two phones held at once are not a game problem.** Tray identity is type plus id (`inventory.js:32-45`), so "Your phone" (`player_phone`) and `a_marsh_phone` are separate items, and a click opens the one clicked. The player's phone has `npcIds` and opens phone-chat. Marsh's phone has no `text`, `voice`, `npcIds` or `callId`, so `interactions.js:2005` skips it and it opens the examine view; the 1 s auto-open after pickup (`:1318-1328`) does the same. No engine path picks "the phone" by type: the ringer, phone-chat and badges all key on `phoneId` (`inventory.js:1041`, `:1592-1599`). The "ambiguous item" was the harness's type-tier lookup (`test-bridge/index.js:1949-1968`), which refuses on purpose to choose by order. Bridges should address the item by id.
+- **KO, drop and carry are unaffected.** The guests' `itemsHeld` are unchanged keys (`scenario.json.erb:271-320`). A drop and re-pickup cannot grant twice (the trigger fires once). After the favour, a re-pickup re-removes the phone (`deduction-runtime.js:1076-1082`), and the SIM stays held. If Marsh is KO'd first, the phone still grants the clue, which is harmless.
+- **Do not add `text` to the phone.** A phone object with `text` goes to the phone-chat converter (`interactions.js:2005`). This matters for KA3-4.
+
+### House rules
+
+- "Not yet" is first in `close_check` (`:198`) and `thrown_out` (`:207`), and "Nothing for now." is first in the hub (`:152`). Every decline returns to the hub, so the call is re-askable.
+- The wording is truth-only:
+  - The notes line (`:193`) and `strings.notesHow` (`:996`) are true but partial. KO and act also count as calls, and leaving them unsaid is acceptable.
+  - The default would have been "To make a call, accuse them in person." (`deduction-strings.js:82`).
+- There are no spoilers. `tips` names rooms and sources, never a guest. The phone object's name is neutral.
+- The task title and `after_close` are signposts, not a lean.
+- Every line is within the 25-word cap.
+
+### Findings (Round 3)
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA3-1 | major | `tools/playtest/se/bridge-deduction-a-wrong.jsonl:42` | The W4 negative check (no sanctum choice with under 8 clues) is a JSON string, not an object. The harness gives `unknown-cmd:undefined` (`playtest-session.js:1295-1313`), which check-bridge files as a warning, and `--expect` does not count it as an eval (`check-bridge.mjs:54`). So the gate's "hidden" half never runs, the 25/25 does not cover it, and the KA2-3 outcome row describes a mechanism that is not there. | Replace the line with its decoded object (one `json.loads`). Rerun deduction-a-wrong and confirm 26 evals pass. Reword the KA2-3 outcome to "W4 earns its clues on a real route (intern, badge log, desk), nothing forced". |
+| KA3-2 | minor | `ded_a_handler.ink:113-130`, `:153`, `:186-187` | If Okafor is the last unnamed guest and the player confronts or seizes her in `key_seen`, the runtime toasts the closeHint ("Message HaX when you're ready for the sanctum", `deduction-runtime.js:376-381`). The same chat's hub then hides the call, because the verdict global is stale until a reopen (probed: the hub shows only "Nothing for now." / "Where do I start?"). Reopening fixes it, but at that moment the hint contradicts the menu. | In `unnamed_count`, count Okafor only when `deduction_verdict_ded_a_okafor == "" and a_key_choice != "confront" and a_key_choice != "seize"`. |
+| KA3-3 | minor | `scenario.json.erb:219-224`, `:973-977` | New DL14 warning: Marsh's favour errand now lands on her own clue route. Fetching the phone hands over her third marked clue (Devotee decided) before the hand-over, so the "don't do favours" trap defuses itself even more than KA-R4-1 noted. | Decide and record. Recommended: accept, since holding the proof and still doing the favour is the lesson, and the debrief line fits. Note DL14 as accepted in the KA2 outcomes. The alternative is to move the SIM to a source outside the cloakroom. |
+| KA3-4 | minor | `scenario.json.erb:504` | The phone's examine view (which opens 1 s after pickup) says nothing about a SIM, so the clue appears only as a toast with no visible source. | Change `observations` only, for example: "A phone in a cracked case. A pay-as-you-go SIM; one number in the call log." Do not add `text` (it reroutes to phone-chat). |
+| KA3-5 | minor | `tools/playtest/se/bridge-deduction-a.jsonl:56-57`, `:77`, `:83`; `bridge-deduction-a-out.jsonl` | Only the wrong-path bridge was rerun. The pickup now grants Marsh's SIM at `:57`, which can move her nudge earlier than the A4 assertion's "after the log and the desk" comment, and `:83` pins `n.length===5`. The assertions read cumulative toasts and probably hold, but nobody has run them. | Rerun deduction-a and deduction-a-out on :3047, and fix the `:77` comment if the nudge moved. |
+| KA3-6 | trivial | `scenario.json.erb:939` | `closeRoute` says "or have named every guest" while the ink says "verdict" (KA2-5). The two are equivalent in fixture A (guilty-type verdicts only). | Optional: "...or every guest has a verdict." |
+| KA3-7 | trivial | `ded_a_handler.ink:20-22` | The KEEP IN SYNC bullet runs into the old "close_check says how many guests are still unnamed" bullet, which now reads stale. | Split into two bullets and say "have no verdict". |
+
+### Counts (Round 3)
+
+| Severity | Carried open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 1 | 1 |
+| Minor | 0 | 4 | 4 |
+| Trivial | 0 | 2 | 2 |
+| **Total** | **0** | **7** | **7** |
+
+Verdict: not clean. There is one major, KA3-1, and it is test-only: the game-side fixes for KA2-1, KA2-2, KA2-4, KA2-5 and KA2-6 hold. Next is a Sonnet delta round after KA3-1 (and ideally KA3-2 to KA3-5) are fixed and the three fixture-A bridges are rerun. The loop can close if that round finds no major.
+
+## Round 3 (Opus delta) outcomes
+
+Fixer: Fixture A batch, commit `Fixture A: R3 fixes (W4 check really runs, 5th-verdict call, SIM, bridges A0/A4)`.
+
+| Finding | Status | Note |
+|---|---|---|
+| KA3-1 | Fixed | `bridge-deduction-a-wrong.jsonl:42` is now an object, so the W4 "no sanctum choice under 8 clues" check runs (26 evals). Proved it asserts: with `SANCTUM_MIN_CLUES` lowered to 0 in the ink (scratch run, restored after) that eval returns false. The earlier "grantFact/granted" wording in the KA2-3 outcome row was wrong: W4 earns its clues on a real route (intern, badge log, desk, and Marsh's phone SIM once the archive is entered), nothing forced, and the negative check is the one eval at W4 before the archive trip. |
+| KA3-2 | Fixed | `unnamed_count` counts Okafor as named once `a_key_choice` is `confront` or `seize`, so the call shows in the same chat after a 5th verdict given in `key_seen`. Header bullets split (KA3-7). |
+| KA3-3 | Moved | DL14 has no accept mechanism (a warning only, `deduction.rb` `dl14_favour_rooms`), and any route tied to the phone item sits in the cloakroom, the favour room. So the SIM clue no longer comes from picking the phone up. The trigger `t_a_phone_marsh` is now `room_entered:a_archive` with `has_marsh_phone` held: the call log is read once the player carries the phone out of the cloakroom. A first try on `a_hall` made the opening rooms decide Marsh (DL8 error), so it is the archive. Why: the favour errand no longer hands over the clue, so "don't do favours for someone you haven't cleared" still costs something, while the clue stays truth-only and always earnable. Validator: DL14 warning gone, 0 errors. |
+| KA3-4 | Fixed | The phone's `observations` mention the pay-as-you-go SIM and one number in the call log (no `text`, no verdict). |
+| KA3-5 | Fixed | A0 footer text now matches `closeRoute`; A4 polls for the five nudges (8 s), and the nudge texts changed (Marsh now by card, Okafor by count). W2 in the wrong-path bridge now asserts the phone pickup alone does not grant, and W4 asserts the SIM is held. |
+| KA3-6 | Fixed | `closeRoute` says "or every guest has a verdict". |
+| KA3-7 | Fixed | See KA3-2. |
+
+Also (whole-feature review engine fixes 887738097 and 6c043b6f6): `onClose` gains the "The sanctum" hint, `debrief.finishGoesOnLine` carries the same altar line, and the badge log has `flagCue: true`.
+
+Also applied in the same commit (final_R1.md "Pre-mission outcomes"): R1-F6 (`key_seen` asks "What do you want to do?" and sends Confront and Have it taken through a one-step confirm with "Not yet" first; both DL40 warnings gone) and R1-F7 (the notes line shows whenever `unnamed_count() > 0`). The A bridges only pick "Leave her be", so they needed no confirm step; nudge assertions now match the guest name only (the how-line is changing) and poll for the toasts.
+
+Proof (final code): validator `--strict-social --no-graph` 0 errors, 5 warnings; dialoguelint none; inkcheck and loopcheck clean on start, hub, key_seen, both confirm knots, close_check. Bridges, port 3046, each twice in a row: deduction-a 41/41 x2, deduction-a-wrong 26/26 x2, deduction-a-out 14/14 x2. Earlier on the pre-F6 code: wrong-path run 1 failed 20/26 at W4 "Go in" and out run 1 failed 10/14 under load; both passed on the rerun.
+
+## Round 4 (Opus delta)
+
+Scope: commit f2818b601 ("Fixture A: R3 fixes"), fixture A only, read-only, no browser. The commit holds the KA3 fixes, R1-F6 and R1-F7 (`final_R1.md`, "Pre-mission outcomes"), the `onClose` altar hint, `debrief.finishGoesOnLine` and the badge log's `flagCue`. Truth: unchanged (Okafor and Marsh guilty).
+
+### KA3 item status
+
+- **KA3-1: fixed.** `bridge-deduction-a-wrong.jsonl:42` is now an object, so the W4 eval runs. It counts the held clues, returns false at 8 or more, and asserts that "I'm ready for the sanctum" is missing. The KA3 outcome row now describes what the file does.
+- **KA3-2: fixed.** `unnamed_count` (`ded_a_handler.ink:115-121`) counts Okafor as having a verdict once `a_key_choice` is `confront` or `seize`. Probed with inkjs: with four verdicts, Confront → Confront her → Go on leads to a hub that offers "I'm ready for the sanctum.".
+- **KA3-3: moved; truth and DL14 hold, findability does not (KA4-2).** Trigger `t_a_phone_marsh` is now `room_entered:a_archive` with `has_marsh_phone && !deduction_closed` (`scenario.json.erb:219-224`).
+  - **Truth-only:** it grants only `a_marsh_carry_2`, which is true.
+  - **Re-entry works:** the condition is tested before the trigger is marked fired (`scenario-triggers.js:109-116`), and `room_entered:<room>` fires on every room change (`rooms.js:3222-3253`). A phone picked up after an archive visit is granted on the next archive entry.
+  - **`has_marsh_phone` is sticky:** it is set at pickup and never cleared. After the favour hands the phone back, an archive entry still grants the clue. That is truthful and helps reachability. The route's `place` text ("read once you carry it into the archive") is then slightly off, but it only appears in the debrief. Accepted.
+  - **Not findable without guessing on the favour order (KA4-2).** The favour is gated on `a_marsh_pass` (`scenario.json.erb:976`), and only the badge log in the archive grants that (`:196`). So a player who does the favour always picks the phone up after the archive. A player who clears the archive and then takes the phone gets nothing more from the archive except this SIM. Nothing in the phone's text, `tips` or the task points them back. After the close the trigger is off, and that close is the only other time the archive is crossed.
+  - **Not stuck:** Marsh still settles by counts. `evaluateSuspect` with the other 17 clues gives Marsh `guilty` (probe in scratch). So the loss is one clue, not her decision.
+  - **Parity:** this is the only clue that needs two places; every other clue is granted at its own source. It is harder to get, so it gives no tell. Accepted.
+  - **DL8:** no error. The commit swapped the DL14 warning for a new DL8 warning: "the opening rooms and 'a_archive' decide every suspect". The KA3 outcome row does not mention it. In a four-room fixture where the archive is the middle game, that is expected (KA4-4).
+  - **Signposting:** the phone's examine view names the SIM and the call log (`:504`). Nothing links it to the archive, so the toast in the archive arrives with no cue.
+- **KA3-4: fixed.** The `observations` mention the SIM and the call log, with no `text` key, so the phone does not reroute to phone-chat.
+- **KA3-5: fixed** as recorded (A0 footer matches `closeRoute`; A2 and A4 poll the nudges and match by name; W2 asserts that picking the phone up alone does not grant, and W4 asserts the SIM is held). Bridge runs taken on trust from the outcome row; not rerun here, per the brief.
+- **KA3-6, KA3-7: fixed.**
+
+### R1-F6 and R1-F7
+
+- **R1-F6: fixed.**
+  - `key_seen` (`ded_a_handler.ink:172-182`) ends with "What do you want to do?". "There's only one. Your call." is gone.
+  - Both irreversible calls go through a one-step confirm (`key_confront_confirm`, `key_seize_confirm`, `:184-198`), each with "Not yet" first.
+  - The verdict tags are in the right knots: `#verdict:accuse` follows Confront, `#verdict:act` follows "Have it taken", and `a_key_choice` is set first. inkjs run: Confront → Not yet → Have it taken off… → Have it taken emits only `#verdict:act:ded_a_okafor`.
+  - The calls can be asked again: "Not yet" returns to `key_seen`, and "Leave her be" stays as the choice that carries no verdict. Okafor can still be accused in person afterwards (`ded_a_okafor.ink:32`).
+  - Both DL40 warnings are gone. Nit KA4-5.
+- **R1-F7: fixed.**
+  - Probed: the notes line shows with 0, 1 and 4 verdicts (`unnamed_count()` = 5, 4, 1), after the count line.
+  - It is hidden with 5 verdicts ("Every guest has a verdict.").
+  - "Not yet" is still first.
+
+### The altar hint and `finishGoesOnLine`
+
+- On the Go-in path all three tell the player clearly, and truly:
+  - HaX's `after_close` (`:236`): "Go through the archive to the sanctum, and use the altar there".
+  - The debrief line under Finish: `debrief.finishGoesOnLine`, used because `finishEnds` is false (`deduction-model.js:443-447`).
+  - The `onClose` hint after Finish (`deduction_case.rb:518-520`).
+- But the debrief line and the hint are the same sentence word for word ("The sanctum is open. End the evening at the altar."), and they appear one straight after the other: Finish is clicked under the first and the second pops up. HaX has just said it too. That duplicates HaX's line.
+- **They are false on the thrown-out path (KA4-1).** `get_out` (`ded_a_handler.ink:226-228`) closes with `#set_global:a_got_out:true #verdict_close` and no `#unlock_door`. The sanctum's door needs `a_sanctum_seal`, and no item has it (`scenario.json.erb:8-9`, `:623`). `onClose` runs on every close. The `hint` has no condition, though action conditions are honoured on both sides (`deduction_case.rb:565`, `apply-actions.js:265`). So after HaX says "Whatever they light down there, they light it without you", the debrief says "The sanctum is open. End the evening at the altar." Then Finish sets `a_case_closed`, `t_a_thrown_out_end` sets `a_ending`, the credits roll, and the same false hint pops up over them.
+  - `finishEnds` is false on that path: the music keys on `a_ending`, not on the `onClose` global `a_case_closed` (`deduction_case.rb:775-776`). So the line is shown, and Finish in fact ends the mission, which the engine's default "The mission goes on." would also have got wrong.
+  - Derived from the code, not run live. `bridge-deduction-a-out.jsonl` asserts the credits but not the finish line or the toasts, so its 14/14 does not cover this.
+- **`flagCue: true`** on the badge log (`:546`) matches the README rule (`README_scenario_design.md:4808`) and the log-filter opt-in (`log-filter-minigame.js:17`). Fine.
+
+### Checks
+
+- Validator `--strict-social --no-graph --skip-ink` on the `.erb`: 0 errors, 5 warnings. The only SOCIAL warning is the DL8 note above (KA4-4); the others are the long-standing door and cutscene warnings.
+- A fresh `bin/inklecate` compile of `ded_a_handler.ink` is identical in JSON to the committed `ded_a_handler.json`.
+- dialoguelint on the fixture: "Totals by rule: none".
+- inkcheck (handler: start, hub, hub with `a_key_sighted`, key_seen, both confirms, close_check, close_check with an Okafor verdict) and loopcheck (hub, key_seen, both confirms, close_check): all clean.
+- The 18-clue gate, recounted: the 18 `VAR se_intel_a_*`, the 18 `clue_count` terms and the 18 clue facts in `social.intelFacts` are equal sets. `SANCTUM_MIN_CLUES = 8`.
+- `bin/test-js`: `deduction-fixtures-schema`, `social-deduction-eval`, `validator-social-deduction` pass (3/3).
+
+### House rules
+
+- **Truth-only:** broken by KA4-1 on the thrown-out path; otherwise met. The SIM grant, the phone text and the confirms are all true.
+- **No spoilers:** none. The phone's object name and text do not name Marsh, `tips` is unchanged, and the confirms name only Okafor, whose clue the player already holds.
+- **The nudge has no lean:** met. "There's only one" is gone (R1-F6), and KA4-2's suggested line points to a room, not a guest.
+- **25-word cap:** met. The longest new spoken line is 20 words ("That's the brass key… What do you want to do?").
+
+### Findings (Round 4)
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA4-1 | major | `scenario.json.erb:964` (`onClose` hint), `:1012` (`finishGoesOnLine`) | On the thrown-out path (`get_out`, no `#unlock_door`), the debrief's Finish line and the `onClose` hint both say "The sanctum is open. End the evening at the altar." But the sanctum stays sealed, and Finish leads straight to the credits. This breaks the truth-only rule on a whole ending route, and the out bridge does not assert it. | Give the hint `"condition": "!globalVars.a_got_out"`, and make `finishGoesOnLine` path-neutral, for example "Finish closes the case file." (true on both paths). This also clears the duplication below. Add one assertion to `bridge-deduction-a-out.jsonl`: the debrief has no "altar", and no "The sanctum" toast appears. |
+| KA4-2 | minor | `scenario.json.erb:219-224`, `:504`; route `place` `:858` | The SIM grant (archive entry while holding the phone) has no signpost. The favour is gated on the badge log in the archive, so on that order the phone always comes after the archive, and the player must happen to walk back in. Marsh still settles by counts with the other 17 clues, so this is not stuck. | Tie the phone's text to the archive, for example `observations`: "A phone in a cracked case, hung on a coat hook. A pay-as-you-go SIM; the call log wants a quiet look, say in the archive." (no owner named, no `text` key). |
+| KA4-3 | minor | `scenario.json.erb:964`, `:1012`; `ded_a_handler.ink:236` | On the Go-in path the same sentence appears twice in a row (debrief line, then hint after Finish), right after HaX's own altar line. It is clear but repetitive. | Covered by KA4-1's fix: a neutral Finish line, and the hint stays as the single post-Finish reminder. |
+| KA4-4 | trivial | validator DL8 (`scripts/validate_social/deduction.rb:2286`) | Moving the SIM swapped the DL14 warning for a DL8 warning ("the opening rooms and 'a_archive' decide every suspect"). The KA3 outcome does not record it. | Record it as accepted: in a four-room fixture the archive is the middle game, and the sanctum opens only at the close. |
+| KA4-5 | trivial | `ded_a_handler.ink:185`, `:193` | "Not yet" in a key confirm replays the whole `key_seen` narration word for word. | Optional: a short re-entry stitch ("Your call on the key, then?") or accept. |
+
+### Counts (Round 4)
+
+| Severity | Carried open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 1 | 1 |
+| Minor | 0 | 2 | 2 |
+| Trivial | 0 | 2 | 2 |
+| **Total** | **0** | **5** | **5** |
+
+Verdict: not clean. All seven KA3 findings, R1-F6 and R1-F7 are closed, and there are no regressions in the validator, the ink tools, the 18-clue gate or the JS tests. The one major, KA4-1, comes from the new altar hint and Finish line, which are false on the thrown-out ending. The fix is two small data edits, and it also clears KA4-3. Next: fix KA4-1 (and ideally KA4-2), rerun `deduction-a-out` with the new assertion, then a Sonnet delta round 5. The loop can close there if that round finds no major.
+
+## Round 4 outcomes (Opus delta, KA4 fixes)
+
+- **KA4-1 (major): fixed.** The `onClose` altar hint now carries `"condition": "!globalVars.a_got_out"` (same form as the `globalVars.a_got_out` conditions at `scenario.json.erb:83,249`), and `debrief.finishGoesOnLine` is "Finish closes the case file." (true on both endings). `bridge-deduction-a-out.jsonl` has a new O4b check: no altar line in any toast or on screen after the forced exit.
+- **KA4-2: fixed.** The phone's `observations` end "The log wants a quiet look, say in the archive." (no owner, no `text` key).
+- **KA4-3: fixed by KA4-1.** The altar sentence is now shown once on the Go-in path (HaX's line, then the hint).
+- **KA4-4: accepted.** The validator's DL8 warning ("the opening rooms and 'a_archive' decide every suspect") is expected: in a four-room fixture the archive is the middle game and the sanctum opens only at the close.
+- **KA4-5: fixed.** "Not yet" in both key confirms now goes to `key_choice_again` ("Your call on the key, then?") and then `key_choice`, so the narration is not replayed. `key_seen` ends in `-> key_choice`; the reversible choice is still first.
+- Proof: validator `--strict-social --no-graph` 0 errors; ink compiled; dialoguelint none; inkcheck and loopcheck clean on key_seen, key_choice, key_choice_again, key_confront_confirm, close_check.
+
+## Round 5 (Opus delta)
+
+Scope: commits 3ea2caeb1 ("Fixture A: R4 fixes") and fcc58c91f (O4b narrowed), fixture A only, read-only, no browser. Truth: unchanged (Okafor and Marsh guilty). Bridge results are read from the KA4 fix runs in `/data/tmp/scratch/ded-KA4fix/` (not rerun here).
+
+### KA4 item status
+
+- **KA4-1: fixed, and the condition is evaluated in time.**
+  - **Where `onClose` runs.** Not at `#verdict_close`. The close request (`deduction-runtime.js:586-611`) sends only `{ ko, verdicts? }`, and `close_deduction_case!` does not run `onClose`. `onClose` runs on the server inside `finish_deduction_case!`, once the player clicks Finish (`deduction_case.rb:543-547`).
+  - **When `a_got_out` is set.** `get_out` (`ded_a_handler.ink:234`) puts `#set_global:a_got_out:true` before `#verdict_close`. The tag loop handles the tags in order (`chat-helpers.js:83`): `set_global` writes `gameState.globalVariables` (`:590-633`), then `verdict_close` awaits the close (`:777-784`). So the global is set before the debrief even opens.
+  - **How the server sees it.** Finish calls `stateSync.syncConfirmed()` before `POST deduction/finish` (`deduction-runtime.js:894-897`). `run_deduction_actions!` rereads `player_state['globalVariables']` for each action (`deduction_case.rb:563-565`). `a_got_out` is not a server-owned global: no deduction `set_global` names it (`deduction_global_names_in`, `:319-329`), it is not a credit global, and it is declared at `scenario.json.erb:146`. So the client's write is merged (`game.rb:970-978`).
+  - **The condition works on both sides.** `ActionCondition` parses `!globalVars.name` (`action_condition.rb:11,22`). The condition is stripped from the effect sent to the browser (`EFFECT_DROP_KEYS`, `deduction_case.rb:290`), so there is no second client check that could disagree.
+  - **No other close path.** The board's own final call needs `verdicts.when: "final"` and `final` in `allowed` (`deduction-model.js:243`). Fixture A has `anytime` and no `final` (`scenario.json.erb:938`), and the fixture has only two `#verdict_close` tags (`ded_a_handler.ink:225,234`). So on Go in the hint is true, because `#unlock_door:a_sanctum` is on the same line.
+  - **Is "Finish closes the case file." true on every ending? Yes.** `finishEnds` is false on all of them: the conclusion task `a_evening_over` is not one of Finish's tasks, and the music keys on `a_ending`, not on `onClose`'s `a_case_closed` (`deduction_case.rb:761-777`, `scenario.json.erb:50`). So the scenario's `finishGoesOnLine` is the line shown every time (`deduction-model.js:443-447`).
+    - Go in, careful or hasty: Finish closes the file, and the evening goes on to the altar.
+    - Get out after being thrown out: Finish closes the file and the credits follow. The line says nothing either way about the mission going on, unlike the engine default "…The mission goes on." (`deduction-strings.js:167`).
+    - Thrown out, "Not yet", then Go in: the same as Go in, and `a_got_out` stays false, so the hint is shown and is true.
+  - **Does bridge step O4b assert the absence? Yes, through the toast spy.**
+    - The spy wraps `window.gameAlert` from the helper line before the run (`bridge-deduction-a-out.jsonl:3`), and the `hint` action shows through `window.gameAlert` (`apply-actions.js:380-381`).
+    - `window.__toasts` keeps every toast, so the 6 to 12 s toast does not need to be on screen at O4b.
+    - The narrowed regex matches the hint's message on both halves of the sentence. It does not match the warden credit line, or the task title "End the evening at the altar in the sanctum (or get out)", because the regex needs the full stop.
+    - The same spy pattern catches a `hint` toast positively in the sibling bridge ("That phone just lit up", `bridge-deduction-a.jsonl:83`).
+    - Run `out2` (game 1174) passed 15/15. Run `out`, before fcc58c91f, failed only on the old check: a bare `/altar/i` on toasts, and the unpunctuated pattern on the body text, which the objectives HUD's task title also matches.
+    - The body-text half adds little, because the toast has gone by then. The spy half is the real assertion.
+- **KA4-2: fixed.**
+  - **Truth-only.** The phone text (`scenario.json.erb:504`) now ends "The log wants a quiet look, say in the archive.". That is true: `t_a_phone_marsh` grants on any archive entry while the player holds the phone (`:219-224`).
+  - **No verdict given away.**
+    - It names no owner.
+    - It adds no guilt sign: the SIM and the call log were already in the text.
+    - It points to a room, not a guest.
+    - The cue goes with "this item holds a clue", not with guilt. Ishikawa's coat grants clearing clues the same way, and the catalogue holds no clue at all. There is still no `text` key, so no phone-chat reroute.
+  - After the close, the trigger is off (`!deduction_closed`), so the pointer is then out of date. It is phrased as a suggestion and the case is over, so this is accepted and not counted.
+- **KA4-3: fixed.** On Go in, the player sees HaX's altar line (`ded_a_handler.ink:241`), then the neutral Finish line, then the hint once.
+- **KA4-4: accepted, as recorded.** The DL8 warning is still the only SOCIAL warning.
+- **KA4-5: fixed.**
+  - Both confirms offer "Not yet" first and send it to `key_choice_again` ("Your call on the key, then?", 6 words), which goes to `key_choice` (`ded_a_handler.ink:187-205`; `key_choice` at `:179`). The narration is not replayed.
+  - "Leave her be" is still first in `key_choice`, and the calls can be asked again any number of times.
+  - Every pass round the loop stops at a player choice, so it cannot spin on its own. loopcheck is clean on `key_seen`, `key_choice`, `key_choice_again` and both confirms ("no runtime errors over 200 steps × 6 strategies").
+
+### Checks
+
+- Validator `--strict-social --no-graph` on the `.erb`: "Result: 0 errors (0 known), 5 warnings". These are the same five as round 4: the DL8 note, plus the long-standing cutscene-delay, sanctum-graph and two lock-key warnings. The tree was unchanged afterwards.
+- A fresh `bin/inklecate` compile of `ded_a_handler.ink` is JSON-identical to the committed `ded_a_handler.json`.
+- dialoguelint on the fixture: "Totals by rule: none".
+- inkcheck: (start), key_seen, key_choice, key_choice_again, both confirms, close_check, thrown_out, and hub with `a_thrown_out=true`. All ✅, 0 runaway, 0 failing.
+- loopcheck: hub, key_seen, key_choice, key_choice_again, both confirms, close_check, thrown_out, after_close. All ✅.
+- The 18-clue gate, recounted: the 18 `VAR se_intel_a_*`, the 18 `clue_count` terms and the 18 `intelFacts` with a `deduction` block are equal sets. `SANCTUM_MIN_CLUES = 8` (`ded_a_handler.ink:55`).
+- `bin/test-js deduction-fixtures-schema validator-social-deduction`: 2/2 pass.
+- KA4 fix runs: `deduction-a` 41/41, `deduction-a-wrong` 26/26, `deduction-a-out` 15/15 (`/data/tmp/scratch/ded-KA4fix/out/table.md`, `out2/table.md`).
+
+### Truth-only, by ending
+
+- **Go in (careful, bridge A):**
+  - "Opening the sanctum now…" goes out with `#unlock_door:a_sanctum`.
+  - `after_close`: "Go through the archive to the sanctum…".
+  - Finish line, then the hint: both true.
+  - The altar confirm: "Anyone you haven't named goes free". True.
+  - The credits pick their lines by condition: the ritual, the key choice, the walked-free lines.
+- **Go in (hasty, bridge W):** the same lines, plus "The warden was waiting at the altar." (`deduction_wrong_calls >= 1`). That is true, because `onClose` reveals the warden in the sanctum.
+- **Get out (thrown out, bridge O):**
+  - "Out you come. Side door…".
+  - `after_close`: "You're clear of the lodge… without you".
+  - The Finish line is true. The hint is suppressed.
+  - The credits say "You were thrown out before the ritual." and the warden line. The warden is revealed in the sanctum, so it holds.
+  - The closing card is neutral.
+- **Thrown out, then Go in:** the Go-in lines. `a_got_out` stays false, so the hint shows (true) and the thrown-out credit line does not (true).
+
+### House rules
+
+- **Truth-only:** met on all endings (above).
+- **No spoilers:** met. The new phone sentence names no one.
+- **The nudge has no lean:** met.
+- **25-word cap:** met. The new spoken line has 6 words.
+- **UK English, plain writing:** met.
+
+### Findings (Round 5)
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA5-1 | minor | `tools/playtest/se/bridge-deduction-a.jsonl:111-112` (A6 Finish) | The conditional hint is now proved absent on Get out (O4b), but nothing proves it is still present on Go in. A bad or inverted condition would silently drop the only sanctum pointer after Finish, and no bridge would notice. The new Finish line is asserted on neither bridge either. | In the A6 Finish eval, add `window.__ded.toasts('The sanctum is open').length===1`. Optionally, in the A6 debrief eval, add `/Finish closes the case file\./.test(txt)`. |
+| KA5-2 | trivial | `deduction-runtime.js:895` | Finish ignores a failed `syncConfirmed()` and still posts. If that one sync failed while the finish request got through, the server could read a stale `a_got_out` and show the hint on Get out. This needs a single-request network blip. The close request's own `syncPoll` and the sync timer have long since sent the global by then. | Accept: engine-wide, not fixture A's. |
+
+### Counts (Round 5)
+
+| Severity | Carried open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 0 | 0 |
+| Minor | 0 | 1 | 1 |
+| Trivial | 0 | 1 | 1 |
+| **Total** | **0** | **2** | **2** |
+
+Verdict: clean, with no blockers or majors, so the loop closes at round 5. KA4-1, KA4-2, KA4-3 and KA4-5 are fixed, and KA4-4 is accepted. There are no regressions in the validator, the ink tools, the 18-clue gate, the JS tests or the truth-only lines on any ending. KA5-1 is a one-line bridge assertion that can ride with the next fixture A touch. KA5-2 is accepted.

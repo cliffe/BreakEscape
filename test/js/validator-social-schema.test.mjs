@@ -187,6 +187,8 @@ const DED_CASES = [
       'favourNoLine', 'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut']
       .map((k) => [k, 'Text.']));
   }, null],
+  ['strings: notesHow (the notes-mode line, blind playtests)', (s) => { s.deduction.strings = { notesHow: 'To name a cultist, accuse them to their face.' }; }, null],
+  ['strings: notesHow empty', (s) => { s.deduction.strings = { notesHow: '' }; }, '/strings/notesHow'],
   ['guiltyCount: negative', (s) => { s.deduction.guiltyCount = -1; }, '/guiltyCount'],
   ['guiltyCount: null is allowed', (s) => { s.deduction.guiltyCount = null; }, null],
   ['guiltyCount: not a whole number', (s) => { s.deduction.guiltyCount = 1.5; }, '/guiltyCount'],

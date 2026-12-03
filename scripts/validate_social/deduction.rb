@@ -29,6 +29,8 @@ module ValidateSocial
       went goes going gone come came comes left take took takes taken said says tell told give gave given
       work works worked keep kept know knew known like seen saw look looked back down once still
     ].freeze
+    # Name prefixes only: stripped from a suspect's name words (DL32), never from clue words ("her sister's car")
+    HONORIFICS = %w[dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
@@ -91,6 +93,10 @@ module ValidateSocial
       issues.concat(dl34(d))
       issues.concat(dl35(d))
       issues.concat(dl36(d))
+      issues.concat(dl37(d))
+      issues.concat(dl38(d))
+      issues.concat(dl39(d))
+      issues.concat(dl40(d))
       issues
     end
 
@@ -1573,7 +1579,9 @@ module ValidateSocial
 
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
-          names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
+          # an honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
+          parts = name.split.reject { |w| HONORIFICS.include?(w.downcase.delete('.')) || TIE_STOPWORDS.include?(w.downcase.delete('.')) }
+          names = [s, name, parts.first, parts.last].grep(String).reject(&:empty?).map(&:downcase).uniq
           said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
           next unless said
 
@@ -1581,7 +1589,7 @@ module ValidateSocial
           hit = words.find { |w| low.match?(/\b#{Regexp.escape(w)}\b/) }
           next unless hit
 
-          shown = [name, name.split.first, name.split.last, s].find { |nm| nm.to_s.downcase == said } || said
+          shown = [name, parts.first, parts.last, s].find { |nm| nm.to_s.downcase == said } || said
           issues << dl32_issue(d, "DL32: #{where} names #{shown} with '#{hit}', a word of their clue '#{c['clue']}'")
         end
       end
@@ -3104,10 +3112,29 @@ module ValidateSocial
       return [] if e[:kind] == :credits ? (e[:globals] & globals.to_a).any? : (e[:tasks] - tasks.to_a).empty?
 
       rooms = ValidateSocial.rooms(d.json)
+      # unlock_door's only key is room_id (apply-actions.js)
+      on_close = Array(d.hash_at('stakes')['onClose']).grep(Hash).filter_map { |a| a['room_id'] if a['type'] == 'unlock_door' }
       routes.filter_map do |r|
-        next if r[:unlocks].any? { |id| writes_ending?(rooms[id], e) }
+        next if (r[:unlocks] + on_close).any? { |id| writes_ending?(rooms[id], e) || room_call_ends?(d, rooms[id], id, e) }
 
         warn_("DL12: close route in #{r[:where]} leaves no way to the ending")
+      end
+    end
+
+    # A room the close opens reaches the ending through a call: an NPC's object_interacted mapping whose condition
+    # names one of the room's objects (data.objectName) or the room (data.roomId), in a story whose tags write it
+    def self.room_call_ends?(d, room, room_id, e)
+      return false unless room.is_a?(Hash)
+
+      names = Array(room['objects']).grep(Hash).filter_map { |o| o['name'] if text?(o['name']) } + [room_id]
+      d.npcs.any? do |n|
+        src = text?(n['storyPath']) ? story_source(d, n['storyPath']) : ''
+        next false unless e[:globals].any? { |g| src.match?(/#\s*set_global\s*:\s*#{Regexp.escape(g)}\b/) } ||
+                          e[:tasks].any? { |t| src.match?(/#\s*complete_task\s*:\s*#{Regexp.escape(t)}\b/) }
+
+        Array(n['eventMappings']).grep(Hash).any? do |m|
+          m['eventPattern'] == 'object_interacted' && names.any? { |w| m['condition'].to_s.match?(/(['"])#{Regexp.escape(w)}\1/) }
+        end
       end
     end
 
@@ -3408,6 +3435,179 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # ---- lints_extra X17: DL37, a server-written deduction global compared to '' ---------------------------------
+
+    # The server writes deduction_* globals only when it has a value: before that the global is absent (the server's
+    # globals, and the client's when undeclared), so `=== ''` is never true and `!== ''` always is. Ink reads its VAR
+    # default and is not checked here.
+    EMPTY_CMP = /globalVars\.(deduction_\w+)\s*([!=]==?)\s*(?:''|"")|(?:''|"")\s*([!=]==?)\s*globalVars\.(deduction_\w+)/.freeze
+
+    def self.dl37(d)
+      out = []
+      each_hash_owned(d.json) do |h, owner|
+        h.each do |k, v|
+          next unless k.match?(/condition\z/i) || k == 'on'
+
+          strings(v).each do |cond|
+            cond.scan(EMPTY_CMP) do |g1, op1, op2, g2|
+              g = g1 || g2
+              fix = (op1 || op2).start_with?('=') ? "!globalVars.#{g}" : "globalVars.#{g}"
+              where = h['id'] || owner || h['type'] || 'the scenario'
+              out << warn_("DL37: '#{where}' #{k} compares '#{g}' to '': the server writes it only with a value, so before " \
+                           "that it is absent, not ''; write #{fix}")
+            end
+          end
+        end
+      end
+      out.uniq
+    end
+
+    # ---- lints_extra X18: DL38, a trigger route whose room cannot be traced -----------------------------------------
+
+    # The server grants a trigger route's claim only once the player has reached its room (deduction_claim_ok?), so a
+    # trigger whose room the routes cannot infer (it listens on a global nothing in a room writes, a timer, a wildcard)
+    # can never be claimed. An explicit `room` on the route fixes it. A KO drop (no room by design) is DL30's.
+    def self.dl38(d)
+      d.cells.keys.flat_map do |fact|
+        d.routes_of(fact).filter_map do |r|
+          next unless r['via'] == 'trigger' && !text?(r['room'])
+          next unless Array(d.json['triggers']).grep(Hash).any? { |t| t['id'] == r['id'] }
+
+          # a KO drop (ROUTES::NONE) is DL30's
+          next unless route_room(d, r).nil?
+
+          err("DL38: '#{fact}' trigger route '#{r['id']}' has no room the routes can infer, so the server never grants its claim: " \
+              "add \"room\" to the route (the room where the player earns it)")
+        end
+      end
+    end
+
+    # ---- lints_extra X19: DL39, a plain fact both a flag reward and a client grant award -----------------------------
+
+    # In a case the server withholds every fact a flagRewards grant_fact or grant_facts awards from the bootstrap
+    # (earned_facts.rb award_source_fact_ids), so the client cannot grant it: a client grant_fact of the same plain
+    # (non-cell) fact fails. A cell is claimed by its route instead (DL30).
+    def self.dl39(d)
+      rewards = Set.new
+      walk_flag_rewards(d.json) { |f| rewards << f }
+      rewards -= d.cells.keys
+      return [] if rewards.empty?
+
+      plain_client_grants(d).select { |f, _| rewards.include?(f) }.map do |f, where|
+        warn_("DL39: fact '#{f}' is a flag reward (flagRewards) and #{where} grants it too: the server withholds a " \
+              'flag-reward fact from the client, so that grant fails; award it by one route only')
+      end.uniq
+    end
+
+    def self.walk_flag_rewards(node, &block)
+      each_hash(node) do |h|
+        next unless h.key?('flagRewards')
+
+        list = h['flagRewards'].is_a?(Hash) ? h['flagRewards'].values : Array(h['flagRewards'])
+        list.grep(Hash).each do |r|
+          yield r['fact'] if r['type'] == 'grant_fact' && r['fact'].is_a?(String)
+          strings(r['facts']).each(&block) if r['type'] == 'grant_facts'
+        end
+      end
+    end
+
+    # [[fact, where]] for every grant_fact / grant_facts the client runs (outside flagRewards and the server-run
+    # social.deduction lists), and every ink #grant_fact tag
+    def self.plain_client_grants(d)
+      out = []
+      walk = lambda do |node, owner|
+        case node
+        when Hash
+          where = "'#{node['id'] || owner}'"
+          out << [node['fact'], where] if node['type'] == 'grant_fact' && node['fact'].is_a?(String)
+          strings(node['facts']).each { |f| out << [f, where] } if node['type'] == 'grant_facts'
+          own = node['id'].is_a?(String) ? node['id'] : owner
+          node.each { |k, v| walk.call(v, own) unless k == 'flagRewards' }
+        when Array then node.each { |v| walk.call(v, owner) }
+        end
+      end
+      walk.call(d.json.merge('social' => d.social.reject { |k, _| k == 'deduction' }), 'the scenario')
+      d.npcs.each do |n|
+        story_source(d, n['storyPath']).scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(f)| out << [f, "NPC '#{n['id']}' ink"] }
+      end
+      out
+    end
+
+    # ---- lints_extra X21: DL40, an ink call with no confirm --------------------------------------------------------
+
+    # A choice that makes a call (a #verdict tag, or a write of a global a verdict trigger or mapping reads) should sit
+    # in a confirm: a choice menu whose first option is a safe "Not yet". Without it, choice numbers shift as options
+    # vanish and a player can make a call by accident (fixture C newcomer playtest). The call line passes when it, or a
+    # choice it sits under, is a confirmed option, or when its knot is reached only through confirmed options (bare
+    # diverts followed through other knots).
+    def self.dl40(d)
+      globals = verdict_globals(d)
+      stories(d).flat_map do |path, n|
+        st = ink_structure(d, path)
+        st[:lines].filter_map do |e|
+          call = e[:text][VERDICT_TAG] && "##{e[:text][VERDICT_TAG].sub(/\A#\s*/, '')}"
+          call ||= call_write(e[:text], globals)&.then { |g| "sets '#{g}', which a verdict reads," }
+          next unless call
+          next if confirmed_line?(st, e, Set.new)
+
+          warn_("DL40: NPC '#{n['id']}' ink (knot '#{e[:knot]}') #{call.end_with?(',') ? call.chomp(',') : "has #{call}"} with no " \
+                'confirm: put the call behind a choice menu whose first option is a safe "Not yet"')
+        end.uniq
+      end
+    end
+
+    # The globals whose true value makes a verdict: the event global and the positive condition terms of every trigger
+    # or event mapping that runs a verdict action (deduction_* globals are the server's)
+    def self.verdict_globals(d)
+      out = Set.new
+      each_hash(d.json) do |h|
+        event = [h['on'], h['eventPattern']].grep(String).first
+        next unless event
+        next unless (h['actions'].is_a?(Array) || h.any? { |_, v| v.is_a?(Array) }) && verdict_in?(h)
+
+        if event =~ /\Aglobal_variable_changed:(\w+)\z/
+          # only a change to the event global fires it; its condition terms merely guard
+          out << Regexp.last_match(1)
+        else
+          h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
+        end
+      end
+      out.reject { |g| g.start_with?('deduction_') }.to_set
+    end
+
+    def self.verdict_in?(node)
+      found = false
+      each_hash(node) { |x| found ||= x['type'] == 'verdict' }
+      found
+    end
+
+    # The global a line sets to a true value (#set_global:g[:v] or ~ g = v), when a verdict reads it
+    def self.call_write(text, globals)
+      return nil if globals.empty?
+
+      text.scan(/#\s*set_global\s*:\s*(\w+)(?:\s*:\s*([^#\s]+))?/).each do |g, v|
+        return g if globals.include?(g) && !%w[false 0 "" ''].include?(v.to_s.strip)
+      end
+      m = text.match(/\A~\s*(\w+)\s*=(?!=)\s*(.+)\z/)
+      m && globals.include?(m[1]) && !%w[false 0 "" ''].include?(m[2].strip) ? m[1] : nil
+    end
+
+    # A choice is confirmed when its menu's first option is "Not yet" and it is not that option
+    def self.confirmed_choice?(st, choice)
+      first = siblings(st, choice).first
+      first && !first.equal?(choice) && first[:text].start_with?('Not yet')
+    end
+
+    def self.confirmed_line?(st, entry, seen)
+      return true if entry[:open].any? { |c| confirmed_choice?(st, c) }
+      return false if entry[:knot].nil? || seen.include?(entry[:knot])
+
+      seen << entry[:knot]
+      to_knot = /->\s*(?:\w+\.)?#{Regexp.escape(entry[:knot])}\b(?!\.)/
+      into = st[:lines].select { |l| l[:knot] != entry[:knot] && l[:text].match?(to_knot) }
+      into.any? && into.all? { |l| confirmed_line?(st, l, seen.dup) }
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------

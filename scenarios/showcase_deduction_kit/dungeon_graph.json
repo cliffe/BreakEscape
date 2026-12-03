@@ -1,0 +1,149 @@
+{
+  "scenario": "showcase_deduction_kit",
+  "start_room": "sc5_security",
+  "nodes": [
+    {
+      "id": "door_sc5_office",
+      "label": "Office<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc5_office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc5_stores",
+      "label": "Finance stores<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc5_stores",
+      "label": "Finance stores",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc5_cleanroom",
+      "label": "Clean room<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc5_cleanroom",
+      "label": "Clean room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc5_comms",
+      "label": "Comms closet<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc5_comms",
+      "label": "Comms closet",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_sc5_key_safe",
+      "label": "Key safe<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc5_cole_drawer",
+      "label": "Desk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc5_ferro_drawer",
+      "label": "Desk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_sc5_asset_tracker",
+      "label": "Asset tracker<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc5_security",
+      "label": "Security desk",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_controller",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_sc5_door_log",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc5_office",
+      "to": "sc5_office",
+      "soft": false
+    },
+    {
+      "from": "door_sc5_stores",
+      "to": "sc5_stores",
+      "soft": false
+    },
+    {
+      "from": "door_sc5_cleanroom",
+      "to": "sc5_cleanroom",
+      "soft": false
+    },
+    {
+      "from": "door_sc5_comms",
+      "to": "sc5_comms",
+      "soft": false
+    },
+    {
+      "from": "sc5_security",
+      "to": "lock_sc5_key_safe",
+      "soft": false
+    },
+    {
+      "from": "sc5_office",
+      "to": "lock_sc5_cole_drawer",
+      "soft": false
+    },
+    {
+      "from": "sc5_office",
+      "to": "lock_sc5_ferro_drawer",
+      "soft": false
+    },
+    {
+      "from": "sc5_cleanroom",
+      "to": "lock_sc5_asset_tracker",
+      "soft": false
+    },
+    {
+      "from": "sc5_security",
+      "to": "reader_sc5_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_sc5_door_log",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

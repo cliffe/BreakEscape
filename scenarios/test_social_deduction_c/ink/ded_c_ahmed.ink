@@ -44,7 +44,7 @@ Tariq Ahmed: You must be the new one. The kettle's just boiled, and the mugs are
 + {c_keycard_revoked and not c_bedroom_opened} [Can you open the bedroom for me?] -> door
 + {not asked_home} [Where's home for you?] -> home
 + {not ded_c_ahmed_kind_given} [Thanks for keeping the kettle on.] -> kind_word
-+ {not c_comms_locked} [Ask Ahmed to wait in the comms room. He won't be back to help.] -> wait_comms
++ {not c_comms_locked} [Ask Ahmed to wait in the comms room.] -> wait_ask
 + [I'll let you get on.] -> leave
 
 === show_kit ===
@@ -105,6 +105,16 @@ Tariq Ahmed: I don't talk about home. It only makes me miss it.
 ~ se_influence(20, "kind_word")
 Tariq Ahmed: Somebody has to. You're welcome to the last of the biscuits, too.
 -> hub.topics
+
+=== wait_ask ===
+// The confirm (newcomer playtest): the hub choice only asks; the act is the second choice here,
+// after the safe one, and names the person and the cost. Same shape for all three contacts.
+Narrator: Sending Ahmed to wait is a call against him. He leaves the case and won't be back to help you.
+Narrator: If he turns out to be clean, HaX can still let him go, until the comms room is locked.
++ [Not yet. Keep talking.]
+    Narrator: You leave it for now.
+    -> hub.topics
++ [Send Ahmed to wait. He won't be back to help.] -> wait_comms
 
 === wait_comms ===
 Tariq Ahmed: The comms room? Fine. I'll take a book.
