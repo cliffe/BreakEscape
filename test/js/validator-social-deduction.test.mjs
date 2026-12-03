@@ -1639,7 +1639,7 @@ test('X23 DL32: an honorific ("Dr") in a suspect\'s name ties nothing; the surna
 });
 
 // ---- lints_extra X22 (P10-C2b): an NPC in a player starter avatar (engine-wide check_recurring_bugs) -----------------
-test('X22: an NPC in a player starter sprite is an error in a deduction case and silent elsewhere (invariant 8); the list matches PlayerPreference', { skip }, () => {
+test('X22: an NPC in a player starter sprite is an error in every scenario, deduction or not; the list matches PlayerPreference', { skip }, () => {
   const sc = (sheet, deduction) => ({ startRoom: 'r', ...(deduction ? { social: { deduction: {} } } : {}),
     rooms: { r: { type: 'room_office', connections: {}, npcs: [{ id: 'lookout', npcType: 'person', spriteSheet: sheet, spriteTalk: 'assets/characters/female_office_worker_v2_talk.png' }] } } });
   const script = `$PROGRAM_NAME = 'x'
@@ -1651,7 +1651,7 @@ puts JSON.generate({ out: cases.map { |c| check_recurring_bugs(c, ${JSON.stringi
   assert.equal(r.status, 0, r.stderr);
   const { out, list } = JSON.parse(r.stdout.trim().split('\n').pop());
   assert.match(out[0].join('\n'), /^❌ ERROR: 'rooms\/r\/npcs\[0\]' \(lookout\) uses spriteSheet 'male_hacker_hood_v2', a player starter avatar/);
-  assert.deepEqual(out[1], [], 'outside a deduction case the output is unchanged (chat_minigame_demo\'s vega)');
+  assert.match(out[1].join('\n'), /uses spriteSheet 'female_hacker_hood', a player starter avatar/, 'an error outside a deduction case too');
   assert.deepEqual(out[2], []);
   const pref = readFileSync(join(root, 'app/models/break_escape/player_preference.rb'), 'utf8');
   const starters = [pref.match(/DEFAULT_SPRITE = '(\w+)'/)[1], ...pref.match(/HOOD_STARTERS = %w\[([^\]]+)\]/)[1].trim().split(/\s+/)];

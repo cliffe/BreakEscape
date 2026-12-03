@@ -5607,9 +5607,8 @@ def check_recurring_bugs(json_data, repo_root)
     # lints_extra X22: a player starter avatar (PlayerPreference DEFAULT_SPRITE and HOOD_STARTERS, which
     # tools/playtest/lib/avatar_swap.rb prefers) on an NPC makes the player and the NPC look alike and breaks
     # the playtest avatar tooling (fixture A's Lookout, SC5's cleaner)
-    # Only in a deduction case (an error there). Outside one the output stays byte-identical (invariant 8):
-    # chat_minigame_demo's NPC vega wears a starter sheet. This can widen to every scenario once vega has its own sheet.
-    if PLAYER_STARTER_SPRITES.include?(sheet) && json_data['social'].is_a?(Hash) && json_data['social']['deduction'].is_a?(Hash)
+    # An error in every scenario (chat_minigame_demo's vega has her own sheet, priya_s, since 2026-12-03).
+    if PLAYER_STARTER_SPRITES.include?(sheet)
       issues << "❌ ERROR: '#{path}' (#{npc['id']}) uses spriteSheet '#{sheet}', a player starter avatar: the player " \
                 "may wear it too. Give the NPC another sheet."
     end
