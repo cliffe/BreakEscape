@@ -2673,3 +2673,5 @@ Browser slots: A and B free unless an agent above holds them.
 - fix/ca-exercise-voice: 72cf5f613 failed Rails drift (stale base vs T519). Merged main as 3558a00ab, suites rerunning (task b3h3mslqq). HELD with f3d05abb3 for the pins yes.
 - Minor: planning_notes/.../e20/ink/zainab_hussain.ink:43 is a stale draft that still says "Tarrowby exercise". No generator reads it. Fix it in the next ca20 round.
 - Waiting: T520, then merge main into fix/ca16-pt-tom and send its hash.
+- T520 landed (3f47dff6c). SENT ca16 8fe8ed35a (fix/ca16-pt-tom merged main; validator 0/0, proof5 OK, js 1231/0, rails 6956 0F, drift 0), queued T523. T521 = ca13 r3 7b76edac9 + ca20 voice cd9c34d80. f3d05abb3 + 3558a00ab held for pins; they need a merge after ca16 lands.
+- ca16 round 2: Sonnet abd73ae435f70a66f on fix/ca16-round2 (worktree b-ca16-fix2, off 8fe8ed35a), items 1-6 incl. the "Two replied" line; browser slot B. (b-ca16-r2 is the old landed design-r1 worktree: wt-clean candidate.)
