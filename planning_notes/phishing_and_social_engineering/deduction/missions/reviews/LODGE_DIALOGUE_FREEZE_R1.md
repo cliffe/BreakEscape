@@ -274,3 +274,25 @@ from today.
 
 Before the freeze, land M1 to M3 and m1, m2, m5 and m6. Recompile the ink, then rerun the validator,
 dialoguelint, and the inkcheck/loopcheck set above. The rest can follow without touching audio.
+
+## Applied (3 Dec 2026)
+
+All three majors and all 15 minors are in. Commits: e51d802da (majors), c1059f110 (tide-sim test text),
+98df63868 (minors), 7a995fa0f (circle-hints and plain-hint test text).
+
+- **M1:** as proposed. The tamper toast is unchanged. The ping now reads "They've started tidying up. I'd tell you
+  not to panic, but I never do." `circle_warned` is one line: "Whatever they moved, your board still has. Mind how
+  you go." The plain-offer delay is now 20000.
+- **M2, M3:** as proposed.
+- **Minors:** as proposed, with three changes:
+  - m8: the capped vouch confirm reads "…she walks into it, and the circle has one more voice. The water can't
+    rise any higher." The proposed "walks into it with one more voice" made her the one with the voice.
+  - m13: the plain tide rows are kept. The handler rows now start past the repeated fact: "Whatever it was, the
+    sea has it back." / "It's gone out again, at least. I'll write that down, and nobody will believe it." / "You
+    walked out of it, all the same. I'd rather not do that again."
+  - m3: the hub header comment now matches the code.
+- **Tests:** three text expectations follow the new text: the stirs toast, the her/him arrival rows (now checked
+  per suspect, so the check is stricter) and the sigil confirm. No check was removed.
+- **Proof:** 11 of 11 files compile. The validator gives 0 errors and 72 warnings (unchanged). dialoguelint finds
+  no rule hits. All 114 inkcheck/loopcheck runs from this review's state list pass for the six changed files.
+  All four lodge JS tests pass.
