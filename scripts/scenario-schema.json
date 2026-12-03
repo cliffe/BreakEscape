@@ -5572,6 +5572,7 @@
       "properties": {
         "id": { "type": "string" },
         "displayName": { "type": "string" },
+        "roleLabel": { "type": "boolean", "description": "true when displayName is a role, not a person's name (\"An informant\", \"A guard\"): the Knocked out by line then lowers the leading A or An (\"Knocked out by an informant.\"). Without it an A or An name keeps its capital (\"An Nguyen\"). The and One of are always lowered." },
         "npcType": {
           "type": "string",
           "enum": ["person", "phone"]
