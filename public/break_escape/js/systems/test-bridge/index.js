@@ -1390,7 +1390,18 @@ const bridge = {
             const stop = blockedByMinigame();
             if (stop) { attempts.push({ stoppedBy: stop.reason }); break; }
             const startFeet = playerFeet();
-            const align = await bridge.moveTo(near.x, near.y, { timeoutMs });
+            // Already square to the opening and within two tiles of it (a player who has just come
+            // through this door, or stands in its frame): do not walk away from the door to the
+            // `near` point. Under load that keyboard walk sometimes goes the whole way into the room,
+            // beside furniture (SC6: the mail console), where the pathfinder's start cell is blocked
+            // and the cross click then routes round the frame instead of through the gap; at other
+            // times it stalls at the threshold and the cross works. Crossing from here is the same
+            // every time.
+            const alongDoor = door.gap.axis === 'y' ? Math.abs(startFeet.x - door.x) : Math.abs(startFeet.y - door.y);
+            const square = i === 0 && inGap(startFeet) && alongDoor <= TILE_SIZE * 2;
+            const align = square
+                ? { ok: true, via: 'skipped(square-to-opening)' }
+                : await bridge.moveTo(near.x, near.y, { timeoutMs });
             const alignedFeet = playerFeet();
             const cross = await bridge.moveTo(far.x, far.y, { timeoutMs });
             const feetAfter = playerFeet();
