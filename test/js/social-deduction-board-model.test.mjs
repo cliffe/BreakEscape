@@ -1108,6 +1108,14 @@ test('nudge summary guard: hidden while fewer than two cards hold a clue, so it 
     const mc = M.buildDeductionModel(oneCard.social, oneCard.globals, {});
     assert.equal(mc.suspects.filter((x) => x.found > 0).length, 1);
     assert.equal(mc.nudgeSummary, null);
+    // one unmarked card left: the line would name it by elimination, so it hides
+    const lastOne = pub('B', HELD_B4, (s) => { s.deduction.nudge = 'summary'; });
+    const ids = lastOne.social.deduction.suspects;
+    const gl = { ...lastOne.globals };
+    for (const id of ids.slice(1)) gl[`ded_mark:${id}`] = { mark: 'clear', because: [] };
+    const ml = M.buildDeductionModel(lastOne.social, gl, {});
+    assert.equal(ml.suspects.filter((x) => x.mark === 'undecided' && !x.locked).length, 1);
+    assert.equal(ml.nudgeSummary, null);
     // true and false behave as today
     const t = pub('B', HELD_B4, (s) => { s.deduction.nudge = true; });
     const mt = M.buildDeductionModel(t.social, t.globals, {});

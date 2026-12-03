@@ -121,6 +121,8 @@ export class CoverageDecisionFormMinigame extends MinigameScene {
             }
         });
         this._showSubmitted();
+        // m2: a reopened, already-submitted form also ends when the case closes
+        this._watchCaseClose();
     }
 
     // The form's name and its policy line are the window's title and subtitle

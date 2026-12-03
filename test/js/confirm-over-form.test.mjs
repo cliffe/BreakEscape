@@ -166,3 +166,33 @@ test('closing the form by hand drops the listener', () => {
     assert.deepEqual(window.ended, []);
     triggers.uninstall();
 });
+
+// Fixes round 1 (m2): a reopened, already-submitted form also listens for the case closing.
+test('a reopened submitted form closes itself when the case closes', () => {
+    window.gameScenario = { social: { deduction: { suspects: [] } } };
+    document.body.innerHTML = '<div id="mg" class="minigame-container"></div>';
+    const dispatcher = new Dispatcher();
+    window.eventDispatcher = dispatcher;
+    window.gameState = { globalVariables: { review_done: true, review_answers: { s1: 'a' } } };
+    window.ended = [];
+    window.MinigameFramework = { currentMinigame: null, endMinigame: (ok) => window.ended.push(ok) };
+    window.playUISound = () => {};
+    const mg = new CoverageDecisionFormMinigame(document.getElementById('mg'), { lockable: { scenarioData: { minigameData: { ...FORM, submittedVar: 'review_answers' } } } });
+    mg.init();
+    window.MinigameFramework.currentMinigame = mg;
+    assert.ok(mg._caseCloseWatch, 'the restored form is listening');
+    dispatcher.emit('global_variable_changed:deduction_closed', { name: 'deduction_closed', value: true });
+    assert.deepEqual(window.ended, [false]);
+});
+
+test('a reopened form that was never submitted does not listen', () => {
+    window.gameScenario = { social: { deduction: { suspects: [] } } };
+    document.body.innerHTML = '<div id="mg" class="minigame-container"></div>';
+    window.eventDispatcher = new Dispatcher();
+    window.gameState = { globalVariables: { review_answers: {} } };
+    window.MinigameFramework = { currentMinigame: null, endMinigame: () => {} };
+    window.playUISound = () => {};
+    const mg = new CoverageDecisionFormMinigame(document.getElementById('mg'), { lockable: { scenarioData: { minigameData: { ...FORM, submittedVar: 'review_answers' } } } });
+    mg.init();
+    assert.ok(!mg._caseCloseWatch);
+});

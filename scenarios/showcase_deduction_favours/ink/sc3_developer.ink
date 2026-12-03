@@ -36,7 +36,7 @@ Dario Pike: Ask the parcel book. It's in the reception drawer, and the master ke
 === ask_own ===
 Dario Pike: A game, at weekends. You keep a lighthouse and steer ships off the rocks. Sounds relaxing. It isn't.
 Dario Pike: Nobody has finished it yet. Including me, and I wrote it.
-Dario Pike: Not that I've touched it this week. Desk 7 every day, headphones on, client crunch.
+Dario Pike: Not that I've touched it this week. Desk 7, headphones on, client crunch.
 -> hub.topics
 
 === ask_favour ===

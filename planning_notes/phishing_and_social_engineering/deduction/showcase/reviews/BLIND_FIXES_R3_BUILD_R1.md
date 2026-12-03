@@ -218,3 +218,33 @@ noticeboard and the pack-chip hold). But they are unrun, and three proof lines a
 | m3, m6, m7 | Minor | R3-E1 | One guard; a plan note |
 | m4, m5 | Minor | R3-SC3 | ERB text or comment; tell-audit line |
 | m8 | Minor | R3-SC1 | Render and first-click check |
+
+## Fixes (round 1)
+
+3 December 2026. Static only: no live game was started. Rails run under the shared lock.
+
+| ID | Result |
+|---|---|
+| M1 | Wren (`sc3_manager.ink` `ask_own`) and Osei (`sc3_bookkeeper.ink` `ask_week`) now say Tuesday only; Pike's "every day" is dropped (`sc3_developer.ink`). The elimination re-run with the parcel book and scanner is in the case sheet §18.4: no line places only Osei at reception on the post day (Halloway is the receptionist and is not away on Monday; Osei appears only taking a parcel in). §18.4, §11.1, the tell-audit row and §18.9 F5 updated; new §18.11 |
+| M2 | Closed. `closedBy: deduction_faded_sc3_manager_parcel` on Osei's `npc` route; her "Who's been in this week?" choice carries `not deduction_faded_sc3_manager_parcel` (VAR declared; DL32 quiet, validator unchanged at 0 errors, 6 warnings). Lunt's pedestal key stays the only recovery. §18.9 F1 marked closed |
+| M3 leak | `bridge-sc3-favours.jsonl`: J1.1b (after the shipped-data steps) and J1.5a (after the cupboard and master key, drawer still shut) test the stringified `gameScenario` and `__reqLog` for `small box`, `'shelf_life'` and `shelf_life packet`, and that `sc3_developer_parcel` is not in `intelFacts` or the log. The public board's "Small box." (capital) is a deliberate public line and does not match |
+| M3 confirm on top | `bridge-sc6.jsonl` step 187 now reads the point under the confirm's "Send it" button with `document.elementFromPoint`: it must belong to the overlay and not the form, and the overlay's nearest z-index must beat the form's |
+| M3 cardholder | Written: `bridge-sc3-favours-cardholder.jsonl`. The test bridge needs no new helper: the page already exposes the engine's own give path, `window.npcGiveItem` (`npc-game-bridge.js:847`), which the ink `#give_item` tag uses. The bridge gives the guest card before the door, tries the door, and asserts it opens with `sc3_cupboard_tried`, both `_asked` globals, the offer and the pass clock all unset |
+| m1 | Accepted and recorded: the confirm-behind-form root cause was not found by R3-E2; the self-close on `deduction_closed` is the only behaviour change and is the plausible cause. The new `bridge-sc6` step settles it in a real browser |
+| m2 | `_restoreSubmitted` now calls `_watchCaseClose()` once restored as submitted; two tests in `confirm-over-form.test.mjs` (a submitted reopen listens and closes; an unsubmitted reopen does not) |
+| m3 | `deduction-model.js`: the summary line also hides while fewer than two cards are unmarked and unlocked; pinned in `social-deduction-board-model.test.mjs` |
+| m4 | `scenario.json.erb`: HaX's two "Two minutes" messages are written from `sc3_pass_wait_ms` (words: "Two minutes" at 120000). One edit moves the timers and the text. The van timer (240000) is named as separate in the ERB comment and case sheet §18.11. The bridge's regexes for "Two minutes" still match at the default |
+| m5 | Recorded in the tell audit (case sheet §18.11): the `sc3_manager_checked_at_favour` write is the one listed client-side difference; neither Osei's nor HaX's ink reads Halloway's parcel cell, and none is added |
+| m6 | Accepted: the grid opens by default at 700 px and up only; the plan's "open by default in SC1" line reads "on screens 700 px and wider" |
+| m7 | Accepted: R3-1.4's removal of the `nudgeMarked` toast (`deduction-runtime.js:1244`) matches the intent and is harmless; to be noted in the plan's §4 row |
+| m8 | Not changed: needs the SC1 bridge run (live re-run list below) |
+
+**Checks.** Validator `--strict-social --no-graph`: SC3 (favours) 0 errors, 6 warnings (same as before); SC1 (board) 0 errors, 2 warnings;
+SC6 (channels) 0 errors, 2 warnings (the DL44 note on `sc6_handler` is a warning). Ink: `scripts/compile-ink.sh` 5 of 5, dialoguelint no findings, inkcheck and
+loopcheck clean on `start` and `hub` of the three changed inks. JS: 11 files pass (board model, board, concern form, coverage form
+keeps-answer, confirm-over-form, runtime, runtime-events, eval, form keys, validators). Rails: the seven deduction test files, 129 runs, 4296 assertions, 0 failures.
+
+**Live re-run list (one at a time, port 3043, none run here):** SC3: `bridge-sc3-favours` (checks J1.1b and J1.5a, "Two minutes" text), `-checked`,
+`-backfire` (add: Osei is not offered after the tear; the torn Halloway cell stays torn), `-backfire-checked`, `-declined`, `-lost`, `-release`,
+new `-cardholder`. SC6: `bridge-sc6` (the confirm-on-top step) then the other five. SC1: `bridge-sc1-board`, `-decline`, `-reload`, `-retry` (plus m8's
+render and first-click check on `room_m09_front`).

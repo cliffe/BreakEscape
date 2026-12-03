@@ -42,7 +42,7 @@ Wren Halloway: Ask the parcel book. It's in the reception drawer, and the master
 === ask_own ===
 Wren Halloway: A café downstairs. Proper coffee, a long counter, and nobody allowed on a video call at it.
 Wren Halloway: The landlord says the lease is the hard part. I say it's the milk frother.
-Wren Halloway: I spent Monday and Tuesday at the landlord's, signing my life away. Wasn't back in till Thursday.
+Wren Halloway: I spent Tuesday at the landlord's, signing my life away. Back in Thursday.
 Wren Halloway: My login stays open on the front desk PC while I'm out. It always does, and I keep meaning to fix that.
 -> hub.topics
 

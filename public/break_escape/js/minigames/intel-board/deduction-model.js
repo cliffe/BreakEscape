@@ -246,10 +246,12 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     });
 
     // R3-1.2 (m1's guards): one line counting only unmarked decidable suspects; hidden at 0 and while fewer than
-    // two cards hold any found clue, so it can never point at one card.
+    // two cards hold any found clue, and while fewer than two cards are unmarked and unlocked (the one left
+    // would be named by elimination), so it can never point at one card.
     const cardsWithClue = suspects.filter((x) => x.found > 0).length;
     const settleN = suspects.filter((x) => x.decidable && x.mark === 'undecided' && !x.locked).length;
-    const nudgeSummary = nudgeSummaryOn && !closed && settleN > 0 && cardsWithClue >= 2 ? fillString(S.nudgeSummary, { n: settleN }) : null;
+    const unmarkedN = suspects.filter((x) => x.mark === 'undecided' && !x.locked).length;
+    const nudgeSummary = nudgeSummaryOn && !closed && settleN > 0 && cardsWithClue >= 2 && unmarkedN >= 2 ? fillString(S.nudgeSummary, { n: settleN }) : null;
 
     const allVerdicts = suspects.every((x) => x.verdict);
     const footerLine = closed ? null : (allVerdicts ? (ded.closeHint || S.closeHint) : (ded.closeRoute || null));

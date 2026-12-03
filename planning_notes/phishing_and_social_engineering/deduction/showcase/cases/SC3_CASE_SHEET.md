@@ -503,8 +503,8 @@ VAR in every member story: `deduction_closed` false. No `EXTERNAL`.
 | `ask_own` | Warm topic, two lines: Halloway, the café she wants to open downstairs; Pike, a game he builds at weekends; Osei, her allotment and its prize marrows; Lunt, the quickest van route through the docks | none |
 | `leave` | Short reply, `#exit_conversation` | → `hub.topics` |
 
-**R3 additions to the shared shape (§18.4).** Halloway's `ask_own` gains two lines (away Monday and Tuesday; her login
-stays open on the front desk PC), Pike's one (desk 7 every day). Osei's `hub.topics` gains one conditioned choice,
+**R3 additions to the shared shape (§18.4).** Halloway's `ask_own` gains two lines (away Tuesday; her login
+stays open on the front desk PC), Pike's one (desk 7). Osei's `hub.topics` gains one conditioned choice,
 "Who's been in this week?" (§18.4). Her `ask_shelf` third line is now "I sign the parcels in. It all goes in the book."
 (the "when reception's empty" clause is cut, m2-1).
 
@@ -1015,16 +1015,16 @@ warning on the grant stays accepted, §17.1).
 
 **Osei's choice** (`sc3_bookkeeper.ink`, beside `ask_shelf`): `{sc3_cupboard_tried and not sc3_osei_week_told and not
 deduction_closed} [Who's been in this week?]` → `ask_week`, once only (`sc3_osei_week_told`). Her answer, two lines:
-- "Not Wren, for a start. She was at the landlord's Monday and Tuesday, sorting the café lease, and away until Thursday."
-  tagged `#set_global:sc3_osei_week_told:true #grant_fact:sc3_manager_parcel`.
+- "Not Wren, for a start. She was at the landlord's Tuesday, sorting the café lease." (Fixes round 1, M1: Tuesday only; was
+  "Monday and Tuesday ... away until Thursday".) Tagged `#set_global:sc3_osei_week_told:true #grant_fact:sc3_manager_parcel`.
 - "Everyone else, the usual comings and goings. I don't keep a register, just the parcel book, and everything goes in that."
 
 Her shipped `ask_shelf` line is trimmed to "I sign the parcels in. It all goes in the book." (no "when reception's empty").
 
-**The claim that bears the answer out** (Wren's own café topic, two new lines): "I spent Monday and Tuesday at the
-landlord's, signing my life away. Wasn't back in till Thursday." and "My login stays open on the front desk PC while I'm
+**The claim that bears the answer out** (Wren's own café topic, two new lines): "I spent Tuesday at the
+landlord's, signing my life away. Back in Thursday." (Fixes round 1, M1) and "My login stays open on the front desk PC while I'm
 out. It always does, and I keep meaning to fix that." **Parity:** Pike's own topic gains one line, "Not that I've touched
-it this week. Desk 7 every day, headphones on, client crunch." The login line counts as Wren-only colour, not as a claim.
+it this week. Desk 7, headphones on, client crunch." (Fixes round 1, M1: "every day" dropped.) The login line counts as Wren-only colour, not as a claim.
 
 **B1 and the elimination test (m2-1).** No line places any member at the front desk PC, or in the reception chair, on
 Monday or Tuesday: Osei's answer places nobody there, HaX's signpost names no member and no job ("whoever minds the post"
@@ -1033,6 +1033,21 @@ scanner agree with Wren's week (Thu stationery is hers).
 
 **DL8** is in §12 (opening table unchanged; door table new). At the door Halloway becomes clearable; Pike stays open
 until the parcel book or the scanner.
+
+**Elimination re-run with the parcel book and scanner (Fixes round 1, M1; re-read from the built files, 3 Dec 2026).**
+The first test checked only the new lines; the red herring came from putting them beside the book. Every line that places a
+member at reception or the front desk PC, by day, with the shipped text:
+
+| Day | Lines that place someone | Who is placed |
+|---|---|---|
+| Mon (the post, from the front desk PC on Halloway's login) | the floor plan and house rules put Halloway at reception (`scenario.json.erb:1000`, `:677`); the parcel book and the scanner show Osei taking one packet in at 10:12 | Halloway is the receptionist and nothing says she was away; Osei is placed only as taking a parcel in, not at the PC. **No line places only Osei at reception.** Nobody's own line, Wren's, Osei's, Pike's or Lunt's, covers Monday except the book and scanner |
+| Tue (the pickup) | Halloway away (her line, Osei's line); the book and scanner show Pike at the shelf at 16:40 | Pike |
+| Wed | the book and scanner show Lunt's van run | Lunt |
+| Thu | the book and scanner show Halloway's stationery | Halloway |
+
+So Monday's post reads as "Halloway's login, maybe Halloway", the shared-login lesson, with no gap for Osei to fill, and
+Wren's alibi still clears her only for Tuesday's pickup (`sc3_manager_parcel`). The scenario's `closingLine` and the HaX
+notes already say a shared login names an account, not a person.
 
 **Why the player can trust Osei.** At the door she is already clear by count once the forum is read (both `drop_handle`
 places are taken by the front desk login and desk 7), so she posts under her own name; Lunt is clear by the floor plan.
@@ -1044,7 +1059,7 @@ compiled ink, not live (§18.9, F4):
 | Shipped field | Halloway | Pike | Same shape? |
 |---|---|---|---|
 | Door bark, ask trigger, hub choices, "What was it you needed?", confirm first line | one template, tokens only | one template, tokens only | yes (P-e); both barks, triggers and hub gates are in the parity probe |
-| `ask_own` colour | two lines (away Mon and Tue; login open) | one line (desk 7) | yes: both are the suspect's own claim, neither names a clue; the login line is Wren-only colour |
+| `ask_own` colour | two lines (away Tue; login open) | one line (desk 7) | yes: both are the suspect's own claim, neither names a clue; the login line is Wren-only colour |
 | Debrief notes keyed on `_asked` and `_favour` | server-only, post-close | server-only, post-close | yes |
 | Hand-over writes `sc3_manager_checked_at_favour` | Halloway only | none | **listed difference**: a client-side ink write, but it records what the player knew (the Halloway cell's `se_intel`), so it is not a guilt signal; the global shows only in the post-close note |
 
@@ -1133,7 +1148,7 @@ cell held, Halloway's cell held, and Pike's role global only. If that ever fails
 
 Recorded, not fixed. The build wins in this sheet.
 
-- **F1 (behaviour beyond the plan): Osei's check is a second way to recover Halloway's torn cell.** The new `npc` route on
+- **F1 (behaviour beyond the plan; CLOSED in Fixes round 1, M2): Osei's check was a second way to recover Halloway's torn cell.** The `npc` route now carries `closedBy: deduction_faded_sc3_manager_parcel` (`scenario.json.erb`, the Osei route of `sc3_manager_parcel`), and Osei's "Who's been in this week?" choice is hidden once that cell is torn (`not deduction_faded_sc3_manager_parcel`, VAR declared in `sc3_bookkeeper.ink`), so Lunt's pedestal key and the scanner are the only way back, as plan §1.3 says. Original finding: The new `npc` route on
   `sc3_manager_parcel` has no `closedBy`, and an `npc` route claim is judged only by that and by whether the player has met
   the NPC (`deduction_claim_ok?`, `deduction_case.rb:1016` and `:1019`; `claim_deduction_fact!` earns with
   `fade_check: false`, `:262`). So after Pike's backfire tears Halloway's Thursday page, a player who has not yet asked
@@ -1154,8 +1169,8 @@ Recorded, not fixed. The build wins in this sheet.
   (grep the bootstrap JSON and `/container` replies for "small box" and `shelf_life` against `sc3_developer` before the
   drawer is opened) and a screenshot of the pod laptop with the gate shut. The static read (§18.8) says no early leak.
   Blind check 3 or the next bridge run should record both.
-- **F5 (observation for blind check 3): the elimination test in §18.4 holds for the lines the plan lists, but the shipped
-  parcel book already shows Osei "taking it in" at reception on Monday (R1 text).** A player who trusts Wren's week, Pike's
+- **F5 (RESOLVED in Fixes round 1, M1; see the re-run in §18.4): the elimination test in §18.4 holds for the lines the plan lists, but the shipped
+  parcel book already shows Osei "taking it in" at reception on Monday (R1 text).** (Original reading.) A player who trusts Wren's week, Pike's
   "desk 7 every day" and the book could read Osei as the only member left near the front desk on Monday. She is already
   clear by count, so it cannot mislead the solve; whether it reads as a red herring is for the auditors.
 - **F6 (pre-existing, not R3): the door-lane warning** (`DOOR1`) for the `sc3_floor` to `sc3_lockers` door (a 10 px gap
@@ -1172,3 +1187,15 @@ Recorded, not fixed. The build wins in this sheet.
   handed over after "Have you checked Wren Halloway?", the guest card opens the cupboard, nothing backfires, the "checked"
   note), `-backfire` (Pike first, no check: Thu and Mon torn), new `-backfire-checked` (Osei first: Mon and Wed torn),
   `-release`, `-lost` and `-declined` (door first; the 120 s is measured from the door; the van bark follows the door).
+
+### 18.11 Fixes round 1 (`reviews/BLIND_FIXES_R3_BUILD_R1.md`)
+
+- **M1:** Wren and Osei say Tuesday only; Pike's "every day" is gone; the elimination re-run with the book and scanner is in §18.4.
+- **M2:** `closedBy` on Osei's route; her choice hides once Halloway's cell is torn. After a gamble, the way back is the scanner only.
+- **Switches.** The pass wait is `sc3_pass_wait_ms` at the top of `scenario.json.erb`; HaX's two "Two minutes" lines are written from it, so
+  one edit moves both (the pass and its follow-up timer are `sc3_pass_wait_ms` and `+ 500`). The van timer (`240000`) is a separate number.
+- **Tell audit (review m5).** The one client-side difference stays as listed in §18.4: Halloway's `hand_over` writes
+  `sc3_manager_checked_at_favour` from her own parcel cell's `se_intel`; Pike's has no such write. Neither Osei's nor HaX's ink
+  reads that cell, and none is added: the global shows only in the post-close note and records what the player knew.
+- **Bridges.** `bridge-sc3-favours` gains two leak checks before the drawer opens (J1.1b, J1.5a); new `bridge-sc3-favours-cardholder`
+  (the guest card given through `window.npcGiveItem`, then the first try at the door).

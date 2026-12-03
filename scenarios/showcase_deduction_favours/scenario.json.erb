@@ -1,6 +1,7 @@
 <%# Showcase SC3, "Hot Desk" (case sheet SC3_CASE_SHEET.md): a co-working dead drop, four members, two favours, a shared forum login and a one-way release. Not part of the campaign. %>
-<%# R3-3.1: the free IT pass arrives this long after the player first tries the cupboard door. The one number to flip (Q4); HaX's bark says "two minutes", so keep it at 120000 unless that line changes. %>
+<%# R3-3.1: the free IT pass arrives this long after the player first tries the cupboard door. The one number to flip (Q4); HaX's two "minutes" lines are written from it (rounded to the nearest half minute), so there is no second edit. The van timer (240000) is a separate number. %>
 <% sc3_pass_wait_ms = 120000 %>
+<% sc3_pass_wait_words = (sc3_pass_wait_ms % 60000).zero? ? "#{%w[zero one two three four five][sc3_pass_wait_ms / 60000] || (sc3_pass_wait_ms / 60000).to_s} minute#{'s' unless sc3_pass_wait_ms == 60000}" : "#{(sc3_pass_wait_ms / 30000.0).round * 30} seconds" %>
 {
   "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
   "show_scenario_brief": "once",
@@ -596,7 +597,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "I've asked IT for a pass. Two minutes. Or take an offer, but check their story: whoever minds the post knows who's been in."
+                "message": "I've asked IT for a pass. <%= sc3_pass_wait_words.capitalize %>. Or take an offer, but check their story: whoever minds the post knows who's been in."
               }
             },
             {
@@ -605,7 +606,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 5000,
-                "message": "I've asked IT for a pass. Two minutes, give or take."
+                "message": "I've asked IT for a pass. <%= sc3_pass_wait_words.capitalize %>, give or take."
               }
             },
             {
@@ -1155,7 +1156,8 @@
             {
               "via": "npc",
               "id": "sc3_bookkeeper",
-              "place": "Mabel Osei"
+              "place": "Mabel Osei",
+              "closedBy": "deduction_faded_sc3_manager_parcel"
             },
             {
               "via": "trigger",
