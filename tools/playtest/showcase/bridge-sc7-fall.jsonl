@@ -33,7 +33,7 @@
 {"cmd": "interact", "id": "sc7_valve_green"}
 {"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_green hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
 {"cmd": "eval", "fn": "async () => { /* F3 the green valve primes the pump: one fall of 15 to 60; gallery stays passed; the optional task is done */ if(!(await window.__s.waitLevel(l => l === 60))) return false; const v=window.__s.view(); return (v.crossed||[]).includes('gallery') && window.__s.g().doom_threshold_gallery===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
-{"cmd": "eval", "fn": "async () => { /* F4 the fall's toast names the pump once */ await window.__s.sleep(2500); return window.__s.toasts().filter(m=>/Pump No\\. 4 is primed/.test(m)).length===1; }"}
+{"cmd": "eval", "fn": "async () => { /* F4 the fall's toast names the pump once (it waits in the notification queue behind the earlier toasts, so wait for it) */ if(!(await window.__s.waitToast('Pump No\\. 4 is primed', 20000))) return false; await window.__s.sleep(1500); return window.__s.toasts().filter(m=>/Pump No\\. 4 is primed/.test(m)).length===1; }"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "interact", "id": "sc7_valve_green"}
