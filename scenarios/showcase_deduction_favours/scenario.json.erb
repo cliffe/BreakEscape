@@ -1,6 +1,8 @@
 <%# Showcase SC3, "Hot Desk" (case sheet SC3_CASE_SHEET.md): a co-working dead drop, four members, two favours, a shared forum login and a one-way release. Not part of the campaign. %>
+<%# R3-3.1: the free IT pass arrives this long after the player first tries the cupboard door. The one number to flip (Q4); HaX's bark says "two minutes", so keep it at 120000 unless that line changes. %>
+<% sc3_pass_wait_ms = 120000 %>
 {
-  "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMembers will ask you for small favours. Don't do favours for anyone you haven't cleared.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
+  "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
   "show_scenario_brief": "once",
   "startRoom": "sc3_floor",
   "startPosition": {
@@ -195,13 +197,91 @@
     "sc3_drop_away": false,
     "sc3_manager_left": false,
     "sc3_developer_left": false,
-    "sc3_hax_cupboard_asked": false,
+    "sc3_cupboard_tried": false,
+    "sc3_manager_offer": false,
+    "sc3_developer_offer": false,
+    "sc3_offer_open": false,
+    "sc3_osei_week_told": false,
+    "sc3_manager_checked_at_favour": false,
+    "sc3_parcel_record_seen": false,
     "sc3_it_pass_sent": false,
     "sc3_pedestal_key_given": false,
     "sc3_ending": false,
     "se_osint_state": {}
   },
   "triggers": [
+    {
+      "id": "t_sc3_cupboard_tried",
+      "on": "door_unlock_failed",
+      "where": {
+        "connectedRoom": "sc3_it_cupboard"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_cupboard_tried",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_ask_manager",
+      "on": "global_variable_changed:sc3_cupboard_tried",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.sc3_manager_offer === true && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_manager_asked",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_ask_developer",
+      "on": "global_variable_changed:sc3_cupboard_tried",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.sc3_developer_offer === true && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_developer_asked",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_record_book",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_parcel_record_seen",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_record_scanner",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_lunt_scanner"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_parcel_record_seen",
+          "value": true
+        }
+      ]
+    },
     {
       "id": "t_sc3_book_manager",
       "on": "item_picked_up:notes",
@@ -293,8 +373,8 @@
   "timers": [
     {
       "id": "sc3_it_pass_timer",
-      "startOnGlobal": "sc3_hax_cupboard_asked",
-      "delayMs": 90000,
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": <%= sc3_pass_wait_ms %>,
       "cancelOnGlobal": "deduction_closed",
       "actions": [
         {
@@ -312,8 +392,8 @@
     },
     {
       "id": "sc3_it_pass_notice",
-      "startOnGlobal": "sc3_hax_cupboard_asked",
-      "delayMs": 90500,
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": <%= sc3_pass_wait_ms + 500 %>,
       "cancelOnGlobal": "deduction_closed",
       "actions": [
         {
@@ -325,7 +405,8 @@
     },
     {
       "id": "sc3_van_timer",
-      "delayMs": 180000,
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": 240000,
       "cancelOnGlobal": "deduction_closed",
       "actions": [
         {
@@ -360,6 +441,13 @@
           "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_manager.json",
           "currentKnot": "start",
           "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_manager_offer === true && !globalVars.deduction_favour_sc3_manager && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "bark": "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and you can keep a guest card.",
+              "barkDelay": 1500
+            },
             {
               "eventPattern": "conversation_closed:sc3_manager",
               "condition": "globalVars.sc3_manager_left === true",
@@ -399,6 +487,13 @@
           "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_developer.json",
           "currentKnot": "start",
           "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_developer_offer === true && !globalVars.deduction_favour_sc3_developer && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "bark": "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll let you in.",
+              "barkDelay": 3000
+            },
             {
               "eventPattern": "conversation_closed:sc3_developer",
               "condition": "globalVars.sc3_developer_left === true",
@@ -495,6 +590,24 @@
             "setGlobalOnStart": "sc3_briefed"
           },
           "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_offer_open === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "message": "I've asked IT for a pass. Two minutes. Or take an offer, but check their story: whoever minds the post knows who's been in."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && !globalVars.sc3_offer_open && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "message": "I've asked IT for a pass. Two minutes, give or take."
+              }
+            },
             {
               "eventPattern": "global_variable_changed:sc3_it_pass_sent",
               "condition": "value === true && !globalVars.deduction_favour_sc3_manager && !globalVars.deduction_favour_sc3_developer",
@@ -1025,7 +1138,7 @@
         }
       },
       "sc3_manager_parcel": {
-        "text": "The parcel book shows Wren Halloway never signed for the drop parcel.",
+        "text": "Wren Halloway never signed for the drop parcel.",
         "label": "Halloway: never signed for it",
         "subject": "sc3_manager",
         "source": "sc3_reception_drawer",
@@ -1040,6 +1153,11 @@
               "closedBy": "deduction_faded_sc3_manager_parcel"
             },
             {
+              "via": "npc",
+              "id": "sc3_bookkeeper",
+              "place": "Mabel Osei"
+            },
+            {
               "via": "trigger",
               "id": "t_sc3_scanner",
               "place": "Ezra Lunt's scanner"
@@ -1049,7 +1167,7 @@
       },
       "sc3_developer_parcel": {
         "text": "The parcel book shows Dario Pike signed for the drop parcel on Tuesday, taking it off the shelf.",
-        "label": "Pike: signed for the drop parcel",
+        "label": "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (a small box)",
         "subject": "sc3_developer",
         "source": "sc3_reception_drawer",
         "deduction": {
@@ -1351,7 +1469,8 @@
         "when": "final",
         "reveal": "end",
         "finalCall": {
-          "requiresAll": true
+          "requiresAll": true,
+          "requireGlobal": "sc3_parcel_record_seen"
         }
       },
       "stakes": {
@@ -1376,8 +1495,34 @@
         ],
         "retry": 0
       },
+      "onEarn": {
+        "sc3_manager_desk": [
+          {
+            "type": "set_global",
+            "key": "sc3_manager_offer",
+            "value": true
+          },
+          {
+            "type": "set_global",
+            "key": "sc3_offer_open",
+            "value": true
+          }
+        ],
+        "sc3_developer_desk": [
+          {
+            "type": "set_global",
+            "key": "sc3_developer_offer",
+            "value": true
+          },
+          {
+            "type": "set_global",
+            "key": "sc3_offer_open",
+            "value": true
+          }
+        ]
+      },
       "closeHint": "Every member is marked. Make the call on HaX's laptop in the meeting pod.",
-      "closeRoute": "How this case closes: the final call on HaX's laptop in the meeting pod. Mark every member first; anyone you mark Not an agent is cleared.",
+      "closeRoute": "How this case closes: the final call on HaX's laptop in the meeting pod, once you've seen who signed for the parcel. Mark every member first; anyone you mark Not an agent is cleared.",
       "nudge": false,
       "favours": {
         "sc3_manager": {
@@ -1456,7 +1601,8 @@
         }
       },
       "strings": {
-        "stakesHidden": "The stakes are not known. HaX is keeping them quiet until the end. One thing he did say: a favour for the Collector costs you evidence.",
+        "stakesHidden": "The stakes are not known. HaX will tell you what each name meant once the call is made.",
+        "notesHow": "Once you've seen who signed for the parcel, make the call on HaX's laptop. He won't act on a name without it.",
         "finalConfirm": "This closes the case. HaX will act on every name you give.",
         "favourNoLine": "You helped <name> before checking them, and the drop got a hand."
       },
@@ -1476,12 +1622,27 @@
           {
             "suspect": "sc3_developer",
             "condition": "globalVars.sc3_developer_asked && !globalVars.deduction_favour_sc3_developer",
-            "text": "Dario Pike asked you a favour too. His charger box was the drop parcel. Fetching it would have cost you two pages of the parcel book, and the drop would have walked out with him."
+            "text": "Dario Pike asked you a favour too. His charger box was the drop parcel. Handing it over would have cost you two pages of the parcel book, and the drop would have walked out with him."
+          },
+          {
+            "suspect": "sc3_developer",
+            "condition": "globalVars.sc3_has_charger_box && !globalVars.deduction_favour_sc3_developer",
+            "text": "And the parcel was in your bag the whole time."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.deduction_favour_sc3_manager && globalVars.sc3_manager_checked_at_favour",
+            "text": "You checked Wren Halloway before you helped her. That's how a favour is safe."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.deduction_favour_sc3_manager && !globalVars.sc3_manager_checked_at_favour",
+            "text": "You helped Wren Halloway before checking her. This time it was only a keycard."
           },
           {
             "suspect": "sc3_manager",
             "condition": "globalVars.sc3_manager_asked && !globalVars.deduction_favour_sc3_manager",
-            "text": "Wren Halloway asked a favour too. It would have cost nothing: she was clear."
+            "text": "Wren Halloway asked a favour too. She was clear: one question to Mabel would have told you so."
           },
           {
             "suspect": "sc3_courier",

@@ -11,6 +11,11 @@ VAR sc3_manager_asked = false
 VAR sc3_has_spare_keycard = false
 // Synced scenario global.
 VAR sc3_keycard_returned = false
+// Synced scenario global.
+VAR sc3_cupboard_tried = false
+// Synced scenario global.
+VAR sc3_manager_checked_at_favour = false
+VAR se_intel_sc3_manager_parcel = false
 
 === start ===
 Wren Halloway: Welcome to Quayside Works! Day member? Take any desk that isn't buried in someone's cables. Cables mean it's claimed.
@@ -23,8 +28,8 @@ Wren Halloway: Back again? The kettle's on. It's always on. I'm not sure it has 
 = topics
 + [Seen anything odd on the post shelf?] -> ask_shelf
 + [How's the café plan going?] -> ask_own
-+ {se_intel_sc3_manager_desk and not sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed} [Need a hand with anything?] -> ask_favour
-+ {sc3_manager_asked} [What's the locker-room code again?] -> code_again
++ {sc3_cupboard_tried and se_intel_sc3_manager_desk and not sc3_manager_asked and not deduction_favour_sc3_manager and not deduction_closed} [Need a hand with anything?] -> ask_favour
++ {sc3_manager_asked and not deduction_favour_sc3_manager} [What was it you needed?] -> code_again
 + {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Here's your spare keycard.] -> hand_over
 + [Leave it there.] -> leave
 
@@ -37,6 +42,8 @@ Wren Halloway: Ask the parcel book. It's in the reception drawer, and the master
 === ask_own ===
 Wren Halloway: A café downstairs. Proper coffee, a long counter, and nobody allowed on a video call at it.
 Wren Halloway: The landlord says the lease is the hard part. I say it's the milk frother.
+Wren Halloway: I spent Monday and Tuesday at the landlord's, signing my life away. Wasn't back in till Thursday.
+Wren Halloway: My login stays open on the front desk PC while I'm out. It always does, and I keep meaning to fix that.
 -> hub.topics
 
 === ask_favour ===
@@ -56,12 +63,18 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
 
 === code_again ===
 { sc3_manager_asked:
-    Wren Halloway: It's 4417. I'd write it on the door, but that rather defeats the point.
+    Wren Halloway: My spare keycard. It's in lost property, locker room, code 4417. Bring it back and you can keep a guest card.
 }
 -> hub.topics
 
 === hand_over ===
-Narrator: You take it out. HaX's rule: no favours for anyone you haven't cleared.
+{ se_intel_sc3_manager_parcel:
+    ~ sc3_manager_checked_at_favour = true
+    Narrator: You take it out. Have you checked Wren Halloway? #set_global:sc3_manager_checked_at_favour:true
+- else:
+    ~ sc3_manager_checked_at_favour = false
+    Narrator: You take it out. Have you checked Wren Halloway? #set_global:sc3_manager_checked_at_favour:false
+}
 Narrator: Hand it over and you'll see everything about Wren Halloway. If Wren Halloway is the Collector, this helps the drop. Hand it over now?
 + [Not yet.] -> hub.topics
 + {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
