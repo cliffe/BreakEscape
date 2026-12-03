@@ -56,7 +56,7 @@
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
 <% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe handler's field brief says what marks one of the circle:\nSworn: Anyone who carries the Drowned Star sigil is sworn to the circle.\nScribe: Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.\nTidemarked: Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.\n\nA clue shown as a cult sign (the sigil, the wave tattoo, the DeepOne handle) is a mark the circle leaves. A sign alone proves nothing unless a rule above says so.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.\nTidemarked: Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
   "show_scenario_brief": "on_resume",
   "lighting": {
     "enabled": true,
@@ -382,27 +382,27 @@
               }
             },
             {
-              "_why": "BOARD_HINT_R1 M3: the plain reading is offered, never applied. lodge_hint_offered is a client global (the 20-minute timer or a wrong call sets it); stakes never write it (M1).",
+              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look line after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
-              "condition": "globalVars.eh_briefing_done === true && value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
+              "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
-                "message": "If the profiles read like scripture, ask me. I'll read them plainly.",
-                "targetKnot": "plain_offer"
+                "message": "That call didn't land. Worth a second look at why.",
+                "targetKnot": "wrong_call_look"
               }
             },
             {
-              "_why": "A wrong name (server-written deduction_wrong_calls) makes the offer at once.",
+              "_why": "A wrong name (server-written deduction_wrong_calls) sends the how-to-look line.",
               "eventPattern": "global_variable_changed:deduction_wrong_calls",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             },
             {
               "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
               "eventPattern": "global_variable_changed:deduction_missed",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             }
@@ -4219,7 +4219,7 @@
         "guilty": "Cultist",
         "clear": "Not a cultist"
       },
-      "markedLabel": "cult sign",
+      "boardView": "icons",
       "suspects": [
         "ded_l_quayle",
         "ded_l_menon",
@@ -4231,17 +4231,23 @@
         {
           "id": "where",
           "label": "Where they were when the vestry opened (21:13, the tide bell)",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
         },
         {
           "id": "online",
           "label": "Who they are online",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-online",
+          "short": "Online"
         },
         {
           "id": "have",
           "label": "What they have",
-          "perSuspect": "oneOrMore"
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Has"
         }
       ],
       "clues": {
@@ -4249,77 +4255,97 @@
           "slot": "where",
           "label": "At the vestry door",
           "count": 2,
-          "clause": "was at the vestry door when the tide bell rang"
+          "clause": "was at the vestry door when the tide bell rang",
+          "icon": "door-vestry",
+          "short": "Vestry door"
         },
         "in_hall": {
           "slot": "where",
           "label": "In the Great Hall",
           "count": 2,
-          "clause": "was in the Great Hall when the tide bell rang"
+          "clause": "was in the Great Hall when the tide bell rang",
+          "icon": "hall",
+          "short": "Great Hall"
         },
         "on_terrace": {
           "slot": "where",
           "label": "Out on the terrace",
           "count": 1,
-          "clause": "was out on the terrace when the tide bell rang"
+          "clause": "was out on the terrace when the tide bell rang",
+          "icon": "terrace",
+          "short": "Terrace"
         },
         "posts_as_deepone": {
           "slot": "online",
           "label": "Posts as DeepOne",
-          "marked": true,
           "count": 2,
-          "clause": "posts as DeepOne"
+          "clause": "posts as DeepOne",
+          "icon": "handle-fin",
+          "short": "DeepOne"
         },
         "own_name": {
           "slot": "online",
           "label": "Posts under their own name",
           "count": 2,
-          "clause": "posts under their own name"
+          "clause": "posts under their own name",
+          "icon": "name-tag",
+          "short": "Own name"
         },
         "not_on_forum": {
           "slot": "online",
           "label": "Not on the forum",
           "count": 1,
-          "clause": "is not on the forum"
+          "clause": "is not on the forum",
+          "icon": "forum/none",
+          "short": "Not on forum"
         },
         "drowned_sigil": {
           "slot": "have",
           "label": "The Drowned Star sigil",
-          "marked": true,
           "count": 1,
-          "clause": "carries the Drowned Star sigil"
+          "clause": "carries the Drowned Star sigil",
+          "icon": "sigil",
+          "short": "Drowned Star"
         },
         "wave_tattoo": {
           "slot": "have",
           "label": "Wave tattoo",
-          "marked": true,
           "count": 2,
-          "clause": "has a wave tattoo"
+          "clause": "has a wave tattoo",
+          "icon": "wave-tattoo",
+          "short": "Wave tattoo"
         },
         "codex_leaf": {
           "slot": "have",
           "label": "A leaf of the Codex, or a copy of one",
           "count": 2,
-          "clause": "holds a leaf of the Codex, or a copy of one"
+          "clause": "holds a leaf of the Codex, or a copy of one",
+          "icon": "leaf",
+          "short": "Codex leaf"
         },
         "hip_flask": {
           "slot": "have",
           "label": "Hip flask",
           "count": 1,
-          "clause": "carries a hip flask"
+          "clause": "carries a hip flask",
+          "icon": "flask",
+          "short": "Hip flask"
         },
         "spare_keys": {
           "slot": "have",
           "label": "Lodge spare keys",
           "count": 1,
-          "clause": "holds the lodge spare keys"
+          "clause": "holds the lodge spare keys",
+          "icon": "keyring",
+          "short": "Spare keys"
         }
       },
       "profiles": [
         {
           "id": "sworn",
           "label": "Sworn",
-          "text": "Anyone who carries the Drowned Star sigil is sworn to the circle.",
+          "text": "Carries the Drowned Star sigil.",
+          "parts": { "join": "all", "items": ["Carries the Drowned Star sigil"] },
           "rule": {
             "has": "drowned_sigil"
           }
@@ -4327,7 +4353,8 @@
         {
           "id": "scribe",
           "label": "Scribe",
-          "text": "Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.",
+          "text": "Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.",
+          "parts": { "join": "all", "items": ["Posts as DeepOne", "holds a leaf of the Codex, or a copy of one"] },
           "rule": {
             "all": [
               {
@@ -4342,7 +4369,8 @@
         {
           "id": "tidemarked",
           "label": "Tidemarked",
-          "text": "Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.",
+          "text": "Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).",
+          "parts": { "join": "all", "items": ["Has a wave tattoo", "was at the vestry door when the tide bell rang (21:13)"] },
           "rule": {
             "all": [
               {
@@ -4659,15 +4687,15 @@
         }
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
-      "countsView": "grid",
-      "showMarked": "globalVars.lodge_hint_taken === true",
       "nudge": false,
+      "countTip": true,
       "strings": {
+        "keyHeading": "The circle's signs",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
-        "truthGuiltyCount": "The evidence says: <noun>. When you named them, nothing you held had shown it yet.",
+        "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
         "headingWhy": "What the full file shows",
         "heldNone": "Not a scrap on <name>."
       },
@@ -5132,19 +5160,8 @@
       }
     ]
   },
-  "timers": [
-    {
-      "id": "lodge_hint_offer_t",
-      "_why": "BOARD_HINT_R1 step 4: twenty minutes after the briefing the handler offers the plain reading, unless he already has or it was taken. Wall time, no HUD countdown.",
-      "startOnGlobal": "eh_briefing_done",
-      "delayMs": 1200000,
-      "condition": "!globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
-      "setGlobal": { "lodge_hint_offered": true }
-    }
-  ],
   "globalVariables": {
     "lodge_hint_offered": false,
-    "lodge_hint_taken": false,
     "doom_level": <%= doom_start %>,
     "doom_threshold_stirs": false,
     "doom_threshold_robes": false,
