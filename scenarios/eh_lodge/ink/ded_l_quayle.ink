@@ -24,21 +24,30 @@ VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_cane = false
 VAR quayle_asked = false
 VAR quayle_given = false
+VAR quayle_met = false
 
 === start ===
+// A reload restarts the story here (the server keeps variables, not the position): once met, go to
+// hub, so the right greeting plays and the intro does not (L3 R2-m2).
+{ quayle_met: -> hub }
+~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
 -> hub.topics
 
 === hub ===
 {
 - ded_l_quayle_named:
-    Prof. Harriet Quayle: You've had your say. Don't expect me to show you anything else. #delivery: icy
+    { deduction_outcome_ded_l_quayle == "right_guilty":
+        Prof. Harriet Quayle: So. You think you know what I am. How tiresome of you to be right. You'll get nothing more from me. #delivery: icy, unbothered
+    - else:
+        Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
+    }
 - deduction_verdict_ded_l_quayle == "trust":
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:
     Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
 - else:
-    Prof. Harriet Quayle: The library is the only quiet room tonight. I can't blame you for coming back.
+    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair; it's mine.|Still here? The lecture hall must be worse than I thought.}
 }
 -> topics
 
@@ -46,7 +55,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {not quayle_talk_lecture} [How was the lecture?] -> quayle_talk_lecture
 + {not quayle_talk_society} [How long have you been chair?] -> quayle_talk_society
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
-+ {not se_intel_lodge_quayle_have_1} [What's that on your wrist?] -> quayle_show
+* {not se_intel_lodge_quayle_have_1} [What's that on your wrist?] -> quayle_show
 + {ded_l_quayle_questions > 0 and not se_intel_lodge_oduya_online} [Who here posts on the forum?] -> quayle_gossip
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {se_intel_lodge_quayle_online and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle == ""} [Is there anything I can fetch for you?] -> quayle_favour_ask
@@ -87,7 +96,7 @@ Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
 -> hub.topics
 
 === quayle_show_refused ===
-Prof. Harriet Quayle: Certainly not. Not after what you said. #delivery: cold
+Prof. Harriet Quayle: Certainly not. You've made your view of me quite clear. #delivery: cold
 -> hub.topics
 
 === quayle_gossip ===

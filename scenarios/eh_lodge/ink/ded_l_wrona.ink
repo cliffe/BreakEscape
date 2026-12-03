@@ -19,8 +19,12 @@ VAR se_intel_lodge_wrona_online = false
 VAR lodge_got_tin = false
 VAR wrona_asked = false
 VAR wrona_given = false
+VAR wrona_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ wrona_met: -> hub }
+~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit; the stool is sturdier than it looks.
 -> hub.topics
 
@@ -33,7 +37,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - ded_l_wrona_wary:
     Tomasz Wrona: You. I keep an eye on my bag now. Pilots notice things. #delivery: gruff, slow
 - else:
-    Tomasz Wrona: Good. Most people only talk to me when they want a boat moved.
+    Tomasz Wrona: {&Good to see you. Most people only talk to me when they want a boat moved.|You again. Good. Sit.|Still ashore? So am I, for now.}
 }
 -> topics
 
@@ -41,7 +45,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_talk_job} [What does a harbour pilot actually do?] -> wrona_talk_job
 + {not wrona_talk_night} [Are you working tonight?] -> wrona_talk_night
 + {not wrona_talk_pipe} [Is that a pipe in your pocket?] -> wrona_talk_pipe
-+ {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
+* {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
 + {ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {se_intel_lodge_wrona_online and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [Anything I can do for you?] -> wrona_favour_ask
@@ -106,7 +110,7 @@ Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not man
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot keeps his word. Listen.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: And take my harbour lamp. Down there, you will want a light that the sea cannot put out.
+Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 -> hub.topics
 
 === wrona_worry ===

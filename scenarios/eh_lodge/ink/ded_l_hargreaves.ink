@@ -4,7 +4,7 @@
 // Menon's DeepOne (§5.1 ring). Truth rule (S12): nothing false stated as fact. DL8: show-me and gossip
 // grants are gated only on se_intel_<fact> and ded_l_hargreaves_questions. ded_l_hargreaves_wary is set
 // by the scenario when she catches the player at her post. lodge_got_notebook is set by the notebook's
-// onPickup in the cloakroom. Her favour hands over the ward charm (her itemsHeld; not a stakes give_item,
+// onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
 // DL14). Resting point: hub.topics.
 VAR deduction_verdict_ded_l_hargreaves = ""
 VAR deduction_outcome_ded_l_hargreaves = ""
@@ -19,8 +19,12 @@ VAR se_intel_lodge_hargreaves_online = false
 VAR lodge_got_notebook = false
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
+VAR hargreaves_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ hargreaves_met: -> hub }
+~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
 -> hub.topics
 
@@ -33,7 +37,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 - ded_l_hargreaves_wary:
     Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
 - else:
-    Mei Lin Hargreaves: Have you seen the Codex lectern yet? Nobody will let me near it.
+    Mei Lin Hargreaves: {&Have you seen the Codex lectern yet? Nobody will let me near it.|Hi again! I found the toilets. Big night for me.|Oh, hi! Sorry, I was miles away. Footnotes.}
 }
 -> topics
 
@@ -41,7 +45,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
 + {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
 + {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
-+ {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
+* {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
 + {ded_l_hargreaves_questions > 0 and not se_intel_lodge_menon_online} [Who runs the forum?] -> hargreaves_gossip
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {se_intel_lodge_hargreaves_online and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [Do you need help with anything?] -> hargreaves_favour_ask
@@ -98,7 +102,7 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 === hargreaves_favour_ask ===
 ~ hargreaves_asked = true
 Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
-Mei Lin Hargreaves: Could you get it back for me? I'll give you something for luck. Real luck. My grandmother's.
+Mei Lin Hargreaves: Could you get it back for me? I'll give you something for luck. My grandmother's.
 -> hub.topics
 
 === hargreaves_favour_done ===
@@ -106,7 +110,7 @@ Mei Lin Hargreaves: Could you get it back for me? I'll give you something for lu
 Narrator: You hand her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Thank you.
 #give_item:key-ring:lodge_ward_charm
-Mei Lin Hargreaves: Here, my grandmother's ward charm, as promised. Keep it close tonight.
+Mei Lin Hargreaves: Here, my grandmother's lucky charm, as promised. It's only a keepsake, but it's my favourite.
 -> hub.topics
 
 === hargreaves_worry ===

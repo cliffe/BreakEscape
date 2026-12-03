@@ -24,12 +24,16 @@ VAR kwame_lp_oduya = false
 VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
+VAR kwame_met = false
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ kwame_met: -> hub }
+~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
 -> hub.topics
 
@@ -40,7 +44,7 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 - ded_l_barman_wary:
     Kwame Mensah: Still here? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
 - else:
-    Kwame Mensah: Back again. What can I get you?
+    Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. The rum's still not for you.}
 }
 -> topics
 
@@ -111,6 +115,11 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_lost_property ===
+// Re-askable: the topic stays on the menu; each item goes once, and once all six are out he says so.
+{ kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan:
+    Kwame Mensah: That's everything from under the bar. You've cleaned me out.
+    -> hub.topics
+}
 Kwame Mensah: Lost property lives under the bar. Whose things?
 -> kwame_lp_menu
 

@@ -199,7 +199,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -209,7 +209,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -219,7 +219,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -229,7 +229,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -239,7 +239,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
                 "targetKnot": "tool_office"
               }
             },
@@ -249,7 +249,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "You're through the vestry door. Before you read anything into whose print opened it, a word.",
                 "targetKnot": "print_row"
               }
             },
@@ -259,7 +259,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A word from your handler.",
+                "message": "Word's got round that someone's asking questions. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
             }
@@ -678,9 +678,10 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_menon",
+              "eventPattern": "npc_returned_post:ded_l_menon",
+              "condition": "data.playerNearby === true",
               "cooldown": 30000,
-              "bark": "Hey! That's my bag. Hands where I can see them.",
+              "bark": "Hey! You're hovering by my bag. Hands where I can see them.",
               "setGlobal": {
                 "ded_l_menon_wary": true
               }
@@ -1132,7 +1133,8 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_oduya",
+              "eventPattern": "npc_returned_post:ded_l_oduya",
+              "condition": "data.playerNearby === true",
               "cooldown": 30000,
               "bark": "My stool, my briefcase. Step away, please.",
               "setGlobal": {
@@ -1189,7 +1191,7 @@
               "name": "Harbour lamp",
               "sprite": "m10_caged_lamp1",
               "takeable": true,
-              "observations": "A pilot's harbour lamp, brass and salt-stained. Tomasz Wrona's, lent for the night."
+              "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. A thank-you from Tomasz Wrona."
             }
           ],
           "needsHome": {
@@ -1234,9 +1236,10 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_wrona",
+              "eventPattern": "npc_returned_post:ded_l_wrona",
+              "condition": "data.playerNearby === true",
               "cooldown": 30000,
-              "bark": "That is my bag. Pilots notice these things.",
+              "bark": "You are standing by my bag. Pilots notice these things.",
               "setGlobal": {
                 "ded_l_wrona_wary": true
               }
@@ -1633,9 +1636,10 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_quayle",
+              "eventPattern": "npc_returned_post:ded_l_quayle",
+              "condition": "data.playerNearby === true",
               "cooldown": 30000,
-              "bark": "I'll thank you to keep out of my handbag.",
+              "bark": "I'll thank you to keep away from my handbag.",
               "setGlobal": {
                 "ded_l_quayle_wary": true
               }
@@ -1687,9 +1691,9 @@
             {
               "type": "key-ring",
               "id": "lodge_ward_charm",
-              "name": "Ward charm",
+              "name": "Lucky charm",
               "takeable": true,
-              "observations": "A little knotted charm on a red cord. Mei Lin's grandmother swore by it against cold water."
+              "observations": "A little knotted charm on a red cord, from Mei Lin's grandmother. A keepsake, for luck."
             }
           ],
           "needsHome": {
@@ -1739,9 +1743,10 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
+              "eventPattern": "npc_returned_post:ded_l_hargreaves",
+              "condition": "data.playerNearby === true",
               "cooldown": 30000,
-              "bark": "Um, that's my tote. Could you not?",
+              "bark": "Um, that's my tote you're next to. Could you not?",
               "setGlobal": {
                 "ded_l_hargreaves_wary": true
               }
@@ -3252,8 +3257,8 @@
         "source": "ded_l_wrona"
       },
       "lodge_hargreaves_ward_tip": {
-        "text": "Mei Lin says a ward charm from her grandmother turns the first cold wave. She presses it on you.",
-        "label": "Hargreaves: a ward charm",
+        "text": "Mei Lin presses her grandmother's lucky charm on you, as thanks.",
+        "label": "Hargreaves: a lucky charm",
         "subject": "ded_l_hargreaves",
         "source": "ded_l_hargreaves"
       }
@@ -3660,7 +3665,7 @@
               "value": true
             }
           ],
-          "debriefLine": "You fetched Mei Lin Hargreaves's notebook of transcriptions. She is no cultist, and she gave you her ward charm."
+          "debriefLine": "You fetched Mei Lin Hargreaves's notebook of transcriptions. She is no cultist, and she gave you her lucky charm."
         }
       },
       "tamperText": "Someone has been at the evidence. Your notebook shows what was lost.",

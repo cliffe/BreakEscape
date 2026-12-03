@@ -19,21 +19,29 @@ VAR se_intel_lodge_oduya_where = false
 VAR lodge_got_umbrella = false
 VAR oduya_asked = false
 VAR oduya_given = false
+VAR oduya_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ oduya_met: -> hub }
+~ oduya_met = true
 Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
 -> hub.topics
 
 === hub ===
 {
 - ded_l_oduya_named:
-    Delphine Oduya: You've said your piece. Ask what you like; I'll show you nothing. #delivery: cool, clipped
+    { deduction_outcome_ded_l_oduya == "right_guilty":
+        Delphine Oduya: So I'm on your list. Fair enough; you did your homework. Ask what you like. I'll show you nothing. #delivery: cool, amused
+    - else:
+        Delphine Oduya: So I'm on your list. Ask what you like; I'll show you nothing. #delivery: cool, clipped
+    }
 - deduction_verdict_ded_l_oduya == "trust":
     Delphine Oduya: My character witness. Sit, have a drink on me.
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - else:
-    Delphine Oduya: Kwame's rum is improving, or I am getting worse. One of the two.
+    Delphine Oduya: {&Kwame's rum is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
 -> topics
 
@@ -41,7 +49,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_talk_trade} [How's the book trade?] -> oduya_talk_trade
 + {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
 + {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
-+ {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
+* {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
 + {ded_l_oduya_questions > 0 and not se_intel_lodge_hargreaves_have_1} [Has anyone brought anything interesting tonight?] -> oduya_gossip
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {se_intel_lodge_oduya_where and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [Can I do anything for you tonight?] -> oduya_favour_ask
@@ -145,7 +153,7 @@ Narrator: Name Delphine as one of the circle, to her face? It can't be taken bac
 + [Say it.] -> oduya_accuse_go
 
 === oduya_accuse_off ===
-Delphine Oduya: Careful. People in my trade remember exactly who said what. #delivery: cool, measuring
+Delphine Oduya: Careful. In my trade, a claim without provenance is worth nothing. #delivery: cool, measuring
 -> hub.topics
 
 === oduya_accuse_go ===

@@ -18,8 +18,12 @@ VAR se_intel_lodge_menon_where = false
 VAR lodge_got_cable = false
 VAR menon_asked = false
 VAR menon_given = false
+VAR menon_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ menon_met: -> hub }
+~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 -> hub.topics
 
@@ -32,7 +36,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
 - else:
-    Ravi Menon: Projector's behaving. Touch wood. Touch any wood.
+    Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
 }
 -> topics
 
@@ -40,7 +44,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_talk_lecture} [How's the lecture going, from back here?] -> menon_talk_lecture
 + {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
 + {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
-+ {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
+* {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
 + {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {se_intel_lodge_menon_where and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon == ""} [Need a hand with anything?] -> menon_favour_ask

@@ -8,8 +8,12 @@
 VAR ded_l_secretary_wary = false
 VAR se_intel_lodge_menon_online = false
 VAR se_intel_lodge_oduya_online = false
+VAR siobhan_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ siobhan_met: -> hub }
+~ siobhan_met = true
 Siobhan Doyle: Secretary's office. If you're after the loo, it's back through the foyer and second left.
 -> hub.topics
 

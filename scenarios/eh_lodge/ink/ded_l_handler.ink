@@ -73,6 +73,8 @@ Evening. You're in. Five members are under suspicion. The profile card says what
 Your notebook keeps the clues. Marks in it are only notes. To name someone, tell them to their face or report them to me.
 Talk to people. Members gossip. #set_global:eh_briefing_done:true
 ~ eh_briefing_done = true
+// The brief has said the count and the notebook line: the hub's status line waits for a change (R2-m5).
+~ last_unnamed = 5
 Don't do favours for anyone you haven't cleared. And watch the tide. Wrong names bring it in.
 Cultists, a rising tide and a bar. I've had worse evenings. #delivery: flat, unimpressed
 -> hub
@@ -194,7 +196,11 @@ That row's you, under someone else's name. A print row says whose print, not who
 { deduction_closed:
     -> after_close
 }
-{ not wrong_said:
+// The phone ping already says word is out. After a wrong report he has said "They'll have heard", so
+// this adds what follows rather than repeating it (R2-m6: never a blank thread).
+{ wrong_said:
+    That wrong name has done the rounds. Expect them to be tidier from here.
+- else:
     Word's out. The circle knows someone's asking. Mind how you go.
 }
 -> hub.choices

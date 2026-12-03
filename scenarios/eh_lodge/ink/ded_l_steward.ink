@@ -16,8 +16,12 @@ VAR gwen_lp_oduya = false
 VAR gwen_lp_wrona = false
 VAR gwen_lp_hargreaves = false
 VAR gwen_lp_siobhan = false
+VAR gwen_met = false
 
 === start ===
+// A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
+{ gwen_met: -> hub }
+~ gwen_met = true
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight. Help yourself, and put some out where folk are sitting; you'll soon see who comes.
 -> hub.topics
@@ -40,7 +44,7 @@ Gwen Pryce: Kwame's fridge is full tonight. Help yourself, and put some out wher
 
 === gwen_talk_night ===
 Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine, on the turn, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
+Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
 -> hub.topics
 
 === gwen_witness ===
@@ -66,6 +70,11 @@ Gwen Pryce: Put it down well inside a room, near where folk are sitting. Anyone 
 -> hub.topics
 
 === gwen_lost_property ===
+// Re-askable: the topic stays on the menu; each item goes once, and once all six are out she says so.
+{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan:
+    Gwen Pryce: You've had the lot, love. Nothing left in the box but fluff.
+    -> hub.topics
+}
 Gwen Pryce: Lost property? Folk leave everything with me. Whose things are you after?
 -> gwen_lp_menu
 
