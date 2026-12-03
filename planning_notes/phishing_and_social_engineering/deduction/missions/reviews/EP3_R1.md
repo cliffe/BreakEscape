@@ -227,3 +227,138 @@ Fixed in `96dbcd1b1` "Lodge EP3: review R1 fixes (visible telegraph, caps, reduc
 
 Tests: `npc-area-attack.test.mjs` 30/30, `validator-area-attack.test.mjs` 8/8, `validator-office-life-events` green.
 Wider run (202 related files, on the fixed tree): "Files: 195 passed, 7 failed, 202 total". On a rerun, 4 of the failed files pass. The other 2 (validator-phone-calls, validator-social-deduction) fail with ENOSPC on `/data/tmp` (/data is 100% full, 31 MB free): an environment failure, not EP3. The 7th failing file was not named in the captured output.
+
+## Round 2 (Opus delta)
+
+Delta review of `96dbcd1b1` against the R1 findings above. Read-only: no live game (the probe game is still
+with the user). Proof: `node test/js/npc-area-attack.test.mjs` 30/30, `validator-area-attack.test.mjs` 8/8
+(Node 22); 17 revert mutations on a `git archive` export of HEAD (`public/break_escape/js` + the test), one per
+fix, each run against the 30 tests; the validator `--no-graph --skip-ink` on 15 shipped and deduction
+scenarios. Phaser 3.60.0 sources (the version `games/show.html.erb` loads) fetched to
+`/data/tmp/scratch/ded-EP3R2/phaser/` for the clock and destroy checks.
+
+**Verdict: no blockers, no majors. B1 to M3 and m1 to m11 are closed in code, except m3 (not effective,
+reopened as a minor, R2-m1). B1 still needs the eyeball check below before L7 relies on the ring.**
+
+### Severity table (round 2)
+
+| # | Sev | Finding | Where |
+|---|---|---|---|
+| R2-m1 | minor | m3 not effective: `scene.time.now` is real time in Phaser 3.60, so a paused scene still counts the cooldown down; the test name claims what it does not prove | npc-area-attack.js:137-138; test:341-346 |
+| R2-m2 | minor | Unlit depth order differs from lit: at `LIGHT_DEPTH - 10` the ring and flash draw over the damage number, the NPC health bar, the LOS cone, bubbles and the combat screen flash | npc-area-attack.js:68-70 |
+| R2-m3 | minor | Reduced motion: the disc is full at two thirds of the wind-up, not at the landing, against the header and inline comments and the full-motion cue | npc-area-attack.js:202-210 |
+| R2-m4 | minor | `keepTint` cuts a punch's red hit flash on the winding-up NPC to about 50 ms | npc-area-attack.js:229-233; sprite-effects.js:20-46 |
+| R2-m5 | minor | AA2 is tested for imported and deduction globals only; worn, credit and server-owned are not | validator-area-attack.test.mjs:54-67 |
+
+Counts: **0 blocker, 0 major, 5 minor** (R2-m1 reopens R1 m3). Trivial, not counted: `watch()` adds three
+listeners to the page-lifetime dispatcher (main.js:143) on every `create()`; a stale instance's state is
+empty, so its handlers do nothing (other systems do the same).
+
+### 1. B1 by code
+
+`areaTellDepth()` (npc-area-attack.js:67-70) is `overlayDepth(890)` when `window.lightingSystem` exists, else
+`LIGHT_DEPTH - 10`. How other readable world effects pick depth:
+
+- `overlayDepth(d)` (constants.js:18-21) is `LIGHT_DEPTH + 10 + d/100` with lighting, else raw `d`. Damage
+  numbers use `overlayDepth(1000)` (damage-numbers.js:39), NPC health bars `overlayDepth(850)`
+  (npc-health-bars.js:84), interaction indicators `overlayDepth(999)` (interactions.js:631), the combat screen
+  flash `overlayDepth(10000)` (screen-effects.js:21).
+- The LOS cone (npc-los.js:504-509) uses the same rule written against the light map's own depth:
+  `lightMap.depth + 10 + 99.99` lit, `9999` unlit.
+- Bubbles: `LIGHT_DEPTH + 3` lit, `8500` unlit (npc-world-bubbles.js:105-109). Light map at `LIGHT_DEPTH`
+  (lighting.js:623), glows at +1 and +2 (lighting.js:146-152).
+
+**Lit (the lodge's case):** the ring sits at 100018.9: above the light map (100000), the glows and bubbles,
+and the health bars (100018.5); below damage numbers (100020), the LOS cone (100109.99) and the screen flash
+(100110). That is the same choice as the cone and the damage numbers, so it is certain to be above every
+floor (rooms.js:2050, 2086 put floors at `roomWorldY + 0.1`, from 64.1 up) and unaffected by darkness, by
+design. **Unlit:** 99990 is above every floor and world sprite (the highest world depth found is 9999, the
+debug hitbox and the cone), so it is visible. Raw `overlayDepth(890)` would not have been (floors south of
+y≈826 are higher), so the author was right not to use it unlit. The cost is R2-m2: unlit, the ring is above
+all the overlay markers rather than among them.
+
+The B1 test (test:368-382) pins both cases; reverting to `setDepth(2)` fails it, and so does using
+`overlayDepth(890)` unlit.
+
+**What code can't settle (the eyeball list, on a lit dark room such as the undercroft and on an unlit room):**
+
+1. The ring and the growing disc read clearly in the darkest room, and the violet (0x9b3dff, fill up to 0.55
+   alpha at the landing, npc-area-attack.js:216) has contrast on the lodge floor.
+2. The ring draws **over** the player and the Dreamer (it is above every sprite, lit and unlit, as the cone
+   is). Check the violet wash doesn't hide the player's feet or swallow the Dreamer's violet tell tint.
+3. Near a wall the ring is drawn over the wall top and into the next room, where the wave cannot reach
+   (`feetClear`). Check it doesn't read as danger behind the wall.
+4. Unlit: the impact flash over the "-15" damage number and the red screen flash (R2-m2).
+5. Reduced motion: the three steps and the `keypad_beep` ticks read as a countdown; `ui_reject` (miss) and
+   `ui_confirm` (ward) don't sound like menu noise.
+6. A punch on the Dreamer mid-wind-up still reads as a hit (R2-m4).
+
+### 2. Each fix
+
+Each revert mutation fails at least one test (pass/fail of 30): depth 2 → 29/1; unlit `overlayDepth(890)` →
+29/1; damage cap 40 → 29/1; cooldown floor 1500 → 29/1; rings cap 3 → 29/1; no tick → 29/1; no reduced-motion
+scale step → 29/1; no landing sound → 29/1; no `npc_ko` watch → 29/1; no `npc_hidden` watch → 29/1; no
+`active === false` in `spriteGone` → 28/2; `now` back to `Date.now()` → 29/1; `keepTint` a no-op → 29/1;
+`holding()` without the gone check → 29/1; no `hostile_area_wave:<id>` emit → 29/1; game.js `watch` line
+removed → 29/1; behaviour back to `isWindingUp` → 28/2. Unmutated 30/0.
+
+- **B1:** closed in code (above); eyeball pending.
+- **M1:** `AREA_ATTACK_LIMITS` (npc-area-attack.js:48-55) caps damage 15, cooldown ≥ 6000, rings 2;
+  `normaliseAreaAttack` (91-109) clamps them; the schema matches (scenario-schema.json:5359-5363) and is pinned
+  (validator test:87-100). 15 × 2 = 30 per missed cycle holds by construction, so no separate "damage × rings"
+  rule is needed. Plan G21's tiers are rewritten to the capped numbers. Closed.
+- **M2:** steps by scale with a tick (202-210), and every outcome has a sound (`AREA_SOUNDS`, 65; used at the
+  landing). Closed, with R2-m3 on the timing.
+- **M3:** `validate_area_attack.rb` AA1 to AA5, called from `validate_scenario.rb` (run list, after
+  `check_gated_door_credit`). The helpers it guards with `defined?` all exist (`carry_over_import_name`
+  validate_scenario.rb:6369, `network_ops_credit_globals` validate_network_ops.rb:258,
+  `GATED_SERVER_OWNED_GLOBALS` validate_scenario.rb:7627, `geom_room_dimensions` 6941, `GEOM_VISUAL_TOP` 6845,
+  `ValidateSocial::Deduction.server_owned_names` deduction.rb:1677). The `defined?` guards mean a later
+  rename would silently empty a read-only kind; R2-m5 covers the untested kinds. Closed.
+- **m1:** the three events are real and carry `npcId`: `npc_ko` (npc-hostile.js:451), `npc_hostile_state_changed`
+  with `isHostile: false` (npc-hostile.js:134, 306), `npc_hidden` (npc-behavior.js:484, emitted only for a
+  conscious hostile, which a winding-up NPC is). `getBehavior` exists (npc-behavior.js:370). Closed.
+- **m2:** Phaser 3.60 `GameObject.destroy` sets `active = false` and `scene = undefined`
+  (GameObject.js:897-900), so `spriteGone` is right. Closed.
+- **m3:** not effective, see R2-m1.
+- **m4 to m11:** as the outcomes table says (m11 deferred with a record). Closed.
+
+**R2-m1 detail.** Phaser 3.60 `Clock.update` sets `this.now = time` (Clock.js:353-355), and that `time` is
+the loop's `TimeStep.time`, which advances by the real elapsed time ("Real-world timer advance",
+TimeStep.js:709-710). `scene.pause()` (game-menu.js:334, hud.js:157) stops the clock's updates, so `now`
+freezes and then jumps forward on resume: the paused time still counts against the cooldown, as with
+`Date.now()`. The wind-up timer itself is fine (TimerEvents advance by `delta`, which a paused scene doesn't
+get). The test (test:341-346) checks only that `deps.now()` returns `scene.time.now`. **Fix:** arm the cooldown
+as a `d.delay(cooldownMs, …)` that sets a ready flag (a TimerEvent freezes with the scene), or add up the
+behaviour update's `delta`; rename or extend the test. Harm is small: a resumed player still gets a full
+wind-up (≥ 1140 ms) before any damage.
+
+**R2-m2 fix:** unlit, put the ring just under the unlit bubbles (e.g. 8400) if world depths stay below that,
+or accept and record it. Not a fairness problem: the ring is visible either way.
+
+**R2-m3 fix:** start the disc at 0 (edge only) and step to ⅓ at T/3, ⅔ at 2T/3, with the flash and sound at T,
+so it's tick, tick, landing; or correct the comments. Update test:401-415, which pins the current timing.
+
+**R2-m4 fix:** skip `keepTint` while `window.spriteEffects.activeTints` holds the sprite (the flash's
+`onComplete` already restores the tint it found, sprite-effects.js:40-43).
+
+### 3. Opt-in
+
+- `npc-behavior.js:2978-2980`: `this.config.hostile.areaAttack && …` is checked first, so `holding()` and
+  `tryStart()` are never called for an NPC without the key; the test runs the real method body and throws if
+  `holding` is asked (test:438-462). Inert.
+- `game.js:2224`: `watch()` registers three listeners; each calls `isWindingUp(id)`, a Map lookup that is false
+  when no NPC has the key, so nothing happens. Inert.
+- Corpus: no scenario or fixture has `areaAttack` (grep of `scenarios/` and `test/fixtures/`; the lodge's
+  `eh_lodge` has none yet). Validator `--no-graph --skip-ink` on m01, m04, m07, m08, m10,
+  showcase_deduction_board/verdicts/kit/tamper, test_social_deduction_a/b/c/d, ca12_visitor_tailgater and
+  test_phone_calls: all exit 0 with **0 `[AA` lines** and no rule error. (`test/fixtures/deduction_*` are request
+  bodies, not scenarios.) Caveat: run on the shared tree, which had other sessions' uncommitted edits to
+  `validate_scenario.rb`.
+
+### 4. Anything new
+
+R2-m2 to R2-m5 above. Nothing touches what the server serves or access checks (the ward is an ordinary synced
+global, AA2 guards the read-only ones). Per AGENTS.md, a round with no blockers or majors after round 2 ends
+the loop: the five minors can go to the lodge's L7 packet or a small EP3 follow-up, and B1 closes on the
+eyeball check.
