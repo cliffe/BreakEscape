@@ -57,6 +57,10 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 - **Index-only patch** (a shared file with others' unstaged edits): write the blob with `git hash-object -w`, stage it
   with `git update-index --cacheinfo`, check `git diff --cached --name-only` shows only that file, then a plain
   `git commit -m …` with **no pathspec**: `git commit -- <path>` commits the working-tree file and drops the patch.
+- **After any temporary-index commit** (`GIT_INDEX_FILE=… commit-tree` or `commit`), refresh the shared index for
+  those paths with `git reset -q HEAD -- <paths>` (index only; the working tree is untouched). A stale shared index
+  made the next agent's commit silently revert six paths (c45d3babd, 3 Dec). Before any commit, `git diff --cached
+  --name-only` must list only your paths; if it lists others, stop and report, never commit over them.
 - **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
