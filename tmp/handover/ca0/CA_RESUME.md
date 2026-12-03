@@ -2585,3 +2585,14 @@ NEXT after reset (3 Dec): character pipelines for kofi_mensah/ross_garside/craig
 - BE0: stock six + seated allowed by standing rule. Sonnet agent in b-ca-art-r8 doing Ross walk char (8 dir, stock six, seated, import, drift audit, test-js) + fixed GIF. No scenario wiring yet.
 - SENT Wi-Fi contrast 909002e3f + 2x crop to BE0 (rows on device surface tokens; test_ops_wifi_panel not shot: no Mission row). Owner form 0312 can now go out.
 - T516 running with Wi-Fi fix. Parallel now: (1) Ross walk (Sonnet, b-ca-art-r8, no browser); (2) ca13 trailer r3 (Sonnet, this worktree, browser slot a): unhide paste text + retake UI-changed shots, render, review copies -> CA0 builds NEW review page; (3) ca20 persona playtest Priya (Sonnet, slot b) -> SCR/pt_ca20/REPORT.md. Queued for slot b: ca16 persona playtest, then ca13 persona playtest.
+
+## SNAPSHOT 16 (3 Dec): authoritative after compaction
+Landed: T500 ca16-owner, T501 proof5, T502 ca13 r1, T503 r2 minors. T516 running with Wi-Fi contrast 909002e3f (sent with 2x crop).
+Owner form be0-owner-0312 (BE0's) carries: Samira/Craig/Kofi talk inits (defaults Samira t02, Craig t03, Kofi t02), Ross visemes (a OK / b thinner small_open / c notes), Wi-Fi panel crop. Answers come via BE0.
+Running agents:
+- a9c01ef5baec8b62e Ross walk char (Sonnet, b-ca-art-r8): GIF rebuild, 8-dir stock six + seated, import, headshot, drift audit, test-js, contact tmp/handover/ca0/art_r8/ross_walk/ross_walk_contact.png. No wiring. Then CA0 looks -> later wire ross into ca16 (replace placeholder sprite) once all 3 ca16 chars ready.
+- a8cd5a301aaca8636 ca13 trailer r3 (Sonnet, b-ca-trailers-next, slot A): unhide paste text t02/t02b, retake UI-changed shots, render r3 3 aspects, review copies SCR/review/ca13_r3/. Then CA0 builds a NEW review page (old LDSHVzc9 gone) from artifacts/ca_trailers_review.html + build9.py pattern, feedback/ca_trailers_r9 (or ca13_r3), record URL in artifacts/INDEX.md, page persists inputs to localStorage; hash (video-only) to BE0.
+- a897947ec60215a47 ca20 persona playtest Priya (Sonnet, slot B) -> SCR/pt_ca20/REPORT.md (rubric). Then queue ca16 persona playtest, then ca13 (one per agent, slot B). Findings -> fix agents (Sonnet) on new branches off main.
+After owner picks: Samira/Craig/Kofi pick bust -> visemes --from-talk (+ blink/shape edits like Ross: tools/pixellab_overrides/<key>/visemes/cells) -> labelled owner sheet -> walk char stock six + seated -> wire into ca16 (Ross, Craig, Samira) and ca20 (Kofi).
+PixelLab: Tier 3, 10000/period (~9865 left 3 Dec). One owner yes per art item still.
+Gotchas: talk init == pipeline bust stage; label every picks image inside the image; artifact watch "not found" notices: verify with read; wt-clean.sh --apply later for landed worktrees (b-ca16-owner, b-proof5, b-ca13-r2, b-ca-r2-minors, b-kit-fix, b-ca02-q2, b-wifi-contrast after T516).
