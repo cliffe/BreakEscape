@@ -152,6 +152,7 @@ const TABLE = {
     kindAccuse: 'accused',
     kindReport: 'reported',
     kindKo: 'knocked out',
+    kindFight: 'started a fight',
     kindAct: 'acted on',
     kindTrust: 'vouched for',
     kindFinal: 'final call',

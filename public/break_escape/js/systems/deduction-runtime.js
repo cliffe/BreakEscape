@@ -365,12 +365,12 @@ export function installDeductionRuntime({
         return null;
     }
 
-    function verdictToast(s, kind, answer, earlyOpen) {
+    function verdictToast(s, kind, answer, earlyOpen, source) {
         if (revealMode === 'now') {
             const t = isObj(answer.truth) ? answer.truth : {};
             toast(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
         } else if (kind !== 'final' && kind !== 'none') {
-            toast(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': kindWord(S, kind) }));
+            toast(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': source === 'fight' ? S.kindFight : kindWord(S, kind) }));
         }
     }
 
@@ -383,11 +383,11 @@ export function installDeductionRuntime({
     }
 
     /** Apply a verdict answer (a first answer or a stored replay). */
-    async function applyVerdictAnswer(s, value, kind, answer, earlyOpen) {
+    async function applyVerdictAnswer(s, value, kind, answer, earlyOpen, source) {
         writeState(`${PREFIX.pv}${s}`, null);
         if (answer && answer.recorded) {
             matchMark(s, value);
-            verdictToast(s, kind, answer, earlyOpen);
+            verdictToast(s, kind, answer, earlyOpen, source);
             await runEffects(answer.effects);
             maybeCloseHint();
             return { recorded: true, outcome: answer.outcome };
@@ -404,7 +404,7 @@ export function installDeductionRuntime({
         try {
             if (readG(key) === undefined) return { recorded: false, reason: 'settled' };
             const answer = await request('verdict', { suspect: s, value, kind, source });
-            return await applyVerdictAnswer(s, value, kind, answer, earlyOpen);
+            return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
             return { recorded: false, pending: keepsEntry(error), error };
@@ -1013,22 +1013,41 @@ export function installDeductionRuntime({
         const ask = window.gameConfirm;
         if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
         fightAsking = s;
+        // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
+        const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
         try {
             let yes = false;
             try {
-                yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
+                yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }) + (strictFight ? S.firstPunchStrict : ''), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
             } catch (e) { yes = false; }
             if (yes !== true) return { started: false, reason: 'not yet' };
+            // The suspect turned hostile while the confirm was up: the fight is on, nothing to record (R1-6)
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
             const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
             const offline = typeof navigator !== 'undefined' && navigator && navigator.onLine === false;
             if (refusal || offline) { warn(S.fightRefused); return { started: false, reason: refusal || 'offline' }; }
             const earlyOpen = !decidable(s);
-            const out = await enqueue(async () => {
+            // The debrief's "Named by starting a fight" mark goes down first so a reload cannot lose it;
+            // it is cleared when the answer is not a recorded verdict (R1-5)
+            const fightKey = `${PREFIX.fight}${s}`;
+            writeState(fightKey, true);
+            const job = enqueue(async () => {
                 const answer = await request('verdict', { suspect: s, value: 'guilty', kind: 'ko', source: 'fight' });
-                if (answer && answer.recorded) writeState(`${PREFIX.fight}${s}`, true);
-                return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen);
+                if (!(answer && answer.recorded)) writeState(fightKey, null);
+                return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen, 'fight');
             });
+            // No time limit on the server is no fight (R1-2); a late recorded answer still updates the case
+            let timer = null;
+            const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, limit: true }), verdictLimitMs); });
+            const out = await Promise.race([job, limit]);
+            clearTimeout(timer);
+            if (out && out.limit) {
+                job.then((late) => { if (!(late && late.recorded)) writeState(fightKey, null); }, () => writeState(fightKey, null));
+                warn(S.fightRefused);
+                return { started: false, reason: 'limit' };
+            }
             if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            writeState(fightKey, null);
             warn(S.fightRefused);
             return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
         } finally {

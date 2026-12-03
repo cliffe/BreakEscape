@@ -45,6 +45,7 @@ const quiet = (fn) => { const l = console.log; console.log = () => {}; try { ret
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 let damaged = [];
+let reach = true; // the cone check, for the punch and for the fresh hit after "Fight"
 // One punch landing on every listed NPC (cone stubbed to "hit"); sprites at x = distance from the player
 function punch(sprites) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
@@ -52,7 +53,8 @@ function punch(sprites) {
     damaged = [];
     const fake = {
         getCurrentModeConfig: () => ({ damage: 10 }),
-        bodyOverlapsCone: () => true,
+        bodyOverlapsCone: () => reach,
+        stillInReach: PlayerCombat.prototype.stillInReach,
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
         hitboxGraphics: null
     };
@@ -155,4 +157,19 @@ test('a koImmune witness never reaches the gate', () => {
     assert.equal(gated, 0);
     assert.deepEqual(damaged, []);
     assert.equal(emitted.length, 0);
+});
+
+test('EP1-R1-3: "Fight" recorded but the suspect has moved out of reach: hostile and npc_attacked, no damage', async () => {
+    reset();
+    npcs.set('ded_g', { id: 'ded_g' });
+    const f = stubRuntime(new Set(['ded_g']), 'wait');
+    punch([['ded_g', 8]]);
+    reach = false;
+    try {
+        f.resolve({ started: true });
+        await tick(); await tick();
+    } finally { reach = true; }
+    assert.deepEqual(damaged, []);
+    assert.equal(sys.isNPCHostile('ded_g'), true);
+    assert.deepEqual(named('npc_attacked:ded_g'), ['npc_attacked:ded_g']);
 });

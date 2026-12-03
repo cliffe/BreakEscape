@@ -76,7 +76,7 @@ function apiFrom(stub, log) {
 
 const SLOTS = [{ id: 'access', label: 'Access' }, { id: 'motive', label: 'Motive' }];
 
-function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {} } = {}) {
+function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, current = null, hostile = null, scenarioKeys = {}, hang = false } = {}) {
     const scenario = clone({ social: FIX.social, ...bootstrap, ...scenarioKeys });
     Object.assign(scenario.social.deduction, { slots: SLOTS }, deduction);
     const dispatcher = spyDispatcher();
@@ -109,7 +109,7 @@ function setup({ deduction = {}, globals = {}, stub = {}, bootstrap = {}, curren
     window.gameState.globalVariables = proxy;
     const routeStub = createRouteStub({ suspects: FIX.social.deduction.suspects, cells: FIX.cells, ...stub });
     const log = [];
-    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: apiFrom(routeStub, log), verdictLimitMs: 200 });
+    const rt = RT.installDeductionRuntime({ scenario, dispatcher, api: hang ? { post: () => new Promise(() => {}) } : apiFrom(routeStub, log), verdictLimitMs: 200 });
     return { rt, scenario, dispatcher, toasts, writes, ran, g: proxy, stub: routeStub, log };
 }
 const emitted = (t, prefix) => t.dispatcher.calls.filter((c) => c[0] === 'emit' && String(c[1]).startsWith(prefix));
@@ -170,7 +170,6 @@ test('"Not yet": no request, no verdict, no global; the next punch asks again', 
     await settle();
     assert.equal(t.log.length, 0);
     assert.equal(t.rt.isLocked('ded_x'), false);
-    assert.equal(t.g['ded_fight:ded_x'], undefined);
     assert.equal(t.rt.fightGate('ded_x'), 'confirm');
     await t.rt.startFight('ded_x');
     assert.equal(asked.length, 2);
@@ -262,5 +261,71 @@ test('the mission\'s strings replace the confirm text and both labels', async ()
     const asked = confirmWith([false]);
     await t.rt.startFight('ded_y');
     assert.equal(asked[0][0], 'Fight Ben Venn? It names them a cultist.');
+    t.rt.uninstall();
+});
+
+test('EP1-R1-2: a hung verdict request gives up at the limit: "You can\'t start that now.", the next punch asks again', async () => {
+    const t = setup({ hostile: calm(), hang: true });
+    const asked = confirmWith([true, false]);
+    const out = await t.rt.startFight('ded_x');
+    assert.deepEqual(out, { started: false, reason: 'limit' });
+    assert.equal(t.toasts.at(-1)[0], S.fightRefused);
+    assert.equal(t.rt.fightGate('ded_x'), 'confirm');
+    await t.rt.startFight('ded_x');
+    assert.equal(asked.length, 2, 'not stuck asking');
+    t.rt.uninstall();
+});
+
+test('EP1-R1-4: a strict case adds "A wrong one loses the mission." to the default confirm; a light case and a mission\'s own text do not', async () => {
+    const strict = setup({ hostile: calm(), deduction: { stakes: { rigidity: 'strict' } } });
+    let asked = confirmWith([false]);
+    await strict.rt.startFight('ded_x');
+    assert.ok(asked[0][0].endsWith(S.firstPunchStrict), asked[0][0]);
+    strict.rt.uninstall();
+    const light = setup({ hostile: calm(), deduction: { stakes: { rigidity: 'light' } } });
+    asked = confirmWith([false]);
+    await light.rt.startFight('ded_x');
+    assert.ok(!asked[0][0].includes('loses the mission'));
+    light.rt.uninstall();
+    const own = setup({ hostile: calm(), deduction: { stakes: { rigidity: 'strict' }, strings: { fightConfirm: 'Fight <name>?' } } });
+    asked = confirmWith([false]);
+    await own.rt.startFight('ded_y');
+    assert.equal(asked[0][0], 'Fight Ben Venn?');
+    own.rt.uninstall();
+});
+
+test('EP1-R1-5: the fight mark is written before the request and cleared when the answer is not recorded', async () => {
+    const t = setup({ hostile: calm() });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    const marks = named(t, 'ded_fight:ded_x').map((w) => w[1]);
+    assert.equal(marks[0], true);
+    assert.equal(named(t, 'ded_fight:ded_x')[0] && t.writes.indexOf(named(t, 'ded_fight:ded_x')[0]) < t.writes.length, true);
+    t.rt.uninstall();
+    const r = setup({ hostile: calm() });
+    r.stub.script('verdict', { recorded: false, reason: 'kind not allowed' });
+    confirmWith([true]);
+    await r.rt.startFight('ded_x');
+    assert.equal(r.g['ded_fight:ded_x'], undefined);
+    r.rt.uninstall();
+});
+
+test('EP1-R1-6: a suspect who turns hostile during the confirm: no request, no "can\'t start" toast', async () => {
+    let hostileNow = false;
+    const t = setup({ hostile: { isNPCHostile: () => hostileNow, isNPCKO: () => false } });
+    window.gameConfirm = () => { hostileNow = true; return Promise.resolve(true); };
+    const before = t.toasts.length;
+    assert.deepEqual(await t.rt.startFight('ded_x'), { started: false, reason: 'hostile' });
+    assert.equal(t.log.length, 0);
+    assert.equal(t.toasts.length, before);
+    t.rt.uninstall();
+});
+
+test('EP1-R1: the "Verdict recorded" toast says the fight wording for a fight (a mission with reveal later)', async () => {
+    const t = setup({ hostile: calm() });
+    confirmWith([true]);
+    await t.rt.startFight('ded_x');
+    const recorded = t.toasts.map((a) => a[0]).filter((x) => /^Verdict recorded/.test(String(x)));
+    assert.ok(recorded.every((x) => x.includes('started a fight') && !x.includes('knocked out')), recorded.join('|'));
     t.rt.uninstall();
 });

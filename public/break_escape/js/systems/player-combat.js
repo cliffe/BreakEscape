@@ -50,10 +50,21 @@ function landPunch(combat, npcId, damage, wasHostile) {
   }
 
   // Damage the NPC (now hostile or was already hostile)
-  combat.applyDamage(npcId, damage);
+  if (damage > 0) combat.applyDamage(npcId, damage);
 }
 
 export class PlayerCombat {
+  /** Is this NPC (still) inside the punch cone with a clear line from the player's feet? */
+  stillInReach(npcSprite, punchRange) {
+    try {
+      if (!npcSprite || !window.player) return false;
+      const feet = playerFeet(window.player) || { x: window.player.x, y: window.player.y };
+      const direction = window.player.lastDirection || 'down';
+      if (!this.bodyOverlapsCone(npcSprite.body, window.player.x, window.player.y, direction, punchRange)) return false;
+      return wallClearFrom(feet, npcSprite, { combat: true });
+    } catch (e) { return false; }
+  }
+
   constructor(scene) {
     this.scene = scene;
     this.lastPunchTime = 0;
@@ -500,7 +511,11 @@ export class PlayerCombat {
         console.log(`Punch held: ${nearest.npcId} is a case suspect; asking first`);
         if (typeof ded.startFight === 'function') {
           Promise.resolve(ded.startFight(nearest.npcId)).then((r) => {
-            if (r && r.started === true) landPunch(this, nearest.npcId, punchDamage);
+            if (!r || r.started !== true) return;
+            // The confirm can stay up while the suspect walks off: the verdict stands and the fight is on,
+            // but the fresh hit only lands when they are still in reach (EP1-R1-3)
+            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage);
+            else landPunch(this, nearest.npcId, 0);
           }).catch((e) => console.warn('Fight confirm failed', e));
         }
         return;
