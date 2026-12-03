@@ -253,7 +253,7 @@ export const FEET_HALF_H = 5;
 export const FEET_TOUCH = 1;
 const ART_FEET_BELOW_CENTRE = 2;
 const AWAY = { south: { dx: 0, dy: 1 }, north: { dx: 0, dy: -1 }, east: { dx: 1, dy: 0 }, west: { dx: -1, dy: 0 } };
-export function approachTarget(obj, rect, elevation = 0) {
+export function approachTarget(obj, rect, elevation = 0, forceSide = null) {
     if (!obj || !rect) return null;
     if (![rect.left, rect.right, rect.top, rect.bottom, elevation].every(Number.isFinite)) return null;
     const elev = elevation > 0 ? elevation : 0;
@@ -262,11 +262,15 @@ export function approachTarget(obj, rect, elevation = 0) {
     const at = (side, x, y, reach) => ({ x, y, side, away: AWAY[side], reach });
     const uf = obj.affordance?.useFrom;
     let side = 'south';
-    if (uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy)) {
+    if (forceSide) {
+        // a fallback side (approachCell when the named or default side has no route): never for a lifted item
+        if (!AWAY[forceSide] || elev > 0) return null;
+        side = forceSide;
+    } else if (uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy)) {
         if (elev > 0 || (uf.dx === 0 && uf.dy === 0)) return null;
         side = Math.abs(uf.dy) > Math.abs(uf.dx) ? (uf.dy > 0 ? 'south' : 'north') : (uf.dx > 0 ? 'east' : 'west');
     }
-    const reach = uf ? 16 : 24;
+    const reach = (uf || forceSide) ? 16 : 24;
     const feetY = base + ART_FEET_BELOW_CENTRE;
     // Behind the item: the drawn feet go in from its top edge to where its table top or counter
     // ends (about a third of the way down), not a body-height above its top
@@ -2929,12 +2933,16 @@ export class NPCNeedsSystem {
     _visitPlace(s, v) {
         if (v.at.objectId) {
             const obj = this.world.getObject(v.at.objectId);
-            if (!obj || !this._reachable(s, obj) || this._roomForbidden(s, obj.roomId)) return null;
+            // v.why: the last reason no visit could start, read as the reason if the visit times out
+            if (!obj) { v.why = 'no_object'; return null; }
+            if (!this._reachable(s, obj)) { v.why = 'unreachable'; return null; }
+            if (this._roomForbidden(s, obj.roomId)) { v.why = 'room_forbidden'; return null; }
             return { targetId: obj.id };
         }
         const p = this.world.npcPos(v.at.npcId);
-        if (!p || this._roomForbidden(s, p.roomId)) return null;
+        if (!p || this._roomForbidden(s, p.roomId)) { v.why = p ? 'room_forbidden' : 'no_target'; return null; }
         const cell = typeof this.world.cellBeside === 'function' ? this.world.cellBeside(v.at.npcId, s.npcId, { avoidRooms: this._avoidRooms(s) }) : { x: p.x + 32, y: p.y };
+        if (!cell) v.why = 'unreachable';
         return cell ? { targetId: v.at.npcId, cell } : null;
     }
 
@@ -2947,8 +2955,8 @@ export class NPCNeedsSystem {
         if (cleared || this.clockMs - v.queuedAt >= limit) {
             s.visits.shift();
             if (cleared) s.checked.delete(v.data.resourceId);
-            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId || v.at.npcId, reason: cleared ? 'cleared' : undefined });
-            this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, ...(cleared ? { reason: 'cleared' } : {}) });
+            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId || v.at.npcId, reason: cleared ? 'cleared' : (v.why || 'timeout') });
+            this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason: cleared ? 'cleared' : (v.why || 'timeout') });
             return false;
         }
         // Review R1 M1: a check visit waits out the barrier or workaround icon (a job's icon would
@@ -3706,7 +3714,7 @@ export class NPCNeedsSystem {
         const job = s.job;
         const start = this.world.npcPos(s.npcId) || s.home;
         if (!job || !start) return null;
-        const cellOf = (oid) => { const o = this.world.getObject(oid); return o ? { o, c: this.world.approachCell(o) } : null; };
+        const cellOf = (oid) => { const o = this.world.getObject(oid); return o ? { o, c: this.world.approachCell(o, { npcId: s.npcId }) } : null; };
         const legs = [start];
         if (job.kind === 'carry' && job.itemId) { const it = cellOf(job.itemId); if (it?.c) legs.push(it.c); }
         const t = cellOf(job.targetId);
@@ -3761,7 +3769,7 @@ export class NPCNeedsSystem {
         const job = s.job;
         const destId = job.phase === 'goto_item' ? job.itemId : job.targetId;
         const obj = job.visit?.cell ? null : this.world.getObject(destId);
-        let cell = job.visit?.cell ? { ...job.visit.cell } : (obj ? this.world.approachCell(obj) : null);
+        let cell = job.visit?.cell ? { ...job.visit.cell } : (obj ? this.world.approachCell(obj, { npcId: id }) : null);
         if (!cell) { this._failJob(s, 'no_approach'); return; }
         if (job.phase === 'queued') {
             const place = this._queuePlace(s, obj);
@@ -5889,35 +5897,94 @@ export function createEngineWorld() {
             const f = findSprite(id);
             return f ? describe(f.roomId, f.key, f.sp) : null;
         },
+        // opts.npcId: the NPC that will walk there. When the first stand cell has no route from it
+        // (a sprite against a south wall: the cell past the wall is walkable floor of nothing), the
+        // other probes, then the other sides, then the old nearest-cell search are tried, and the
+        // first with a route wins. No route anywhere (or no path answer) keeps the first cell.
         approachCell(obj, opts) {
             const pm = W().pathfindingManager;
             const uf = obj.affordance?.useFrom;
             if (pm?.findNearestWalkableWorldCell) {
-                // Feet at the item's floor base (approachTarget): a desk keeps the old aim (its user
-                // sits behind it), and window.__needsLegacyApproach restores the old one for A/B checks
                 const sp = obj._sprite;
                 const geo = !obj.desk && !opts?.legacy && !W().__needsLegacyApproach && sp && !sp.destroyed ? spriteRect(sp) : null;
-                const aim = geo ? approachTarget(obj, geo, sp.elevation ?? 0) : null;
                 const magnetOnTable = !!(obj.affordance?.magnet && sp && W().tableDrop?.approach);
-                if (aim && !magnetOnTable) {
+                const pos = opts?.npcId && pm.findWorldPath ? this.npcPos(opts.npcId) : null;
+                let budget = 14;
+                let first = null;
+                // true when this candidate is the answer: no route check wanted, or it has a route
+                const take = (c) => {
+                    if (!c) return false;
+                    if (!first) first = c;
+                    if (!pos) return true;
+                    if (budget-- <= 0) return false;
+                    return this._pathOk(pos, c) !== false;
+                };
+                const seen = new Set();
+                // at most PER_SIDE distinct cells per side: every cell past a wall is refused alike
+                const PER_SIDE = 3;
+                const sideCells = (aim) => {
+                    const out = [];
                     for (const p of approachProbes(aim)) {
                         const c = pm.findNearestWalkableWorldCell(p.x, p.y, 0);
-                        if (c) return c;
+                        if (!c) continue;
+                        const k = `${c.x},${c.y}`;
+                        if (seen.has(k)) continue;
+                        seen.add(k);
+                        out.push(c);
+                        if (out.length >= PER_SIDE) break;
+                    }
+                    return out;
+                };
+                if (geo && !magnetOnTable) {
+                    const elev = sp.elevation ?? 0;
+                    const aim = approachTarget(obj, geo, elev);
+                    if (aim) {
+                        for (const c of sideCells(aim)) if (take(c)) return c;
+                        // Other sides, the one facing away from the first aim before the two lateral
+                        if (pos) {
+                            const opp = { south: 'north', north: 'south', east: 'west', west: 'east' }[aim.side];
+                            const lat = (aim.side === 'south' || aim.side === 'north') ? ['east', 'west'] : ['south', 'north'];
+                            for (const sd of [opp, ...lat]) {
+                                const a2 = approachTarget(obj, geo, elev, sd);
+                                if (a2) for (const c of sideCells(a2)) if (take(c)) return c;
+                            }
+                        }
                     }
                 }
                 if (uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy)) {
                     const c = pm.findNearestWalkableWorldCell(obj.x + uf.dx * TILE, obj.y + uf.dy * TILE, 1);
-                    if (c) return c;
+                    if (take(c)) return c;
                 }
                 // Slice 23: a magnet standing on a table is used from the table's edge (item-drop.js)
                 if (magnetOnTable) {
                     const c = W().tableDrop.approach(sp, obj.roomId, (x, y, r) => pm.findNearestWalkableWorldCell(x, y, r));
-                    if (c) return c;
+                    if (take(c)) return c;
                 }
                 // Item on the floor: stand on it. Furniture: the nearest walkable cell.
-                return pm.findNearestWalkableWorldCell(obj.x, obj.y, 3);
+                const legacy = pm.findNearestWalkableWorldCell(obj.x, obj.y, 3);
+                if (take(legacy)) return legacy;
+                return first || legacy;
             }
             return { x: obj.x, y: obj.y + TILE };
+        },
+        // Route check for approachCell: false only when the pathfinder answers "no path"; an unready
+        // grid, no answer, or a cell the NPC already stands at reads as fine (as reachable() does).
+        _pathOk(pos, cell) {
+            const pm = W().pathfindingManager;
+            if (!pm?.findWorldPath) return true;
+            if (Math.hypot(pos.x - cell.x, pos.y - cell.y) < TILE) return true;
+            const pf = pm.worldPathfinder;
+            const canSync = !!(pf && pf.enableSync && pf.disableSync);
+            let ok = false, called = false;
+            if (canSync) pf.enableSync();
+            try {
+                pm.findWorldPath(pos.x, pos.y, cell.x, cell.y, p => { called = true; ok = !!(p && p.length); });
+            } catch (e) {
+                return true;
+            } finally {
+                if (canSync) pf.disableSync();
+            }
+            return called ? ok : true;
         },
         // Open-room trips (plan 2.4). The door of a shut, unloaded room that a loaded room holds: a
         // sprite in a loaded room's doorSprites whose connectedRoom is `roomId`, still shut, unlocked,
@@ -6010,7 +6077,7 @@ export function createEngineWorld() {
             const pm = W().pathfindingManager;
             const pos = this.npcPos(id);
             if (!pm?.findWorldPath || !pos) return true;
-            const cell = this.approachCell(obj);
+            const cell = this.approachCell(obj, { npcId: id });
             if (!cell) return false;
             // Already standing at it (an NPC at its own desk): EasyStar gives no path
             // when start and end share a tile, which read as unreachable and sent the

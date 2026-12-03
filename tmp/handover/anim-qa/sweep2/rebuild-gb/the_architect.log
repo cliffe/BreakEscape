@@ -1,0 +1,8 @@
+downloaded 475 KB for Make portrait for The Architect
+A man in his sixti
+renamed animation folders to template ids: {'cross_punch_attack-53104faf': 'cross-punch', 'cross_punch_attack': 'cross-punch', 'falling_backward': 'falling-back-death', 'jab_attack': 'lead-jab', 'taking_a_punch': 'taking-punch', 'walking': 'walk'}
+pose_drink frames taken from state 'standing, drinking from a mug held up to the mouth'
+pose_phone frames taken from state 'standing, holding a slim modern smartphone flat against the ear with the right hand, elbow raised'
+pose_use frames taken from state 'standing, right arm bent reaching forward with the right hand at chest height pressing a button, lef'
+the_architect.png has 3 frame(s) edited by hand and not saved as overrides, e.g. pose_drink_north_frame_000, pose_phone_north_frame_000, pose_use_north_frame_000.
+Adopt them first: python3 tools/pixellab_drift_audit.py the_architect --adopt  (or pass --ignore-drift to discard them)

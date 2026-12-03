@@ -1,0 +1,13 @@
+{
+  "frameSize": 128,
+  "visemes": [
+    "rest",
+    "teeth",
+    "round",
+    "small_open",
+    "medium_open",
+    "wide_open",
+    "blink"
+  ],
+  "source": "pixellab /animate-with-text-v3 talk frames (4 frames, bust as first and last), lower face pasted on the bust from row 23 down (nose kept): teeth:hand cell (tools/pixellab_overrides/ross_garside/visemes/cells/teeth.png), round:hand cell (tools/pixellab_overrides/ross_garside/visemes/cells/round.png), small_open:hand cell (tools/pixellab_overrides/ross_garside/visemes/cells/small_open.png), medium_open:medium_open_t02_f2 (head +0,-2px), wide_open:wide_open_t02_f1 (head +0,-2px, jaw +2 rows), blink:hand cell (tools/pixellab_overrides/ross_garside/visemes/cells/blink.png) | teeth, round and small_open cells are PixelLab /edit-image-pro-flash edits of ross_garside's talk init (b06), one written prompt per shape, only an ellipse round the mouth (rows 23 and below) composited onto the init and snapped to the init's palette. blink is the same kind of edit on the eye box (skin-tone lids, thin darker lash line). medium_open and wide_open are talk frames medium_open_t02_f2 and wide_open_t02_f1. Takes: teeth_e03, round_e01, small_open_e01, blink_e01. CA art r8, 3 Dec 2026."
+}
