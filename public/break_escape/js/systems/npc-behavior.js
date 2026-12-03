@@ -3889,7 +3889,10 @@ export class NPCBehavior {
         // early return below records nothing and a reload would re-apply startHostile (R3 m1)
         if (!hostile && this._startHostileOnReveal) window.npcHostileSystem?.recordCalm?.(this.npcId);
         this._startHostileOnReveal = false;
-        if (this.hostile === hostile) return; // No change
+        // No change, unless the hostile system still has it hostile: a punched NPC is turned hostile
+        // through the system alone (player-combat landPunch), so this flag can read calm while the
+        // system says hostile, and a calm set must still reach the system (live run 2, Part 4 step 1)
+        if (this.hostile === hostile && (hostile || window.npcHostileSystem?.isNPCHostile?.(this.npcId) !== true)) return;
         if (hostile) { window.seating?.unseatNPC?.(this); this._playerPass = null; }
 
         this.hostile = hostile;

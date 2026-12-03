@@ -612,7 +612,10 @@ export function installDeductionRuntime({
             try {
                 const behavior = window.npcBehaviorManager?.getBehavior?.(s);
                 if (behavior && typeof behavior.setHostile === 'function') behavior.setHostile(false);
-                else window.npcHostileSystem?.setNPCHostile?.(s, false);
+                // A punched suspect is hostile in the system only (the behaviour's own flag can read calm and
+                // skip the call): the system is the truth the chase and the attacks read, so calm it directly
+                if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
+                if (behavior) { behavior.chasePath = []; behavior.chasePathIndex = 0; behavior.sprite?.clearTint?.(); }
                 out.push(s);
             } catch (e) { /* a failed stand-down never blocks the close */ }
         }
@@ -904,6 +907,13 @@ export function installDeductionRuntime({
      * movement and the inventory guard from the call; step 0's ending warning (skipped in a concluded
      * mission); one syncConfirmed; one deduction/finish; skippedTasks; the effects in their order.
      */
+    /** A Finish that did not go through (the server refused or errored: live run 1, L7 Part 1 step 3, one 500) leaves
+     *  the debrief closed, since the view closes its overlay first, and nothing else reopens it: the toast says "open
+     *  the case file to try again" and the player cannot. Bring it back once the finish has let go (a next-frame hop). */
+    function reopenDebriefSoon() {
+        setTimeout(() => { try { if (installed && !finishing && closedNotFinished()) openDebrief(); } catch (e) { /* the toast stands */ } }, 0);
+    }
+
     async function finishDebrief({ concluded = false } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
@@ -931,7 +941,7 @@ export function installDeductionRuntime({
             // 2. the request
             const { answer, error } = await queued('finish', { endingConfirmed });
             if (error || !answer) {
-                if (!over) warn(S.toastFinishStopped);
+                if (!over) { warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
                 else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
@@ -945,7 +955,7 @@ export function installDeductionRuntime({
             await runEffects(list);
             // 4. settled or not
             if (answer.settled !== true) {
-                if (over) scheduleFinishRetry(); else warn(S.toastFinishStopped);
+                if (over) scheduleFinishRetry(); else { warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 return { ok: false, reason: 'unsettled' };
             }
             const credits = creditsGlobals();

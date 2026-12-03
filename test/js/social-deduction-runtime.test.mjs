@@ -893,6 +893,18 @@ test('Finish: settled false and a failed request toast "could not be closed yet"
     t.rt.uninstall();
 });
 
+// Live run 1 (L7 Part 1 step 3): one Finish got a server 500; the view had already closed the overlay, nothing
+// reopened the debrief, and the toast said "open the case file to try again" with no way to
+test('Finish: a failed request or an unsettled answer brings the debrief back so Finish can be pressed again', async () => {
+    const t = finishSetup('B');
+    t.stub.fail('finish', 500);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 1, 'the debrief is launched again after a failed Finish');
+    assert.equal(t.launches[0][2].view, 'debrief');
+    t.rt.uninstall();
+});
+
 test('Finish refuses without a request unless the case view is closed, disclosed and not finished', async () => {
     const t = setup({ fixture: FX.B });
     assert.equal((await t.rt.finishDebrief()).reason, 'state');

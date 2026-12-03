@@ -237,6 +237,25 @@ test('close stands down every hostile standing suspect (behaviour setHostile), l
     t3.rt.uninstall();
 });
 
+// Live run 2, Part 4 step 1: a punched suspect is hostile in the hostile system only, so the behaviour's
+// own flag reads calm and its setHostile(false) is a no-op: the close must still calm the system
+test('close calms a suspect the behaviour thinks is calm (punched hostile: system only), through the hub close path too', async () => {
+    const hostile = new Set(['ded_x']);
+    const calls = [];
+    const sprite = { clearTint: () => calls.push('tint') };
+    const behaviors = { ded_x: { sprite, chasePath: [1], chasePathIndex: 1, setHostile: (v) => { calls.push(['behaviour', v]); } } };
+    const t = setup({ hostile: { isNPCHostile: (id) => hostile.has(id), isNPCKO: () => false, setNPCHostile: (id, v) => { calls.push([id, v, 'sys']); if (!v) hostile.delete(id); } } });
+    window.npcBehaviorManager = { getBehavior: (id) => behaviors[id] || null };
+    await settle();
+    const out = await t.rt.close({ source: 'ink' });
+    assert.equal(out.ok, true);
+    assert.equal(hostile.has('ded_x'), false, 'the system no longer has her hostile');
+    assert.deepEqual(calls.filter((c) => c[2] === 'sys'), [['ded_x', false, 'sys']]);
+    assert.deepEqual(behaviors.ded_x.chasePath, [], 'the chase is dropped');
+    assert.ok(calls.includes('tint'), 'the red tint goes');
+    t.rt.uninstall();
+});
+
 // ---- tampering --------------------------------------------------------------------------------------
 test('tamper: fades the first unheld, unfaded fact; both fade globals in one delta; the default toast names the cell', () => {
     const t = setup({ globals: { se_intel_x_badge: true } });

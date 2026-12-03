@@ -272,7 +272,8 @@ test('M1 reload: still hidden, nothing saved, so still no cue, and the reveal gi
 });
 
 test('M1 reload after the reveal: hostility restored, visible, announced once', () => {
-    const c = setup(['a', 'r'], { hostile: ['a'], threat: true });
+    // the system has it hostile too (restored state is read back from it since 0ad4d2801)
+    const c = setup(['a', 'r'], { hostile: ['a', 'r'], threat: true });
     startHostileBehavior(c, 'r', true, { hostile: true, ko: false });
     assert.deepEqual(announced, ['r']);
 });
@@ -305,6 +306,19 @@ test('R3 m1: setHostile(false) on an NPC with no pending start records nothing',
     b.hostile = false;
     b.setHostile(false);
     assert.deepEqual(calmed, []);
+});
+
+// Live run 2: a punched NPC is hostile in the system only (player-combat landPunch), so the behaviour's flag
+// reads calm; a calm set must still reach the system
+test('setHostile(false) calms an NPC the system has hostile while the behaviour flag reads calm', () => {
+    const c = setup(['r'], { hostile: ['r'], threat: true });
+    const b = startHostileBehavior(c, 'r', false);
+    b.hostile = false;
+    const sets = [];
+    const orig = c.sys.setNPCHostile;
+    c.sys.setNPCHostile = (id, h, cfg) => { sets.push([id, h]); return orig(id, h, cfg); };
+    b.setHostile(false);
+    assert.deepEqual(sets, [['r', false]], 'the calm set reaches the system');
 });
 
 test('R3 m2: a reveal does not turn a KO\'d pending NPC hostile', () => {
