@@ -13,7 +13,12 @@
 //   choices, the safe one first, then the sigil and the close (F-028). "Where do I start?" is the nudge; it says
 //   how to look, never who is ready (P2). "How does the kit work?" re-asks every tool line. "I want to name
 //   someone." reports (a confirm per member, "Not yet" first).
-// - sigil: offered once the sigil cell is held and Harriet has no verdict (§8.3, d15=b: the knot names her).
+// - sigil: offered once the sigil cell is held and Harriet has no verdict (§8.3). BOARD_HINT_R1 A4: the knot no
+//   longer names her before a call (the file leak d15=b accepted is unchanged); the confirms still name her.
+// - plain_offer / plain_read (BOARD_HINT_R1 M3): the handler offers a plain reading of the profiles 20 minutes after
+//   the brief, or after a wrong name or a vouch for a cultist (lodge_hint_offered, a client global; the scenario's
+//   timer and eventMappings set it). Asking sets lodge_hint_taken, which also shows the board's cult-sign star
+//   (showMarked). Asking costs nothing.
 // - close_check: "I'm ready to go below." shows whenever the case is open (F-033); with no call made and the
 //   rite mark not passed it answers one line; else warned, "Not yet" first; #verdict_close last on its line.
 //   The warning is true of the circle only (F-045): an innocent left alone is a fair call, and it says so.
@@ -52,6 +57,9 @@ VAR named_hargreaves = false
 VAR sigil_watch = false
 VAR last_unnamed = -1
 VAR wrong_said = false
+// Synced scenario globals (client-owned): the offer and the plain reading (BOARD_HINT_R1 M1, M3)
+VAR lodge_hint_offered = false
+VAR lodge_hint_taken = false
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
@@ -146,6 +154,7 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 + {not deduction_closed and se_intel_lodge_quayle_have_2 and deduction_verdict_ded_l_quayle == "" and not named_quayle} [About the sigil.] -> sigil
 + {not deduction_closed} [I'm ready to go below.] -> close_check
 + {not deduction_closed} [Where do I start?] -> tips
++ {not deduction_closed and not lodge_hint_taken and (lodge_hint_offered or deduction_wrong_calls > 0 or deduction_missed > 0)} [Read me the profiles plainly.] -> plain_read
 + {not deduction_closed} [How does the kit work?] -> kit_menu
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
 
@@ -251,6 +260,26 @@ That row's you, under someone else's name. A print row says whose print, not who
 }
 -> hub.choices
 
+=== plain_offer ===
+{ deduction_closed:
+    -> after_close
+}
+{ lodge_hint_taken:
+    -> hub.choices
+}
+// The timed message itself says the offer ("If the profiles read like scripture, ask me. ..."); this adds the price.
+~ lodge_hint_offered = true
+It costs you nothing. Not even tide. #set_global:lodge_hint_offered:true
+-> hub.choices
+
+=== plain_read ===
+Plainly, then. Sworn: anyone carrying the Drowned Star sigil. That one sign is the whole test.
+Scribe: the DeepOne handle and a Codex leaf, or a copy of one. Both. The handle on its own proves nothing.
+Tidemarked: the wave tattoo and the vestry door at 21:13. Both again. One without the other proves nothing.
+~ lodge_hint_taken = true
+I've starred the circle's signs on your board. A star is a sign, not a verdict. #set_global:lodge_hint_taken:true
+-> hub.choices
+
 === name_menu ===
 Who?
 + [Nobody, yet.] -> name_not_yet
@@ -338,16 +367,17 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
 { deduction_closed:
     -> after_close
 }
-The Drowned Star, and it's Harriet Quayle's. What do you want to do?
+A Drowned Star, in a members' lodge. Whoever carries one has made their choice.
+Check it against the board, then tell me what you want done.
 -> sigil_choice
 
 === sigil_choice ===
 + [Leave it and watch.]
     ~ sigil_watch = true
-    Watching, then. She still needs naming before you go below.
+    Watching, then. Whoever carries it still needs naming before you go below.
     -> hub.choices
-+ [Confront her now.] -> sigil_confront
-+ [Have it taken off her before the rite.] -> sigil_take
++ [Confront whoever carries it.] -> sigil_confront
++ [Have it taken off them before the rite.] -> sigil_take
 
 === sigil_confront ===
 Name her to her face? It can't be taken back.
