@@ -105,9 +105,11 @@ no new fact id is added. Where a new object repeats a fact, its grant names that
 
 All six are `koImmune: true` (as Gwen, Kwame and Siobhan, `erb:159`, `:1265`, `:2363`). The carry check re-runs after T1.
 Sprites come from the cyber awareness course cast (standing rule D53), all with seated frames (`sit_east`), chosen to vary
-ethnicity and age against the lodge cast (which uses the generic `_v2` sheets): net-mender `graham_reeves`, clerk
+ethnicity and age against the lodge cast (which uses the generic `_v2` sheets): net-mender `hamza_iqbal`, clerk
 `thandiwe_moyo`, treasurer `nilesh_solanki`, IT volunteer `jun_watanabe`, AV technician `lerato_dlamini`, caterer
-`kemal_aydin`. Ages are checked on the atlas previews at build, and a pick swaps within the course cast if two read alike.
+`camila_ospina`. None of the six is a named campaign story NPC's sprite key (checked against m01-m10 and eh_*). Ages are checked on the
+atlas previews at build, and a pick swaps within the unused course cast (`anjali_rao`, `chidi_okeke`, `lorna_easton`,
+`yasmin_chaudhry`, `ama_owusu`) if two read alike.
 
 ---
 
