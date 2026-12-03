@@ -1587,6 +1587,16 @@
       "use": "f841042f-1eca-46c0-b847-80f7ec49d08e"
     }
   },
+  "ross_garside": {
+    "character_id": "22d7e550-01e5-4b5f-8e11-85796cac7efd",
+    "name": "Make portrait for Ross Garside\nA white man in his ...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "a092f4b7-c97f-484b-aeea-051bb840355d"
+  },
   "ruth_adeyemi": {
     "character_id": "bf8ff217-fe3e-4479-a142-3a99655187da",
     "name": "Make portrait for Ruth Adeyemi\nA Black British wom...",
