@@ -159,6 +159,73 @@ test('pinHints: the pin word is data (osint.pinLabel)', () => {
     assert.match(s.container.querySelector('.ob-pin').textContent, /Add to notes/);
 });
 
+test('noteToast (opt-in): a toast when a block is recorded, once per fact; off by default', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    setGlobals();
+    let s = open();
+    pick(s, 'row_pierce');
+    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 0, 'default: unchanged, no toast');
+    setGlobals();
+    social.osint.noteToast = true;
+    s = open();
+    pick(s, 'row_pierce');
+    pick(s, 'row_pierce');
+    const toasts = alerts.filter((a) => /^Noted: Melanie Pierce works in Finance/.test(a[0]));
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0][1], 'success');
+    pick(s, 'row_baker');   // no fact: nothing recorded, no toast
+    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 1);
+    delete window.gameAlert;
+});
+
+test('leaveReminder (opt-in): closing with noteable blocks drawn but not picked warns once; picked ones are not counted', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    setGlobals();
+    let s = open();
+    s.complete(true);
+    assert.equal(alerts.length, 0, 'default: unchanged, no reminder');
+
+    setGlobals();
+    social.osint.leaveReminder = true;
+    s = open();
+    const drawn = s.getTestState().osint.blocks.filter((b) => b.fact).length;
+    assert.ok(drawn >= 2, 'the page draws several noteable blocks');
+    pick(s, 'row_pierce');
+    alerts.length = 0;
+    s.complete(true);
+    s.complete(true);
+    assert.equal(alerts.length, 1, 'one reminder, not one per close call');
+    assert.equal(alerts[0][1], 'warning');
+    assert.match(alerts[0][0], new RegExp(`${drawn - 1} clue`));
+
+    // everything noted: nothing to say
+    setGlobals();
+    social.osint.leaveReminder = 'Left {n} clue{s}.';
+    s = open();
+    for (const b of s.getTestState().osint.blocks.filter((x) => x.fact)) pick(s, b.id);
+    alerts.length = 0;
+    s.complete(true);
+    assert.equal(alerts.length, 0);
+
+    // a custom line fills {n} and {s}
+    setGlobals();
+    social.osint.leaveReminder = 'Left {n} clue{s}.';
+    s = open();
+    s.complete(true);
+    assert.equal(alerts[0][0], `Left ${drawn} clue${drawn === 1 ? '' : 's'}.`);
+
+    // a browser that only steps aside for the case file does not nag
+    setGlobals();
+    social.osint.leaveReminder = true;
+    alerts.length = 0;
+    s = open({ suspended: true });
+    s.complete(true);
+    assert.equal(alerts.length, 0);
+    delete window.gameAlert;
+});
+
 test('the four flagship facts found by browsing set target_ready_pierce (and not osint_done)', () => {
     setGlobals();
     const s = open();

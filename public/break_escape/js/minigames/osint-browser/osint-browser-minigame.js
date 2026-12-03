@@ -98,6 +98,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._sites = [];
         this._feedback = new Map();     // block id -> { outcome, text } (this session)
         this._collected = [];           // fact ids granted by this browser instance
+        this._shown = new Map();        // fact id -> block, for every noteable block drawn this session (leaveReminder)
         this._openCards = new Set();
         this._propsOpen = false;
         this._dropProps = null;
@@ -869,6 +870,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const id = block.id;
         const fact = block.fact || null;
         const held = fact ? isHeld(this.globals, fact) : false;
+        if (fact) this._shown.set(fact, block);
         const fb = this._feedback.get(id);
         const item = h('div', { class: `ob-item ob-${block.kind || 'p'}${this._flash === id ? ' just-noted' : ''}`, 'data-id': id });
         // A visible "pin" affordance (opt-in: osint.pinHints) so it is clear a block can be
@@ -920,6 +922,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 // does not hand back the claim promise, so a refusal is not seen here; the runtime warns.)
                 if (!this._collected.includes(fact)) this._collected.push(fact);
                 this._flash = block.id;
+                // Opt-in (osint.noteToast): a toast at the moment of recording, for a scenario whose blocks
+                // are easy to read without picking (the inline "Noted" line sits under the block, off screen
+                // in a long page). Once per fact: a repeat click on a pending cell stays quiet.
+                if (this.osint.noteToast === true && res.granted) {
+                    window.gameAlert?.(`Noted: ${factText}`, 'success', this.osint.noteToastTitle || 'Noted', 3500);
+                }
                 // The grant_fact action toasts this; the browser calls grantFact
                 // itself, so the same line has to fire here (P2-T F4).
                 const newlyReady = res.readiness?.newlyReady || [];
@@ -986,6 +994,31 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         };
         if (this._answerLib) run();
         else (this._answerLibP || Promise.resolve()).then(run);
+    }
+
+    /**
+     * Opt-in (osint.leaveReminder, true or the line to show): leaving with noteable blocks drawn but not picked
+     * says so once, so a player cannot read a page, walk away and find nothing recorded. Not shown in answer
+     * mode (the call is waiting for one pick) or when the browser only steps aside for the case file.
+     * @returns {number} how many unrecorded clues were on screen
+     */
+    _remindUnnoted() {
+        const lr = this.osint.leaveReminder;
+        if (!lr || this._answerSpec() || this.params.suspended === true) return 0;
+        const left = [...this._shown.keys()].filter((f) => !isHeld(this.globals, f)).length;
+        if (!left) return 0;
+        const base = typeof lr === 'string' && lr
+            ? lr
+            : 'You left {n} clue{s} on screen that you have not noted. Pick a block to add it to your notes.';
+        window.gameAlert?.(base.split('{n}').join(String(left)).split('{s}').join(left === 1 ? '' : 's'),
+            'warning', this.osint.leaveReminderTitle || 'Not noted yet', 7000);
+        return left;
+    }
+
+    complete(success) {
+        // Only a call that really closes the browser (the framework ignores a stale instance's)
+        if (!this._reminded && window.MinigameFramework?.currentMinigame === this) { this._reminded = true; this._remindUnnoted(); }
+        return super.complete(success);
     }
 
     // ── case file and exit ────────────────────────────────────────────────
