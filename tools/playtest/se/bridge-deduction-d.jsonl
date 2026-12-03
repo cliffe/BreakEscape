@@ -75,7 +75,7 @@
 {"cmd": "note", "message": "D2 car 2: take nothing; bring stop 2 forward at the door object"}
 {"cmd": "moveToNear", "id": "d_door2"}
 {"cmd": "interact", "id": "d_door2"}
-{"cmd": "eval", "fn": "async () => { /* d_door2 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Anything here you haven't picked up or asked about may be gone\") && t.includes(\"Wait for the stop?\"); }"}
+{"cmd": "eval", "fn": "async () => { /* d_door2 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Take what matters first\") && t.includes(\"Wait for the stop?\"); }"}
 {"cmd": "click", "selector": ".game-confirm-ok"}
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_2", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* D2 stop 2 at once: Chen's charm faded, two faded in all */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; return G.deduction_faded_d_chen_carry_1===true && G.se_intel_d_chen_carry_1!==true && window.deductionRuntime.getState().state.faded.length===2; }"}
@@ -104,7 +104,7 @@
 {"cmd": "eval", "fn": "async () => { /* D3 no nudge yet after the notebook and the glass */ const G=window.gameState.globalVariables; const ids=['ded_d_sato','ded_d_chen','ded_d_devries','ded_d_volkov','ded_d_mensah']; return ids.every(s=>!G['ded_nudged:'+s]) && !(window.__toastLog||[]).some(t => /enough to decide/.test(t.message)); }"}
 {"cmd": "moveToNear", "id": "d_door3"}
 {"cmd": "interact", "id": "d_door3"}
-{"cmd": "eval", "fn": "async () => { /* d_door3 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Anything here you haven't picked up or asked about may be gone\") && t.includes(\"Wait for the stop?\"); }"}
+{"cmd": "eval", "fn": "async () => { /* d_door3 asks first: the warning text is shown */ await new Promise(r=>setTimeout(r,500)); const t=document.body.textContent; return t.includes(\"Take what matters first\") && t.includes(\"Wait for the stop?\"); }"}
 {"cmd": "click", "selector": ".game-confirm-ok"}
 {"cmd": "waitFor", "kind": "global", "name": "d_stop_3", "expected": true, "timeoutMs": 10000}
 {"cmd": "eval", "fn": "async () => { /* D3 stop 3: de Vries's SIM faded (phone never touched) */ await new Promise(r=>setTimeout(r,1500)); const G=window.gameState.globalVariables; return G.deduction_faded_d_devries_carry_2===true && G.se_intel_d_devries_carry_2!==true && window.deductionRuntime.getState().state.faded.length===3; }"}
