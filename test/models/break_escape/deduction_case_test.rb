@@ -81,6 +81,44 @@ module BreakEscape
       assert_not plain.key?('verdictBeat')
     end
 
+    test 'the public view carries showMarked (boolean or condition string, even false) and omits it when absent' do
+      [false, true, 'globalVars.lodge_hint_taken === true'].each do |v|
+        s = case_scenario
+        s['social']['deduction']['showMarked'] = v
+        game = create(s)
+        view = game.send(:deduction_public_view, game.deduction_config)
+        assert view.key?('showMarked'), "showMarked #{v.inspect} must reach the client"
+        assert_equal v, view['showMarked']
+      end
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('showMarked')
+    end
+
+    # Guard: every social.deduction key the schema allows is either sent to the browser (PUBLIC_KEYS, or a
+    # nested whitelist) or named here as server-only with its reason. A new key that is neither fails this
+    # test, so a client-read key cannot be silently dropped (showMarked, verdictBeat).
+    SERVER_ONLY_DEDUCTION_KEYS = {
+      'solution' => 'the answer key; sending it would give the case away',
+      'onEarn' => 'set_global actions the server runs when a cell is earned; never read by the client',
+      'favourGrants' => 'server-side rule for what a favour pays; the client only sees the favour shape',
+      'allowEarly' => 'validator-only authoring list (needs a _why note); the client reads earlyCollapse instead'
+    }.freeze
+    NESTED_PUBLIC_DEDUCTION_KEYS = {
+      'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
+      'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
+      'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
+    }.freeze
+
+    test 'every schema social.deduction key is public, nested-public or explicitly server-only' do
+      schema = JSON.parse(File.read(BreakEscape::Engine.root.join('scripts', 'scenario-schema.json')))
+      keys = schema.dig('definitions', 'socialDeduction', 'properties').keys
+      assert_operator keys.size, :>, 20
+      classified = DeductionCase::PUBLIC_KEYS + NESTED_PUBLIC_DEDUCTION_KEYS.keys + SERVER_ONLY_DEDUCTION_KEYS.keys
+      assert_equal [], keys - classified, 'schema keys neither in PUBLIC_KEYS nor on the server-only list'
+      assert_equal [], classified - keys, 'listed keys that are not in the schema'
+      assert_equal [], DeductionCase::PUBLIC_KEYS & SERVER_ONLY_DEDUCTION_KEYS.keys
+    end
+
     test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
       s = case_scenario
       s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',
