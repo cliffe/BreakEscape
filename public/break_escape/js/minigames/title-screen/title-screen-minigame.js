@@ -37,6 +37,8 @@ export class TitleScreenMinigame extends MinigameScene {
     constructor(container, params) {
         super(container, params);
         this.autoCloseTimeout = params?.autoCloseTimeout ?? 3000;
+        // After a KO Respawn: no Continue? click; closes on game_loaded (main.js)
+        this.autoContinue = !!params?.autoContinue;
     }
 
     init() {
@@ -175,6 +177,8 @@ export class TitleScreenMinigame extends MinigameScene {
             }, 2500);
         }
 
+        if (this.autoContinue) this._playerClicked = true;
+
         // game_loaded fires when the world finishes building.
         // We close only when BOTH this fires AND the player has clicked.
         this._onGameLoaded = () => {
@@ -193,6 +197,7 @@ export class TitleScreenMinigame extends MinigameScene {
         } else {
             console.warn('🎬 Title screen: eventDispatcher not ready');
             this._gameLoaded = true; // treat as loaded so click closes immediately
+            if (this.autoContinue) this.complete(true);
         }
 
         if (this.autoCloseTimeout) {

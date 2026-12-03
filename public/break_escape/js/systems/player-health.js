@@ -254,6 +254,14 @@ export function markRespawn(storage = null, gameId = null) {
   try { store.setItem(RESPAWN_MARK, id); return true; } catch (e) { return false; }
 }
 
+/** True if this load follows a respawn of this game; the mark is left for takeRespawnMark. */
+export function peekRespawnMark(storage = null, gameId = null) {
+  const store = sessionStore(storage);
+  const id = currentGameId(gameId);
+  if (!store || !id) return false;
+  try { return store.getItem(RESPAWN_MARK) === id; } catch (e) { return false; }
+}
+
 /** True once if this load follows a respawn of this game; the mark is cleared either way. */
 export function takeRespawnMark(storage = null, gameId = null) {
   const store = sessionStore(storage);

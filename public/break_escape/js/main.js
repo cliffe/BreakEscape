@@ -60,6 +60,7 @@ import { createVmControlsWidget } from './ui/vm-controls-widget.js';
 import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
+import { peekRespawnMark } from './systems/player-health.js';
 
 // Global game variables
 window.game = null;
@@ -145,7 +146,10 @@ function initializeGame() {
     // Show the title screen after eventDispatcher is created so that start()
     // can register the game_loaded listener directly — avoiding the fallback timer.
     if (window.startTitleScreenMinigame) {
-        window.startTitleScreenMinigame({ autoCloseTimeout: 0, disableGameInput: false });
+        // After a KO Respawn the player has already chosen to go on: no "Continue?" click, the card
+        // closes once the world is built (the mark is used up later, in the player-health restore).
+        window.startTitleScreenMinigame({ autoCloseTimeout: 0, disableGameInput: false,
+            autoContinue: peekRespawnMark() });
         console.log('🎬 Title screen started');
     }
     window.barkSystem = new NPCBarkSystem();
