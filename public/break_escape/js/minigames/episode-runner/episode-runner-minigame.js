@@ -274,7 +274,7 @@ const FACILITATED_STEPPED = new Set();
 
 export class EpisodeRunnerMinigame extends SocialOverlayScene {
     constructor(container, params) {
-        super(container, { title: 'Exercise', ...(params || {}) });
+        super(container, { title: 'Training', ...(params || {}) });
         this.deps = {
             renderStepStrip, renderFlipView, renderDebrief,
             measure: recordTriageResult,
@@ -389,7 +389,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (this.headerElement) this.headerElement.style.display = 'none';
         const root = el('div', 'epr-root');
         root.setAttribute('role', 'region');
-        root.setAttribute('aria-label', 'Exercise');
+        root.setAttribute('aria-label', 'Training');
         applyBrand(root, this.episode.brand);
         const kiosk = !this.facilitated;
         if (this.facilitated) root.classList.add('epr-facilitated');

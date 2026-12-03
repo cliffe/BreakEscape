@@ -87,7 +87,7 @@ export async function startStepAwayWatchFromState(w = win(), watch = null) {
     const run = watch ?? (await import('../minigames/episode-runner/episode-runner-minigame.js')).watchStepAway;
     run({
         episode, beat,
-        reopen: { title: episode.brand?.name || 'Exercise', episode, state: readState(episode, globals[stateKey(episode.id)]),
+        reopen: { title: episode.brand?.name || 'Training', episode, state: readState(episode, globals[stateKey(episode.id)]),
             requiresKeyboardInput: true, disableClose: true, resume: true, suspended: false },
         globals: () => win().gameState?.globalVariables || null,
         now: () => Date.now(),
@@ -118,7 +118,7 @@ export function startEpisodeRunner(lockable, options = {}) {
     }
     const state = readState(episode, w.gameState?.globalVariables?.[stateKey(episode.id)]);
     const params = {
-        title: lockable?.scenarioData?.name || episode.brand?.name || 'Exercise',
+        title: lockable?.scenarioData?.name || episode.brand?.name || 'Training',
         lockable,
         episode,
         state,
