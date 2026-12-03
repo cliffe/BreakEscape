@@ -42,3 +42,28 @@ Log:
 - Not covered, so no final scores: debrief, credits, "does the verdict say why", sever/backup consequences, time reading vs doing (about 110 tool calls for the first ~3/4 of the mission, most reading dialogue).
 - Provisional scores (carry over, Part 2 so far supports them): fun 4 (evidence-gated ICO argument and the integrity terminal are the high points), pacing 3-4 (dialogue-heavy middle: Helen/Hartley/David hubs are long), clarity 4 (objectives panel always right; the Hartley/Helen order is discoverable), openness 4, teaching 4-5 (Art 33 phasing taught by being refused; two-source verification before restore; claim vs evidence in HC-001).
 - Findings so far, minor only: (1) "PHARMACY AGREED" in pump unclear; (2) "HC-001, or the form?" / "Which first?" prompts are cryptic; (3) integrity complete says "22 entries verified: PASS" but 23 rows listed; (4) RATE_MAX labelled mL/hr while other fields mg/hr; (5) VPN log dates 2025-11-03 vs mission "Tuesday" and the "63 hours in about 45 minutes" clock note is meta; (6) harness: 12 blind continue presses consumed the opening briefing before I read it (my fault); (7) ward 7 domain-join consequence text ("cannot access shift schedules") sounds trivial next to the real cost. No blocker or major.
+
+## Part 3a (scripted set-up, game 15297, port 3002)
+
+Status: STOPPED mid-way at the VPN log, before FLAG LOGIN. Browser session closed. Game 15297 and the :3002 server left running. Not a blind run.
+
+Handover for 3b. The 3a agent ran out of context before the planned stop point, so it did not reach Helen or Dr Hartley. The Part 3b agent should pick up from the state below and treat the rest of 3a as not done.
+
+- Game: 15297 (mission sis01_healthcare, id 90), sprite female_office_worker_v2, no --set. Sprite pinned by new-game.rb, verified rendered.
+- Room: IT Security office (it_security_office). Player is near the VPN log terminal.
+- Done: Sarah briefing; Bed 4 monitor read; Sarah's hub: Mr Ahmed (chose "I can't say"), what to do first, Bed 2 infusion; EHR terminal read (offline); MAR charts read; nursing handover notes read; Bed 2 pump: entered 2, confirmed, KEEP MY ENTRY (pump agreed at 2.0); Ravi briefing (what isolating does); SIEM: four CRIT escalated (FINWKS-047, DC01, SMB-AUDIT, RDP-MON); VPN log: LOOK UP IP and INVESTIGATE ACCOUNT on m.blake 185.220.101.47 (RO, MFA NO).
+- Not done: FLAG LOGIN on m.blake row (open, CONFIRM not clicked); Brief Ravi (give_itsec_code); Ward 7 desk phone voicemail (optional, not played); Major Incident Room onward (everything after Ravi, incl. Helen and Hartley).
+- Tasks shown open: vpn_anomaly ("Find and flag the suspicious remote login", 2/3); brief_ravi not yet unlocked; bed4_estimate, collect_mar_charts, pump_dose_check.
+- Objectives panel shows done: Assess Ward 7 (aim 1 complete), "Get a briefing from Ravi Anand", "Escalate the real attack alerts".
+
+Notes against the walkthrough:
+- After the briefing closed, a "Welcome to Hacktivity Games" tutorial prompt appeared. It needed a dismiss ("NO, I'LL FIGURE IT OUT") and a bootstrap to clear. Expected by the harness, but a student would see it.
+- The SIEM closed by itself once the four CRIT alerts were escalated. The routine alerts were never triaged, and no "not triaged" verdict was seen. My later DISMISS attempts found no rows. Walkthrough expects the scene to stay until the 240 s timer or a manual close. Check whether this is intended.
+- Sarah's "What should I do first?" repeated the same answer about six times in one converse call before the hub closed. Re-selecting an option returns the same text with no new content.
+- The walkthrough expects the Bed 4 monitor to make Sarah bark. I saw no bark on screen in the 5 s I waited. The TTS log was empty (no key, expected), so I cannot tell whether a bark fired silently.
+- The collect_mar_charts toast ("Collect the paper drug charts") appeared at the pump confirm, not at pickup. I read only one of three MAR pages before closing.
+- Pump: the modal said LIBRARY MIN 20 mg/hr, as expected. After KEEP MY ENTRY, Sarah barked "Bed 2's pump argued with the chart? Come and tell me what it said". The objectives panel showed "Assess Ward 7" completed. The ICO timer read 60 h left.
+- The VPN log has a second no-MFA row: w.price, 08:44, UK, MFA NO. The walkthrough calls the printout a decoy. It does look odd on screen, and a student might flag it. Only m.blake is RO.
+- The network map is not reached. Ravi's pass opened the RFID door with no problem (enter via door id after moveToNear).
+- Harness: Ravi's room id is ravi_anand, and it only resolves once you are in his room. Not a game fault.
+- Harness: VPN rows are not controls, so clickText fails on them. Clicking the row via DOM works.
