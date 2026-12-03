@@ -1,10 +1,30 @@
 # Doom bar: design (owner decision lodge d7=b)
 
-Status: **design only, nothing built. Rev 2** (2026-12-03), fixing review R1 (`reviews/DOOM_R1.md`). Rev 1 was
-`7f8e0e192`. For the deduction build (worktree `/data/be-deduction`, branch `build/deduction`). Line numbers
-were read at `3ea2caeb1` plus the tree's staged and unstaged edits on that day; re-read before building.
-Two questions remain for the owner (§8: Q7 sound and art, Q12 when the bar first appears); everything else
-is settled here.
+Status: **design only, nothing built. Rev 3** (2026-12-03), fixing review round 2 (`reviews/DOOM_R1.md`,
+"Round 2 (delta)", `b3f709f6f`). Rev 2 was `576c02b6f`, rev 1 `7f8e0e192`. For the deduction build (worktree
+`/data/be-deduction`, branch `build/deduction`). Line numbers were read at `b3f709f6f` plus the tree's
+unstaged edits on that day; re-read before building. Two questions remain for the owner (§8: Q7 sound and
+art, Q12 when the bar first appears); everything else is settled here.
+
+**What changed in rev 3.** The showcase's culvert no longer relies on a gate: a gate never opens for a player
+from outside (`door-gates.js:68-74`), and `playerMayPassIf` only lets him through a gate that is already open
+(`openToPlayer`, `:655-658`). The `gallery` threshold now runs the existing `unlock_door` on a locked culvert
+room; the server runs `unlock_room!` (`game.rb:150-156`), the effect opens the sprites
+(`apply-actions.js:349-370`), and `unlockedRooms` carries it over a reload. A new lint, **DB20**, counts a
+threshold's top-level `unlock_door` as that room's opener and refuses the unsafe forms; DB12 makes an
+unreachable sole opener an error (R2-M1). §3.5 now says a door opens through `unlock_door` and a guard's gate
+lets the player tailgate. On wide screens the fall-back is no longer a full-width strip: the bar goes to the
+**right column under the music button**, kept clear of the objectives column by its width, and, when even that
+is too narrow, to a pill the width of the music button. The full-width strip is used only under
+`body.hud-compact`. The bar always stays within the top 120 px × zoom, and DT4 asserts it (R2-M2). The timer's
+offset comes from the bar's measured bottom (`--doom-top-clear`, n2), and NPC bubbles avoid the bar (n1).
+DB18 is now ❌, `serverOnly` means "named in any deduction list", and ink tags are covered (n3). `atMaxEnds` is
+cut, `revealsOutcome` is specified, and `hideLabelsUntilNear` is one mission-level boolean (n7). `pauseIn: "vm"`
+also pauses on a blurred window, and that is kept on purpose (n12). R1 m11's `--skip-ink` clause is withdrawn,
+so DB3's ink half always runs (n6). The other minors are n4 (replays in order, one queue), n5 (doom answers go
+through `applyServerWrites`), n8 (seed `doom_level`), n9 (`owner:` keyword), n10 (bridge time through a
+row-edit helper, not fake ticks), n11 (held toasts before `showWhen`), n13 (owners) and n14 (DB16 covers
+`show_end_screen`). §9 maps every round 2 finding.
 
 **What changed in rev 2.** Drift is now capped on its own rise (`until - start`), so a wrong call never eats
 earned drift (M1). Every answer that moves the level carries the bar's view and any new threshold effects,
@@ -135,7 +155,16 @@ SAFETYNET can use the same block as an "Exposure" meter or a time-pressure meter
   (`:780-790`).
 - **Door gates:** `playerMayPassIf` names one global that must be **truthy to let the player pass**
   (`systems/door-gates.js:52-55`, a plain name at `:157`; the server reads the same name, `game.rb:297`). It
-  cannot negate or compare.
+  cannot negate or compare. It **never opens a gate**: a gate opens for its `openFor` NPCs, for a held
+  credential, or from inside; a bare click from outside never opens it (`door-gates.js:68-74`).
+  `openToPlayer` returns false unless the gate is already open (`:655-658`), so the global only decides
+  whether the player may walk through an **open** gate. The server's viaPass credit also needs the room to be
+  on an NPC's route (`in_npc_route_room?`, `game.rb:188`, used at `:518-519`). So a gate with no guard
+  never opens for the player, whatever its global says (R2-M1).
+- **Room unlocks:** `unlock_room!` (`game.rb:150-156`) adds the room to `player_state['unlockedRooms']` and
+  saves; the bootstrap's `unlockedRooms` keeps it open after a reload. A locked PIN room with no `requires`
+  can be opened only by an `unlock_door` event or flag reward (the validator's own warning,
+  `scripts/validate_scenario.rb:2650-2653`).
 - **Triggers** (`systems/scenario-triggers.js`): once by default, marked `trig_fired:<id>` (`:17`,
   `:110-111`).
 - **Server:** `run_deduction_actions!` (`deduction_case.rb:555-603`) runs `set_global`, `complete_task`,
@@ -177,32 +206,71 @@ SAFETYNET can use the same block as an "Exposure" meter or a time-pressure meter
 
 ### 1.1 What it looks like and where it sits (M6)
 
-A slim labelled bar: the label left ("Tide", "Exposure"), the track, a short readout right. Its box is
+A slim labelled bar: the label left ("Tide", "Exposure"), the track, a short readout right. Its full box is
 **240 x 26 CSS px** (2 px border, 4 px padding, a 14 px track), on the shared `zoom: var(--hud-zoom)` (its
-selector joins the list at `css/hud.css:8-24`, in the doom stylesheet, not by editing that list). Two layouts,
-chosen by the UI and re-chosen on every HUD relayout:
+selector joins the list at `css/hud.css:8-24`, in the doom stylesheet, not by editing that list; positions are
+zoomed too, `hud.css:5-7`). The UI picks one layout on every HUD relayout. It tries them in order and takes
+the first whose measured rect is 8 px clear of the **shown** rects (`shownRect`, `hud-lanes.js:466-473`) of
+`.objectives-panel`, `#music-widget-btn-anchor` (which also holds the VM button, `vm-controls-widget.js:63-65`)
+and `#scenario-timer-display`. The timer's `.hidden` is `opacity: 0` (`hud.css:523-526`), so a hidden timer
+still counts. That is harmless and makes the layout stable when the timer shows.
 
-- **Top slot (wide screens: not `body.hud-compact`).** `position: fixed; top: 14px; left: 50%;
-  transform: translateX(-50%)` (the timer's own centring, so the two stack on one axis), z-index **1030**
-  (under the timer's 1040 and the objectives' 1300). When the bar is in the top slot the UI adds
-  `body.has-doom-top`, and one rule in the doom stylesheet moves the timer under it:
-  `body.has-doom-top #scenario-timer-display { top: 46px; }` (14 + 26 + 6). The class is added only by the
-  installer, so without `doom` the timer never moves (D3). **Measured fall-back:** after placing, the UI
-  checks the bar's rect against the shown rects of `.objectives-panel` and `#music-widget-btn-anchor`
-  (`shownRect`, as `measureHud` does) with 8 px of clearance; if it touches either (a high `--hud-zoom` just
-  above 900 px wide, where the objectives reach 260 x zoom px), it takes the strip layout instead. So no width
-  overlaps: either the top slot is clear, or the strip is used.
-- **Strip (compact, or the fall-back).** `left: 8px; right: 8px` (zoomed), 22 px tall with the label and
-  readout inside the track. Its `top` is set by the UI to 4 px below the lowest bottom of the objectives
-  pill, the timer box and the music button (their shown rects). z-index 1030, so the objectives sheet (1300)
-  covers it while open. The timer does not move in this layout.
-- **The lanes.** `#doom-bar` joins `TOP_BAR` (`hud-lanes.js:459`), so `topBarBottom` (and the notify lane)
-  sits under whichever layout is shown. The bar's own place depends only on the objectives, the timer and the
-  music button, never on `topBarBottom`, so there is no measuring loop. Without the bar, `shownRect(null)` is
-  `null` and the lanes are unchanged (D5).
-- **Proof (DT4):** a recorded HUD at 900x600, 1100x700, 1280x720, 1920x1080 and 390x844, with the timer
-  shown and hidden, at `--hud-zoom` 1 and 2: zero rect intersections between `#doom-bar` and the objectives
-  panel, the timer and the music button, and the timer's top unchanged when `doom` is absent.
+**Wide screens (not `body.hud-compact`).** Here the objectives panel is a **column** at the left: 280 px, or
+240 px between 769 and 1100 px wide or at 820 px tall or less, and up to 46vh or 38vh tall
+(`css/objectives.css:5-10`, `:414-419`). `measureHud` treats it as a side limit, not a top
+(`hud-lanes.js:491`). So on a wide screen the bar is only ever limited by the objectives column's **right
+edge**, never by its height, and it never jumps when the panel collapses or expands (R2-M2).
+
+- **W1, top slot.** `position: fixed; top: 14px; left: 50%; transform: translateX(-50%)` (the timer's own
+  centring, `hud.css:500-505`, so the two stack on one axis), z-index **1030** (under the timer's 1040 and
+  the objectives' 1300). In W1 the UI adds `body.has-doom-top`, and one rule in the doom stylesheet moves the
+  timer under the bar: `body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }`.
+  The UI sets `--doom-top-clear` on `body` to the bar's measured bottom divided by the timer's zoom, plus 6, as `setPx` does (`hud-lanes.js:519-521`). So a themed frame (`[data-ui-theme]`
+  borders of `var(--ui-frame-px)`, `ui-themes.css:748-760`), the `tide` style or a long label cannot overlap
+  the timer (n2). The selector outranks `[data-ui-theme] #scenario-timer-display` (`ui-themes.css:749`),
+  which sets no `top`, and nothing writes the timer's `style.top`. The class is added only by the installer,
+  so without `doom` the timer never moves (D3). W1 is taken only if the bar **and the moved timer** are both
+  clear.
+- **W2, right column.** When W1 touches something (a raised `--hud-zoom` just above 900 px wide: at 1000x700
+  and zoom 2 the 480 px bar spans 260 to 740, and the objectives column reaches about 528), the bar goes
+  under the music button. Its `top` is 4 px below the lower of the bottoms of the music anchor and the timer,
+  so about 80 × zoom px (anchor `top: 14px` plus a 62 px box, `css/music-widget.css:6-16`). Its **right
+  edge** is the anchor's right edge. Its **width** is `min(240 × zoom, anchorRight − (objectivesRight + 8))`.
+  Under 160 × zoom the label is dropped (class `doom-bar--nolabel`: readout and track only, the label stays
+  in the accessible name). At 1000x700 and zoom 2 that is 436 px, with the label. The timer does not move.
+  The bar's bottom is at most about 106 × zoom px.
+- **W3, music-column pill.** When W2's width would be under 96 × zoom px, the bar takes the collapsed pill
+  form (icon and readout, §1.1 "Collapsed form") at W2's `top`, **exactly the anchor's width**, right edge on
+  the anchor's. It occupies the music button's own column, directly below it, so it touches nothing the music
+  button does not already touch. Where the music button itself overlaps the objectives (a zoom of about 3 at
+  900 px wide), that overlap is the HUD's own and is outside the bar's guarantee. DT4 records it as a
+  baseline. W3 always exists, so every width has a place.
+
+**Compact (`body.hud-compact`, `hud-lanes.js:87-93`, `:1058-1061`).** The objectives element is the pill, not a
+column, so the strip is used here and **only** here. `left: 8px; right: 8px` (zoomed), 22 px tall with the
+label and readout inside the track. Its `top` is 4 px below the lowest bottom of the objectives pill, the
+timer box and the music anchor (their shown rects). z-index 1030, so the objectives sheet (1300) covers it
+while it is open. The timer does not move.
+
+- **The lanes.** `#doom-bar` joins `TOP_BAR` (`hud-lanes.js:459`). In every layout the bar's top is under
+  `vh / 2`, so `measureHud` (`:485-493`) takes its bottom into `topBarBottom`, and the notify lane
+  (`computeLanes`, `:148`: `max(topBarBottom, 78 × zoom) + LANE_GAP`) sits just under the lower of the bar and
+  the moved timer, never lower, because every layout ends within the top 120 × zoom px. The bar's own place
+  depends only on the objectives, the timer and the music anchor, never on `topBarBottom`, so there is no
+  measuring loop. Without the bar, `shownRect(null)` is `null` and the lanes are unchanged (D5).
+- **NPC bubbles** keep their own HUD avoid list (`HUD_SELECTORS`, `systems/npc-world-bubbles.js:92-100`, which
+  lists `#scenario-timer-display`). `#doom-bar` joins it, so bubbles never draw under the bar. Without the bar
+  the selector matches nothing and the list is unchanged in effect (D9, DT4; owner DB-D2) (n1).
+- **Proof (DT4):** a recorded HUD at 900x600, 1000x700, 1100x700, 1280x720, 1920x1080 and 390x844, with the
+  timer shown, `.hidden` and absent, the objectives panel expanded and collapsed, at `--hud-zoom` 1, 2 and 3.
+  It asserts:
+  - (a) zero intersections between `#doom-bar` and the objectives panel, the timer and the music anchor, except
+    in a W3 case where the anchor itself already intersects the objectives;
+  - (b) the bar's bottom is within the top 120 × zoom px;
+  - (c) the notify lane's top is no lower than `max(bar bottom, timer bottom) + LANE_GAP`;
+  - (d) the layout (W1, W2, W3 or strip) does not change when the objectives panel collapses or expands;
+  - (e) the timer's top is unchanged when `doom` is absent;
+  - (f) a bubble placed under the bar is moved off it.
 
 The rest is as rev 1:
 - **The readout is words or a number the mission chooses** (`display`, §2.1): a percentage, a value with a
@@ -218,8 +286,10 @@ The rest is as rev 1:
 
 - A notch at each threshold's level with a small shape above it (diamond by default; `bell`, `skull`, `door`,
   `eye`, `wave`, `alarm`). A passed marker changes shape (outline to filled, with a tick) as well as colour.
-- Hover or focus shows the label ("50: the circle stirs"). With `hideLabelsUntilNear` the label reads "?"
-  until the level is within 15 % of `max` below it (Q10).
+- Hover or focus shows the label ("50: the circle stirs"). With the mission-level boolean
+  `doom.hideLabelsUntilNear: true` (§2.1; default false), every not-yet-passed marker's label reads "?" until
+  the level is within 15 % of `max` below it (Q10). The label is a spoiler, not a secret: the bootstrap
+  still carries it and the browser hides it. One key per mission, no per-threshold form (n7).
 - At most six markers (DB13 ⚠️); two closer than 4 % of `max` warn.
 
 ### 1.3 How a rise feels
@@ -240,6 +310,12 @@ means, and nothing nags.
   pulse or shake; the fill jumps.
 - Rises within 1.5 s share one toast with both reasons and the summed amount.
 - Toasts wait for a chat or minigame to close (the notify lane's hold rule); the bar updates at once.
+- **Before `showWhen` (n11).** While the bar is not yet shown, levels still change and crossings still run
+  their effects (a gate, a reveal, a `set_global`). Their toasts and live-region announcements are **held**,
+  not dropped. When `showWhen` turns true the bar draws at the current level with no animation, and the held
+  threshold toasts are shown once, in `at` order (rise toasts are folded into one "The tide rises" line with
+  the summed amount). A held toast is not saved: a reload before `showWhen` loses it, and the passed marker
+  still shows. DB-D2 tests it.
 
 ### 1.4 Accessibility (m1)
 
@@ -272,6 +348,7 @@ means, and nothing nags.
   "max": 100,                            // positive integer, at most 1000; the level is an integer 0..max
   "start": 10,                           // integer, 0 <= start < max (default 0)
   "showWhen": "eh_briefing_done",        // optional (Q12): the bar draws once this global is true; default shown
+  "hideLabelsUntilNear": false,          // optional boolean (Q10, n7): unpassed marker labels read "?" until near
   "display": { "format": "unit", "unit": " ft", "scale": 0.05, "decimals": 0 },
                                          // percent (default) | value | unit | band (+ "bands": [{ "from": 0, "label": "..." }])
   "drift": {                             // optional: the slow real-time rise
@@ -309,6 +386,9 @@ Rules (validator, §6):
 - A source's `amount` a non-zero integer with `|amount| <= max`; `repeat` 1..20 (default 1); `toast` boolean
   (default true).
 - `drift.until` an integer in `start..max`; `pauseIn` values from the list.
+- `hideLabelsUntilNear` a boolean (DB1). There is **no `atMaxEnds`** key: rev 2 named it as DB16's exemption
+  but never specified it, and Q4 settles that nothing is forced, so it is cut (n7). A hard ending at `max`
+  is not in v1; an author who wants one asks the owner (Q4).
 - Threshold `actions` may hold only: `set_global`, `complete_task`, `unlock_door`, `unlock_object`,
   `fail_mission`, `hint`, `emit_event`, `lighting_dip`, `tint_objects`, `reveal_hostiles`, `start_patrol`,
   `resume_patrol`, `confirm_action` (whose `onConfirm` follows the same list plus `verdict_close` and
@@ -327,7 +407,12 @@ table. (Rejected alternative: inline amounts indexed by path; the path becomes a
 { "type": "doom_add", "source": "bell_rung" }
 ```
 
-- One required key, `source`. `condition` works as on every action.
+- Keys: `source` (required, a declared source id) and `revealsOutcome` (optional boolean, default false; it
+  means only "the author accepts that this rise's timing gives away a hidden outcome", and it turns DB10's
+  ❌ into a ⚠️, §2.5). `condition` works as on every action. The `action_key_table.json` row is
+  `"doom_add": { "required": ["source"], "optional": ["revealsOutcome"] }` (`type` and `condition` are
+  allowed on every action, the table's `_comment`, `scripts/action_key_table.json:2`), so DB9's "key outside
+  the table" never fires on `revealsOutcome` (n7). The server and the browser ignore `revealsOutcome`.
 - **In a client-run list** (`triggers`, `timers`, `eventMappings`, `triggerOnInteract`, `onConfirm`, a
   minigame's list): the browser case queues `POST doom/add { source, n }` (§3.6, m4) and does nothing else;
   the bar moves when the answer lands.
@@ -434,7 +519,7 @@ fall-under-drift case to the vectors.
 | write `doom_level`, `doom_threshold_<id>` or a threshold's server `set_global` in a sync | ignored, logged | all in the read-only union (§3.5) |
 | send a made-up amount | impossible | `doom/add` takes only `{ source, n }` |
 | apply a source more often than authored | refused (`reason: "used"`) | `applied[source] < repeat`, under the row lock |
-| apply a source that only deduction lists name | refused (`reason: "server"`) | `serverOnly` in the memo (§3.5) |
+| apply a source that any deduction list names | refused (`reason: "server"`) | `serverOnly` in the memo (§3.5; DB18 keeps the two kinds apart) |
 | apply a negative source early | **possible**, once per `repeat` | no server can time a client-run list; DB4 ⚠️ on a fall in a client-run list |
 | skip a client-run rise | possible | as any trigger; rises that matter to the case are server-run |
 | stop its own drift (block ticks, report a VM) | possible, slows only itself | the pause signals and visibility are client-reported |
@@ -452,9 +537,20 @@ rises; it can never inflate drift, forge an amount, cross a mark, or write a doo
 
 - **The ticker.** Only a scenario with `drift` starts it. While the page is visible and none of the
   `pauseIn` conditions holds, the browser sends `POST doom/tick` every 60 s with an empty body. The pause
-  signals: `vm` = `isVmContextActive()` (`systems/vm-context-pause.js:36-45`); `conversation` = the current
+  signals: `vm` = `isVmContextActive()` (`systems/vm-context-pause.js:36-49`); `conversation` = the current
   minigame is a person or phone chat; `minigame` = any other open minigame (both read
   `window.MinigameFramework.currentMinigame`, as `vm-context-pause.js:38-40` does).
+- **What `vm` covers (n12).** `isVmContextActive` is wider than "in the VM". It is true for the VM launcher
+  or flag station, the VM Controls overlay, a **hidden document**, or a **window that lost focus to something
+  outside the page** (`vm-context-pause.js:44-48`; focus moving into the page's own iframe does not count,
+  `:63-69`). So the default `["vm"]` also pauses drift while the player reads a lab sheet or a walkthrough in
+  another window. **This is wanted, and kept.** The blur clause is how the page sees a SPICE or VNC console in
+  its own window (`:11-13`), and a pause only ever favours the player (§3.2: a client can always stop its own
+  drift). A mission that wants drift to run while the window is blurred sets `pauseIn: []`. Visibility is
+  separate and always applies: a hidden page never ticks, whatever `pauseIn` says. DB-D1's tests cover each
+  case: no ticks while hidden (any `pauseIn`), while blurred with `["vm"]`, and while the launcher is open;
+  ticks while blurred with `pauseIn: []`; with `"conversation"`, paused in a chat and running in a
+  non-chat minigame; with `"minigame"`, the reverse.
 - **The server counts the gap, not the tick:** `gap = OpsLog.clock - lastTickAt`; a gap up to 90 s is added
   to `activeMs`, a longer one adds nothing; `lastTickAt` = now. A reload, a night away, a hidden tab or a
   paused spell adds nothing beyond the grace; two tabs ticking in turn add wall time once (each gap is
@@ -503,6 +599,12 @@ reaches it whenever `serverGlobals` is present, and a level change always writes
 from the verdict answer itself; `deduction-runtime.js` needs no change. Without `doom` the server never sets
 the flag and the browser line never fires (D5, DT5, DT12).
 
+**The doom routes' own answers (n5).** The browser hands a `doom/add` or `doom/tick` answer to
+`stateSync.applyServerWrites(answer, clientTs)`, with `clientTs = stateSync.nextClientTs()` taken when the
+request is sent, exactly as `deduction-runtime.js:237-241` does. It never calls `applyAnswer` directly:
+that would skip `serverGlobals` (the threshold globals and their `set_global` keys) and the m3 ordering.
+`applyServerWrites` then reaches the bar through its one new line.
+
 **Ordering (m3).** `applyAnswer` keeps the highest `clientTs` it has applied and ignores a `doom` view from an
 older request (the `applyServerWrites` rule, `state-sync.js:380-383`); effects are never dropped by that rule
 (the marks decide).
@@ -520,14 +622,17 @@ ones. No `doom/ran` route, no `ran` list. (`deduction_ran?`/`deduction_mark_ran!
 guard; the doom bar's is `crossed`.)
 
 **The shared runner (M4).** The server half of `run_deduction_actions!` (`deduction_case.rb:555-603`) is
-extracted to `run_server_actions!(actions, token, record:)`, where `record` is a **getter** (a lambda), not a
-hash, because a `complete_task` save can replace `player_state`'s hashes mid-list (`:563`):
+extracted to `run_server_actions!(actions, token, owner:, record:)`, where `owner` is `:deduction` or `:doom`
+and `record` is a **getter** (a lambda), not a hash, because a `complete_task` save can replace `player_state`'s hashes mid-list (`:563`):
 `-> { deduction_record! }` for the case, `-> { doom_record! }` for the bar. The getter is called only by the
 two branches that store: `fail_mission` writes `record.call['missionFailed'] = true` and the effect store
 appends to `record.call['effects']`. So a doom-only mission never creates a deduction record. The grant
 branches are unchanged and already safe without a case (`deduction_cell_ids` and `earn_cells!` return `[]`,
 `:43-48`, `:73-75`), and thresholds may not hold them anyway (DB9). The `doom_add` branch lives in the runner
-and is refused when the record is the doom record (no chains). The sticky check in `merge_global_variables!`
+and switches on `owner`, never on the getter: under `owner: :doom` it is refused with a log line (no chains;
+DB9 also bans it). Calling the getter to tell the records apart would create the record (n9). Under
+`owner: :deduction` it calls `apply_doom_source!(source, server: true)`, which is a no-op with a log line when
+there is no doom record. The sticky check in `merge_global_variables!`
 (`game.rb:979-982`) reads either record: `player_state.dig('deduction','missionFailed') == true ||
 player_state.dig('doom','missionFailed') == true`. Proof: the deduction Rails tests unchanged and green; a new
 test that a doom-only threshold `fail_mission` leaves `player_state['deduction']` absent and `mission_failed`
@@ -549,12 +654,30 @@ Seeded in `initialize_player_state` only for a doom scenario (beside `game.rb:83
   (`completed_only_task_ids_in`, `game.rb:425-445`, gains `doom_task_ids_in` as it gained
   `deduction_task_ids_in` at `:443`).
 - **`player_state['serverDoom']`** (M8): `start`, `max`, the drift config with `fromDefault`, the thresholds'
-  `[id, at]`, the `serverOnly` source ids (sources named only in deduction lists, from
-  `deduction_actions_of_type(config, 'doom_add')`, `deduction_case.rb:314-316`) and each source's
-  `[amount, repeat]`. Bounded by authoring.
-- Because these names are server-owned, `playerMayPassIf: "doom_threshold_steps"` is a server-checked gate
-  (`gate_splits?`, `game.rb:295-300`), and `concludeRequires.globals` can read them. A gate can **open** on a
-  threshold; nothing closes one (no `lock_door`, §0.5).
+  `[id, at]`, the `serverOnly` source ids and each source's `[amount, repeat]`. Bounded by authoring.
+- **`serverOnly` (n3)** is **every source named in any deduction list**
+  (`deduction_actions_of_type(config, 'doom_add')`, `deduction_case.rb:314-316`, which flattens the case's
+  lists). It is not "named only in deduction lists". The server memo is built from `scenario_data` and cannot
+  see `#doom_add:` ink tags, so "only" could not be computed. `doom/add` refuses a `serverOnly` source with
+  `reason: "server"`. A source used both ways would be unsafe: a server-run apply raises `applied`, and the
+  browser's next client-run `n = 1` would then be answered "done", so that rise would be lost (§3.6).
+  So **DB18 forbids the overlap as an error**, ink tags included.
+- **`doom_level` is seeded (n8).** `initialize_player_state` also writes
+  `player_state['globalVariables']['doom_level'] = start` beside the record. Without it, the declared default
+  (`start`, not falsy) would differ from the absent stored value, and every load's first sync would log
+  "Ignored a client write to read-only global" (`game.rb:994-1000`: only `nil`, `false` or `''` count as an
+  unchanged default). Threshold globals default to `false` and need no seed.
+- **Doors and gates (R2-M1).** A door opens through a threshold's top-level **`unlock_door`**: the server runs
+  `unlock_room!` (`game.rb:150-156`) inside the crossing, the effect opens the door sprites in the browser
+  under `source: 'deduction_server'` (`apply-actions.js:349-370`), and the room stays in `unlockedRooms`
+  across a reload, a lost effect or a forged sync. That is the way for a door with no guard. A **guard's gate**
+  can let the player **tailgate** once `doom_threshold_<id>` is true. These names are server-owned, so
+  `playerMayPassIf: "doom_threshold_<id>"` is a server-checked gate (`gate_splits?`, `game.rb:295-300`), but
+  it only lets the player through a gate that its `openFor` guard has opened (§0.5). A threshold never opens a
+  gate by itself, and nothing closes a door (no `lock_door`, §0.5). A threshold's `unlock_door` must not
+  target a split gated room, because that would be a second route past the gate credit
+  (`check_gated_door_credit`, `scripts/validate_scenario.rb:7823-7841`; DB20). `concludeRequires.globals` can
+  read the doom globals.
 
 ### 3.6 Routes
 
@@ -570,16 +693,20 @@ without a record. `config/routes.rb` gains two lines beside `:43-48`.
 `doom_sent:<source>` (written and synced before the POST) and sends `n` = that count. The server applies iff
 `n > applied[source]` and `applied[source] < repeat`, then adds one. A replay (`n <= applied`) answers
 `{ applied: false, reason: "done" }`. At load, the bootstrap's `savedDoom.applied` (client-run sources only)
-is compared with each `doom_sent:<source>`, and a missing apply is re-sent once. So a rise queued offline and
-a reload before it lands is not lost, though its trigger is already marked `trig_fired:`; and it is never
-applied twice. Network failures retry with back-off; a 4xx is final.
+is compared with each `doom_sent:<source>`, and **every** missing apply is re-sent, one request per `n` from
+`applied[source] + 1` up to `doom_sent:<source>`, in order (n4). So two rises lost to a reload come back as
+two. All `doom/add` requests go through **one queue, one at a time**: the next is sent only when the previous
+has an answer (or a 4xx). If `n = 2` landed before `n = 1`, the server would answer `n = 1` with "done" and
+that rise would be lost. A rise queued offline and a reload before it lands is not lost, though its trigger
+is already marked `trig_fired:`, and it is never applied twice. Network failures retry with back-off and hold
+the queue; a 4xx is final and the queue moves on.
 
 ### 3.7 Save and reload (m8)
 
 - **Bootstrap strip:** `filtered_scenario_for_bootstrap` (`game.rb:2659`) replaces `filtered['doom']` with
   its public view, beside `apply_deduction_public_view!` (`:2774`): `label`, `description`, `style`, `icon`,
-  `max`, `start`, `showWhen`, `display`, `strings`, `drift` as `{ on: true, pauseIn }` only, and
-  `thresholds` as `{ id, at, label, icon, hideLabelsUntilNear? }`. **No `sources`, no threshold `actions` or
+  `max`, `start`, `showWhen`, `hideLabelsUntilNear`, `display`, `strings`, `drift` as `{ on: true, pauseIn }`
+  only, and `thresholds` as `{ id, at, label, icon }`. **No `sources`, no threshold `actions` or
   `toast` text, no `drift.from`/`until`/`perMinute`.** Toast text travels on the crossing's answer (in its
   effect). The `scenario` route serves the same body (`games_controller.rb:342`), so DT10 checks that body.
 - **`savedDoom`** (a `doom_bootstrap_keys` beside `deduction_bootstrap_keys`, `games_controller.rb:524`): the
@@ -626,8 +753,10 @@ hook, not a boss system. It reads any global, so it is useful without a doom bar
 
 - **Exposure** (`style: "exposure"`, `display: band`: "Unnoticed", "Noticed", "Suspected", "Burned"; sources
   with `toast: false` for small slips): thresholds reveal patrols (`reveal_hostiles`, `start_patrol`), start a
-  timer with `startOnGlobal: doom_threshold_suspected`, or open a guard's gate the other way round (a guard
-  who now waves the "contractor" through); drift off. A threshold cannot close a door in v1.
+  timer with `startOnGlobal: doom_threshold_suspected`, or let the player tailgate through a guard's gate the
+  other way round (`playerMayPassIf` on a threshold global: the guard now waves the "contractor" through when
+  he opens the gate for himself, §3.5); drift off. An unguarded door opens through a threshold's
+  `unlock_door`. A threshold cannot close a door in v1.
 - **Time pressure** (`label: "Exfiltration"`): drift on (`perMinute` so that `max` is about 1.5 times the
   expected play), sources for noisy actions, thresholds that make the end harder.
 - Neither needs a case.
@@ -664,6 +793,7 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
    `--no-graph` output is identical, with and without `--strict-social`. (DT7)
 9. **D9** Engine-wide changes are **only** these, each with its proof (m6):
    - `TOP_BAR` gains one selector (`hud-lanes.js:459`): DT4;
+   - `HUD_SELECTORS` in `npc-world-bubbles.js:92-100` gains `#doom-bar` (n1): DT4;
    - `applyServerWrites` gains one guarded line (`state-sync.js:372`): DT12;
    - `run_deduction_actions!` extracted to `run_server_actions!` with a record getter
      (`deduction_case.rb:555-603`): the deduction Rails tests unchanged and green, DT5;
@@ -678,6 +808,8 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
    - `config/routes.rb`, two routes: DT5 (404 without doom);
    - the ink tag case (`chat-helpers.js:98`): DT11;
    - `validate_social.rb` calls `Doom.check` beside `:71-75`: DT7;
+   - `check_pin_locks` (`validate_scenario.rb:2632-2653`) skips its "no PIN" warning for a room that a doom
+     threshold's top-level `unlock_door` opens (one guarded line; the set is empty without `doom`) (DB20): DT7;
    - the schema keys (`doom`, the action): DT7, DT8.
    (`npc-behavior.js` and `npc-hostile.js` change only in the optional DB-J, with its own DT4 row.) Any other
    behaviour change for a scenario without `doom` is a defect.
@@ -693,7 +825,7 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
 | DT1 Grep over `scenarios/` for `doom`, `doom_add`, `#doom_add`, `statsWhen`, `doom_level`, `doom_threshold_`, `doom_ran:`, `doom_sent:`, excluding the showcase: empty | D4 | DB-A, again at DB-G |
 | DT2 Node boot, no `doom`: zero listeners, `window` keys, DOM nodes, `body` classes, intervals, fetches and `writeGlobal` calls; the same with a saved game | D1, D7 | DB-D1 |
 | DT3 Import every new module in a bare context: no side effects | D2 | DB-D1 |
-| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar`; **the recorded HUD of §1.1 (five sizes, timer on and off, zoom 1 and 2): no intersections, and the timer's top unchanged without `doom`**; the action key table test green | D4, D5, M6 | DB-D2 |
+| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar`; bubble placement equal with and without it (`HUD_SELECTORS`); **the recorded HUD of §1.1 (six sizes, timer shown, `.hidden` and absent, objectives expanded and collapsed, zoom 1, 2 and 3): asserts (a) to (f)**; the action key table test green | D4, D5, M6, R2-M2, n1 | DB-D2 |
 | DT5 Rails: bootstrap and `player_state` byte-identical for `test_simple_success`, m01, sis01 and one deduction fixture; no `doom` key in their sync, door, verdict and finish answers; routes 404; deduction route answers and `player_state` unchanged after the extraction | D5, D6, D7, D9 | DB-C |
 | DT6 CSS: not linked by the layout; every selector under the D3 list | D3 | DB-D2 |
 | DT7 Corpus diff: DT0's runs repeated; zero changed lines outside the showcase | D8, D9 | DB-E |
@@ -717,23 +849,31 @@ effect each; **no-drift scenario: a wrong call crosses a threshold and its effec
 (M2, Node and Rails); a reload with an unmarked effect replays it once, a marked one never; a marked effect is
 pruned on the next doom or deduction request; **a doom-only threshold `fail_mission` creates no
 `player_state['deduction']` and keeps `mission_failed` sticky** (M4); `doom_threshold_<id>` stays true after
-a fall; `playerMayPassIf: "doom_threshold_gallery"` splits the gate; a late tick answer does not overwrite a
+a fall; **a threshold's `unlock_door` puts the room in `unlockedRooms` from a tick, a `doom/add` and a verdict
+answer alike, the room loads after a reload with the effect unmarked and with it marked, and a forged sync
+does not remove it** (R2-M1); `playerMayPassIf: "doom_threshold_<id>"` on a guard's gate splits it (a Rails
+fixture, not the showcase); **`doom_level` is seeded at `start` and a first sync of the declared default logs
+nothing** (n8); **a source in a deduction list is refused on `doom/add` with "server"** (n3); **two lost
+client rises are re-sent as `n = 1` then `n = 2`, one at a time** (n4); the doom routes' answers reach
+`applyServerWrites` with the dispatch `clientTs` (n5); under `owner: :doom` a `doom_add` creates no record and
+logs (n9); a crossing before `showWhen` runs its effect and holds its toast until `showWhen` (n11); a late tick answer does not overwrite a
 newer level (m3); an offline `doom_add` followed by a reload is re-sent and applied once (m4).
 
-## 6. Validator rules (doom lints DB1 to DB19)
+## 6. Validator rules (doom lints DB1 to DB20)
 
 New module `scripts/validate_social/doom.rb` (`ValidateSocial::Doom.check(ctx)`), called beside
 `Deduction.check` and `Triggers.check`, before the `social` early return (`scripts/validate_social.rb:71-75`).
 It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` action, a `#doom_add` tag or a
 `statsWhen` key (D8). Prefix `DB`: `DL` ends at DL40 and `X` at X23 (grep of `scripts/validate_social/`,
 2026-12-03), and no `DB<n>` id exists outside these planning files. Every ❌ fails the run whatever
-`--strict-social` says (`validate_scenario.rb:9149`, `:9812`).
+`--strict-social` says (`validate_scenario.rb:9149`, `:9812`). The one `Doom.check` line in
+`scripts/validate_social.rb` is DB-E's (n13).
 
 | Id | Level | Rule |
 |---|---|---|
-| DB1 | ❌ | `doom` is an object; `max` a positive integer at most 1000; `start` in `0..max-1`; `label` 1 to 24 characters; `style`, `display.format` from their lists; `showWhen` a declared global |
+| DB1 | ❌ | `doom` is an object; `max` a positive integer at most 1000; `start` in `0..max-1`; `label` 1 to 24 characters; `style`, `display.format` from their lists; `showWhen` a declared global; `hideLabelsUntilNear` a boolean; any other top-level `doom` key (including `atMaxEnds`, cut in rev 3) |
 | DB2 | ❌ | thresholds: `at` an integer in `start+1..max`; ids unique, matching the pattern; ascending; no two at one level |
-| DB3 | ❌ | every `doom_add` (any list, the deduction lists, ink `#doom_add:`) names a declared source; a `doom_add` or `#doom_add` without a `doom` block. **The ink half needs the ink pass, so it is silent under `--skip-ink`** (m11) |
+| DB3 | ❌ | every `doom_add` (any list, the deduction lists, ink `#doom_add:`) names a declared source; a `doom_add` or `#doom_add` without a `doom` block. **The ink half always runs**, whatever `--skip-ink` says: `ValidateSocial.check` runs regardless of it (`validate_scenario.rb:9692`), and the social modules read the `.ink` sources themselves (`validate_social/deduction.rb:1798-1803`, `validate_social.rb:258-282`), as DL12 does. R1 m11's `--skip-ink` clause is withdrawn (n6) |
 | DB4 | ❌ / ⚠️ | ❌ `amount` not a non-zero integer with `|amount| <= max`, `repeat` outside 1..20, `toast` not boolean; ⚠️ a negative source in a client-run list |
 | DB5 | ⚠️ | drift ends the game before the content can: minutes for drift alone to reach the first threshold that ends or offers the end (`(at - start) / perMinute`, only if `at <= until`) is under `expectMinutes` (default 45) |
 | DB6 | ⚠️ | drift is not "very slow": `perMinute > max / 30` |
@@ -742,14 +882,15 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB9 | ❌ | a threshold's `actions` (or its confirm's `onConfirm`) hold a type outside §2.1's list: in particular `give_item`, `doom_add`, `grant_fact`, `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4, m11); an action key outside `action_key_table.json` |
 | DB10 | ❌ / ⚠️ | under `reveal: "end"`, an `at: "verdict"` `doom_add` whose amount differs between twin outcome lists (shared or per-suspect): ❌, or ⚠️ when the action sets `"revealsOutcome": true` (m5) |
 | DB11 | ❌ | a threshold with no `label`; `display: band` with no bands or a first band not at 0 |
-| DB12 | ⚠️ | a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`) |
+| DB12 | ⚠️ / ❌ | ⚠️ a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`). ❌ when that unreachable threshold is the only opener of a room (DB20) |
 | DB13 | ⚠️ | more than six thresholds; two closer than 4 % of `max` |
 | DB14 | ❌ | `drift.perMinute` not a positive number; `drift.until` not an integer in `start..max`; `drift.from` not a declared global; `pauseIn` holding a value outside `vm`, `conversation`, `minigame` |
 | DB15 | ⚠️ | d4: a wrong outcome's `doom_add` amount (`onWrongGuilty`, `onMissedGuilty`) not larger than a right one's |
-| DB16 | ❌ | a threshold that closes the case or ends the mission without a warned route: `verdict_close`, `fail_mission` or `show_end_screen` not inside a `confirm_action` with a cancel label (exempt: `at` is `max` and `doom.atMaxEnds: true`). **And (M9):** a threshold whose confirm runs `verdict_close` when the case has no other close route (DL12's `close_routes`, `scripts/validate_social/deduction.rb`, minus the routes inside `doom.thresholds`) |
+| DB16 | ❌ | a threshold that closes the case or ends the mission without a warned route: `verdict_close`, `fail_mission` or `show_end_screen` not inside a `confirm_action` with a cancel label (no exemption: `atMaxEnds` is cut, n7). **And (M9, n14):** a threshold whose confirm offers `verdict_close` when the case has no other close route (DL12's `close_routes`, `scripts/validate_social/deduction.rb:3008-3029`, minus the routes inside `doom.thresholds`), **or offers `show_end_screen` when the scenario has no other `show_end_screen` outside `doom.thresholds` and no `missionConclusion` aim**. A declined offer latches and never comes back, so either kind needs a second route |
 | DB17 | ⚠️ | `driftBelowMarks: true` and `drift.until >= ` the first threshold's `at` (the lodge's D18: patience alone never reaches a mark) (m11) |
-| DB18 | ⚠️ | a source named both in a client-run list and in a deduction list: its server-only status is then ambiguous (it is treated as client-allowed) (m11) |
+| DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
 | DB19 | ⚠️ | `statsWhen` present while the engine does not read it (until DB-J lands): "statsWhen is ignored in v1; use a hidden variant (§4.1)" |
+| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing |
 
 ## 7. The build in packets (m12)
 
@@ -757,48 +898,86 @@ Each packet follows `docs/agents/DEDUCTION_BUILD_BRIEF.md`. Order: **A; B; C, D1
 D1; H (Opus review of the server) after C; C's fixes; then F; then G; then I; J optional any time after D1.**
 Shared files and their one owner: `core/game.js` (DB-D1, one install line), `state-sync.js` (DB-D1, one
 line), `ui/hud-lanes.js` (DB-D2, one selector), `apply-actions.js`, `chat-helpers.js` and
-`action_key_table.json` (DB-D1), `game.rb` and `deduction_case.rb` (DB-C), `games_controller.rb` and
-`config/routes.rb` (DB-C), `scenario-schema.json` (DB-E), `npc-behavior.js`/`npc-hostile.js` (DB-J only).
+`action_key_table.json` (DB-D1), `npc-world-bubbles.js` (DB-D2, one selector, n1), `game.rb` and
+`deduction_case.rb` (DB-C), `games_controller.rb` and `config/routes.rb` (DB-C), `scripts/validate_social.rb`
+(DB-E, the one `Doom.check` line), `scripts/validate_scenario.rb` (DB-E, the one guarded `check_pin_locks`
+line, DB20), `scripts/generate_dungeon_graph.rb` (DB-E, the threshold-opener edge, DB20),
+`scenario-schema.json` (DB-E), `npc-behavior.js`/`npc-hostile.js` (DB-J only). **The schema fragment (n13):**
+DB-A drafts it and freezes its text in the contract; DB-E lands that text in `scripts/scenario-schema.json`
+unchanged, and any change goes back through DB-A's contract.
 
 | Packet | Model | Scope | Proof |
 |---|---|---|---|
 | **DB-A** Contract freeze | **Opus** (`opus55`) | the schema fragment for `doom` and the action; the `action_key_table.json` row text; the vectors `test/fixtures/doom/vectors.json` (start, sources, ticks with gaps, `from`, `until`, falls, crossings in order, M1's example, `n` replays); DT0; DT1 | vectors reviewed; DT0 numbers in the build log |
 | **DB-B** Pure model, JS and Ruby | **Sonnet** | `systems/doom-model.js`, `lib/break_escape/doom_model.rb` (level, drift, crossings, readout, aria text) over the vectors | both test files green; the two agree on every vector |
 | **DB-C** Server | **Sonnet**; **delta rounds after DB-H on Opus** (AGENTS.md: a delta touching access checks goes to Opus) | `app/models/break_escape/doom.rb` (record, `apply_doom_source!`, `doom_tick!`, crossings, `prune_doom_effects!`, `doom_client_view`); the runner extraction with a record getter and the `doom_add` branch; memos, unions, the sticky check, `serverCompletedOnly`; `add_server_writes_to_answer!`'s branch; the bootstrap strip and `savedDoom`; two routes (tick on the narrow row) | `test/models/break_escape/doom_test.rb`, `test/controllers/break_escape/doom_routes_test.rb` (§3.2 rows, the §5 behaviour list), DT5, DT10, DT13; deduction Rails tests unchanged; rubocop clean |
-| **DB-D1** Browser runtime | **Sonnet** | `systems/doom-bar.js` (installer, `applyAnswer`, ticker with visibility and `pauseIn`, the `doom_add` client path with `doom_sent:` and `n`, retry on network failure only, effects runner with `doom_ran:` mark then run, events, `showWhen`), `doom-strings.js`, the `doom_add` case and tag, the `applyServerWrites` line, the install line, `window.__test.doom` (read level, apply a source, fake a tick) | DT2, DT3, DT9, DT11, DT12; `test/js/doom-bar.test.mjs` (no-drift crossing from a verdict answer, mark-then-run, clientTs ordering, offline replay) |
-| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, markers, card, pill, both layouts and the measured fall-back, `body.has-doom-top` timer rule, themes, reduced motion), the `TOP_BAR` selector | DT4 (with the §1.1 recorded HUD), DT6; `test/js/doom-bar-ui.test.mjs` (aria, readout per format, marker shapes, batching, `toast: false`, reduced motion, held toasts) |
-| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB19, the schema fragment, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
+| **DB-D1** Browser runtime | **Sonnet** | `systems/doom-bar.js` (installer, `applyAnswer`, ticker with visibility and `pauseIn`, the `doom_add` client path with `doom_sent:`, `n` and the one-at-a-time queue, retry on network failure only, the doom routes' answers through `applyServerWrites` with the dispatch `clientTs`, effects runner with `doom_ran:` mark then run, events, `showWhen` with held toasts), `doom-strings.js`, the `doom_add` case and tag, the `applyServerWrites` line, the install line, `window.__test.doom` (read level and record view, apply a source, send one real tick) | DT2, DT3, DT9, DT11, DT12; `test/js/doom-bar.test.mjs` (no-drift crossing from a verdict answer, mark-then-run, clientTs ordering, offline replay of two lost rises in order, the `pauseIn` and visibility cases of §3.3, held toasts before `showWhen`) |
+| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, markers with `hideLabelsUntilNear`, card, pill, the W1/W2/W3 and compact layouts with their measured order, `body.has-doom-top` with `--doom-top-clear`, themes, reduced motion), the `TOP_BAR` selector, the `HUD_SELECTORS` selector | DT4 (with the §1.1 recorded HUD), DT6; `test/js/doom-bar-ui.test.mjs` (aria, readout per format, marker shapes, batching, `toast: false`, reduced motion, held toasts) |
+| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB20, the `Doom.check` line, the guarded `check_pin_locks` line and the graph edge (DB20), DB-A's frozen schema fragment landed in `scenario-schema.json`, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
 | **DB-H** Adversarial review of the server | **Opus** (`opus55`, "review" in the description) | after DB-C, **before DB-F**: forging (§3.2), double runs, lock order with the deduction routes, the narrow tick, reload races, the bootstrap strip, the opt-in invariants | `reviews/DOOM_BUILD_R1.md`; fixes; delta rounds until clean |
-| **DB-F** Showcase | **Opus** (`opus55`) | `scenarios/showcase_doom_bar/` (below): scenario, ink, walkthrough, `tools/playtest/doom-bar-proof.mjs` | validator clean (`--no-graph`), ink compile, dialoguelint, inkcheck, loopcheck, door alignment; DT1 still empty outside it |
-| **DB-G** Scripted runs | **Haiku** (Sonnet checks any "stuck") | the showcase bridge on the keyless server (port 3043): every bridge step below; a hidden tab for 3 minutes (no drift); the train check | step table pasted; train check GREEN; DT8 |
-| **DB-I** Lodge wiring | **Sonnet** | from the lodge plan's revision that picks up rev 2 (lodge rev 7 landed at `a7f50e486` with rev 1's wording; see the list in the report and §9): the `doom` block, outcome lists' `doom_add`s, thresholds, the brass board reading `doom_level` | the lodge's proofs; the lodge sim over the tide table |
+| **DB-F** Showcase | **Opus** (`opus55`) | `scenarios/showcase_doom_bar/` (below): scenario, ink, walkthrough, `tools/playtest/doom-bar-proof.mjs`, `tools/playtest/doom-age-game.rb` | validator clean (`--no-graph`), ink compile, dialoguelint, inkcheck, loopcheck, door alignment; DT1 still empty outside it |
+| **DB-G** Scripted runs | **Haiku** (Sonnet checks any "stuck") | the showcase bridge on the keyless server (port 3043): every bridge step below, with time moved only by `tools/playtest/doom-age-game.rb` (written by DB-F) and checked as ranges; a hidden tab for 3 minutes (no drift); the train check | step table pasted; train check GREEN; DT8 |
+| **DB-I** Lodge wiring | **Sonnet** | from the lodge plan's revision that picks up rev 3 (the list at the end of §9): the `doom` block, outcome lists' `doom_add`s, thresholds, the brass board reading `doom_level` | the lodge's proofs; the lodge sim over the tide table |
 | **DB-J** `statsWhen` (optional) | **Sonnet** | §4.1: `parseConfig` copies the key, `configuredHostileStats` evaluates it at turn-hostile and restore, schema, DB19 retired | `test/js/npc-hostile-stats-when.test.mjs`; DT4 row for `applyHostileStats` without the key |
 
-**The showcase scenario (`showcase_doom_bar`, DB-F) (M7).** Small, three rooms, about ten minutes, no case, so
-it proves the bar is not lodge-only; a variant file adds a two-suspect case. **Only existing actions.**
-- **Rooms:** a pump house (start), a flooded gallery, a sluice room. The gallery reaches the sluice room by a
-  long dry route (a locked door with a PIN found in the pump house) or a short **culvert** whose door gate
-  has `playerMayPassIf: "doom_threshold_gallery"`.
+**The showcase scenario (`showcase_doom_bar`, DB-F) (M7, R2-M1).** Small, about ten minutes, no case, so it
+proves the bar is not lodge-only; a variant file adds a two-suspect case. **Only existing actions; no gate.**
+- **Rooms:** a pump house (start), a flooded gallery, a sluice room, and two short passages between the
+  gallery and the sluice room. The sluice room itself is **not** locked, because a room has one lock for every
+  door into it (`doors.js:497-527`) and `unlock_room!` is per room.
+  - The **stair** is the long dry route, a PIN room whose PIN is in the pump house.
+  - The **culvert** is the short route: `locked: true`, `lockType: "pin"` with **no `requires`**, so the pad
+    never opens it (`validate_scenario.rb:2650-2653`), and a `lockedHint` ("The grate's rusted shut. If the
+    water rises it might force it."). Its only opener is the `gallery` threshold's `unlock_door` (DB20).
+    DB-F checks what a click on the culvert door shows; the hint must make clear that it cannot be opened by
+    hand.
 - **The bar:** `label: "Water"`, `style: "tide"`, `max: 100`, `start: 10`, `display: unit` in feet, drift
-  `perMinute: 2`, `from` set when the player reads the foreman's note, `until: 60`, `pauseIn: ["vm"]`,
-  `expectMinutes: 10`.
+  `perMinute: 2`, `from` set when the player reads the foreman's note, `until: 60` (drift adds at most 50),
+  `pauseIn: ["vm"]`, `expectMinutes: 10`.
 - **Sources:** `wrong_valve` (+20, repeat 2, an object's `triggerOnInteract`), `bell` (+10, a trigger),
-  `pump_primed` (−15, a lever behind a puzzle; Q1's fall; DB4's ⚠️ acknowledged in the walkthrough).
-- **Thresholds:** `gallery` at 40 (the water forces the culvert grate: its gate opens on the server-owned
-  `doom_threshold_gallery`, a server-split gate; toast "The culvert's forced open"; a top-level
-  `set_global` `pump_gallery_wet` that the foreman's ink reads, server-owned by M5); `warden` at 70
-  (`reveal_hostiles` the Warden, a pre-placed hidden variant with `fightStyle: "guarded"` and its own
-  `maxHP`; v1 has no `statsWhen`); `sluice` at 100 (a warned `confirm_action` with "Not yet" whose
-  `onConfirm` runs `show_end_screen`; the sluice lever is the second ending route, DB16).
-- **Case variant:** two suspects (`when: "anytime"`, `reveal: "now"`, **no drift**): `onWrongGuilty` +35,
-  `onRightGuilty` +5, so one wrong call from 10 crosses `gallery` from the verdict answer alone (M2).
-- **Bridge steps:** level 10 at start; read the note (drift starts); five fake ticks (level 20); wrong valve
-  (40, `gallery` passed, the culvert gate now opens and the server agrees on the split); reload (40, no toast
-  replay, the gate still open); a forged sync of `doom_level: 0`, `doom_threshold_gallery: false` and
-  `pump_gallery_wet: false` (all ignored); prime the pump (25, `gallery` stays passed); case variant: a
-  wrong call (+35, `doom_level` in the verdict answer's `serverGlobals`, the gallery toast and gate from that
-  answer with the ticker off); reach 70 (the Warden appears with its variant's HP); reach 100 (the confirm;
-  "Not yet"; no re-offer; the lever still ends it).
+  `pump_primed` (−15, a lever behind a puzzle; Q1's fall; DB4's ⚠️ acknowledged in the walkthrough). None is
+  named in a deduction list (DB18).
+- **Thresholds:**
+  - `gallery` at 40: `{ "type": "unlock_door", "room_id": "culvert" }` (the water forces the grate), the toast
+    "The culvert's forced open", and a top-level `set_global` `pump_gallery_wet` that the foreman's ink reads,
+    server-owned by M5.
+  - `warden` at 70: `reveal_hostiles` the Warden, a pre-placed hidden variant with `fightStyle: "guarded"` and
+    its own `maxHP` (v1 has no `statsWhen`).
+  - `sluice` at 100: a warned `confirm_action` with "Not yet" whose `onConfirm` runs `show_end_screen`. The
+    sluice lever's own `show_end_screen` is the second ending route (DB16, n14).
+- **Reach (walkthrough note):** every rise plus full drift gives 10 + 40 + 10 + 50 = 110. Priming the pump
+  first caps the run at 95, so `sluice` is reachable only without the fall, and the lever then ends it. DB12's
+  positive-only sum does not see this; the walkthrough says it.
+- **Case variant:** two suspects (`when: "anytime"`, `reveal: "now"`, **no drift**): `onWrongGuilty` +35 and
+  `onRightGuilty` +5, in sources named only in the case's lists (DB18). So one wrong call from 10 crosses
+  `gallery` from the verdict answer alone (M2), and that answer unlocks the culvert.
+- **Time in the bridge (n10).** The server counts real `OpsLog.clock` gaps (§3.3), so instant fake ticks add
+  nothing, and the app gets **no** dev-only clock offset: a time seam on a security-relevant clock is not
+  worth it. DB-F writes `tools/playtest/doom-age-game.rb --game <id> --minutes <m>`, a row edit in the
+  pattern of `tools/playtest/door-strip-game.rb`. On the dev database, for that game only, it adds
+  `m × 60000` to the doom record's `activeMs` and the same to the saved `scenarioClock.elapsedMs`, so the
+  §3.3 sanity cap holds. The next real tick (`window.__test.doom.tick()`, one real request) then computes
+  the level and any crossing through the normal path. Real waits are checked as **ranges**, because a tick's
+  gap is wall time. The Rails tests use `travel_to` for exact values. DB-G (Haiku) reports a level outside its
+  range as a failure, not as "stuck".
+- **Bridge steps (main file):**
+  1. Level 10 at start; reading the note starts drift.
+  2. Wait two real minutes with the page visible: level 12 to 15.
+  3. Age 3 minutes, then one tick: level 18 to 21.
+  4. Ring the bell: +10. Turn the wrong valve: +20, so the level is about 50. `gallery` passes: one toast, the
+     answer's `serverGlobals` carry `doom_threshold_gallery`, `culvert` is in `unlockedRooms` on the server,
+     the culvert door opens without a PIN, and the player walks through to the sluice room.
+  5. Reload: the same level, no toast replay, `gallery` shown passed, and the culvert room loads.
+  6. A forged sync of `doom_level: 0`, `doom_threshold_gallery: false` and `pump_gallery_wet: false`: all are
+     ignored, and `culvert` stays in `unlockedRooms`.
+  7. The second wrong valve (+20), then age 8 minutes and tick: level 70 or more, and the Warden appears with
+     its variant's HP.
+  8. Age to the full drift and tick: level 100. The `sluice` confirm shows; choose "Not yet". The next tick
+     does not offer it again, and the lever still ends the mission.
+- **Bridge steps (fall, a fresh game):** the bell and both wrong valves pass `gallery`. Prime the pump: the
+  level falls by 15 (one "−15"), `gallery` stays passed and `culvert` stays unlocked.
+- **Bridge steps (case variant):** one wrong call. `doom_level` +35 is in the verdict answer's
+  `serverGlobals`; the gallery toast and the culvert unlock come from that answer with the ticker off.
 
 ## 8. Decisions (Q1 to Q11 settled; Q7 and Q12 for the owner)
 
@@ -808,15 +987,15 @@ settled here and the build follows them.
 | # | Question | Decision | Why |
 |---|---|---|---|
 | Q1 | Can the level fall? | **Settled: yes, authored falls; thresholds latched.** With M1's own-cap, drift does not refill a fall | gives the player something to do; DB4 ⚠️ on a client-run fall |
-| Q2 | What does drift count? | **Settled: visible page time, minus the `pauseIn` list, default `["vm"]`** | a SAFETYNET player in the VM is not punished; a mission (the lodge) may add `"conversation"` as data |
+| Q2 | What does drift count? | **Settled: visible page time, minus the `pauseIn` list, default `["vm"]`.** `vm` also pauses on a blurred window, which is wanted (§3.3, n12); `pauseIn: []` turns that off | a SAFETYNET player in the VM is not punished; a mission (the lodge) may add `"conversation"` as data |
 | Q3 | Readout | **Settled: the mission's `percent`, `unit` or `band`; never a countdown** | |
-| Q4 | At `max` | **Settled: the engine does nothing; a threshold decides. A close or an ending at a threshold is an offer ("Not yet"), never forced, and the mission keeps a second route (DB16).** `atMaxEnds: true` is the author's explicit hard ending | d19 (a) and d21b; ask the owner only if a hard forced close is ever wanted |
+| Q4 | At `max` | **Settled: the engine does nothing; a threshold decides. A close or an ending at a threshold is an offer ("Not yet"), never forced, and the mission keeps a second route (DB16).** There is no hard-ending key in v1 (`atMaxEnds` is cut in rev 3, n7) | d19 (a) and d21b; ask the owner only if a hard forced close is ever wanted |
 | Q5 | Do right calls raise it? | **Engine: either works. Lodge balance, set by the lodge planner** (rev 7 chose every naming, wrong ones more) | d4 is a balance call, not engine |
 | Q6 | When does a fight raise it? | **Settled: at the naming the fight makes** (one server-graded rise). Today that is the KO; the lodge's EP1 moves it to the first punch | d17; never doubled |
 | Q7 | Sound and art | **Owner (through BE0).** | new assets cost money (d20 rule) |
-| Q8 | Where on screen | **Settled by §1.1:** top centre with the timer under it on wide screens, a strip on phones, a measured fall-back | M6 |
+| Q8 | Where on screen | **Settled by §1.1:** on wide screens top centre with the timer under it (W1), else the right column under the music button (W2), else a pill under it (W3); the strip only on phones (`body.hud-compact`) | M6, R2-M2 |
 | Q9 | Can the player hide it? | **Settled: collapsible to a pill, never hidden** | |
-| Q10 | Labels in advance | **Settled: shown by default; `hideLabelsUntilNear` per mission** | knowing what is coming is the fun pressure |
+| Q10 | Labels in advance | **Settled: shown by default; `doom.hideLabelsUntilNear: true` per mission (one boolean, §1.2, DB1)** | knowing what is coming is the fun pressure |
 | Q11 | More than one meter | **Settled: one in v1**; `meters[]` later | |
 | Q12 | When does the bar first appear? (optional) | **Owner, optional.** | |
 
@@ -830,7 +1009,10 @@ settled here and the build follows them.
   still counts from `drift.from`). **Recommend the `showWhen` key, default shown, and (b) for the lodge
   (`showWhen: "eh_briefing_done"`)**, so the briefing explains the tide before the player sees it.
 
-## 9. Review R1: where each finding is fixed
+## 9. Reviews: where each finding is fixed
+
+### 9.1 Round 1
+
 
 | Finding | Fix | Section |
 |---|---|---|
@@ -839,30 +1021,67 @@ settled here and the build follows them.
 | M3 effects contract | `doom_ran:<token>`, mark then run, `prune_doom_effects!`; no `doom/ran`, no `ran` | §3.4 |
 | M4 extraction | record getter; grant branches already case-safe; DB9 bans; sticky reads either record | §3.4, §2.1, DB9 |
 | M5 threshold `set_global` | in `serverDoomGlobals`; `complete_task` in `serverCompletedOnly`; DB8 ⚠️ for confirm-nested ones | §3.5, DB8 |
-| M6 placement | exact boxes, timer moved by a doom-only class, measured fall-back, DT4 sizes | §1.1, DT4 |
-| M7 showcase gate | opens a gate on a threshold global; no closing door; no new action | §3.5, §7 showcase |
+| M6 placement | exact boxes, timer moved by a doom-only class, measured fall-back, DT4 sizes (fall-back redone in rev 3, R2-M2) | §1.1, DT4 |
+| M7 showcase gate | rev 2's gate could not open (R2-M1); rev 3 uses a threshold's `unlock_door` on a locked culvert room | §3.5, §7 showcase, DB20 |
 | M8 full-row tick | narrow locked row, `serverDoom` memo, scenario only on a crossing | §3.3, §3.5 |
 | M9 forced close | an offer, never forced; second close route (DB16); G10 claim withdrawn; `pauseIn` | §2.3, §8 Q2, Q4 |
 | m1 ARIA | button with a child meter | §1.4 |
 | m2 `statsWhen` | not in v1; DB-J's needs (parseConfig, restore) | §4.1, DB19 |
 | m3 `clientTs` | `applyAnswer` ordering | §3.4 |
-| m4 offline queue | `doom_sent:` and `n`, replay once | §3.6 |
+| m4 offline queue | `doom_sent:` and `n`; rev 3 replays every lost `n` in order through one queue (n4) | §3.6 |
 | m5 DB10 level | ❌ unless `revealsOutcome` | §2.5, DB10 |
 | m6 D9 list, reset | full list; seeding in `initialize_player_state` | §5 D9, §3.7 |
 | m7 tests | DT11, DT13, two tabs | §5 |
 | m8 bootstrap strip | named site; DT10 on the `scenario` body | §3.7 |
 | m9 toast chatter | `toast: false` per source; thresholds always toast | §1.3 |
 | m10 stale refs | `state-sync.js` in `js/`; lodge §10.1 at `EH_LODGE_PLAN.md:1115`; rev 7 has landed | §0.2, DB-I |
-| m11 lints | DB9 ban list, DB17, DB18, DB3 under `--skip-ink` | §6 |
+| m11 lints | DB9 ban list, DB17, DB18 (❌ in rev 3, n3); the DB3 `--skip-ink` clause is withdrawn (n6) | §6 |
 | m12 packets | DB-D split; DB-H before DB-F; DB-C deltas on Opus | §7 |
 | m13 threat model | stated | §3.2 |
 
-**What the lodge plan must pick up** (rev 7, `a7f50e486`, copied rev 1): (1) §10.1's D19 paragraph
-(`EH_LODGE_PLAN.md:1208-1210`), the `vouched` row (`:1162`) and G10 (`:1461`): drop "closes G10" and "the only
-forced-close offer"; say the `rite` threshold **offers** the close once, declinable, the handler's hub is the
-second close route (DB16), and vouches count toward no forced close (d19 a); (2) `drift`: `until: 35` keeps
-its numbers (it now caps drift's own rise at 15, which is what the lodge meant); add `pauseIn` (default
-`["vm"]`; add `"conversation"` if the lodge still wants chats paused, as its rev 6 did); (3) `showWhen:
-"eh_briefing_done"` pending Q12; (4) the design reference `7f8e0e192` becomes rev 2's commit and the packet
-names change (DB-D1/DB-D2, DB-H before DB-F) in G22 (`:1475`) and L6 (`:1595`); (5) the dreamer tiers stay
-hidden variants (v1 has no `statsWhen`; `:1233` already says so).
+### 9.2 Round 2 (delta, `b3f709f6f`)
+
+| Finding | Fix (code checked) | Section |
+|---|---|---|
+| **R2-M1** the culvert gate never opens | A gate never opens from outside for a player (`door-gates.js:68-74`), and `playerMayPassIf` only passes an open gate (`:655-658`). The `gallery` threshold runs `unlock_door` on a locked culvert room (PIN with no `requires`): `unlock_room!` (`game.rb:150-156`), the sprites open under `deduction_server` (`apply-actions.js:349-370`), and `unlockedRooms` carries it over a reload. §3.5 reworded: doors through `unlock_door`, guards' gates for tailgating. DB20 credits the opener (and the guarded `check_pin_locks` line) and refuses a split-gated target, `onConfirm` unlocks, and a missing room; DB12 ❌ for an unreachable sole opener. The bridge checks `unlockedRooms` after the reload and the forged sync | §0.5, §3.5, §4.2, §5 D9, behaviour list, DB12, DB20, §7 showcase |
+| **R2-M2** wide fall-back mid-screen | On a wide screen the objectives column limits only the bar's width (`objectives.css:5-10`, `:414-419`; `hud-lanes.js:491`). W1 top slot, then W2 right column under the music anchor, then W3 a pill of the anchor's width; the strip only under `body.hud-compact`. Every layout ends within the top 120 × zoom px, so the notify lane (`hud-lanes.js:148`) sits just under the bar or the moved timer. DT4 asserts (a) to (f) at six sizes and zoom 1 to 3 | §1.1, DT4, §8 Q8 |
+| n1 bubbles | `#doom-bar` in `HUD_SELECTORS` (`npc-world-bubbles.js:92-100`); D9 row; DB-D2 | §1.1, §5 D9, DT4, §7 |
+| n2 timer offset | `top: var(--doom-top-clear, 46px)` set from the bar's measured bottom ÷ zoom + 6 | §1.1 W1 |
+| n3 DB18 | ❌, ink tags included; `serverOnly` = named in any deduction list | §3.5, §3.2, DB18 |
+| n4 replay | every lost `n` from `applied + 1` in order; one queue, one at a time | §3.6 |
+| n5 answers | doom routes' answers through `applyServerWrites(answer, nextClientTs())` | §3.4 |
+| n6 DB3 | ink half always runs; R1 m11's `--skip-ink` clause withdrawn | DB3, §9.1 m11 |
+| n7 keys | `atMaxEnds` cut (DB16 has no exemption); `revealsOutcome` specified with its table row; `hideLabelsUntilNear` one mission boolean, DB1 | §1.2, §2.1, §2.2, §3.7, DB1, DB16, §8 Q4, Q10 |
+| n8 seed | `globalVariables['doom_level'] = start` in `initialize_player_state` | §3.5, behaviour list |
+| n9 runner | explicit `owner: :deduction \| :doom` keyword | §3.4 |
+| n10 bridge time | `doom-age-game.rb` row edit plus real ticks, range checks; no app clock seam | §7 showcase, DB-F, DB-G |
+| n11 `showWhen` | effects run, toasts held, shown once when shown | §1.3 |
+| n12 `pauseIn` | `vm` also pauses on blur and that is kept; `pauseIn: []` opts out; visibility always pauses; DB-D1 tests | §3.3, §8 Q2, DB-D1 |
+| n13 owners | `validate_social.rb` (and the two other validator lines) with DB-E; schema drafted by DB-A, landed unchanged by DB-E | §6, §7 |
+| n14 DB16 | second route also for `show_end_screen` offers | DB16, §7 showcase |
+| R2 "walkthrough" note | priming first caps the showcase at 95 | §7 showcase |
+
+**Not changed:** the R2 "new checks" (shipped timers, the `pauseIn` default, D1) need nothing, and Q7 and
+Q12 stay with the owner. Round 3 should be a delta on §1.1, §3.3 to §3.6, §6 (DB12, DB16, DB18, DB20) and the
+§7 showcase.
+
+**A gap found on the way, outside the bar:** `check_gated_door_credit`'s second-route walk reads
+`target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`). `unlock_door`'s only key is
+`room_id` (`validate_social/deduction.rb:3023`), so an ordinary action list's `unlock_door` into a split gated
+room is not caught today. DB20 covers thresholds only. The general fix belongs to the validator's owner, not
+to this design.
+
+### 9.3 What the lodge plan must pick up
+
+Lodge rev 8 (`aa46b57e1`) took up rev 2's list. From rev 3:
+1. The design reference becomes rev 3's commit (`EH_LODGE_PLAN.md:4`, `:136`, `:1295`, G22 `:1708`).
+2. **DB18 is now an error.** `wrong_call`, `vouched` and `right_call` must stay in deduction lists only, and
+   `word_out` (Kwame's eventMapping, `:1358`) only in client lists. No lodge ink may carry `#doom_add:` for the
+   first three. As written (`:1321-1325`, `:1358`) the lodge already complies; say so in the checklist.
+3. The lodge's `pauseIn: ["vm", "conversation", "minigame"]` (`:1317-1318`) now also pauses drift while the window
+   is blurred (n12). The lodge's tide table counts at most 15 of drift anyway, so nothing changes. Note it.
+4. `atMaxEnds` is cut and `hideLabelsUntilNear` is one mission-level boolean. The lodge uses neither, so there
+   is no change.
+5. Any lodge door a threshold should open uses the threshold's `unlock_door`, never `playerMayPassIf` on an
+   unguarded gate (R2-M1). Lodge rev 8's thresholds only `hint`, so this is a rule for later edits, not a
+   change now.
