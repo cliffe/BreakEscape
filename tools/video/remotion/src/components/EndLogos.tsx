@@ -21,23 +21,25 @@ export const logoHeight = (W: number) => Math.round(W * GAMES_RATIO);
  * The logo itself (assemble from strips, Labs -> Games morph), W px wide, `frame` counted from the start of the assembly.
  * cfg = { assemble_frames, morph_at_frame (absolute frame in this local clock) , morph_frames }. Also used by CtaShot in front of the curtain.
  */
-export const LogoMorph: React.FC<{ W: number; frame: number; A: number; t1: number; M: number; endOnly?: boolean }> = ({ W, frame, A, t1, M, endOnly = false }) => {
+export const LogoMorph: React.FC<{ W: number; frame: number; A: number; t1: number; M: number; endOnly?: boolean; reverse?: boolean }> = ({ W, frame, A, t1, M, endOnly = false, reverse = false }) => {
   const H = Math.round(W * GAMES_RATIO);
   const hL = Math.round(W * LABS_RATIO);
   const img = (f: string, hh: number) => <img src={staticFile(f)} width={W} height={hh} style={{ position: 'absolute', left: 0, top: 0, display: 'block' }} />;
   const word = img('brand-derived/logo-labs-word.svg', hL);
   const labs = img('brand-derived/logo-labs-sub.svg', hL);
   const games = img('brand-derived/logo-games-sub.svg', H);
+  // reverse (Labs close, 3 Dec round 3): starts on the Games sub-line and morphs to Labs; absent, nothing changes
+  const from = reverse ? games : labs, to = reverse ? labs : games;
 
   // sub-line layer
-  let sub: React.ReactNode = frame >= t1 + M || endOnly ? games : labs;
+  let sub: React.ReactNode = frame >= t1 + M || endOnly ? to : from;
   if (!endOnly && frame >= t1 && frame < t1 + M) {
     const p = (frame - t1 + 1) / (M + 1);
     const bands = makeBands({ seed: 4242, k: 0, maxShift: 0, split: 0, thick: 0.05 }, W, H);
     const r = rng(777);
     const items = bands.map((b, i) => {
       const thr = r();
-      return <div key={i} style={{ position: 'absolute', inset: 0, clipPath: `inset(${b.y}px 0 ${H - b.y - b.h}px 0)` }}>{thr < p ? games : labs}</div>;
+      return <div key={i} style={{ position: 'absolute', inset: 0, clipPath: `inset(${b.y}px 0 ${H - b.y - b.h}px 0)` }}>{thr < p ? to : from}</div>;
     });
     const bump = Math.sin(Math.PI * p);
     sub = (
@@ -58,7 +60,7 @@ export const LogoMorph: React.FC<{ W: number; frame: number; A: number; t1: numb
     content = (
       <div style={{ position: 'relative', width: W, height: H }}>
         <GlitchFX id="lg-asm" w={W} h={H} params={{ seed: Math.floor(frame / 2) * 29 + 11, k: Math.pow(1 - u, 0.7), hide: Math.pow(1 - u, 1.2) * 0.97, maxShift: Math.round(W * 0.35), split: Math.max(2, Math.round(W * 0.01)), thick: 0.05 }}>
-          <div style={{ position: 'absolute', inset: 0 }}>{word}{labs}</div>
+          <div style={{ position: 'absolute', inset: 0 }}>{word}{from}</div>
         </GlitchFX>
       </div>
     );
