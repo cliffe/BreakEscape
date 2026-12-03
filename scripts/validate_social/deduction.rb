@@ -2822,7 +2822,7 @@ module ValidateSocial
     def self.doom_rise?(d, action)
       amount = action['amount']
       if !amount.is_a?(Numeric) && action['source'].is_a?(String)
-        src = d.json.dig('doom', 'sources')
+        src = d.json['doom'].is_a?(Hash) ? d.json['doom']['sources'] : nil
         amount = src[action['source']]['amount'] if src.is_a?(Hash) && src[action['source']].is_a?(Hash)
       end
       amount.is_a?(Numeric) && amount.positive?

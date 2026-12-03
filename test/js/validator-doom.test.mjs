@@ -1,4 +1,4 @@
-// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB20 (DOOM_BAR_DESIGN.md section 6). Each rule has a
+// scripts/validate_social/doom.rb: the doom bar lints DB1 to DB21 (DOOM_BAR_DESIGN.md section 6). Each rule has a
 // good scenario (the clean fixture below raises nothing) and one change that trips it. ValidateSocial.check runs
 // in-process in one Ruby process per call.
 // Run with: bin/test-js test/js/validator-doom.test.mjs
@@ -33,10 +33,11 @@ const good = {
   doom: {
     label: 'Tide', max: 100, start: 10, style: 'tide', showWhen: 'briefed', hideLabelsUntilNear: false,
     display: { format: 'percent' },
-    drift: { perMinute: 0.5, from: 'briefed', until: 30, pauseIn: ['vm'] },
+    drift: { perMinute: 0.5, from: 'briefed', until: 15, pauseIn: ['vm'] },
     sources: {
-      wrong_call: { amount: 20, reason: 'Wrong call', repeat: 3 },
-      right_call: { amount: 5, reason: 'Right call', repeat: 6 },
+      wrong_call: { amount: 10, reason: 'Wrong call', repeat: 1 },
+      surge: { amount: 50, reason: 'The surge', repeat: 1 },
+      right_call: { amount: 5, reason: 'Right call', repeat: 1 },
       bell_rung: { amount: 8, reason: 'You rang the bell' },
     },
     thresholds: [
@@ -44,6 +45,7 @@ const good = {
       { id: 'flood', at: 80, label: 'The undercroft floods', actions: [{ type: 'set_global', key: 'vault_open', value: true }] },
     ],
   },
+  social: { deduction: { suspects: ['a'], stakes: { onWrongGuilty: [{ type: 'doom_add', source: 'surge', at: 'verdict' }] } } },
   rooms: {
     hall: {
       type: 'room_office', connections: { north: 'culvert' },
@@ -62,6 +64,7 @@ test('the clean fixture raises no doom issue', { skip }, () => {
 test('a scenario with no doom block, doom_add or statsWhen gives no doom issue', { skip }, () => {
   const j = clone();
   delete j.doom;
+  delete j.social;
   delete j.globalVariables.doom_level;
   delete j.globalVariables.doom_threshold_steps;
   delete j.globalVariables.doom_threshold_flood;
@@ -495,4 +498,48 @@ test('H-m4 DB10: a nested onConfirm add is not a server-timed verdict rise', { s
   j.social = { deduction: { suspects: ['a'], verdicts: { reveal: 'end', allowed: ['final'] }, stakes: { onWrongGuilty: [
     { type: 'confirm_action', text: 'Sure?', cancelLabel: 'No', onConfirm: [{ type: 'doom_add', source: 'wrong_call', at: 'verdict' }] }] } } };
   assert.deepEqual(errs(lint(j), 10), []);
+});
+
+// DB21: the server hard-enforces unlocks, so a threshold that unlocks or completes a task must not be crossable by
+// client-run rises (POST doom/add checks counts, never that the ink or event was reached) and drift alone.
+test('DB21 credit: the clean fixture (client reach 38 < the unlocking mark at 40) raises no DB21', { skip }, () => {
+  assert.deepEqual(errs(lint(clone()), 21), []);
+});
+const db21 = [
+  ['unlock_door crossed by a client-run source', (j) => { j.doom.sources.alarm = { amount: 20, reason: 'Alarm', repeat: 3 }; j.rooms.hall.objects[0].triggerOnInteract.push({ type: 'doom_add', source: 'alarm' }); }, 'unlock_door'],
+  ['unlock_object crossed by a client-run source', (j) => { j.doom.thresholds[1].actions = [{ type: 'unlock_object', object_id: 'x' }]; j.doom.thresholds[1].at = 60; j.doom.sources.alarm = { amount: 50, reason: 'Alarm' }; }, 'unlock_object'],
+  ['complete_task crossed by a client-run source', (j) => { j.doom.thresholds[1].actions = [{ type: 'complete_task', taskId: 't' }]; j.doom.sources.alarm = { amount: 50, reason: 'Alarm' }; }, 'complete_task'],
+];
+for (const [name, mutate, frag] of db21) {
+  test(`DB21 error: ${name}`, { skip }, () => {
+    const j = clone();
+    mutate(j);
+    const hit = errs(lint(j), 21);
+    assert.ok(hit.some((s) => s.includes(frag)), JSON.stringify(lint(j).filter((s) => /DOOM:/.test(s)), null, 1));
+  });
+}
+test('DB21 credit: the same source named in a deduction list is serverOnly, so it is not counted', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 60, reason: 'Alarm' };
+  j.social.deduction.stakes.onWrongGuilty.push({ type: 'doom_add', source: 'alarm', at: 'verdict' });
+  assert.deepEqual(errs(lint(j), 21), []);
+});
+test('DB21 credit: a non-unlocking threshold (set_global, hint) may be crossed by client-run rises', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 60, reason: 'Alarm' };
+  assert.deepEqual(errs(lint(j), 21).filter((s) => /'flood'/.test(s)), []);
+});
+test('DB21 credit: a mark that drift alone reaches is a time unlock, not flagged', { skip }, () => {
+  const j = clone();
+  j.doom.drift.until = 60;
+  j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
+  assert.deepEqual(errs(lint(j), 21), []);
+});
+test('DB21: _clientCrossable on the threshold downgrades the error to a warning', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 50, reason: 'Alarm' };
+  j.doom.thresholds[0]._clientCrossable = 'a wrong valve opens the culvert, on purpose';
+  const issues = lint(j);
+  assert.deepEqual(errs(issues, 21), []);
+  assert.equal(warns(issues, 21).length, 1);
 });

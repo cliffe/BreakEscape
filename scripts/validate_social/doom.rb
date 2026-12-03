@@ -159,6 +159,7 @@ module ValidateSocial
       issues.concat(db18(f))
       issues.concat(db19(f))
       issues.concat(db20(f))
+      issues.concat(db21(f))
       issues
     end
 
@@ -865,6 +866,50 @@ module ValidateSocial
       found = false
       each_hash(f.json) { |h| found ||= h['type'] == 'lockpick' }
       found
+    end
+
+    # ---- DB21 --------------------------------------------------------------------------------------------
+
+    # Level the browser's own sources (and drift) can reach alone: the start, every positive source no deduction
+    # list names (those are serverOnly, the server refuses them from the browser) times its repeat cap, and drift
+    # up to its `until` cap, clamped at max. POST doom/add checks the id and counts, never that the player reached
+    # the ink or event behind a client-run source, so this is what a console can drive the bar to.
+    def self.client_reach(d, f)
+      server_only = adds(f).select { |a| a[:ded] }.map { |a| a[:source] }.uniq
+      gain = sources(f).sum do |id, s|
+        next 0 if server_only.include?(id)
+
+        s.is_a?(Hash) && int?(s['amount']) && s['amount'].positive? ? s['amount'] * (int?(s['repeat']) ? s['repeat'] : 1) : 0
+      end
+      drift = drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0
+      total = start_of(d) + gain + drift
+      max_of(d) ? [total, max_of(d)].min : total
+    end
+
+    # The server hard-enforces unlocks. A threshold whose actions unlock a door or object, or complete a task, must
+    # not be crossable by client-run rises (POST doom/add checks counts, never that the ink or event was reached).
+    # Drift is server time, so a mark that drift alone reaches is a time unlock and is left alone (a console can only
+    # bring it forward). A deliberate in-world consequence (a wrong valve opens the culvert) can say so with
+    # `_clientCrossable: "<why>"` on the threshold, which downgrades the error to a warning.
+    def self.db21(f)
+      d = f.doom
+      return [] unless d
+
+      reach = client_reach(d, f)
+      drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
+      thresholds(f.json).filter_map do |t|
+        next unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
+
+        types = Array(t['actions']).grep(Hash).map { |a| a['type'] }.select { |ty| %w[unlock_door unlock_object complete_task].include?(ty) }.uniq
+        next if types.empty?
+
+        msg = "threshold '#{t['id']}' (at #{t['at']}) runs #{types.join(', ')}, but client-run sources alone can lift the bar to #{reach}: POST doom/add can cross it with no ink or event reached."
+        if text?(t['_clientCrossable'])
+          warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
+        else
+          err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or accept it with `_clientCrossable`")
+        end
+      end
     end
 
     def self.db20(f)
