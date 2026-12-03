@@ -99,14 +99,14 @@ function codeFor(key) {
     return key;
 }
 
-function keyEventInit(key) {
+function keyEventInit(key, shift = false) {
     const lower = String(key).toLowerCase();
     return {
         key: key,
         code: codeFor(key),
         keyCode: key === ' ' ? 32 : key.toUpperCase().charCodeAt(0),
         which: key === ' ' ? 32 : key.toUpperCase().charCodeAt(0),
-        shiftKey: lower === 'shift',
+        shiftKey: shift || lower === 'shift',
         bubbles: true,
         cancelable: true,
         composed: true
@@ -114,13 +114,13 @@ function keyEventInit(key) {
 }
 
 /** Dispatch a real keydown on document. */
-export function keyDown(key) {
-    document.dispatchEvent(new KeyboardEvent('keydown', keyEventInit(key)));
+export function keyDown(key, { shift = false } = {}) {
+    document.dispatchEvent(new KeyboardEvent('keydown', keyEventInit(key, shift)));
 }
 
 /** Dispatch a real keyup on document. */
-export function keyUp(key) {
-    document.dispatchEvent(new KeyboardEvent('keyup', keyEventInit(key)));
+export function keyUp(key, { shift = false } = {}) {
+    document.dispatchEvent(new KeyboardEvent('keyup', keyEventInit(key, shift)));
 }
 
 /**

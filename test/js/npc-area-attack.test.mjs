@@ -537,9 +537,7 @@ test('regression (L4 revert): the area-attack system is built unconditionally; r
     assert.doesNotMatch(game, /scenarioHasAreaAttack/, 'no bootstrap-scenario gate');
     assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\);/);
     assert.doesNotMatch(game, /window\.npcAreaAttacks = null/);
-    // Bootstrap shape (Game#filtered_scenario_for_bootstrap): rooms carry navigation fields, no npcs.
-    const bootstrap = { rooms: { lodge: { type: 'room_office', connections: {}, hasPresentNpc: true } } };
-    assert.equal(JSON.stringify(bootstrap).includes('areaAttack'), false);
+    // The bootstrap payload has no npcs or areaAttack: lodge_bootstrap_fixture_test.rb checks the live filter output.
     // A system built with no scenario knowledge still serves an NPC registered later.
     const sys = new NPCAreaAttacks({});
     assert.equal(sys.stateFor('late_room_npc').waves, 0);

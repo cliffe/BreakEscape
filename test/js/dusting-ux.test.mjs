@@ -173,6 +173,19 @@ test('the coach shows the below-threshold line at 34% coverage with heavy powder
     assert.match(g._coach(), /or lift now/);
 });
 
+test('keyboard brushing gets the sweep-in-rows tip on heavy powder; mouse brushing keeps the plain line', () => {
+    const g = Object.create(DustingMinigame.prototype);
+    Object.assign(g, { metrics: { coverage: 0.25, clarity: 0.4, foggy: 0.2 }, powder: 'black', surfaceId: 'glossy_light', diff: DIFFICULTY.easy, stickyBrush: false, spaceHeld: false });
+    const mouse = g._coach();
+    assert.doesNotMatch(mouse, /keyboard/i);
+    g.stickyBrush = true;
+    assert.match(g._coach(), /keyboard, sweep along rows/);
+    assert.ok(g._coach().startsWith(mouse), 'the keyboard line only adds to the plain one');
+    g.stickyBrush = false; g.spaceHeld = true;
+    assert.match(g._coach(), /keyboard/);
+    assert.equal(foggyCoach(0.25, 0.4), mouse, 'default argument is the mouse line');
+});
+
 // ---- forced end (scripted call or conversation: endMinigame(false, null) skips complete)
 
 test('a forced end on the compare screen after the peel records the lift with one Print Logged toast', () => {

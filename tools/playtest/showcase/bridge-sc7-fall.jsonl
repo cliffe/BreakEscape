@@ -22,22 +22,22 @@
 {"cmd": "moveToNear", "id": "sc7_valve_blue"}
 {"cmd": "interact", "id": "sc7_valve_blue"}
 {"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_blue hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
-{"cmd": "eval", "fn": "async () => { /* F1 bell + two wrong valves: exactly 75 (no drift: the note is unread), gallery and warden passed, culvert open */ if(!(await window.__s.waitLevel(l => l === 75))) return false; return window.__s.g().doom_threshold_gallery===true && window.__s.g().doom_threshold_warden===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
+{"cmd": "eval", "fn": "async () => { /* F1 bell + two wrong valves: exactly 79 (no drift: the note is unread), gallery and warden passed, culvert open */ if(!(await window.__s.waitLevel(l => l === 79))) return false; return window.__s.g().doom_threshold_gallery===true && window.__s.g().doom_threshold_warden===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
 {"cmd": "moveToNear", "id": "sc7_valve_red"}
 {"cmd": "moveToNear", "id": "sc7_valve_red"}
 {"cmd": "interact", "id": "sc7_valve_red"}
 {"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_red hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
-{"cmd": "eval", "fn": "async () => { /* F2 turning the red valve again sends nothing (its condition) and a third wrong_valve from the client is refused: the level stays 75 */ window.__test.doom.add('wrong_valve'); await window.__s.sleep(3000); return window.__s.level()===75; }"}
+{"cmd": "eval", "fn": "async () => { /* F2 turning the red valve again sends nothing (its condition) and a third wrong_valve from the client is refused: the level stays 79 */ window.__test.doom.add('wrong_valve'); await window.__s.sleep(3000); return window.__s.level()===79; }"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "interact", "id": "sc7_valve_green"}
 {"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_green hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
-{"cmd": "eval", "fn": "async () => { /* F3 the green valve primes the pump: one fall of 15 to 60; gallery stays passed; the optional task is done */ if(!(await window.__s.waitLevel(l => l === 60))) return false; const v=window.__s.view(); return (v.crossed||[]).includes('gallery') && window.__s.g().doom_threshold_gallery===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
+{"cmd": "eval", "fn": "async () => { /* F3 the green valve primes the pump: one fall of 15 to 64; gallery stays passed; the optional task is done */ if(!(await window.__s.waitLevel(l => l === 64))) return false; const v=window.__s.view(); return (v.crossed||[]).includes('gallery') && window.__s.g().doom_threshold_gallery===true && (await window.__s.roomStatus('sc7_culvert'))===200; }"}
 {"cmd": "eval", "fn": "async () => { /* F4 the fall's toast names the pump once (it waits in the notification queue behind the earlier toasts, so wait for it) */ if(!(await window.__s.waitToast('Pump No\\. 4 is primed', 20000))) return false; await window.__s.sleep(1500); return window.__s.toasts().filter(m=>/Pump No\\. 4 is primed/.test(m)).length===1; }"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "moveToNear", "id": "sc7_valve_green"}
 {"cmd": "interact", "id": "sc7_valve_green"}
 {"cmd": "eval", "fn": "async () => { /* route: close the sc7_valve_green hint */ await window.__s.sleep(800); await window.__s.closeAny(); return true; }"}
-{"cmd": "eval", "fn": "async () => { /* F5 priming again does nothing: level 60, and the server's applied count for pump_primed is 1 */ await window.__s.sleep(2000); const j=await window.__s.server(); return window.__s.level()===60 && ((j.savedDoom||{}).applied||{}).pump_primed===1; }"}
+{"cmd": "eval", "fn": "async () => { /* F5 priming again does nothing: level 64, and the server's applied count for pump_primed is 1 */ await window.__s.sleep(2000); const j=await window.__s.server(); return window.__s.level()===64 && ((j.savedDoom||{}).applied||{}).pump_primed===1; }"}
 {"cmd": "sync"}
 {"cmd": "quit"}

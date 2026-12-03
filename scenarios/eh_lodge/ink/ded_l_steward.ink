@@ -16,6 +16,11 @@ VAR gwen_lp_oduya = false
 VAR gwen_lp_wrona = false
 VAR gwen_lp_hargreaves = false
 VAR gwen_lp_siobhan = false
+VAR gwen_lp2_quayle = false
+VAR gwen_lp2_menon = false
+VAR gwen_lp2_oduya = false
+VAR gwen_lp2_wrona = false
+VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
 
 === start ===
@@ -49,7 +54,7 @@ Gwen Pryce: If you take something back, leave it well inside their room, not in 
 
 === gwen_talk_night ===
 Gwen Pryce: Busy! Forty members, one speaker, and a cloak hatch that sticks if you look at it wrong.
-Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. Gives me the shivers every turn of the tide. #delivery: cheerful, a little spooked
+Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time. My nan said it rang for Old Father Dagon. Gives me the shivers. #delivery: cheerful, a little spooked
 -> hub.topics
 
 === gwen_witness ===
@@ -75,9 +80,9 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
 -> hub.topics
 
 === gwen_lost_property ===
-// Re-askable: the topic stays on the menu; each item goes once, and once all six are out she says so.
-{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan:
-    Gwen Pryce: You've had the lot, love. Nothing left in the box but fluff.
+// Re-askable: the topic stays on the menu; each item goes once, the five members each have one spare ("Anything more of ...?"), then she says plainly it is all gone, and once everything is out she says so.
+{ gwen_lp_quayle and gwen_lp_menon and gwen_lp_oduya and gwen_lp_wrona and gwen_lp_hargreaves and gwen_lp_siobhan and gwen_lp2_quayle and gwen_lp2_menon and gwen_lp2_oduya and gwen_lp2_wrona and gwen_lp2_hargreaves:
+    Gwen Pryce: You've had the lot, love, and two of most. Nothing left in the box but fluff.
     -> hub.topics
 }
 Gwen Pryce: Lost property? Folk leave everything with me. Whose?
@@ -86,10 +91,20 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
 === gwen_lp_menu ===
 + [Never mind.] -> hub.topics
 + {not gwen_lp_quayle} [Anything of Professor Quayle's?] -> gwen_lp_quayle_give
++ {gwen_lp_quayle and not gwen_lp2_quayle} [Anything more of Professor Quayle's?] -> gwen_lp_quayle_more
++ {gwen_lp2_quayle} [Anything more of Professor Quayle's?] -> gwen_lp_quayle_none
 + {not gwen_lp_menon} [Anything of Ravi Menon's?] -> gwen_lp_menon_give
++ {gwen_lp_menon and not gwen_lp2_menon} [Anything more of Ravi Menon's?] -> gwen_lp_menon_more
++ {gwen_lp2_menon} [Anything more of Ravi Menon's?] -> gwen_lp_menon_none
 + {not gwen_lp_oduya} [Anything of Delphine Oduya's?] -> gwen_lp_oduya_give
++ {gwen_lp_oduya and not gwen_lp2_oduya} [Anything more of Delphine Oduya's?] -> gwen_lp_oduya_more
++ {gwen_lp2_oduya} [Anything more of Delphine Oduya's?] -> gwen_lp_oduya_none
 + {not gwen_lp_wrona} [Anything of Tomasz Wrona's?] -> gwen_lp_wrona_give
++ {gwen_lp_wrona and not gwen_lp2_wrona} [Anything more of Tomasz Wrona's?] -> gwen_lp_wrona_more
++ {gwen_lp2_wrona} [Anything more of Tomasz Wrona's?] -> gwen_lp_wrona_none
 + {not gwen_lp_hargreaves} [Anything of Mei Lin Hargreaves's?] -> gwen_lp_hargreaves_give
++ {gwen_lp_hargreaves and not gwen_lp2_hargreaves} [Anything more of Mei Lin Hargreaves's?] -> gwen_lp_hargreaves_more
++ {gwen_lp2_hargreaves} [Anything more of Mei Lin Hargreaves's?] -> gwen_lp_hargreaves_none
 + {not gwen_lp_siobhan} [Anything of Siobhan Doyle's?] -> gwen_lp_siobhan_give
 
 === gwen_lp_quayle_give ===
@@ -126,6 +141,56 @@ Gwen Pryce: A bookplate with Mei Lin's name on.
 ~ gwen_lp_siobhan = true
 #give_item:binders:lodge_lv_siobhan_2
 Gwen Pryce: Membership forms, Siobhan's.
+-> gwen_lp_menu
+
+=== gwen_lp_quayle_more ===
+~ gwen_lp2_quayle = true
+#give_item:checklist:lodge_lv_quayle_4
+Gwen Pryce: The running order again, a second copy. Folk print two.
+-> gwen_lp_menu
+
+=== gwen_lp_quayle_none ===
+Gwen Pryce: That's the lot of Professor Quayle's, love. Nothing more in the box.
+-> gwen_lp_menu
+
+=== gwen_lp_menon_more ===
+~ gwen_lp2_menon = true
+#give_item:cable:lodge_lv_menon_4
+Gwen Pryce: Another adaptor, Ravi's. He's forever leaving them.
+-> gwen_lp_menu
+
+=== gwen_lp_menon_none ===
+Gwen Pryce: That's the lot of Ravi Menon's, love. Nothing more in the box.
+-> gwen_lp_menu
+
+=== gwen_lp_oduya_more ===
+~ gwen_lp2_oduya = true
+#give_item:checklist:lodge_lv_oduya_4
+Gwen Pryce: One more label off the display case, Delphine's. The last, mind.
+-> gwen_lp_menu
+
+=== gwen_lp_oduya_none ===
+Gwen Pryce: That's the lot of Delphine Oduya's, love. Nothing more in the box.
+-> gwen_lp_menu
+
+=== gwen_lp_wrona_more ===
+~ gwen_lp2_wrona = true
+#give_item:clipboard:lodge_lv_wrona_4
+Gwen Pryce: A second notice to mariners, Tomasz's. They post them in twos.
+-> gwen_lp_menu
+
+=== gwen_lp_wrona_none ===
+Gwen Pryce: That's the lot of Tomasz Wrona's, love. Nothing more in the box.
+-> gwen_lp_menu
+
+=== gwen_lp_hargreaves_more ===
+~ gwen_lp2_hargreaves = true
+#give_item:checklist:lodge_lv_hargreaves_4
+Gwen Pryce: Another bookplate, Mei Lin's. There was a sheet of them.
+-> gwen_lp_menu
+
+=== gwen_lp_hargreaves_none ===
+Gwen Pryce: That's the lot of Mei Lin Hargreaves's, love. Nothing more in the box.
 -> gwen_lp_menu
 
 === gwen_leave ===

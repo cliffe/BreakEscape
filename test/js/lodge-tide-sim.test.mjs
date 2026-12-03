@@ -459,6 +459,8 @@ test('the Dreamer variants: hidden, one KO global, EP3 numbers within the caps, 
         assert.equal(n.koImmune, undefined);
         assert.ok(n.spriteSheet && n.spriteTalk, 'stand-in sprite and talk portrait');
     }
+    // owner pick lodge_solved_finale: the dim Dreamer starts below its maximum, so its health bar opens part-full
+    assert.deepEqual([dreamer.dim.behavior.hostile.maxHP, dreamer.dim.behavior.hostile.startHP], [45, 30]);
     const a = (k) => dreamer[k].behavior.hostile.areaAttack;
     assert.deepEqual([a('dim').damage, a('dim').maxWaves], [10, 1]);
     assert.deepEqual([a('waking').damage, a('waking').cooldownMs], [12, 9000]);
@@ -500,7 +502,7 @@ test('every hostile in the undercroft is hidden, named by role, and revealed onl
         assert.equal(n.behavior.initiallyHidden, true, n.id);
         assert.ok(fromClose.has(n.id) !== fromStage.has(n.id), `${n.id} has exactly one way in (onClose or a stage)`);
         assert.equal(fromStage.has(n.id), /robed_figure|backfire/.test(n.id), `${n.id}: the figures are staged, the doormen and the Dreamer come at Finish`);
-        assert.match(n.displayName, /^(Robed doorman|One of the circle|The Dreamer)$/, 'no suspect name on a hostile (DL32(b))');
+        assert.match(n.displayName, /^(Robed doorman|One of the circle|The shadow of Dagon|Dagon|Dagon of the Deep|Father Dagon)$/, 'no suspect name on a hostile (DL32(b))');
     }
     // nothing else reveals them: no ink tag, no other list
     const rest = JSON.stringify({ ...sc, triggers: sc.triggers.filter((t) => !STAGE.test(t.id)), social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
@@ -1022,13 +1024,13 @@ const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3
 const ttk = (hp) => pressesFor(hp) / 0.7;
 const hostileOf = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
 function groupCost(ids) { // all of the group at once, killed one by one, the hardest hitter last
-    const list = ids.map((id) => ({ dps: hostileOf(id).attackDamage / 2, t: ttk(hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
+    const list = ids.map((id) => ({ dps: hostileOf(id).attackDamage / 2, t: ttk(hostileOf(id).startHP || hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
     let clock = 0, cost = 0;
     for (const f of list) { clock += f.t; cost += f.dps * clock; }
     return cost;
 }
 function dreamerCost(id, { dodge = false } = {}) {
-    const h = hostileOf(id); const t = ttk(h.maxHP); const a = h.areaAttack;
+    const h = hostileOf(id); const t = ttk(h.startHP || h.maxHP); const a = h.areaAttack;
     const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
     return (h.attackDamage / 2) * t + (dodge ? 0 : waves * a.damage * (a.rings || 1));
 }

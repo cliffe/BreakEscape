@@ -1395,6 +1395,20 @@ export class PersonChatMinigame extends MinigameScene {
     }
 
     /**
+     * Run `fn` (which calls conversation.continue()) once any pending #verdict answer is
+     * in the story. Runs at once, synchronously, when nothing is pending. Skipped if the
+     * minigame closed during the wait.
+     */
+    _continueAfterVerdict(fn) {
+        if (!this._verdictWait) return fn();
+        const wait = this._verdictWait;
+        this._verdictWait = null;
+        return wait.then(() => { if (!this._cleanedUp) return fn(); }).catch((err) => {
+            console.error('[person-chat] continue after #verdict failed:', err);
+        });
+    }
+
+    /**
      * Display accumulated dialogue by splitting into individual speaker blocks
      * @param {Object} result - Result with potentially multiple lines and tags
      */
@@ -1470,9 +1484,11 @@ export class PersonChatMinigame extends MinigameScene {
                 } else if (result.canContinue) {
                     // No text but more content available - get next line
                     console.log('📖 No text in result, getting next line...');
-                    const nextLine = this.conversation.continue();
-                    this.lastResult = nextLine;
-                    this.displayAccumulatedDialogue(nextLine);
+                    this._continueAfterVerdict(() => {
+                        const nextLine = this.conversation.continue();
+                        this.lastResult = nextLine;
+                        this.displayAccumulatedDialogue(nextLine);
+                    });
                 } else if (result.choices && result.choices.length > 0) {
                     // Choices available with no preceding text (e.g. a conditional that
                     // produced an empty string on first visit, like {hub > 1: ...})
@@ -1500,9 +1516,11 @@ export class PersonChatMinigame extends MinigameScene {
                 } else if (result.canContinue) {
                     // No visible text but more content available - get next line
                     console.log('📖 No visible lines, getting next line...');
-                    const nextLine = this.conversation.continue();
-                    this.lastResult = nextLine;
-                    this.displayAccumulatedDialogue(nextLine);
+                    this._continueAfterVerdict(() => {
+                        const nextLine = this.conversation.continue();
+                        this.lastResult = nextLine;
+                        this.displayAccumulatedDialogue(nextLine);
+                    });
                 } else if (result.choices && result.choices.length > 0) {
                     // Choices available
                     console.log(`📋 No visible lines, showing ${result.choices.length} choices`);
@@ -1942,7 +1960,7 @@ export class PersonChatMinigame extends MinigameScene {
                 // No choices and can't continue - check if there's more content
                 // Try to continue anyway (for linear scripted conversations)
                 console.log('⏸️ No more choices, attempting to continue for next line...');
-                this.scheduleDialogueAdvance(() => {
+                this.scheduleDialogueAdvance(() => this._continueAfterVerdict(() => {
                     const nextLine = this.conversation.continue();
                     if (nextLine.text && nextLine.text.trim()) {
                         // There's more dialogue to show
@@ -1962,7 +1980,7 @@ export class PersonChatMinigame extends MinigameScene {
                         }
                         this.showConversationOverMessage('(No more dialogue available - press ESC to close)');
                     }
-                }, readingTimeMs(result.text));
+                }), readingTimeMs(result.text));
             }
         } catch (error) {
             console.error('❌ Error displaying dialogue:', error);

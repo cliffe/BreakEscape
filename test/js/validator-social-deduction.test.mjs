@@ -1943,3 +1943,125 @@ test('DL8 walk (m7): a mailbox grant that is a favour\'s unlockFact opens the fa
   expectOnly(r[0], 8, `${COLLAPSE} 3 of 4 suspects; the case collapses early`);
   assert.ok(!r[1].some((x) => rule(x) === 8), r[1].filter((x) => rule(x) === 8).join('\n'));
 });
+
+// ---- LJ-D (lure judge port, LJ-03): DL8's cautious opening-intel pass for serverJudge lures -----------------------
+// A serverJudge lure that is landable from the opening rooms (its intel and pretext facts held there) opens its
+// outcome.serverGrant mailbox, and that mailbox's cells join the opening facts. The Oduya case: the collector's intel
+// (a membership roll) sits in a closed place today; if it became reachable from the opening rooms the lure would
+// open a mailbox that decides a suspect, and DL8 must say so. `where` says how the roll fact is reached.
+const lureCase = (where) => (j) => {
+  j.globalVariables.acct_b_okoro = false;
+  j.globalVariables.b_lure_landed = false;
+  j.social.intelFacts.b_roll = { text: 'The roll lists her address.', label: 'The roll', subject: 'ded_b_okoro', source: 'b_roll_item' };
+  j.social.intelFacts.b_trade = { text: 'She takes enquiries about a stock.', label: 'Her stock', subject: 'ded_b_okoro', source: 'b_guest_msg',
+    provides: [{ type: 'project', value: 'b_stock', label: 'her stock', kind: 'distinctive' }] };
+  const guestHighlights = [{ id: 'hg1', text: 'one', grants: 'b_trade' }];
+  if (where === 'guest_mail') guestHighlights.push({ id: 'hg2', text: 'two', grants: 'b_roll' });
+  const lockedHighlights = where === 'locked_mail' ? [{ id: 'hl1', text: 'one', grants: 'b_roll' }] : [];
+  j.globalVariables.acct_b_never = false;
+  // acct_b_okoro is server-owned through a closed cell's onEarn (the server-room badge log), as the lodge's are
+  ded(j).onEarn = { b_morgan_access: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  j.social.mailClient = {
+    accounts: [
+      { id: 'b_guest', address: 'g@x.example', displayName: 'Guest', kind: 'given', person: null, mailbox: 'b_guest_box', spoofsFrom: false },
+      { id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false },
+      { id: 'b_locked_mail', address: 'l@x.example', displayName: 'Locked', kind: 'found', person: null, unlockedBy: 'acct_b_never', mailbox: 'b_locked_box', spoofsFrom: false }
+    ],
+    mailboxes: [{ id: 'b_guest_box' }, { id: 'b_okoro_box' }, { id: 'b_locked_box' }],
+    seededMessages: [
+      { id: 'mg', mailbox: 'b_guest_box', from: { name: 'A', address: 'a@x.example' }, to: 'g@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox', highlights: guestHighlights },
+      { id: 'ml', mailbox: 'b_locked_box', from: { name: 'A', address: 'a@x.example' }, to: 'l@x.example', subject: 's', body: 'one', time: '09:00', unread: true, folder: 'inbox', highlights: lockedHighlights },
+      { id: 'mo', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'ho1', text: 'one', grants: 'b_okoro_access' }, { id: 'ho2', text: 'two', grants: 'b_okoro_device' }] }
+    ]
+  };
+  j.rooms.b_office.objects.push({ type: 'mail_terminal', id: 'b_guest_pc', name: 'Guest PC', takeable: false, observations: 'A guest terminal.', minigameData: { accountIds: ['b_guest'] } });
+  if (where === 'pickup') {
+    j.rooms.b_office.objects.push({ type: 'notes', id: 'b_roll_item', name: 'Roll', takeable: true, readable: true, text: 'The roll.', observations: 'A roll.' });
+    j.triggers.push({ id: 't_b_roll', on: 'item_picked_up:notes', where: { itemId: 'b_roll_item' }, once: true, actions: [{ type: 'grant_fact', fact: 'b_roll' }] });
+  }
+  j.social.templates = { b_pre: { part: 'pretext', text: 'About {stock}.', slots: [{ id: 'stock', type: 'project', label: 'which' }], urgency: 'low' } };
+  j.social.phishTargets = [{
+    id: 'b_lure', address: 'd@x.example', displayName: 'D', role: 'Dealer', serverJudge: true, requiresIntelToAttempt: ['b_roll'],
+    subjects: [{ id: 's1', text: 'Hello', topic: 'general' }], interests: { topics: ['books'] },
+    templateSets: { from: [], greeting: [], pretext: ['b_pre'], ask: [] },
+    primedFor: { distinctiveValues: ['b_stock'], minDistinct: 1, trusts: ['*'] }, requiredFactors: ['pretextRelevant'], advisoryFactors: [],
+    replies: { landed: 'ok', missed: 'no' },
+    outcome: { setGlobal: { b_lure_landed: true }, serverGrant: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] }
+  }];
+};
+const dl8Guilty = (issues) => issues.filter((x) => rule(x) === 8 && x.includes('guilty'));
+
+test('LJ-D DL8 opening-intel pass: a lure whose intel is reachable from the opening rooms opens its mailbox and DL8 flags it (the Oduya case)', { skip }, () => {
+  const r = lintAll([{ json: mut(lureCase('guest_mail')) }, { json: mut(lureCase('pickup')) }, { json: mut(lureCase('locked_mail')) }, { json: mut(lureCase('none')) }]);
+  for (const i of [0, 1]) {
+    const hit = dl8Guilty(r[i]);
+    assert.ok(hit.length >= 1 && hit.some((x) => x.includes('landable lure route: b_lure')), `case ${i}: ${r[i].filter((x) => rule(x) === 8).join('\n')}`);
+  }
+  // the roll only in a mailbox nothing opens, or nowhere: the lure is not landable, the walk adds nothing
+  for (const i of [2, 3]) assert.deepEqual(dl8Guilty(r[i]), [], `case ${i}: ${dl8Guilty(r[i]).join('\n')}`);
+});
+
+test('LJ-D DL8 opening-intel pass: without serverJudge the lure is not a route', { skip }, () => {
+  const [r] = lintAll([{ json: mut((j) => { lureCase('guest_mail')(j); delete j.social.phishTargets[0].serverJudge; }) }]);
+  assert.deepEqual(dl8Guilty(r), []);
+});
+
+test('LJ-D DL8 opening-intel pass: a lure needs its pretext fact too (intel alone does not land it)', { skip }, () => {
+  const [r] = lintAll([{ json: mut((j) => { lureCase('guest_mail')(j); j.social.phishTargets[0].primedFor.distinctiveValues = ['b_unreachable_value']; }) }]);
+  assert.deepEqual(dl8Guilty(r), []);
+});
+
+// ---- LJ-D mail.rb: the serverJudge shape rule, server-verifiable intel and serverGrant rows --------------------------
+const mailRule = (issues, text) => issues.filter((x) => x.includes(text));
+
+test('LJ-D mail: a clean serverJudge target raises no serverJudge issue', { skip }, () => {
+  const [r] = lintAll([{ json: mut(lureCase('guest_mail')) }]);
+  assert.deepEqual(mailRule(r, 'serverJudge').concat(mailRule(r, 'serverGrant'), mailRule(r, 'server-verifiable')), []);
+});
+
+test('LJ-D mail: any other target shape on a serverJudge target is an error', { skip }, () => {
+  const bad = (f) => ({ json: mut((j) => { lureCase('guest_mail')(j); f(j.social.phishTargets[0], j); }) });
+  const r = lintAll([
+    bad((t) => { t.primedFor.trusts = ['b_someone']; }),
+    bad((t) => { t.requiredFactors = ['pretextRelevant', 'linkCredible']; }),
+    bad((t) => { t.factors = [{ id: 'pretextRelevant', mode: 'required' }]; }),
+    bad((t) => { t.outcome.byChoice = {}; }),
+    bad((t) => { t.expectedLink = { realDomain: 'a.example' }; }),
+    bad((t) => { t.runsExecutable = {}; }),
+    bad((t) => { t.serverJudge = 'yes'; }),
+  ]);
+  const want = ['primedFor.trusts must be exactly', 'requiredFactors must be exactly', '`factors` array', 'outcome.byChoice', 'expectedLink', 'runsExecutable', 'serverJudge must be true'];
+  want.forEach((w, i) => assert.ok(r[i].some((x) => x.includes(w) && x.includes('serverJudge')), `${w}: ${r[i].join('\n')}`));
+});
+
+test('L5 mail: a serverGrant key no deduction.onEarn cell sets is a warning (no member to guard); one an onEarn cell sets is quiet', { skip }, () => {
+  const [quiet, noOnEarn, otherKey] = lintAll([
+    { json: mut(lureCase('guest_mail')) },
+    { json: mut((j) => { lureCase('guest_mail')(j); delete ded(j).onEarn; }) },
+    { json: mut((j) => { lureCase('guest_mail')(j); ded(j).onEarn = { b_morgan_access: [{ type: 'set_global', key: 'b_other_global', value: true }] }; }) }
+  ]);
+  const warn = (r) => r.filter((x) => x.startsWith('⚠️') && x.includes('serverGrant[0].key') && x.includes('set by no deduction.onEarn cell'));
+  assert.deepEqual(warn(quiet), []);
+  assert.equal(warn(noOnEarn).length, 1, noOnEarn.join('\n'));
+  assert.equal(warn(otherKey).length, 1, otherKey.join('\n'));
+  assert.ok(warn(noOnEarn)[0].includes("'acct_b_okoro'"));
+});
+
+test('LJ-D mail: intel the server cannot verify, a landed global that is not one value, and bad serverGrant rows are errors', { skip }, () => {
+  const bad = (f) => ({ json: mut((j) => { lureCase('guest_mail')(j); f(j.social.phishTargets[0], j); }) });
+  const r = lintAll([
+    bad((t, j) => { j.social.intelFacts.b_ink_only = { text: 'x', label: 'x', subject: 'ded_b_okoro', source: 'x' }; t.requiresIntelToAttempt = ['b_ink_only']; }),
+    bad((t) => { t.primedFor.distinctiveValues = ['b_nowhere_value']; }),
+    bad((t) => { t.outcome.setGlobal = { b_lure_landed: true, acct_b_okoro: true }; }),
+    bad((t) => { t.outcome.serverGrant = [{ type: 'set_global', key: 'b_client_global', value: true }]; }),
+    bad((t) => { t.outcome.serverGrant = [{ type: 'grant_fact', fact: 'b_roll' }]; }),
+    bad((t) => { t.character = 'ded_b_okoro'; }),
+  ]);
+  assert.ok(r[0].some((x) => x.includes('not server-verifiable')), r[0].join('\n'));
+  assert.ok(r[1].some((x) => x.includes("'b_nowhere_value'") && x.includes('server-judged')), r[1].join('\n'));
+  assert.ok(r[2].some((x) => x.includes('exactly one landed global')), r[2].join('\n'));
+  assert.ok(r[3].some((x) => x.includes('neither server-owned nor this target')), r[3].join('\n'));
+  assert.ok(r[4].some((x) => x.includes('must be a set_global row')), r[4].join('\n'));
+  assert.ok(r[5].some((x) => x.includes('has a character')), r[5].join('\n'));
+});

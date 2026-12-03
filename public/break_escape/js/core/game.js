@@ -251,6 +251,12 @@ export function preload() {
     this.load.tilemapTiledJSON('room_m10_hall', 'rooms/room_m10_hall.json'); // m10 Tomb Gamma server hall (old command room): plotting board, release console, racks, sealed hatch (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_m10_gallery', 'rooms/room_m10_gallery.json'); // m10 Tomb Gamma gallery: walkway, slit windows, outer lock keypad (2x1 GU, 10x6)
     this.load.tilemapTiledJSON('room_m10_core', 'rooms/room_m10_core.json'); // m10 Tomb Gamma core: key console, core host terminal, service door (2x2 GU)
+    this.load.tilemapTiledJSON('room_lodge_office', 'rooms/room_lodge_office.json'); // eh_lodge: the secretary's office: desk, fixed chair, drawer, door controller (10x10)
+    this.load.tilemapTiledJSON('room_lodge_terrace', 'rooms/room_lodge_terrace.json'); // eh_lodge: the terrace: flags, sea wall, lamps, oak bench (10x10)
+    this.load.tilemapTiledJSON('room_lodge_library', 'rooms/room_lodge_library.json'); // eh_lodge: the library: shelving, oval table, catalogue PC, copier (10x10)
+    this.load.tilemapTiledJSON('room_lodge_bar', 'rooms/room_lodge_bar.json'); // eh_lodge: the snug bar: oak counter, back bar, round tables (10x10)
+    this.load.tilemapTiledJSON('room_lodge_hall', 'rooms/room_lodge_hall.json'); // eh_lodge: the Great Hall: oak, red runner, AV table, pews, sea window (10x10)
+    this.load.tilemapTiledJSON('room_lodge_foyer', 'rooms/room_lodge_foyer.json'); // eh_lodge: the foyer: marble chequer, porter's desk, raffle and members' tables (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
     this.load.tilemapTiledJSON('room_se_ops', 'rooms/room_se_ops.json'); // lab_social_engineering operations: desk banks with PCs and a phone (2x2 GU; from room_qdc_open)
@@ -376,6 +382,12 @@ export function preload() {
     this.load.image('room_m10_hall_e', 'tiles/rooms/room_m10_hall_e.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_gallery', 'tiles/rooms/room_m10_gallery.png'); // m10 Tomb Gamma sheet
     this.load.image('room_m10_core', 'tiles/rooms/room_m10_core.png'); // m10 Tomb Gamma sheet
+    this.load.image('room_lodge_office', 'tiles/rooms/room_lodge_office.png'); // eh_lodge sheet
+    this.load.image('room_lodge_terrace', 'tiles/rooms/room_lodge_terrace.png'); // eh_lodge sheet
+    this.load.image('room_lodge_library', 'tiles/rooms/room_lodge_library.png'); // eh_lodge sheet
+    this.load.image('room_lodge_bar', 'tiles/rooms/room_lodge_bar.png'); // eh_lodge sheet
+    this.load.image('room_lodge_hall', 'tiles/rooms/room_lodge_hall.png'); // eh_lodge sheet
+    this.load.image('room_lodge_foyer', 'tiles/rooms/room_lodge_foyer.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)
     this.load.image('room_se_charcoal', 'tiles/rooms/room_se_charcoal.png'); // lab_social_engineering: Tarnside teal wall line, charcoal carpet (blue team)
@@ -438,6 +450,15 @@ export function preload() {
     this.load.image('mail_terminal', 'objects/mail_terminal.png');
     this.load.image('case-file', 'objects/case-file.png');
     this.load.image('osint-workstation', 'objects/osint-workstation.png');
+    this.load.image('lodge_gb_raffle_table1', 'objects/lodge_gb_raffle_table1.png');
+    this.load.image('lodge_gb_long_table1', 'objects/lodge_gb_long_table1.png');
+    this.load.image('lodge_gb_wide_table1', 'objects/lodge_gb_wide_table1.png');
+    this.load.image('lodge_gb_longcase1', 'objects/lodge_gb_longcase1.png');
+    this.load.image('lodge_gb_bar_counter1', 'objects/lodge_gb_bar_counter1.png');
+    this.load.image('usb1', 'objects/usb1.png');
+    this.load.image('clipboard1', 'objects/clipboard1.png');
+    this.load.image('lodge_gb_bench1', 'objects/lodge_gb_bench1.png');
+    this.load.image('lodge_gb_pedestal1', 'objects/lodge_gb_pedestal1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
@@ -514,6 +535,15 @@ export function preload() {
     this.load.image('keylogger_flat', 'objects/keylogger_flat.png');
     this.load.image('cafe_counter1', 'objects/cafe_counter1.png');
     this.load.image('cafe_table_round1', 'objects/cafe_table_round1.png');
+    this.load.image('lodge_gb_porter_desk1', 'objects/lodge_gb_porter_desk1.png');
+    this.load.image('lodge_gb_pew_row1', 'objects/lodge_gb_pew_row1.png');
+    this.load.image('lodge_gb_cloth_table1', 'objects/lodge_gb_cloth_table1.png');
+    this.load.image('lodge_gb_coat_hooks1', 'objects/lodge_gb_coat_hooks1.png');
+    this.load.image('lodge_gb_robe_hooks1', 'objects/lodge_gb_robe_hooks1.png');
+    this.load.image('lodge_gb_sea_door1', 'objects/lodge_gb_sea_door1.png');
+    this.load.image('lodge_gb_font1', 'objects/lodge_gb_font1.png');
+    this.load.image('lodge_gb_stand1', 'objects/lodge_gb_stand1.png');
+    this.load.image('lodge_gb_rope1', 'objects/lodge_gb_rope1.png');
     this.load.image('page-builder', 'objects/page-builder.png');
     this.load.image('report-workstation', 'objects/report-workstation.png');
     this.load.image('suitcase', 'objects/suitcase-1.png');
