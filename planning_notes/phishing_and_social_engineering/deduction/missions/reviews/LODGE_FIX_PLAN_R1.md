@@ -337,3 +337,204 @@ Answered in `missions/LODGE_FIX_PLAN.md` rev 2. "Plan" cites rev 2's sections.
 | Routing 1 | **Done.** B1 and M6 are decided in this plan by opus55. Sonnet wires them | P8, §3 |
 | Routing 2 | **Done.** E0 is split: E0a (P0) and E0b (F-093, F-089 trace) | §1 |
 | Routing 3 | **Done.** The sea-door hint and the drop feedback text come from opus55 as exact text | P7, P8 |
+
+## Review round 2
+
+Delta review of `missions/LODGE_FIX_PLAN.md` rev 2 (180d88094) against this file's B1 to M9 and the response table above. Read only: no game, no
+server, no edit outside this file. Code read at `build/deduction` HEAD 0502159e3 (line numbers at that HEAD). The lodge validator ran clean at
+baseline (`--no-graph --skip-ink`: 0 errors, 70 warnings). Engine claims were checked in code; the results are below.
+
+**Counts:** 0 blockers, 1 major, 6 minor, 2 nits.
+
+**Verdict: REVISE to rev 3 (one major, a small ordering fix), then GO.** Every R1 finding is resolved in substance, and the three riskiest changes
+(favourGrants, the tide numbers, the M3 skip) check out in code. The one major is an ordering bug in the wave table that makes wave 1's
+"validator: 0 errors" proofs fail. Wave 0 can start now; wave 1 should not start until rev 3 settles N1.
+
+### R1 findings: resolved or not
+
+| R1 | Result | Evidence |
+|---|---|---|
+| **B1** | **Resolved.** Sound, with two spec gaps (N2, N3) | below |
+| **M1** | **Resolved.** The arithmetic is right | below |
+| **M2** | **Resolved.** Cites need one correction (n1); the Call-button hedge can be closed now | below |
+| **M3** | **Resolved** | below |
+| **M4** | **Resolved in the data.** Ordering problem with E1 (N1); lures are now decorative (n3) | below |
+| **M5** | Resolved (opt-in key, cause traced first) | P7 |
+| **M6** | Resolved. No `deduction` cell on any new item; DL8 stays in the proof | §3 "Gated" |
+| **M7** | Resolved. Budget is workable and nobody is stranded | below |
+| **M8** | **Resolved.** Order is right | below |
+| **M9** | Resolved, one small gap (n2) | below |
+| m1 to m16, n1, n2 | Resolved as the response table says; m6 and m9 get a wording nit (n4) | |
+
+### B1: `favourGrants: "reward"`
+
+- **The key is sound.** `do_deduction_favour!` earns cells in one place only (`deduction_case.rb:477, 497`: `cells` is every cell of the
+  suspect, `earn_cells!(cells)`), and returns them in `facts` (:499). Gating that on the key leaves the rest (item removal :501, `reward` :502,
+  `onBackfire` :503) as it is. The tips cannot decide anything: `lodge_gate_tip`, `lodge_menon_print_tip`, `lodge_oduya_laptop_tip`,
+  `lodge_wrona_sea_door_tip` and `lodge_hargreaves_ward_tip` (erb:3623-3651) have no `deduction` block, so they are not cells, and the
+  `grant_fact` branch only earns a cell (:599-603, `deduction_cell_ids.include?`). So no favour can decide a card.
+- **DL8 stays 17 of 17.** I checked all 17 cells (rendered ERB). Every one has at least one non-favour route, so removing the implied favour
+  route (`routes_of`, `validate_social/deduction.rb:163`) strands none. No cell is favour-only; E1's "list cells reached only by a favour"
+  step should find none (a one-line pass result, not a work item).
+- **Gate.** With `unlockFact` gone the server gate is `npc_encountered?` (`deduction_case.rb:509-514`; `game.rb:7739`, `encounteredNPCs`).
+  The "one chat first" is ink-only, as the plan says. The item check (:491-494) and the cloakroom key (Gwen's keys, only while the circle is
+  unwarned) remain the real friction, so favours are not free.
+- **Gaps in E1's scope (N2, N3 below).**
+
+### M1: the tide
+
+- **Engine.** `driftOf` = `min(floor(perMinute * minutes), until - start)` (`doom-model.js:25-35`); the cap is 12 levels whatever has been added.
+  At 0.5 the cap is reached at 24 counted minutes instead of 48.
+- **Readout.** JS `toFixed(1)` of `level * 0.05` gives 23 -> 1.2, 25 -> 1.3, 27 -> 1.4, 29 -> 1.5, 31 -> 1.6, 33 -> 1.7, 35 -> 1.8 (run in
+  Node 22). So the bar starts at 1.2 and moves a tenth every two levels, which is every four unpaused minutes. In a case with 15 unpaused
+  minutes it moves three times (1.2 to 1.5); "about four" in the plan is a little generous. It stalls at 1.8 after about 24 unpaused minutes. Nit.
+- **The ten rows.** I recomputed each: Careful 40 min (10 -> 12), Fast 20 (5 -> 10), One mistake among right 45 (11 -> 12), the only call at
+  minute 3 (50 -> 51), Owner-facing 40 (10 -> 12), Recovering 30 (7 -> 12), Unnamed cultist 20 (5 -> 10), Two mistakes at once 2 min (0 -> 1),
+  Hasty 10 (2 -> 5), A vouch and a wrong call 30 (7 -> 12). All as the plan lists. The 60-minute rows are already at the cap and unchanged.
+- **Crossed marks and tiers do not change.** No row without a wrong call can pass 35 (drift is capped at 12 over 23). Every row that crosses
+  `stirs` (50) or `robes` (77) crosses it at the call, with the drift only adding to a level that is already over the mark: a wrong call lands
+  at 50 + drift at least. No row sits close under a mark that the extra drift would push over: the nearest is "Two mistakes at once", whose 77
+  is at the mark already, and "Fast" at 35 (cap) against 50. The `rite` mark (100) is unchanged. I agree with the plan that the L6 sim's
+  crossed lists and tiers hold; D1 pastes the counts as the proof.
+- **The board test.** :558 compares `feet(level)` with `readout(doom.display, level, 100)`; at `decimals: 0` that is the whole-foot rounding of
+  the same level (30 -> "2", since 1.5 rounds up), so comparing at decimals 0 as the plan says is right. :562 becomes `'1.2 ft'`.
+  The board says "2 ft" where the HUD says "1.8 ft": a small mismatch a player may notice, nit n5.
+
+### M2: the ring with no voice
+
+- **Server.** `games_controller.rb:783-784` does refuse an NPC with no voice ("No voice configured"). But the client never asks: a voiceless
+  contact is not voiced at all, because `phoneLineVoice` returns null at `phone-call-voice.js:122` (`speakerId === contact.id && !contact.voice`)
+  before any request. So keyed and keyless servers behave alike: the call screen shows each line as text, no TTS request, no clip, nothing
+  orphaned. The plan's conclusion holds, with the more exact cite (n1). `phone-chat-minigame.js:1237-1238` returns on that null, so the call is
+  not held up waiting on a clip. The ringer sets `voiced: true` on every ringer call (`phone-ringer-dom.js:459`), which makes no difference
+  without a voice.
+- **The Call-button question is answered: the button shows for a contact with no voice.** `callButtonFor` (`phone-ringer-dom.js:692-707`) checks
+  only the `call` entry and its `when`, never `voice`. `unavailable: "no_answer"` and `when` are supported (`phone-ring-config.js:12, 155-165`).
+  So P4's hedge ("if D2 finds the Call button does not show ... the desk line stays a text thread") is not needed; D2 can drop it. The
+  validator warning for "ring or call and no voice" (README:2439) is one warning per such contact: two now (handler, Siobhan), both to be
+  recorded as accepted until L9. P1's proof says "exactly one new warning"; the desk line adds a second in wave 2 (n6).
+- `timedConversation` + `ring` + `skipIfGlobal` + `waitForEvent: game_loaded` are all supported (README:2237, 2177; `npc-manager.js:438`).
+
+### M3: the four tasks and the skip
+
+- **The skip is wired.** `run_deduction_finish_tasks!` sets `skip = id == plan[:solved] && !deduction_case_won?` (`deduction_case.rb:874-875`)
+  and calls `skip_task!(id, trusted: true)`; `deduction_finish_body` returns `skippedTasks: [solved]` (:905-906); the client reads it
+  (`deduction-runtime.js:950-952` per the plan). `skip_task!` then runs `check_aim_completion` (`game.rb:6074`).
+- **The aim still completes.** `check_aim_completion` (`game.rb:7803-7825`) ignores optional tasks when the aim has a required one, and counts
+  `skipped` as settled. With `lodge_case_solved` optional and three required tasks, the aim completes when tasks 1 to 3 are done, whether the
+  case is won (completed) or lost (skipped). `lodge_members_night` is not a conclusion aim, so the gate ordering at :865-870 does not apply.
+  The schema allows `optional` on a task (scenario-schema.json:5258).
+- **Unspecified (minor, n7).** The plan does not say how tasks 2 and 3 are completed. Task 3 is simplest as a `complete_task` in `onClose`
+  (a server-completed task, listed by `deduction_task_ids_in`), task 2 as a `complete_task` in a trigger on the board's first open. D1 should
+  pick and say which; both are routine.
+
+### M4: mailboxes from the `_where` facts
+
+- **No `_where` that opens a mailbox is reachable from an open room.** `lodge_menon_where`: `t_lodge_02` (the door log, `lodge_door_log_done`, in
+  `lodge_office`, an RFID room) and `t_lodge_17` (`lodge_item_17`, in the AV laptop in `lodge_hall`, password `Brinesong`, locked).
+  `lodge_oduya_where`: `t_lodge_03` (the same door log) and `t_lodge_08` (`lodge_item_08` in Oduya's phone in `lodge_bar`, PIN `0906`, locked).
+  Nothing else grants either: no ink tag, item reveal or OSINT (grep of the ERB and inks). The other three `_where` facts have NPC routes
+  (barman, steward) and open nothing, so they are untouched.
+- **`onEarn` is server-side**, so `acct_lodge_*` stay server-written; moving them is safe. A tamper fade of `lodge_oduya_where` (erb:3960) does
+  not undo an account already unlocked. The Menon mailbox message that grants `lodge_menon_online` (erb:4265) is a plain grant after the move.
+- **F-031's new Brinesong route (the set list at the AV desk) is fine:** it opens the laptop, a locked container, so Menon's `where` is still
+  not reachable from an open room by the validator's reading, and Menon is innocent. Keep it out of any route that is not the laptop.
+- **Ordering bug: N1 (major).**
+- **Lures are now decorative (n3).** The landing globals `lodge_*_landed` are read by nothing, and now the mailbox does not depend on them
+  either. The plan's answer (toast, defender aside, MFA line) is honest but thin for a game about phishing. See the nit.
+
+### M7: the signposting budget
+
+- The five rules hold up. I checked each for stranding:
+  - **Desk line.** A refusal ends the call and the cool-off clears on the next room entry, so the player is delayed, not locked out. The print
+    dust route stays as the second approach (and the key safe has four digits and no cap). The board is in the foyer, the first room, and the
+    handler's office tip names it. A player who never reads that tip can still find a board by the door. Not stranded.
+  - **Bag lever.** Moving `tool_bags` from the first suitcase interaction (`t_lodge_taught_bags`, erb:5615-5627) to Gwen's first lost-property
+    pick-up is right in substance: Gwen is the foyer steward (not an optional room) and her items are the lever, so nobody reaches a bag window
+    without the teaching. One cheap safety: keep the suitcase trigger as the fallback ("whichever first", `once`), so a route that finds a
+    suitcase without Gwen still gets the tip. Minor (n8).
+  - **Door log.** The panel line listing enrolled readers is a clue from the place. No stranding: the log stays readable.
+  - **Window.** Dwell 10 s, no number said. Fine.
+- Cuts are real: no counter, no reward preview, no Siobhan pointer. The brief stays at six lines. Good.
+
+### M8: the finale order
+
+- `combat.punchKnockbackPx` (0 to 62) and `combat.holdWhileConfirm` exist and are opt-in: `scenario-schema.json:579-587`; `knockback.js:156-168`
+  (`punchKnockbackFor`), `player-combat.js:838`, `npc-attack-guard.js:56-64`. The lodge has no top-level `combat` key today, so there is no
+  duplicate-key clash. The order (tuning, then shape, then HP) is right. Resolved.
+- The hooks' sprite variant is the one open design point; the plan already allows "observation text only" if no sprite fits. Fine.
+
+### M9: the writer table
+
+- Columns now cover `ded_l_foes.ink` (nobody until wave 4), the shared schema, and the tide sim with `EH_LODGE_PLAN.md`. I walked every packet's
+  Files line against the table; each file has one writer per wave, with three small gaps: n2 (README and `lib/`), and E0a and E0b both sit in
+  the engine cell in wave 0 (n9). F-093 is a wave-0 fix as asked.
+
+### New findings
+
+**N1. MAJOR. E1's DL8 walk lands in wave 1 and D2's data fix in wave 2, so the lodge fails the validator in between.**
+P5 says E1 teaches DL8 to follow `onEarn` to `unlockedBy` "(wave 1, so D2 can use it)", and P5's own proof says that **before** D2's change DL8
+reports Oduya decidable from the opening rooms. That is an error, not a warning (`deduction.rb` DL8: `issues << err`). Every wave-1 packet's
+proof is "validator `--no-graph`: 0 errors" (P1, P2, P3, P4, P9, P11, P12 and the static checks in the brief), and wave 2 does not start until
+wave 1 has committed. So after E1 commits, D1, H1, S1 and X1 cannot get a clean validator, and the train check goes red. The baseline is clean
+(0 errors today), so this is caused by the plan's ordering alone. **Fix (pick one):** (a) D1 moves the two `onEarn` rows (a four-line edit)
+in wave 1 as its first commit, in-wave order "E1's walk, then D1's move", and D2 keeps only the toasts and aside; or (b) E1 ships the walk
+behind a flag the lodge sets in wave 2, or as a warning until D2's commit lands; or (c) E1's wave-1 commit is held until D2's data is ready.
+(a) is the least work and removes the interim failure. P5's proof then runs in wave 1.
+
+**N2. Minor. E1's P8 scope lists the wrong places and omits the ones that fail.** The plan says "DeductionRoutes and DL8 stop counting a
+`reward` favour". `lib/break_escape/deduction_routes.rb` only infers a favour's room (:195-215); it counts no routes. The real change sites are
+`scripts/validate_social/deduction.rb`: the implied favour route in `routes_of` (:163), `route_opens?` (:2238), DL30's `favours.key?` escape
+(:964), the `via: favour` routes that fixtures use (`validator-social-deduction.test.mjs:1252`, which should become an error under `reward`),
+and DL14's `unlockFact` check (:1179), which is an **error** when `unlockFact` is absent, so D2's data change fails validation unless E1
+relaxes it for `reward` in wave 1. Also `lib/` is not in the writer table's engine cell; add it. Name these in E1's brief.
+
+**N3. Minor. Backfire shows the favour giver's guilt to a forging client, and now with one chat.** The plan records this (best effort). One
+addition: with the gate at "met", a tampering client no longer needs any chain to ask for a guilty member's favour and read `onBackfire` back.
+It is the same exposure the plan already accepts. No change needed beyond the note, but say it in §5.3's text so the owner sees it.
+
+**n1 (nit).** M2's cite should say that the client never asks for a voiceless contact's line (`phone-call-voice.js:122`), and that
+`games_controller.rb:783-784` is the backstop. The conclusion is unchanged.
+
+**n2 (minor).** The writer table has no `README_scenario_design.md` column. P8's E1 edits the favour lines there (index-only, like the schema).
+Add it to the shared-files paragraph's table (E1 wave 1; E2 if the drop key lands).
+
+**n3 (minor, design).** Landed lures have no mechanical effect. For a phishing game, "I phished him and got only a toast" is the weakest beat in
+the lodge. Q2 already offers the engine port; also consider a cheap data-only consequence that decides nothing, e.g. the landing sets a
+global that unlocks a non-cell intel fact (a line of what the target saw) on the capture log. Owner's choice; not a gate.
+
+**n4 (minor, wording).** P9 says to key the "gaps in the circle" hint on `deduction_missed`. Read literally ("on the missed count") that
+could mean `>= 1`. The intended condition is `deduction_missed === 0` (no cultist missed, so the circle has gaps), the same as the credit's
+`eh_lodge_missed === 0` twin. Say so in D1's brief, to avoid inverting the hint.
+
+**n5 (nit).** HUD "1.8 ft" against the board's "2 ft": a player who compares will see the board round. Fine for a gauge; consider "about 2 ft"
+on the board. Not needed to build.
+
+**n6 (minor).** P1's proof ("exactly one new phone-call warning") is right for wave 1; Siobhan's call in wave 2 adds a second, same
+reason. Say "one per voiceless call contact, recorded as accepted until L9" in P4's proof too.
+
+**n7 (minor).** Say how tasks 2 and 3 complete (N: M3 above).
+
+**n8 (minor).** Keep `t_lodge_taught_bags` as a fallback when `lodge_taught_bags` is still false at the first suitcase interaction.
+
+**n9 (nit).** Wave 0's engine cell holds E0a and E0b. State disjoint files (E0a: `game.rb`, `games_controller.rb` and its test; E0b: the
+debrief JS and its test) so the "one writer per file" rule holds; if E0b touches `games_controller.rb`, E0a goes first.
+
+### Is it buildable wave by wave, and still fun?
+
+- **Wave 0:** yes, now.
+- **Wave 1:** yes after N1 (and N2 so E1's brief is complete). With N1 fixed, D1, H1, S1 and X1 each have a clean validator and a disjoint
+  file set. The in-wave orders (D1's P1 commit first; X1 after D1's globals) are stated and workable.
+- **Wave 2:** yes. D2 depends on E1's key and on P0's fix for the live proofs. E2 waits for E0b's trace, as written.
+- **Waves 3 and 4:** unchanged from rev 1; the 2 GB free-space condition is stated.
+- **Fun.** Better than rev 1 on every count the player feels: a call that rings at the start, a bar that visibly moves, a favour that is a
+  tool and a temptation rather than a shortcut (and the cost of helping a cultist still lands at the finale), a count moment the player makes
+  themselves, no counter task, and a finale that gets knockback and the confirm hold before any extra HP. The remaining fun risk is n3 (the
+  phishing lures pay off only with toasts), and a bar that stalls at 1.8 ft after about 24 unpaused minutes (the brief says "slowly on its
+  own", so the stall is honest). Neither is a gate.
+
+### Verdict
+
+**REVISE to rev 3: 0 blockers, 1 major (N1), 3 minors that touch the build (N2, n4, n7), the rest nits.** Rev 3 needs N1's ordering fix and the
+E1 scope in N2; the others can go in as one-line edits. No other R1 finding needs rework. Once N1 is fixed, **GO** for waves 0 to 2 without
+another full review round; a quick delta check of the N1 and N2 edits is enough.
