@@ -51,3 +51,15 @@ Still to do:
 - Tests: test/js/ca16-r2-engine-knobs.test.mjs (16 tests). 21 other tests got utils/global-condition.js in their harness copy lists.
 - bin/test-js: 1235 files, 0 failed. Validator on ca16_insider_risk and test_receptacle_drop: 0 errors.
 - Still to do: the scenario text work listed above (A, B, C, D), regenerate, live proof.
+
+## Phase 2 step 2 progress (agent 4, stopped at the context guard)
+DONE and committed on fix/ca16-round2 (2 commits after 7086df2e7; `git log -3`):
+- Scenario text (erb + defend.json + full_only.json; defend shell regenerated with gen_e8_e17_shells.py then apply_training_room.py --kit, no ledger mismatch; both ca16 scenarios validate 0 errors; proof5 passes on the text commit):
+  A compactBrief true; sort brief now "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed." (19 words, was ~95); concernForm intro 15 words, guidance ~45 words; debrief: "The report you built" card removed, "What insider risk means" cut to 2 sentences, Three things to keep stays last.
+  B six "Keeping your login"/"A borrowed login" cards (choice desk/silent/lend x kit_key_caught true / !== true) replace the three old ones; truthWhen on e16_leaver_favour (Ross: usb_to folder/returns vs other, needs ca16_w1_seen) and e16_it_approve (sort_e16_mfa_storm denied vs trust).
+  C defendIntro array (w1_seen||w2_seen -> original; else "That's where your choices at the kiosk led..."), launchText array (w2_seen -> original with "at the cooler"; else neutral "Here is the week as it stands..."). Step-aways run after mistake (W1) and after play (W2), both before defend, so the gates are live.
+  D strings.replayLine in erb ("Want to see another path? Start again and choose differently at Ross's desk, the cooler or the kiosk."), mirrored in full_only.json; not in defend.
+- Integration test in test/js/social-episode-runner.test.mjs ("ca16 r2: the runner hands the debrief a set whose truth follows truthWhen"), 59/59 pass in that file.
+- Edit script (reusable record): scratchpad edit16.py (already applied).
+NOT DONE: live two-route proof (no server started, nothing running; no PIDs to kill); PROOF.md under tmp/handover/ca0/build/ca16_r2/proof2/; merge main; final bin/test-js, rails test, mapping drift, proof5 on the merged hash. No ink touched, no spoken lines changed, no Ruby touched.
+Proof plan: copy tools/playtest/ca0_proofs/ca16-r2-proof.mjs (it already plays W1, W2, concern form, triage, debrief; helpers triStart/triVerdict/runConcern/advance/clickBtnRe) into a ca16-r2p2-proof.mjs. Route 1: play the beats; screenshot sort brief (triStart briefText, before .tri-start), launch cards (.epr-launch and .cf-start panel text before clicking), per-verdict feedback right after triVerdict on e16_leaver_favour and e16_it_approve (before triNext), debrief pages, Finish panel (.epr-replay-line). Route 2: at the world-beat gate click "Carry on" / skip Look up, same shots. Server: keyless on a free port in 3400-3499 (in use now: 34101 etc. are 5-digit, 3456 busy), browser lock slot B, BE_SPRITE=female_office_worker_v2, window.__test.throttleFps(20); boot takes ~100 s.
