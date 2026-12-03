@@ -52,7 +52,8 @@
 {"cmd": "waitFor", "kind": "minigame", "id": "osint-browser", "timeoutMs": 30000}
 {"cmd": "mg", "action": "clickText", "args": ["Front desk PC"]}
 {"cmd": "mg", "action": "clickText", "args": ["Desk 7 PC"]}
-{"cmd": "eval", "fn": "async () => { const t0=Date.now(); while(Date.now()-t0<40000 && !(window.__s.g().se_intel_sc3_manager_handle===true && window.__s.g().se_intel_sc3_developer_handle===true)) await window.__s.sleep(500); await window.__s.closeAny(); return window.deductionRuntime.getState().held.includes('sc3_developer_handle'); }"}
+{"cmd": "mg", "action": "clickText", "args": ["Ezra Lunt, his own"]}
+{"cmd": "eval", "fn": "async () => { const t0=Date.now(); while(Date.now()-t0<40000 && !(window.__s.g().se_intel_sc3_manager_handle===true && window.__s.g().se_intel_sc3_developer_handle===true && window.__s.g().se_intel_sc3_courier_handle===true)) await window.__s.sleep(500); await window.__s.closeAny(); return window.deductionRuntime.getState().held.includes('sc3_developer_handle'); }"}
 {"cmd": "note", "message": "J1.7 meeting pod: case file, the marks, the call, the confirm"}
 {"cmd": "moveToNear", "id": "door:sc3_floor->sc3_pod"}
 {"cmd": "moveToNear", "id": "door:sc3_floor->sc3_pod"}

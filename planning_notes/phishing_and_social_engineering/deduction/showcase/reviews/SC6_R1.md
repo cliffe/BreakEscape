@@ -394,3 +394,17 @@ A fresh Sonnet reader, not told the truth, read the scenario and the six ink fil
 | R1 findings fixed | 8 of 8 |
 
 Round 2 outcomes: loop closed after round 2 (0B/0M)
+
+## SC6 bridge diagnosis (2026-12-03, `sc6` main job 58/61; the five variants passed)
+
+Referral list (Callum stays listed after a referral): not touched; another agent owns it.
+
+| Failure | Cause | Class | Evidence |
+|---|---|---|---|
+| bridge line 120 (seq 241), gateway "four sent-out cells / readable panel" | The step waits up to 30 s for the toast "Noted: 4 clues from the mail gateway log" BEFORE it reads and closes the panel. Since BF-E1 the gateway hint is a `display: "panel"` (`scenario.json.erb:1072-1074`), and an open `.game-confirm-overlay` holds info and success toasts until it closes (`notifications.js:84-141`, `modalDialogOpened` at `:128`). The toast log records only toasts rendered into the DOM (`.claude/skills/playtest-scenario/scripts/toast-capture.js`), so the held toast cannot appear while the bridge waits. Log: `interact` result seq 237 is "via overlay" (the panel); `waitFor se_intel_sc6_intern_sent` is already met (seq 239); the eval returns at +30 s with `r:false`, the first `return false` in the step. The facts were granted (`held: 8`). | Stale bridge (step order) |
+| bridge line 125 (seq 251), gateway again | Cascade: the first panel was never shut (the step returned before `panelShut`), so the second `panelWait` finds the first panel, which has no "already in your case file" line. | Cascade |
+| bridge line 132 (seq 265), contract pinboard | Cascade of the same open panel. | Cascade |
+
+Fix: line 120 now reads the panel, shuts it, then waits for the batch toast. No other SC6 bridge pairs `waitToast` with `panelWait`.
+
+Re-run: `sc6` only.
