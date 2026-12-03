@@ -195,9 +195,22 @@ test('a guard who has gone for good resets the clock; laps within the grace add 
     s.guard.x = 300; s.guard.y = 300;
     tick(s.gates, HELD_UP_CAP_MS - 900, HELD_UP_CAP_MS + 30000);   // gone far longer than a lap
     s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
-    s.gates.update(HELD_UP_CAP_MS + 30100);
-    assert.equal(s.g.open, false, 'back and held again, not opened on return');
+    // Held again for over a second: without the reset, 7000 + 1100 ms would pass the cap
+    tick(s.gates, HELD_UP_CAP_MS + 30100, HELD_UP_CAP_MS + 31200);
+    assert.equal(s.g.open, false, 'back and held again, the earlier wait no longer counts');
     assert.equal(s.events.filter(e => e[0] === 'npc_held_up_released').length, 0);
+});
+
+test('a tick gap over the clamp counts as at most HELD_TICK_MAX_MS of waiting', () => {
+    const s = setup({ player: NEAR });
+    s.guard.x = GUARD_NEAR.x; s.guard.y = GUARD_NEAR.y;
+    tick(s.gates, 0, 5000);
+    s.gates.update(9000);                 // a 4 s frame stall counts as 500 ms, not 4000
+    assert.equal(s.g.open, false, 'a stall does not jump the clock to the cap');
+    tick(s.gates, 9100, 11300);
+    assert.equal(s.g.open, false, 'about 7.7 s counted so far');
+    tick(s.gates, 11400, 11800);
+    assert.equal(s.g.open, true, 'opens once the counted waiting reaches the cap');
 });
 
 test('a patrol lap away adds up: two visits of waiting reach the cap', () => {
