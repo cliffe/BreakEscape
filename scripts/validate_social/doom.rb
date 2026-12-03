@@ -920,27 +920,37 @@ module ValidateSocial
       out
     end
 
+    # Every condition string a SERVER evaluates (see server_read_globals).
+    def self.server_conditions(json)
+      conds = []
+      rooms(json).each_value do |r|
+        Array(r['doors']).grep(Hash).each do |door|
+          conds.concat(condition_strings(door['gate'])) if door['gate'].is_a?(Hash)
+        end
+      end
+      conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
+      thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
+      conds
+    end
+
     # Globals a SERVER-evaluated condition reads: a conclusion aim's concludeRequires.globals, a gate's
     # playerMayPassIf and conditions, every condition in social.deduction (list actions, debrief notes, stakes,
-    # onClose, favours) and in a threshold's own actions (all run by the server, never the browser).
+    # onClose, favours) and in a threshold's own actions (all run by the server, never the browser), and an
+    # objective's unlockCondition.globalVariable (the server reads it on reload, in unlock_condition_met?).
     def self.server_read_globals(json)
       names = Set.new
       Array(json['objectives']).grep(Hash).each do |aim|
         Array(aim.dig('concludeRequires', 'globals')).each { |g| names << g.to_s } if aim['concludeRequires'].is_a?(Hash)
+        uc = aim['unlockCondition']
+        names << uc['globalVariable'] if uc.is_a?(Hash) && text?(uc['globalVariable'])
       end
       rooms(json).each_value do |r|
         Array(r['doors']).grep(Hash).each do |door|
           gate = door['gate']
-          next unless gate.is_a?(Hash)
-
-          names << gate['playerMayPassIf'] if text?(gate['playerMayPassIf'])
-          condition_strings(gate).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+          names << gate['playerMayPassIf'] if gate.is_a?(Hash) && text?(gate['playerMayPassIf'])
         end
       end
-      conds = []
-      conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
-      thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
-      conds.each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+      server_conditions(json).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
       names
     end
 

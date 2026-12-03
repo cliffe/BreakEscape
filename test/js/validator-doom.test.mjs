@@ -616,3 +616,12 @@ test('DB21 gap 1 warning: a set_global on a client-crossable mark that no server
   assert.ok(w[0].includes('vault_open'));
 });
 
+// DB21 review: an objective's unlockCondition.globalVariable is read by the server on reload.
+test('DB21 gap 3: an aim unlockCondition.globalVariable reads a threshold set_global (server-evaluated)', { skip }, () => {
+  const j = clone();
+  j.doom.sources.alarm = { amount: 70, reason: 'Alarm' };
+  j.objectives = [{ aimId: 'a', status: 'locked', tasks: [], unlockCondition: { globalVariable: 'vault_open' } }];
+  const hit = errs(lint(j), 21).filter((s) => /'flood'/.test(s));
+  assert.ok(hit.some((s) => s.includes('read by a server-evaluated condition')), JSON.stringify(hit));
+});
+
