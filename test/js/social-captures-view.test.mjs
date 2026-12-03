@@ -19,7 +19,7 @@ for (const rel of [
     'minigames/landing-page-builder/landing-page-model.js',
     'minigames/landing-page-builder/landing-page-render.js',
     'minigames/landing-page-builder/landing-page-inspect.js',
-    'minigames/capture-log/capture-rows.js',
+    'minigames/capture-log/capture-rows.js', 'utils/more-below.js',
     'minigames/osint-browser/concept-card.js',
     'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',
@@ -165,4 +165,38 @@ test('a revealing row reads Loading..., then the value, and Could not load when 
     assert.equal(node(s2).textContent, 'Could not load');
     assert.doesNotMatch(s2.container.textContent, /•/);
     LandingPageBuilderMinigame.secretRetryMs = 1500;
+});
+
+test('credentials come before footholds, each group oldest first, and the row classes stay', () => {
+    const seed = {
+        early: { targetId: 'early', roleLabel: 'Reception', kind: 'foothold', host: 'Desk', note: 'a long finding', at: 1 },
+        lord: { targetId: 'lord', roleLabel: 'Finance intern', address: 'intern@corp.example', kind: 'credential', secret: 'Spring2024!', at: 2 },
+        late: { targetId: 'late', roleLabel: 'Records', kind: 'foothold', host: 'Archive', note: 'another', at: 3 },
+        pin: { targetId: 'pin', roleLabel: 'Door PIN', kind: 'pin', secret: '1234', at: 4 }
+    };
+    const s = open({ se_captures: seed }, { captures: { revealSecret: true } });
+    const rows = [...s.container.querySelectorAll('.lpb-captures-row')];
+    assert.deepEqual(rows.map((r) => r.dataset.targetId), ['lord', 'pin', 'early', 'late']);
+    assert.ok(s.container.querySelector('.lpb-captures-secret'), '.lpb-captures-secret stays');
+});
+
+test('the captures list gets a More below cue while it overflows, and it clears at the end', () => {
+    const s = open({ se_captures: SEED() }, { captures: { revealSecret: true } });
+    const list = s.container.querySelector('.lpb-captures-list');
+    const cue = s.container.querySelector('.lpb-captures-more');
+    assert.ok(cue, 'the cue is in the view');
+    assert.ok(list.classList.contains('pixel-scroll'), 'the themed scrollbar class is on the list');
+    assert.equal(cue.textContent, 'More below');
+    const size = (scrollHeight, clientHeight, scrollTop) => {
+        Object.defineProperty(list, 'scrollHeight', { value: scrollHeight, configurable: true });
+        Object.defineProperty(list, 'clientHeight', { value: clientHeight, configurable: true });
+        list.scrollTop = scrollTop;
+        list.dispatchEvent(new window.Event('scroll'));
+    };
+    size(600, 200, 0);
+    assert.equal(cue.hidden, false, 'content runs past the bottom edge');
+    size(600, 200, 400);
+    assert.equal(cue.hidden, true, 'scrolled to the end');
+    size(150, 200, 0);
+    assert.equal(cue.hidden, true, 'nothing to scroll');
 });
