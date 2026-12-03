@@ -56,8 +56,8 @@ function readBootstrapFacts() {
  */
 const CHAT_MINIGAMES = ['person-chat', 'phone-chat'];
 
-function converseEnding({ pendingChoice = false, closeAsked = false, activeMinigameId = null } = {}) {
-  if (pendingChoice && !closeAsked) return 'leave-choice';
+function converseEnding({ pendingChoice = false, awaitingChoice = false, closeAsked = false, activeMinigameId = null } = {}) {
+  if ((pendingChoice || awaitingChoice) && !closeAsked) return 'leave-choice';
   if (!pendingChoice && activeMinigameId && !CHAT_MINIGAMES.includes(activeMinigameId)) return 'leave-minigame';
   return 'close';
 }
@@ -73,14 +73,31 @@ function converseIdleAction({ ended = false, idleWaits = 0 } = {}) {
   return idleWaits < MAX_IDLE_WAITS ? 'wait' : 'stop';
 }
 
+// Which on-screen option converse takes, or -1 for none (the caller then stops at the choice).
+// Default: the first option matching any pattern, preferring one not chosen yet in this converse
+// call, so a hub with sticky options and patterns ["Passwords","devices","File it"] walks the
+// topics instead of re-picking the first forever; if every match was chosen already, the first
+// match again (the old behaviour). ordered:true: pattern i serves the i-th named pick only.
+function pickConverseChoice({ labels = [], patterns = [], chosen = new Set(), ordered = false, namedPicks = 0 } = {}) {
+  const active = ordered ? patterns.slice(namedPicks, namedPicks + 1) : patterns;
+  const hits = [];
+  labels.forEach((l, i) => { if (active.some(rx => new RegExp(rx, 'i').test(l))) hits.push(i); });
+  if (!hits.length) return -1;
+  const fresh = hits.find(i => !chosen.has(labels[i]));
+  return fresh !== undefined ? fresh : hits[0];
+}
+
 // Loop guard for converse: the same named choice taken again with the same line on screen. Records
-// the pick in `counts` (a Map) and says whether it has now been taken `max` times.
+// the pick in `counts` (a Map) and says whether it has now been taken `max` times. `fresh: true`
+// (a topic not taken before in this call) is progress: it clears the counts and never stops, so a
+// sticky-hub walk that later revisits a hub is not mistaken for a loop.
 const MAX_SAME_PICK = 3;
-function recordPick(counts, label, text, max = MAX_SAME_PICK) {
+function recordPick(counts, label, text, max = MAX_SAME_PICK, { fresh = false } = {}) {
+  if (fresh) { counts.clear(); return { times: 1, stop: false }; }
   const key = `${label}|${text || ''}`;
   const times = (counts.get(key) || 0) + 1;
   counts.set(key, times);
   return { times, stop: times >= max };
 }
 
-module.exports = { recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };
+module.exports = { pickConverseChoice, recordPick, MAX_SAME_PICK, nextBootstrapTarget, readBootstrapFacts, OPENING_WAIT_MS, converseEnding, converseIdleAction, MAX_IDLE_WAITS, CHAT_MINIGAMES };
