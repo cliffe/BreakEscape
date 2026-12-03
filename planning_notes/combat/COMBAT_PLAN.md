@@ -66,7 +66,8 @@ engine speed floor or scaling. Faster bosses wait for a touch run (out of scope 
 **E1 Difficulty dial.** Top-level `combat.difficulty: "story" | "standard" | "hard"` and optional
 `combat.npcScale: { damage, hp, cooldown }`, applied in systems/hostile-config.js's stat resolution (after
 statsWhen, before startHP). The scaling adds no import there: npc-hostile.js's wrapper passes in the preset
-table, the scenario's choice and the Story flag (which display-settings.js publishes on window, so npc-hostile.js
+table, the scenario's choice and the Story flag (display-settings.js sets no window global today; P1 adds one,
+`window.beStoryMode`, set from the toggle on load and on change, and npc-hostile.js reads it, so npc-hostile.js
 imports nothing new either). Presets in combat-config.js `difficulty`:
 story = damage x0.6, hp x0.8, parryWindowMs 450; standard = x1, 300; hard = damage x1.4, hp x1.2,
 cooldown x0.85, 300. No speed scaling. A **Story toggle** in display settings (ui/display-settings.js,
@@ -115,11 +116,17 @@ player. The client applies one scalar choice; the server never scales numbers. A
    (l.449), a safety timeout while the swing is still playing (l.474-478, 512-516), and whiffs at landing (out of
    range l.326, wall l.331), which keep the punish window after a sidestep.
    "Swing animation replaced" matters for m04 operative_static, the one pauseToAttack: false NPC, whose walk
-   can replace the swing. Whether Phaser 3.60 (the version loaded) emits animationcomplete when a looping walk
-   replaces the swing is pinned first, in a unit test against the real AnimationState: if it does, the refund
-   sits in the interrupted branch (l.496-499); if not, the cancel arrives at the safety timeout (l.474-478),
-   which then refunds only when the sprite's current animation is no longer the swing. A unit test pins the
-   whole refund/spend list.
+   can replace the swing. Whether Phaser 3.60 emits animationcomplete when a looping walk replaces the swing is
+   pinned first. Phaser is loaded from a CDN (app/views/break_escape/games/show.html.erb:326, phaser@3.60.0)
+   and is not in package.json, so this is a Playwright test in a page that loads that build (the CI node job
+   has Playwright), not a plain-node unit test. If animationcomplete fires, the refund sits in the interrupted
+   branch (l.496-499); if not (3.60 is expected to emit animationstop instead), the cancel arrives at the safety
+   timeout (l.474-478), which then refunds only when the sprite's current animation is no longer the swing.
+   The same test checks an existing hazard: if a replaced swing never completes, the once('animationcomplete')
+   listener attached in playAttackAnimation (npc-combat.js:482) stays attached, and the next swing with the same
+   key would fire it too and apply a second hit. P2 removes that listener whenever the attack ends (endAttack
+   or the safety timeout), and the test proves one landing per swing. A unit test pins the whole refund/spend
+   list.
 
 Worked timeline, from landing times. Brawler under committedSwing, poise 1, windup 500, NPC swing about 500,
 cooldown 2000 counted from windup start (Date.now), under P6's settings: chase 120 (the value most P6 rows set;
@@ -271,11 +278,12 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
   so the check runs no keys today. keys() becomes the properties of the oneOf member with type "object".
   The 16 declared keys then pass from the moved parse; startHP is read (npc-behavior.js:758, eh_lodge uses it)
   but not declared, and P0.5 declares it.
-- **P0 harness edits.** Tests load npc-behavior.js (19) and npc-hostile.js (7 or more) by copying files into a
+- **P0 harness edits.** Up to 39 test files to triage (31 mention npc-behavior.js, 14 npc-hostile.js); those
+  that load them do so by copying files into a
   temp dir (e.g. npc-patrol-settle.test.mjs:21-29) or by rewriting import specifiers to data: URLs (e.g.
   npc-hostile-config.test.mjs). Each now also needs hostile-config.js; because it imports nothing, each needs
   one more copied file or one more rewritten specifier, with no nested rewrites. P0's first commit lists the
-  files (grep for the two module names in test/js) and owns them all.
+  exact files (grep for the two module names in test/js, then triage which load them) and owns them all.
 - **P0 stats golden.** tools/combat-stats-dump.mjs renders each scenario through the validator's ERB rendering
   and resolves every NPC (hostile block or not) with hostile-config.js. test/fixtures/combat_stats_golden.json;
   a test fails on any change. P6 regenerates it on purpose, and its diff is the rebalance review.
@@ -311,8 +319,15 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
   each. Their readers: npcScale P1; committedSwing, parry and maxAttackers P2 (the token is in npc-combat.js);
   dodge P3. Each packet deletes only its own lines, in the commit that adds the reader (one-line deletions, so
   parallel packets merge cleanly). P6's first commit, once NO_READER holds none of them, adds
-  READER_BLOCKS['combat'] (receiver `combat|scenarioCombat`, the reader files of P1-P4) so all six `combat.*`
-  keys stay pinned as property accesses.
+  READER_BLOCKS['combat'] (receiver `combat|scenarioCombat`) so the new `combat.*` keys stay pinned as
+  property accesses. Its files are the reader files of P1-P4 plus the readers of the existing combat keys:
+  utils/knockback.js:163 (punchKnockbackPx), systems/npc-attack-guard.js:64 (holdWhileConfirm) and
+  core/respawn-checkpoint.js:25 (respawnCheckpoint).
+- **Whole-word matches.** Check (a) matches a key's name anywhere in the scanned source, comments included.
+  Until the owning packet lands its reader, no other commit may write "parry", "dodge", "committedSwing",
+  "maxAttackers" or "npcScale" in a comment or string under public/break_escape/js, app, lib or scripts (other
+  than the schema and validator). A packet that has to mention one deletes that key's NO_READER line in the same
+  commit, which then must also add the reader.
 - **Validator:** P0.5 adds ranges (poise 0-3, staggerMs 300-1500, lunge range 1-4 tiles and windUpMs 800-3000,
   maxAttackers 1-4, npcScale 0.5-2) and checks in scripts/validate_scenario.rb, with a validator test.
   m01-m10 and eh_lodge stay at 0 errors.
@@ -330,10 +345,10 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
 
 | Packet | Owns (only these files) | After |
 |---|---|---|
-| P0 harness, hostile-config, baselines | systems/hostile-config.js (new, imports nothing), npc-behavior.js (move the parse out only), npc-hostile.js (move the resolvers out only), READER_BLOCKS and its hostile keys() in validator-schema-known-keys.test.mjs, the ~26 test/js harnesses that load npc-behavior.js or npc-hostile.js (listed in P0's first commit), test-bridge/combat.js (new), test-bridge/index.js (one import), tools/combat-stats-dump.mjs, test/fixtures/combat_stats_golden.json, scenarios/test_combat_arena (after BE0's yes), their tests | - |
+| P0 harness, hostile-config, baselines | systems/hostile-config.js (new, imports nothing), npc-behavior.js (move the parse out only), npc-hostile.js (move the resolvers out only), READER_BLOCKS and its hostile keys() in validator-schema-known-keys.test.mjs, the test/js harnesses that load npc-behavior.js or npc-hostile.js (up to 39 to triage; the exact list in P0's first commit), test-bridge/combat.js (new), test-bridge/index.js (one import), tools/combat-stats-dump.mjs, test/fixtures/combat_stats_golden.json, scenarios/test_combat_arena (after BE0's yes), their tests | - |
 | P0.5 schema and validator, keys frozen | scripts/scenario-schema.json (new keys, plus startHP), scripts/validate_scenario.rb, validator tests, NO_READER additions in validator-schema-known-keys.test.mjs | P0 |
 | P1 difficulty and readability | systems/hostile-config.js (E1 scaling, no imports), its own NO_READER lines, config/combat-config.js (presets incl. parryWindowMs), npc-hostile.js (keepDamageOnRespawn), attack-telegraph.js (show option, no scale pulse), ui/boss-bar.js (new), css/boss-bar.css (new) and its link in app/views/break_escape/games/show.html.erb, ui/hud-lanes.js (boss bar member) and ui-hud-lanes.test.mjs, ui/npc-health-bars.js, ui/game-over-screen.js, ui/display-settings.js (Story toggle) | P0.5 |
-| P2 poise, committed swing, parry, tokens | its own NO_READER lines, fight-styles.js, npc-combat.js (rules 1-4, refund, passes radius and heavy to show, maxAttackers token take and release), player-combat.js | P0.5 (parallel with P1) |
+| P2 poise, committed swing, parry, tokens | its own NO_READER lines, fight-styles.js, npc-combat.js (rules 1-4, refund, stale animationcomplete listener removed when an attack ends, passes radius and heavy to show, maxAttackers token take and release), player-combat.js, the Playwright Phaser 3.60 swing-replacement test | P0.5 (parallel with P1) |
 | P3 dodge and tutorial prompts | its own NO_READER line, systems/player-dodge.js (new), core/player.js (R and C keys), ui/hud.js (Dodge button), css/hud.css (#combat-buttons rules) and compact-hud-rule.test.mjs's pinned media queries if they move, systems/player-health.js (gate), npc-area-attack.js (return check only), combat-input.js | P2 (P2 owns npc-combat's return check, added in P2 against a stubbed false) |
 | P4 lunge and hold movement | systems/npc-attack-kinds.js (new), npc-behavior.js hostile tick (lunge, hold spot when no token) | P2 (parallel with P3) |
 | P6 m01-m10 rebalance | READER_BLOCKS['combat'] (first commit), the ten scenario.json.erb files (one agent per mission; m10's raid_copy override is erb-local), golden regen | P1-P4, NO_READER clear |
