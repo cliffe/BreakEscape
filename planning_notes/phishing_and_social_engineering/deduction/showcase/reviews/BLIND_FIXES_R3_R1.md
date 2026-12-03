@@ -613,3 +613,131 @@ rows, and the plan is a GO without another full round; a one-pass confirmation o
 | m2-8 | Accepted. `notesHow` reads "Once you've seen who signed for the parcel, come back here and HaX will make the call." (the packet checks the board opens only at the pod laptop). HaX's bark keeps "minds the post" as a riddle and may not name a member or the job of signing parcels in |
 | m2-9 | Accepted. Dace's `[Any advice?]` becomes a pointer at the profile ("Read what each profile says about how many."), not the counting rule |
 | Is it fun? | Worries 1 (the gamble may be dominated) and 2 (elimination names Pike before the book) are named in §6 with the lever for each: Q4's one number or a sweeter Pike reward for 1; gating Osei's answer on her own forum cell (`se_intel_sc3_bookkeeper_handle`) for 2. Neither changes before blind check 3. Worry 3 is m2-5 |
+
+---
+
+# Review round 3 (confirmation of rev 3, commit 0c392684e)
+
+One pass, read-only. Every engine claim below was checked against the branch code at the line given.
+
+## Severity table
+
+| # | Sev | Where | One line |
+|---|---|---|---|
+| n3-1 | Minor | `SHOWCASE_PLAN.md`, R3-SC1 | The plan's recommended `nudge: "summary"` (Q2 (a)) also makes the showcase plan stale, but the edit is tied to Q2 (b) only |
+| n3-2 | Minor | R3-E2, R3-SC6 | The M-A root cause is not visible in the confirm path; the packet should say what it does if the fault is the form's submit timing |
+| n3-3 | Minor | R3-SC6 | The two new conclusion chips write `sc6_concern_picked_<id>` globals that the packet row does not tell it to declare |
+| n3-4 | Minor | §4.1 wording | The awareness check's "one caller" is `config_issues`, and SC6 reaches it by the inline-station route, not `exercises.rb:78` |
+
+**Counts: 0 blockers, 0 majors, 4 minors.**
+
+## M-A: resolved
+
+- DL12 holds. `validate_social/deduction.rb:3088-3108` errors on any `verdict_close` outside a `confirm_action`'s
+  `onConfirm`. Rev 3 keeps `t_sc6_review_done`'s one `confirm_action` with the `verdict_close` inside it (as shipped,
+  `scenario.json.erb:282-300`), and the HR outbox confirm (`:1005-1035`) already has the same shape. Only labels
+  change. No validator edit is asked of anyone, and §4.1 says so in its `deduction.rb` row.
+- "Not yet" is a real answer. The form's completion actions only write the NFA globals and `sc6_review_done`
+  (`:850-875`), so the case stays open. The trigger is once-only, but the outbox is revealed by `sc6_review_done` and
+  carries its own confirm, so the player can still send later.
+- The z-order investigation is a real task: R3-E2's scope names the cause search, an owned test (the confirm drawn
+  over an open form, in the DOM, visible, on top), the two files it may touch (`notifications.js` and `.css`, owned
+  by it alone, §4.1) and the runtime wait as a packet check. The plan's own arithmetic is right: `.game-confirm-overlay`
+  is `z-index: 3000` (`notifications.css:270`) and `.minigame-container` is 1500 (`minigames-framework.css:19`).
+  The runtime wait it cites is real (`deduction-runtime.js:1190`, `:1215`, `:1295`).
+- Note on the cause (n3-2 below): nothing in `gameConfirm` (`notifications.js:1214-1325`) or `confirm_action`
+  (`apply-actions.js:674-700`) waits for a minigame to close, so the late confirm in replay 2 was probably decided
+  before the confirm is requested.
+
+## M-B: resolved
+
+§4.1 now names one writer for every shared file or block the plan touches, and I could find no other file that
+needs one:
+- `minigame-data-schemas.json` `coverage_decision_form.optional`: R3-E2, plain commit. The undeclared-key error is
+  at `validate_scenario.rb:1050-1054`, as the plan says.
+- `scenario-schema.json`: `socialDeduction` is R3-E1's block and `socialConcernForm` (`:3375`) is R3-E2's, both
+  index-only patches. The chip item schemas are closed (`additionalProperties: false`, `:3395-3420`), so R3-E2's
+  `showIf` and `feedback` additions are needed and are the right place. `scenario-schema.json:1941-1961`
+  (`strings`, `notesHow`) is R3-E1's block.
+- `awareness.rb` `concern_form_config_checks` (`:2853-2910`): R3-E2. `ctx.all_globals` exists
+  (`exercises.rb:132`), so the declared-global check is feasible (n3-4 on the wording).
+- `deduction.rb`: R3-E1 only, DL1 (`:381-384`), DL13 stays `== true` (`:513`), DL12's nudge-read widens
+  (`:3189-3194`). I checked who reads `deduction_decidable_` in ink: every such scenario sets `nudge: true`
+  (A, SC2, SC4, SC5, SC6) except SC1, which R3-SC1 clears, so the widening adds no new warning elsewhere.
+- `deduction_case.rb` `PUBLIC_KEYS` (`:25-26`) already holds `nudge`; R3-E1 adds `countsView`. Right.
+- Bridge scripts: each has an owner; `bridge-e11-coverage` exists and is only re-run. The packet's named test files
+  all exist.
+
+## The minors
+
+m2-1 to m2-9 are all folded in, in the packet rows and the sections they belong to, as the Response table says. I
+checked three against the code and ink:
+- m2-1: the shipped line is `sc3_bookkeeper.ink:21` ("When reception's empty I sign parcels in myself"); the trim to
+  "I sign the parcels in myself." removes the only place that says reception sat empty. The floor plan already puts
+  Pike at desk 7 (`scenario.json.erb:564`), so his small-talk line adds nothing new.
+- m2-2: `hand_over` is `sc3_manager.ink:63`; the capture before the choices works and the later `favour_done`
+  (`:69`) is untouched. The ink must declare `se_intel_sc3_manager_parcel` as a VAR, which the plan names.
+- m2-7: confirmed above.
+
+## The three self-flagged choices
+
+1. **Osei's answer cut to an alibi for Wren alone: sound.** It is a plain alibi, names nobody else, and the new
+   `npc` route (`{ via: "npc", id: "sc3_bookkeeper" }`) matches the `#grant_fact` scan (`deduction.rb:907`, `:952`).
+   The rule at `:1002-1004` concerns an NPC speaking of themselves, so it does not fire (Osei speaks of Wren).
+   DL8's `npc_grant_open?` (`:2212-2219`) keeps the choice out of the opening table, because the condition reads
+   `sc3_cupboard_tried`, which is not one of her own variables. One wording point: "back Thursday" leaves Wednesday
+   unexplained; "away until Thursday" is cleaner and means the same.
+2. **Her parcel line trimmed: sound.** The book (`:627`) and scanner (`:698`) already put Osei at the front door on
+   Monday, so the trim loses nothing, and the plan changes that one line in ink only.
+3. **`SHOWCASE_PLAN.md` given to R3-SC1: the right owner, but see n3-1** for when the edit is needed.
+
+## Findings
+
+### n3-1 (Minor). The showcase plan is stale under Q2 (a), not only Q2 (b)
+
+**Plan.** §4.1 and the R3-SC1 row: "`SHOWCASE_PLAN.md` §2, only if Q2 (b) is taken".
+
+**Code and docs.** `SHOWCASE_PLAN.md` names SC1 as the nudge's showcase at `:271`, `:281`, `:381` ("the nudge **on**"),
+`:1451` (the nudge row), `:1542` (S21) and `:1551` ("Nudge how line (card / count): SC1 (Pellow by card, Thorne by
+count)"). Q2 (a), the recommended option, changes SC1 to a nameless summary line and removes the per-card how-line,
+so those lines are wrong under (a) as well. S21's "on" list still holds (SC2, SC5, SC6 stay `true`), but the how-line
+row loses its only showcase.
+
+**Fix.** Let R3-SC1 edit the six lines whichever option is taken, and name the scenario that now carries the how-line
+(SC6, or SC2 or SC5). No other packet touches the file, so the single-writer rule holds.
+
+### n3-2 (Minor). M-A: what R3-E2 does if the fault is the submit timing
+
+The packet lists three hypotheses (stacking context, focus or modal hold, the trigger waiting for a free screen). The
+code read rules out the confirm path itself (see "M-A" above), so the likeliest remaining cause is that
+`sc6_review_done` is written, or its trigger runs, only after the form closes. If so the fix is in the coverage form's
+submit ordering, which `bridge-e11-coverage` and `sis03_cyber_insurance` also use. Add one sentence: if the cause is
+the form's completion timing, R3-E2 keeps the change behind the new opt-in (or reports), and the proof reruns
+`coverage-form-keeps-answer.test.mjs` and the E11 bridge. Also give the confirm-over-form test a file name (the row
+says only "a confirm-over-form test").
+
+### n3-3 (Minor). New conclusion chips write globals
+
+`exercise-station-starter.js:111-120` writes one `<prefix>picked_<id>` global per picked fact and conclusion chip.
+SC6 declares only the four fact ones (`scenario.json.erb:130-133`). Add `sc6_concern_picked_<conclusion id>` for both
+new conclusion chips to R3-SC6's declared globals. The validator does not check these today
+(`exercises.rb:129-134` checks only `done` and `percent`), so nothing would catch it.
+
+### n3-4 (Minor). The "one caller" wording
+
+§4.1 says the awareness check's caller is `exercises.rb:78`. That line is the `when 'concern-form'` branch inside
+`config_issues` (`:74`), which is called from `:65` (a `social.exercises` entry) and `:113` (an inline station
+`minigameData.config`, the route SC6 uses). R3-E2 should pass the declared globals into `config_issues` and its test
+should cover the inline route, or SC6's `showIf` names would go unchecked.
+
+## Is it fun? (delta)
+
+Nothing in rev 3 changes the round 2 view. The SC6 close is now one real choice with a visible "Not yet", and the SC3
+check lane no longer implicates anyone. The two fun worries are named in §6 with their levers and rightly left for
+blind check 3.
+
+## Verdict
+
+**GO.** No blockers or majors. M-A and M-B are resolved, the minors are folded in, the three self-flagged choices are
+sound, and I found nothing new that is broken. Fold n3-1 to n3-4 into the packet rows as they are built; none needs
+another review round.
