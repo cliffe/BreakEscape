@@ -2,7 +2,7 @@
 
 # ca20_remote_and_mobile_working_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Tarrowby Logistics, a fictional company. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.
+You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_zainab_hussain_2("Zainab Hussain")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_zainab_hussain_3("Zainab Hussain")
+  rc_npc_fatima_begum_4("Fatima Begum")
+  rc_npc_chidi_okeke_5("Chidi Okeke")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_zainab_hussain_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_zainab_hussain_3
+  training_room --> rc_npc_fatima_begum_4
+  training_room --> rc_npc_chidi_okeke_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_zainab_hussain_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2 item
+  class rc_npc_zainab_hussain_3,rc_npc_fatima_begum_4,rc_npc_chidi_okeke_5 npc
   class node_start start
 ```

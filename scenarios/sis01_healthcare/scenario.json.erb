@@ -236,6 +236,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
     isolation. Evidence for the argument: ico_guidance_read (IG briefing in the incident room)
     or hartley_backs_early_ico (Dr Hartley). helen_ico_view_heard gates Hartley's choice. %>
     "ico_guidance_read": false,
+    "incident_timeline_read": false,
     "hartley_backs_early_ico": false,
     "helen_ico_view_heard": false,
     "patient_disclosure": "",
@@ -746,6 +747,11 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# Ravi's scan of Sunday's NAS snapshot (npc_ravi.ink nas_question). When it finishes, the NAS
     source on the backup console becomes selectable (its key slot needs nas_integrity_checked). %>
       "setGlobal": { "nas_integrity_checked": true },
+<%# Pre-deploy blind (3 Dec): Ravi's "I'll shout" bark registers only while his room is loaded,
+    so after a reload the scan finished silently. The toast tells the player wherever they are. %>
+      "actions": [
+        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console." }
+      ],
       "showCountdown": false,
       "onceOnly": true
     },
@@ -1651,7 +1657,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             "hold_label": "KEEP MY ENTRY",
             "reenter_label": "ENTER A NEW RATE",
             "pharmacy_mismatch_text": "PHARMACY: NOT PRESCRIBED",
-            "pharmacy_hold_text": "PHARMACY AGREED \u2014 2.0 mg/hr",
+            "pharmacy_hold_text": "PRESCRIPTION MATCHED \u2014 2.0 mg/hr",
             "programmed_at_global": "pump_programmed_at"
           },
           "postitNote": "Collect paper MAR charts before using this terminal",
@@ -2210,7 +2216,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                 "consequences": [
                   { "severity": "high",     "text": "Ward 7 nursing station cannot authenticate to enterprise" },
                   { "severity": "high",     "text": "Loss of email and file server access" },
-                  { "severity": "med",      "text": "Clinical staff cannot access shift schedules during outage" },
+                  { "severity": "high",     "text": "Ward 7 nurses lose electronic drug charts and allergy checks; every dose goes on paper" },
                   { "severity": "positive", "isAttackPath": true, "text": "Enterprise AD compromise → bidirectional domain link → Ward 7 systems" }
                 ]
               },
@@ -2302,7 +2308,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
-          "observations": "Ravi's draft timeline from the night, in smudged red ink."
+          "observations": "Ravi's draft timeline from the night, in smudged red ink.",
+          "onRead": { "setVariable": { "incident_timeline_read": true } }
         },
 <%# Room dressing (sis01 only): conditional sprites on room_hospital_office_it. No puzzle role. %>
         { "type": "dirty_mugs", "id": "itsec_cold_coffee", "name": "Cold Coffee", "takeable": false, "observations": "Three mugs of cold coffee. Nobody in IT has been home." },
@@ -2690,7 +2697,13 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "interactable": true,
           "active": true,
-          "observations": "The command board: incident timeline on the left, system status on the right."
+          "observations": "The command board: incident timeline on the left, system status on the right.",
+          "commandBoard": {
+            "preseed": [
+              { "timestamp": "Tue 07:30", "text": "RESPONSE TEAM ON SITE - nine hours after the declaration.", "type": "response" },
+              { "timestamp": "Mon 22:38", "text": "MAJOR INCIDENT DECLARED - Enterprise IT systems encrypted.", "type": "security" }
+            ]
+          }
         },
         {
           "type": "backup_recovery",
@@ -2856,8 +2869,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                 { "field": "DOSE_MAX", "tamperedValue": 40, "correctValue": 4 },
                 { "field": "RATE_MAX", "tamperedValue": 40, "correctValue": 4, "unit": "mL/hr" }
               ],
-              "modifiedAt":    "2025-11-03 18:47",
-              "backupDate":    "2025-11-01 09:12"
+              "modifiedAt":    "Mon 2025-11-03 18:47",
+              "backupDate":    "Sat 2025-11-01 09:12"
             },
 
             "drugLibrary": [
@@ -3048,7 +3061,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "takeable": false,
           "readable": true,
           "minigameData": { "timerRef": "ico_deadline" },
-          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nThe clock runs fast: the 63 hours pass in about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
+          "text": "ICO NOTIFICATION — UK GDPR ARTICLE 33\n\n⏱  DEADLINE COUNTDOWN: top-right corner of the screen, in hours left\n\nTrust became aware: Mon 22:38\n72-hour deadline: Thu 22:38\nYou arrive Tue 07:30, so 63 of the 72 hours are left. The countdown runs fast: those 63 hours take about 45 minutes of play.\n\nThe rules: IG briefing, beside this tablet.\nFailure to notify: up to £8.7 million or 2% of turnover. For public bodies the ICO usually issues a published reprimand.\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\nNOTIFICATION CHECKLIST:\n  [ ] Consult the Caldicott Guardian (Dr Hartley — she is in this room)\n  [ ] Assess whether data was taken, or encrypted in place only\n  [ ] Agree scope and facts with Helen Carver (CIO)\n  [ ] Submit to the ICO: ico.org.uk/make-a-report\n\nNHS England: statutory NIS incident report — made Mon 23:05 (H. Carver).\nNCSC: voluntary; recommended for attacks affecting clinical systems.",
           "observations": "The ICO checklist and deadline. The same countdown runs in the top-right corner."
 <%# TODO[MINIGAME]: Replace this tablet with MG-16 Disclosure & Regulatory Notification Console
     (HTML/CSS). MG-16 would embed a live countdown, editable notification templates, and a
