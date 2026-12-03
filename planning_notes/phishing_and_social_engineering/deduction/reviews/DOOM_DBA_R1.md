@@ -5,7 +5,7 @@ Reviewer: Opus 5.5, read-only, 2026-12-03. Packet DB-A, commits `c45d3babd` and 
 `DT0_BASELINE.md`) and `test/fixtures/doom/vectors.json`. Checked against `DOOM_BAR_DESIGN.md` rev 5
 (`dbcfd29a8`). Scratch: `/data/tmp/scratch/ded-DBAR1/` (`indep_eval.py`, `check2.rb`, `merged-schema.json`).
 
-**Verdict: 0 blockers, 2 majors, 9 minors.** The contract is a faithful, tight reading of the design, and
+**Verdict: 0 blockers, 2 majors, 10 minors.** The contract is a faithful, tight reading of the design, and
 an evaluator written from its §5 alone meets every vector. The two majors are one schema gap (patrol
 actions) and one clamp rule that the design states and the contract freezes, which loses falls under drift.
 Both are cheap to fix now and costly after DB-B and DB-E build on them. None needs the owner.
