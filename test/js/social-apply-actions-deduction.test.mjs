@@ -17,6 +17,7 @@ test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 writeFileSync(join(dir, 'display-dashes.mjs'), 'export const displayDashes = s => s;\n');
 writeFileSync(join(dir, 'author-html.mjs'), 'export const authorHtml = s => s;\n');
+writeFileSync(join(dir, 'conditional-text.mjs'), 'export const resolveObjectField = (o, k) => o && o[k];\n');
 writeFileSync(join(dir, 'global-writer.mjs'), `export function writeGlobal(name, value, opts) {
     window.__writes.push({ name, value, opts });
     window.gameState.globalVariables[name] = value;
@@ -38,6 +39,7 @@ export const readyToastTitle = () => 'Ready to approach';\n`);
 writeFileSync(join(dir, 'apply-actions.mjs'), src
     .replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
     .replace("'../utils/author-html.js'", "'./author-html.mjs'")
+    .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./global-writer.js'", "'./global-writer.mjs'")
     .replace("'./social-intel.js'", "'./social-intel.mjs'"));
 
@@ -91,7 +93,7 @@ test('one remove_item case, no new static import', () => {
     assert.equal(src.match(/case 'remove_item'/g).length, 1);
     const imports = src.match(/^import .*$/gm);
     assert.deepEqual(imports.map(l => l.match(/'([^']+)'/)[1]),
-        ['../utils/display-dashes.js', '../utils/author-html.js', './global-writer.js', './social-intel.js']);
+        ['../utils/display-dashes.js', '../utils/author-html.js', './global-writer.js', '../utils/conditional-text.js', './social-intel.js']);
 });
 
 test('remove_item is the existing action, keyed by item', () => {
@@ -385,4 +387,17 @@ test('confirm_action onConfirm runs with the caller options object, npcId includ
     assert.equal(window.__grants.length, 1);
     assert.deepEqual(window.__grants[0].opts, { source: 'ink', objectId: 'o1', npcId: 'ruth' });
     delete window.gameConfirm;
+});
+
+test('lose_ally with deferLeave: a caller that takes the walk-out keeps it back; global and text still apply at once', () => {
+    reset();
+    const asked = [];
+    applyActions([{ type: 'lose_ally', npc: 'ally_here', global: 'ally_lost', text: 'She has gone.' }], { deferLeave: (n) => { asked.push(n); return true; } });
+    assert.deepEqual(asked, ['ally_here']);
+    assert.equal(window.gameState.globalVariables.ally_lost, true);
+    assert.equal(toasts.at(-1).msg, 'She has gone.');
+    assert.equal(named('walkNPCOut').length, 0);
+    reset();
+    applyActions([{ type: 'lose_ally', npc: 'ally_here' }], { deferLeave: () => false });
+    assert.deepEqual(named('walkNPCOut'), [['walkNPCOut', 'ally_here', {}]]);
 });

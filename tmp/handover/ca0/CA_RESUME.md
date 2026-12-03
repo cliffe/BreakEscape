@@ -2666,3 +2666,39 @@ Browser slots: A and B free unless an agent above holds them.
 - Asks card lists only sent asks; report-builder intro dedupe PASS. Proof: b-ca16-pt-fixes tmp/handover/ca0/build/ca16_pt/proof/PROOF.md.
 - Next: once T520 lands, merge main into fix/ca16-pt-tom (shared gen_e8_e17_shells.py), rerun the suites, send the hash. Tell BE0 about the brief-line overlap with f3d05abb3.
 - Added to ca16 fix round 2: "What you got" first paragraph says "Two replied" even when nobody replied. Derive the count from the log or reword the line.
+
+## 3 Dec (later)
+- SENT 7b76edac9: ca13 trailer r3, video only, JS 1226/0. Review page https://claude.ai/artifact/THdRbEjYo1bqFBz9dD3iBZ (feedback/ca13_r3, localStorage ca13_r3). BE0 form v15 has ca13_trailer_caption/_paste/_music.
+- SENT cd9c34d80: ca20 Zainab l.79 voiced, plus 67 gap clips; café barks proved live. Its base predates T519, so the train may hit drift against the lab_physical_pentest mappings.
+- fix/ca-exercise-voice: 72cf5f613 failed Rails drift (stale base vs T519). Merged main as 3558a00ab, suites rerunning (task b3h3mslqq). HELD with f3d05abb3 for the pins yes.
+- Minor: planning_notes/.../e20/ink/zainab_hussain.ink:43 is a stale draft that still says "Tarrowby exercise". No generator reads it. Fix it in the next ca20 round.
+- Waiting: T520, then merge main into fix/ca16-pt-tom and send its hash.
+- T520 landed (3f47dff6c). SENT ca16 8fe8ed35a (fix/ca16-pt-tom merged main; validator 0/0, proof5 OK, js 1231/0, rails 6956 0F, drift 0), queued T523. T521 = ca13 r3 7b76edac9 + ca20 voice cd9c34d80. f3d05abb3 + 3558a00ab held for pins; they need a merge after ca16 lands.
+- ca16 round 2: Sonnet abd73ae435f70a66f on fix/ca16-round2 (worktree b-ca16-fix2, off 8fe8ed35a), items 1-6 incl. the "Two replied" line; browser slot B. (b-ca16-r2 is the old landed design-r1 worktree: wt-clean candidate.)
+- ca16 r2 first agent stopped at the context guard with nothing built; its handover is b-ca16-fix2 tmp/handover/ca0/ca16_r2_HANDOVER.md (3a534408d). Split:
+  (A) Sonnet a0465651e6f209d67: M-1 menu avoid box + receptacle labels, engine only. Branch fix/ca16-r2-menu, worktree b-ca16-menu, browser slot A.
+  (B) Sonnet ab456c2461878b930: phase 1 = M-5 copier bin, M-2 warning toasts, m-9/m-12/m-11 scoring and results, the "Two replied" count. Branch fix/ca16-round2, worktree b-ca16-fix2, slot B.
+  Phase 2 later (same branch): text trims (sort/report intros, debrief), choice-aware feedback, m-14 gating, replay hook.
+
+## SNAPSHOT 19 (3 Dec, late) — state for post-compaction CA0
+Main a95b02a73 (T523 landed ca16 8fe8ed35a). T521 = ca13 r3 7b76edac9 + ca20 voice cd9c34d80 (BE0 checking/landed: confirm with git log main).
+Sent / held:
+- f3d05abb3 + exercise-voice 166969c63 (fix/ca-exercise-voice, merged T523; js 1231/0, rails 6956 0F, drift 0): HELD for the owner's ca_exercise_pins answer. Merge main again when released.
+- c78cc24a0 (fix/ca16-r2-menu, M-1 labels): held by BE0 after Sonnet review HIGH z-index / LOW teardown. Fixed in 56e28fcf1 (z 1200, labelsBlocked gate, CSS hide under the game menu, resetReceptacleLabels on scene shutdown/destroy). Screenshots 06/09 checked by me. Suites running (task bpm50s6zu: JS + Rails + drift on 56e28fcf1). On green, send 56e28fcf1 to BE0 for T525.
+In flight:
+- ca16 r2 phase 1 dae8cfc96 (fix/ca16-round2, b-ca16-fix2): suites green. Hana override reverted (by design Comply on a genuine call = 30). Copier bin at 18.19,6.5; 6 warning toasts; reply-count placeholders; foldResult:false; single heading.
+  Open gaps (Sonnet a3f2f804386ea3f1b, slot B): Craig re-ask after reload failed in a run with backdated timers (check without backdating); bin drop at the final position; "None replied" wording variant; h0 script expects Finish. Then send its hash.
+- Phase 2 next (same branch): sort/report intros <60 words, debrief trim to outcome cards + "Three things to keep", choice-aware feedback (Reuben→Niamh Trust, Ross export→beat 1, IT wording when the prompt was denied), m-14 card gating on beat globals (coordinate with Look-up 4c), replay hook on Finish.
+Owner-form items (via BE0 v15): ca13_trailer_caption/_paste/_music; ca_exercise_pins; Look-up Q1-Q3; viseme sheets (Ross v2, Samira, Craig, Kofi v2). ca13 r3 review page THdRbEjYo1bqFBz9dD3iBZ (feedback/ca13_r3).
+Later: art hash feat/ca-art-r8 after the viseme yeses, then wire Ross/Craig/Samira into ca16 and Kofi into ca20; Look-up slice 2 after Q2; wt-clean.sh --apply (b-ca16-r2 is the old landed design-r1 worktree); stale e20/ink/zainab_hussain.ink:43 "exercise" draft.
+Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
+- T526 landed labels 56e28fcf1 (main a0b8bf520). SENT ca16 r2 phase 1 303a2bb7b (main 7accf3b38 merged; js 1234/0, rails 6968 0F): in T528.
+- Phase 2: Sonnet a932cb7e2fc8e78c8 on fix/ca16-round2 from 303a2bb7b, slot B. Covers A text trims, B choice-aware feedback, C m-14 card gating, D replay hook. It merges main before its final checks.
+- Phase 2 first agent hit the guard at 0bcea1c38. Engine built: replayLine, pickCopyText arrays, truthWhen, compactBrief. No scenario text, no proof. Handover in b-ca16-fix2 ca16_r2_HANDOVER.md "Phase 2 progress".
+  Step 1 (running, Sonnet a957c372d7b6789c4): schema entries and unit tests only.
+  Step 2 (queued, after step 1): scenario text A-D in the erb, e16/defend.json and the full_only.json mirror; regenerate the defend shell, then --kit and proof5; live two-route proof on slot B; merge main; final suites; then the hash.
+
+- 2026-12-03: T528 GREEN, ca16 r2 phase 1 303a2bb7b landed on main e851718ed. Phase 2 step 1 committed d8871a251 (b-ca16-fix2), agent finishing tests; step 2 next. Branch must merge main (e851718ed) before its hash.
+- 2026-12-03: ca16 r2 phase 2 DONE and sent to BE0 for a train: 250053bf1 (fix/ca16-round2, main 5d5034707 merged; JS 1235/0, Rails 6968 0F, drift 0, proof5 OK). Live proof is 3 routes, all PASS (proof2/, 9fdd30546). Follow-up fixes: restored the layer-0 "Through their eyes" card, stepAway first, schema truth mark, kit test now expects 6 cards with extraReads kit_key_caught. The "exercise" finish string is still on main and is fixed in the held 166969c63.
+- 2026-12-03: BE0 review of 250053bf1 held it (reopen rescore ignored truthWhen, plus validator gaps). Fixed in 1d109d757; replacement hash 41434633b (main 768afaf77 merged; JS 1236/0, Rails 6979 0F, drift 0, proof5 OK) sent for T533.
+- 2026-12-03: T534 GREEN, ca16 r2 phase 2 (41434633b) on main bb8a9516c. ca16 round 2 is complete. Held pins pair f3d05abb3/166969c63 needs main merged in again once the owner answers. Next: the art hash and wiring after the viseme yeses; ca20 stale e20 draft line; wt-clean.

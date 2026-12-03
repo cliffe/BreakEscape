@@ -39,9 +39,9 @@ const answerCache = new Map();
 const FLAG_LABEL = 'FLAG AS ANOMALY';
 export function clearOpsLogCache() { answerCache.clear(); }
 
-// R1-O1: off unless the log opts in (flagCue: true, or an instructionText), so logs that are not in a case render
-// as they did before d1f1917ac. To turn the cue on for every log with a flag target, flip this one constant.
-const DEFAULT_FLAG_CUE = false;
+// R1-O1: on by default (owner, 3 Dec): any log with a flag target shows the cue unless flagCue: false.
+// An authored instructionText is its own cue. Flip this one constant to false to make it opt-in again.
+const DEFAULT_FLAG_CUE = true;
 
 export class OpsLogMinigame extends MinigameScene {
     static consoleWindow = true;
@@ -66,7 +66,7 @@ export class OpsLogMinigame extends MinigameScene {
         const doneAction = [...this._flagActions, ...this._completionActions]
             .find(a => a && a.type === 'set_global' && typeof a.key === 'string' && a.value === true);
         this._doneGlobal = doneAction ? doneAction.key : null;
-        // R1-O1: the flag-step cue is opt-in per log (flagCue: true, or an authored instructionText)
+        // R1-O1: the flag-step cue is on by default; flagCue: false opts out; an authored instructionText always shows
         this._cueText = typeof data.instructionText === 'string' && data.instructionText.trim() ? data.instructionText.trim() : '';
         this._flagCue = this._flaggable && (this._cueText !== '' || (typeof data.flagCue === 'boolean' ? data.flagCue : DEFAULT_FLAG_CUE));
         this._flagLabel = typeof data.flagActionLabel === 'string' && data.flagActionLabel.trim() && data.flagActionLabel.length <= 40
@@ -214,8 +214,8 @@ export class OpsLogMinigame extends MinigameScene {
         btn.textContent = 'REFRESH';
         btn.addEventListener('click', () => this._load());
         status.appendChild(count);
-        // A log with a flag target says what the step is, without saying which row. Built only when the log opts in,
-        // so a log without one keeps exactly the DOM it had (playtests A and C)
+        // A log with a flag target says what the step is, without saying which row. Built only when the cue applies,
+        // so a log without a flag target or with flagCue: false keeps exactly the DOM it had (playtests A and C)
         if (this._flagCue) {
             const cue = this._el('span', 'ol-instruction', { 'data-ops-log': 'instruction' });
             this._dom.instruction = cue;

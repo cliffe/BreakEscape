@@ -152,6 +152,33 @@ module BreakEscape
       assert_nil task_status(game, 'solve_it')
     end
 
+    test 'stakes.solvedTaskLost "verdict" skips the solved task at the wrong call; without the key only Finish does' do
+      cfg = case_config
+      cfg['verdicts']['reveal'] = 'now'
+      cfg['stakes']['solvedTaskLost'] = 'verdict'
+      game = game_for(scenario(config: cfg))
+      right = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'accuse')
+      assert right['recorded']
+      assert_nil right['skippedTasks']
+      assert_not_equal 'skipped', task_status(game, 'solve_it')
+      wrong = ded(game, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 'wrong_guilty', wrong['outcome']
+      assert_equal %w[solve_it], wrong['skippedTasks']
+      assert_equal 'skipped', task_status(game, 'solve_it')
+      ded(game, 'close')
+      body = finish(game)
+      assert_response :success
+      assert_equal 'skipped', task_status(game, 'solve_it')
+
+      off = case_config
+      off['verdicts']['reveal'] = 'now'
+      other = game_for(scenario(config: off))
+      wrong = ded(other, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      assert_equal 'wrong_guilty', wrong['outcome']
+      assert_nil wrong['skippedTasks']
+      assert_not_equal 'skipped', task_status(other, 'solve_it')
+    end
+
     test 'a lost case: the solved task is skipped, Finish settles, and the escalation close half runs' do
       config = case_config
       # A verdict-timed task saves mid-verdict; the wrong count and the escalation step must still land

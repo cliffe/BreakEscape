@@ -1,6 +1,11 @@
 <%# Showcase SC3, "Hot Desk" (case sheet SC3_CASE_SHEET.md): a co-working dead drop, four members, two favours, a shared forum login and a one-way release. Not part of the campaign. %>
+<%# R3-3.1: the free IT pass arrives this long after the player first tries the cupboard door. The one number to flip (Q4); HaX's two "minutes" lines are written from it (rounded to the nearest half minute), so there is no second edit. The van timer (240000) is a separate number. %>
+<% sc3_pass_wait_ms = 120000 %>
+<% sc3_pass_wait_words = (sc3_pass_wait_ms % 60000).zero? ? "#{%w[zero one two three four five][sc3_pass_wait_ms / 60000] || (sc3_pass_wait_ms / 60000).to_s} minute#{'s' unless sc3_pass_wait_ms == 60000}" : "#{(sc3_pass_wait_ms / 30000.0).round * 30} seconds" %>
+<%# FP-1: how the parcel book and the courier scanner describe Tuesday's packet, in the charger box's own words. nil restores the old text. %>
+<% sc3_parcel_look = "a small box, taped shut" %>
 {
-  "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMembers will ask you for small favours. Don't do favours for anyone you haven't cleared.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
+  "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
   "show_scenario_brief": "once",
   "startRoom": "sc3_floor",
   "startPosition": {
@@ -27,16 +32,6 @@
         "sc3_hax"
       ],
       "observations": "HaX is on speed dial."
-    },
-    {
-      "type": "lockpick",
-      "name": "Lockpick",
-      "takeable": true,
-      "puzzle_graph_unlocks": [
-        "sc3_reception_drawer",
-        "sc3_corner_pedestal"
-      ],
-      "observations": "Standard SAFETYNET kit. Good on old desk locks."
     }
   ],
   "creditsOverlay": {
@@ -105,10 +100,15 @@
             "text": ""
           },
           {
-            "text": "Every call was right."
+            "text": "Every call was right.",
+            "condition": "!globalVars.sc3_drop_away"
           },
           {
-            "text": "The drop parcel left the building in a taped box.",
+            "text": "You named the Collector. The parcel was already gone.",
+            "condition": "globalVars.sc3_drop_away"
+          },
+          {
+            "text": "The drop parcel left the building with a member you helped.",
             "condition": "globalVars.sc3_drop_away"
           }
         ]
@@ -149,7 +149,7 @@
             "condition": "globalVars.deduction_missed >= 1"
           },
           {
-            "text": "The drop parcel left the building in a taped box.",
+            "text": "The drop parcel left the building with a member you helped.",
             "condition": "globalVars.sc3_drop_away"
           }
         ]
@@ -192,16 +192,106 @@
     "sc3_briefed": false,
     "sc3_manager_asked": false,
     "sc3_developer_asked": false,
-    "sc3_keycard_returned": false,
     "sc3_has_spare_keycard": false,
     "sc3_has_charger_box": false,
     "sc3_lunt_leaving": false,
     "sc3_courier_released": false,
     "sc3_drop_away": false,
+    "sc3_manager_left": false,
+    "sc3_developer_left": false,
+    "sc3_cupboard_tried": false,
+    "sc3_manager_offer": false,
+    "sc3_developer_offer": false,
+    "sc3_offer_open": false,
+    "sc3_osei_week_told": false,
+    "sc3_manager_checked_at_favour": false,
+    "sc3_parcel_record_seen": false,
+    "sc3_it_pass_sent": false,
+<%# client-only: written only by the HaX item_unlocked mapping, read only by the inks and HaX conditions. Never put it in a reward, a container textVariant, a requireGlobal or a reward condition (a server write would make it a server global and the client mapping a DL33 error). %>
+    "sc3_drawer_open": false,
+<%# client-only: written only by the HaX room_entered:sc3_it_cupboard mapping, read only by the HaX cancel-text conditions. Same rule as sc3_drawer_open: never in a reward, textVariant, requireGlobal or reward condition. %>
+    "sc3_cupboard_open": false,
+<%# server-written once, by each favour reward (set_global). No client write anywhere. %>
+    "sc3_pass_off": false,
+<%# the engine's grow-only revocation list; revoke_card sc3_it_card in each favour reward appends to it. %>
+    "revoked_card_ids": [],
+    "sc3_pedestal_key_given": false,
     "sc3_ending": false,
     "se_osint_state": {}
   },
   "triggers": [
+    {
+      "id": "t_sc3_cupboard_tried",
+      "on": "door_unlock_failed",
+      "where": {
+        "connectedRoom": "sc3_it_cupboard"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_cupboard_tried",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_ask_manager",
+      "on": "global_variable_changed:sc3_cupboard_tried",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.sc3_manager_offer === true && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_manager_asked",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_ask_developer",
+      "on": "global_variable_changed:sc3_cupboard_tried",
+      "where": {
+        "value": true
+      },
+      "condition": "globalVars.sc3_developer_offer === true && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_developer_asked",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_record_book",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_parcel_book"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_parcel_record_seen",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc3_record_scanner",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "sc3_lunt_scanner"
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc3_parcel_record_seen",
+          "value": true
+        }
+      ]
+    },
     {
       "id": "t_sc3_book_manager",
       "on": "item_picked_up:notes",
@@ -285,15 +375,56 @@
             "sc3_bookkeeper_parcel",
             "sc3_courier_parcel"
           ],
-          "place": "the scanner in the corner desk pedestal"
+          "place": "Ezra Lunt's scanner"
         }
       ]
     }
   ],
   "timers": [
     {
+      "id": "sc3_it_pass_timer",
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": <%= sc3_pass_wait_ms %>,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "give_item",
+          "condition": "!globalVars.sc3_pass_off",
+          "item": {
+            "type": "keycard",
+            "id": "sc3_it_pass",
+            "name": "Temporary IT pass",
+            "takeable": true,
+            "card_id": "sc3_it_card",
+            "observations": "A day pass from building IT. Opens the IT cupboard."
+          }
+        },
+        {
+          "type": "hint",
+          "condition": "!globalVars.sc3_pass_off",
+          "title": "Temporary IT pass",
+          "message": "Building IT have sent you a Temporary IT pass. It opens the IT cupboard, and it is in your kit."
+        }
+      ]
+    },
+    {
+      "id": "sc3_it_pass_notice",
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": <%= sc3_pass_wait_ms + 500 %>,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "condition": "!globalVars.sc3_pass_off",
+          "key": "sc3_it_pass_sent",
+          "value": true
+        }
+      ]
+    },
+    {
       "id": "sc3_van_timer",
-      "delayMs": 180000,
+      "startOnGlobal": "sc3_cupboard_tried",
+      "delayMs": 240000,
       "cancelOnGlobal": "deduction_closed",
       "actions": [
         {
@@ -327,14 +458,26 @@
           "spriteVisemes": "assets/characters/gwen_pritchard_visemes.png",
           "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_manager.json",
           "currentKnot": "start",
-          "itemsHeld": [
+          "eventMappings": [
             {
-              "type": "keycard",
-              "id": "sc3_guest_card",
-              "name": "Guest card",
-              "takeable": true,
-              "opens_lock": "sc3_it_card",
-              "observations": "A guest keycard on a Quayside Works lanyard. Opens the staff doors."
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_manager_offer === true && !globalVars.deduction_favour_sc3_manager && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "bark": "Locked out? My spare keycard's in lost property. Locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.",
+              "barkDelay": 1500
+            },
+            {
+              "eventPattern": "conversation_closed:sc3_manager",
+              "condition": "globalVars.sc3_manager_left === true",
+              "onceOnly": true,
+              "bark": "Cheers. I'll be off, then.",
+              "walkOut": {}
+            },
+            {
+              "eventPattern": "room_entered:sc3_floor",
+              "condition": "globalVars.sc3_manager_left === true",
+              "cooldown": 0,
+              "setVisible": false
             }
           ]
         },
@@ -350,7 +493,29 @@
           "spriteTalk": "assets/characters/jesse_tran_talk.png",
           "spriteVisemes": "assets/characters/jesse_tran_visemes.png",
           "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_developer.json",
-          "currentKnot": "start"
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_developer_offer === true && !globalVars.deduction_favour_sc3_developer && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "bark": "Locked out? My charger's in locker 3. Locker room, code 4417. Bring it back and I'll get the parcel book's drawer opened.",
+              "barkDelay": 3000
+            },
+            {
+              "eventPattern": "conversation_closed:sc3_developer",
+              "condition": "globalVars.sc3_developer_left === true",
+              "onceOnly": true,
+              "bark": "Cheers. I'll be off, then.",
+              "walkOut": {}
+            },
+            {
+              "eventPattern": "room_entered:sc3_floor",
+              "condition": "globalVars.sc3_developer_left === true",
+              "cooldown": 0,
+              "setVisible": false
+            }
+          ]
         },
         {
           "id": "sc3_bookkeeper",
@@ -379,6 +544,22 @@
           "spriteVisemes": "assets/characters/kieran_doyle_visemes.png",
           "storyPath": "scenarios/showcase_deduction_favours/ink/sc3_courier.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "sc3_pedestal_key",
+              "name": "Ezra's pedestal key",
+              "takeable": true,
+              "opens_lock": "sc3_pedestal_lock",
+              "keyPins": [
+                25,
+                60,
+                45,
+                35
+              ],
+              "observations": "Ezra Lunt's own key to his corner pedestal."
+            }
+          ],
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:sc3_lunt_leaving",
@@ -415,7 +596,93 @@
             "targetKnot": "start",
             "skipIfGlobal": "sc3_briefed",
             "setGlobalOnStart": "sc3_briefed"
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && globalVars.sc3_offer_open === true && !globalVars.sc3_pass_off && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "message": "Pass from IT in <%= sc3_pass_wait_words %>. An offer's quicker but costs the pass. Check their story: whoever minds the post knows who's been in."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_cupboard_tried",
+              "condition": "value === true && !globalVars.sc3_offer_open && !globalVars.sc3_pass_off && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 5000,
+                "message": "I've asked IT for a pass. <%= sc3_pass_wait_words.capitalize %>, give or take."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_it_pass_sent",
+              "condition": "value === true && !globalVars.deduction_favour_sc3_manager && !globalVars.deduction_favour_sc3_developer",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Building IT have sent you a pass for the cupboard. It's in your kit."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_manager_left",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2500,
+                "message": "The member you helped has just walked out, and pages are missing from the parcel book. Ezra's scanner keeps its own record, if he's still about."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_developer_left",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 2500,
+                "message": "The member you helped has just walked out, and pages are missing from the parcel book. Ezra's scanner keeps its own record, if he's still about."
+              }
+            },
+            {
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === 'sc3_reception_drawer' && !globalVars.sc3_drawer_open",
+              "onceOnly": true,
+              "setGlobal": { "sc3_drawer_open": true }
+            },
+            {
+              "eventPattern": "room_entered:sc3_it_cupboard",
+              "condition": "!globalVars.sc3_cupboard_open",
+              "onceOnly": true,
+              "setGlobal": { "sc3_cupboard_open": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_pass_off",
+              "condition": "value === true && !globalVars.sc3_it_pass_sent && !globalVars.sc3_cupboard_open && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "You're in on a member's say-so, so building IT cancelled your day pass. The IT cupboard and its forum admin console are shut."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_pass_off",
+              "condition": "value === true && globalVars.sc3_it_pass_sent && !globalVars.sc3_cupboard_open && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "You're in on a member's say-so, so building IT cancelled your day pass. The card in your kit's dead: no cupboard, no forum console."
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:sc3_pass_off",
+              "condition": "value === true && globalVars.sc3_cupboard_open && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "You're in on a member's say-so, so building IT cancelled your day pass."
+              }
+            }
+          ]
         }
       ],
       "objects": [
@@ -435,6 +702,7 @@
             {
               "type": "hint",
               "title": "Quayside Works floor plan",
+              "display": "panel",
               "message": "Hot desks beside the post shelf, first come first served: reception (W. Halloway), desk 7 (D. Pike), desk 4 (M. Osei). Far side, by the window: the corner desk (E. Lunt)."
             },
             {
@@ -461,7 +729,7 @@
           "sprite": "notice_board1",
           "readable": true,
           "observations": "A cork noticeboard by the door.",
-          "text": "QUAYSIDE WORKS: HOUSE RULES\n1. Parcels are booked in at reception and wait on the post shelf.\n2. Lost property goes to the locker room. A member who needs something fetched will give you the door code.\n3. The members' forum is open on the members' PC.\n4. The IT cupboard is staff only."
+          "text": "QUAYSIDE WORKS: HOUSE RULES\n1. Parcels are booked in at reception, in the parcel book in the reception drawer, and wait on the post shelf.\n2. Lost property goes to the locker room. A member who needs something fetched will give you the door code.\n3. The members' forum is open on the members' PC.\n4. The IT cupboard is staff only."
         },
         {
           "type": "osint-workstation",
@@ -490,7 +758,7 @@
             "y": 4
           },
           "sprite": "exec_desk_drawer1",
-          "observations": "The reception desk's drawer. Locked.",
+          "observations": "The reception drawer, where the parcel book lives. The master key for the drawers hangs in the IT cupboard.",
           "contents": [
             {
               "type": "notes",
@@ -498,23 +766,23 @@
               "name": "Parcel book",
               "takeable": true,
               "readable": true,
-              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
+              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
               "textVariants": [
                 {
                   "condition": "globalVars.deduction_faded_sc3_manager_parcel && globalVars.deduction_faded_sc3_bookkeeper_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel && globalVars.deduction_faded_sc3_courier_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_manager_parcel",
-                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_developer_parcel",
@@ -522,7 +790,7 @@
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_courier_parcel",
-                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
                 }
               ]
             }
@@ -561,7 +829,7 @@
             "y": 8
           },
           "sprite": "component_drawers1",
-          "observations": "A pedestal under the corner desk. A scanner cable trails out of the top drawer. Locked.",
+          "observations": "Ezra's corner pedestal. His courier scanner docks here and logs every signature. Locked: his own key, not the master.",
           "contents": [
             {
               "type": "notes",
@@ -569,17 +837,17 @@
               "name": "Handheld scanner, docked",
               "takeable": true,
               "readable": true,
-              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
+              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
             }
           ],
           "locked": true,
           "lockType": "key",
-          "requires": "sc3_master_lock",
+          "requires": "sc3_pedestal_lock",
           "keyPins": [
-            40,
-            55,
-            30,
-            50
+            25,
+            60,
+            45,
+            35
           ],
           "difficulty": "easy"
         }
@@ -899,7 +1167,7 @@
         }
       },
       "sc3_manager_parcel": {
-        "text": "The parcel book shows Wren Halloway never signed for the drop parcel.",
+        "text": "Wren Halloway never signed for the drop parcel.",
         "label": "Halloway: never signed for it",
         "subject": "sc3_manager",
         "source": "sc3_reception_drawer",
@@ -914,16 +1182,22 @@
               "closedBy": "deduction_faded_sc3_manager_parcel"
             },
             {
+              "via": "npc",
+              "id": "sc3_bookkeeper",
+              "place": "Mabel Osei",
+              "closedBy": "deduction_faded_sc3_manager_parcel"
+            },
+            {
               "via": "trigger",
               "id": "t_sc3_scanner",
-              "place": "the scanner in the corner desk pedestal"
+              "place": "Ezra Lunt's scanner"
             }
           ]
         }
       },
       "sc3_developer_parcel": {
         "text": "The parcel book shows Dario Pike signed for the drop parcel on Tuesday, taking it off the shelf.",
-        "label": "Pike: signed for the drop parcel",
+        "label": "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (<%= sc3_parcel_look || "a small box" %>)",
         "subject": "sc3_developer",
         "source": "sc3_reception_drawer",
         "deduction": {
@@ -939,7 +1213,7 @@
             {
               "via": "trigger",
               "id": "t_sc3_scanner",
-              "place": "the scanner in the corner desk pedestal"
+              "place": "Ezra Lunt's scanner"
             }
           ]
         }
@@ -962,7 +1236,7 @@
             {
               "via": "trigger",
               "id": "t_sc3_scanner",
-              "place": "the scanner in the corner desk pedestal"
+              "place": "Ezra Lunt's scanner"
             }
           ]
         }
@@ -985,20 +1259,20 @@
             {
               "via": "trigger",
               "id": "t_sc3_scanner",
-              "place": "the scanner in the corner desk pedestal"
+              "place": "Ezra Lunt's scanner"
             }
           ]
         }
       },
       "sc3_manager_tip": {
-        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
-        "label": "Halloway: a tip about the parcel book",
+        "text": "The reception drawer is open to you on Wren Halloway's say-so. The parcel book is kept there.",
+        "label": "Halloway: you're in on her say-so",
         "subject": "sc3_manager",
         "source": "sc3_manager"
       },
       "sc3_developer_tip": {
-        "text": "Parcels are booked in the reception drawer. The master key for the drawers hangs in the IT cupboard.",
-        "label": "Pike: a tip about the parcel book",
+        "text": "The reception drawer is open to you on Dario Pike's say-so. The parcel book is kept there.",
+        "label": "Pike: you're in on his say-so",
         "subject": "sc3_developer",
         "source": "sc3_developer"
       }
@@ -1110,6 +1384,10 @@
                   "label": "Posted from",
                   "value": "M. Osei's own account, desk 4. No other handle.",
                   "fact": "sc3_bookkeeper_handle"
+                },
+                {
+                  "id": "adm_end",
+                  "text": "That is every account with its own login. Posts from a shared desk login show the desk only, so there is nothing more to find here."
                 }
               ]
             }
@@ -1225,13 +1503,14 @@
         "when": "final",
         "reveal": "end",
         "finalCall": {
-          "requiresAll": true
+          "requiresAll": true,
+          "requireGlobal": "sc3_parcel_record_seen"
         }
       },
       "stakes": {
         "rigidity": "light",
         "disclosure": "hidden",
-        "twistNote": "A favour for the wrong member cost you two pages of the parcel book.",
+        "twistNote": "A favour for the wrong member cost you two pages of the parcel book, and the drop walked out with him.",
         "onRightGuilty": [],
         "onWrongGuilty": [],
         "onMissedGuilty": [],
@@ -1250,8 +1529,34 @@
         ],
         "retry": 0
       },
+      "onEarn": {
+        "sc3_manager_desk": [
+          {
+            "type": "set_global",
+            "key": "sc3_manager_offer",
+            "value": true
+          },
+          {
+            "type": "set_global",
+            "key": "sc3_offer_open",
+            "value": true
+          }
+        ],
+        "sc3_developer_desk": [
+          {
+            "type": "set_global",
+            "key": "sc3_developer_offer",
+            "value": true
+          },
+          {
+            "type": "set_global",
+            "key": "sc3_offer_open",
+            "value": true
+          }
+        ]
+      },
       "closeHint": "Every member is marked. Make the call on HaX's laptop in the meeting pod.",
-      "closeRoute": "How this case closes: the final call on HaX's laptop in the meeting pod. Mark every member first; anyone you mark Not an agent is cleared.",
+      "closeRoute": "How this case closes: the final call on HaX's laptop in the meeting pod, once you've seen who signed for the parcel. Mark every member first; anyone you mark Not an agent is cleared.",
       "nudge": false,
       "favours": {
         "sc3_manager": {
@@ -1260,12 +1565,37 @@
           "item": "sc3_spare_keycard",
           "reward": [
             {
+              "type": "unlock_object",
+              "objectId": "sc3_reception_drawer"
+            },
+            {
+              "type": "set_global",
+              "key": "sc3_pass_off",
+              "value": true
+            },
+            {
+              "type": "revoke_card",
+              "card_id": "sc3_it_card"
+            },
+            {
               "type": "grant_fact",
               "fact": "sc3_manager_tip"
             }
           ],
-          "debriefLine": "You returned Wren Halloway's spare keycard before clearing her. This time it was only a keycard.",
-          "_why": "No onBackfire: Halloway is clear, and the debrief lists favours for guilty suspects only. Same shape as Pike's otherwise (KA-R3-4, fixture A's Delacroix). Her guest card is a held item given in her hand-over ink (SR1-20)."
+          "onBackfire": [
+            {
+              "type": "set_global",
+              "key": "sc3_drop_away",
+              "value": true
+            },
+            {
+              "type": "set_global",
+              "key": "sc3_manager_left",
+              "value": true
+            }
+          ],
+          "debriefLine": "You fetched Wren Halloway's spare keycard before clearing her. She walked out, and the drop went with her.",
+          "_why": "Her onBackfire never runs (it runs for a guilty asker only, deduction_case.rb). It mirrors Pike's set_global pair so both role globals are server-written names and a forged sync write cannot separate the askers (R4-m1). The debrief lists favours for guilty suspects only. Her reward, like Pike's, is the server's unlock_object on the reception drawer, then the day-pass price."
         },
         "sc3_developer": {
           "unlockFact": "sc3_developer_desk",
@@ -1273,8 +1603,17 @@
           "item": "sc3_charger_box",
           "reward": [
             {
-              "type": "unlock_door",
-              "room_id": "sc3_it_cupboard"
+              "type": "unlock_object",
+              "objectId": "sc3_reception_drawer"
+            },
+            {
+              "type": "set_global",
+              "key": "sc3_pass_off",
+              "value": true
+            },
+            {
+              "type": "revoke_card",
+              "card_id": "sc3_it_card"
             },
             {
               "type": "grant_fact",
@@ -1285,6 +1624,11 @@
             {
               "type": "set_global",
               "key": "sc3_drop_away",
+              "value": true
+            },
+            {
+              "type": "set_global",
+              "key": "sc3_developer_left",
               "value": true
             },
             {
@@ -1313,14 +1657,49 @@
         }
       },
       "strings": {
-        "stakesHidden": "The stakes are not known. Favours have a price, and you find out what it was at the end.",
+        "stakesHidden": "The stakes are not known. HaX will tell you what each name meant once the call is made.",
+        "notesHow": "Once you've seen who signed for the parcel, make the call on HaX's laptop. He won't act on a name without it.",
         "finalConfirm": "This closes the case. HaX will act on every name you give.",
-        "favourNoLine": "You helped <name> before checking them, and the drop got a hand.",
-        "noBlameAllRight": "Every call matched the evidence. The drop is shut down."
+        "favourNoLine": "You helped <name> before checking them, and the drop got a hand."
       },
       "debrief": {
-        "closingLine": "The drop handle posted from desk 7 and from the front desk's shared login, and two members signed for the parcel. A shared login names an account, not a person: one match was never proof, only all three together. And a favour buys access whoever is asking: the reward told you nothing about who asked.",
+        "closingLine": "The drop handle posted from desk 7 and from the front desk's shared login, and two members signed for the parcel. A shared login names an account, not a person: one match was never proof, only all three together. And a favour's reward and its price are the same whoever asks: neither could tell you who was guilty. Only what happened afterwards did.",
         "notes": [
+          {
+            "suspect": "sc3_developer",
+            "condition": "globalVars.sc3_drop_away && globalVars.deduction_outcome_sc3_developer === 'right_guilty'",
+            "text": "You named Dario Pike, but too late."
+          },
+          {
+            "suspect": "sc3_developer",
+            "condition": "!globalVars.sc3_drop_away && globalVars.deduction_outcome_sc3_developer === 'right_guilty'",
+            "text": "You named Dario Pike before the parcel moved. The drop is shut down."
+          },
+          {
+            "suspect": "sc3_developer",
+            "condition": "globalVars.sc3_developer_asked && !globalVars.deduction_favour_sc3_developer",
+            "text": "Dario Pike asked you a favour too. His charger box was the drop parcel. Handing it over would have cost you two pages of the parcel book, and the drop would have walked out with him."
+          },
+          {
+            "suspect": "sc3_developer",
+            "condition": "globalVars.sc3_has_charger_box && !globalVars.deduction_favour_sc3_developer",
+            "text": "And the parcel was in your bag the whole time."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.deduction_favour_sc3_manager && globalVars.sc3_manager_checked_at_favour",
+            "text": "You checked Wren Halloway before you helped her. That's how a favour is safe. Building IT still cancelled your day pass."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.deduction_favour_sc3_manager && !globalVars.sc3_manager_checked_at_favour",
+            "text": "You helped Wren Halloway before checking her. She was clear, and the favour cost no more than the day pass."
+          },
+          {
+            "suspect": "sc3_manager",
+            "condition": "globalVars.sc3_manager_asked && !globalVars.deduction_favour_sc3_manager",
+            "text": "Wren Halloway asked a favour too. She was clear: one question to Mabel would have told you so."
+          },
           {
             "suspect": "sc3_courier",
             "condition": "globalVars.sc3_courier_released",

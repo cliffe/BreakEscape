@@ -22,7 +22,7 @@ import MusicController from './music-controller.js';
 import { buildEndSequence, replayEndingEntry } from './closing-sequence.js';
 import { playEndingMusic, whenEndingAudible } from './ending-audio.js';
 import { MUSIC_CONFIG } from './music-config.js';
-import { concludeWithRetry, offlineEndingOptions, queueConcludeRetry, withScoreLine, scoreStatusNote } from './conclude-mission.js';
+import { concludeWithRetry, offlineEndingOptions, refusedEndingOptions, queueConcludeRetry, withScoreLine, withCaseClosedLine, scoreStatusNote } from './conclude-mission.js';
 
 const TAG = '[ScenarioMusic]';
 
@@ -75,7 +75,7 @@ export function endingReplayOptions(scenario, globals, score) {
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
     const num = Number.isFinite(shown) ? shown : null;
     return {
-        credits: withScoreLine(found.sequence, num),
+        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario), num),
         endNote: scoreStatusNote(num),
         headerText: found.entry.headerText,
         statusText: found.entry.statusText,
@@ -320,7 +320,7 @@ function playEntry(entry, data) {
         // server still calls in_progress -- which is exactly what used to
         // happen here, because this path opened the visualiser and never asked.
         const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
-            credits:      withScoreLine(filteredLines, score),
+            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario), score),
             endNote:      scoreStatusNote(score),                 // stays in the STATUS row after the credits fade
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
@@ -340,6 +340,13 @@ function playEntry(entry, data) {
             // victory playlist change.
             window.BondVisualiser?.setAutoOpenSuppressed?.(false);
 
+            if (result.refused) {
+                // The server answered with a 4xx: the mission ends, but is not shown as complete.
+                _endingOwnsMusic = true;
+                closeRinger();
+                openCredits(refusedEndingOptions);
+                return;
+            }
             if (result.concluded && result.offline) {
                 // R14: the server never answered. The player keeps the ending, but it
                 // says the result is not recorded yet, and the conclude is retried.

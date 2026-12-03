@@ -187,3 +187,75 @@ the doom bar at Finish, P6 as the EP1 hold and P7 as two interest tags. This run
 message instead (influence, two doors, capture proofs). Still open: the doom bar probe, the EP1 hold, and two
 interest tags on one member (by code, `npc-needs.js:1888-1892` keeps the first tag whose weight beats the best
 so far, so with equal weights the key order decides).
+
+## P10: two interest tags on one member (own item and raffle card both in reach)
+
+Run 2026-12-03, game 1231 (`swap-scenario-game.rb test_ko_countdown probe_lodge_p10 --unlock-all`, keyless
+server :3056, headless bridge at 30 steps/s). Scenario moved to `tmp/delete/probe_lodge_p10-2026-12-03`. Three
+rooms in a row, one member each, each room with its own drum (`accepts: lodge_raffle`, `useSeconds: 4`) and an
+own-item target. Both items dropped by the player at the same spot, in one decision window: `_select` was held
+(wrapped to return null) while both drops landed, then released, so neither item had a head start. Times are
+needs-clock seconds, one sample each.
+
+| Member | Own weight | Raffle weight | Runtime key order | First carry | Then |
+|---|---|---|---|---|---|
+| ma | 4 | 3 | `own_a`, `lodge_raffle` | **own item** (goto_item at 26.75) | card, from 37.75 |
+| mb | 3 | 3 | `own_b`, `lodge_raffle` | **own item** (85.5) | card, from 95.25 |
+| mc | 3 | 3 | `lodge_raffle`, `own_item_tag_c_long` | **raffle card** (137.5) | own item, from 149.25 |
+
+**Verdict: PASS for the plan's rule, with two traps.**
+
+- The rule works as `npc-needs.js:1888-1892` reads: a later tag replaces the best only if its weight is strictly
+  higher (`!(it.weight > best.score)` skips it), so a higher own weight wins (ma), and on equal weights the
+  first key wins (mb own, mc raffle). The loser is carried next, about 9 to 11 s later (own to card: ma 11.0 s,
+  mb 9.75 s after the first use ended; card to own: mc 11.75 s). Nothing is lost.
+- **Trap 1, key order is not the authored order.** I authored `lodge_raffle` first for ma and mb; the runtime
+  `interests` held `own_*` first. `scenario_data` is `jsonb` (`db/schema.rb:42`), which stores object keys
+  shortest first, then bytewise. A short own tag (`own_a`, 5 characters) therefore sorts before `lodge_raffle`
+  (12), and a tag longer than 12 sorts after it (mc: `own_item_tag_c_long`, so the card won the tie). The
+  authored order cannot be relied on, and ties are decided by tag length.
+- **Trap 2, timing beats weight when the drops are not in one decision window.** With the drops a quarter of a
+  second apart (no hold), the item dropped first was carried first, in both orders: own first then card (ma,
+  game 1215, own item first), and card first then own item (ma, game 1222, card first at 125.0 s although own
+  weighs 4). So a player who drops the raffle card and then, a tick or more later, the own item gets the card
+  carried first. The weight rule only decides items that are in reach at the same decision.
+
+Plan changes: (1) keep the plan's own-weight-above-raffle-weight rule (§6.4, `EH_LODGE_PLAN.md:954`) and state it
+as the thing that decides, not the tie rule, since key order is not controllable (set own weight 4 or more, raffle
+3, for all five members). (2) Rewrite the "same for all five, so the tie rule never decides it" aside to say the
+tie rule is jsonb length order, and that an own tag shorter than 12 characters wins a tie. (3) Add to the L5
+play check that the raffle card is a window at the member's turn, not a pre-emption: if the player drops the card
+and the own item in separate ticks, the first drop is carried first, so the check should drop the card alone.
+(4) The L0 gate on L5's raffle wiring is cleared.
+
+Incidental: mc's card went to `drum_b` in the neighbouring room rather than its own `drum_c` (goto_target 140.25 to
+145 s, 4.75 s against about 1.5 s for the others). The target is chosen nearest to the item with no room filter
+(`npc-needs.js:3492-3494`), but I did not trace why the farther drum won; with one drum in the foyer this does not
+arise in the lodge.
+
+## P8: the tide at the verdict, the close and Finish
+
+**Verdict: PASS** (two games on `scenarios/probe_lodge_p8`, a copy of `showcase_doom_bar_case` with every outcome-list
+`doom_add` (including an added `onRightClear` one), the sluice mark's `confirm_action` and each mark's handler line (a
+`hint`) carrying `globalVars.deduction_closed !== true`; `onClose` sets a flag only if `doom_level >= 98`). Games made
+with `swap-scenario-game.rb` (no refusal); driven through the bridge, with the case calls made by the client's own
+`window.deductionRuntime` (`recordVerdict`, `close`, `finishDebrief`) and rises by `__test.doom.add`.
+
+- **Game A (wrong call, then a close at 98).** Hesketh accused wrongly: 10 to 45 at the verdict answer
+  (`wrong_guilty`, the `gallery` mark crossed, its line shown). A browser top-up to 98 (`warden` crossed, line shown).
+  Close: Rowe `missed_guilty` (his list holds `wrong_call`, +35). After the close and after Finish: server level 98 and
+  client 98, unchanged; no `wrong_call` applied; no confirm; no end screen; `onClose` flag true (it read 98). A further
+  non-case rise to 100 after the close crossed `sluice`: the mark latched (`crossed` held it, `doom_threshold_sluice`
+  true), `doomEffects` was empty, no confirm and no line. Reload: level 100, closed, no confirm.
+- **Game B (nobody named, level 98).** Both unnamed: Hesketh `right_clear`, Rowe `missed_guilty`, each list holding a
+  `wrong_call` that would have taken 98 to 100 and offered the sluice confirm. Close and Finish: level 98 server and
+  client, no confirm, no line, `onClose` flag true. Reload: 98, closed, no confirm.
+- **Control:** unguarded, the close does rise: `tools/playtest/showcase/bridge-sc7c-wrong.jsonl` (C7) has Finish take
+  45 to 80 through `onMissedGuilty`.
+
+Plan changes: none to the design. L6 and DB-I are unblocked by P8; keep checklist row 18 as written. Notes for the
+L6 simulator: (1) `onRightClear` holds `doom_add` fine, so the unnamed innocent's list needs the guard too (the plan
+already says "every outcome-list `doom_add`"); (2) a mark crossed after the close latches in `crossed` and sets its
+`doom_threshold_*` global, so triggers on the global (not on `doom_threshold:<id>`) would still fire: keep the
+guard on those triggers, as row 18 says. Engine limit: none found. Not tested: a stale confirm from a second tab (DA-1),
+and a close in the middle of a pending effect.

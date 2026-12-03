@@ -48,3 +48,21 @@ test('a real brief is still added to the Notepad and shown', async () => {
     await new Promise(r => setTimeout(r, 700));
     assert.equal(briefs.length, 1);
 });
+
+test('a load that follows a KO respawn adds the brief to the Notepad but does not pop it up', async () => {
+    const { notes, briefs } = setup({ show_scenario_brief: 'on_resume', scenario_brief: 'Get in, find the drive.' });
+    window.breakEscapeConfig = { hasProgress: true };
+    window.loadFollowsRespawn = true;
+    try {
+        introduceScenario();
+        assert.equal(notes.length, 1);
+        await new Promise(r => setTimeout(r, 700));
+        assert.deepEqual(briefs, []);
+    } finally { window.loadFollowsRespawn = false; }
+    // an ordinary resume still pops it
+    const again = setup({ show_scenario_brief: 'on_resume', scenario_brief: 'Get in, find the drive.' });
+    window.breakEscapeConfig = { hasProgress: true };
+    introduceScenario();
+    await new Promise(r => setTimeout(r, 700));
+    assert.equal(again.briefs.length, 1);
+});

@@ -405,7 +405,7 @@ test('A2c row 28 (R2 m1): "End the mission now" never closes the phone ringer, w
     }
 });
 
-test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the concluded branches, never on a refusal', () => {
+test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the ending branches (live, offline, a 4xx refusal), never on a "not yet" answer', () => {
     const src = readFileSync(join(js, 'music/scenario-music-events.js'), 'utf8');
     const entry = src.slice(src.indexOf('function playEntry'), src.indexOf('concludeMission().then'));
     assert.doesNotMatch(entry.slice(entry.indexOf('const closeRinger') + 20), /closeRinger\(\)/, 'not called before the server answers');
@@ -413,8 +413,8 @@ test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the c
     const refusedAt = afterConclude.indexOf('Conclusion refused');
     assert.ok(refusedAt > 0);
     const concluded = afterConclude.slice(0, refusedAt);
-    assert.equal((concluded.match(/closeRinger\(\);\s*\n\s*openCredits\(/g) || []).length, 2, 'both concluded branches (live and offline) close it just before the credits open');
-    assert.doesNotMatch(afterConclude.slice(refusedAt), /closeRinger|phoneRinger/, 'a refused conclude leaves the ringer open');
+    assert.equal((concluded.match(/closeRinger\(\);\s*\n\s*openCredits\(/g) || []).length, 3, 'the three ending branches (live, offline, and a 4xx refusal that ends the mission) close it just before the credits open');
+    assert.doesNotMatch(afterConclude.slice(refusedAt), /closeRinger|phoneRinger/, 'a "not yet" conclude leaves the ringer open');
     assert.doesNotMatch(src.slice(src.indexOf('function playEntry'), src.indexOf('const closeRinger')), /phoneRinger/);
 });
 

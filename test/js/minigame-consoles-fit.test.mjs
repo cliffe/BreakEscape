@@ -591,7 +591,7 @@ test('final pass: phones show the console name, short windows hide a subtitle wi
     assert.doesNotMatch(starters, /ALBE-007/, 'no case reference in the starter fallback');
     assert.doesNotMatch(src('warranty-checklist/warranty-checklist-minigame.js'), /ALBE-007/, 'letterhead reads the case reference from data');
     assert.match(src('warranty-checklist/warranty-checklist-minigame.js'), /minigameData\.caseRef/);
-    const cb = src('command-board/command-board-minigame.js');
+    const cb = src('command-board/command-board-layout.js'); // the markup moved here in e178b79df
     assert.ok(cb.indexOf('id="cb-header"') > cb.indexOf('cb-status-col'), 'the command board clock sits in the status column heading, not a bar of its own');
 });
 

@@ -21,6 +21,7 @@ const writerUrl = dataUrl(read('systems/global-writer.js'));
 const condUrl = dataUrl(read('utils/global-condition.js'));
 const evalUrl = dataUrl(read('systems/social-deduction.js'));
 const stringsUrl = dataUrl(read('systems/deduction-strings.js'));
+const idleUrl = dataUrl(read('systems/player-idle.js'));
 const intelUrl = dataUrl(read('systems/social-intel.js').split("'./global-writer.js'").join(`'${writerUrl}'`));
 const realEval = await import(evalUrl);
 // A spy on the evaluator (T10): the truth-reading functions record each call
@@ -32,6 +33,7 @@ const spySrc = [`import * as R from '${evalUrl}';`]
 const runtimeSrc = read('systems/deduction-runtime.js')
     .split("'./social-deduction.js'").join(`'${dataUrl(spySrc)}'`)
     .split("'./deduction-strings.js'").join(`'${stringsUrl}'`)
+    .split("'./player-idle.js'").join(`'${idleUrl}'`)
     .split("'./global-writer.js'").join(`'${writerUrl}'`)
     .split("'./social-intel.js'").join(`'${intelUrl}'`);
 const RT = await import(dataUrl(runtimeSrc));
@@ -237,13 +239,17 @@ test('install: a second install uninstalls the first; one pair of announcement n
     const ons = a.dispatcher.calls.filter((c) => c[0] === 'on').length;
     const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
     // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
-    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended
-    assert.equal(ons - offs, 10, 'one live set of listeners');
+    // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended, then EP1's
+    // npc_hostile_state_changed (the deferred walk-out)
+    assert.equal(ons - offs, 11, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
+    // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime
+    assert.equal(window.deductionStrings.clueAlreadyHeld, 'Noted: already in your case file.');
     rt2.uninstall();
     assert.equal(doc.children.length, 0);
     assert.equal(window.deductionRuntime, undefined);
+    assert.equal(window.deductionStrings, undefined);
 });
 
 // ---- claim table -------------------------------------------------------------------------------------------
@@ -306,6 +312,14 @@ test('verdict (reveal end): ded_pv before the request, one request, mark locked,
     // a second verdict changes nothing
     assert.equal((await t.rt.recordVerdict('ded_x', 'guilty', 'accuse')).reason, 'verdict already given');
     assert.equal(t.log.length, 1);
+    t.rt.uninstall();
+});
+
+test('H-n3: an answer that carries only a doom view still goes to applyServerWrites', async () => {
+    const t = setup({ stub: { writes: { verdict: { doom: { level: 30, crossed: [], recent: [], rev: 1 } } } } });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal(t.serverWrites.length, 1);
+    assert.equal(t.serverWrites[0].answer.doom.level, 30);
     t.rt.uninstall();
 });
 
@@ -573,6 +587,47 @@ test('cells: one claim per row; a refused claim grants nothing; a non-cell fact 
     r.rt.uninstall();
 });
 
+test('routeHeld: false until the route claim settles and its cells are held; per source and number', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt', 'y_debt'] } } });
+    const opts = { source: 'object_interact', objectId: 'o1' };
+    assert.equal(t.rt.routeHeld(opts, 0), false, 'nothing claimed yet');
+    await t.rt.claimRoute(opts, 0);
+    t.g.se_intel_x_debt = true; t.g.se_intel_y_debt = true;
+    assert.equal(t.rt.routeHeld(opts, 0), true);
+    delete t.g.se_intel_y_debt;
+    assert.equal(t.rt.routeHeld(opts, 0), false, 'one of the two cells is no longer held');
+    t.g.se_intel_y_debt = true;
+    assert.equal(t.rt.routeHeld(opts, 1), false, 'another route number');
+    assert.equal(t.rt.routeHeld({ source: 'object_interact', objectId: 'o2' }, 0), false, 'another object');
+    assert.equal(t.rt.routeHeld({ source: 'osint' }, 0), false);
+    t.rt.uninstall();
+});
+
+test('routeHeld: a refused claim, a claim that granted no cells, and a failed repeat never say held', async () => {
+    const opts = { source: 'object_interact', objectId: 'o1' };
+    // refused: the route has no grant, so the server answers granted:false
+    const a = setup({ stub: { routeGrants: {} } });
+    const refused = await a.rt.claimRoute(opts, 0);
+    assert.equal(refused.granted, false);
+    assert.equal(a.rt.routeHeld(opts, 0), false, 'a refused claim records nothing');
+    a.rt.uninstall();
+    // granted:true with no cells (a fact id the cell table does not carry): nothing to hold
+    const b = setup({ stub: { routeGrants: { 'object:o1:0': ['no_such_cell'] } } });
+    const empty = await b.rt.claimRoute(opts, 0);
+    assert.deepEqual(empty.facts, []);
+    assert.equal(b.rt.routeHeld(opts, 0), false, 'zero cells is not held');
+    b.rt.uninstall();
+    // a failed repeat leaves an earlier success standing
+    const c = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    await c.rt.claimRoute(opts, 0);
+    assert.equal(c.rt.routeHeld(opts, 0), true);
+    c.stub.fail('fact', 503);
+    const again = await c.rt.claimRoute(opts, 0);
+    assert.equal(again.granted, false);
+    assert.equal(c.rt.routeHeld(opts, 0), true, 'the 503 repeat did not wipe the record');
+    c.rt.uninstall();
+});
+
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {
     const t = setup({ stub: { routeGrants: { 'trigger:t1:2': ['x_debt', 'y_debt'] } } });
     let pr;
@@ -835,6 +890,34 @@ test('Finish: settled false and a failed request toast "could not be closed yet"
     assert.equal(window.player.disableMovement, false);
     assert.equal(t.rt.blockingInventory, false);
     assert.equal((await t.rt.finishDebrief()).ok, true, 'reopening offers Finish again');
+    t.rt.uninstall();
+});
+
+// Live run 1 (L7 Part 1 step 3): one Finish got a server 500; the view had already closed the overlay, nothing
+// reopened the debrief, and the toast said "open the case file to try again" with no way to
+test('Finish: a failed request or an unsettled answer brings the debrief back so Finish can be pressed again', async () => {
+    const t = finishSetup('B');
+    t.stub.fail('finish', 500);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 1, 'the debrief is launched again after a failed Finish');
+    assert.equal(t.launches[0][2].view, 'debrief');
+    t.rt.uninstall();
+});
+
+test('Finish: two failed Finishes in a row give two reopens, one per failure, never two boards at once', async () => {
+    const t = finishSetup('B');
+    t.stub.fail('finish', 500);
+    t.stub.fail('finish', 500);
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 1, 'first failure: one reopen');
+    assert.equal((await t.rt.finishDebrief()).reason, 'request');
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(t.launches.length, 2, 'second failure: one more reopen, not two');
+    assert.ok(t.launches.every((l) => l[2].view === 'debrief'));
+    await new Promise((r) => setTimeout(r, 200));
+    assert.equal(t.launches.length, 2, 'nothing reopens by itself afterwards');
     t.rt.uninstall();
 });
 

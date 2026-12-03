@@ -11,10 +11,6 @@ VAR deduction_closed = false
 // Synced scenario global.
 VAR deduction_solved = false
 VAR se_intel_sc1_partner_at_nine = false
-VAR deduction_decidable_sc1_niece = false
-VAR deduction_decidable_sc1_partner = false
-VAR deduction_decidable_sc1_cook = false
-VAR deduction_decidable_sc1_doctor = false
 
 === start ===
 { deduction_closed:
@@ -46,11 +42,11 @@ Make the call on the case file in the dining room, once I'm there.
 
 = topics
 + {not deduction_closed} [What's the study code again?] -> code
-+ {not deduction_closed} [Read me what's on your board.] -> board
-+ {not deduction_closed} [Where do I stand on each guest?] -> nudge
++ {not deduction_closed} [Show me the case file.] -> board
++ {not deduction_closed} [Any advice?] -> advice
 + {sc1_study_seen and not deduction_closed} [I've been in the study.] -> study
-+ {not sc1_inspector_here and not deduction_closed} [I'm ready. Get here as fast as you can.] -> come_now
-+ [I'll call you back.] -> bye
++ {not sc1_inspector_here and not deduction_closed} [I'm ready for you. Come now.] -> come_now
++ [Talk later.] -> bye
 
 === code ===
 { sc1_dace_briefed:
@@ -59,32 +55,12 @@ Make the call on the case file in the dining room, once I'm there.
 -> hub.topics
 
 === board ===
-Go on, open it. I'm listening. #trigger_minigame:case-file\|mode=deduction
-Right. Keep going.
+There it is. Mark what you're sure of. #trigger_minigame:case-file\|mode=deduction
 -> hub.topics
 
-=== nudge ===
-{ deduction_decidable_sc1_niece:
-    Pellow can be settled on what you hold.
-- else:
-    Don't name Pellow on a hunch; it isn't settled yet.
-}
-{ deduction_decidable_sc1_partner:
-    Thorne can be settled on what you hold.
-- else:
-    Don't name Thorne on a hunch; it isn't settled yet.
-}
-{ deduction_decidable_sc1_cook:
-    Kestrel can be settled on what you hold.
-- else:
-    Don't name Kestrel on a hunch; it isn't settled yet.
-}
-{ deduction_decidable_sc1_doctor:
-    Lark can be settled on what you hold.
-- else:
-    Don't name Lark on a hunch; it isn't settled yet.
-}
-Settle what you can before I get there.
+=== advice ===
+Go back over what you've already looked at. A second look finds what the first one skipped.
+People rush a house like this. Don't.
 -> hub.topics
 
 === study ===

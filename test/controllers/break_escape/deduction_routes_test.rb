@@ -277,6 +277,25 @@ module BreakEscape
       assert_equal ['e:0:v'], game.reload.player_state.dig('deduction', 'ran').grep(/\Ae:/)
     end
 
+    test 'P10: a right guilty call stores the profiles the held set met, in the reveal; a wrong call stores none; an old save has none' do
+      held = ded_game(verdict_when: 'final', state: { 'deduction' => { 'earned' => %w[c_a_motive] } })
+      ded(held, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      ded(held, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse')
+      body = ded(held, 'close', {})
+      assert_equal ['insider'], body.dig('reveal', 'suspects', 'ded_a', 'profiles')
+      assert_not body.dig('reveal', 'suspects', 'ded_b').key?('profiles'), 'a wrong call has no held profiles'
+      cold = ded_game(verdict_when: 'final')
+      ded(cold, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      cb = ded(cold, 'close', {})
+      assert_equal ['insider'], cb.dig('reveal', 'suspects', 'ded_a', 'profiles'), 'no cell held: the pigeonhole count still met the profile'
+      old = ded_game(verdict_when: 'final')
+      ded(old, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      old.reload
+      old.player_state['deduction']['verdicts']['ded_a'].delete('profiles')
+      old.save!
+      assert_not ded(old, 'close', {}).dig('reveal', 'suspects', 'ded_a').key?('profiles'), 'an old save has no key'
+    end
+
     test 'a missed guilty at verdict writes mission_failed, and it is sticky' do
       game = ded_game
       body = ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'trust')
@@ -437,6 +456,25 @@ module BreakEscape
       assert_nil second['retry']
       assert_equal 'missed_guilty', second.dig('serverGlobals', 'deduction_outcome_ded_a')
       assert_equal second.except('serverGlobals'), ded(game, 'retry', choice: 'retry').except('serverGlobals')
+    end
+
+    test 'SC1 BL2: a wrong first call that is retried and then put right never writes mission_failed' do
+      s = flag_scenario
+      cfg = case_config(verdict_when: 'final', retries: 1)
+      cfg['stakes']['onMissedGuilty'] = [{ 'type' => 'fail_mission', 'reason' => 'wrong_call' }]
+      cfg['stakes']['onWrongGuilty'] = [{ 'type' => 'fail_mission', 'reason' => 'wrong_call' }]
+      s['social']['deduction'] = cfg
+      s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                           'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+      game = game_for(s)
+      assert_equal 'due', ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])['retry']
+      assert_not_includes globals(game).keys, 'mission_failed'
+      ded(game, 'retry', choice: 'retry')
+      ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'clear' }])
+      ded(game, 'finish', {})
+      assert_not_includes globals(game).keys, 'mission_failed'
+      assert_not_equal true, game.reload.player_state.dig('deduction', 'missionFailed')
+      assert_equal true, globals(game)['deduction_solved']
     end
 
     test 'retry declined discloses; retry refused when none is due' do
@@ -738,6 +776,36 @@ module BreakEscape
       game.save!
       ded(game, 'favour', suspect: 'ded_b')
       assert_response :ok
+    end
+
+    test 'P8: favourGrants "reward" earns no cells and runs reward, item removal and backfire; absent or "cells" is unchanged' do
+      reward_game = lambda do |grants|
+        s = flag_scenario
+        cfg = case_config(verdict_when: 'final')
+        cfg['favourGrants'] = grants if grants
+        s['social']['deduction'] = cfg
+        s['objectives'] = [{ 'aimId' => 'aim_case', 'title' => 'Case', 'missionConclusion' => true,
+                             'tasks' => [{ 'taskId' => 'solve_it', 'title' => 'Solve', 'type' => 'manual' }] }]
+        game_for(s, 'encounteredNPCs' => %w[ded_a ded_b], 'inventory' => [{ 'type' => 'mug', 'name' => 'Mug', 'id' => 'mug' }])
+      end
+      game = reward_game.call('reward')
+      body = ded(game, 'favour', suspect: 'ded_b')
+      assert_response :ok
+      assert_empty body['facts'], 'reward: no cells'
+      assert_equal true, body.dig('serverGlobals', 'b_helped')
+      assert_nil body.dig('serverGlobals', 'b_flagged'), 'reward: no onEarn from the favour'
+      assert_empty Array(game.reload.player_state.dig('deduction', 'earned'))
+      guilty = ded(game, 'favour', suspect: 'ded_a')
+      assert_equal true, guilty.dig('serverGlobals', 'a_backfired')
+      assert_equal %w[remove_item unlock_door unlock_object], guilty['effects'].first['actions'].map { |a| a['type'] }
+      assert_empty guilty['facts']
+      assert_empty Array(game.reload.player_state.dig('deduction', 'earned'))
+      assert_equal %w[ded_b ded_a], game.player_state.dig('deduction', 'favours')
+
+      [nil, 'cells'].each do |grants|
+        g = reward_game.call(grants)
+        assert_includes ded(g, 'favour', suspect: 'ded_b')['facts'].keys, 'c_b_office', "favourGrants #{grants.inspect}"
+      end
     end
 
     test 'm6: a favour is refused once the case is closed' do

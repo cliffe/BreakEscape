@@ -27,6 +27,8 @@ const cap = (s) => (typeof s === 'string' && s ? s[0].toUpperCase() + s.slice(1)
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const keyOf = (rule) => Object.keys(rule)[0];
 const joinList = (list) => list.join(', ');
+// P10 wording: a profile list reads "A and B", or "A, B and C"
+const andList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}` : list.join(''));
 const DEFAULT_STRICT = deductionStrings({}).stakesStrict;
 
 function readValue(raw) {
@@ -102,6 +104,9 @@ function whoseText(S, hiddenBy) {
  * caseView: the server's client view ({ verdicts, closed, retry, disclosed, finished, favours, outcomes }).
  * options: allowSubmit (the board was opened to make the final call), hideScore (the host hides results).
  */
+/** True when two labels read the same, so the profile need not repeat the verdict word in brackets. */
+function sameWord(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
+
 export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false } = {}) {
     const g = globals || {};
     const cv = caseView || {};
@@ -116,6 +121,14 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const allowed = Array.isArray(verdictsCfg.allowed) ? verdictsCfg.allowed : [];
     const closed = cv.closed === true;
     const nudgeOn = ded.nudge === true;
+    // R3-1.2: "summary" shows one nameless line instead of per-card nudges; R3-1.1: "grid" counts show pips and found names only
+    // FUN_AUDIT item 1(c): a mission that sets nothing gets the leak-free forms (summary nudge, grid counts); "list" and true are opt-in
+    const nudgeSummaryOn = ded.nudge === 'summary' || ded.nudge === undefined || ded.nudge === null;
+    const gridCounts = ded.countsView !== 'list';
+    // showMarked (boolean or global condition, absent = true): whether the board draws the marked star (markedLabel).
+    // View only: the solver, markedAtLeast and the debrief still read the clue's marked. A closed board always shows it.
+    const starOn = closed || ded.showMarked === undefined || ded.showMarked === null || ded.showMarked === true
+        || (typeof ded.showMarked === 'string' && evaluateActionCondition(ded.showMarked, g));
 
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
@@ -142,13 +155,15 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             }
             const base = typeof def.countLine === 'string' && def.countLine ? def.countLine : fillString(S.countLine, { Label: cap(def.label || ''), n: def.count });
             const tail = foundOn.length === 0 ? S.countNone : fillString(found >= def.count ? S.countFoundAll : S.countFound, { names: joinList(foundOn) });
-            counts.push({ clue: c, slot: y.id, slotLabel: y.label || '', label: def.label || '', line: `${base} ${tail}`, count: def.count, found, foundOn });
+            const row = { clue: c, slot: y.id, slotLabel: y.label || '', label: def.label || '', line: `${base} ${tail}`, count: def.count, found, foundOn };
+            if (gridCounts) row.pips = Array.from({ length: Math.max(0, Number(def.count) || 0) }, (_, i) => i < found);
+            counts.push(row);
         }
     }
 
     // what is left, per slot
     const remainingBySlot = [];
-    for (const y of slots) {
+    for (const y of gridCounts ? [] : slots) {
         const hiddenBy = [];
         for (const s of ded.suspects) {
             const n = cellList.filter((c) => c.suspect === s && c.slot === y.id && !held.has(c.fact) && !isFaded(g, c.fact)).length;
@@ -195,7 +210,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
                 const label = (intel[c.fact] && intel[c.fact].label) || def.label || '';
                 const rec = recoveredSet.has(c.fact);
                 return {
-                    fact: c.fact, state: 'shown', clue: c.clue, label, marked: c.marked === true, recovered: rec, isNew: g[`ded_seen:${c.fact}`] !== true,
+                    fact: c.fact, state: 'shown', clue: c.clue, label, marked: starOn && c.marked === true, recovered: rec, isNew: g[`ded_seen:${c.fact}`] !== true,
                     text: rec ? fillString(S.cellRecovered, { label }) : label,
                     aria: rec ? fillString(S.cellRecoveredAria, { 'slot label': y.label || '', label }) : `${y.label || ''}: ${label}`
                 };
@@ -208,18 +223,20 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         const nudge = decidable && nudgeOn && !locked && !closed;
         const nudgeHow = nudge ? ev.decidedBy : null;
         const howLine = nudge ? nudgeHowLine(S, ev, ded.clues) : null;
-        const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine, mark !== 'undecided' ? S.nudgeMarked : null].filter(Boolean) : [];
+        const nudgeLines = nudge ? [fillString(S.nudge, { name: info[s].name }), howLine].filter(Boolean) : [];
         const name = info[s].name;
         const noun = mark === 'guilty' ? nouns.guilty : mark === 'clear' ? nouns.clear : '';
         let lockedText = null;
         let verdictLine = null;
         if (verdict) {
             const none = verdict.kind === 'none';
-            lockedText = none ? S.lockedNone : fillString(S.lockedMark, { noun, 'kind word': kindWord(S, verdict.kind) });
-            verdictLine = none ? S.notNamed : fillString(S.verdictLine, { noun, 'kind word': kindWord(S, verdict.kind) });
+            // EP1: a verdict recorded by starting a fight says so, not "knocked out"
+            const word = verdict.kind === 'ko' && readValue(g[`ded_fight:${s}`]) === true ? S.kindFight : kindWord(S, verdict.kind);
+            lockedText = none ? S.lockedNone : fillString(S.lockedMark, { noun, 'kind word': word });
+            verdictLine = none ? S.notNamed : fillString(S.verdictLine, { noun, 'kind word': word });
         }
         const confirmations = {
-            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label })])),
+            guilty: Object.fromEntries((ded.profiles || []).map((p) => [p.id, (sameWord(p.label, nouns.guilty) ? fillString(S.confirmClear, { name, noun: nouns.guilty }) : fillString(S.confirmGuilty, { name, noun: nouns.guilty, 'profile label': p.label }))])),
             clear: fillString(S.confirmClear, { name, noun: nouns.clear }),
             undecided: fillString(S.confirmUndecided, { name })
         };
@@ -235,6 +252,14 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         };
     });
 
+    // R3-1.2 (m1's guards): one line counting only unmarked decidable suspects; hidden at 0 and while fewer than
+    // two cards hold any found clue, and while fewer than two cards are unmarked and unlocked (the one left
+    // would be named by elimination), so it can never point at one card.
+    const cardsWithClue = suspects.filter((x) => x.found > 0).length;
+    const settleN = suspects.filter((x) => x.decidable && x.mark === 'undecided' && !x.locked).length;
+    const unmarkedN = suspects.filter((x) => x.mark === 'undecided' && !x.locked).length;
+    const nudgeSummary = nudgeSummaryOn && !closed && settleN > 0 && cardsWithClue >= 2 && unmarkedN >= 2 ? fillString(S.nudgeSummary, { n: settleN }) : null;
+
     const allVerdicts = suspects.every((x) => x.verdict);
     const footerLine = closed ? null : (allVerdicts ? (ded.closeHint || S.closeHint) : (ded.closeRoute || null));
     const clearsByDefault = !allowed.includes('trust') && !allowed.includes('final');
@@ -249,7 +274,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         finalPanel = {
             rows: suspects.map((x) => ({
                 name: x.name,
-                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] ? ` (${profileLabel[x.profile]})` : ''}`
+                text: x.mark === 'undecided' ? S.markUndecided : `${x.mark === 'guilty' ? nouns.guilty : nouns.clear}${x.profile && profileLabel[x.profile] && !(x.mark === 'guilty' && sameWord(profileLabel[x.profile], nouns.guilty)) ? ` (${profileLabel[x.profile]})` : ''}`
             })),
             confirmText: S.finalConfirm,
             undecidedLine: undecided.length ? S.finalUndecided : null,
@@ -274,13 +299,13 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         title: ded.title || '',
         nouns,
         labels: {
-            profilesHeading: S.profilesHeading, profilesIntro, countsHeading: S.countsHeading,
+            profilesHeading: S.profilesHeading, profilesIntro, countsHeading: gridCounts ? S.countsHeadingGrid : S.countsHeading,
             countsSummary: fillString(S.countsSummary, { n: counts.length }),
             markUndecided: S.markUndecided, markGuilty: nouns.guilty, markClear: nouns.clear,
             notesLabel: S.notesLabel, profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
             cellNew: S.cellNew, makeCall: S.makeCall, confirmCall: S.confirmCall, goBack: S.goBack, viewDebrief: S.viewDebrief
         },
-        introLine: anyMarked ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
+        introLine: (anyMarked || closed) ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
         notesMode,
         notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
         notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
@@ -288,6 +313,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         progress,
         profiles,
         counts,
+        countsView: gridCounts ? 'grid' : null,
+        nudgeSummary,
         remainingBySlot,
         stakes,
         suspects,
@@ -396,7 +423,8 @@ function renderLeaf(ctx, rctx, s, leaf, truthy) {
         const ik = keyOf(leaf.not);
         if (ik === 'has') {
             const c = leaf.not.has;
-            if (truthy) return { text: fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
+            // `notClause` (optional): how the clue reads negated, when "no <label>" would not
+            if (truthy) return { text: (ctx.clues[c] && ctx.clues[c].notClause) || fillString(S.whyNoClue, { label: ctx.clues[c].label || '' }), labels: [] };
             return { text: clueClause(ctx, c), labels: [ctx.clues[c].label || ''] };
         }
         if (ik === 'markedAtLeast') return thresholdText(leaf.not.markedAtLeast, false, false);
@@ -421,7 +449,7 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
     return [];
 }
 
-function byCountLine(ctx, entry, s, name, truthStatus, held) {
+function byCountLine(ctx, entry, s, name, truthStatus, held, record) {
     const S = ctx.S;
     const def = entry.clue ? ctx.clues[entry.clue] : null;
     const Label = cap((def && def.label) || '');
@@ -429,7 +457,10 @@ function byCountLine(ctx, entry, s, name, truthStatus, held) {
         const key = def.count === 1 ? S.countOne : def.count === 2 ? S.countTwo : S.countMany;
         return fillString(key, { Label, name, n: def.count });
     }
-    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, label: Label.toLowerCase(), name });
+    if (entry.how === 'pigeonhole') {
+        if (held === false) return fillString(record ? S.pigeonholeUnfound : S.pigeonholeNoRecord, { Label, label: Label.toLowerCase(), name, place: record || '' });
+        return fillString(S.pigeonhole, { Label, label: Label.toLowerCase(), name });
+    }
     if (entry.how === 'markedForced') return fillString(S.markedForced, { name });
     if (entry.how === 'guiltyCount') {
         const kk = ctx.ded.guiltyCount;
@@ -484,25 +515,38 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         const savedMark = readMark(g, s);
 
         const truthLabel = t.matched ? profileLabel[t.matched] : null;
-        const truthLine = t.status === D.STATUS.GUILTY
-            ? fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel })
-            : fillString(S.truthClear, { noun: nouns.clear });
+        // P10: for a rightly named cultist the server stores the profiles the player's own held set met (`rvS.profiles`);
+        // a verdict stored before that has none, and the line names the full truth's profile as it always did
+        const heldProfiles = Array.isArray(rvS.profiles) ? rvS.profiles.filter((id) => profileLabel[id]) : null;
+        let truthLine;
+        if (t.status !== D.STATUS.GUILTY) truthLine = fillString(S.truthClear, { noun: nouns.clear });
+        else if (heldProfiles === null) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': truthLabel });
+        else if (heldProfiles.length === 0) truthLine = fillString(S.truthGuiltyCount, { noun: nouns.guilty });
+        else if (heldProfiles.length === 1) truthLine = fillString(oneProfile ? S.truthGuiltyOne : S.truthGuilty, { noun: nouns.guilty, 'profile label': profileLabel[heldProfiles[0]] });
+        else truthLine = fillString(S.truthGuiltyMany, { noun: nouns.guilty, 'profile labels': andList(heldProfiles.map((id) => profileLabel[id])) });
 
         const outcome = rvS.outcome || (isObj(cv.outcomes) && cv.outcomes[s]) || D.gradeVerdict(verdictRaw && verdictRaw.value === 'guilty' ? 'guilty' : 'clear', t.status);
         const outcomeWord = outcome === 'right_clear' && none ? S.outcomeNotNamedInnocent
             : ({ right_guilty: S.outcomeRightGuilty, wrong_guilty: S.outcomeWrongGuilty, missed_guilty: S.outcomeMissedGuilty, right_clear: S.outcomeRightClear })[outcome];
         const good = outcome === 'right_guilty' || outcome === 'right_clear';
 
+        // EP1: a `ko` verdict recorded at a fight's first punch may never reach a knockout, so the card
+        // says how the member was named (`ded_fight:<s>`, written by the runtime's startFight)
+        const vNoun = verdictRaw && verdictRaw.value === 'guilty' ? nouns.guilty : nouns.clear;
+        const byFight = !!verdictRaw && verdictRaw.kind === 'ko' && readValue(g[`ded_fight:${s}`]) === true;
         const verdict = verdictRaw ? {
             value: verdictRaw.value, kind: verdictRaw.kind,
-            line: none ? S.notNamed : fillString(S.verdictLine, { noun: verdictRaw.value === 'guilty' ? nouns.guilty : nouns.clear, 'kind word': kindWord(S, verdictRaw.kind) })
+            line: none ? S.notNamed
+                : byFight ? fillString(S.verdictLineFight, { noun: vNoun, how: S.debriefNamedByFight })
+                    : fillString(S.verdictLine, { noun: vNoun, 'kind word': kindWord(S, verdictRaw.kind) })
         } : null;
 
         let mark = null;
         if (savedMark) {
             const noun = savedMark.mark === 'guilty' ? nouns.guilty : nouns.clear;
             const because = savedMark.because.map((f) => labelOfFact(ctx, f)).filter(Boolean);
-            const prof = savedMark.mark === 'guilty' && savedMark.profile ? (profileLabel[savedMark.profile] || null) : null;
+            const prof0 = savedMark.mark === 'guilty' && savedMark.profile ? (profileLabel[savedMark.profile] || null) : null;
+            const prof = prof0 && !sameWord(prof0, noun) ? prof0 : null;
             mark = {
                 mark: savedMark.mark, profileLabel: prof, because,
                 text: noun + (prof ? ` (${prof})` : '') + (because.length ? fillString(S.noteBecause, { labels: joinList(because) }) : '')
@@ -544,24 +588,36 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             .map((n) => n.text);
 
         let otherProfile = null;
-        if (outcome === 'right_guilty' && savedMark && savedMark.mark === 'guilty' && savedMark.profile && t.matched && savedMark.profile !== t.matched) {
+        if (outcome === 'right_guilty' && savedMark && savedMark.mark === 'guilty' && savedMark.profile && t.matched && savedMark.profile !== t.matched
+            // a suspect can fit several profiles; only a marked profile they fit none of is "the wrong one"
+            && !(t.profiles && t.profiles[savedMark.profile] === 'T')) {
             otherProfile = {
                 truthLabel, markedLabel: profileLabel[savedMark.profile] || '',
                 line: fillString(S.otherProfile, { 'truth profile label': truthLabel, 'marked profile label': profileLabel[savedMark.profile] || '' })
             };
         }
 
+        // E2-d: what a pigeonholed cell's first record route (trigger, object, osint or mail) would have shown, from the
+        // reveal's facts: its place when it names one, else the kind of record ("your research", "your mail")
+        const recordPlace = (clue) => {
+            const cell = cellList.find((c) => c.suspect === s && c.clue === clue);
+            const routes = cell && ctx.intel[cell.fact] && ctx.intel[cell.fact].deduction && Array.isArray(ctx.intel[cell.fact].deduction.routes) ? ctx.intel[cell.fact].deduction.routes : [];
+            const placed = (x) => typeof x.place === 'string' && x.place.trim();
+            const r = routes.find((x) => x && ['trigger', 'object', 'osint', 'mail'].includes(x.via) && (placed(x) || x.via === 'osint' || x.via === 'mail'));
+            if (!r) return null;
+            return placed(r) ? r.place : (r.via === 'osint' ? ctx.S.routeOsint : ctx.S.routeMail);
+        };
         const byCount = (Array.isArray(rvS.byCount) ? rvS.byCount : []).map((e) => ({
             label: e.clue && clues[e.clue] ? clues[e.clue].label || '' : null,
             how: e.how,
-            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true)
+            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true, e.clue ? recordPlace(e.clue) : null)
         })).filter((e) => e.line);
 
         return {
             id: s, name, role: info[s].role,
-            truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, line: truthLine },
+            truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
             verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross',
-            held, why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
+            held, heldNone: held.length ? null : fillString(S.heldNone, { name }), why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
     });
@@ -584,7 +640,8 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         reasonedClears: cards.filter((c) => c.outcome === 'right_clear' && c.mark && c.mark.mark === 'clear' && c.mark.because.length > 0).length,
         rightGuilty, guiltyTotal: rightGuilty + missed, wrongGuilty: count('wrong_guilty'), rightClear: count('right_clear')
     };
-    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear, reasoned: summary.reasonedClears })
+    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear })
+        + (summary.reasonedClears > 0 ? fillString(S.summaryReasoned, { reasoned: summary.reasonedClears }) : '')
         + (summary.early > 0 ? fillString(S.summaryEarly, { early: summary.early }) : '') + '.';
 
     // favours done for a guilty suspect

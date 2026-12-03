@@ -33,7 +33,7 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   copies of the repo; check `df -h / /data` before anything large.
 - **Node:** the default `node` here is v10 and fails on the tests. Prefix every JS command with
   `PATH=/home/deploy/.local/node-v22.11.0-linux-x64/bin:$PATH` (`bin/test-js`, the sim, ink tools).
-- **Ruby:** `RBENV_VERSION=2.7.8` for `bin/rubocop` and the validator if the default fails.
+- **Ruby:** this host has no rbenv; `/usr/bin/ruby` 2.7.0 runs everything (`RBENV_VERSION` does nothing here). Keep code Ruby 2.7-safe.
 - **Rails tests share one test database** with every session. Always run them under the shared lock:
   `flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test <files>`. Never the whole Rails suite.
 - **Disk:** `/data` is about 95 % full. No large outputs in the worktree; keep logs in your scratch folder.
@@ -57,7 +57,17 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 - **Index-only patch** (a shared file with others' unstaged edits): write the blob with `git hash-object -w`, stage it
   with `git update-index --cacheinfo`, check `git diff --cached --name-only` shows only that file, then a plain
   `git commit -m …` with **no pathspec**: `git commit -- <path>` commits the working-tree file and drops the patch.
-- **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
+- **After any temporary-index commit** (`GIT_INDEX_FILE=… commit-tree` or `commit`), refresh the shared index for
+  those paths with `git reset -q HEAD -- <paths>` (index only; the working tree is untouched). A stale shared index
+  made the next agent's commit silently revert six paths (c45d3babd, 3 Dec). Before any commit, `git diff --cached
+  --name-only` must list only your paths; if it lists others, stop and report, never commit over them.
+- **Never swap a file in the shared tree** to compare versions (e.g. putting HEAD's `deduction.rb` in place for a
+  baseline run): other agents test against the tree at the same time. Compare in a `git worktree` or a `git archive`
+  export under `/data/tmp/scratch/`.
+- **No full-repo exports or worktrees** (a checkout is 2.3 GB and `/data` has filled three times on 3 Dec). To
+  compare versions, export only the paths you need: `git archive <rev> -- scripts test/js/<file> | tar -x -C <scratch>`,
+  or `git show <rev>:<path>`. Check `df -h /data` first; stop and report below 2 GB free.
+- **Deleting.** Never `rm` anything, not even your own scratch files (`rm -f` and `rm -r` included). Use `tools/safe-rm.sh`; if it refuses, leave the file and list it in your report.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
   `bin/rubocop` on touched Ruby with no offences; for a fixture, the validator on the `.erb` path, the ink
@@ -75,6 +85,11 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
   edit the same tree, and line numbers in the plan drift).
 
 ## Landing and the integrator
+
+**Gates run in their own checkout.** Many agents share `/data/be-deduction`, and uncommitted work in it changes what
+tests see. A landing gate (full suites, train check, bridges) runs in a detached `git worktree` at the pinned hash
+(e.g. `/data/tmp/scratch/ded-gate-wt`), never in the shared tree; holding commits is not enough.
+
 
 The integrator session (**BE0**; the plan calls it AC0) runs trains. At each milestone (end of wave 1, the
 first engine milestone after wave 3, each fixture's T0, wave 5) the orchestrator sends the branch head hash

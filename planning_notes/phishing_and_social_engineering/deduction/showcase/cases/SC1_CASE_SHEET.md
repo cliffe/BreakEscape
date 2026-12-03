@@ -20,7 +20,7 @@ elimination can make you sure of a fact you never saw.*
 | Features (plan §2) | case-file mode; marks, profile picker, reasons (S22); nudge on with both how-lines; `closeRoute`; `has` + count elimination; the pigeonhole step; `not`; `any`; `guiltyCount`; `count: 1` clues; the pass slot deciding someone; the board from ink (S24); the final call with `requiresAll` and `requireGlobal`; `retry: 1`; strict stakes; the debrief lines; the engine's ending warning at Finish |
 | Cast | 4 suspects, 1 witness, 1 phone handler |
 | Rooms | 4 |
-| Critical path | 17 interactions (§13.0); target play time 6 min |
+| Critical path | 18 interactions (§13.0; BF-SC1: the call's confirm now counts); target play time 6 min |
 | Combat | none: `"disableAttacks": true` |
 | Prefixes | every id, global, task and trigger in this case starts `sc1_` or `t_sc1_` |
 
@@ -76,12 +76,13 @@ Exact field values. `takeable` is `false` unless stated. No object has `triggerO
 - **`sc1_vanity_case`**: `"type": "suitcase"`, `"name": "Vanity case"`, the same lock fields, `"observations": "A small vanity case with a brass lock. The tag reads A. P."`, `"contents"`: **`sc1_landing_print`**: `"type": "notes"`, `"name": "Instant photo"`, `"takeable": true, "readable": true`, `"text": "An instant-camera print, written on the white strip: '20:57, the landing'. Ada Pellow's selfie on the upstairs landing. At the far end of the study corridor, behind her, a figure: too dark to make out."`.
 - **`sc1_photo_tablet`**: `"type": "tablet"`, `"name": "Photo tablet"`, `"locked": true, "lockType": "pin", "requires": "0614"`, `"observations": "The house's shared photo tablet. Everyone's pictures end up here."`, `"contents"`: **`sc1_garden_photo`**: `"type": "notes"`, `"name": "Garden photo"`, `"takeable": true, "readable": true`, `"text": "Garden photo, 21:02, from the shared album: Mira Kestrel and Dr Lark on the terrace, coffee cups in hand, the storm clouds behind them."`.
 - **`sc1_keypad_outside`**: `"type": "notes"`, `"sprite": "m09_keypad1"`, `"name": "Study keypad"`, `"readable": false`, `"observations": "The study door's keypad. Its little screen: 'Last code used, before you: 21:01'. The full log is on the panel inside."`. Grants nothing.
-- **`sc1_keypad_log`**: `"type": "notes"`, `"sprite": "m10_keypad_plate1"`, `"name": "Keypad app log"`, `"readable": false`, `"observations": "The keypad's app panel, inside the study door."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Study keypad, codes issued", "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01." }, { "type": "grant_facts", "facts": ["sc1_partner_door", "sc1_cook_door", "sc1_niece_door", "sc1_doctor_door"], "place": "the keypad log in the study" } ]`. No `contents`, no `minigameData`, not takeable: DL25 and DL26 quiet (fixture D's `d_volkov_ticket` is the same shape).
+- **`sc1_keypad_log`**: `"type": "notes"`, `"sprite": "m10_keypad_plate1"`, `"name": "Keypad app log"`, `"readable": false`, `"observations": "The keypad's app panel, inside the study door."`, `"triggerOnInteract"`: `[ { "type": "hint", "title": "Study keypad, codes issued", "display": "panel", "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01. Then 21:14: you, on the police code. The panel records codes, not people: it can't say who typed one." }, { "type": "grant_facts", "facts": ["sc1_partner_door", "sc1_cook_door", "sc1_niece_door", "sc1_doctor_door"], "place": "the keypad log in the study" } ]`. BF-SC1: the hint is a readable panel (`display: "panel"`, DL42 quiet); neither log entry names a suspect's code. `sc1_keypad_outside` gains an `observationVariants` entry on `sc1_study_seen`: "The keypad's little screen: 'Last code used: 21:14'. That was you." No `contents`, no `minigameData`, not takeable: DL25 and DL26 quiet (fixture D's `d_volkov_ticket` is the same shape).
 - **`sc1_sticky_note`**: `"type": "notes"`, `"sprite": "notes_postit1"`, `"name": "Sticky note"`, `"takeable": true, "readable": true`, `"observations": "A yellow sticky note on the desk."`, `"text": "Photo tablet PIN 0614. (Aubrey, you WILL forget again.)"`. Not a clue; no trigger.
 - **`sc1_last_letter`**: `"type": "notes"`, `"name": "Sir Aubrey's last letter"`, `"takeable": true, "readable": true`, `"observations": "An unsealed letter on the side table."`, `"text"`: a short letter to the household about the house, the storm and the port he was saving for the fish course. It names no guest and adds no case fact (the data agent writes it within that rule, 40 to 70 words).
 
-The study door, the desk, the two cases and the tablet are the only locks. Ashdown's key (§3) and the start
-lockpick both open all three key locks (P-d).
+The study door, the desk, the two cases and the tablet are the only locks. Ashdown's key (§3) is the only way
+into the desk and the two cases (BF-SC1: the start lockpick is removed so the kind word matters; the three locked
+objects' `observations` point at her, "Mrs Ashdown keeps the house keys"). (P-d.)
 
 ## 3. NPC records
 
@@ -115,8 +116,7 @@ Top level: `"player": { "id": "player", "displayName": "House-sitter", "spriteSh
 narrator, a country house in a storm.", "language": "en-GB" } }`; `"show_scenario_brief": "once"`;
 `"disableAttacks": true`; `"startItemsInInventory"`: the phone `{ "type": "phone", "name": "Your phone",
 "takeable": true, "phoneId": "player_phone", "npcIds": ["sc1_inspector"], "observations": "Inspector Dace's
-number is the last one you dialled." }` and `{ "type": "lockpick", "name": "Lockpick", "takeable": true,
-"observations": "You set up this house's locks. You kept a set of picks." }`.
+number is the last one you dialled." }` only (BF-SC1: no lockpick). `"ambientConsumables": false` (BF-SC1: the kettle and the tray are scenery, not pickups).
 
 ## 4. The `social.deduction` block
 
@@ -196,7 +196,7 @@ Write it as below. Key order as in fixture B. Every `text` and `label` here is f
 ```
 
 Notes for the data agent:
-- `strings`: only these four overrides (all in `OVERRIDABLE_KEYS`, `deduction-strings.js:14-17`; `stakesStrict`
+- `strings` (BF-SC1 adds `notesHow` "The call is made here once Inspector Dace arrives. Until then your marks are notes." (DL43 quiet), `makeCall` "Name the poisoner" and `confirmCall` "Give Dace the names", now overridable; the task title is "Make the call when the inspector arrives"): originally only these four overrides (all in `OVERRIDABLE_KEYS`, `deduction-strings.js:14-17`; `stakesStrict`
   begins with the engine text, as DL9 requires). The plan's "Name the poisoner" button is **not** overridable
   (`makeCall` is a fixed row), so it is dropped (§15).
 - `closeHint` is set although `when: "final"` does not need it (it shows once every guest is marked).
@@ -442,10 +442,10 @@ VARs: `sc1_dace_briefed`, `sc1_inspector_here`, `sc1_study_seen`, `deduction_clo
 | `start` | Router: `{deduction_closed: -> after_close}`, then `{sc1_dace_briefed: -> hub}`, else → `first_call` | none | entry (the player phoning first) |
 | `first_call` | The timed call's target (60 s) and the first-phone route. First beat: `~ sc1_dace_briefed = true` and the line tagged `#set_global:sc1_dace_briefed:true`. Content: a tree is down on the road, she is a few minutes out; she needs one name; the board holds the profile; **the warning (P-l)**: name the wrong guest and the poisoner walks out with the storm, and she acts on every name. Then the block `{ sc1_dace_briefed: … }` with the study code **1847** (Sir Aubrey gave it to the station after a break-in) → `hub.topics` | `#set_global:sc1_dace_briefed:true` | — |
 | `hub` | Re-entry line (she picks up on the second ring) | none | — |
-| `hub.topics` | In this order: "What's the study code again?" → `code`; "Read me what's on your board." → `board`; "Where do I stand on each guest?" → `nudge`; "I've been in the study." → `study`; "I'm ready. Get here as fast as you can." → `come_now`; "I'll call you back." → `bye` | none | `code`, `board`, `nudge`: `{not deduction_closed}`; `study`: `{sc1_study_seen and not deduction_closed}`; `come_now`: `{not sc1_inspector_here and not deduction_closed}`; `bye` ungated |
+| `hub.topics` | In this order: "What's the study code again?" → `code`; "[Let me read you my board.]" → `board`; "[Who can I settle yet?]" → `nudge`; "I've been in the study." → `study`; "[I'm ready for you. Come now.]" → `come_now`; "[Talk later.]" → `bye` | none | `code`, `board`, `nudge`: `{not deduction_closed}`; `study`: `{sc1_study_seen and not deduction_closed}`; `come_now`: `{not sc1_inspector_here and not deduction_closed}`; `bye` ungated |
 | `code` | The study code again, inside `{ sc1_dace_briefed: … }`; re-askable for good (README lesson: a code in a once-only line strands the player) | none | → `hub.topics` |
 | `board` | "Go on, open it, I'm listening" on a line tagged `#trigger_minigame:case-file|mode=deduction`; after it a resume line ("Right. Keep going.") | `#trigger_minigame:case-file|mode=deduction` | → `hub.topics` |
-| `nudge` | The per-suspect warning lines, one per guest in suspect order, the same template for all four: `{deduction_decidable_<s>: <surname> can be settled on what you hold. - else: Don't name <surname> on a hunch; it isn't settled yet.}` (multi-line blocks), then one closing line: one call, so make it count | none | → `hub.topics` |
+| `nudge` | BF-SC1: one short line per guest in suspect order, `{deduction_decidable_<s>: <surname>: settled. - else: <surname>: not yet.}`, then the count line in two ink lines (word cap), said in every state and naming no guest, room or time: "One more thing. You won't find every clue in this house written down." / "Where the profile says how many did something and you've placed the rest, whoever's left is your answer. Count it." No `countOnly`, no board marker: the player counts. (Thorne's `in_corridor` has an npc route only, so it is settled by count; the debrief names that with `pigeonholeNoRecord`.) | none | → `hub.topics` |
 | `study` | Neutral reply to the study visit: Sir Aubrey wrote his letters there; if there is a last one, read it, families ask. Points at the optional task; grants nothing | none | → `hub.topics` |
 | `come_now` | `~ sc1_inspector_here = true`, then her line tagged `#set_global:sc1_inspector_here:true` (she'll put her foot down; headlights soon). The car hint comes from `t_sc1_car` | `#set_global:sc1_inspector_here:true` | → `hub.topics` |
 | `bye` | Short reply | `#exit_conversation` | → `hub.topics` |
@@ -491,12 +491,12 @@ non-DL notes: the generic suggestions (VM, music, hostiles, patrols); possibly a
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (17 interactions, §0.5)
+### 13.0 Critical path (18 interactions, §0.5; BF-SC1)
 
 1–3 Ashdown's three topics; 4 the kind word (desk key); 5 kitchen: pick up the slip; 6 Dace's call (or phone
 her) for the code; 7 the study keypad; 8 the keypad log; 9 the sticky note; 10 the tablet PIN; 11 the garden
 photo; 12 the briefcase; 13 the agreement; 14 phone Dace "I'm ready" (or wait for the car); 15 open the case file
-and mark four guests; 16 make and confirm the call; 17 Finish. Optional: the will, the vanity case, the guests'
+and mark four guests; 16 make the call; 17 confirm it; 18 Finish. (The lockpick is gone: the desk key from the kind word, step 4, is the only way into the desk and both cases, so steps 4 and 12 are now required together.) Optional: the will, the vanity case, the guests'
 talk, the letter, the board from Dace's ink.
 
 ### 13.1 Jobs
@@ -518,9 +518,9 @@ on port 3043.
 5. Phone Dace (or wait 60 s). Assert `sc1_dace_briefed` true and the code line shown.
 6. Study: keypad 1847; assert `sc1_study_seen`. Read the keypad log. Assert 3 new clues (Ashdown already gave Kestrel's), one "Noted" toast each, with their place;
    Pellow clear with the **card** how-line; `deduction_decidable_sc1_partner` false.
-7. Phone Dace → "Read me what's on your board." Assert the board opens in deduction mode without the final-call
-   button, closes, and the chat resumes at Dace's resume line (S24). Ask "Where do I stand": assert the Pellow and
-   Lark lines read "can be settled", Thorne and Kestrel "don't name … on a hunch".
+7. Phone Dace → "Let me read you my board." Assert the board opens in deduction mode without the final-call
+   button, closes, and the chat resumes at Dace's resume line (S24). Ask "Who can I settle yet": assert the Pellow and
+   Lark lines read "settled", Thorne and Kestrel "not yet", then the count line, with no mention of the corridor or nine o'clock.
 8. Sticky note, tablet 0614, pick up the garden photo. Assert **1** new clue (Kestrel's; the slip already granted Lark), one "Noted" toast with its place; Kestrel clear; Thorne `decidedBy: "count"` with his `at_nine` and `gain` cells **blank** (the
    aha moment); `deduction_decidable_sc1_partner` true; the nudge how-line for Thorne is the **count** line.
 9. Briefcase with the desk key; pick up the agreement; assert `sc1_partner_gain` held.
@@ -557,7 +557,7 @@ assert the debrief reopens, the outcomes are still unwritten until disclosure, a
 | P-a | Same NPC mechanics | Holds: no guest has an influence block; each has 2 topics (1 guarded, 1 warm) plus "Leave it there."; no refusal words (no block); no kind word | §3, §11.2 |
 | P-b | Own topics grant evenly | Holds: no guest topic grants | §11.2 |
 | P-c | Witnesses cover every suspect equally | Holds: each of Ashdown's three topics names all four guests once (one granting line, three neutral) | §11.1 |
-| P-d | Locks are not tells | Holds: Thorne's briefcase and Pellow's vanity case, one key and one lockpick path, identical lock fields | §2.1 |
+| P-d | Locks are not tells | Holds: Thorne's briefcase and Pellow's vanity case, one key path (the lockpick was removed in BF-SC1), identical lock fields | §2.1 |
 | P-e | Help and favours do not track guilt | N/A: no favours or volunteers | — |
 | P-f | Records verify both ways | Holds: the slip and the photo place two clear guests; the landing print places Pellow and a blurred second figure (Thorne's place at nine is only ever known by pigeonhole); the will clears two and the agreement marks Thorne | §5 |
 | P-g | Voice | Holds by spec: one warm and one guarded line each; four guarded shapes, Lark's shares Thorne's construction; blind-read target: no split between Thorne and the three | §11.2 |
@@ -581,7 +581,7 @@ assert the debrief reopens, the outcomes are still unwritten until disclosure, a
 5. Ashdown's thresholds: `wary` −30 (plan), plus `refuses` −45 and `reports` −60 (DL12 asks for `reports`). The
    plan's "−15 per clue topic" is fixture B's charge: the first question is free.
 6. `onMissedGuilty` also holds `fail_mission` (strict: "one wrong or missed call"; fixture D does the same).
-7. The start inventory has the lockpick the plan names as the second way into the desk and cases. R1/m5: it carries `puzzle_graph_unlocks` for the three key locks and says picking takes a while; the kind word's key is the quick way, and Ashdown adds a pointer to the optional letter.
+7. (Superseded by BF-SC1: the lockpick is removed.) The start inventory had the lockpick the plan named as the second way into the desk and cases. R1/m5: it carries `puzzle_graph_unlocks` for the three key locks and says picking takes a while; the kind word's key is the quick way, and Ashdown adds a pointer to the optional letter.
 11. R1 changes: the print shows a blurred figure; `sc1_partner_at_nine` is earned only from Dace's `after_close` (global `se_intel_sc1_partner_at_nine` added); the log lists the police emergency code; the start phone carries `puzzle_graph_unlocks: [sc1_study]`; credits add the retry line.
 8. The keypad log is a `notes`-type panel with a `triggerOnInteract` hint and grant (fixture D's ticket shape),
    so its route is `via: "object"`.

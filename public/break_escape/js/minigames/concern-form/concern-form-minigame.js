@@ -19,7 +19,8 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import {
-    KINDS, normaliseConfig, concernText, kindLabel, assessReport, feedbackFor, concernRecord, shownTone
+    KINDS, normaliseConfig, concernText, kindLabel, assessReport, feedbackFor, concernRecord, shownTone,
+    applyShowIf, chipNotes, conclusionHold
 } from './concern-form-model.js';
 
 function el(tag, className, text) {
@@ -55,7 +56,8 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         super.init();
         this.container.classList.add('cf-minigame-container');
         const raw = isObj(this.params.config) ? this.params.config : this.params.episode?.concernForm;
-        this.config = normaliseConfig(raw);
+        // R3-6.2: chips with a `showIf` that fails are left out, read once as the form opens
+        this.config = applyShowIf(normaliseConfig(raw), window.gameState?.globalVariables);
 
         const root = el('div', 'cf-root');
         root.setAttribute('role', 'region');
@@ -168,6 +170,13 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         h.dataset.autofocus = '1';
         p.appendChild(h);
 
+        // R3-6.2: with no fact chip on show (every one gated, none found yet) say so, not an empty list
+        if (!this.config.factChips.length) {
+            const none = el('p', 'cf-facts-none', this.text('factsNone'));
+            none.setAttribute('role', 'status');
+            p.appendChild(none);
+        }
+
         for (const kind of this.config.kinds.map((k) => k.id)) {
             const chips = this.config.factChips.filter((c) => c.kind === kind);
             if (!chips.length) continue;
@@ -231,7 +240,8 @@ export class ConcernFormMinigame extends SocialOverlayScene {
                 p.appendChild(done);
             } else {
                 if (heldByConclusion) {
-                    const note = el('p', 'cf-must-remove', this.text('mustRemoveConclusion'));
+                    // R3-6.2: a picked conclusion's own `feedback` stands in for the generic line
+                    const note = el('p', 'cf-must-remove', conclusionHold(this.config, assess));
                     note.setAttribute('role', 'status');
                     p.appendChild(note);
                 }
@@ -289,6 +299,12 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         fb.setAttribute('role', 'status');
         fb.dataset.tone = tone;
         fb.appendChild(el('p', 'cf-feedback-line', feedbackFor(this.config, tone, assess)));
+        // R3-6.2: a picked fact chip's own reason, as a note; it never holds Done back
+        for (const n of chipNotes(assess)) {
+            const note = el('p', 'cf-chip-note', n.text);
+            note.dataset.chip = n.id;
+            fb.appendChild(note);
+        }
         // The guidance is on the intro already. Under the feedback it shows once, and only when it is
         // not on screen already, so it does not repeat under every check (E16 MINOR-2).
         if (this.config.guidance && !this._guidanceShown && !this.stageEl?.querySelector?.('.cf-guidance')) {
@@ -362,8 +378,10 @@ export class ConcernFormMinigame extends SocialOverlayScene {
     _askClose() {
         const box = el('div', 'cf-close-ask');
         box.setAttribute('role', 'alertdialog');
-        box.setAttribute('aria-label', this.text('closeAsk'));
-        box.appendChild(el('p', 'cf-close-ask-text', this.text('closeAsk')));
+        // BC3: a checked report with Done on screen is ready but unsent; say so.
+        const askKey = this.stageEl && this.stageEl.querySelector('.cf-finish') ? 'closeAskReady' : 'closeAsk';
+        box.setAttribute('aria-label', this.text(askKey));
+        box.appendChild(el('p', 'cf-close-ask-text', this.text(askKey)));
         const keep = el('button', 'cf-close-keep minigame-button', this.text('keepGoing'));
         keep.type = 'button';
         const leave = el('button', 'cf-close-leave minigame-button', this.text('closeAnyway'));
@@ -405,7 +423,8 @@ export class ConcernFormMinigame extends SocialOverlayScene {
                 checked: this.checked,
                 minFacts: this.config?.minFacts ?? null,
                 missingRequired: Array.isArray(a.missingRequired) ? a.missingRequired.map((c) => c.id) : [],
-                live: this._live
+                live: this._live,
+                factsNone: !(this.config?.factChips || []).length
             }
         };
     }

@@ -126,6 +126,7 @@
     "solvedTask": "b_case_solved"
    },
    "nudge": true,
+   "countsView": "list",
    "skeleton": {
     "b_okoro_access": {
      "suspect": "ded_b_okoro",
@@ -602,6 +603,7 @@
     }
    },
    "nudge": true,
+   "countsView": "list",
    "markedLabel": "cult sign",
    "strings": {
     "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",

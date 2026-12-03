@@ -110,6 +110,23 @@ test('gameConfirm has no close X, both buttons named, and Esc resolves false', a
     assert.equal(await no, false);
 });
 
+// EP1 (lodge plan §8.1): safeFirst puts the cancel ("Not yet") first; it is focused either way
+test('gameConfirm safeFirst: the cancel button comes first and has focus; the default order is unchanged', async () => {
+    reset();
+    const a = gameConfirm('Start a fight?', 'Fight', 'Not yet', { safeFirst: true });
+    let labels = [...document.querySelectorAll('.game-confirm-buttons button')].map((b) => b.textContent);
+    assert.deepEqual(labels, ['Not yet', 'Fight']);
+    assert.ok(document.activeElement === document.querySelector('.game-confirm-cancel'), 'the safe button has focus');
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(await a, false);
+    reset();
+    const b = gameConfirm('Go?', 'Go', 'Stay');
+    labels = [...document.querySelectorAll('.game-confirm-buttons button')].map((x) => x.textContent);
+    assert.deepEqual(labels, ['Go', 'Stay']);
+    document.querySelector('.game-confirm-cancel').click();
+    await b;
+});
+
 test('gameDisplay keeps its close X and has no button row (it is not a confirm)', () => {
     reset();
     gameDisplay('Body', 'Title');

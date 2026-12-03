@@ -91,6 +91,7 @@
       "flagConfirmBody",
       "flagConfirmBodyClosed",
       "flagConfirmStep",
+      "highlightAnomaly",
       "flagRejectedBody",
       "instructionText",
       "flagCue",
@@ -255,12 +256,19 @@
       "headerRef",
       "claimsManager",
       "openVar",
+      "requiresGlobal",
+      "lockedMessage",
       "formTitle",
       "outcomeSpeaker",
       "outcomeQuoteSection",
       "outcomeQuotes",
       "submittedVar",
-      "headerOrg"
+      "headerOrg",
+      "sectionDefaults",
+      "refLabel",
+      "managerLabel",
+      "submitLabel",
+      "submittedLabel"
     ]
   },
   "claims_management_system": {

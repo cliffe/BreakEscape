@@ -49,7 +49,7 @@ module BreakEscape
     # declares logSources, so no existing scenario gains a row, a state key or an answer field.
     test 'no scenario outside test_ops_* and demo_ops_* declares logSources' do
       root = File.expand_path('../../../scenarios', __dir__)
-      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit]
+      allowed = %w[test_ops_ demo_ops_ showcase_deduction_kit eh_lodge]
       files = Dir.glob(File.join(root, '*', '**', '*.json{,.erb}')).reject { |f| allowed.any? { |a| File.basename(File.dirname(f)).start_with?(a) } }
       files = files.reject { |f| allowed.any? { |a| f.sub("#{root}/", '').start_with?(a) } }
       assert_operator files.size, :>, 50, 'the scan finds the scenarios'

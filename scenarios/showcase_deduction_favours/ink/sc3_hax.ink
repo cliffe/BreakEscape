@@ -3,6 +3,10 @@
 // Synced scenario global.
 VAR sc3_briefed = false
 VAR deduction_closed = false
+// Synced scenario global.
+VAR sc3_drawer_open = false
+// Synced scenario global.
+VAR sc3_pass_off = false
 
 === start ===
 { deduction_closed:
@@ -13,8 +17,7 @@ VAR deduction_closed = false
 }
 Morning. You're signed in as a day member at Quayside Works. Four members could be working the drop.
 My laptop's in the meeting pod. The case file holds the Collector profile. Match the records, not the faces.
-People here will ask you for little favours. They're a friendly lot.
-Don't do favours for anyone you haven't cleared.
+People here will ask you for little favours. Help the ones you've checked.
 You get one call, and I act on every name you give me. Make it count.
 -> hub.choices
 
@@ -31,9 +34,12 @@ You get one call, and I act on every name you give me. Make it count.
 + [Talk later.] -> bye
 
 === start_tip ===
-The floor plan on the wall first. Then the members' PC: the forum shows where each post was sent from.
-Then see what's locked away at reception.
-Your kit has a pick that likes old desk locks. Use it before you owe anyone anything.
+The floor plan on the wall first, then the members' PC. The forum shows where each post was sent from.
+{ sc3_pass_off or sc3_drawer_open:
+    The reception drawer's open now. That's where the parcel book is kept.
+- else:
+    The key to the parcel book is behind the IT cupboard door.
+}
 -> hub.choices
 
 === profile ===

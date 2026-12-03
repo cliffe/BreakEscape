@@ -11,12 +11,15 @@
  *   title, logType, logEntries[], anomaly, threatIntel, accountHistory,
  *   flagActionLabel, flagConfirmTitle, flagConfirmBody, flagRejectedBody (optional),
  *   flagConfirmStep (optional: the line above the confirm body; default "NEXT STEP: press CONFIRM..."),
+ *   highlightAnomaly (optional, default true: false drops the amber pre-highlight of the
+ *                     anomaly row, and of its rows in an audit_log tab, so the player has to
+ *                     find it from the evidence),
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
  *   instructionText — one line in the status bar on the log tab ("Click a row to read it...")
- *   flagCue         — true: with an anomaly and no instructionText, a default line names the flag button
- *     (opt-in per log; DEFAULT_FLAG_CUE below sets it for logs that do not say)
+ *   flagCue         — false opts out of the default: with an anomaly and no instructionText, a default line names the flag button
+ *     (on by default; DEFAULT_FLAG_CUE below sets it for logs that do not say)
  *   completeBanner  — shown once the investigation is complete
  *   nextTabPrompt   — shown after flagging when requireAllTabs still needs a tab
  *   nextTabButton   — the button that opens that tab
@@ -47,9 +50,9 @@ export function logFilterCountText(matching, total) {
     return `RESULTS: ${matching} ${matching === 1 ? 'match' : 'matches'}, ${total - matching} dimmed`;
 }
 
-// R1-O1: the flag-step cue is opt-in per log (flagCue: true), so scenarios that are not cases render as they
-// did before d1f1917ac. To turn it on by default later, flip this one constant to true.
-const DEFAULT_FLAG_CUE = false;
+// R1-O1: the flag-step cue is on by default (owner, 3 Dec): any log with an anomaly shows it unless it sets
+// its own instructionText or flagCue: false. Flip this one constant to false to make it opt-in again.
+const DEFAULT_FLAG_CUE = true;
 
 export class LogFilterMinigame extends MinigameScene {
     // Draws in the shared console window (UI decision X8): title bar and X come from there
@@ -214,6 +217,8 @@ export class LogFilterMinigame extends MinigameScene {
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
         this._flagCue          = typeof sd.flagCue === 'boolean' ? sd.flagCue : DEFAULT_FLAG_CUE;
+        // Amber pre-highlight of the anomaly row; a scenario can turn it off (sis02, owner pick 3 Dec)
+        this._highlightAnomaly = sd.highlightAnomaly !== false;
         this._instructionText  = sd.instructionText || '';   // optional one-line cue in the status bar
         this._flagRejectedBody = sd.flagRejectedBody || '';   // optional text shown when a non-anomalous row is flagged
         this._additionalTabs   = sd.additionalTabs   || [];
@@ -688,10 +693,22 @@ export class LogFilterMinigame extends MinigameScene {
         // Body
         const tbody = document.createElement('tbody');
         const isAnomaly = (entry) => {
-            if (!this._anomaly) return false;
-            return entry.account === this._anomaly.account ||
-                   entry.user === this._anomaly.account ||
-                   (entry.status === this._anomaly.status && entry.sourceIp === this._anomaly.sourceIp);
+            if (!this._anomaly || !this._highlightAnomaly) return false;
+            // An anomaly with no `account` (a `user`-keyed one over explicit entries, or a keyless one)
+            // used to compare undefined === undefined and mark every row (EQ15): match it by user and IP.
+            // An anomaly keyed only by `status` and `sourceIp` (no account, no user) keeps its old marking:
+            // the rows with that status on that IP.
+            const a = this._anomaly;
+            if (a.account == null && a.user == null && (a.status != null || a.sourceIp != null)) {
+                return entry.status === a.status && entry.sourceIp === a.sourceIp;
+            }
+            // A user-keyed anomaly marks the one session that flags. The synthetic VPN log copies `user`
+            // into `account`, and VPN rows have no status/sourceIp, so the account clause below compared
+            // undefined === undefined and marked all 50 sis01 rows (pre-deploy proof, 3 Dec).
+            if (a.account == null || a.user != null) return this._isAnomalyEntry(entry);
+            const byStatusIp = (a.status != null || a.sourceIp != null) &&
+                entry.status === a.status && entry.sourceIp === a.sourceIp;
+            return entry.account === a.account || entry.user === a.account || byStatusIp;
         };
 
         for (const entry of this._logEntries) {
@@ -1349,7 +1366,9 @@ export class LogFilterMinigame extends MinigameScene {
                 this._anomaly && entry.operator === this._anomaly.account;
             const isError = entry.errorClass === true || entry.result === 'ERR';
 
-            if (isAnomalyEntry) tr.classList.add('lf-audit-anomaly-row');
+            // highlightAnomaly: false also drops the amber row and chevron here; the row still opens its detail
+            const markAnomaly = isAnomalyEntry && this._highlightAnomaly;
+            if (markAnomaly) tr.classList.add('lf-audit-anomaly-row');
             if (isError)        tr.classList.add('lf-audit-error-row');
 
             for (const f of auditFields) {
@@ -1357,7 +1376,7 @@ export class LogFilterMinigame extends MinigameScene {
                 if (f.key === 'operator') {
                     td.classList.add('lf-audit-operator');
                     td.textContent = entry[f.key] || '-';
-                    if (isAnomalyEntry && entry.command === 'WRITE_CONFIG') {
+                    if (markAnomaly && entry.command === 'WRITE_CONFIG') {
                         const chev = this._el('span', 'lf-audit-chevron');
                         chev.textContent = ' ►';
                         td.appendChild(chev);
@@ -1500,7 +1519,7 @@ export class LogFilterMinigame extends MinigameScene {
         // The cue ends once the login is flagged (sis01 reading R2 m4)
         // A log with a flag target says what the step is, without saying which row: the scenario's
         // own instructionText wins, else a plain default naming the flag button (playtests A and C)
-        // Off unless the log opts in (flagCue: true); the one-line flip to turn it on for every log is DEFAULT_FLAG_CUE (R1-O1)
+        // On by default (DEFAULT_FLAG_CUE); flagCue: false opts out (R1-O1)
         const cueText = this._instructionText
             || (this._anomaly && this._flagCue ? `Select the entry that doesn't fit, then press [${this._flagActionLabel}].` : '');
         if (cueText && !this._sessionFlagged) {

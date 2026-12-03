@@ -482,3 +482,102 @@ None.
 ## Round 3 outcomes
 
 Round 3 outcomes: loop closed after round 3 (0B/0M). m1 Dace after_close rewritten (deduction_solved VAR, grant before goodbye); m2 route place is now "the garden photo, by elimination"; m3 keypad screen and log say "before you: 21:01"; m4 Lark says "Everyone's photos end up on the house's tablet". Validator 0 errors, dialoguelint none, inkcheck and loopcheck clean. Blind read (fresh Sonnet): Niece 2, Cook 3, Thorne 6, Lark 6; no hard fact; four guest shapes identical.
+
+## R3 live run
+
+Run on the keyless server on :3089 at HEAD `8a7bb08c2` (`git status --short` showed 17 entries before the run, all others' work; none in this file). Logs and screenshots: `/data/tmp/scratch/ded-sc1live/`.
+
+Method. `swap-scenario-game.rb test_social_slice scenarios/showcase_deduction_board` failed twice at bootstrap (games 1446 and 1451): the harness waited 60 s for the page, then the tutorial prompt and the "Continue?" card never cleared. Logs are `attempt1-sc1-board.*`. `new-game.rb showcase_deduction_board` (the method `run-suite.sh` uses) bootstraps cleanly, so every job after that uses it. Each job is one fresh game and one `playtest-session.js` run, scored with `check-bridge.mjs --expect`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1453 | 56/59 | seq 131 (see below) | `sc1-board.log`, `sc1-board.check` |
+| 2 sc1-decline | 1457 | 23/23 | none | `sc1-decline.log` |
+| 3 sc1-reload | 1459 | 32/32 | none | `sc1-reload.log` |
+| 4 sc1-retry | 1461 | 26/26 | none | `sc1-retry.log` |
+
+Job 1 detail. The first open is fine: `interact sc1_case_file` (seq 28 to 31) opens `intel-board`, and `waitBoard` is true (seq 33). Later the bridge walks from the kitchen back into the dining room and tries the case file again. `moveToNear` fails twice with `arrived-but-outside-plain-range` (seq 123, 125; the pathfinder ends about 40 to 70 px short, at (76,169) and (100,142)). The next `interact` (seq 127) gets `no-effect-confirmed` at distance 46. So the board never opens, `waitBoard` is false (seq 131, the first failure), and seq 133 and 247 fail on the missing board. This is not explained yet: the probes below start from the room's start point, not from the kitchen door, so they do not cover this walk. The owner should look at the walk from the kitchen door to the case file.
+
+First-click check (R3-1.5). Scratch bridges in `approach/`, one fresh game each, a `moveTo` to a point N, E or S of the case file, then one `interact sc1_case_file`:
+
+| Approach | Game | Result of the one interact | Board opened |
+|---|---|---|---|
+| north, (116,86) | 1463 | ok, mode `approach-click-acted`; the entity reports distance 35.7 (not in range when reported) | yes (`intel-board`) |
+| east, (138,110) | 1464 | ok, mode `direct`, distance 17.6 | yes |
+| south, (116,134) | 1466 | ok, mode `direct`, distance 5 | yes |
+
+All three open on the first call, from the start of the room. The north case is worth a look: the click acted from 35.7 px away and the probe does not show whether that is the engine's approach-click or a near miss.
+
+Screenshots.
+- Dining table with the case file: `shots/dining-case-file.png` (the case file is on the table, the player stands beside it).
+- Library: `shots/library-room-m09-front-equivalent.png`. `room_m09_front` is not a room in this scenario, so this is `sc1_library`. It shows Dr Edwin Lark (`sc1_doctor`), the leather briefcase (`sc1_briefcase`), the red vanity case (`sc1_vanity_case`) and the study keypad on the wall (`sc1_keypad_outside`).
+- North, east and south approach shots: `approach-north.png`, `approach-east.png`, `approach-south.png` (after the board opens).
+
+Stopped the server on :3089 after the run.
+
+## R3 follow-ups: case file reach, library map
+
+Static analysis only (no live game; the fix is unproven in a live run and needs the sc1-board bridge re-run).
+
+### 1. The case file did not reopen from the kitchen side
+
+Cause: the bridge was not wrong and no collision rect was involved. `room_meeting` has no `Object Layer 1` collision rects; the blockers are the four table sprites (legacy table body: the bottom quarter of each sprite, inset 10 px, padded by the path grid). Together they form a solid block about x 84 to 236, y 140 to 170. The case file at tile (3,3) has its centre at (116,110), on the table's far (north) edge. Standing within the 32 px gather radius of it means standing north of the table (feet at y 137 or less). From the kitchen door the nearest standing point `moveToNear` chose was west of the file at (88,104), which the pathfinder could not reach from the south strip, so it fell back to the nearest reachable cell: the south edge of the table, (100,173) feet, plain distance 46 from the file. The click then found nothing inside the gather radius (hence `no-effect-confirmed`; the engine's 14.6 px figure measures from a facing offset). The first game worked only because the player started in the middle and the chosen spot (140,104) is on the north strip. The north-first-click at 35.7 px was the engine's own approach-click and is fine.
+
+Fix: the case file moved to tile (3.8, 3.5), centre about (142,126), on the table's top surface. That is within range from both sides of the table: standing on the north strip (feet y 137, centre y 106) the distance is about 20 px, and standing at the south edge (feet y 172 or more, centre y 141) it is about 16 px. The x was chosen to line up with the gap between the two chairs under the table (x 121 to 162), so the south approach is not behind a chair. The doors the player uses are both on the west wall (south door to the kitchen, north door to the library); the case file is now reachable from either strip without using the west corridor.
+
+### 2. Library map
+
+`room_m09_front` was replaced by `room_uni_special` (10x10, "SPECIAL COLLECTIONS" sign, four bookcases, red carpet, a big reading table, a display case, a portrait; no STAFF ONLY, records or returns signs). `scripts/check_door_lanes.py --maps`: clear on N, S, E and W; the scenario run reports 6 doors clear, 0 blocked. Candidates seen and rejected: `room_aw_*` (queue and service-counter signs), `room_uni_common`, `room_uni_foyer` (student-union look), `room_uni_seminar` (bare teaching room), `room_ceo` and `room_lw_ceo` (used for or too close to the study). `room_uni_special` is the library-looking one; its only signage reads as a library's.
+
+Positions (tile units; the map's bookcases do not collide, the table, chairs and cabinet are in the 3 to 7 and 8 columns):
+
+| Object or NPC | Was | Now |
+|---|---|---|
+| `sc1_keypad_outside` | (2,2) | (2,1), on the wall beside the north door |
+| `sc1_library_desk` | (2,3) | (2,4), west of the table |
+| `sc1_photo_tablet` | (5,4) | (8,4), east strip |
+| `sc1_briefcase` | (8,3) | (8,5), east strip |
+| `sc1_vanity_case` | (7,2) | (8,6), east strip |
+| `sc1_doctor` (Dr Lark) | (6,5) | (5,8), south of the table (the old spot is on it) |
+
+Why they moved: the old spots would sit on the table, the bookcases or the top-right cabinet. The east strip (x 256 to 288) is free floor beside the chair at x 224 to 241. The SC1 bridges use ids only (`moveToNear`, `interact`, `enter`), so none changed. Not yet checked live: the keypad on the wall row and the three items in the east strip need a screenshot in the next live run.
+
+## R3 re-run
+
+Run after commit `03ad39f1b` (case file at (3.8, 3.5); library on `room_uni_special`). HEAD at the start: `03ad39f1b157a19332fab19d17faccb62c112a1e`. Keyless server on :3089, started at that HEAD and stopped after the run. Method as in R3 live run: `new-game.rb showcase_deduction_board`, one fresh game per job, `playtest-session.js` then `check-bridge.mjs --expect`. Disk before each job stayed above 800 MB free (`/data` about 3.4 GB, `/` about 1.0 GB). Logs and screenshots: `/data/tmp/scratch/ded-sc1live2/`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1473 | 57/59 | seq 133, J1.4 board after the slip: the Lark assertion (decidable true, no nudge, no nudge-how, no summary line) returned false. Seq 247 (J1.8 Thorne decidedBy count) also false. No harness warnings. | `sc1-board.log`, `sc1-board.check` |
+| 2 sc1-decline | 1477 | 23/23 | none | `sc1-decline.log`, `sc1-decline.check` |
+| 3 sc1-reload | 1479 | 32/32 | none (four harness warnings at seq 143 to 179, navigation during waitFor; the assertions pass) | `sc1-reload.log`, `sc1-reload.check` |
+| 4 sc1-retry | 1482 | 26/26 | none | `sc1-retry.log`, `sc1-retry.check` |
+
+Job 1 detail. The walk that failed in the R3 live run (kitchen door to the case file) now completes. `interact sc1_case_file` opens the board (`waitBoard` true at seq 131), and no `moveToNear` or `interact` warnings appear. The two remaining failures are board-state assertions, not walk or reach failures: seq 133 (Lark's card state) and seq 247 (Thorne's decidedBy count, which is checked against the guilty count and the nudge state). The cause is not yet diagnosed; the owner should read the board state at seq 132 and 246 in `sc1-board.log`.
+
+Diagnosis (both bridge-stale; the model is right, no engine change). Checked by running `buildDeductionModel` offline (`deduction-model.js`) on the rendered SC1 `social` block with the held facts at each point (script and output in `/data/tmp/scratch/ded-sc1live2/model/`).
+- Seq 133 (J1.4): held = Pellow at_nine and gain, Kestrel door, Lark at_nine. Lark `decidable` true, `nudge` false, `nudgeHow` null, others not decidable: all as asserted. The false clause was `!querySelector('.ded-nudge-summary')`, written when the summary was expected to hide. The model (`deduction-model.js:252-254`) shows the summary when `settleN > 0`, at least two cards hold a clue and at least two cards are unmarked; here three cards hold a clue (Pellow 2, Kestrel 1, Lark 1) and one is decidable, so the board correctly shows "You could settle 1 more of them now." The bridge comment "one card holds a clue" was stale. Now asserts that exact line.
+- Seq 247 (J1.8): held adds Thorne door and Kestrel at_nine (6 facts). Thorne `decidable` true and the nameless summary "You could settle 4 more of them now." both pass. The false clauses were `nudgeHow==='count'` (Thorne) and `nudgeHow==='card'` (Kestrel, Pellow). Under `nudge: "summary"` `nudgeOn` is false (`deduction-model.js:121`), so `nudge` is false and `nudgeHow` null on every card (`:216-217`); the per-card count/card readout no longer exists. Now asserts decidable true and `nudgeHow` null for Thorne, Kestrel and Pellow.
+- Re-run needed: only `sc1-board` (the other three jobs passed and are unchanged). Expected 59/59.
+
+Screenshots (game 1485, `bridge` `shots.jsonl`, `tutorial: decline`):
+- Dining table with the case file: `/data/tmp/scratch/ded-sc1live2/shots/dining-case-file.png`. The case file is on the table, with the "Case file" caption showing.
+- Library (`sc1_library`, `room_uni_special`): `/data/tmp/scratch/ded-sc1live2/shots/library-room-m09-front-equivalent.png`. Visible: the keypad on the north wall beside the north door (small, top left of the room), the library desk with its tablet on the left, the leather briefcase and the red vanity case on the east wall, and Dr Lark (the figure at the table's south side). The keypad is small at this scale; a close crop would make it clearer.
+
+Server stopped. Job bridges: `tools/playtest/showcase/bridge-sc1-{board,decline,reload,retry}.jsonl` (unchanged).
+
+## R3 re-run 2
+
+Run after commit `31227df21` (SC1 board bridge: seq 133 and seq 247 updated). HEAD at the start: `31227df21`. Keyless server on :3089, started at that HEAD and stopped after the run. Method as in R3 re-run: `new-game.rb showcase_deduction_board`, fresh game, `playtest-session.js` then `check-bridge.mjs --expect`, sc1-board only. Disk before the job: `/data` 3398 MB free, `/` 1031 MB free. Logs: `/data/tmp/scratch/ded-sc1live3/`.
+
+| Job | Game | Pass | First failure | Log |
+|---|---|---|---|---|
+| 1 sc1-board | 1489 | 59/59 | none | `sc1-board.log`, `sc1-board.check` |
+
+## R3 sweep: sc1-reload 30/32 (bridge-stale, no engine bug)
+
+Sweep run at `/data/tmp/scratch/ded-sweep/sc1-reload/` scored 30/32: seq 199 (R2 "the case file reopens on the debrief") false and seq 203 (Finish warning) errored with an undefined box. Cause, from `sc1-reload.log`:
+- After the R2 reload the case is closed and the mission is done, so `game_loaded` reopens the debrief on its own (`deduction-runtime.js` `on('game_loaded')` -> `openDebrief`, by design). The bridge's `bootstrap` (seq 183) then closed that open `intel-board`. On the debrief, x is Finish (`deduction-view.js` `requestClose` -> `finish`), so closing it raised the ending warning ("1 optional objective is still open: Read Sir Aubrey's last letter"). Seq 191 to 197 show `moveToNear`/`interact` refused as `blocking-ui`, the board wait timing out, and seq 199 and 203 failing because no board was open.
+- Which change did it: none of the three named. `ca53a42ab` (notClause, earlyRight), `03ad39f1b` (case file move) and R3-1.4 are not involved; the assertions still match. It is `c2997f2f3` (3 Dec 07:40, after the 32/32 run): `bootstrap` now leaves deduction and doom confirms alone (`leaveConfirms` defaults true). Before it, `bootstrap` answered the warning with "Keep going", the debrief reopened (`reopenDebriefSoon`) and the later steps ran.
+- Reload behaviour is correct: the case file reopens on the debrief, and x on it is Finish with the warning.
+- Fix: `tools/playtest/showcase/bridge-sc1-reload.jsonl` line 91 (the R2 bootstrap) now passes `"leaveConfirms": false`, restoring the old answer. The R1 bootstrap (line 74) is unchanged: its case is open, so nothing reopens. Not re-run live (a sweep is running); expected 32/32 on the next sweep. If the warning is not answered in time, the alternative is a bridge step clicking `#ending-check-keep` after the bootstrap.

@@ -4606,7 +4606,7 @@ The clues are ordinary intel facts, so they come from systems you already know: 
 
 **A forum handle is never proof alone.** Sometimes an innocent shares a handle. Make a handle one clue among several, and write the profile rule so it needs a second (`all` over the handle and a codex, a login time or a badge) before it applies.
 
-**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared.
+**Favours may reward.** A suspect may ask the player for an errand: fetch a phone, return a key. Give most favours a reward the player actually wants (a tip, a shortcut, an item, an unlocked route) and name it in the ask ("do this and I'll tell you where the archive key hangs"). The reward is paid whatever the suspect's guilt. A guilty suspect also triggers the favour's `onBackfire`. The favour also grants the suspect's clues, so doing one is a real choice. Say once, in the brief or from the handler, not to do favours for anyone they have not cleared. Set `favourGrants: "reward"` (in `social.deduction`) and a favour pays only its own reward and backfire, never the suspect's clues: it is then a tool earned by helping, not a shortcut to the case. `unlockFact` may be left out, and the favour is offered once the suspect has been met.
 
 **Stakes feed the end game.** The server writes globals the rest of the mission can read: `deduction_outcome_<suspect>`, `deduction_wrong_calls`, `deduction_missed`, `deduction_right`, `deduction_solved` and `deduction_closed`. An encounter, timer, aim, door gate, ink choice or closing card can use them. A wrong call can hasten or strengthen the end game: hidden foes placed in advance and revealed by `onClose` on a `condition` on `deduction_wrong_calls`, for example. A case whose wrong-call cost is a gate on these globals counts as `costly`: set `stakes.rigidity` to match (DL9 errors on a mismatch). Under `reveal: "end"` the outcome globals are not written before the close, so a wrong call cannot be felt early, except through stakes actions marked `"at": "verdict"`, which land at once (fixture C does this on purpose). Use `reveal: "now"` if it should. A stakes or `onEarn` condition the server runs may use only `globalVars` terms joined by `&&` and `||` (DL34 errors otherwise). An NPC may not unlock a room that `onClose` unlocks (DL35 errors), so an end-game room opens only from `onClose`. A wrong guess at a code or password never burns evidence. A wrong accusation can.
 
@@ -4777,6 +4777,7 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
       { "type": "set_global", "key": "a_key_sighted", "value": true, "condition": "!globalVars.deduction_closed" }
     ]
   },
+  "favourGrants": "cells",  // optional: "cells" (default) also earns the suspect's clues; "reward" pays only the reward and backfire
   "favours": {  // suspect id: an errand they ask
     "ded_a_okafor": {
       "unlockFact": "a_okafor_pass",  // a cell of that suspect; the favour is offered once it is held
@@ -4799,13 +4800,19 @@ A route says how the fact is earned: `via` is `npc` (the NPC's ink has `#grant_f
 }
 ```
 
+Opt-in verdict beat (all default off; other missions are unchanged):
+
+- `social.deduction.verdictBeat: "ink"`: a verdict made in ink (`#verdict`) raises no outcome toast, because the next ink line says the outcome. Branch on `deduction_outcome_<suspect>` (the server writes it with `reveal: "now"`) and keep the `else` branch silent; the offline "noted" toast still covers that. Fight and KO verdicts still toast, at once, as a warning. The validator warns (DL12) about a `#verdict` line with no `deduction_outcome_<s>` branch in its knot. The key is in `PUBLIC_KEYS`, so the browser receives it.
+- `stakes.solvedTaskLost: "verdict"` (needs `solvedTask` and `reveal: "now"`): a `wrong_guilty` or `missed_guilty` outcome skips the solved task on the server at once and returns it as `skippedTasks`. Finish's later skip is a no-op.
+- A task's `"skippedLabel": "lost"`: the word the objectives panel shows for a skipped task (default "skipped").
+
 Not in the example, all optional: a clue's `marked` and `countLine`; a profile's `parts` (the rule as short lines for the board); `markedLabel`; `allowEarly` and `earlyCollapse` (DL8); `stakes.twistNote` (for `disclosure: "hidden"`); `debrief.heading`, `finishEndsLine`, `finishGoesOnLine` and `notes` (see fixture C below). `closedBy` and a fade (`deduction_tamper`) are in fixture D.
 
 What the scenario file also needs, around the case:
 
 - **Globals**, declared in `globalVariables` (DL13): `se_intel_<fact>` for every fact (false), `deduction_closed`, `deduction_wrong_calls`, `deduction_verdict_<s>` and `deduction_outcome_<s>` (empty strings), `deduction_decidable_<s>` (false) and `deduction_favour_<s>` for each suspect with a favour, and any global your own actions set.
 - **A case-file object** to open the board, with `minigameData.mode: "deduction"` and, for a final call, `allowSubmit: true`.
-- **A cue on any log that grants on a flag.** A case log (a `log-filter` or `ops-log` object) whose flagged row grants a clue needs `"flagCue": true` or its own `instructionText` in its `minigameData`. Without one, the player gets no cue about what to flag. The cue is off by default, so a log that does neither plays as before.
+- **A cue on any log that grants on a flag.** A case log (a `log-filter` or `ops-log` object) whose flagged row grants a clue gets a status-bar cue by default ("Select the entry that doesn't fit, then …"), so the player knows what to flag. It shows on any log with an `anomaly` (a flag target); your own `instructionText` in `minigameData` replaces the default wording, and `"flagCue": false` opts out. A log with no `anomaly` never shows the cue. (On by default since the owner's 3 Dec choice; `DEFAULT_FLAG_CUE` in each minigame is the one-line switch.)
 - **The task** that `solvedTask` names, in `objectives`, and `scoring: "tasks"` in `mission.json` if you use `scoreLine`.
 - **Ink** for each suspect, with the grant tags and `#verdict` tags (see `README_ink_best_practices.md`, "Deduction Tags").
 

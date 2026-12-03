@@ -334,15 +334,22 @@ export const minigameBridge = {
             // A reopened container shows "Loading contents..." until its fetch returns: wait
             // for the items rather than reporting an empty box. Anything else on top (a note
             // viewer) is a different answer: close it, it returns to the container.
-            const loadingNow = () => { const m = current(); return !!m && m.container.querySelector('.loading') && activeMinigameSummary()?.id === 'container'; };
-            if (loadingNow()) {
-                const deadline = performance.now() + 5000;
+            const containerActive = () => activeMinigameSummary()?.id === 'container';
+            const loadingNow = () => { const m = current(); return !!m && m.container.querySelector('.loading') && containerActive(); };
+            // The container minigame can be up a few frames before its items are drawn, with no
+            // ".loading" marker showing (BLIND_CHECK_3, sc3-favours-declined: a take 56 ms after the
+            // container appeared saw an empty box). Give that case a short wait too; a box that stays
+            // empty still answers no-takeable-items.
+            const sawLoading = !!loadingNow();
+            if (sawLoading || containerActive()) {
+                const deadline = performance.now() + (sawLoading ? 5000 : 2000);
                 while (performance.now() < deadline) {
                     await sleep(50);
                     const m = current();
-                    if (m && activeMinigameSummary()?.id === 'container') {
+                    if (m && containerActive()) {
                         nodes = findNodes(m);
-                        if (nodes.length || !m.container.querySelector('.loading')) break;
+                        if (nodes.length) break;
+                        if (sawLoading && !m.container.querySelector('.loading')) break;
                     }
                 }
             }

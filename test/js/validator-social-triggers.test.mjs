@@ -323,3 +323,22 @@ test('X13 DL25: a PIN or password object whose triggerOnInteract grants a deduct
     assert.match(r[0], /^⚠️ TRIGGERS: DL25: /);
   }
 });
+
+// scenario-triggers.js reads a trigger's condition with evaluateActionCondition, which splits on '||'
+// (utils/global-condition.js parseActionCondition), so the generic '||' warning must not fire for it.
+test("a top-level trigger's condition may use '||' (no generic '||' warning); a broken one still fails DL16", { skip }, () => {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+    j = JSON.parse($stdin.read)
+    puts JSON.generate({ 'or' => check_or_in_global_conditions(j), 'limits' => check_engine_limits(j) })`;
+  const j = clone();
+  j.triggers[0].condition = 'globalVars.a && globalVars.b || !globalVars.c';
+  const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env, input: JSON.stringify(j), maxBuffer: 64 << 20 });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(out.or.filter((s) => s.includes('triggers[')), []);
+  assert.deepEqual(out.limits.filter((s) => s.includes('triggers[')), []);
+  assert.deepEqual(only(lint(j), 16).filter((s) => s.includes('condition')), []);
+  const bad = clone();
+  bad.triggers[0].condition = 'globalVars.a ||';
+  assert.ok(only(lint(bad), 16).some((s) => /condition has an empty term/.test(s)));
+});

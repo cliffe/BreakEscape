@@ -3,6 +3,8 @@
 
 // Synced scenario global. Read only for the "This was a test" reaction on re-entry (same shape in all four).
 VAR sc6_test_note_sent = false
+// Synced scenario global. Joss only mentions the email once the brand-pack email has been sent and visited.
+VAR sc6_pack_visited = false
 
 === start ===
 Joss Amari: Hi! Sorry, I'm Joss. Everyone here says I'll get used to the printer.
@@ -25,8 +27,12 @@ Joss Amari: Hi! Sorry, I'm Joss. Everyone here says I'll get used to the printer
 + [Leave it there.] -> leave
 
 === ask_week ===
-Joss Amari: Is this about the email?
-Joss Amari: I don't count my emails. Sorry. Ignore me. It's been a long week.
+{ sc6_pack_visited:
+    Joss Amari: Is this about the email?
+    Joss Amari: Sorry. Ignore me. It's been a long week.
+- else:
+    Joss Amari: Busy! I'm learning the brand guide. It has rules about the rules.
+}
 -> hub.topics
 
 === ask_own ===

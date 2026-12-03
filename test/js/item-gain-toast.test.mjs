@@ -23,6 +23,7 @@ const { applyActions } = await import(dataUrl(read('systems/apply-actions.js')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s == null ? "" : s);')}'`)
     .split("'../utils/author-html.js'").join(`'${dataUrl('export const authorHtml = (s) => String(s == null ? "" : s);')}'`)
+    .split("'../utils/conditional-text.js'").join(`'${dataUrl(read('utils/conditional-text.js'))}'`)
     .split("'./global-writer.js'").join(`'${dataUrl('export function writeGlobal() {}')}'`)
     .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`)));
 const { NPCGameBridge } = await import('../../public/break_escape/js/systems/npc-game-bridge.js');
