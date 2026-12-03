@@ -202,3 +202,28 @@ swaps the stand-in for `areaAttack`.
   style's recovery window (npc-combat.js:102-105). For a boss that is a good punish window, but decide it,
   document it in the module header, and test it.
 - m7: drop the `if (raw.radiusPx) return raw;` shortcut (line 230). The WeakMap already caches.
+
+## Round 1 outcomes
+
+Fixed in `96dbcd1b1` "Lodge EP3: review R1 fixes (visible telegraph, caps, reduced-motion cue, blockedBy lint)".
+
+| # | Outcome |
+|---|---|
+| B1 | **Fixed in code and unit-tested, not yet confirmed by eye.** The ring and the flash draw at `areaTellDepth()` (npc-area-attack.js): `overlayDepth(890)` with lighting on (above the light map, like damage numbers), else `LIGHT_DEPTH - 10` (above every floor and NPC). A fake-scene test pins both cases. The live check on a probe game was not run: making the probe game was stopped by a safety check, and the question is with the user |
+| M1 | Fixed. The runtime caps damage at 15 per ring, rings at 2 (so 30 per missed cycle) and cooldown at 6000 minimum; the schema matches. The plan's G21 row now has the capped tiers for L7: radius 3, wind-up 1500 on every tier; dim 10 × one wave; waking 12 / 9000; risen 15 / 7000; stands 15 / 7000 / `rings: 2` |
+| M2 | Fixed. Under reduced motion, the inner disc jumps to ⅓, ⅔, then full, with a tick (`keypad_beep`) at each step: no tweens. Every landing plays a sound (`hit_impact`, `ui_reject` on a miss, `ui_confirm` on a ward block) |
+| M3 | Fixed. `scripts/validate_area_attack.rb`, run from `validate_scenario.rb`. Errors: AA1, `blockedBy` is not declared; AA2, `blockedBy` is read-only (imported, worn, credit, deduction-owned or server-owned). Warnings: AA3, a koImmune NPC; AA4, the wind-up is below the minimum for its radius; AA5, the ring is too wide for the room (m10). Tested in `test/js/validator-area-attack.test.mjs` (8 tests) |
+| m1 | Fixed. `watch()` (wired in game.js) cancels on `npc_ko`, on `npc_hostile_state_changed` to calm, and on `npc_hidden`. `holding()` cancels when the sprite is gone |
+| m2 | Fixed. `spriteGone`: destroyed, `active === false`, or no `scene` |
+| m3 | Fixed. The cooldown runs on `scene.time.now` |
+| m4 | Documented in the module header (the guard drops, `armouredWindup`, the recovery window as the punish window); the hold is tested |
+| m5 | Fixed. `holding()` calls `keepTint`, which puts the tell tint back after a punch flash |
+| m6 | Fixed. The comment now says there is no knockback |
+| m7 | Fixed. The `radiusPx` shortcut is gone |
+| m8 | Also emitted as `hostile_area_wave:<npcId>`. The header and the plan warn that a pausing mapping on the wind-up makes every wave fizzle |
+| m9 | Fixed. Tests for `AreaTellView` (depth, the tween versus the reduced steps, the tint saved and restored, `keepTint`), the shake guard, and the hold (velocity 0 even with `pauseToAttack: false`; an NPC without the key never asks). The three surviving mutations now each fail a test |
+| m10 | AA5 warning |
+| m11 | Deferred, and recorded in the module header and the plan's G21 row: the wave count and cooldown are memory only; a used ward stays used |
+
+Tests: `npc-area-attack.test.mjs` 30/30, `validator-area-attack.test.mjs` 8/8, `validator-office-life-events` green.
+Wider run (202 related files, on the fixed tree): "Files: 195 passed, 7 failed, 202 total". On a rerun, 4 of the failed files pass. The other 2 (validator-phone-calls, validator-social-deduction) fail with ENOSPC on `/data/tmp` (/data is 100% full, 31 MB free): an environment failure, not EP3. The 7th failing file was not named in the captured output.
