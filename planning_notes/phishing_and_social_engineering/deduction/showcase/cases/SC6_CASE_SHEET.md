@@ -642,7 +642,7 @@ referral.
 
 **Job 3 `showcase-channels-uncalled`.** Skip the noticeboard. Refer Reyes; on the form mark Baird "Referred" without
 referring him. Assert the status screen shows "No call yet" for Baird in amber; the confirm text; close → Baird
-stored as clear (`deduction_case.rb:402`) (engine question pending: the engine stores no verdict for an uncalled member and the debrief shows "Not named (innocent)"); the "Nobody posted the note" debrief note shows on Amari's card.
+stored as clear (`deduction_case.rb:402`) (settled: the server stores an uncalled member at close as clear, kind `none`, as the plan specifies; kind `none` writes no `deduction_verdict_<s>` global, so ink cannot read it, and the debrief shows "Not named (innocent)"); the "Nobody posted the note" debrief note shows on Amari's card.
 
 **Job 3b `showcase-channels-noreferral`.** Concern form; HaX "That's everyone" with no referral → "You're referring no
 one…"; "Not yet" returns to the list; "That's everyone" again, "Sure. No referrals."; form with all four "No further
