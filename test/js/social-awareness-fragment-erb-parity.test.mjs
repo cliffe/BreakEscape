@@ -84,7 +84,7 @@ const STRINGS_VALUE_EXEMPT = new Set(['defendIntro', 'conceptPanel']);
 //     list; only the full shell has the beat, the defend-only fragment has none.
 //   - worldBeatCorner, worldBeatCornerHeading, worldBeatCornerWaiting, flipMontageWorld (ca16): the second world beat (the corner, W2) and the
 //     montage lines gated on what the learner did in the room; the defend twin has no world and no beat.
-const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'flipMontageUnplayed', 'finished', 'sandbox', 'stages',
+const STRINGS_ERB_ONLY_OK = new Set(['conceptPanel', 'flipCallIntro', 'flipPageIntro', 'flipPageHeading', 'voicePanel', 'defendIntro', 'flipDefenderLineByChoice', 'flipMontageByChoice', 'flipMontageIntro', 'flipMontageUnplayed', 'finished', 'replayLine', 'sandbox', 'stages',
     'sandboxRecapHeading', 'sandboxRecapMove', 'assistantRecapHeading', 'assistantRecapMove', 'stepAwayHeading', 'stepAway', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatCorner', 'worldBeatCornerHeading', 'worldBeatCornerWaiting', 'flipMontageWorld',
     'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting',
     'flipGuessIntroNoSpray', 'flipDefenderLineNoSpray', 'flipPageIntroByHost', 'flipDefenderLineByHost', 'flipDefenderLineByGlobal', 'debriefHostLineByHost',
