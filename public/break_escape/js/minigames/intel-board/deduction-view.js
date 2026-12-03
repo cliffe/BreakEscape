@@ -173,7 +173,11 @@ export function settlePopover(root) {
     const need = box.scrollHeight + 4;
     const below = bottom - rr.bottom;
     const above = rr.top - top;
-    if (bottom > top && need > below && above > below) {
+    // The clear reasons are ticked from the card's own clues, which sit above the row: they open upward
+    // only when there is no usable room below and the whole box fits above (otherwise capped, below).
+    const clearBox = box.dataset.kind === 'clear';
+    const flip = clearBox ? (below < 88 && above >= need) : above > below;
+    if (bottom > top && need > below && flip) {
         box.classList.add('ded-popover-up');
         if (need > above) box.style.maxHeight = `${Math.max(88, Math.floor(above - 4))}px`;
     } else if (bottom > top && need > below) {
@@ -195,11 +199,18 @@ export function settlePopover(root) {
         close(true);
     };
     const onDown = (e) => { if (!row.contains(e.target)) close(false); };
-    document.addEventListener('keydown', onKey, true);
+    // On window, not document: the overlay's own Esc rule (blur a focused input, stop the event) listens on
+    // document in the capture phase, and window capture runs before it, so one Esc closes the popover.
+    const win = typeof window !== 'undefined' ? window : document;
+    win.addEventListener('keydown', onKey, true);
+    // Tab (or a click) out of the row closes it; a focus loss with no target (a re-render) does not.
+    const onOut = (e) => { if (e.relatedTarget && !row.contains(e.relatedTarget)) close(false); };
+    row.addEventListener('focusout', onOut);
     document.addEventListener('pointerdown', onDown, true);
     document.addEventListener('click', onDown, true);
     pop.off = () => {
-        document.removeEventListener('keydown', onKey, true);
+        win.removeEventListener('keydown', onKey, true);
+        row.removeEventListener('focusout', onOut);
         document.removeEventListener('pointerdown', onDown, true);
         document.removeEventListener('click', onDown, true);
     };
@@ -289,7 +300,7 @@ function suspectCard(s, model, social, handlers, pop) {
                 handlers.refresh();
             }
         }));
-        const extra = open ? h('div', { class: 'ded-extra ded-popover', 'data-suspect': s.id, role: 'group' }) : null;
+        const extra = open ? h('div', { class: 'ded-extra ded-popover', 'data-suspect': s.id, 'data-kind': s.mark, role: 'group' }) : null;
         if (extra && s.mark === 'guilty') {
             extra.setAttribute('aria-label', L.profilePicker);
             extra.appendChild(h('p', { class: 'ded-line ded-picker-label', text: L.profilePicker }));
@@ -547,7 +558,11 @@ export class DeductionBoard {
 
     render() {
         const key = this._focusKey();
-        const scrollTop = this.body.scrollTop; // the rebuild empties the body, which would drop the scroll position
+        // The rebuild empties the body, which would drop the scroll position: keep it across re-renders of the
+        // same view only. A view change saves the old view's position and starts the new one at its own (or 0).
+        if (this._scrollView && this._scrollView !== this.view) (this._scrolls ||= {})[this._scrollView] = this.body.scrollTop;
+        const scrollTop = this._scrollView === this.view ? this.body.scrollTop : ((this._scrolls || {})[this.view] || 0);
+        this._scrollView = this.view;
         const cv = this.caseView();
         const S = this.S;
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() });

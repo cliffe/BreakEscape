@@ -982,6 +982,19 @@ test('the profile label in brackets only when it differs from the verdict label 
     assert.equal(M.buildDeductionModel(q.social, q.globals, {}).suspects[1].confirmations.guilty.insider, 'Marked Erik Lindqvist: Refer to HR (Insider).');
 });
 
+test('the brackets are dropped for Poisoner/Poisoner and Sleeper/Sleeper, kept when the words differ', () => {
+    for (const noun of ['Poisoner', 'Sleeper']) {
+        const p = pub('B', ['b_okoro_access'], (s) => {
+            s.deduction.verdictNoun = { guilty: noun, clear: 'No further action' };
+            s.deduction.profiles = s.deduction.profiles.map((x, i) => (i === 0 ? { ...x, label: noun.toLowerCase() === 'poisoner' ? ' poisoner ' : noun } : x));
+        });
+        const id = p.social.deduction.profiles[0].id;
+        p.globals['ded_mark:ded_b_okoro'] = { mark: 'guilty', profile: id, because: [] };
+        const m = M.buildDeductionModel(p.social, p.globals, {});
+        assert.equal(m.suspects[0].confirmations.guilty[id], `Marked Ngozi Okoro: ${noun}.`, `${noun} is not repeated in brackets`);
+    }
+});
+
 test('EP1-R1: the board\'s locked line and verdict line say "started a fight" for a fight, "knocked out" otherwise', () => {
     const cv = { verdicts: { ded_a_okafor: { value: 'guilty', kind: 'ko' } } };
     const lockedOf = (extra) => {

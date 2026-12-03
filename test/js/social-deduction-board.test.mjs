@@ -691,3 +691,84 @@ test('the same final-call case opened without allowSubmit is notes: the call com
     assert.equal(scene.container.querySelector('.ded-notes').textContent, 'Your marks are notes, not calls. The call comes later, naming everyone at once.');
     assert.equal(scene.container.querySelector('.ded-intro').textContent, 'Check each suspect against what to look for.');
 });
+
+// ---------------------------------------------------------------- popover review (PV-1, PV-2, PV-3, focus-out)
+
+const VIEW = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+const openClear = async () => {
+    const { social, globals } = pub('A', ['a_okafor_carry_1', 'a_okafor_want']);
+    const r = await open({ social, globals });
+    ctl(r.scene, 'mark-clear', 'ded_a_okafor').click();
+    await tick();
+    return r;
+};
+const rect = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
+
+test('PV-1: one Esc closes the clear-reasons popover with a checkbox focused, and focus returns to the mark', async () => {
+    const { scene } = await openClear();
+    const box = card(scene, 'ded_a_okafor').querySelector('.ded-popover input[type="checkbox"]');
+    assert.ok(box);
+    box.focus();
+    assert.equal(document.activeElement, box, 'a reason checkbox has focus');
+    ended.length = 0;
+    esc();
+    assert.equal(card(scene, 'ded_a_okafor').querySelector('.ded-popover'), null, 'the first Esc closes the popover (the overlay does not blur first)');
+    assert.equal(document.activeElement, ctl(scene, 'mark-clear', 'ded_a_okafor'), 'focus returns to the mark');
+    assert.equal(ended.length, 0, 'the board stays open');
+});
+
+test('PV-2: scroll is kept across re-renders of the same view, and each view keeps its own position', async () => {
+    const { social, globals } = pub('A', ['a_okafor_carry_1']);
+    const { scene } = await open({ social, globals });
+    const body = scene.container.querySelector('.ded-body');
+    assert.equal(scene.getTestState().board.deduction.view, 'board');
+    body.scrollTop = 300;
+    scene._deduction.render();
+    assert.equal(body.scrollTop, 300, 'a re-render of the same view keeps the offset');
+    scene.showView('debrief');
+    assert.equal(body.scrollTop, 0, 'the debrief starts at the top, not at the board\'s offset');
+    body.scrollTop = 40;
+    scene.showView('board');
+    assert.equal(body.scrollTop, 300, 'back on the board: its own saved position');
+    scene.showView('debrief');
+    assert.equal(body.scrollTop, 40, 'and the debrief its own');
+});
+
+test('PV-3: the clear popover opens below and is capped, so the clues above stay visible; it flips only with no usable room below', async () => {
+    const { scene } = await openClear();
+    const body = scene.container.querySelector('.ded-body');
+    const box = card(scene, 'ded_a_okafor').querySelector('.ded-popover');
+    assert.equal(box.dataset.kind, 'clear');
+    const row = box.parentNode;
+    Object.defineProperty(window, 'innerHeight', { value: 700, configurable: true });
+    Object.defineProperty(box, 'scrollHeight', { value: 150, configurable: true });
+    body.getBoundingClientRect = () => rect(0, 700);
+    // 120 px below the row, 400 above: the old rule flipped up over the clues; now capped below
+    row.getBoundingClientRect = () => rect(540, 580);
+    VIEW.settlePopover(body);
+    assert.ok(!box.classList.contains('ded-popover-up'), 'not flipped up over the clues');
+    assert.equal(box.style.maxHeight, '116px', 'capped to the room below');
+    // 30 px below, room above: flips, whole
+    row.getBoundingClientRect = () => rect(640, 670);
+    VIEW.settlePopover(body);
+    assert.ok(box.classList.contains('ded-popover-up'), 'flips only when below is unusable and it fits above');
+    // 30 px below and only 100 above: stays below, capped to the 88 px floor
+    row.getBoundingClientRect = () => rect(100, 670);
+    row.getBoundingClientRect = () => rect(100, 670);
+    body.getBoundingClientRect = () => rect(0, 700);
+    Object.defineProperty(box, 'scrollHeight', { value: 700, configurable: true });
+    VIEW.settlePopover(body);
+    assert.ok(!box.classList.contains('ded-popover-up'));
+});
+
+test('the popover closes on focus-out of its row, not on a focus loss with no target', async () => {
+    const { scene } = await openClear();
+    const sel = () => card(scene, 'ded_a_okafor').querySelector('.ded-popover');
+    sel().querySelector('input').focus();
+    sel().querySelector('input').blur();
+    assert.ok(sel(), 'blur to nowhere (a re-render) leaves it open');
+    ctl(scene, 'mark-clear', 'ded_a_okafor').focus();
+    assert.ok(sel(), 'moving to the mark inside the row keeps it open');
+    ctl(scene, 'mark-undecided', 'ded_a_venn').focus();
+    assert.equal(sel(), null, 'Tab to another card closes it');
+});
