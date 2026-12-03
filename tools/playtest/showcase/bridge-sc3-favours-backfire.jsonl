@@ -71,7 +71,7 @@
 {"cmd": "waitFor", "kind": "minigame", "id": "intel-board", "timeoutMs": 30000}
 {"cmd": "eval", "fn": "async () => { return await window.__s.waitBoard(30000); }"}
 {"cmd": "eval", "fn": "async () => { const t=window.__s.box().innerText.replace(/\\s+/g,' '); const G=window.__s.g(); if(!(await window.__s.mark('sc3_bookkeeper','clear',null))) return false; const r=window.__s.box().querySelector('[data-suspect=\"sc3_bookkeeper\"][data-control^=\"reason-\"]'); if(r){ r.click(); await window.__s.sleep(250);} return /Pike: signed for Tuesday's 'shelf_life' packet, off the shelf \\(a small box, taped shut\\)/.test(t) && G.sc3_parcel_record_seen===false && window.__s.rt().state.marks.sc3_bookkeeper.mark==='clear'; }"}
-{"cmd": "mg", "action": "close"}
+{"cmd": "eval", "fn": "async () => { await window.__s.closeAny(); return !window.MinigameFramework.currentMinigame; }"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "enter", "room": "sc3_floor"}
 {"cmd": "moveToNear", "id": "sc3_reception_drawer"}
