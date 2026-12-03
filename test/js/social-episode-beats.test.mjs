@@ -212,7 +212,7 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     const beats = M.stepAwayBeats(legacyEpisode());
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
-        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false
+        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice'
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');
@@ -302,7 +302,8 @@ test('E3 panel: a beat after mistake shows on the stage advance inside the open 
     assert.equal(q('.epr-heading').textContent, 'Look up');
     assert.equal(q('.epr-text').textContent, 'Nilesh has something for you.');
     assert.equal(q('.epr-look-up').disabled, false, 'no readyGlobal: enabled while kit_defend_done is false');
-    assert.equal(q('.epr-carry-on').textContent, 'Carry on');
+    assert.equal(q('.epr-carry-on').textContent, 'Skip this part');
+    assert.equal(q('.epr-look-up').textContent, 'Go there');
     assert.equal(q('.stub-continue'), null, 'the flip is behind the panel');
     assert.equal(epState().stepAwayPanel, false);
 });
@@ -842,7 +843,7 @@ test('E3 panel: a mid beat with a ready global shows its own wait line, not the 
     const ep = listEpisode({ stepAways: [{ ...MID, readyGlobal: 'ready_g' }, { ...POST }] });
     finishMistake(ep, { ready_g: false });
     assert.equal(q('.epr-look-up').disabled, true);
-    assert.equal(q('.epr-step-away-note').textContent, 'Look up is ready in a moment.');
+    assert.equal(q('.epr-step-away-note').textContent, 'Go there is ready in a moment.');
     const own = listEpisode({ strings: { worldBeatReadyWait: 'Give Nilesh a moment.' }, stepAways: [{ ...MID, readyGlobal: 'ready_g' }, { ...POST }] });
     finishMistake(own, { ready_g: false });
     assert.equal(q('.epr-step-away-note').textContent, 'Give Nilesh a moment.');
@@ -910,6 +911,108 @@ test('E3 reload: main.js starts the watcher from saved state on game_loaded', ()
     const main = readSrc(join(js, 'main.js'), 'utf8');
     assert.match(main, /import \{[^}]*startStepAwayWatchFromState[^}]*\} from '\.\/systems\/episode-starter\.js'/);
     assert.match(main, /once\('game_loaded'[\s\S]{0,200}startStepAwayWatchFromState\(window\)/);
+});
+
+// ── slice 1: data-driven labels, role tag and time line ──────────────────────
+
+const LABELLED = { worldBeatGo: 'Plant the box', worldBeatSkip: 'Skip the attacker\'s side', worldBeatBack: 'I\'m done with the trap',
+    worldBeatTime: 'About 3 minutes' };
+const AT_DEFEND = { v: 1, done: ['brief', 'osint', 'write', 'flip', 'defend'] };
+const openPost = (_ep, strings = {}) => {
+    const e = legacyEpisode({ strings: { ...listEpisode().strings, ...strings } });
+    setup(e, { kit_defend_done: true }, structuredClone(AT_DEFEND));
+    open(e, { stepAwayAfter: 'defend' });
+};
+
+test('slice 1 model: role is kept when valid and otherwise takes the position default', () => {
+    const roleOf = (stepAways) => M.stepAwayBeats(listEpisode({ stepAways })).map((b) => [b.id, b.role]);
+    assert.deepEqual(roleOf([{ ...MID }, { ...POST }]), [['red_stick', 'scene'], ['found_stick', 'practice']]);
+    assert.deepEqual(roleOf([{ ...MID, role: 'attack' }, { ...POST }]), [['red_stick', 'attack'], ['found_stick', 'practice']]);
+    assert.deepEqual(roleOf([{ ...MID, role: 'nonsense' }, { ...POST, role: 'attack' }]), [['red_stick', 'scene'], ['found_stick', 'attack']]);
+    assert.equal(M.postDefendBeat(legacyEpisode()).role, 'practice');
+});
+
+test('slice 1 choose mode: the labels come from <prefix>Go and <prefix>Skip, the time line sits under the body', () => {
+    const ep = listEpisode({ strings: { ...listEpisode().strings, ...LABELLED }, stepAways: [{ ...MID, role: 'attack' }, { ...POST }] });
+    finishMistake(ep);
+    assert.equal(q('.epr-look-up').textContent, 'Plant the box');
+    assert.equal(q('.epr-carry-on').textContent, "Skip the attacker's side");
+    assert.equal(q('.epr-beat-time').textContent, 'About 3 minutes');
+    assert.equal(q('.epr-text').nextElementSibling, q('.epr-beat-time'), 'the time line follows the body');
+    assert.equal(q('.epr-back'), null);
+});
+
+test('slice 1 waiting mode: the one button reads <prefix>Back and there is no Skip label or Go button', () => {
+    const ep = listEpisode({ strings: { ...listEpisode().strings, ...LABELLED }, stepAways: [{ ...MID, role: 'attack' }, { ...POST }] });
+    finishMistake(ep);
+    click('.epr-look-up');
+    open(ep);
+    assert.deepEqual(epState().beatPanel, { id: 'red_stick', mode: 'waiting' });
+    assert.equal(q('.epr-look-up'), null);
+    assert.equal(q('.epr-carry-on').textContent, "I'm done with the trap");
+    assert.ok(!/Skip/.test(q('.epr-body').textContent), 'a learner who went out never sees Skip');
+    assert.equal(q('.epr-beat-time'), null, 'no time line while waiting');
+    assert.equal(q('.epr-beat-tag').textContent, "Attacker's side", 'the tag stays');
+});
+
+test('slice 1 defaults: the mid-beat and post-defend labels and the waiting copy', () => {
+    const bare = listEpisode({ strings: { brief: 'Brief line' } });
+    finishMistake(bare);
+    assert.equal(q('.epr-heading').textContent, 'Out in the room');
+    assert.equal(q('.epr-text').textContent, "There's something to do out in the room. Go there to play it, or skip this part. Your place on the kiosk is saved.");
+    assert.equal(q('.epr-look-up').textContent, 'Go there');
+    assert.equal(q('.epr-carry-on').textContent, 'Skip this part');
+    click('.epr-look-up');
+    open(bare);
+    assert.equal(q('.epr-text').textContent, "Still out there. Go back to it, or press I'm done out there when you've finished.");
+    assert.equal(q('.epr-carry-on').textContent, "I'm done out there");
+    openPost(listEpisode({ strings: { brief: 'Brief line' } }));
+    assert.equal(q('.epr-look-up').textContent, 'Go and see');
+    assert.equal(q('.epr-carry-on').textContent, 'Straight to the debrief');
+    assert.equal(q('.epr-text').textContent, 'Go and see how a case like this plays out here. It takes about 20 seconds, and your place on the kiosk is saved.');
+});
+
+test('slice 1 post-defend card: stepAwayGo, stepAwaySkip, stepAwayTag and stepAwayTime apply', () => {
+    openPost(listEpisode(), { stepAwayGo: 'Take a look', stepAwaySkip: 'To the debrief', stepAwayTag: 'Your turn', stepAwayTime: 'About 20 seconds' });
+    assert.equal(q('.epr-look-up').textContent, 'Take a look');
+    assert.equal(q('.epr-carry-on').textContent, 'To the debrief');
+    assert.equal(q('.epr-beat-tag').textContent, 'Your turn');
+    assert.equal(q('.epr-beat-time').textContent, 'About 20 seconds');
+});
+
+test('slice 1 ready-wait note names the resolved Go label, and <prefix>ReadyWait still wins', () => {
+    const ep = listEpisode({ strings: { ...listEpisode().strings, ...LABELLED }, stepAways: [{ ...MID, readyGlobal: 'ready_g', role: 'attack' }, { ...POST }] });
+    finishMistake(ep, { ready_g: false });
+    assert.equal(q('.epr-look-up').disabled, true);
+    assert.equal(q('.epr-step-away-note').textContent, 'Plant the box is ready in a moment.');
+    const post = legacyEpisode({ strings: { stepAwayGo: 'Take a look' } });
+    setup(post, { kit_defend_done: false }, structuredClone(AT_DEFEND));
+    open(post, { stepAwayAfter: 'defend' });
+    assert.equal(q('.epr-step-away-note').textContent, 'Take a look is ready once your result has saved.');
+});
+
+test('slice 1 tag: per role, per position default, an own tag overrides and an empty string drops it', () => {
+    const tagIn = (stepAways, strings = {}) => {
+        finishMistake(listEpisode({ strings: { ...listEpisode().strings, ...strings }, stepAways }));
+        return q('.epr-beat-tag')?.textContent ?? null;
+    };
+    assert.equal(tagIn([{ ...MID, role: 'attack' }, { ...POST }]), "Attacker's side");
+    assert.equal(tagIn([{ ...MID, role: 'practice' }, { ...POST }]), 'Try it in the room');
+    assert.equal(tagIn([{ ...MID, role: 'scene' }, { ...POST }]), null, 'a scene has no tag');
+    assert.equal(tagIn([{ ...MID }, { ...POST }]), null, 'a mid beat with no role defaults to scene');
+    assert.equal(tagIn([{ ...MID, role: 'attack' }, { ...POST }], { worldBeatTag: 'Your move' }), 'Your move');
+    assert.equal(tagIn([{ ...MID, role: 'attack' }, { ...POST }], { worldBeatTag: '' }), null, "'' drops the tag");
+    assert.ok(q('.epr-heading'), 'the heading still shows');
+    openPost(listEpisode());
+    assert.equal(q('.epr-beat-tag').textContent, 'Try it in the room', 'the post-defend default is practice');
+    assert.equal(q('.epr-panel').firstElementChild, q('.epr-beat-tag'), 'the tag sits above the heading');
+    openPost(listEpisode(), { stepAwayTag: '' });
+    assert.equal(q('.epr-beat-tag'), null);
+});
+
+test('slice 1: Ring again / Carry on is a different panel and keeps its words', () => {
+    const src = readSrc(join(js, 'minigames/episode-runner/episode-runner-minigame.js'), 'utf8');
+    assert.match(src, /CALL_AGAIN_COPY = Object\.freeze\(\{[^}]*again: 'Ring again', carryOn: 'Carry on'/);
 });
 
 test('E3: no console errors across the cases', () => {

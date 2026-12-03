@@ -4,6 +4,7 @@
 //     "<STEP_AWAY_FLAGS from _ca16.mjs>" "--hide-hud --zoom-step 1"
 // Marks: kiosk-open, kiosk-buttons, panel-box, strip, heading, body-text, frame:panel (mid-hold), end.
 import { sleep, prepare, openKiosk, waitButton, buttons, narrow } from './_ca16.mjs';
+import { waitSel, hasSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -13,12 +14,12 @@ export async function setup(page, bridge) {
 
 export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('Look up never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('Look up never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(500);
   if (narrowed) await narrow(page, '.epr-kiosk-bezel', 560);
   await page.mouse.move(1500, 1000); await sleep(300);
   const bt = await buttons(page); mark('kiosk-buttons', { b: bt });
-  if (!bt.some(x => /Look up/.test(x)) || !bt.some(x => /Carry on/.test(x))) throw new Error('expected Look up and Carry on: ' + JSON.stringify(bt));
+  if (!(await hasSel(page, '.epr-look-up')) || !(await hasSel(page, '.epr-carry-on'))) throw new Error('expected Look up and Carry on: ' + JSON.stringify(bt));
   mark('panel-box', await page.evaluate(() => { const c = document.querySelector('.epr-kiosk-bezel'); const r = c && c.getBoundingClientRect(); return r ? [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)] : null; }));
   mark('strip', await page.evaluate(() => [...document.querySelectorAll('.aw-step-num, .aw-step-label, .aw-wordmark')].filter(e => e.offsetParent).map(e => (e.innerText || '').trim())));
   mark('heading', await page.evaluate(() => [...document.querySelectorAll('.epr-kiosk-bezel h2, .epr-kiosk-bezel h3')].filter(e => e.offsetParent).map(e => (e.innerText || '').trim())));

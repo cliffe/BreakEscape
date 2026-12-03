@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>ca07_voice_ceo — dependency graph</h1>
-  <p class="sub">Awareness episode E7, the cross-role finale. You're on an authorised exercise at Brightwell Foods, a fictional food manufacturer. First you're on the red team:…</p>
+  <p class="sub">Awareness episode E7, the cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive,…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -273,14 +273,32 @@
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_agnieszka_duda_2("Agnieszka Duda")
+  rc_vm_voice_ravinder_train_2{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_ravinder_cloned_3{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_lindiwe_gate_4{"Voicemail audio (Lindiwe Mokoena)"}
+  rc_kit_coffee_5{"Coffee station"}
+  rc_kit_cooler_6{"Water cooler"}
+  rc_kit_ca07_pc_7{"Graham's PC"}
+  rc_kit_ca07_folder_8{"Folder"}
+  rc_npc_agnieszka_duda_9("Agnieszka Duda")
+  rc_npc_gwen_pritchard_10("Gwen Pritchard")
+  rc_npc_graham_whitfield_11("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_agnieszka_duda_2
+  training_room --> rc_vm_voice_ravinder_train_2
+  training_room --> rc_vm_voice_ravinder_cloned_3
+  training_room --> rc_vm_voice_lindiwe_gate_4
+  training_room --> rc_kit_coffee_5
+  training_room --> rc_kit_cooler_6
+  training_room --> rc_kit_ca07_pc_7
+  training_room --> rc_kit_ca07_folder_8
+  training_room --> rc_npc_agnieszka_duda_9
+  training_room --> rc_npc_gwen_pritchard_10
+  training_room --> rc_npc_graham_whitfield_11
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_agnieszka_duda_2 npc
+  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6,rc_kit_ca07_pc_7,rc_kit_ca07_folder_8 item
+  class rc_npc_agnieszka_duda_9,rc_npc_gwen_pritchard_10,rc_npc_graham_whitfield_11 npc
   class node_start start`
     };
     const rendered = {};

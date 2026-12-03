@@ -9,6 +9,7 @@
 // Marks: player-sprite, kiosk-open, panel-hold (buttons), look_up-ready, press, bubble-start/end:kit_lorna_easton (text), l1_bubble, l1_audio_start (the game's real audio edge), l1_audio_end, lead
 //   (press to bubble, press to audio start, bubble to audio start, s), v10_clear, bubble-hidden-check, tts (each POST /tts: status, bytes), frame:*, end, globals-end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, checkSprite, watchTts, watchBarkAudio, addCss, NARROW_CSS } from './_ca18.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 /** The world bubble is a Phaser container (not DOM): every bubble box (existing and future) gets setVisible forced false and alpha 0. says/pages state stays, so the marks still read. */
 export const HIDE_BUBBLES = () => {
@@ -31,10 +32,10 @@ export const makeRun = (narrow) => async (page, bridge, mark) => {
   await checkSprite(page, mark);
   if (!(await page.evaluate(HIDE_BUBBLES))) throw new Error('npcWorldBubbles not ready: cannot hide the bubble');
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   mark('panel-hold', { buttons: await buttons(page), bezel: await page.$eval('.epr-kiosk-bezel', e => { const r = e.getBoundingClientRect(); return { x: Math.round(r.x), w: Math.round(r.width) }; }).catch(() => null) });
   mark('look_up-ready'); mark('frame:panel'); await sleep(800);
-  const tPress = Date.now(); mark('press'); await pressButton(page, /Look up/);
+  const tPress = Date.now(); mark('press'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let bubble = null, audio = null, audioEnd = null, hid = false, next = 1;
   while (Date.now() - t0 < 14000) {
     await bw.drain();

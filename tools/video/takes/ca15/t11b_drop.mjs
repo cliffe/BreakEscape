@@ -11,6 +11,7 @@
 // Marks: player-sprite, lookup, line87_start/end, chosen_on_it, needs_forced, door_through, walk_start, walk_end, menu_open, menu-header, drop_click, drop_land, cam-settle,
 //   picked_up, find_line (bubble text, bubble-measure), walk_to_pc, pc_line (bubble-measure with fits), stick-check, frame:pc_line+0.5, hold-end, end.
 import { sleep, prepare, toWorldBeatPanel, pressButton, checkSprite, watchBubbles, watchTts } from './_ca15.mjs';
+import { pressSel } from '../_stepaway.mjs';
 import { J, N, ORIGIN, KETTLE_STAND, setChattiness, bubbleInfo, spriteBox, fitPerAspect, assertNoWording, hudNoise, npcPos } from './_kettle.mjs';
 import { watchVoice, awaitChoice, setPlayerName } from '../lib/lib.mjs';
 import { triggerNeed, camState } from '../lib/camlib.mjs';
@@ -53,7 +54,7 @@ export default async (page, bridge, mark) => {
   await checkSprite(page, mark);
   await page.evaluate(() => { const s = document.createElement('style'); s.id = 'be-t11-hide-choices'; s.textContent = '.person-chat-choices-container{visibility:hidden !important}'; document.head.appendChild(s); });
   await sleep(1500);
-  mark('lookup'); await pressButton(page, /^Look up/);
+  mark('lookup'); await pressSel(page, '.epr-look-up');
   const l87 = await vw.waitForLine(/Leave it next door/i, 60000);
   if (!l87) throw new Error('line 87 never voiced; heard: ' + JSON.stringify(vw.lines.map(x => x.text)));
   mark('line87_start', { text: l87.text }, l87.start); mark('line87_end', { durMs: l87.durMs }, l87.end);

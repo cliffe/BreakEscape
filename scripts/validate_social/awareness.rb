@@ -697,21 +697,31 @@ module ValidateSocial
       issues
     end
 
-    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait].freeze
+    WORLD_BEAT_SUFFIXES = %w[Heading Waiting ReadyWait Go Skip Back Tag Time Step SkipConfirm SkipConfirmHeading].freeze
 
     # E3: a strings key that starts worldBeat<Capital> is a beat's copy: <prefix> or <prefix> plus one
-    # of Heading, Waiting, ReadyWait, where <prefix> is "worldBeat" or a beat's own `strings` prefix.
+    # of WORLD_BEAT_SUFFIXES, where <prefix> is "worldBeat" or a beat's own `strings` prefix.
     # The schema pattern takes any worldBeat[A-Z]... as a prefix, so a misspelt suffix
     # (worldBeatCornerHeadng) would pass and never be read. Anything else is an error.
+    # A key belongs to its LONGEST declared prefix: with both worldBeat and worldBeatCorner declared,
+    # worldBeatCornerHeading is worldBeatCorner + Heading, never worldBeat + the unknown "CornerHeading".
     def self.world_beat_key_checks(ep, strings)
       prefixes = ['worldBeat']
       Array(ep['stepAways']).each { |b| prefixes << b['strings'] if b.is_a?(Hash) && b['strings'].is_a?(String) }
+      prefixes = prefixes.uniq
       strings.keys.select { |k| k.to_s.match?(/\AworldBeat[A-Z]/) }.filter_map do |k|
-        next if prefixes.any? { |pre| k == pre || WORLD_BEAT_SUFFIXES.any? { |sfx| k == "#{pre}#{sfx}" } }
+        key = k.to_s
+        owner = world_beat_owner(prefixes, key)
+        next if owner && (key == owner || WORLD_BEAT_SUFFIXES.include?(key.delete_prefix(owner)))
 
         err("strings.#{k} is not read: a world-beat copy key is <prefix> or <prefix> + #{WORLD_BEAT_SUFFIXES.join('/')}, " \
-            "where <prefix> is worldBeat or a stepAways beat's `strings` (#{prefixes.uniq.join(', ')}); check the spelling")
+            "where <prefix> is worldBeat or a stepAways beat's `strings` (#{prefixes.join(', ')}); check the spelling")
       end
+    end
+
+    # The longest declared prefix a strings key starts with, or nil.
+    def self.world_beat_owner(prefixes, key)
+      prefixes.select { |pre| key.start_with?(pre) }.max_by(&:length)
     end
 
     # E5: strings.flipDefenderLineByGlobal, an ordered list of { global, line, heading? }; the first
@@ -1658,7 +1668,23 @@ module ValidateSocial
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
         issues << warn_("#{at}: strings.#{pre} has no text; the engine falls back to its generic step-away copy") unless defend || (strings[pre].is_a?(String) && !strings[pre].strip.empty?)
+        issues.concat(attack_beat_checks(at, b, pre, strings, defend))
+        issues << warn_("#{at}: the episode is facilitated and this beat has facilitated: false; its done global is never written in a facilitated run") if ep['facilitated'] == true && b['facilitated'] == false
       end
+      issues
+    end
+
+    # The attacker's-side beat (role "attack"): it must be able to return the learner and say when
+    # it is over, must follow a stage other than defend, and should name its own Go label.
+    def self.attack_beat_checks(at, beat, prefix, strings, defend)
+      return [] unless beat['role'] == 'attack'
+
+      issues = []
+      issues << err("#{at}.role is 'attack' after defend; the attacker's side belongs before the defend round, so the post-defend beat takes 'practice'") if defend
+      issues << err("#{at}.role is 'attack' with no resumeOnDone: true; the learner would not be brought back from the room") unless beat['resumeOnDone'] == true
+      issues << err("#{at}.role is 'attack' with no doneGlobal; the engine cannot tell when the attacker's side is over") if Mail.blank?(beat['doneGlobal'])
+      go = strings["#{prefix}Go"]
+      issues << warn_("#{at}: an 'attack' beat should name its own Go label in strings.#{prefix}Go (for example 'Plant the box')") unless go.is_a?(String) && !go.strip.empty?
       issues
     end
 
