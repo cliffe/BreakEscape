@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
+      <tr><th>Total tasks</th><td class="val">2</td></tr>
+      <tr><th>Optional tasks</th><td class="val">1 / 2</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">2 / 1</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
     </table>
   </div>
 
@@ -195,10 +195,11 @@
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_attacker_beat_aim{{"The attacker's beat"}}
   aim_finish_episode_aim{{"Finish the episode"}}
 
 
-  class aim_finish_episode_aim aim`,
+  class aim_attacker_beat_aim,aim_finish_episode_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -221,12 +222,13 @@
 
   ep_room("Training Room")
   side_room("Side Room")
+  aim_attacker_beat_aim{{"The attacker's beat"}}
   aim_finish_episode_aim{{"Finish the episode"}}
 
   ep_room --> side_room
 
   class ep_room,side_room room
-  class aim_finish_episode_aim aim
+  class aim_attacker_beat_aim,aim_finish_episode_aim aim
   class node_start start`,
       rooms:      `flowchart TD
 

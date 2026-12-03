@@ -34,6 +34,22 @@
   },
   "objectives": [
     {
+      "aimId": "attacker_morning_aim",
+      "title": "The attacker's morning",
+      "description": "Partway through the kiosk it sends you to the café as the attacker, with a box that copies Wi-Fi.",
+      "status": "active",
+      "order": -1,
+      "tasks": [
+        {
+          "taskId": "plant_the_box",
+          "title": "When the kiosk sends you: plant the box in the café and copy its Wi-Fi",
+          "type": "custom",
+          "optional": true,
+          "status": "active"
+        }
+      ]
+    },
+    {
       "aimId": "tell_them_apart_aim",
       "title": "Tell the safe networks and pages from the fakes",
       "description": "Walk two days on the road, then work through the public networks and sign-in pages at the training kiosk.",
@@ -48,7 +64,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Remote and mobile working: finished",
-        "body": "You've walked two days on the road and seen where each choice led, then worked through the safe networks and pages and the look-alikes. That's this episode finished. The debrief goes through each one."
+        "body": "That's this episode finished. The debrief goes through each choice and each network."
       },
       "tasks": [
         {
@@ -90,6 +106,7 @@
     "ca20_trap_caught": false,
     "ca20_trap_dud": false,
     "ca20_trap_done": false,
+    "ca20_trap_on": false,
     "ca20_cafe_open": false,
     "ca20_venue_accepted": false,
     "ca20_copy_signed_in": false,
@@ -578,11 +595,19 @@
         "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
         "worldBeatTrapHeading": "Before opening",
-        "worldBeatTrap": "BeanBarrow opens in ten minutes. Zainab has a box for you.",
+        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Plant it and see who joins. What will Jun's laptop give up?",
+        "worldBeatTrapGo": "Plant the box",
+        "worldBeatTrapSkip": "Skip the attacker's side",
+        "worldBeatTrapBack": "I'm done with the trap",
+        "worldBeatTrapTime": "About 3 minutes",
         "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop.",
         "worldBeatCafeHeading": "Day two",
         "worldBeatCafe": "You're working from BeanBarrow today.",
         "worldBeatCafeWaiting": "Get online, order, take your call.",
+        "worldBeatCafeGo": "Go to the café",
+        "worldBeatCafeSkip": "Skip the café day",
+        "worldBeatCafeBack": "I'm done in the café",
+        "worldBeatCafeTime": "About 4 minutes",
         "allPhishRight": "Every trap was caught, with every sign named.",
         "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
@@ -646,8 +671,8 @@
         "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes."
       },
       "stepAways": [
-        { "id": "set_trap", "after": "brief", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_trap_done", "pickedKey": "trapBeatPicked", "strings": "worldBeatTrap", "facilitated": false, "resumeOnDone": true },
-        { "id": "cafe_day", "after": "mistake", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", "facilitated": false, "resumeOnDone": true }
+        { "id": "set_trap", "after": "brief", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_trap_done", "pickedKey": "trapBeatPicked", "strings": "worldBeatTrap", "role": "attack", "facilitated": false, "resumeOnDone": true },
+        { "id": "cafe_day", "after": "mistake", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", "role": "scene", "facilitated": false, "resumeOnDone": true }
       ],
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -805,7 +830,7 @@
                 "kit_quiet": false
               }
             },
-            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "set_trap"},
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "setGlobal": {"ca20_trap_on": true}, "conversationMode": "person-chat", "targetKnot": "set_trap"},
             {"eventPattern": "global_variable_changed:ca20_jun_seated", "condition": "value === true && globalVars.ca20_portal_signin === true && !globalVars.ca20_trap_caught", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_caught": true}},
             {"eventPattern": "global_variable_changed:ca20_portal_signin", "condition": "value === true && globalVars.ca20_jun_seated === true && !globalVars.ca20_trap_caught", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_caught": true}},
             {"eventPattern": "global_variable_changed:ca20_jun_seated", "condition": "value === true && globalVars.ca20_portal_signin !== true && !globalVars.ca20_trap_dud", "delayMs": 6000, "fireDuringMinigame": true, "setGlobal": {"ca20_trap_dud": true}},
@@ -829,7 +854,9 @@
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}},
             {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "bark": "That's your day. Back to the kiosk when you're ready."},
             {"eventPattern": "global_variable_changed:ca20_wifi_nudge", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "You still haven't got online. The laptop's on the window table."},
-            {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."}
+            {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
+            {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
+            {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"}
           ]
         },
         {
@@ -1105,9 +1132,9 @@
             "x": 7.5,
             "y": 2.4
           },
-          "spriteSheet": "chidi_okeke",
-          "spriteTalk": "assets/characters/chidi_okeke_talk.png",
-          "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+          "spriteSheet": "kofi_mensah",
+          "spriteTalk": "assets/characters/kofi_mensah_talk_init.png",
+          "spriteVisemes": "assets/characters/kofi_mensah_visemes.png",
           "itemsHeld": [
             {
               "type": "coffee",
@@ -1122,7 +1149,7 @@
               "observations": "A flat white from BeanBarrow, still hot."
             }
           ],
-          "_comment": "Stand-in sprite (chidi_okeke) until Kofi Mensah's own art is approved. Not in the hidden set: visible in both phases, so a tap on him before opening gets his closed line.",
+          "_comment": "Not in the hidden set: visible in both phases, so a tap on him before opening gets his closed line.",
           "voice": {
             "name": "Sadachbia",
             "style": "BeanBarrow's owner and barista, in his 50s, warm and unhurried. Speak with a consistent West Yorkshire accent with a light Ghanaian inflection throughout — do not shift to any other accent.",
