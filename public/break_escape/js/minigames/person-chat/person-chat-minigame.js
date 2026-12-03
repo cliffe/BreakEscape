@@ -1403,7 +1403,9 @@ export class PersonChatMinigame extends MinigameScene {
         if (!this._verdictWait) return fn();
         const wait = this._verdictWait;
         this._verdictWait = null;
-        return wait.then(() => { if (!this._cleanedUp) return fn(); });
+        return wait.then(() => { if (!this._cleanedUp) return fn(); }).catch((err) => {
+            console.error('[person-chat] continue after #verdict failed:', err);
+        });
     }
 
     /**
