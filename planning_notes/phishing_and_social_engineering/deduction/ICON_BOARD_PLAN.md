@@ -486,14 +486,14 @@ runtime.lastVerdict(s) -> { outcome, truth, heldAtCall: [fact], doomEntries: [] 
 
 ## 11. Find and link moments (addendum, 3 Dec 2026; owner notes on ib_icon_art and ib_sherlock_click)
 
-Status: rev 2, for review. Cites are at `434e5e3f1` (B3 landed as `c57ca13bb`). Both moments run only in the icon view.
+Status: rev 3, for review. Cites are at `785ee55e7` (B3 landed as `c57ca13bb`). Both moments run only in the icon view.
 
 ### 11.1 Where finds happen (one hook for all routes)
 
 A clue object never reaches the examine panel: objects with `triggerOnInteract` return before it (`examine.js:9-12`,
 `interactions.js:1110`). The routes are: objects (`source: 'object_interact'`, `interactions.js:1172`, `:1204`);
 container items, taken (`container-minigame.js:1954`) or read through `handleObjectInteraction` (`:2470`, emitting
-`item_picked_up`, `:2585`); NPC talk (`#grant_fact`, `chat-helpers.js:754`; pretext asks, `person-chat-pretext.js:212`);
+`item_picked_up`, `:2585`); NPC talk (`#grant_fact`, `chat-helpers.js:754`);
 OSINT pins (`osint-browser-minigame.js:915`); mail highlights (`mail-client-minigame.js:1365`); device and document reads
 through triggers (`trigger:<id>`, `claimFor`, `deduction-runtime.js:76`). A cell becomes a tile only when the server
 answers the claim (`sendClaim`, `:525`; `grantEntries` runs one `grant_fact` per fact, `:513-519`), and every route
@@ -505,9 +505,15 @@ forged emit draws nothing. The listener only queues; the drawing runs in a `setT
 **Not on load.** `reconcileEarned` re-grants the server's earned cells at load (`deduction-runtime.js:225`, source
 `deduction_server`, `:248`), and `game_loaded` then resends saved claims (`flushPending`, `:617`, via `:1064-1070`),
 so old finds emit the same event. `deduction_server` cannot be filtered alone, since server effects use it too
-(`:317`, `:324`). So B3b tags the restore grant `deduction_restore`, which F1 ignores, and F1 also ignores every event
-until `game_loaded` has fired and the runtime's first queue drain after it has settled (B3b exposes it as
-`runtime.loadSettled()`, a promise).
+(`:317`, `:324`). So B3b tags the restore grant `deduction_restore`, which F1 ignores, and F1 ignores every event
+until `runtime.loadSettled()` resolves. B3b creates that promise at install, not on demand: the `game_loaded` chain
+(`:1064-1070`) followed by a sentinel job on the one ordered queue (`enqueue(() => null)`, `:271`), so it waits for
+every claim already queued, including one a sync (`onSyncOk`, `:1077`) sent before `game_loaded` and that the
+load-time `flushPending` then skips as in flight; with an empty queue the sentinel runs at once. It resolves anyway
+after 10 s, so a request with no answer (`request`, `:257`, has no timeout) cannot hold the moments off for ever.
+F1 never listens for `game_loaded` itself, since its dynamic import can arrive after the event (`core/game.js:2767`).
+`reconcileEarned` also runs after each answer that carries the case (`:263`); a cell it restores mid-session (one this
+browser lost) is tagged the same way and stays silent, which is accepted: it was found earlier.
 
 ### 11.2 The find moment
 
@@ -515,10 +521,12 @@ until `game_loaded` has fired and the runtime's first queue drain after it has s
   player last pressed in the open panel (the last `pointerdown` inside `MinigameFramework.currentMinigame`'s
   container within 3 s), else from the panel's title bar, never over its X; with no panel, from the player's screen
   position. Two whole-pixel frames: it appears 2 px high inside the `stamp-ring` dust ring and settles, with a short
-  `playUISound('item')` (`ui-sounds.js:60`). After 0.8 s it lands: in the new tile of the link card when the card
+  `playUISound('confirm')` (`ui-sounds.js:60`; not `'item'`, which the interact click already plays,
+  `interactions.js:1281`, `container-minigame.js:2849`). After 0.8 s it lands: in the new tile of the link card when the card
   shows at once (§11.3), else in the matching "Noted" toast's icon slot (`img.notification-icon` with the same `src`,
-  `notifications.js:1052-1066`), which exists in every case and on phones; with neither, it fades. It has
-  `pointer-events: none` and `aria-hidden`; the text is that toast. Stamps are batched by time on the event stream
+  `notifications.js:1052-1066`), on phones too; with neither, it fades. A route claim's batch has no such slot (its
+  one "Case file" toast has no icon and can come up to 6 s later, `apply-actions.js:788`), so batched stamps land in
+  the card or fade. It has `pointer-events: none` and `aria-hidden`; the text is the toast. Stamps are batched by time on the event stream
   (150 ms apart, at most three, then "+N"), since a route claim emits one event per cell. No stamp in combat
   (`window.playerInCombat`, `player-damage-interrupt.js:452`). Not drawn into the reader: it opens before the answer.
 
@@ -545,13 +553,19 @@ until `game_loaded` has fired and the runtime's first queue drain after it has s
 - **Placement.** Through `computeLanes` (`hud-lanes.js:148`): in the notify lane below the toasts and left of
   `rightRailLeft`, so it never covers the "Noted" toast, the doom strip or combat P1's boss bar; on phones the same
   lane, full width less 16 px gutters, 1x tiles, key lines as one row of badges.
-- **Closing.** After 5 s (paused while hovered or focused), the X, Escape when focus is inside (it stops
-  propagation, so no minigame below closes), or "Open board". That button shows only when the player holds a
-  case-file item; it launches through that item with `mode: 'deduction'` (`startIntelBoardMinigame`,
-  `minigame-starters.js:1227-1250`, which defaults to recon without one), and only when no minigame is open. In the
+- **Closing.** After 5 s (paused while hovered or focused), the X, Escape, or "Open board". Escape is caught by a
+  `window` capture listener: with focus in the card it closes the card and calls `stopImmediatePropagation`, so the
+  OSINT or mail overlay's own capture listener (`social-overlay.js:43`, `_onEscape` `:107`) does not also close the
+  reader. "Open board" shows only when the player holds a case-file item, no minigame is open and
+  `inventoryBlockedByForcedMinigame()` is false; it launches as an inventory click does,
+  `startRegisteredMinigame('case-file', item, { mode: 'deduction' })` (`minigame-registry.js:72`), so
+  `startIntelBoardMinigame` (`minigame-starters.js:1227-1250`) gets the item rather than defaulting to recon. In the
   lodge the board is a room object (`lodge_board`, with its `t_lodge_board_read` trigger), so there is no button,
-  just "+N more on the board". Its X and button sit in the tab order (nothing is focused for the player), and it has its
-  own polite live region with one line, "Quayle: 3 of 4 found"; the clue is already in the toast.
+  just "+N more on the board".
+- **Keyboard and screen readers.** Outside minigames the card's X and button sit in the tab order (nothing is
+  focused for the player). Inside a reader the minigame focus trap (`minigame-manager.js:256`) keeps Tab in the
+  reader and the card stays outside it: there the card is supplementary, and the toast and the card's own polite
+  live region ("Quayle: 3 of 4 found") carry the text; the mouse, the timer and Escape-with-focus still close it.
 - **Look.** The board's frame: a 2 px border (or the 9-slice frame PNG), `--se-font-pixel`, `border-radius: 0`, and
   the same card and tooltip classes and colours as the doom bar's (`doom-bar-ui.js:220-221`).
 - **Reduced motion.** No drop, flight or fill: the stamp appears in place and fades, the card fades in, the new tile
@@ -576,12 +590,14 @@ words are engine constants in F1's module (overriding them would be a B2 schema 
 
 | Packet | Files it owns | Needs |
 |---|---|---|
-| B3b Restore tag | `deduction-runtime.js`: `reconcileEarned`'s grant source `deduction_restore`; `loadSettled()`; the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
+| B3b Restore tag | `deduction-runtime.js`: `reconcileEarned`'s grant source `deduction_restore`; `loadSettled()` (created at install: the `game_loaded` chain, a queue sentinel, a 10 s cap); the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
 | F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, its install as its own try after the doom-bar block in `core/game.js` (`:1968-1969`); the setting: `casePopups` in `DEFAULTS` (`ui/display-settings.js:38`), its toggle in `ui/game-menu.js` (`:176-184`) and in the reset (`:204`); the two PNGs; `deduction-moments.test.mjs`; `tools/playtest/showcase/bridge-deduction-moments.jsonl` | A1, A2, B1, B3b, C9; combat P1 first (it edits `display-settings.js` and `hud-lanes.js`), F1 rebases on it |
 | F2 Board hover text | `deduction-icon-view.js` (tile, key and stamp tooltips through `pixel-tooltip.js`), its view test | B1, F1 |
 
-C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6). The combat plan's P1 row should
-also name `ui/game-menu.js` for its Story toggle. No packet here edits a file A1, B1 or B2 owns.
+C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6). Combat P1 also owns
+`ui/game-menu.js` and a `DEFAULTS` key, and F1 follows it. "Case pop-ups" is a checkbox with its own listener, not a
+`select[data-setting]`, because that handler parses every key but `theme` and `healthStyle` as an integer
+(`game-menu.js:194-200`). No packet here edits a file A1, B1 or B2 owns.
 
 ### 11.6 Tests and live proofs
 
@@ -589,15 +605,23 @@ also name `ui/game-menu.js` for its Story toggle. No packet here edits a file A1
   card; nothing for a non-cell fact, an unheld cell (a forged emit), `deduction_restore`, events before
   `loadSettled()`, the text view, board open, case closed, or setting off; one suspect's three cells make one card,
   three suspects two cards and "+1"; held under chat, combat, an open dialog layer, a forced and a timed minigame,
-  shown once after; `document.activeElement` unchanged, no input pause; X, Escape (propagation stopped) and the
-  timer close it, hover pauses it; only the just-found pips lit; reduced motion has no transforms; throwing storage.
+  shown once after; `document.activeElement` unchanged, no input pause; X, Escape and the timer close it, and with an
+  OSINT or mail overlay open Escape on the card closes only the card; with a reader's focus trap active, Tab stays in
+  the reader and the live region still reads the card; hover pauses it; only the just-found pips lit; reduced motion has no transforms; throwing storage.
 - **Chat-scene parity**: F1 imports B3b's `CHAT_SCENES`; B3b's test pins `isChat` to it.
+- **B3b's runtime test**: `loadSettled()` resolves at once on an empty queue; waits for a claim sent by `onSyncOk`
+  before `game_loaded` (the load-time flush skipping it as in flight); resolves at 10 s with a request that never
+  answers; restore grants carry `deduction_restore` and server effects keep `deduction_server`.
+- **Settings**: the checkbox saves a boolean, survives Reset to its default (on), and throwing storage.
 - **Leak checks**: `?` tiles carry no clue, icon or fact id in any attribute; no card text holds a `verdictNoun`
   value or "fits"; over random held sets, the card's tiles equal the board model's.
 - **Moments bridge** (`bridge-deduction-moments.jsonl` over C9's scenario, which gets one object per route): a trigger
   grant, a container take, an ink `#grant_fact`, a route claim granting three suspects' cells, a wrong-route claim
   the server refuses (nothing drawn), a hostile to hold the card mid-fight, and a reload with a saved `ded_pf` entry
-  (no stamp or card for it, nor for the earned cells).
+  left unanswered by aborting `POST /deduction/fact` (matched by pathname) before the reload. After the reload: no
+  stamp or card for that claim's answer or for the earned cells, and the bridge asserts the `[deduction] restored
+  server-earned cells` log line (`deduction-runtime.js:251`) with the held global cleared first, so the check cannot
+  pass because `reconcileEarned` skipped a cell that was already held.
 - **Live (lodge, 1280, 390 and 360 px)**: an OSINT pin, the door log read (trigger), a barman talk grant (the card
   waits for the chat to close), a mail highlight; screenshots of the stamp in a reader and a full-row card;
   keyboard-only and reduced-motion passes. BC4 asks: "Did the pop-ups help, or get in the way?" and "Which moment
