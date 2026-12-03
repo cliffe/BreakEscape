@@ -5161,6 +5161,15 @@ module BreakEscape
       allowed.present? && allowed.include?(method.to_s)
     end
 
+    # A pin/password attempt matches the lock's secret. A blank or nil secret never
+    # matches, so a lock opened only by a scripted unlock cannot be opened by an empty
+    # attempt (nil.to_s == "" would otherwise pass).
+    def self.secret_matches?(required, attempt)
+      return false if required.to_s.strip.empty?
+
+      required.to_s == attempt.to_s
+    end
+
     # Whether an answer opens a combination padlock or a cryptex (unlock gaps build,
     # 2026-11-12). The secret is the lock's `requires`, which never reaches the client.
     # A combination is compared as its numbers in order, so "12-30-5" from the dials
@@ -5250,7 +5259,7 @@ module BreakEscape
     # card_ids: every card id the client holds, sent for an rfid lock with an access list
     # (access model 4.1); nil when the client sent none.
     def validate_unlock(target_type, target_id, attempt, method, card_ids: nil, resolved: nil)
-      Rails.logger.info "[BreakEscape] validate_unlock: type=#{target_type}, id=#{target_id}, attempt=#{attempt}, method=#{method}"
+      Rails.logger.info "[BreakEscape] validate_unlock: type=#{target_type}, id=#{target_id}, method=#{method}"
 
       if target_type == 'door'
         # Check if already unlocked in player state (grants access regardless of method)
@@ -5262,7 +5271,7 @@ module BreakEscape
         room = room_data(target_id)
         return false unless room
 
-        Rails.logger.debug "[BreakEscape] Room data: locked=#{room['locked']}, lockType=#{room['lockType']}, requires=#{room['requires']}"
+        Rails.logger.debug "[BreakEscape] Room data: locked=#{room['locked']}, lockType=#{room['lockType']}"
 
         # If room is LOCKED, it requires validation
         if room['locked']
@@ -5312,7 +5321,7 @@ module BreakEscape
             true
           when 'pin', 'password'
             # Server validates password/PIN attempts
-            is_valid = room['requires'].to_s == attempt.to_s
+            is_valid = self.class.secret_matches?(room['requires'], attempt)
             Rails.logger.info "[BreakEscape] #{method} validation result: #{is_valid}"
             is_valid
           when 'combination', 'cryptex'
@@ -5373,7 +5382,7 @@ module BreakEscape
         object = resolved_object || find_scenario_object(target_id)
 
         if object
-          Rails.logger.info "[BreakEscape] Found object: id=#{object['id']}, name=#{object['name']}, locked=#{object['locked']}, requires=#{object['requires']}"
+          Rails.logger.info "[BreakEscape] Found object: id=#{object['id']}, name=#{object['name']}, locked=#{object['locked']}"
 
           # Handle method='unlocked' - verify against scenario data
           if method == 'unlocked'
@@ -5436,8 +5445,8 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Flag lock validation: result=#{result}"
             return result
           when 'pin', 'password'
-            result = object['requires'].to_s == attempt.to_s
-            Rails.logger.info "[BreakEscape] Password validation: required='#{object['requires']}', attempt='#{attempt}', result=#{result}"
+            result = self.class.secret_matches?(object['requires'], attempt)
+            Rails.logger.info "[BreakEscape] Password validation result: #{result}"
             return result
           when 'combination', 'cryptex'
             # An unlocked one opens as the other methods do; a locked one needs its answer
