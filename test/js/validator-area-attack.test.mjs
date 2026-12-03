@@ -66,6 +66,28 @@ test('AA2: blockedBy must be writable by the client (imported, deduction-owned)'
     assert.match(b[0], /deduction/);
 });
 
+test('AA2: worn, credit and server-owned globals are read-only too', { skip }, () => {
+    const worn = base({ ...OK, blockedBy: 'vest_on' });
+    worn.globalVariables.vest_on = false;
+    worn.rooms.crypt.objects = [{ type: 'notes', name: 'Vest', wearable: { costume: 'vest', global: 'vest_on' } }];
+    const a = check(worn);
+    assert.deepEqual(codes(a), ['AA2'], a.join('\n'));
+    assert.match(a[0], /worn/);
+
+    const credit = base({ ...OK, blockedBy: 'door_passed' });
+    credit.globalVariables.door_passed = false;
+    credit.rooms.crypt.doors = [{ gate: { creditOnPass: { x: { setGlobal: { door_passed: true } } } } }];
+    const b = check(credit);
+    assert.deepEqual(codes(b), ['AA2'], b.join('\n'));
+    assert.match(b[0], /credit/);
+
+    const server = base({ ...OK, blockedBy: 'se_captures' });
+    server.globalVariables.se_captures = false;
+    const c = check(server);
+    assert.deepEqual(codes(c), ['AA2'], c.join('\n'));
+    assert.match(c[0], /server/);
+});
+
 test('AA3: on a koImmune NPC', { skip }, () => {
     assert.deepEqual(codes(check(base(OK, { koImmune: true }))), ['AA3']);
 });

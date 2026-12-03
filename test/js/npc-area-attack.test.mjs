@@ -14,7 +14,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const {
     NPCAreaAttacks, normaliseAreaAttack, insideArea, minimumWindUpMs, AREA_ATTACK_LIMITS,
-    AreaTellView, areaTellDepth, spriteGone, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
+    AreaTellView, areaTellDepth, AREA_TELL_UNLIT_DEPTH, pauseSafeClock, spriteGone, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
 } = await import(join(js, 'systems/npc-area-attack.js'));
 const { LIGHT_DEPTH } = await import(join(js, 'utils/constants.js'));
 
@@ -338,11 +338,19 @@ test('watch(): a KO, a calm turn or a hide cancels the wind-up at once', () => {
     }
 });
 
-test('the cooldown runs on the scene clock (a paused scene does not count it down)', () => {
-    const scene = { time: { now: 5000 } };
+test('R2-m1: the cooldown clock stops while the scene is paused (no update events)', () => {
     assert.equal(defaultAreaDeps(null).now() > 1e12, true, 'no scene: wall clock');
-    const deps = defaultAreaDeps({ ...scene, add: {}, tweens: {} });
-    assert.equal(deps.now(), 5000);
+    const handlers = {};
+    const scene = { time: { now: 5000 }, events: { on: (n, f) => { handlers[n] = f; }, once: () => {}, off: () => {} } };
+    const now = pauseSafeClock(scene);
+    assert.equal(now(), 0);
+    handlers.update(100, 16); handlers.update(116, 16);
+    assert.equal(now(), 32);
+    scene.time.now = 905000;            // 15 minutes of real time pass while paused: no update events
+    assert.equal(now(), 32, 'a paused gap does not advance the cooldown');
+    handlers.update(905016, 16);
+    assert.equal(now(), 48, 'it resumes from where it stopped');
+    assert.equal(defaultAreaDeps({ ...scene, add: {}, tweens: {} }).now(), 0, 'the wiring uses it');
 });
 
 // A fake Phaser scene that records what the view draws
@@ -367,7 +375,7 @@ const SPEC_N = normaliseAreaAttack(SPEC);
 
 test('B1: the ring draws above floors and NPCs, and above the light map in a lit room', () => {
     delete globalThis.window.lightingSystem;
-    assert.equal(areaTellDepth(), LIGHT_DEPTH - 10);
+    assert.equal(areaTellDepth(), AREA_TELL_UNLIT_DEPTH);
     assert.ok(areaTellDepth() > 64.1 + 5000, 'above any floor or NPC depth');
     globalThis.window.lightingSystem = {};
     assert.ok(areaTellDepth() > LIGHT_DEPTH, 'above the light map');
@@ -378,7 +386,10 @@ test('B1: the ring draws above floors and NPCs, and above the light map in a lit
     const sc2 = fakeScene();
     const v2 = new AreaTellView(sc2, () => {});
     v2.impact('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, false);
-    assert.equal(sc2.made[0].depth, LIGHT_DEPTH - 10, 'the flash too');
+    assert.equal(sc2.made[0].depth, AREA_TELL_UNLIT_DEPTH, 'the flash too');
+    assert.equal(areaTellDepth(), 8400);
+    // R2-m2: unlit, under the bubbles (8500), the LOS cone (9999) and the screen flash (10000)
+    assert.ok(areaTellDepth() < 8500, 'under the unlit bubbles, cone and screen flash');
 });
 
 test('the full view: the disc grows by tween; the tint is set and the old one restored', () => {
@@ -398,19 +409,23 @@ test('the full view: the disc grows by tween; the tint is set and the old one re
     assert.ok(sc.made.every(o => !o.active));
 });
 
-test('reduced motion: no tweens; the disc jumps a third at a time, each with a tick', () => {
+test('reduced motion: no tweens; the disc is empty, then a third, two thirds and full exactly at the landing', () => {
     const sc = fakeScene();
     const ticks = [];
     const v = new AreaTellView(sc, (k) => ticks.push(k));
     v.tell('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, true);
     assert.equal(sc.made_tweens.length, 0, 'nothing moves');
     const fill = sc.made[1];
-    assert.equal(fill.scale, 1 / 3);
-    assert.deepEqual(sc.timers.map(t => t.ms), [500, 1000]);
+    assert.ok(fill.scale < 0.01, 'starts empty');
+    const T = SPEC_N.windUpMs;
+    assert.deepEqual(sc.timers.map(t => t.ms), [T / 3, (2 * T) / 3, T]);
     sc.timers[0].fn();
-    assert.equal(fill.scale, 2 / 3);
+    assert.equal(fill.scale, 1 / 3);
     sc.timers[1].fn();
-    assert.equal(fill.scale, 1);
+    assert.equal(fill.scale, 2 / 3);
+    assert.ok(fill.scale < 1, 'not full before the landing');
+    sc.timers[2].fn();
+    assert.equal(fill.scale, 1, 'full at the landing');
     assert.deepEqual(ticks, [AREA_SOUNDS.tick, AREA_SOUNDS.tick]);
     const sc2 = fakeScene();
     new AreaTellView(sc2, () => {}).impact('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, true);
@@ -456,4 +471,21 @@ test('the hostile update holds the NPC still (velocity 0) while it winds up, wha
     assert.equal(fn.call(plain, { x: 0, y: 0 }, 16, { npcAreaAttacks: { holding: () => { throw new Error('asked'); } } }), 'past',
         'an NPC without the key never asks');
     assert.deepEqual(vel, []);
+});
+
+test('R2-m4: keepTint leaves a punch flash alone until it ends, then puts the tell tint back', () => {
+    const sc = fakeScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = fakeSprite();
+    v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);
+    const active = new Set();
+    globalThis.window.spriteEffects = { activeTints: active };
+    try {
+        sp.setTint(0xff0000); active.add(sp);        // the flash is running
+        v.keepTint('d', sp);
+        assert.equal(sp.tintTopLeft, 0xff0000, 'the red flash is not cut short');
+        active.delete(sp); sp.clearTint();           // the flash ended and cleared
+        v.keepTint('d', sp);
+        assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR, 'the tell tint is back after the flash');
+    } finally { delete globalThis.window.spriteEffects; }
 });

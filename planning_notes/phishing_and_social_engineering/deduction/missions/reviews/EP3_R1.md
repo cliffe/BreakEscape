@@ -362,3 +362,12 @@ R2-m2 to R2-m5 above. Nothing touches what the server serves or access checks (t
 global, AA2 guards the read-only ones). Per AGENTS.md, a round with no blockers or majors after round 2 ends
 the loop: the five minors can go to the lodge's L7 packet or a small EP3 follow-up, and B1 closes on the
 eyeball check.
+
+### Round 2 minors: outcomes
+
+- **R2-m1 closed.** `pauseSafeClock(scene)` adds up the scene's `update` delta (a paused scene emits none), and `defaultAreaDeps` uses it for the cooldown; the wind-up timer was already pause-safe. Test: a 15-minute paused gap leaves `now()` unchanged.
+- **R2-m2 closed (partly accepted).** Unlit depth is 8400, under the bubbles (8500), LOS cone (9999) and screen flash (10000). Damage numbers (1000) and health bars (850) are raw depths unlit, below far floors, so the ring still draws over them; accepted, as the review allowed.
+- **R2-m3 closed.** Reduced motion: the disc starts empty, then a third at T/3, two thirds at 2T/3, full at T (the landing); ticks at the first two. Test pins the three delays and the scales.
+- **R2-m4 closed.** `keepTint` skips while `spriteEffects.activeTints` holds the sprite; the flash restores the tell tint itself. Test covers during and after the flash.
+- **R2-m5 closed.** AA2 tests now cover worn, creditOnPass and server-owned (`se_captures`) globals.
+- Proof: `npc-area-attack.test.mjs` and `validator-area-attack.test.mjs` pass (Node 22).

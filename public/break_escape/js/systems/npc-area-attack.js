@@ -65,8 +65,12 @@ export const AREA_IMPACT_COLOUR = 0xd8b4ff;
 export const AREA_SOUNDS = { windup: 'ui_alert_1', tick: 'keypad_beep', hit: 'hit_impact', miss: 'ui_reject', blocked: 'ui_confirm' };
 // Above the floors and NPCs; in a lit room above the light map too (as damage numbers are)
 export const AREA_TELL_BASE_DEPTH = 890;
+// Unlit: just under the unlit bubbles (8500), the LOS cone (9999) and the combat screen flash
+// (10000), above every floor and sprite. Damage numbers (1000) and health bars (850) are raw
+// depths there, below any far floor, so the ring cannot sit under them (EP3 R2-m2).
+export const AREA_TELL_UNLIT_DEPTH = 8400;
 export function areaTellDepth() {
-  return globalThis.window?.lightingSystem ? overlayDepth(AREA_TELL_BASE_DEPTH) : LIGHT_DEPTH - 10;
+  return globalThis.window?.lightingSystem ? overlayDepth(AREA_TELL_BASE_DEPTH) : AREA_TELL_UNLIT_DEPTH;
 }
 
 /** A sprite that is gone: destroyed, inactive, or taken off its scene (Phaser clears scene on destroy). */
@@ -128,14 +132,29 @@ function npcCentre(sprite) {
 }
 
 /**
+ * A clock that stops when the scene is paused. Phaser 3.60's scene.time.now follows real time
+ * (it jumps forward on resume), so the cooldown adds up the update delta instead: a paused
+ * scene gets no update events. Falls back to the wall clock without a scene.
+ */
+export function pauseSafeClock(scene) {
+  const ev = scene?.events;
+  if (!ev?.on) return () => Date.now();
+  let elapsed = 0;
+  const tick = (_time, delta) => { if (Number.isFinite(delta) && delta > 0) elapsed += delta; };
+  ev.on('update', tick);
+  ev.once?.('shutdown', () => ev.off?.('update', tick));
+  return () => elapsed;
+}
+
+/**
  * The game's wiring: the clock, the timer, the guards, the player, the damage and the
  * drawing. Tests pass their own.
  */
 export function defaultAreaDeps(scene) {
   const w = () => globalThis.window || {};
   return {
-    // The scene clock, so a paused scene does not count down the cooldown either
-    now: () => (Number.isFinite(scene?.time?.now) ? scene.time.now : Date.now()),
+    // Pause-safe: a paused scene does not count down the cooldown (the wind-up timer freezes with it)
+    now: pauseSafeClock(scene),
     delay: (ms, fn) => {
       const t = scene?.time?.delayedCall?.(ms, fn);
       return { cancel: () => t?.remove?.(false) };
@@ -200,14 +219,15 @@ export class AreaTellView {
     fill.setDepth(depth);
     const parts = { edge, fill, tweens: [], timers: [], sprite };
     if (reduced) {
-      // No growth or pulse: the inner disc jumps to a third, two thirds, then the full ring
-      // (the landing), each with a tick. Discrete steps, not animation.
-      fill.setScale(1 / 3);
-      for (const i of [1, 2]) {
+      // No growth or pulse: the inner disc starts at nothing (the edge only), then steps to a
+      // third at T/3, two thirds at 2T/3 and full at T, the landing, each with a tick.
+      // Discrete steps, not animation.
+      fill.setScale(0.001);
+      for (const i of [1, 2, 3]) {
         parts.timers.push(s.time.delayedCall((spec.windUpMs * i) / 3, () => {
           if (fill.active === false) return;
-          fill.setScale((i + 1) / 3);
-          this.sound(AREA_SOUNDS.tick);
+          fill.setScale(i / 3);
+          if (i < 3) this.sound(AREA_SOUNDS.tick);
         }));
       }
     } else {
@@ -229,6 +249,8 @@ export class AreaTellView {
   keepTint(npcId, sprite) {
     const parts = this.tells.get(npcId);
     if (!parts || spriteGone(sprite) || !sprite.setTint) return;
+    // A punch's hit flash restores the tint it found when it ends: leave it be until then
+    if (globalThis.window?.spriteEffects?.activeTints?.has?.(sprite)) return;
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
   }
 
