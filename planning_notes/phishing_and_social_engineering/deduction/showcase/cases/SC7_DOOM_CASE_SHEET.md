@@ -1,7 +1,7 @@
 # SC7 "High Water": case sheet (the doom bar showcase, packet DB-F)
 
 Status: **built** (2026-12-03, packet DB-F; static proof only, §12). **Revised for SC7 R1** (2026-12-03): the variant
-(DB-F2, §16), the felt pressure (M2: start 2.5 ft, 0.5 ft a minute, the stair code on the gallery's duty board), the
+(DB-F2, §16), the felt pressure (M2: start 2.9 ft, 0.5 ft a minute, the stair code on the gallery's duty board), the
 restaged aging bridges (B1) and the minors; `reviews/SC7_R1.md` "Outcomes" lists each. Sources: `../../DOOM_BAR_DESIGN.md` rev 5.1
 (§7 DB-F row and "The showcase scenario", §3.2, §3.4 to §3.6, §6); `../../doom/CONTRACT.md` (§5, §6 with `rev`,
 §9 "For DB-F"); `../../reviews/DOOM_DBH_R1.md` (DB-F GO; H-m3, H-m7, H-n7); `../SHOWCASE_PLAN.md` §0 (SC1 to SC6
@@ -81,10 +81,10 @@ Final values (the file is the authority):
 | Key | Value | Why |
 |---|---|---|
 | `label` / `style` | "Water" / `tide` | design §7 |
-| `max` / `start` | 100 / **25** | SC7 R1 M2 (design §7 said 10): a storm night starts at 2.5 ft |
+| `max` / `start` | 100 / **29** | SC7 R1 M2 (design §7 said 10): a storm night starts at 2.9 ft (owner pick `sc7_start_level` b, 3 Dec: start 29, the bell stays +10, so the bell alone leaves 39, one under the 4 ft mark; the drift cap becomes 46 = `until` 75 less 29, so drift plus the bell still ends at 85) |
 | `showWhen` | `sc7_gauge_shown` (Brindle's first line names the gauge) | H-n7: the line that shows the bar says what it is |
 | `display` | `unit`, `unit: "ft"`, `scale: 0.1`, `decimals: 1` | "1.0 ft" to "10.0 ft", 7 characters (DB11's 8 holds); marks at 4.0, 7.0, 10.0 ft |
-| `drift` | `perMinute: 5`, `from: "sc7_note_read"`, `until: 75`, `pauseIn: ["vm", "conversation"]` | SC7 R1 M2 and m2 (design §7 said 2, 60, `["vm"]`): drift still adds at most 50; the 4 ft mark comes three minutes after the note (R2 m3: was 3 a minute and five minutes, which a focused newcomer beat); drift alone stops at 7.5 ft, past the Warden; it holds while you talk (Brindle says so) |
+| `drift` | `perMinute: 5`, `from: "sc7_note_read"`, `until: 75`, `pauseIn: ["vm", "conversation"]` | SC7 R1 M2 and m2 (design §7 said 2, 60, `["vm"]`): drift still adds at most 46 (until 75 less start 29); the 4 ft mark comes about two minutes after the note (11 units at 5 a minute) (R2 m3: was 3 a minute and five minutes, which a focused newcomer beat); drift alone stops at 7.5 ft, past the Warden; it holds while you talk (Brindle says so) |
 | `expectMinutes` | 10 | DB5 |
 | sources | `wrong_valve` +20 ×2; `bell` +10; `pump_primed` −15 | design §7; none in a deduction list (DB18) |
 | `gallery` at 40 | `unlock_door sc7_culvert`, `set_global sc7_gallery_wet` (server-owned, M5), toast | design §7 |
@@ -157,7 +157,7 @@ returns to `hub.topics`; the exit line carries `#exit_conversation`; truth only 
 | `sc7_foreman` | `start` | first visit (gated on `sc7_met_brindle`, so the note's `sc7_gauge_shown` does not skip it): the tide, the gauge named ("on your screen", n1), the goal, the note says where the code is | sets `sc7_met_brindle`, `sc7_gauge_shown` |
 | | `hub` | greeting; after the gallery mark, says the culvert is open | reads `sc7_gallery_wet` |
 | | `ask_rise` | the red and blue valves, the bell, the creep, and that it holds while you talk (`pauseIn` conversation, m2) | |
-| | `ask_fall` | Pump No. 4, the plate names the valve; −1.5 ft once (the clamp line is gone: from a 2.5 ft start the fall is never cut short) | |
+| | `ask_fall` | Pump No. 4, the plate names the valve; −1.5 ft once (the clamp line is gone: from a 2.9 ft start the fall is never cut short) | |
 | | `ask_marks` | 4 ft culvert, 7 ft stairwell and "things", 10 ft sluice room floods, the gate still works | |
 | | `leave` | exit | `#exit_conversation` |
 | `sc7_warden` | `start` | one hostile line | `#exit_conversation` |
@@ -196,9 +196,9 @@ feature. Optional: the plate and the green valve (prime the pump, −15).
 
 | Job | Steps and assertions (each line one `eval`, all must be `true`) |
 |---|---|
-| `bridge-sc7-doom` (24 evals) | D1 level 25, bar hidden (`showWhen`); D2 shown after Brindle; D3 bell +10, exactly 35 (the note is read only after the mark, so the rises are exact); D4 **R3-M1**: hand-made `POST unlock` for the culvert with no attempt and with `attempt: ""` both refused, `room/sc7_culvert` 403; D5 one wrong PIN closes the pad and the toast carries "rusted shut" (n5); D6 red valve crosses `gallery`: mark toast, `doom_threshold_gallery` and `sc7_gallery_wet` true, `crossed` has `gallery`, room 200; D7 **H-m7**: the rise's toast is before the mark's; D8 the server (`/scenario`): `savedDoom` level 55 with `gallery`, no `sources` in the public `doom`; D9 a forged `sync_state` of `doom_level: 0` and both booleans false changes nothing; D9b the note (back in the pump house) starts drift and names the gauge; D10 the culvert walk; reload; D11 level 55 to 60, `gallery` passed, no toast replay; D12 room 200; D13 the lever's confirm "Drop it"; D14 "GATE DOWN" with the dry body |
+| `bridge-sc7-doom` (24 evals) | D1 level 29, bar hidden (`showWhen`); D2 shown after Brindle; D3 bell +10, exactly 39 (the note is read only after the mark, so the rises are exact); D4 **R3-M1**: hand-made `POST unlock` for the culvert with no attempt and with `attempt: ""` both refused, `room/sc7_culvert` 403; D5 one wrong PIN closes the pad and the toast carries "rusted shut" (n5); D6 red valve crosses `gallery`: mark toast, `doom_threshold_gallery` and `sc7_gallery_wet` true, `crossed` has `gallery`, room 200; D7 **H-m7**: the rise's toast is before the mark's; D8 the server (`/scenario`): `savedDoom` level 59 with `gallery`, no `sources` in the public `doom`; D9 a forged `sync_state` of `doom_level: 0` and both booleans false changes nothing; D9b the note (back in the pump house) starts drift and names the gauge; D10 the culvert walk; reload; D11 level 55 to 60, `gallery` passed, no toast replay; D12 room 200; D13 the lever's confirm "Drop it"; D14 "GATE DOWN" with the dry body |
 | `bridge-sc7-fall` (14) | F1 bell + both wrong valves: exactly 75 (no drift: the note unread), `gallery` and `warden` passed, culvert open; F2 the red valve again and a third client `wrong_valve`: still 75 (`used`); F3 green valve: exactly 60, `gallery` still passed, culvert open; F4 one "Pump No. 4 is primed" toast; F5 again: 60, server `applied.pump_primed` 1 |
-| `bridge-sc7-forged` (9) | X1 fresh: 25, culvert 403; X2 `unknown` and `bad_request`; X3 **H-m3**: hand-made `doom/add` for `bell` n1 and `wrong_valve` n1, n2 all apply (an `amount` in the body is ignored): 75; X4 the culvert is open with no bell rung and no valve turned, at 50 of the forger's own water; X5 replay `done`, third `used`; X6 (m7) the note read, so drift is on: ten forged ticks in a burst add no more than the wall time allows (0.3 ft a minute over the burst plus one 90 s grace gap) |
+| `bridge-sc7-forged` (9) | X1 fresh: 29, culvert 403; X2 `unknown` and `bad_request`; X3 **H-m3**: hand-made `doom/add` for `bell` n1 and `wrong_valve` n1, n2 all apply (an `amount` in the body is ignored): 79; X4 the culvert is open with no bell rung and no valve turned, at 50 of the forger's own water; X5 replay `done`, third `used`; X6 (m7) the note read, so drift is on: ten forged ticks in a burst add no more than the wall time allows (0.3 ft a minute over the burst plus one 90 s grace gap) |
 
 ### 13.2 Staged aging jobs (by hand, DB-G; not in the suite, which has no step between bridges)
 
@@ -209,10 +209,10 @@ PLAYTEST_PORT=3043 tools/playtest/showcase/run-sc7-aging.sh /data/tmp/scratch/de
 
 | Stage | Design step | Assertions (ranges: a tick's gap is wall time) |
 |---|---|---|
-| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (25); A2 half a real minute, then a forced tick: server level 26 to 30 (nominal 27) |
+| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (29); A2 half a real minute, then a forced tick: server level 30 to 34 (nominal 31) |
 | `sc7-age-2` | 3, 4 | (+1 min) A3 a tick: server 32 to 38, `gallery` not passed (31 + 3, plus the gap between the stages when under 90 s); A4 the bell (+10) crosses `gallery` **on this page**: the mark's toast, culvert 200, the Warden hidden, under 70 |
 | `sc7-age-3` | 7b | (+10 min) A6 a tick: drift alone crosses `warden` **on this page**: 72 to 85, `doom_threshold_warden`, the "oilskins" toast, the Warden visible; A6b no `sluice` offer |
-| `sc7-age-4` | 7a, 8 | (+15 min) A7 a tick: drift at its cap, exactly 85 (25 + 10 + 50), no offer; A7b the red valve (+20) takes it to 100 **on this page**: the `sluice` confirm; A8 "Not yet" closes it, no end screen; A9 the next tick does not offer it again; A10 the culvert, the lever, the flooded body |
+| `sc7-age-4` | 7a, 8 | (+15 min) A7 a tick: drift at its cap, exactly 85 (29 + 10 + 46), no offer; A7b the red valve (+20) takes it to 100 **on this page**: the `sluice` confirm; A8 "Not yet" closes it, no end screen; A9 the next tick does not offer it again; A10 the culvert, the lever, the flooded body |
 
 **Why this staging (SC7 R1 B1).** A reload never replays a passed mark's toast (`doom-bar.js` seeds `announced` from
 `view.crossed`), so every mark a stage waits for must cross on that stage's live page. The first version turned both
@@ -228,7 +228,7 @@ treats as a pause (n12), so the stages force their own ticks (`window.__test.doo
 
 1. Talk to Foreman Brindle. She names the gauge on your screen; it appears now (`showWhen`). Reading her note first
    shows it too.
-2. Read her note on the bench. The water (2.5 ft at the start) starts to creep up, 5 tenths of a foot a minute, at
+2. Read her note on the bench. The water (2.9 ft at the start) starts to creep up, 5 tenths of a foot a minute, at
    most 5 ft in all. **It holds while you are in a conversation** (`pauseIn: ["vm", "conversation"]`; a hidden tab
    always pauses). The note says the stair code is on the duty board in the gallery.
 3. Choose a route. **Dry:** go north to the gallery, read the duty board (**2611**), go west to the stair door, enter
@@ -244,7 +244,7 @@ Notes:
   Only the 4.0 ft mark opens it.
 - **The pump (an authored fall).** The plate on Pump No. 4 says the priming band is green. The green valve takes 1.5 ft
   off, once. The water cannot go below 0, so **primed below 1.5 ft the fall is cut short** to what is there (contract §5's clamp).
-- **Reach.** Every rise plus the full creep is 25 + 40 + 10 + 50 = 125. From a 2.5 ft start the level never drops
+- **Reach.** Every rise plus the full creep is 29 + 40 + 10 + 46 = 125. From a 2.9 ft start the level never drops
   below 1.5 ft, so the fall always takes its full 15 and the most the water can reach after priming is 110: the 10 ft
   mark stays reachable either way, and the lever ends it as always. (At the first version's start of 10 the clamp
   mattered; see git history.) DB12's positive-only sum does not see the fall.
@@ -253,7 +253,7 @@ Notes:
   you stand ("Not yet" declines, and it is not offered again; the lever still works).
 - **DB4.** The pump's fall runs in a client list. A forged client could take it early; it only lowers its own water.
 - **H-m3 (DB-H R1).** A forged client can post `doom/add` for the client-run rises (`bell` once, `wrong_valve` twice)
-  without ringing the bell or turning a valve. That takes the water from 2.5 to 7.5 ft and **opens the culvert early,
+  without ringing the bell or turning a valve. That takes the water from 2.9 to 7.9 ft and **opens the culvert early,
   at the cost of the forger's own level** (it wakes the Warden and loses the dry ending). The
   server still refuses forged amounts, extra repeats, replays and unknown sources, and a forged sync cannot write a
   doom global. Accepted, as DB-H recommends; `bridge-sc7-forged` X3 and X4 show it.
@@ -285,7 +285,7 @@ object text matches what the data does (the marks' feet, the plate's band, the c
     by another agent (SC7 R1 m6): **DB-G runs after H-m7 lands**; until then D7 and C4 fail by design and name H-m7.
 12. **Mission row:** `new-game.rb showcase_doom_bar` (and `showcase_doom_bar_case`) needs a Mission row; per the plan's §2 "Playtests" bullet, DB-G
     makes the game with `tools/playtest/swap-scenario-game.rb` if the row does not exist before landing.
-13. **SC7 R1 M2 (felt pressure).** Start 25, drift 5 a minute (R2 m3; start 31 was the review's other option, but it breaks the exact-level assertions in D1, D3, D6, D8, D11, X1 and X3), `until: 75`, and the stair code
+13. **SC7 R1 M2 (felt pressure).** Start 29 (3 Dec owner pick; was 25), drift 5 a minute (R2 m3; start 31 was the review's other option; the owner picked 29 on 3 Dec (`sc7_start_level` b), and the exact-level assertions in D1, D3, D8, D11, X1, X3, F1, F3 and F5 and the A1 to A3 ranges moved by 4), `until: 75`, and the stair code
     moved from the note to the gallery's duty board. The creep alone crosses 4 ft three minutes after the note, near the stair door; a dawdler reaches 7.5 ft (the Warden) at about 9 minutes (drift caps at +5 ft in 10). The
     ending stays fair: the lever works at any level, and both bodies complete the same task.
 14. **SC7 R1 m3 (truth on repeat).** The bell, both wrong valves and the green valve each carry two hints, conditioned
