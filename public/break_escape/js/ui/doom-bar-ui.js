@@ -49,6 +49,24 @@ export function readoutCandidates(cfg) {
   return [...out].filter((s) => s !== '');
 }
 
+/** The delta chip's text in the bar's own display units: "−1.5 ft" for a unit bar, "+5%" for a percent bar. */
+export function deltaText(cfg, net) {
+  const d = (cfg && cfg.display) || {};
+  const max = Number(cfg && cfg.max) || 100;
+  const sign = net >= 0 ? '+' : '−';
+  const a = Math.abs(net);
+  if (d.format === 'unit') {
+    const scale = Number.isFinite(Number(d.scale)) ? Number(d.scale) : 1;
+    let dec = Number.isFinite(Number(d.decimals)) ? Number(d.decimals) : 0;
+    let v = a * scale;
+    // a change that rounds to nothing at the bar's own precision still shows (one more place, at most two)
+    while (a > 0 && Number(v.toFixed(dec)) === 0 && dec < 2) dec += 1;
+    return `${sign}${v.toFixed(dec)}${d.unit ? ' ' + d.unit : ''}`;
+  }
+  if (d.format === 'value' || d.format === 'band') return `${sign}${a}`;
+  return `${sign}${Math.round((a * 100) / max)}%`;
+}
+
 /** A threshold's label as the bar shows it: "?" until near when hideLabelsUntilNear (a passed one is always shown). */
 export function markLabel(cfg, t, level, passed) {
   if (!cfg.hideLabelsUntilNear || passed) return t.label || t.id;
@@ -472,6 +490,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     } catch (e) { /* silent */ }
   };
   let deltaTimer = null;
+  const DELTA_MS = 2500;
+  function hideDelta() { clearTimeout(deltaTimer); deltaEl.classList.remove('doom-delta--show'); deltaEl.textContent = ''; }
   function say(text) { if (!text) return; live.textContent = ''; live.textContent = text; }
   function cue(cls, ms) {
     if (reduced()) return;
@@ -485,7 +505,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     place();
     if (!d || d.initial) return;
     const entries = Array.isArray(d.entries) ? d.entries : [];
-    if (!entries.length) return;                       // drift: the fill creeps, nothing else (1.3)
+    if (!entries.length) { hideDelta(); return; }      // drift: the fill creeps, nothing else (1.3)
     const net = entries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
     const title = fillDoom(net >= 0 ? (S.riseTitle || '{label} rises') : (S.fallTitle || '{label} falls'), { label: cfg.label || '' });
     // H-m5: every loud rise and every mark is already spoken by the toast's own live region (notifications.js), so this
@@ -493,12 +513,12 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const quiet = entries.filter((e) => e && e.quiet === true);
     const reasons = quiet.map((e) => e.reason).filter(Boolean).join(' ');
     const text = quiet.length ? (reasons ? `${title}. ${reasons}` : title) : '';
-    if (rt.isShown && !rt.isShown()) { if (text) heldSay.push(text); return; }
+    if (rt.isShown && !rt.isShown()) { if (text) heldSay.push(text); hideDelta(); return; }
     say(text);
-    deltaEl.textContent = `${net >= 0 ? '+' : '−'}${Math.abs(net)}`;
+    deltaEl.textContent = deltaText(cfg, net);
     deltaEl.classList.add('doom-delta--show');
     clearTimeout(deltaTimer);
-    deltaTimer = setTimeout(() => deltaEl.classList.remove('doom-delta--show'), 2000);
+    deltaTimer = setTimeout(hideDelta, DELTA_MS);
     if (net >= 0) cue('doom-bar--glow', 900);
     sound(net >= 0 ? 'alert' : 'confirm');
   }

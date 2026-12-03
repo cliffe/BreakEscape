@@ -289,12 +289,12 @@ test('rises are announced and sounded, drift is silent', async () => {
   r.set({ level: 27, recent: [{ source: 'x', amount: 15, reason: 'Wrong call' }] });
   r.dispatcher.emit('doom_changed', { level: 27, previous: 12, delta: 15, entries: [{ source: 'x', amount: 15, reason: 'Wrong call' }], initial: false });
   assert.equal(live.textContent, '', 'H-m5: a loud rise is spoken by its toast, not twice');
-  assert.equal(r.doc.querySelector('.doom-delta').textContent, '+15');
+  assert.equal(r.doc.querySelector('.doom-delta').textContent, '+1 ft');
   assert.deepEqual(r.sounds, ['alert']);
   r.set({ level: 20 });
   r.dispatcher.emit('doom_changed', { level: 20, previous: 27, delta: -7, entries: [{ source: 'y', amount: -7, reason: 'Lamp lit', quiet: true }], initial: false });
   assert.equal(live.textContent, 'Tide falls. Lamp lit', 'H-m5: a quiet entry has no toast, so the bar speaks it');
-  assert.equal(r.doc.querySelector('.doom-delta').textContent, '−7');
+  assert.equal(r.doc.querySelector('.doom-delta').textContent, '−0.4 ft');
   assert.deepEqual(r.sounds, ['alert', 'confirm']);
   // a load (initial) is silent
   live.textContent = ''; r.dispatcher.emit('doom_changed', { level: 20, entries: [{ amount: 5, reason: 'r' }], initial: true });
@@ -385,4 +385,32 @@ test('threshold markers: a real diamond element at the threshold\'s fraction, la
   assert.match(doomCss, /#doom-bar \.doom-glyph::before \{[^}]*width: 10px; height: 10px;[^}]*rotate\(45deg\)/);
   assert.match(doomCss, /doom-bar--rail \.doom-glyph \{ left: calc\(50% - 8px\)/);
   assert.doesNotMatch(doomCss, /doom-bar--strip \.doom-glyph \{ display: none/);
+});
+
+test('delta chip: shown in the bar\'s own units, never raw tenths', () => {
+  const unit = { max: 200, display: { format: 'unit', unit: 'ft', scale: 0.1, decimals: 1 } };
+  assert.equal(UI.deltaText(unit, -15), '−1.5 ft');
+  assert.equal(UI.deltaText(unit, 20), '+2.0 ft');
+  assert.equal(UI.deltaText(unit, 5), '+0.5 ft');
+  assert.equal(UI.deltaText({ max: 200, display: { format: 'unit', unit: 'ft', scale: 0.01, decimals: 0 } }, 5), '+0.1 ft', 'a sub-precision change still shows');
+  assert.equal(UI.deltaText({ max: 50, display: {} }, 5), '+10%');
+  assert.equal(UI.deltaText({ max: 50, display: { format: 'value' } }, -5), '−5');
+});
+
+test('delta chip fades after a short time and clears on drift', async () => {
+  const { mock } = await import('node:test');
+  const r = rig(); await r.ui.ready;
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    const chip = r.doc.querySelector('.doom-delta');
+    r.dispatcher.emit('doom_changed', { level: 27, entries: [{ amount: 15, reason: 'x' }], initial: false });
+    assert.ok(chip.classList.contains('doom-delta--show'));
+    mock.timers.tick(3000);
+    assert.ok(!chip.classList.contains('doom-delta--show'), 'faded by timer');
+    assert.equal(chip.textContent, '');
+    r.dispatcher.emit('doom_changed', { level: 30, entries: [{ amount: 15, reason: 'x' }], initial: false });
+    assert.ok(chip.classList.contains('doom-delta--show'));
+    r.dispatcher.emit('doom_changed', { level: 31, entries: [], initial: false });
+    assert.ok(!chip.classList.contains('doom-delta--show'), 'next (drift) change clears the stale chip');
+  } finally { mock.timers.reset(); }
 });
