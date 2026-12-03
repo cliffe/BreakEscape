@@ -50,3 +50,24 @@ test('two tells in one gap keep their order; an older save with no `at` appends 
     assert.equal(appendTellBubbles(e, ['t1']), false, 'no rows passed: the old call shape still works');
     assert.deepEqual(order(e), ['a', 'T:t1']);
 });
+
+// Save path: `at` rides inside the one per-call state key (a key-level delta in state-sync), the log
+// stays capped, and a redraw that finds every row stamped asks for no second save.
+test('save path: `at` round-trips through the session snapshot and the log stays capped at 40', async () => {
+    globalThis.window = { gameState: { globalVariables: {} }, stateSync: { sync() { syncs += 1; } } };
+    let syncs = 0;
+    const { PretextSession, persistSession, loadSession } = await import('../../public/break_escape/js/minigames/person-chat/person-chat-pretext.js');
+    const s = new PretextSession({ callId: 'c1', character: 'x', npcId: 'n', channel: 'person' });
+    for (let i = 0; i < 60; i++) s.addLog({ turn: i + 1, kind: 'say', id: `u${i}`, entries: [], band: 1, at: i });
+    persistSession(s);
+    const keys = Object.keys(window.gameState.globalVariables);
+    assert.equal(keys.length, 1, 'one state key, not one per row');
+    assert.equal(syncs, 1);
+    const back = loadSession('c1');
+    assert.equal(back.log.length, 40, 'log capped');
+    assert.ok(back.log.every((r) => Number.isInteger(r.at)), 'every kept row still has its integer at');
+    const c = document.createElement('div');
+    for (let i = 0; i < 3; i++) c.append(bubble(`b${i}`));
+    assert.equal(appendTellBubbles(c, ['t'], [{ at: 1 }]), false, 'already stamped: no extra save asked for');
+    delete globalThis.window;
+});
