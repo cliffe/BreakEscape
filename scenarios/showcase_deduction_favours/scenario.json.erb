@@ -2,6 +2,8 @@
 <%# R3-3.1: the free IT pass arrives this long after the player first tries the cupboard door. The one number to flip (Q4); HaX's two "minutes" lines are written from it (rounded to the nearest half minute), so there is no second edit. The van timer (240000) is a separate number. %>
 <% sc3_pass_wait_ms = 120000 %>
 <% sc3_pass_wait_words = (sc3_pass_wait_ms % 60000).zero? ? "#{%w[zero one two three four five][sc3_pass_wait_ms / 60000] || (sc3_pass_wait_ms / 60000).to_s} minute#{'s' unless sc3_pass_wait_ms == 60000}" : "#{(sc3_pass_wait_ms / 30000.0).round * 30} seconds" %>
+<%# FP-1: how the parcel book and the courier scanner describe Tuesday's packet, in the charger box's own words. nil restores the old text. %>
+<% sc3_parcel_look = "a small box, taped shut" %>
 {
   "scenario_brief": "ENTROPY is running a dead drop through Quayside Works, a co-working space on the docks. A handle on the members' forum books each drop, and the parcel waits on the post shelf. HaX has signed you in as a day member and narrowed it to four members. Any of them could be working the drop.\n\nCollector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.\n\nMake the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.",
   "show_scenario_brief": "once",
@@ -743,23 +745,23 @@
               "name": "Parcel book",
               "takeable": true,
               "readable": true,
-              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
+              "text": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway.",
               "textVariants": [
                 {
                   "condition": "globalVars.deduction_faded_sc3_manager_parcel && globalVars.deduction_faded_sc3_bookkeeper_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel && globalVars.deduction_faded_sc3_courier_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_manager_parcel",
-                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: (this page is torn out)"
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_bookkeeper_parcel",
-                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: (this page is torn out)\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: outgoing van run. Sgd. E. Lunt.\nThu: stationery for reception. Sgd. W. Halloway."
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_developer_parcel",
@@ -767,7 +769,7 @@
                 },
                 {
                   "condition": "globalVars.deduction_faded_sc3_courier_parcel",
-                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
+                  "value": "Booked in at reception, this week.\nMon: small packet, no sender, for 'shelf_life'. Sgd. M. Osei, taking it in.\nTue: the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>, off the shelf. Sgd. D. Pike.\nWed: (this page is torn out)\nThu: stationery for reception. Sgd. W. Halloway."
                 }
               ]
             }
@@ -814,7 +816,7 @@
               "name": "Handheld scanner, docked",
               "takeable": true,
               "readable": true,
-              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
+              "text": "Courier scanner, this week's signatures.\nMon 10:12 front door, one packet for 'shelf_life', taken in: M. Osei.\nTue 16:40 post shelf, the 'shelf_life' packet<%= sc3_parcel_look ? " (#{sc3_parcel_look})" : "" %>: D. Pike.\nWed 09:05 van run out: E. Lunt.\nThu 11:30 reception, stationery: W. Halloway."
             }
           ],
           "locked": true,
@@ -1174,7 +1176,7 @@
       },
       "sc3_developer_parcel": {
         "text": "The parcel book shows Dario Pike signed for the drop parcel on Tuesday, taking it off the shelf.",
-        "label": "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (a small box)",
+        "label": "Pike: signed for Tuesday's 'shelf_life' packet, off the shelf (<%= sc3_parcel_look || "a small box" %>)",
         "subject": "sc3_developer",
         "source": "sc3_reception_drawer",
         "deduction": {
