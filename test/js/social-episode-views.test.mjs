@@ -749,3 +749,35 @@ test('E5 globalLine: only own keys of the globals map count', () => {
     assert.equal(defenderLine({ flipDefenderLine: 'N.', ...strings }, null, false, null, {}), 'N.');
     assert.equal(globalLine({}, { a: true }), null);
 });
+
+// Kiosk sticky Continue footer: both flip paths put Continue in an .aw-continue-row, and
+// episode-runner.css pins that row to the bottom of the .epr-body scroll area (pixel-art rules: square, no soft shadow).
+test('flip Continue sits in a .aw-continue-row, montage and standard, and still fires onContinue', () => {
+    let n = 0;
+    const m = host();
+    renderFlipView(m, { montage: true, beats: [{ id: 'a', situation: 's', line: 'l' }], strings: { flipHeading: 'Six months later' }, onContinue: () => { n += 1; } });
+    const row = m.querySelector('.aw-flip > .aw-continue-row');
+    assert.ok(row, 'montage row is a direct child of .aw-flip, last');
+    assert.equal(row, m.querySelector('.aw-flip').lastElementChild);
+    row.querySelector('button.aw-continue').click();
+    const s = host();
+    renderFlipView(s, { message: null, strings: { flipNoSend: 'Nothing was sent.' }, onContinue: () => { n += 1; } });
+    const row2 = s.querySelector('.aw-flip > .aw-continue-row');
+    assert.ok(row2 && row2.querySelector('button.aw-continue'));
+    row2.querySelector('button.aw-continue').click();
+    assert.equal(n, 2);
+});
+
+test('episode-runner.css: the Continue row is sticky at the bottom of .epr-body, square, no soft shadow', () => {
+    const er = readFileSync(join(here, '../../public/break_escape/css/episode-runner.css'), 'utf8');
+    const i = er.indexOf('.epr-body .aw-flip > .aw-continue-row {');
+    assert.ok(i >= 0, 'sticky rule exists');
+    const rule = er.slice(i, er.indexOf('}', i));
+    assert.match(rule, /position: sticky;/);
+    assert.match(rule, /bottom: 0;/);
+    assert.match(rule, /border-top: 2px solid/);
+    assert.match(rule, /background: /);
+    assert.doesNotMatch(rule, /box-shadow/);
+    assert.doesNotMatch(rule, /border-radius: [1-9]/);
+    assert.doesNotMatch(er.slice(i, er.indexOf('padding-bottom: 0; }', i) + 20), /border-radius: [1-9]|box-shadow/);
+});
