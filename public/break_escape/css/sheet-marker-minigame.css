@@ -166,7 +166,7 @@
        wrap (a mobile number or date on two lines, a long word broken last) instead of scrolling the table sideways. */
     .smk-sheet { white-space: normal; }
     .smk-td, .smk-cell-text, .smk-cell-btn { overflow-wrap: anywhere; word-break: normal; }
-    .smk-th, .smk-th-btn { overflow-wrap: anywhere; }
+    .smk-th, .smk-th-btn { overflow-wrap: break-word; }
     .smk-th, .smk-td { padding: 2px 2px; }
     .smk-cell-btn, .smk-th-btn, .smk-cell-text { padding: 2px 2px; }
 }

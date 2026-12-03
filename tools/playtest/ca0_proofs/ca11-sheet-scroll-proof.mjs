@@ -17,6 +17,8 @@ for (const [w, h] of [[1280, 720], [800, 600], [1366, 768], [1920, 1080]]) {
   await L.page.setViewportSize({ width: w, height: h }); await sleep(700);
   const m = await measure(); console.log(`${w}x${h}`, JSON.stringify(m));
   await L.shot(`sheet_${process.env.TAG || 'x'}_${w}x${h}`);
+  await L.page.evaluate(() => document.querySelector('.smk-sheet-wrap')?.scrollIntoView({ block: 'center' })); await sleep(300);
+  await L.shot(`sheet_${process.env.TAG || 'x'}_${w}x${h}_table`);
   if (m.overflow || m.bodyOver || m.docOver) bad++;
 }
 console.log('pageerrors', JSON.stringify(L.errs));
