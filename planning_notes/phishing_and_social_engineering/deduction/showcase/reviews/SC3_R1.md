@@ -419,3 +419,15 @@ Engine bug found: none confirmed. Open item for the re-run: the backfire key giv
 ### Re-run list
 
 `sc3-favours`, `sc3-favours-backfire`, `sc3-favours-declined` (and `sc6`, see SC6_R1.md). Not needed: `sc3-favours-release`, `sc3-favours-lost`.
+
+## Bridge re-run
+
+Run after the bridge fixes in 5a9bdc880 at HEAD `bd035c466336f9da49d4833dbaed3b27d4b8d570` (5a9bdc880 is an ancestor). Keyless server on :3085. The shared tree had 11 uncommitted entries from other agents, served live. Scripts: `tools/playtest/se/run-suite.sh` via `ONLY=<job>`, one at a time.
+
+| Job | Passed | First failure | Log |
+|---|---|---|---|
+| sc3-favours | 31/39 FAIL | bridge line 115 (seq 115): the eval for the first gated step returned false | `/data/tmp/scratch/ded-scbr2/sc3-favours/sc3-favours.log` |
+| sc3-favours-backfire | 34/35 FAIL | bridge line 169 (seq 169): Lunt's hub check after the backfire, "Can I see your scanner?" | `/data/tmp/scratch/ded-scbr2/sc3-favours-backfire/sc3-favours-backfire.log` |
+| sc3-favours-declined | 23/24 FAIL | bridge line 147 (seq 147): debrief "Rightly cleared" count | `/data/tmp/scratch/ded-scbr2/sc3-favours-declined/sc3-favours-declined.log` |
+
+DIAG line (backfire, seq 169): `DIAG {"parts":{"line":true,"got":false,"flag":true,"noWalked":true,"noScanner":true},"c2":["Seen anything odd on the post shelf?","What's the best route through the docks?","Leave it there."]}`. The `got` part (pedestal key not in inventory within 15 s) is the failing one.

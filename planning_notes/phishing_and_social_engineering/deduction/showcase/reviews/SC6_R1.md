@@ -408,3 +408,13 @@ Referral list (Callum stays listed after a referral): not touched; another agent
 Fix: line 120 now reads the panel, shuts it, then waits for the batch toast. No other SC6 bridge pairs `waitToast` with `panelWait`.
 
 Re-run: `sc6` only.
+
+## Bridge re-run
+
+Run after the bridge fixes in 5a9bdc880 at HEAD `bd035c466336f9da49d4833dbaed3b27d4b8d570`. Keyless server on :3085. The shared tree had 11 uncommitted entries from other agents at the start. Single job `ONLY=sc6`.
+
+| Job | Passed | First failure | Log |
+|---|---|---|---|
+| sc6 | 57/61 FAIL | bridge line 251 (seq 251): gateway panel again, "already in your case file" line not found | `/data/tmp/scratch/ded-scbr2/sc6/sc6.log` |
+
+Later failure: bridge line 265 (seq 265), the contract pinboard step. Its DIAG shows `"r":false` with room `sc6_it_room` and `mg:null`, with a toast "You have enough to decide a...". That matches the cascade from the first panel not being shut, as above.
