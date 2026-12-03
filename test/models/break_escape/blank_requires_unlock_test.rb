@@ -12,8 +12,12 @@ module BreakEscape
           'type' => 'room_office', 'connections' => { 'north' => 'vault' },
           'npcs' => [{ 'id' => 'handler', 'npcType' => 'phone',
                        'eventMappings' => [{ 'eventPattern' => 'x', 'unlockDoor' => 'vault' }] }],
-          'objects' => [{ 'id' => 'good_safe', 'type' => 'safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '4821' }]
+          'objects' => [{ 'id' => 'good_safe', 'type' => 'safe', 'locked' => true, 'lockType' => 'pin', 'requires' => '4821' },
+                      { 'id' => 'open_blank_pin', 'type' => 'safe', 'locked' => false, 'lockType' => 'pin', 'requires' => '' },
+                      { 'id' => 'nolocked_blank_pw', 'type' => 'safe', 'lockType' => 'password' }]
         },
+        'open_door' => { 'type' => 'room_office', 'locked' => false, 'lockType' => 'pin', 'requires' => '' },
+        'opened_door' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '' },
         'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => nil },
         'pwroom' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'password', 'requires' => 'Sesame1' }
       }
@@ -27,7 +31,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
         scenario_data: { 'startRoom' => 'hall', 'rooms' => rooms },
-        player_state: { 'currentRoom' => 'hall', 'unlockedRooms' => ['hall'], 'inventory' => [], 'encounteredNPCs' => [] }
+        player_state: { 'currentRoom' => 'hall', 'unlockedRooms' => %w[hall opened_door], 'inventory' => [], 'encounteredNPCs' => [] }
       )
     end
 
@@ -60,6 +64,18 @@ module BreakEscape
           assert_equal false, @game.validate_unlock('item', "pw_obj#{i}", attempt, 'password'), "pw_obj#{i}"
         end
       end
+    end
+
+    test 'an object or door that is not locked opens despite a blank requires' do
+      assert_equal true, @game.validate_unlock('item', 'open_blank_pin', '', 'pin')
+      assert_equal true, @game.validate_unlock('item', 'nolocked_blank_pw', nil, 'password')
+      assert_equal true, @game.validate_unlock('door', 'open_door', '', 'pin')
+      assert_equal true, @game.validate_unlock('door', 'opened_door', '', 'pin')
+    end
+
+    test 'a locked object or door with blank requires is still refused' do
+      assert_equal false, @game.validate_unlock('item', 'pin_obj0', '', 'pin')
+      assert_equal false, @game.validate_unlock('door', 'vault', '', 'pin')
     end
 
     test 'correct value still opens and a wrong value is refused' do
