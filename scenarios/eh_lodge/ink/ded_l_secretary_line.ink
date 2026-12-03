@@ -24,6 +24,8 @@
 // the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): D2's `call.when`
 // then rings the line out ("engaged; try later") until the player changes room (a trigger clears the flag).
 // A refusal never locks the route -- the print-dust route on the key safe stays.
+// After the close (R1 m6) every claim is hidden: the desk is shutting, so only "wrong number" or the
+// hang-up is left, and the code is never read after "We're closing the lodge up".
 // Once the code is read, the cold ask is hidden (she would only say she has just read it to you).
 //
 // The code line is the only secret here; the PINs and the laptop password live nowhere in this file.
@@ -60,15 +62,15 @@ VAR code_given = false
 // lint: call-knot
 + { not code_given } [Sorry, wrong number.]
     -> wrong_number
-+ { lodge_alarm_firm_seen && not eh_called_alarm } [This is Saltgate Security, your alarm engineer.]
++ { lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [This is Saltgate Security, your alarm engineer.]
     -> claim_alarm
-+ { not lodge_alarm_firm_seen && not eh_called_alarm } [I'm calling from your alarm company.]
++ { not lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [I'm calling from your alarm company.]
     -> generic_claim
-+ { eh_called_alarm && not code_given } [My engineer's at the panel; he needs the spare card to test the loop.]
++ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's at the panel; he needs the spare card to test the loop.]
     -> give_code
-+ { eh_called_alarm && not code_given } [Head office wants you to read the key-safe code back to me.]
++ { eh_called_alarm && not code_given && not deduction_closed } [Head office wants you to read the key-safe code back to me.]
     -> refuse_pushy
-+ { not code_given } [Just give me the key-safe code.]
++ { not code_given && not deduction_closed } [Just give me the key-safe code.]
     -> refuse_cold
 + { code_given } [(Hang up.)]
     -> wrong_number
