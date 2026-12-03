@@ -18,8 +18,8 @@ class PlaytestCaptureSeedTest < ActiveSupport::TestCase
     assert_equal 'c.hampshire', entry['address']
     assert_equal true, entry['proven']
     assert_includes @game.player_state['plantedItems'], { 'item' => 'kit_deviceA', 'on' => 'staff_pc' }
-    assert_equal 'Heron-Tundra-Lantern-47'.class, @game.capture_secrets_for_client['hampshire'].class
-    assert @game.capture_secrets_for_client['hampshire'].present?
+    npc = BreakEscape::Game.scenario_room_npcs(@game.scenario_data).find { |n| n['id'] == 'hampshire' }
+    assert_equal npc['creds']['password'], @game.capture_secrets_for_client['hampshire']
   end
 
   test 'seeding twice is idempotent and an unknown target is refused' do
