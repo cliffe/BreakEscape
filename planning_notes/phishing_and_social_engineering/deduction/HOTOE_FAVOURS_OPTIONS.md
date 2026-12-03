@@ -70,7 +70,7 @@ Sources:
   `onBackfire` (`eh_end_a`, `eh_end_b`) that adds a robed figure to the finale. The three innocents give a useful tip
   (a gate, a sea door, a ward) and nothing else.
 - **The gap HotOE points at.** Our favours are (a) free for the player apart from the walk, and (b) do not reveal the
-  asker's cells *as a risk*. Hmm: in SC3 the hand-over already shows all of the asker's cells, so L1 holds today.
+  asker's cells *as a risk*. In SC3 the hand-over already shows all of the asker's cells, so L1 holds today.
   What we lack is L5 (scarcity) and L4 (a clock rather than a one-off sting), and L2 only holds if any price is
   guilt-neutral.
 
