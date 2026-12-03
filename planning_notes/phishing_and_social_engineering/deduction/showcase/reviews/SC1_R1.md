@@ -514,3 +514,30 @@ Screenshots.
 - North, east and south approach shots: `approach-north.png`, `approach-east.png`, `approach-south.png` (after the board opens).
 
 Stopped the server on :3089 after the run.
+
+## R3 follow-ups: case file reach, library map
+
+Static analysis only (no live game; the fix is unproven in a live run and needs the sc1-board bridge re-run).
+
+### 1. The case file did not reopen from the kitchen side
+
+Cause: the bridge was not wrong and no collision rect was involved. `room_meeting` has no `Object Layer 1` collision rects; the blockers are the four table sprites (legacy table body: the bottom quarter of each sprite, inset 10 px, padded by the path grid). Together they form a solid block about x 84 to 236, y 140 to 170. The case file at tile (3,3) has its centre at (116,110), on the table's far (north) edge. Standing within the 32 px gather radius of it means standing north of the table (feet at y 137 or less). From the kitchen door the nearest standing point `moveToNear` chose was west of the file at (88,104), which the pathfinder could not reach from the south strip, so it fell back to the nearest reachable cell: the south edge of the table, (100,173) feet, plain distance 46 from the file. The click then found nothing inside the gather radius (hence `no-effect-confirmed`; the engine's 14.6 px figure measures from a facing offset). The first game worked only because the player started in the middle and the chosen spot (140,104) is on the north strip. The north-first-click at 35.7 px was the engine's own approach-click and is fine.
+
+Fix: the case file moved to tile (3.8, 3.5), centre about (142,126), on the table's top surface. That is within range from both sides of the table: standing on the north strip (feet y 137, centre y 106) the distance is about 20 px, and standing at the south edge (feet y 172 or more, centre y 141) it is about 16 px. The x was chosen to line up with the gap between the two chairs under the table (x 121 to 162), so the south approach is not behind a chair. The doors the player uses are both on the west wall (south door to the kitchen, north door to the library); the case file is now reachable from either strip without using the west corridor.
+
+### 2. Library map
+
+`room_m09_front` was replaced by `room_uni_special` (10x10, "SPECIAL COLLECTIONS" sign, four bookcases, red carpet, a big reading table, a display case, a portrait; no STAFF ONLY, records or returns signs). `scripts/check_door_lanes.py --maps`: clear on N, S, E and W; the scenario run reports 6 doors clear, 0 blocked. Candidates seen and rejected: `room_aw_*` (queue and service-counter signs), `room_uni_common`, `room_uni_foyer` (student-union look), `room_uni_seminar` (bare teaching room), `room_ceo` and `room_lw_ceo` (used for or too close to the study). `room_uni_special` is the library-looking one; its only signage reads as a library's.
+
+Positions (tile units; the map's bookcases do not collide, the table, chairs and cabinet are in the 3 to 7 and 8 columns):
+
+| Object or NPC | Was | Now |
+|---|---|---|
+| `sc1_keypad_outside` | (2,2) | (2,1), on the wall beside the north door |
+| `sc1_library_desk` | (2,3) | (2,4), west of the table |
+| `sc1_photo_tablet` | (5,4) | (8,4), east strip |
+| `sc1_briefcase` | (8,3) | (8,5), east strip |
+| `sc1_vanity_case` | (7,2) | (8,6), east strip |
+| `sc1_doctor` (Dr Lark) | (6,5) | (5,8), south of the table (the old spot is on it) |
+
+Why they moved: the old spots would sit on the table, the bookcases or the top-right cabinet. The east strip (x 256 to 288) is free floor beside the chair at x 224 to 241. The SC1 bridges use ids only (`moveToNear`, `interact`, `enter`), so none changed. Not yet checked live: the keypad on the wall row and the three items in the east strip need a screenshot in the next live run.
