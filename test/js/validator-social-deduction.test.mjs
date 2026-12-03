@@ -157,7 +157,8 @@ test('DL1: shape, suspects and names', { skip }, () => {
     [13, "global 'deduction_verdict_ded_b_morgen' is not declared"],
     [12, "#verdict:report:ded_b_morgan in 'test/js/fixtures/social_deduction/good/ink/ded_b_security_manager.json' names 'ded_b_morgan', which is not a suspect"],
   ]);
-  expectOnly(r[1], 1, "deduction has no 'nudge': each case says true or false");
+  // nudge is optional: an absent nudge is "summary" (9391c4d52), so no DL1 error
+  assert.deepEqual(r[1].filter((x) => rule(x) === 1), [], `absent nudge: ${r[1].join('\n')}`);
   expectOnly(r[2], 1, 'guiltyCount must be a whole number from 0 to 4', [[10, 'guiltyCount is 5 but neither the brief nor briefText says so']]);
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
   // R3-E1: "summary" is accepted, and DL13 asks for no decidable globals under it (the runtime writes none)

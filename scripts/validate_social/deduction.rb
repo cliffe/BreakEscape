@@ -385,9 +385,8 @@ module ValidateSocial
       ded = d.ded
       issues = []
       REQUIRED.each { |k| issues << err("DL1: deduction has no '#{k}'") unless ded.key?(k) }
-      if !ded.key?('nudge')
-        issues << err("DL1: deduction has no 'nudge': each case says true or false")
-      elsif ded['nudge'] != true && ded['nudge'] != false && ded['nudge'] != 'summary'
+      # nudge is optional: absent means "summary" (the engine and schema default, 9391c4d52)
+      if ded.key?('nudge') && ded['nudge'] != true && ded['nudge'] != false && ded['nudge'] != 'summary'
         issues << err("DL1: deduction 'nudge' must be true, false or \"summary\"")
       end
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
