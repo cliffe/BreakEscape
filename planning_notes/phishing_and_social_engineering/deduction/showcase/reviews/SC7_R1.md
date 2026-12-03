@@ -653,3 +653,13 @@ Live re-run on port 3089 (keyless, `PLAYTEST_PORT=3089`), one fresh game per job
 **Disk.** Before each job `/data` had 3213 to 3309 MB free and `/` had 1067 to 1074 MB free (both above 800).
 
 **Open.** The sc7-doom reload step (seq 100 to 103) is a harness timing race: the page navigated while the harness was evaluating in it, and the bridge's own `waitFor` did not survive. It is not a game assertion failure. A re-run on a fresh game would show whether it recurs; not done here, to keep to the job list.
+
+## Regression sweep 3 Dec (ded-sweep2): sc7c-wrong 13 of 14 and sc7-doom 0 of 24
+
+**sc7c-wrong, line 83 (C7).** Cause: `6c6268408` (marks latch silently once `deduction_closed` is true; the same rule applied to held marks by `acffaf57b`). C7 waited for the `oilskins` toast of the `warden` mark. By the time the debrief's Finish runs `onMissedGuilty`, the case is closed, so the mark crosses (level 80, `doom_threshold_warden` true, the `reveal_hostiles` action and the `doom_threshold:warden` events still run) but shows no card. The 15 s `waitToast` timed out. The earlier 14 of 14 (`ded-dbg5`) predates that rule. The new behaviour is intended (CONTRACT.md "L6 live run 1", lodge checklist row 18; a card after the verdict is noise). The other listed commits (`b6fd713cd`, `663261c17`, `f0f65a497`, `941e76676`) did not change this step. Fix: bridge only, `bridge-sc7c-wrong.jsonl` C7 now requires level 80, `deduction_closed`, `missed_guilty` and `doom_threshold_warden`, then asserts no `oilskins` toast after 2.5 s (commit e116b91af). No engine change, so no new unit test; the doom-bar silent-after-close tests from those commits already pin the rule.
+
+**sc7-doom, 0 of 24.** Cause: environment, not a crash or game fault. `.err` was empty; the log has one line, `window.__test never appeared`, after about 2 minutes. It was the first game load on a cold server after the suite's own first attempt had failed at once (no game row); `sc7-fall` on the same scenario ran fine 4 minutes later. A cold first page load that outlasted the bridge's wait.
+
+**Re-run (port 3102, my own keyless server, stopped after, sweep3 scratch `/data/tmp/scratch/ded-sweep3/`).**
+- `bridge-sc7c-wrong` (game 1636): 14 of 14 PASS.
+- `bridge-sc7-doom` (game 1638): 24 of 24 PASS (the known `Execution context was destroyed` warn at the reload step, line 101, is non-fatal now).
