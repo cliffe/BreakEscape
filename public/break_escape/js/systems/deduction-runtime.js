@@ -441,9 +441,14 @@ export function installDeductionRuntime({
         const job = verdictJob(s, value, kind, source, earlyOpen);
         let timer = null;
         const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, pending: true, limit: true }), verdictLimitMs); });
-        const out = await Promise.race([job, limit]);
-        clearTimeout(timer);
-        inkWaiting.delete(s);
+        let out;
+        try {
+            out = await Promise.race([job, limit]);
+        } finally {
+            // A rejected job must not leave the toast suppressed for this suspect
+            clearTimeout(timer);
+            inkWaiting.delete(s);
+        }
         if (out.pending) {
             toast(S.verdictNoted || VERDICT_NOTED);
             return { recorded: false, pending: true };
