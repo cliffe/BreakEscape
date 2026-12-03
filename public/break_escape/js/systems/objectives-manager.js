@@ -1489,7 +1489,7 @@ export class ObjectivesManager {
   }
 
   showTaskCompleteNotification(task) {
-    this.flushUnlockToasts();
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
@@ -1555,7 +1555,7 @@ export class ObjectivesManager {
   }
   
   showAimCompleteNotification(aim) {
-    this.flushUnlockToasts();
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
@@ -1570,7 +1570,7 @@ export class ObjectivesManager {
   }
   
   showAimUnlockedNotification(aim) {
-    this.flushUnlockToasts();
+    this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
