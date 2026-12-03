@@ -221,7 +221,7 @@ for (const order of [[WG, WG, WG, RG, RG], [RG, RG, WG, WG, WG]]) {
         assert.deepEqual(run.offers, ['rite']);
         // D1: the stirs and robes marks carry their handler text in toast (actions: []), so no hint line reaches run.lines
         assert.deepEqual(run.lines, []);
-        assert.equal(doom.thresholds.find((t) => t.id === 'stirs').toast, `Your handler: "The tide's turned early. They know someone's asking, and they've moved the rite up."`);
+        assert.equal(doom.thresholds.find((t) => t.id === 'stirs').toast, `Your handler: "The tide's turned early. They've moved the rite up."`);
         assert.equal(doom.thresholds.find((t) => t.id === 'robes').toast, `Your handler: "Another foot. There are robes on the vestry stairs now."`);
         if (order[0] === WG) assert.deepEqual(steps, [51, 78, 100, 100, 100]);
     });
