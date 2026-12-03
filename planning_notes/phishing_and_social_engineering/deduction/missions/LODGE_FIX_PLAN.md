@@ -334,8 +334,9 @@ packet, the handler and Siobhan), recorded as accepted until L9; a Haiku run: wi
     enrolled."), in the `door_controller` source's title or the terminal's `observations` (D2 checks which one the log view shows). A swipe
     on a reader nobody is enrolled on, after the bell, is the row that does not fit. No naming of s6, so no Tidemarked misreading (R1 m5).
   - **F-030 (H2):** the devices tip says "people use dates: a birthday, an anniversary, a day that matters to them, day then month".
-  - **F-031 (D2):** one route to "Brinesong" that is neither Menon's bag nor a cultist's tip: the band's name on the set list at the AV desk
-    in the hall, read in Menon's absence.
+  - **F-031 (D2):** one route to "Brinesong" that is neither Menon's bag nor a cultist's tip: the band's name on a sheet read in Menon's absence.
+    Built as the office booking sheet ("the lodge's own band, Brinesong (R. Menon's, so no fee)", erb, lodge_office), not a set list at the AV desk
+    in the hall as first written (W2-m6: the build was the better choice).
   - **F-034 (D2, opus55 text):** Menon's tip names an object that exists (re-point from Kwame's cup to the hall coffee cup).
 - **Files:** `ded_l_steward.ink` and the bag owners' leaving lines (W2, S2 for the suspects' own); `ded_l_handler.ink` (H2, F-030 only);
   erb (D2: dwell, `t_lodge_taught_bags`, door controller line, Brinesong route, tip text); engine and schema (E2, only after E0b's trace).

@@ -457,7 +457,7 @@ Each is safe to open in its owner's window, with the same 4-digit PIN shape (a
 day and month from one of the owner's Tidings posts: Oduya's shop anniversary, Hargreaves's cat's
 birthday) and the same lock-screen hint, "PIN: day and month" (DDMM), so a careful player never guesses
 the order. Both set `maxAttempts: 3`, which counts per opening of the pad (`pin-minigame.js:4-7`); there
-is **no lockout** (r1: the engine has none, and nothing resets a lock on `npc_left_post`). The window is
+is **no lockout** (F-026: the cap is now set on both phones; r1: the engine has none, and nothing resets a lock on `npc_left_post`). The key safe is uncapped by choice, because the print kit shows four digits and the pretext call is one route among two. The window is
 the soft one every bag has: the owner catches you (`npc_caught_at_post`: a bark and wary, no influence cost). Neither PIN appears
 as digits in any text: the post gives a date ("Twenty years of Oduya Books today!", posted 9 June), the
 player writes the PIN (§5.3). **A second route to the digits:** the fingerprint kit dusts a PIN pad and
@@ -830,6 +830,9 @@ each would do again.
   (`_nearestReachable` finds it unreachable, `npc-needs.js:3477-3487`). Rule: every lever item's text and `observations`, every raffle card's `observations`
   and the handler's lever line say "well inside the room, near them, not in a doorway" (§6.1 milestone lines), and the floor by each door
   is kept clear of drop-friendly furniture; the L5 play check drops once at a doorway to confirm the line.
+  W2-m5: a drop on the far side of an unlisted doorway (for example Menon's item on the library or bar side of the hall doors) is still silent. The lodge does not opt in to `itemDrop.doorwayNotice`; it relies on the spoken rule ("not in a doorway", from Gwen and the handler).
+- **Brinesong (W2-m6):** the AV laptop password is on the office booking sheet ("the lodge's own band, Brinesong (R. Menon's, so no fee)"), not on a set list at the AV desk in the hall.
+- **DL12 (F-035):** the validator reports DL12 for `ded_l_secretary` (Siobhan) and `ded_l_steward` (Gwen), which have no `reports` threshold. Both are accepted by name. Gwen's is by design (she cannot be pressed, n14).
 - **P2 PASS:** see "What food does" above. The fridge is unlimited, the room cap of five copies evicts the
   oldest, and members come back once hunger has decayed to the band top.
 - **The fallback** if a given item were ever refused (a 422 and the loop) stays: three lying-about items per
