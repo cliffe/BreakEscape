@@ -403,3 +403,43 @@ For the wave 2 review:
 - right_clear -3 kept even though a lone mistake no longer always stirs (the rite is only an offer).
 - L7: §10.2 row 3 gains && globalVars.doom_threshold_rite !== true.
 - L6 music layer and vestry sign deferred to §14/L8.
+
+## 2026-12-03 afternoon and evening
+
+### Landings
+- T524 (deduction slice 3, branch pin 4f5e07d1d) merged to main as e61f0bc15 (merge of 11801dd54, main T521 merged). Gate numbers as in the slice 3 bullet above.
+
+### Loops closed (review rounds)
+- Lodge L6 tide: R1 1B/6M/12m (`missions/reviews/L6_R1.md:42`), fixes cdd046d9a; R2 closed 0B/0M/7m (`L6_R1.md:361`), minors n1-n3 go with the next plan edit.
+- Lodge L6 live-run fixes: delta R1 0B/0M/3m (4f51c5c4b); fixes 44e14cd1b, 6c6268408, b6f5459ce, 0ad4d2801.
+- Lodge L7 finale: R1 0B/2M/11m (`missions/reviews/L7_R1.md:219`), fixes a166bd71d; R2 closed 0B/0M/1m (345f25d7b).
+- Lodge L7 staged finale delta R1 (0595e2de2): ship with M1 (engine) and M2 (sim); both fixed in 29569a7d9. No further round recorded.
+- Lodge live-run fixes R1 (f1aee63c7, `reviews/LODGE_LIVE2_FIXES_R1.md`): PASS, 0B/0M/3m.
+- SC1: loop closed after R3 at 0B/0M (`showcase/reviews/SC1_R1.md:484`); fixes 03ad39f1b, 31227df21, 418042d8d.
+- SC3: loop closed after R3 at 0B/0M (`showcase/reviews/SC3_R1.md:401`); fixes 37a060004, 122df8c30.
+- SC6: review closed after R2 at 0B/0M (`showcase/reviews/SC6_R1.md:396`); R3 live-run flake fixes ed0f52b76, 6858a7bf3, 26bdb4275, 2b2c42d0d.
+- SC2 R1: no blocker or major (`showcase/reviews/SC2_R1.md:474`); bridges sc2-verdicts and sc2-kindled pass on a fresh server (12a69c787).
+- Blind fixes R3 build review (17c0c0b7a): 0B/3M/8m; round 1 fixes f579c886c. Round 2 not in this window.
+
+### Open loops
+- BLIND_CHECK_3 polish re-run (01ef8ed59): SC1 pass, SC3 partial, SC6 not run. SC3 bridge fix 4557b7d16.
+- BC3 polish delta R1 (aa91bfc16): finding 1 fixed in fe911494e; round 2 not run.
+- Doom mark-order review of 6dab03078 (`reviews/DOOM_MARK_ORDER_R1.md`): accept with one follow-up. The fix holds on "a panel is open" but the trigger tests "player busy"; the two sets differ.
+
+### Decisions
+- Lodge tide start 23: owner call M5 (`L6_R1.md:103`), applied in cdd046d9a (one `doom_start` local, `scenario.json.erb:7`).
+- right_clear -3 kept, although a lone mistake no longer always stirs (the rite is only an offer; `L6_R1.md:199`).
+- Staged finale: worst case in stages (doormen, then the circle, then the favours' figures); plan 10.2 in be80c6bf9, built in 9dde63833.
+- Sea door skips the doormen: sea-door doormen hold the stair foot (29569a7d9, S2); stair-route doormen wake on undercroft entry (8b711936c), so walking past the hooks cannot skip the finale. Sea-door Run B: 0 KOs (`missions/L7_LIVE_RUN.md:362`).
+- Fight walk-out at the close: a fight-verdict suspect still hostile at the close walks out. Accepted; recorded in CONTRACT section 8 (b6f5459ce, 72de1ffdc; `reviews/L6_LIVE1_FIXES_R1.md:54`).
+- Mark toasts queue behind their held cause: an info mark waits behind an open chat's cause toast (6dab03078, DB-G diagnosis 4). Accepted with the follow-up above.
+
+### Owner questions to BE0 (form v19 to v26, all defaulted to recommendation (a))
+- lodge_tide_start, sc3_wren_check, sc1_nudge, sc6_close, sc3_wait, sc6_chips, lodge_finale_damage, lodge_sea_door_skip, lodge_worst_case_difficulty, lodge_prefight_heal.
+
+### In progress and queued
+- Doom mark-order follow-up (predicate: panel open, not player busy), from 6dab03078.
+- BLIND_CHECK_3: SC6 bridges not yet run; SC3 partial.
+- BC3 polish round 2; blind fixes R3 round 2; L6 minors n1-n3 with the next plan edit.
+- Lodge live check owed: GET /found_mail (mailbox withheld before the earn, served after).
+- Validator gap `scripts/validate_scenario.rb:7832` (split-room `unlock_door` routes unchecked): owner is main/BE0, reported with slice 3.
