@@ -556,6 +556,9 @@ export function sentTemplateIdOf(message) {
  * target authors `byChoice`. Returns the global name, or null for none.
  */
 export function outcomeGlobalFor(target, sentTemplateId) {
+    // A serverJudge target (lure judge port): the server writes the landed global through
+    // POST se/lure_send, so the client's own reply job sets none.
+    if (target && target.serverJudge === true) return null;
     const outcome = target && target.outcome;
     if (!isObject(outcome)) return null;
     const byChoice = isObject(outcome.byChoice) ? outcome.byChoice : null;

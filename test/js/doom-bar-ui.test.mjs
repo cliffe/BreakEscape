@@ -387,6 +387,17 @@ test('threshold markers: a real diamond element at the threshold\'s fraction, la
   assert.doesNotMatch(doomCss, /doom-bar--strip \.doom-glyph \{ display: none/);
 });
 
+test('owner pick doom_bar_look: the rail icons are larger, the skull largest, and the label runs sideways up the track', async () => {
+  const r = rig(); await r.ui.ready;
+  assert.match(doomCss, /doom-bar--rail \.doom-glyph\[data-icon\] \{ width: 24px; height: 24px; left: calc\(50% - 12px\); top: -12px; \}/);
+  assert.match(doomCss, /doom-bar--rail \.doom-glyph\[data-icon="skull"\] \{ width: 28px; height: 28px; left: calc\(50% - 14px\); top: -14px; \}/);
+  const label = doomCss.match(/#doom-bar\.doom-bar--rail \.doom-label \{[^}]*\}/);
+  assert.ok(label, 'a rail label rule');
+  assert.match(label[0], /display: block/); assert.match(label[0], /writing-mode: vertical-rl/); assert.match(label[0], /rotate\(180deg\)/);
+  assert.equal(r.doc.querySelector('#doom-bar .doom-label').textContent, 'Tide');
+  assert.match(doomCss, /doom-bar--strip \.doom-glyph \{ top: calc\(100% - 13px\)/);   // the phone strip's marks are unchanged
+});
+
 test('delta chip: shown in the bar\'s own units, never raw tenths', () => {
   const unit = { max: 200, display: { format: 'unit', unit: 'ft', scale: 0.1, decimals: 1 } };
   assert.equal(UI.deltaText(unit, -15), '−1.5 ft');

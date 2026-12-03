@@ -894,12 +894,13 @@ module ValidateSocial
       text?(dir) && File.basename(dir.to_s).match?(CROSSABLE_SCENARIO)
     end
 
-    # Task ids a complete_task must never be accepted for: every task of an aim that is not marked `optional`
-    # (it scores the aim and can finish it) and every task a concludeRequires names (it gates the ending).
+    # Task ids a complete_task must never be accepted for: every task of every aim, optional or not. An optional
+    # task still scores (total_tasks counts it, complete_task! adds to tasks_completed, and an aim of only optional
+    # tasks completes once all are settled), and a concludeRequires task gates the ending.
     def self.scoring_task_ids(json)
       ids = Set.new
       Array(json['objectives']).grep(Hash).each do |aim|
-        Array(aim['tasks']).grep(Hash).each { |t| ids << t['taskId'] if text?(t['taskId']) && t['optional'] != true }
+        Array(aim['tasks']).grep(Hash).each { |t| ids << t['taskId'] if text?(t['taskId']) }
         Array(aim.dig('concludeRequires', 'tasksCompleted')).each { |t| ids << t.to_s } if aim['concludeRequires'].is_a?(Hash)
       end
       ids
@@ -919,28 +920,92 @@ module ValidateSocial
       out
     end
 
+    # Every condition string a SERVER evaluates (see server_read_globals).
+    def self.server_conditions(json)
+      conds = []
+      # A door gate's own `condition` string is not scanned: nothing evaluates it (gates use activeIf in
+      # door-gates.js; the server reads only playerMayPassIf, which server_read_globals adds by name).
+      conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
+      thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
+      conds
+    end
+
     # Globals a SERVER-evaluated condition reads: a conclusion aim's concludeRequires.globals, a gate's
-    # playerMayPassIf and conditions, every condition in social.deduction (list actions, debrief notes, stakes,
-    # onClose, favours) and in a threshold's own actions (all run by the server, never the browser).
+    # playerMayPassIf, a found-mail account's unlockedBy (withholds its seeded messages), every condition in social.deduction (list actions, debrief notes, stakes,
+    # onClose, favours) and in a threshold's own actions (all run by the server, never the browser), and an
+    # objective's unlockCondition.globalVariable (the server reads it on reload, in unlock_condition_met?).
     def self.server_read_globals(json)
       names = Set.new
       Array(json['objectives']).grep(Hash).each do |aim|
         Array(aim.dig('concludeRequires', 'globals')).each { |g| names << g.to_s } if aim['concludeRequires'].is_a?(Hash)
+        uc = aim['unlockCondition']
+        names << uc['globalVariable'] if uc.is_a?(Hash) && text?(uc['globalVariable'])
       end
       rooms(json).each_value do |r|
         Array(r['doors']).grep(Hash).each do |door|
           gate = door['gate']
-          next unless gate.is_a?(Hash)
-
-          names << gate['playerMayPassIf'] if text?(gate['playerMayPassIf'])
-          condition_strings(gate).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+          names << gate['playerMayPassIf'] if gate.is_a?(Hash) && text?(gate['playerMayPassIf'])
         end
       end
-      conds = []
-      conds.concat(condition_strings(json['social']['deduction'])) if json['social'].is_a?(Hash)
-      thresholds(json).each { |t| conds.concat(condition_strings(Array(t['actions']))) }
-      conds.each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
+      mail = json['social'].is_a?(Hash) ? json['social']['mailClient'] : nil
+      accounts = mail.is_a?(Hash) ? mail['accounts'] : nil
+      Array(accounts).grep(Hash).each { |acct| names << acct['unlockedBy'] if text?(acct['unlockedBy']) }
+      server_conditions(json).each { |c| names.merge(c.scan(/globalVars\.(\w+)/).flatten) }
       names
+    end
+
+    # Lowest level client-run sources alone can drive the bar to: the start plus every client-run fall times its
+    # repeat cap, floored at 0.
+    def self.client_floor(d, f)
+      server_only = adds(f).select { |a| a[:ded] }.map { |a| a[:source] }.uniq
+      fall = sources(f).sum do |id, s|
+        next 0 if server_only.include?(id)
+
+        s.is_a?(Hash) && int?(s['amount']) && s['amount'].negative? ? s['amount'] * (int?(s['repeat']) ? s['repeat'] : 1) : 0
+      end
+      [start_of(d) + fall, 0].max
+    end
+
+    # `globalVars.doom_level <op> N`, or a bare `globalVars.doom_level` (truthy: != 0) or `!globalVars.doom_level` (== 0).
+    DOOM_LEVEL_CMP = /(!\s*)?globalVars\.doom_level\b(?:\s*(<=|>=|===|!==|==|!=|<|>)\s*(-?\d+(?:\.\d+)?)|(?!\s*(?:[<>=]|!=)))/.freeze
+
+    # A server-evaluated condition on doom_level itself passes when the level is moved. If client-run rises (or
+    # falls) can move it the way the comparison needs, a console passes it with no ink or event reached.
+    def self.db21_level_conditions(f)
+      d = f.doom
+      return [] unless d
+
+      lo = client_floor(d, f)
+      hi = client_reach(d, f)
+      st = start_of(d)
+      drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
+      drift_only = [drift_only, max_of(d)].min if max_of(d)
+      server_conditions(f.json).uniq.flat_map do |c|
+        c.scan(DOOM_LEVEL_CMP).filter_map do |bang, op, num|
+          if op.nil?
+            op = bang ? '==' : '!='
+            num = '0'
+          elsif bang
+            next
+          end
+          n = num.to_f
+          passes = ->(v) { { '<' => v < n, '<=' => v <= n, '>' => v > n, '>=' => v >= n, '==' => v == n, '===' => v == n, '!=' => v != n, '!==' => v != n }[op] }
+          next if passes.call(st)
+          # Drift only rises and is server time: a rising-side comparison drift alone passes is a time gate.
+          next if !%w[< <=].include?(op) && drift_only > st && passes.call(drift_only)
+
+          reachable = case op
+          when '<', '<=' then lo < st && passes.call(lo)
+          when '>', '>=' then hi > st && passes.call(hi)
+          when '==', '===' then n.between?(lo, hi) && (lo < st || hi > st)
+          else lo < st || hi > st
+          end
+          next unless reachable
+
+          dir = %w[< <=].include?(op) ? "falls (low #{lo})" : %w[> >=].include?(op) ? "rises (high #{hi})" : "falls or rises (#{lo} to #{hi})"
+          err("DB21: server-evaluated condition `#{c.strip}` reads doom_level, and client-run #{dir} can pass it (start #{st}): POST doom/add can satisfy it with no ink or event reached. Name the source in a deduction list (serverOnly), lower its amount or repeat, or condition on a threshold's set_global instead.")
+        end
+      end
     end
 
     # The server hard-enforces unlocks. A threshold whose actions unlock a door or object, or complete a task,
@@ -949,7 +1014,7 @@ module ValidateSocial
     # condition reads: that is a reward one step removed. Drift is server time, so a mark that drift alone reaches
     # is a time unlock and is left alone. A deliberate in-world consequence can say so with `_clientCrossable:
     # "<why>"` on the threshold (a warning instead), but only in showcase_* and test_* scenarios, and never for a
-    # complete_task on a task that scores or concludes an aim. A set_global on a client-crossable mark that no
+    # complete_task on any aim task (optional tasks score too). A set_global on a client-crossable mark that no
     # server condition reads is a warning.
     def self.db21(f)
       d = f.doom
@@ -959,7 +1024,8 @@ module ValidateSocial
       drift_only = start_of(d) + (drift_per_minute(d) && drift_until(d) ? [drift_until(d) - start_of(d), 0].max : 0)
       read = server_read_globals(f.json)
       scoring = scoring_task_ids(f.json)
-      thresholds(f.json).flat_map do |t|
+      level_errs = db21_level_conditions(f)
+      level_errs + thresholds(f.json).flat_map do |t|
         next [] unless int?(t['at']) && t['at'] <= reach && t['at'] > drift_only
 
         actions = Array(t['actions']).grep(Hash)
@@ -979,7 +1045,7 @@ module ValidateSocial
           if honoured && locked_tasks.empty?
             out << warn_("DB21: #{msg} Accepted by the author (_clientCrossable).")
           elsif honoured
-            out << err("DB21: #{msg} `_clientCrossable` never covers complete_task on a task that scores or concludes an aim (#{locked_tasks.join(', ')}).")
+            out << err("DB21: #{msg} `_clientCrossable` never covers complete_task on a task that belongs to an aim, optional or not, since every task scores or concludes (#{locked_tasks.join(', ')}). A completion that must not score belongs on a set_global that nothing reads.")
           elsif !crossable
             out << err("DB21: #{msg} Name a source in a deduction list (serverOnly), lower its amount or repeat, raise the threshold, or (showcase and test scenarios only) accept it with `_clientCrossable`")
           end

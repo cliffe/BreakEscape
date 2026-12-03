@@ -100,11 +100,11 @@ VAR call_is_callback = false
 + [Who opened it?]
     That's what you're for.
 + [Go on.]
-    Cultists, a rising tide and a bar. I've had worse evenings.
+    Cultists, a sea god and a bar. I've had worse evenings.
 - As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in slowly on its own, and the circle's rite rides it. Every wrong name brings it in fast. #delivery: slow, dry
+The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -123,7 +123,7 @@ The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in slowly on its own, and the circle's rite rides it. Every wrong name brings it in fast.
+The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -415,7 +415,7 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
 { deduction_closed:
     -> after_close
 }
-A Drowned Star, in a members' lodge. Whoever carries one has made their choice.
+A Drowned Star in a members' lodge. That's Dagon's seal. Whoever carries one has made their choice.
 Check it against the board, then tell me what you want done.
 -> sigil_choice
 

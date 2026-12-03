@@ -671,3 +671,13 @@ test('reconcile: a fade this browser wrote on a cell the server had already earn
     assert.equal(u.g.deduction_faded_x_debt, true);
     u.rt.uninstall();
 });
+
+// The queue (pump) turns a throwing job into { error }, so no route can make the job reject today; the guard is
+// pinned on the source so a later change to the queue cannot leave the toast suppressed for that suspect (3c).
+test('recordVerdict clears inkWaiting and the limit timer in a finally, so a rejected job cannot leave the toast suppressed', () => {
+    const body = read('systems/deduction-runtime.js').match(/async function recordVerdict[\s\S]*?\n    }\n/)[0];
+    const fin = body.match(/try \{\s*out = await Promise\.race\(\[job, limit\]\);\s*\} finally \{([\s\S]*?)\}/);
+    assert.ok(fin, 'the race is awaited inside try/finally');
+    assert.match(fin[1], /clearTimeout\(timer\)/);
+    assert.match(fin[1], /inkWaiting\.delete\(s\)/);
+});

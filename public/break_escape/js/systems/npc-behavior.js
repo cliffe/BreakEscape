@@ -754,6 +754,8 @@ export class NPCBehavior {
                 // Optional per-NPC combat numbers (7.1e); undefined falls back to
                 // combat-config.js in npc-hostile.js createHostileState
                 maxHP: config.hostile?.maxHP,
+                // Optional starting HP below maxHP (npc-hostile.js startingHP): the bar opens part-full
+                startHP: config.hostile?.startHP,
                 attackCooldown: config.hostile?.attackCooldown,
                 attackRange: config.hostile?.attackRange,
                 // Optional [{ condition, attackDamage, maxHP, ... }], first match wins

@@ -86,3 +86,37 @@ test('click-per-tick input (the gate harness) is far slower than a drag: it is t
     feelDiff = 'medium';
     assert.ok(strokesToLift('wand', 'medium', TOOLS.wand.radius).strokes < 8 * 9, 'a drag needs far fewer inputs than 8 grid sweeps');
 });
+
+test('keyboard player (Enter brushing, 4 px arrow steps in rows, or 12 px with Shift) reaches Lift on every difficulty and tool', () => {
+    // Mirrors _onKeyDown: each arrow press is one brushLine step with the stroke's carry kept; Shift is 12 px.
+    for (const toolId of Object.keys(TOOLS)) {
+        for (const diff of Object.keys(DIFFICULTY)) {
+            for (const step of [4, 12]) {
+                const tool = brushFeel(TOOLS[toolId], diff), min = DIFFICULTY[diff].minCoverage;
+                const f = new DustField(print.size, { pfog: DIFFICULTY[diff].pfog });
+                const gap = Math.round(tool.radius * 1.5 / step) * step || step;
+                let x = b.x - 2, y = b.y, dir = 1, presses = 0, carry = 0, cov = 0;
+                while (cov < min && y <= b.y + b.h + gap && presses < 600) {
+                    const nx = x + dir * step;
+                    carry = f.brushLine(x, y, nx, y, tool, carry); x = nx; presses++;
+                    if ((dir > 0 && x > b.x + b.w + 2) || (dir < 0 && x < b.x - 2)) {
+                        dir = -dir;
+                        for (let k = 0; k < gap / step; k++) { carry = f.brushLine(x, y, x, y + step, tool, carry); y += step; presses++; }
+                    }
+                    cov = f.metrics(print).coverage;
+                }
+                assert.ok(cov >= min, `${toolId}/${diff} step ${step}: ${cov.toFixed(2)} after ${presses} presses`);
+                assert.ok(presses <= 160, `${toolId}/${diff} step ${step}: ${presses} presses`);
+            }
+        }
+    }
+});
+
+test('wandering over one small patch with the keyboard fogs it and stalls well short of Lift (why it stalled at 25%)', () => {
+    const tool = brushFeel(TOOLS.fine, 'easy'), min = DIFFICULTY.easy.minCoverage;
+    const f = new DustField(print.size, { pfog: DIFFICULTY.easy.pfog });
+    let x = 64, y = 64, carry = 0;
+    const walk = [[4, 0], [4, 0], [0, 4], [-4, 0], [-4, 0], [0, 4], [4, 0], [4, 0], [-4, 0], [-4, 0], [0, -4]];
+    for (let i = 0; i < 400; i++) { const [dx, dy] = walk[i % walk.length]; carry = f.brushLine(x, y, x + dx, y + dy, tool, carry); x += dx; y += dy; }
+    assert.ok(f.metrics(print).coverage < min, 'a patch the size of two brush widths cannot unlock Lift');
+});

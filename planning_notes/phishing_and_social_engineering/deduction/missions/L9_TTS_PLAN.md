@@ -100,7 +100,7 @@ missions are fine (the key includes the style), but I avoided reusing a voice al
 | Mei Lin Hargreaves | Leda (Erinome) | A British Chinese folklore PhD student of twenty-four, new to the Society. Consistent British (Home Counties) accent throughout — do not shift to any other accent. Bright, higher pitch; eager and chatty, a little nervous. |
 | Hostiles (optional) | Handler's voice family, or none | If voiced: the robed doorman and figures in one flat, hushed male voice (Umbriel), "Soft, level, chanting, unhurried"; the Dreamer unvoiced or whispered. Decide in section 7. |
 
-Handler accent is the one open question in this table: "Warburton-like" suggests a deep American baritone, but
+**Decided (owner, 3 Dec, `lodge_handler_accent` a): the handler is standard American, as in the table row above.** (The text below is the earlier open question, kept for the record.) Handler accent was the one open question in this table: "Warburton-like" suggests a deep American baritone, but
 the game and the other handler (HaX) are British. Sample both ("consistent standard American" and "consistent
 British Received Pronunciation") before choosing. The style string describes qualities only and names no real
 person.
@@ -271,7 +271,7 @@ gaps, then steps 4 to 6; list every touched spoken line first (each costs a clip
    yes (it is a call the player makes).
 3. **Cost and scope:** about 340 clips, about 16 MB, about $0.40 (about $0.80 after 1 Jan). The handler is
    approved (O3); confirm the other nine voices.
-4. **Handler accent:** standard American (matches "Warburton-like") or British RP (matches the game). Sample both.
+4. **Handler accent: DECIDED a, standard American** (owner, 3 Dec, `lodge_handler_accent`). The Alnilam style string in section 3 already says it; no `voice` block was written yet, so no config change and no audio to redo. The sampling of both accents is no longer needed.
 5. **Hostiles, Dreamer and narrator:** leave unvoiced (recommended; 7 plus about 30 clips saved), or voice the
    hostiles and the Dreamer.
 6. **The handler's variable lines** (section 4, item 1): approve fixed wording.

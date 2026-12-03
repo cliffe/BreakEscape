@@ -887,6 +887,9 @@ export class MailClientMinigame extends SocialOverlayScene {
             console.error('mail send failed:', err);
         }
         if (sendInfo && !sendInfo.lockedOut) {
+            // A serverJudge target (lure judge port): the server judges the send and writes the landed
+            // global; the client shows its own checklist and reply as before and never sets the global.
+            if (sendInfo.target && sendInfo.target.serverJudge === true) this._sendLure(message, sendInfo);
             // Phish evidence Route 2: record the send server-side (plan sections 3.3, 5). Belt and
             // braces for the client's own reveal, which is unchanged. A dynamic import keeps the
             // network module off every mail-client test harness copy list, the way the builder
@@ -924,6 +927,83 @@ export class MailClientMinigame extends SocialOverlayScene {
             this._syncCap();
         }
         try { this.params.onSend?.(message, composer, this, sendInfo); } catch (err) { console.error('mail onSend hook failed:', err); }
+    }
+
+    // ── server-judged lure (lure judge port, LJ-C) ─────────────────────────────
+
+    /** Whether a delivery job for `msgId` is still queued (the reply has not landed yet). */
+    _replyPending(msgId) {
+        if (!msgId) return false;
+        const lists = [this.mailState?.jobs, this.scheduler?.state?.jobs];
+        return lists.some((jobs) => Array.isArray(jobs) && jobs.some((j) => j && j.msgId === msgId));
+    }
+
+    /** A promise that settles once the reply job for `msgId` has run (at once if none is queued). */
+    _whenReplyDelivered(msgId) {
+        if (!this._replyPending(msgId) || typeof this.scheduler?.onEvent !== 'function') return Promise.resolve();
+        return new Promise((resolve) => {
+            const off = this.scheduler.onEvent((event, data) => {
+                if (event !== 'mail_job_done' || data?.job?.msgId !== msgId) return;
+                try { if (typeof off === 'function') off(); } catch (e) { /* already gone */ }
+                resolve();
+            });
+        });
+    }
+
+    /**
+     * Post a serverJudge send to POST se/lure_send and act on the answer. The server writes the landed
+     * global (and any outcome.serverGrant rows); the answer's serverGlobals are mirrored here at once.
+     * On a landing the toast and the found-mail reload are held until the auto-reply is delivered, so the
+     * order reads: reply, then access. A refusal lands nothing and says why. Never throws.
+     */
+    async _sendLure(message, sendInfo) {
+        const target = sendInfo.target;
+        const msgId = sendInfo.record?.id;
+        try {
+            const delivered = this._whenReplyDelivered(msgId);
+            const mod = await import('../../systems/se-lure-send-client.js');
+            const answer = await (this.params.postLureSend || mod.postLureSend)(
+                { message, targetId: target.id }, this.params.lureDeps || {});
+            if (!answer || answer.offline) return;
+            if (answer.refused) {
+                this._notify(mod.refusalLine(answer), 'warning');
+                return;
+            }
+            if (answer.ok === false) return;
+            const names = mod.applyLureGlobals(answer, this.params.lureDeps || {});
+            const own = this.params.globals;
+            if (own && own !== window.gameState?.globalVariables) {
+                for (const n of names) own[n] = answer.serverGlobals[n];
+            }
+            if (!answer.landed) return;
+            await delivered;
+            this._onLureLanded(target, answer);
+        } catch (err) {
+            console.warn('lure send failed:', err);
+        }
+    }
+
+    _notify(text, kind = 'info') {
+        if (typeof window !== 'undefined') window.showNotification?.(text, kind);
+    }
+
+    /** A landed lure, after the reply: say so, and show the new mailbox in this very terminal. */
+    _onLureLanded(target, answer) {
+        const o = (target && target.outcome) || {};
+        const text = (typeof answer.toast === 'string' && answer.toast) || (typeof o.landedToast === 'string' && o.landedToast)
+            || 'Your message landed. A new mailbox is now on this PC.';
+        this._notify(text, 'success');
+        if (!this.root) return; // closed meanwhile: the mailbox appears on the next open
+        const before = this.accounts.length;
+        this._loadAccounts(this.account?.id);
+        // Forget the "already asked" key for this game so _loadFoundMail asks the server again.
+        const asked = MailClientMinigame._foundMailAsked;
+        if (asked) {
+            const prefix = `${window.breakEscapeConfig?.gameId ?? ''}:`;
+            for (const k of Array.from(asked)) if (k.startsWith(prefix)) asked.delete(k);
+        }
+        if (this.accounts.length !== before) this._refresh();
+        return this._loadFoundMail();
     }
 
     // ── checklist (N17) ────────────────────────────────────────────────────────

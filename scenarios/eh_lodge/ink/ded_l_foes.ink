@@ -1,5 +1,5 @@
 // The lodge's hidden hostiles, named by role (DL32(b)): the robed doormen, the robed figures ("One of the circle"), the backfire
-// figures and the Dreamer's four tiers (EH_LODGE_PLAN 10.2). They fight; they barely talk. One line each in
+// figures and Dagon's four stages (EH_LODGE_PLAN 10.2). They fight; they barely talk. One line each in
 // case the player reaches one calm; each ends the story (-> DONE), and a re-talk starts again at the NPC's
 // currentKnot. No line names a member or says who sent them.
 
@@ -16,17 +16,17 @@ One of the circle: You gave it back to us. Thank you. #exit_conversation
 -> DONE
 
 === dim ===
-The Dreamer: ...too few... #exit_conversation
+The shadow of Dagon: ...too few... #exit_conversation
 -> DONE
 
 === waking ===
-The Dreamer: ...who is awake... #exit_conversation
+Dagon: ...who calls me up... #exit_conversation
 -> DONE
 
 === risen ===
-The Dreamer: ...here... #exit_conversation
+Dagon of the Deep: ...my children... here... #exit_conversation
 -> DONE
 
 === stands ===
-The Dreamer: ...I am here. #exit_conversation
+Father Dagon: ...I am here. #exit_conversation
 -> DONE

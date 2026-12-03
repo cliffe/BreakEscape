@@ -157,6 +157,35 @@ module BreakEscape
 
     private
 
+    # ---- L1: a gated container in a room the player has not reached ------------
+
+    def gated_vault_game(unlocked_rooms)
+      game = create_game(unlocked_objects: ['strongbox'])
+      sd = game.scenario_data
+      sd['rooms']['vault']['locked'] = true
+      sd['rooms']['vault']['objects'] = [{ 'type' => 'safe', 'id' => 'strongbox', 'name' => 'Strongbox', 'locked' => true,
+                                            'lockType' => 'pin', 'requires' => '1',
+                                            'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
+                                            'contents' => [{ 'type' => 'notes', 'id' => 'deed', 'name' => 'Deed', 'takeable' => true }] }]
+      game.player_state['unlockedRooms'] = unlocked_rooms
+      game.save!
+      game
+    end
+
+    test 'L1: a pickup from a gated container in an unreached room is refused even with the container id in unlockedObjects' do
+      game = gated_vault_game(['lobby'])
+      add(game, { 'type' => 'notes', 'id' => 'deed', 'name' => 'Deed' })
+      assert_response :unprocessable_entity
+      assert_not game.reload.player_state['inventory'].any? { |i| i['id'] == 'deed' }
+    end
+
+    test 'L1: the same pickup passes once the room is reached' do
+      game = gated_vault_game(%w[lobby vault])
+      add(game, { 'type' => 'notes', 'id' => 'deed', 'name' => 'Deed' })
+      assert_response :success, response.body
+      assert game.reload.player_state['inventory'].any? { |i| i['id'] == 'deed' }
+    end
+
     def create_game(unlocked_objects: [])
       scenario = {
         'startRoom' => 'lobby',

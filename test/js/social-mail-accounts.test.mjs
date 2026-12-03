@@ -28,6 +28,7 @@ function copy(rel) {
     }
 }
 copy('minigames/mail-client/mail-client-minigame.js');
+copy('systems/se-lure-send-client.js');
 copy('minigames/mail-client/mail-notification.js');
 
 const dom = new JSDOM('<!doctype html><html><body><div id="host"></div></body></html>', { pretendToBeVisual: true });
