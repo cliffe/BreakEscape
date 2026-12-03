@@ -260,3 +260,20 @@ test('an episode child closes to its runner even with nothing sent (P1 m6/E5-11)
     assert.equal(solo.scene.closeMode, 'abort');
     solo.scene.cleanup();
 });
+
+test('mailClient.doneClosesClient: Done after a landing leaves the client; by default it returns to the inbox', () => {
+    for (const [flag, closes] of [[true, true], [undefined, false]]) {
+        const { scene, host, social: sc } = open();
+        if (flag) scene.params.mailClient = { ...sc.mailClient, doneClosesClient: true };
+        let closed = 0;
+        scene.requestClose = () => { closed++; };
+        scene.openCompose();
+        scene._handleComposeSend(message());
+        const done = host.querySelector('.mail-checklist-done');
+        assert.ok(done, 'the landed send offers Done');
+        done.click();
+        assert.equal(closed, closes ? 1 : 0, `doneClosesClient ${flag}`);
+        assert.equal(scene.composeOpen, false);
+        scene.cleanup();
+    }
+});

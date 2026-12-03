@@ -23,10 +23,10 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings markedLabel earlyCollapse].freeze
+                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_DEBRIEF_KEYS = %w[heading].freeze
+    PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
     def deduction_config
@@ -148,7 +148,7 @@ module BreakEscape
       config = deduction_config
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       suspects = (rec['verdicts'].is_a?(Hash) ? rec['verdicts'] : {}).transform_values do |v|
-        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount')
+        v.slice('outcome', 'decided', 'deciders', 'settling', 'byCount', 'profiles')
       end
       notes = Array(config.dig('debrief', 'notes')).select do |n|
         n.is_a?(Hash) && (n['condition'].nil? || BreakEscape::ActionCondition.evaluate(n['condition'], globals))
@@ -385,10 +385,24 @@ module BreakEscape
           body[:outcome] = outcome
           t = deduction_truth[s] || {}
           body[:truth] = { status: t['status'], profile: t['matched'] }
+          skipped = deduction_skip_solved_task_at_verdict!(outcome)
+          body[:skippedTasks] = skipped if skipped.any?
         end
       end
       save!
       body.merge(case: deduction_client_case, effects: effects).then { |b| { status: :ok, body: b } }
+    end
+
+    # stakes.solvedTaskLost "verdict" (opt-in): a wrong or missed call skips the solved task at once, not only at Finish.
+    # Only with reveal "now" (the answer already names the outcome). Finish's later skip answers "Already skipped".
+    def deduction_skip_solved_task_at_verdict!(outcome)
+      stakes = deduction_config['stakes'].is_a?(Hash) ? deduction_config['stakes'] : {}
+      return [] unless stakes['solvedTaskLost'] == 'verdict' && WRONG_OUTCOMES.include?(outcome)
+
+      id = stakes['solvedTask'].to_s
+      return [] if id.empty?
+
+      skip_task!(id, trusted: true)[:success] ? [id] : []
     end
 
     # POST deduction/close { verdicts?: [{ suspect, value }], ko?: [suspect] } (§5.14 "Close").
@@ -474,7 +488,8 @@ module BreakEscape
       rec = deduction_record!
       rec['favours'] ||= []
       token = "f:#{s}"
-      cells = deduction_cell_ids.select { |c| BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(c, 'deduction', 'suspect') == s }
+      # `favourGrants: "reward"` (opt-in): a favour pays only its own reward and backfire, never the suspect's cells
+      cells = deduction_favour_cells(s)
       if rec['favours'].include?(s)
         return { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells),
                                       effects: deduction_effects_for(token) } }
@@ -504,6 +519,13 @@ module BreakEscape
       effects = run_deduction_actions!(actions, token)
       save!
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
+    end
+
+    def deduction_favour_cells(suspect)
+      return [] if deduction_config['favourGrants'] == 'reward'
+
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      deduction_cell_ids.select { |c| facts.dig(c, 'deduction', 'suspect') == suspect }
     end
 
     def deduction_favour_offered?(suspect, favour)
@@ -556,6 +578,14 @@ module BreakEscape
     # unlock_object, cell grants (with their entries) and every other action come back as one client
     # effect under the token, also kept in the record's `effects` until the browser marks it run.
     def run_deduction_actions!(actions, token)
+      run_server_actions!(actions, token, owner: :deduction, record: -> { deduction_record! })
+    end
+
+    # The shared server runner (doom design section 3.4, M4). `owner` is :deduction or :doom; `record` is a
+    # getter (a complete_task save can replace player_state's hashes mid-list), called only by the branches
+    # that store, so a doom-only mission never creates a deduction record. `extra` keys ride on the effect
+    # entry (a threshold's toast); an entry is issued for them even when no client action remains.
+    def run_server_actions!(actions, token, owner:, record:, extra: {})
       client = []
       Array(actions).each do |action|
         next unless action.is_a?(Hash)
@@ -574,7 +604,15 @@ module BreakEscape
           next
         when 'fail_mission'
           write_server_globals!('mission_failed' => action['reason'].to_s)
-          deduction_record!['missionFailed'] = true
+          record.call['missionFailed'] = true
+          next
+        when 'doom_add'
+          # A server-run list's rise (no client effect). No chains: the bar's own list refuses it.
+          if owner == :deduction
+            apply_doom_source!(action['source'].to_s, server: true)
+          else
+            Rails.logger.warn "[doom] doom_add refused in a #{owner} list (#{token})"
+          end
           next
         when 'unlock_door'
           unlock_room!(action['room_id'].to_s) if action['room_id'].present?
@@ -595,10 +633,10 @@ module BreakEscape
         end
         client << effect
       end
-      return [] if client.empty?
+      return [] if client.empty? && extra.empty?
 
-      entry = { 'token' => token, 'actions' => client }
-      (deduction_record!['effects'] ||= []) << entry
+      entry = { 'token' => token, 'actions' => client }.merge(extra)
+      (record.call['effects'] ||= []) << entry
       [entry.deep_dup]
     end
 
@@ -672,6 +710,11 @@ module BreakEscape
         'settling' => decided ? [] : Array(BreakEscape::DeductionEval.settling_facts(suspect, held, config, facts)),
         'byCount' => Array(e['byCount'])
       }
+      # P10: the profiles the player's own held set satisfies, for a rightly named cultist (a count-only call: none).
+      # A verdict stored before this has no key, and the debrief falls back to the full truth's profile.
+      if outcome == 'right_guilty'
+        deduction_record!['verdicts'][suspect]['profiles'] = (e['profiles'] || {}).select { |_, v| v == 'T' }.keys
+      end
       write_server_globals!("deduction_verdict_#{suspect}" => value) unless kind == 'none'
       outcome
     end
@@ -913,6 +956,7 @@ module BreakEscape
     # §5.14 "Repeats": a verdict repeat replays its globals and its still-unmarked effects.
     def deduction_verdict_repeat(suspect, stored)
       body = { recorded: true, case: deduction_client_case, effects: deduction_effects_for(deduction_verdict_token(suspect)) }
+      server_write_record[:doom] = true if doom_record # H-m1: a repeat carries the doom view and its pending effects
       names = ["deduction_verdict_#{suspect}"]
       if reveal_now?
         body[:outcome] = stored['outcome']
@@ -940,6 +984,7 @@ module BreakEscape
 
     # Every deduction request drops the issued effects the browser has marked run (§5.14).
     def prune_deduction_effects!
+      prune_doom_effects! # every deduction request also drops the doom effects the browser has marked run
       rec = deduction_record
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 

@@ -63,8 +63,10 @@ JOBS=(
   sc4-compromised-stick:showcase_deduction_tamper sc4-compromised-isolated:showcase_deduction_tamper sc4-rope:showcase_deduction_tamper sc4-press:showcase_deduction_tamper
   sc4-press-band:showcase_deduction_tamper sc4-accuse:showcase_deduction_tamper sc4-lift:showcase_deduction_tamper sc4-lockout:showcase_deduction_tamper
   sc2-verdicts:showcase_deduction_verdicts sc2-wrong:showcase_deduction_verdicts sc2-photo:showcase_deduction_verdicts sc2-kindled:showcase_deduction_verdicts sc2-novouch:showcase_deduction_verdicts sc2-ko:showcase_deduction_verdicts
-  sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours
-  sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours
+  sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours sc3-favours-lost:showcase_deduction_favours sc3-favours-declined:showcase_deduction_favours sc3-favours-checked:showcase_deduction_favours sc3-favours-backfire-checked:showcase_deduction_favours sc3-favours-late:showcase_deduction_favours
+  # sc3-favours-cardholder is retired (FP-2 removed Wren's guest card; no card can exist before the door); its bridge file stays, out of JOBS.
+  sc7-doom:showcase_doom_bar sc7-fall:showcase_doom_bar sc7-forged:showcase_doom_bar
+  sc7c-wrong:showcase_doom_bar_case sc7c-right:showcase_doom_bar_case
 )
 
 new_game() { # scenario -> game id
@@ -74,7 +76,7 @@ new_game() { # scenario -> game id
 
 run_bridge() { # name scenario game_id [vw]
   local name=$1 scen=$2 gid=$3 vw=${4:-}
-  VW=$vw timeout 600 "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
+  VW=$vw timeout "${BRIDGE_TIMEOUT:-900}" "$NODE" "$HARNESS" --url "http://127.0.0.1:$PORT/break_escape/games/$gid" --headless true \
     --log "$OUT/$name.log" < "$(bridge_file "$name")" > "$OUT/$name.out" 2> "$OUT/$name.err"
   "$NODE" "$SE/check-bridge.mjs" --expect "$(bridge_file "$name")" "$OUT/$name.log" > "$OUT/$name.check" 2>&1
   local rc=$? ; local line; line=$(grep -oP 'passed: \K\d+(?=, failed)' "$OUT/$name.check" | head -1)

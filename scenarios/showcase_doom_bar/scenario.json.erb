@@ -1,0 +1,533 @@
+<%# Showcase SC7, "High Water" (case sheet SC7_DOOM_CASE_SHEET.md): the doom bar on its own, no case.
+    A pumping station on a storm night: the water gauge on the HUD rises with wrong valves, the flood bell and slow
+    drift, falls once when the pump is primed, and its marks open the culvert, wake the Warden and offer the ending.
+    DOOM_BAR_DESIGN.md rev 5.1, section 7 "The showcase scenario". Not part of the campaign. %>
+{
+  "scenario_brief": "Storm night at Saltings Pumping Station. A spring tide is coming up through the old gallery, and the sluice gate that holds it back has to be closed by hand. You are the relief engineer. Foreman Brindle is in the pump house and knows the station.\n\nGet to the sluice room and close the gate. Every wrong valve and every ring of the flood bell brings the water up, and the water keeps rising on its own while you work. Foreman Brindle will show you the water gauge.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc7_pump_house",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Relief engineer",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator, a flooded pumping station at night.",
+      "language": "en-GB"
+    }
+  },
+  "creditsOverlay": {
+    "ticker": [
+      "SALTINGS PUMPING STATION",
+      "HIGH WATER"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc7_aim",
+      "title": "High Water",
+      "description": "Close the sluice gate before the tide fills the station.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "sc7_task_sluice",
+          "title": "Close the sluice gate",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc7_task_prime",
+          "title": "Prime Pump No. 4",
+          "type": "manual",
+          "status": "active",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "doom": {
+    "label": "Water",
+    "description": "Storm water in the gallery, in feet. Wrong valves and the flood bell bring it up, and it creeps up on its own while you are not talking; priming the pump brings it down.",
+    "style": "tide",
+    "max": 100,
+    "start": 25,
+    "_why": "SC7 R1 M2: a storm night starts at 2.5 ft and creeps 0.5 ft a minute (SC7 R2 m3: it was 0.3, and a focused newcomer finished before the mark), so the 4 ft mark comes three minutes after the note, about when a newcomer reaches the stair door; drift alone stops at 7.5 ft, past the Warden, so dawdling has a cost and the lever still ends every run.",
+    "showWhen": "sc7_gauge_shown",
+    "display": {
+      "format": "unit",
+      "unit": "ft",
+      "scale": 0.1,
+      "decimals": 1
+    },
+    "drift": {
+      "perMinute": 5,
+      "from": "sc7_note_read",
+      "until": 75,
+      "pauseIn": [
+        "vm",
+        "conversation"
+      ]
+    },
+    "expectMinutes": 10,
+    "sources": {
+      "wrong_valve": {
+        "amount": 20,
+        "reason": "Wrong valve: the river comes in",
+        "repeat": 2
+      },
+      "bell": {
+        "amount": 10,
+        "reason": "The flood bell: the weir opens"
+      },
+      "pump_primed": {
+        "_why": "DB4 warns on a fall in a client-run list: a forged client could prime early. Accepted; it only lowers its own water (case sheet section 15).",
+        "amount": -15,
+        "reason": "Pump No. 4 is primed: the water falls"
+      }
+    },
+    "thresholds": [
+      {
+        "id": "gallery",
+        "at": 40,
+        "label": "The culvert grate gives",
+        "icon": "door",
+        "toast": "The water has forced the culvert grate. The short way to the sluice room is open.",
+        "actions": [
+          {
+            "type": "unlock_door",
+            "room_id": "sc7_culvert"
+          },
+          {
+            "type": "set_global",
+            "key": "sc7_gallery_wet",
+            "value": true
+          }
+        ]
+      },
+      {
+        "id": "warden",
+        "at": 70,
+        "label": "The Warden walks",
+        "icon": "eye",
+        "toast": "Something in oilskins climbs out of the stairwell water.",
+        "actions": [
+          {
+            "type": "reveal_hostiles",
+            "npcs": [
+              "sc7_warden"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sluice",
+        "at": 100,
+        "label": "The sluice room floods",
+        "icon": "alarm",
+        "toast": "The water is over the sluice room floor.",
+        "actions": [
+          {
+            "type": "confirm_action",
+            "text": "The water is at the sluice gate. Drop the gate now, from where you stand, and get out?",
+            "confirmLabel": "Drop it",
+            "cancelLabel": "Not yet",
+            "onConfirm": [
+              {
+                "type": "complete_task",
+                "taskId": "sc7_task_sluice"
+              },
+              {
+                "type": "show_end_screen",
+                "title": "GATE DOWN",
+                "body": "You dropped the sluice gate in ten feet of water. The station is flooded to the rafters, but the town behind it is dry. Brindle will have words about the pumps.",
+                "outcome": "neutral"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "doom_level": 25,
+    "doom_threshold_gallery": false,
+    "doom_threshold_warden": false,
+    "doom_threshold_sluice": false,
+    "sc7_gallery_wet": false,
+    "sc7_gauge_shown": false,
+    "sc7_met_brindle": false,
+    "sc7_note_read": false,
+    "sc7_bell_rung": false,
+    "sc7_red_turned": false,
+    "sc7_blue_turned": false,
+    "sc7_primed": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc7_bell",
+      "on": "global_variable_changed:sc7_bell_rung",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "doom_add",
+          "source": "bell"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc7_pump_house": {
+      "type": "room_aes_plant",
+      "door_sign": "Pump house",
+      "connections": {
+        "north": "sc7_gallery"
+      },
+      "npcs": [
+        {
+          "id": "sc7_foreman",
+          "displayName": "Foreman Brindle",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "spriteSheet": "joanne_pell",
+          "spriteTalk": "assets/characters/joanne_pell_talk.png",
+          "spriteVisemes": "assets/characters/joanne_pell_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar/ink/sc7_foreman.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc7_foreman_note",
+          "name": "Foreman's note",
+          "takeable": true,
+          "readable": true,
+          "observations": "A note in Brindle's capitals, weighted down with a spanner.",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "text": "RELIEF ENGINEER\nWatch the water gauge: it is in feet, and it creeps up while you work.\nThe stair is the dry way to the sluice room. Its door code is chalked on the duty board in the gallery.\nDo NOT turn the red or blue valves in the gallery. They let the river in.\nPump No. 4 primes on the valve that matches the band on its maker's plate.\nThe flood bell opens the weir upstream. Only ring it if you want more water.\nB.",
+          "onRead": {
+            "setVariable": {
+              "sc7_note_read": true,
+              "sc7_gauge_shown": true
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "sc7_bell",
+          "name": "Flood bell",
+          "sprite": "alarm_panel",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A brass bell on a bracket, its rope tied off. One ring tells the weir keeper upstream to open the gates.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Flood bell",
+              "message": "The bell clangs out over the marsh. Upstream, the weir gates start to open.",
+              "condition": "!globalVars.sc7_bell_rung"
+            },
+            {
+              "type": "hint",
+              "title": "Flood bell",
+              "message": "The bell has rung once tonight. The weir gates are already open.",
+              "condition": "globalVars.sc7_bell_rung"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7_bell_rung",
+              "value": true
+            }
+          ]
+        }
+      ]
+    },
+    "sc7_gallery": {
+      "type": "room_aes_security",
+      "door_sign": "Gallery",
+      "connections": {
+        "south": "sc7_pump_house",
+        "north": "sc7_culvert",
+        "west": "sc7_stair"
+      },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc7_duty_board",
+          "name": "Duty board",
+          "sprite": "chalkboard",
+          "takeable": false,
+          "readable": true,
+          "observations": "A slate board on a stand, chalked in Brindle's capitals.",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "text": "DUTY BOARD\nNight shift: Brindle (pump house), relief engineer.\nStair door: 2611.\nCulvert grate: rusted shut. Gives at 4 ft of water."
+        },
+        {
+          "type": "pc",
+          "id": "sc7_pump",
+          "name": "Pump No. 4",
+          "sprite": "pnw_genset_panel1",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A big Victorian pump, still sound. A maker's plate is riveted to its housing.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Pump No. 4",
+              "message": "Maker's plate: Hallam and Rowe, 1907. Priming band: GREEN.",
+              "display": "panel"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7_valve_red",
+          "name": "Red valve",
+          "sprite": "aes_breaker_panel1",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted red, on a pipe that runs down into the floor.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "wrong_valve",
+              "condition": "!globalVars.sc7_red_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Red valve",
+              "message": "The wheel spins. Below the floor, the river pours in.",
+              "condition": "!globalVars.sc7_red_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Red valve",
+              "message": "The wheel is already open as far as it goes.",
+              "condition": "globalVars.sc7_red_turned"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7_red_turned",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7_valve_blue",
+          "name": "Blue valve",
+          "sprite": "pnw_switch_cabinet1",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted blue, on a pipe that runs down into the floor.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "wrong_valve",
+              "condition": "!globalVars.sc7_blue_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Blue valve",
+              "message": "The wheel spins. Below the floor, the river pours in.",
+              "condition": "!globalVars.sc7_blue_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Blue valve",
+              "message": "The wheel is already open as far as it goes.",
+              "condition": "globalVars.sc7_blue_turned"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7_blue_turned",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7_valve_green",
+          "name": "Green valve",
+          "sprite": "aes_switchgear1",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted green, piped into the side of Pump No. 4.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "pump_primed",
+              "condition": "!globalVars.sc7_primed"
+            },
+            {
+              "type": "hint",
+              "title": "Green valve",
+              "message": "Pump No. 4 coughs, catches and starts to draw. The water falls back.",
+              "condition": "!globalVars.sc7_primed"
+            },
+            {
+              "type": "hint",
+              "title": "Green valve",
+              "message": "Pump No. 4 is already drawing. The valve is open.",
+              "condition": "globalVars.sc7_primed"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7_primed",
+              "value": true
+            },
+            {
+              "type": "complete_task",
+              "taskId": "sc7_task_prime"
+            }
+          ]
+        }
+      ]
+    },
+    "sc7_stair": {
+      "type": "room_aes_workshop",
+      "door_sign": "Stair",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "2611",
+      "connections": {
+        "east": "sc7_gallery",
+        "north": "sc7_sluice"
+      },
+      "npcs": [
+        {
+          "id": "sc7_warden",
+          "displayName": "The Warden",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "operative_relay",
+          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar/ink/sc7_warden.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "fightStyle": "guarded",
+              "maxHP": 60
+            }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "sc7_culvert": {
+      "type": "room_aes_security",
+      "door_sign": "Culvert",
+      "locked": true,
+      "lockType": "pin",
+      "maxAttempts": 1,
+      "lockedHint": "The grate's rusted shut. If the water rises it might force it.",
+      "connections": {
+        "south": "sc7_gallery",
+        "west": "sc7_sluice"
+      },
+      "objects": []
+    },
+    "sc7_sluice": {
+      "type": "room_se_engagement",
+      "door_sign": "Sluice room",
+      "connections": {
+        "south": "sc7_stair",
+        "east": "sc7_culvert"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sc7_sluice_lever",
+          "name": "Sluice gate lever",
+          "sprite": "aes_control_panel1",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The lever that drops the sluice gate. Once it's down, the tide stays outside.",
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Drop the sluice gate?",
+              "confirmLabel": "Drop it",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "complete_task",
+                  "taskId": "sc7_task_sluice"
+                },
+                {
+                  "type": "show_end_screen",
+                  "condition": "globalVars.doom_level < 70",
+                  "title": "GATE DOWN",
+                  "body": "The sluice gate drops and the gallery drains. The station kept its feet dry tonight. Brindle logs it as a quiet shift.",
+                  "outcome": "neutral"
+                },
+                {
+                  "type": "show_end_screen",
+                  "condition": "globalVars.doom_level >= 70",
+                  "title": "GATE DOWN",
+                  "body": "The sluice gate drops with the water past seven feet. The gallery and the stairwell are under, but the town behind the station is dry.",
+                  "outcome": "neutral"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

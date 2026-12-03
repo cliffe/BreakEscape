@@ -408,3 +408,21 @@
     .ob-logo { height: 40px; }
     .ob-tool { flex-basis: 100%; }
 }
+
+/* osint.noteToast: a line drawn inside the browser at the moment a block is recorded */
+.ob-note-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 10;
+    max-width: min(520px, 90vw);
+    padding: 8px 14px;
+    background: #1d6a35;
+    color: #fff;
+    border: 2px solid #0f3d1e;
+    font-family: var(--se-font-readable, 'GNF', sans-serif);
+    font-size: 16px;
+    pointer-events: none;
+    overflow-wrap: anywhere;
+}

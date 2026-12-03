@@ -7,3 +7,4 @@
   press …") on fixture A's Archive badge log (log-filter minigame). sis02_energy, test_ops_logs and the demo_ops logs
   would show exactly this line with the default flipped on (`DEFAULT_FLAG_CUE` in `log-filter-minigame.js` and
   `ops-log-minigame.js`); today they show nothing new.
+- `doom_bar_desktop_1366.png`, `doom_bar_phone_390.png`: the doom/tide bar built to the owner's Q7 note (art UI skin like the health bar, a long vertical bar on the right; a strip on phones). Level 45 of 100; a threshold diamond at 40 (passed) and an icon at 80. Readout "2 ft" is the probe's unit.

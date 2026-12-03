@@ -21,6 +21,7 @@ const copy = (rel, fix = (s) => s) => put(rel, fix(readFileSync(join(js, rel), '
 
 copy('utils/desktop-app.js');
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
+put('utils/conditional-text.js', 'export function resolveObjectField(o, k) { return o && o[k]; }\n');
 copy('utils/escape-html.js');
 copy('utils/author-html.js');
 put('systems/global-writer.js', 'export function writeGlobal() {}\n');
@@ -29,9 +30,12 @@ put('events/combat-events.js', 'export const CombatEvents = {};\n');
 put('music/music-controller.js', 'export default { getState() { return {}; } };\n');
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');
+put('systems/player-health.js', 'export function markRespawn() { return false; }\n');
 put('ui/display-settings.js',
     'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [];\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
+copy('core/respawn-checkpoint.js');
+copy('core/resume-spawn.js');
 copy('ui/game-over-screen.js');
 copy('ui/game-menu.js');
 copy('systems/apply-actions.js');

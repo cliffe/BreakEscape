@@ -55,6 +55,7 @@ writeFileSync(join(sysBridge, 'access.js'), 'export const accessBridge = {};\n')
 writeFileSync(join(sysBridge, 'network.js'), 'export const networkBridge = {};\n');
 writeFileSync(join(sysBridge, 'wifi-panel.js'), 'export const wifiPanelBridge = {};\n');
 writeFileSync(join(sysBridge, 'lock-step.js'), 'export const lockStepBridge = {};\n');
+writeFileSync(join(sysBridge, 'pick-lock.js'), readFileSync(join(bridgeSrc, 'pick-lock.js'), 'utf8'));
 writeFileSync(join(sysBridge, 'throttle.js'), 'export const throttleFps = async () => ({}); export const unthrottleFps = async () => ({});\n');
 writeFileSync(join(sysBridge, 'aim.js'), 'export const chooseAimPoint = () => null;\nexport const rivalsAt = () => [];\n');
 writeFileSync(join(dir, 'systems/tap-pick.js'), 'export const opaqueAt = () => true;\n');

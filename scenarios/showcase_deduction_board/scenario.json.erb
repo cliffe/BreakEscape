@@ -3,6 +3,7 @@
 {
   "scenario_brief": "Sir Aubrey Fane collapsed at dinner at Hollowmere House. The port in his study was poisoned between the soup and the fish, and one of the four guests did it. A storm has cut the road. Inspector Dace is on her way and wants a name she can act on. You set up this house's smart locks and gadgets, so you know where its records are.\n\nPoisoner: Was not seen elsewhere at nine, had the study code, and either inherits under the will or gains from the business.\n\nName the wrong guest and the poisoner walks out with the storm.\n\nMake the call on the case file in the dining room once the inspector arrives. Mark every guest first.",
   "show_scenario_brief": "once",
+  "ambientConsumables": false,
   "startRoom": "sc1_dining",
   "startPosition": {
     "x": 5,
@@ -34,13 +35,6 @@
       ],
       "puzzle_graph_unlocks": ["sc1_study"],
       "observations": "Inspector Dace's number is the last one you dialled."
-    },
-    {
-      "type": "lockpick",
-      "name": "Lockpick",
-      "takeable": true,
-      "puzzle_graph_unlocks": ["sc1_library_desk", "sc1_briefcase", "sc1_vanity_case"],
-      "observations": "You set up this house's locks. You kept a set of picks, but picking a lock takes a while."
     }
   ],
   "creditsOverlay": {
@@ -79,7 +73,7 @@
         },
         {
           "taskId": "sc1_case_closed",
-          "title": "Make the call",
+          "title": "Make the call when the inspector arrives",
           "type": "manual",
           "status": "active"
         }
@@ -182,10 +176,6 @@
     "deduction_outcome_sc1_partner": "",
     "deduction_outcome_sc1_cook": "",
     "deduction_outcome_sc1_doctor": "",
-    "deduction_decidable_sc1_niece": false,
-    "deduction_decidable_sc1_partner": false,
-    "deduction_decidable_sc1_cook": false,
-    "deduction_decidable_sc1_doctor": false,
     "deduction_solved": false,
     "deduction_wrong_calls": 0,
     "deduction_missed": 0,
@@ -470,8 +460,8 @@
           "takeable": false,
           "observations": "Your notes on the four guests. The call is made here once the inspector arrives.",
           "position": {
-            "x": 4,
-            "y": 4
+            "x": 3.8,
+            "y": 3.5
           },
           "minigameData": {
             "mode": "deduction",
@@ -481,7 +471,7 @@
       ]
     },
     "sc1_library": {
-      "type": "room_hq_director",
+      "type": "room_uni_special",
       "door_sign": "Library",
       "connections": {
         "south": "sc1_dining",
@@ -493,8 +483,8 @@
           "displayName": "Dr Edwin Lark",
           "npcType": "person",
           "position": {
-            "x": 7,
-            "y": 5
+            "x": 5,
+            "y": 8
           },
           "spriteSheet": "julian_sallow",
           "spriteTalk": "assets/characters/julian_sallow_talk.png",
@@ -510,11 +500,11 @@
           "sprite": "exec_desk_drawer1",
           "name": "Library desk",
           "takeable": false,
-          "observations": "Sir Aubrey's writing desk. The drawer is locked.",
+          "observations": "Sir Aubrey's writing desk. The drawer is locked. Mrs Ashdown keeps the house keys.",
           "difficulty": "easy",
           "position": {
             "x": 2,
-            "y": 3
+            "y": 4
           },
           "contents": [
             {
@@ -546,7 +536,7 @@
           "requires": "0614",
           "observations": "The house's shared photo tablet. Everyone's pictures end up here.",
           "position": {
-            "x": 5,
+            "x": 8,
             "y": 4
           },
           "contents": [
@@ -566,10 +556,10 @@
           "sprite": "briefcase13",
           "name": "Leather briefcase",
           "takeable": false,
-          "observations": "A leather briefcase with a brass lock. The tag reads R. T.",
+          "observations": "A leather briefcase with a brass lock. The tag reads R. T. Locked: Mrs Ashdown keeps the house keys.",
           "position": {
             "x": 8,
-            "y": 6
+            "y": 5
           },
           "contents": [
             {
@@ -596,10 +586,10 @@
           "id": "sc1_vanity_case",
           "name": "Vanity case",
           "takeable": false,
-          "observations": "A small vanity case with a brass lock. The tag reads A. P.",
+          "observations": "A small vanity case with a brass lock. The tag reads A. P. Locked: Mrs Ashdown keeps the house keys.",
           "position": {
-            "x": 2,
-            "y": 7
+            "x": 8,
+            "y": 6
           },
           "contents": [
             {
@@ -629,9 +619,15 @@
           "takeable": false,
           "readable": false,
           "observations": "The study door's keypad. Its little screen: 'Last code used, before you: 21:01'. The full log is on the panel inside.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.sc1_study_seen",
+              "value": "The keypad's little screen: 'Last code used: 21:14'. That was you."
+            }
+          ],
           "position": {
-            "x": 3,
-            "y": 2
+            "x": 2,
+            "y": 1
           }
         }
       ]
@@ -662,7 +658,8 @@
             {
               "type": "hint",
               "title": "Study keypad, codes issued",
-              "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01."
+              "display": "panel",
+              "message": "Codes issued for this door: R. Thorne (partner's code), M. Kestrel (deliveries), Hollowmere police (emergency). Not issued: A. Pellow, E. Lark. Last used before you: 21:01. Then 21:14: you, on the police code. The panel records codes, not people: it can't say who typed one."
             },
             {
               "type": "grant_facts",
@@ -1055,7 +1052,8 @@
           "slot": "at_nine",
           "label": "seen elsewhere at nine",
           "count": 2,
-          "clause": "seen elsewhere at nine"
+          "clause": "seen elsewhere at nine",
+          "notClause": "not seen elsewhere at nine"
         },
         "had_code": {
           "slot": "door_code",
@@ -1178,8 +1176,12 @@
       },
       "closeHint": "Every guest is marked. When the inspector is here, make the call on the case file in the dining room.",
       "closeRoute": "How this case closes: the final call on the case file in the dining room, once Inspector Dace arrives. Mark every guest; anyone you mark Cleared is cleared.",
-      "nudge": true,
+      "nudge": "summary",
+      "countsView": "grid",
       "strings": {
+        "notesHow": "The call is made here once Inspector Dace arrives. Until then your marks are notes.",
+        "makeCall": "Name the poisoner",
+        "confirmCall": "Give Dace the names",
         "stakesStrict": "Stakes: one wrong or missed call loses the mission. The poisoner walks out with the storm.",
         "finalConfirm": "This closes the case. Inspector Dace will act on every name you give her.",
         "retryBody": "Inspector Dace reads your list twice. Not all of it holds. Take one more look, or let her go with what you have.",
@@ -1188,6 +1190,11 @@
       "debrief": {
         "closingLine": "A door code records a credential, not a person: the keypad log could only say 'one of these two'. A kitchen slip and a photo's timestamp placed the others, and elimination did the rest. A figure too dark to make out in the corridor was still a fact you could be sure of.",
         "notes": [
+          {
+            "suspect": "sc1_partner",
+            "condition": "globalVars.deduction_outcome_sc1_partner === 'right_guilty'",
+            "text": "Rufus Thorne was the one clue nobody could show you: no photo, slip or log places him at nine. Two guests were seen elsewhere and two had to be in the corridor, so the count left him there."
+          },
           {
             "suspect": "sc1_niece",
             "condition": "globalVars.deduction_outcome_sc1_niece === 'wrong_guilty'",

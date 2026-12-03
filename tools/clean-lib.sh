@@ -68,6 +68,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_TMPDIR_ROOTS=}"
 : "${CLEAN_TMPDIR_DAYS=2}"
 : "${CLEAN_RM_ROOTS=}"
+: "${CLEAN_CACHE_ROOTS=}"
 : "${CLEAN_OWN_SCRATCH=}"
 : "${CLEAN_PROTECT_EXTRA=}"
 : "${CLEAN_LOW_PCT=90}"
@@ -88,7 +89,7 @@ done
 if [ "$CLEAN_LOW_PCT" -gt 100 ] 2>/dev/null; then echo "clean: CLEAN_LOW_PCT must be 0 to 100" >&2; _clean_bad=1; fi
 # Roots and the keep list are space-separated words: no glob characters, and (for
 # roots) no whitespace inside a path, which a word list cannot hold.
-for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_RM_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA; do
+for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_RM_ROOTS CLEAN_CACHE_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA; do
   case "${!_k}" in *[\*\?\[]*) echo "clean: $_k must not contain glob characters" >&2; _clean_bad=1;; esac
   case "${!_k}" in *$'\n'*|*$'\t'*) echo "clean: $_k must be space separated" >&2; _clean_bad=1;; esac
 done

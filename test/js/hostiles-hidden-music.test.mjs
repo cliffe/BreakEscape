@@ -272,7 +272,8 @@ test('M1 reload: still hidden, nothing saved, so still no cue, and the reveal gi
 });
 
 test('M1 reload after the reveal: hostility restored, visible, announced once', () => {
-    const c = setup(['a', 'r'], { hostile: ['a'], threat: true });
+    // the system has it hostile too (restored state is read back from it since 0ad4d2801)
+    const c = setup(['a', 'r'], { hostile: ['a', 'r'], threat: true });
     startHostileBehavior(c, 'r', true, { hostile: true, ko: false });
     assert.deepEqual(announced, ['r']);
 });
@@ -305,6 +306,19 @@ test('R3 m1: setHostile(false) on an NPC with no pending start records nothing',
     b.hostile = false;
     b.setHostile(false);
     assert.deepEqual(calmed, []);
+});
+
+// Live run 2: a punched NPC is hostile in the system only (player-combat landPunch), so the behaviour's flag
+// reads calm; a calm set must still reach the system
+test('setHostile(false) calms an NPC the system has hostile while the behaviour flag reads calm', () => {
+    const c = setup(['r'], { hostile: ['r'], threat: true });
+    const b = startHostileBehavior(c, 'r', false);
+    b.hostile = false;
+    const sets = [];
+    const orig = c.sys.setNPCHostile;
+    c.sys.setNPCHostile = (id, h, cfg) => { sets.push([id, h]); return orig(id, h, cfg); };
+    b.setHostile(false);
+    assert.deepEqual(sets, [['r', false]], 'the calm set reaches the system');
 });
 
 test('R3 m2: a reveal does not turn a KO\'d pending NPC hostile', () => {
@@ -370,6 +384,7 @@ async function realHostileSystem(tag) {
     const src = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
         .split("'../config/combat-config.js'").join(`'${configUrl}'`)
         .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
+        .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
         .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
         .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
     const mod = await import(dataUrl(`${src}\n// instance ${tag}`));
@@ -498,4 +513,20 @@ test('R5 m2 reload: calm, reload, then ink re-hostile while hidden gives no cue;
     assert.equal(sys2.isNPCHostile('r'), true);
     assert.equal(b2.hostile, true);
     assert.deepEqual(switches.slice(before), ['threat'], 'exactly one cue, at the reveal');
+});
+
+test('a reveal for an NPC whose room is not loaded is recorded, saved and applied when it registers', () => {
+    // SC7 DB-G diagnosis 3: the Warden lives in a room the player has not entered. The reveal has no
+    // NPC entry and no sprite to change, so the only trace of it is the visibility record.
+    const c = setup(['a']);
+    assert.equal(window.npcManager.getNPC('w'), null, 'not registered: a reader of the NPC entry sees nothing');
+    c.bm.setNPCVisible('w', true);
+    assert.deepEqual(c.m.exportNpcVisibility(), { w: true }, 'the record is the evidence');
+    assert.equal(c.m.isHiddenByMapping('w'), false);
+    const saved = JSON.parse(JSON.stringify(c.m.exportNpcVisibility()));
+    const after = setup(['a']);
+    after.m.restoreNpcVisibility(saved);
+    after.m.npcs.set('w', { id: 'w', npcType: 'person', isVisible: false });   // the room loads later
+    after.m.restoreNpcVisibility({ w: true, x: true });
+    assert.equal(after.m.exportNpcVisibility().w, true);
 });

@@ -2937,7 +2937,8 @@ export function createRoom(roomId, roomData, position) {
                         // Its object id is its stable item id, so the server's
                         // inventory and the used-up global both know it by that.
                         const cupName = drinkableCupName(imageName);
-                        if (cupName) {
+                        // ambientConsumables: false leaves the cup as scenery (no pickup)
+                        if (cupName && window.gameScenario?.ambientConsumables !== false) {
                             Object.assign(sprite.scenarioData, {
                                 id: sprite.objectId, name: cupName, type: imageName,
                                 decor: true, takeable: true,

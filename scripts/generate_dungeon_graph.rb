@@ -113,6 +113,19 @@ rooms.each do |room_id, room|
   add_edge("door_#{room_id}", room_id)
 end
 
+# Doom bar (DB20): a threshold's top-level unlock_door is an opener of that room. Nothing is drawn
+# for a scenario without a `doom` block.
+if scenario['doom'].is_a?(Hash)
+  Array(scenario['doom']['thresholds']).grep(Hash).each do |th|
+    Array(th['actions']).grep(Hash).each do |a|
+      next unless a['type'] == 'unlock_door' && a['room_id'].is_a?(String) && rooms[a['room_id']].is_a?(Hash) && rooms[a['room_id']]['locked']
+
+      node = add_node("doom_#{nid(th['id'])}", "#{scenario['doom']['label']}: #{th['label']}<br/>(threshold)", 'action')
+      add_edge(node, "door_#{a['room_id']}")
+    end
+  end
+end
+
 # ---------------------------------------------------------------------------
 # Resolve a puzzle_graph_unlocks target to a node id, creating it if needed
 # ---------------------------------------------------------------------------

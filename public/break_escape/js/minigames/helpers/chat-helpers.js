@@ -587,6 +587,17 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     }
                     break;
 
+                case 'doom_add':
+                    // #doom_add:<source> (doom contract section 3): the same client path as the action.
+                    if (window.doomBar && typeof window.doomBar.addSource === 'function' && param) {
+                        result.success = window.doomBar.addSource(param) === true;
+                        result.message = `Doom bar: ${param}`;
+                    } else {
+                        result.message = '⚠️ doom_add tag ignored: no doom bar, or no source';
+                        console.warn(result.message);
+                    }
+                    break;
+
                 case 'set_global':
                     if (param) {
                         // Format: set_global:variableName:value
@@ -914,6 +925,34 @@ export function pushSetGlobalsToStory(tags, story) {
         try {
             vars.variableChangedEvent = null;
             vars[name] = globals[name];
+        } catch (err) {
+            console.warn(`⚠️ Could not push ${name} into the story:`, err.message);
+        } finally {
+            vars.variableChangedEvent = observer;
+        }
+    }
+}
+
+/** True for a #verdict:<kind>[:<suspect>] tag (the tags the ink's next line reads the answer of). */
+export function isVerdictTag(tag) {
+    return /^\s*verdict\s*:/i.test(String(tag));
+}
+
+/**
+ * Copy the server-written deduction globals (verdict, outcome, favour, the counts) from gameState into the
+ * story being read. writeGlobal reaches the open chat's story itself; this is the belt for a phone chat
+ * whose engine is not the minigame framework's current one, so a call beat never reads a stale "".
+ */
+export function pushDeductionGlobalsToStory(story) {
+    const vars = story?.variablesState;
+    const globals = window.gameState?.globalVariables;
+    if (!vars || !globals) return;
+    const observer = vars.variableChangedEvent;
+    for (const name of Object.keys(globals)) {
+        if (!name.startsWith('deduction_') || !vars.GlobalVariableExistsWithName(name)) continue;
+        try {
+            vars.variableChangedEvent = null;
+            if (vars[name] !== globals[name]) vars[name] = globals[name];
         } catch (err) {
             console.warn(`⚠️ Could not push ${name} into the story:`, err.message);
         } finally {

@@ -151,12 +151,93 @@ test('pinHints on: each not-yet-noted block shows a visible Pin, replaced by Not
     assert.match(pierce.textContent, /Noted/);
 });
 
+test('pinFactsOnly (opt-in): the pin shows only on blocks that carry a fact', () => {
+    setGlobals();
+    social.osint.pinHints = true;
+    social.osint.pinFactsOnly = true;
+    const s = open();
+    const open_ = s.container.querySelectorAll('.ob-block:not(.is-noted)');
+    const withFact = [...open_].filter((b) => b.getAttribute('data-fact'));
+    assert.equal(s.container.querySelectorAll('.ob-pin').length, withFact.length);
+    assert.ok(withFact.length < open_.length, 'the page has blocks with no fact, which show no pin');
+});
+
 test('pinHints: the pin word is data (osint.pinLabel)', () => {
     setGlobals();
     social.osint.pinHints = true;
     social.osint.pinLabel = 'Add to notes';
     const s = open();
     assert.match(s.container.querySelector('.ob-pin').textContent, /Add to notes/);
+});
+
+test('noteToast (opt-in): a line over the browser when a block is recorded, once per fact; off by default', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    const lines = (s) => [...s.container.querySelectorAll('.ob-note-toast')].map((e) => e.textContent);
+    setGlobals();
+    let s = open();
+    pick(s, 'row_pierce');
+    assert.equal(lines(s).length, 0, 'default: unchanged, no line');
+    setGlobals();
+    social.osint.noteToast = true;
+    s = open();
+    pick(s, 'row_pierce');
+    pick(s, 'row_pierce');
+    assert.equal(lines(s).length, 1);
+    assert.match(lines(s)[0], /^Noted: Melanie Pierce works in Finance/);
+    assert.equal(alerts.filter((a) => /^Noted:/.test(a[0])).length, 0, 'not a game toast: it would wait behind the open browser');
+    pick(s, 'row_baker');   // no fact: nothing recorded, no line
+    assert.equal(lines(s).length, 1);
+    s.complete(true);
+    assert.equal(lines(s).length, 0, 'gone on close');
+    delete window.gameAlert;
+});
+
+test('leaveReminder (opt-in): closing with noteable blocks drawn but not picked warns once; picked ones are not counted', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    setGlobals();
+    let s = open();
+    s.complete(true);
+    assert.equal(alerts.length, 0, 'default: unchanged, no reminder');
+
+    setGlobals();
+    social.osint.leaveReminder = true;
+    s = open();
+    const drawn = s.getTestState().osint.blocks.filter((b) => b.fact).length;
+    assert.ok(drawn >= 2, 'the page draws several noteable blocks');
+    pick(s, 'row_pierce');
+    alerts.length = 0;
+    s.complete(true);
+    s.complete(true);
+    assert.equal(alerts.length, 1, 'one reminder, not one per close call');
+    assert.equal(alerts[0][1], 'warning');
+    assert.match(alerts[0][0], new RegExp(`${drawn - 1} clue`));
+
+    // everything noted: nothing to say
+    setGlobals();
+    social.osint.leaveReminder = 'Left {n} clue{s}.';
+    s = open();
+    for (const b of s.getTestState().osint.blocks.filter((x) => x.fact)) pick(s, b.id);
+    alerts.length = 0;
+    s.complete(true);
+    assert.equal(alerts.length, 0);
+
+    // a custom line fills {n} and {s}
+    setGlobals();
+    social.osint.leaveReminder = 'Left {n} clue{s}.';
+    s = open();
+    s.complete(true);
+    assert.equal(alerts[0][0], `Left ${drawn} clue${drawn === 1 ? '' : 's'}.`);
+
+    // a browser that only steps aside for the case file does not nag
+    setGlobals();
+    social.osint.leaveReminder = true;
+    alerts.length = 0;
+    s = open({ suspended: true });
+    s.complete(true);
+    assert.equal(alerts.length, 0);
+    delete window.gameAlert;
 });
 
 test('the four flagship facts found by browsing set target_ready_pierce (and not osint_done)', () => {
@@ -1004,4 +1085,34 @@ test('F6: a withheld deduction cell says Noted once per block; a second click wh
         assert.deepEqual(o.collected, ['cell_x'], 'the cell is collected once');
         assert.equal(s.container.querySelectorAll('[data-for="row_baker"]').length, 1, 'one Noted line for the block');
     } finally { delete window.deductionRuntime; }
+});
+
+test('noteToast and leaveReminder on a withheld (pending) deduction cell: toasts once, and the picked block is not counted as left', () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    setGlobals();
+    social.osint.noteToast = true;
+    social.osint.leaveReminder = true;
+    social.deduction = { skeleton: { cell_x: { suspect: 'a', slot: 'motive' } } };
+    const patch = (n) => { if (Array.isArray(n)) n.forEach(patch); else if (n && typeof n === 'object') { if (n.id === 'row_baker') n.fact = 'cell_x'; Object.values(n).forEach(patch); } };
+    patch(social);
+    window.deductionRuntime = {
+        claimFor: () => ({ via: 'osint', id: 'row_baker' }),
+        claimCell: () => Promise.resolve({ granted: false })
+    };
+    try {
+        const s = open();
+        pick(s, 'row_baker');
+        pick(s, 'row_baker');
+        const lines = [...s.container.querySelectorAll('.ob-note-toast')].map((e) => e.textContent);
+        assert.deepEqual(lines, ['Noted: added to your notes'], 'one line for the pending pick, no raw cell id');
+        alerts.length = 0;
+        s.complete(true);
+        const drawn = s.getTestState().osint.blocks.filter((x) => x.fact).length;
+        const left = alerts.filter((a) => a[1] === 'warning');
+        if (drawn > 1) {
+            assert.equal(left.length, 1);
+            assert.match(left[0][0], new RegExp(`${drawn - 1} clue`), 'the pending pick is not counted as left');
+        } else assert.equal(left.length, 0);
+    } finally { delete window.deductionRuntime; delete window.gameAlert; }
 });

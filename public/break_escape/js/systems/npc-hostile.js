@@ -2,6 +2,7 @@ import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { roomIdAtFeet, roomFloorRect } from './interaction-walls.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
+import { evaluateGlobalCondition } from '../utils/global-condition.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -50,9 +51,18 @@ const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'attackRan
  */
 function configuredHostileStats(npcId, config) {
   const fromBehavior = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile || {};
+  // Optional statsWhen (doom DB-J): the first row whose condition holds now
+  // overrides the base numbers it names. Read each time stats are applied, so
+  // a reload re-reads it. No key, or no match, leaves the base numbers alone.
+  let matched = {};
+  if (Array.isArray(fromBehavior.statsWhen)) {
+    const globals = window.gameState?.globalVariables || {};
+    const row = fromBehavior.statsWhen.find(r => r && typeof r === 'object' && evaluateGlobalCondition(r.condition, globals));
+    if (row) matched = row;
+  }
   const stats = {};
   for (const key of HOSTILE_STAT_KEYS) {
-    const value = [fromBehavior[key], config?.[key]].find(v => typeof v === 'number' && v > 0);
+    const value = [matched[key], fromBehavior[key], config?.[key]].find(v => typeof v === 'number' && v > 0);
     if (value !== undefined) stats[key] = value;
   }
   return stats;

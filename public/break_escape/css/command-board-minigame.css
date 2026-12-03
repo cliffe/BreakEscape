@@ -85,6 +85,10 @@
     grid-template-columns: 62fr 38fr;
 }
 
+.cb-status-only .cb-body {
+    grid-template-columns: 1fr;
+}
+
 .cb-timeline-col,
 .cb-status-col {
     padding: 10px;

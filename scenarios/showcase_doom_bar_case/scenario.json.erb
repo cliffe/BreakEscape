@@ -1,0 +1,915 @@
+<%# Showcase SC7 variant DB-F2, "High Water: Who Opened the Weir" (case sheet SC7_DOOM_CASE_SHEET.md section 16): the doom
+    bar driven by a two-suspect case. Same station and rooms as showcase_doom_bar, no drift: a wrong call (wrong_call,
+    +35) crosses the gallery mark from the verdict answer and opens the culvert; a right call (right_call, +5) costs a
+    little (d4). Both sources are named only in the case's outcome lists (DB18). Not part of the campaign. %>
+{
+  "scenario_brief": "Storm night at Saltings Pumping Station. Someone opened the weir gates upstream at half past nine without ringing the flood bell, and the spring tide is coming up through the old gallery. Two keepers hold the weir key and both came down to the station tonight: Ned Hesketh, the weir keeper, and Tamsin Rowe, the lock keeper. Foreman Brindle is in the pump house and will show you the water gauge.\n\nWeir opener: had the weir key when the gates opened, and was at the weir.\n\nName the wrong keeper and the other goes back up and opens the last gate: the water comes up three and a half feet. Name the right one and the gates close, though the water already in still settles half a foot.\n\nFind out who opened the weir and say it to their face, then get to the sluice room and close the gate.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc7c_pump_house",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Relief engineer",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Dry British narrator, a flooded pumping station at night.",
+      "language": "en-GB"
+    }
+  },
+  "creditsOverlay": {
+    "ticker": [
+      "SALTINGS PUMPING STATION",
+      "HIGH WATER",
+      "WHO OPENED THE WEIR"
+    ]
+  },
+  "objectives": [
+    {
+      "aimId": "sc7c_aim",
+      "title": "High Water: the weir",
+      "description": "Find out who opened the weir, then close the sluice gate before the tide fills the station.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "sc7c_task_case",
+          "title": "Find out who opened the weir",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc7c_task_sluice",
+          "title": "Close the sluice gate",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc7c_task_prime",
+          "title": "Prime Pump No. 4",
+          "type": "manual",
+          "status": "active",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "doom": {
+    "label": "Water",
+    "description": "Storm water in the gallery, in feet. Your calls on the keepers, wrong valves and the flood bell bring it up; priming the pump brings it down. It does not creep on its own tonight.",
+    "style": "tide",
+    "max": 100,
+    "start": 10,
+    "showWhen": "sc7c_gauge_shown",
+    "display": {
+      "format": "unit",
+      "unit": "ft",
+      "scale": 0.1,
+      "decimals": 1
+    },
+    "expectMinutes": 10,
+    "sources": {
+      "wrong_valve": {
+        "amount": 20,
+        "reason": "Wrong valve: the river comes in",
+        "repeat": 2
+      },
+      "bell": {
+        "amount": 10,
+        "reason": "The flood bell: the weir opens"
+      },
+      "pump_primed": {
+        "_why": "DB4 warns on a fall in a client-run list: a forged client could prime early. Accepted; it only lowers its own water (case sheet section 15).",
+        "amount": -15,
+        "reason": "Pump No. 4 is primed: the water falls"
+      },
+      "wrong_call": {
+        "amount": 35,
+        "reason": "Wrong keeper named: the other goes back up and opens the last gate",
+        "repeat": 2
+      },
+      "right_call": {
+        "amount": 5,
+        "reason": "Right keeper named: the gates close, but the water already in settles"
+      }
+    },
+    "thresholds": [
+      {
+        "id": "gallery",
+        "at": 40,
+        "_clientCrossable": "Accepted for a showcase only: a wrong valve or the bell opens the culvert on purpose (the short way; the stair route and its code still exist). The case verdict path is server-run. Not allowed in campaign missions: DB21 stays an error everywhere else.",
+        "label": "The culvert grate gives",
+        "icon": "door",
+        "toast": "The water has forced the culvert grate. The short way to the sluice room is open.",
+        "actions": [
+          {
+            "type": "unlock_door",
+            "room_id": "sc7c_culvert"
+          },
+          {
+            "type": "set_global",
+            "key": "sc7c_gallery_wet",
+            "value": true
+          }
+        ]
+      },
+      {
+        "id": "warden",
+        "at": 70,
+        "label": "The Warden walks",
+        "icon": "eye",
+        "toast": "Something in oilskins climbs out of the stairwell water.",
+        "actions": [
+          {
+            "type": "reveal_hostiles",
+            "npcs": [
+              "sc7c_warden"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sluice",
+        "at": 100,
+        "label": "The sluice room floods",
+        "icon": "alarm",
+        "toast": "The water is over the sluice room floor.",
+        "actions": [
+          {
+            "type": "confirm_action",
+            "text": "The water is at the sluice gate. Drop the gate now, from where you stand, and get out?",
+            "confirmLabel": "Drop it",
+            "cancelLabel": "Not yet",
+            "onConfirm": [
+              {
+                "type": "complete_task",
+                "taskId": "sc7c_task_sluice"
+              },
+              {
+                "type": "show_end_screen",
+                "title": "GATE DOWN",
+                "body": "You dropped the sluice gate in ten feet of water. The station is flooded to the rafters, but the town behind it is dry. Brindle will have words about the pumps.",
+                "outcome": "neutral"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "globalVariables": {
+    "doom_level": 10,
+    "doom_threshold_gallery": false,
+    "doom_threshold_warden": false,
+    "doom_threshold_sluice": false,
+    "sc7c_gallery_wet": false,
+    "sc7c_gauge_shown": false,
+    "sc7c_met_brindle": false,
+    "sc7c_bell_rung": false,
+    "sc7c_red_turned": false,
+    "sc7c_blue_turned": false,
+    "sc7c_primed": false,
+    "se_intel_sc7c_hesketh_key": false,
+    "se_intel_sc7c_rowe_key": false,
+    "se_intel_sc7c_hesketh_where": false,
+    "se_intel_sc7c_rowe_where": false,
+    "deduction_closed": false,
+    "deduction_verdict_sc7c_hesketh": "",
+    "deduction_verdict_sc7c_rowe": "",
+    "deduction_outcome_sc7c_hesketh": "",
+    "deduction_outcome_sc7c_rowe": "",
+    "deduction_decidable_sc7c_hesketh": false,
+    "deduction_decidable_sc7c_rowe": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "sc7c_case_closed": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc7c_bell",
+      "on": "global_variable_changed:sc7c_bell_rung",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "doom_add",
+          "source": "bell"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc7c_pump_house": {
+      "type": "room_aes_plant",
+      "door_sign": "Pump house",
+      "connections": {
+        "north": "sc7c_gallery"
+      },
+      "npcs": [
+        {
+          "id": "sc7c_foreman",
+          "displayName": "Foreman Brindle",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 5
+          },
+          "spriteSheet": "joanne_pell",
+          "spriteTalk": "assets/characters/joanne_pell_talk.png",
+          "spriteVisemes": "assets/characters/joanne_pell_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar_case/ink/sc7c_foreman.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "sc7c_rowe",
+          "displayName": "Tamsin Rowe",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 7
+          },
+          "spriteSheet": "ruth_halloran",
+          "spriteTalk": "assets/characters/ruth_halloran_talk.png",
+          "spriteVisemes": "assets/characters/ruth_halloran_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar_case/ink/sc7c_rowe.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc7c_foreman_note",
+          "name": "Foreman's note",
+          "takeable": true,
+          "readable": true,
+          "observations": "A note in Brindle's capitals, weighted down with a spanner.",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "text": "RELIEF ENGINEER\nWatch the water gauge: it is in feet. Tonight it only moves when something lets the river in or the pump draws it out.\nThe stair is the dry way to the sluice room. Its door code is chalked on the duty board in the gallery.\nDo NOT turn the red or blue valves in the gallery. They let the river in.\nPump No. 4 primes on the valve that matches the band on its maker's plate.\nThe flood bell opens the weir upstream. Only ring it if you want more water.\nThe weir key log is on the pegboard; the telephone book is by the phone.\nB.",
+          "onRead": {
+            "setVariable": {
+              "sc7c_gauge_shown": true
+            }
+          }
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_bell",
+          "name": "Flood bell",
+          "sprite": "alarm_panel",
+          "position": {
+            "x": 8,
+            "y": 6
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A brass bell on a bracket, its rope tied off. One ring tells the weir hut upstream to open the gates.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Flood bell",
+              "message": "The bell clangs out over the marsh. Upstream, the weir gates start to open.",
+              "condition": "!globalVars.sc7c_bell_rung"
+            },
+            {
+              "type": "hint",
+              "title": "Flood bell",
+              "message": "The bell has rung once tonight. The weir gates are already open.",
+              "condition": "globalVars.sc7c_bell_rung"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7c_bell_rung",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_key_board",
+          "sprite": "aes_pegboard1",
+          "name": "Weir key pegboard",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A pegboard of station keys. The weir key's peg is empty, and its signing-out card hangs beside it.",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Weir key card",
+              "display": "panel",
+              "message": "WEIR KEY. Out: N. Hesketh 18:10. Back: 19:40, signed N.H. Out: T. Rowe 21:05. Back: (blank)."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc7c_hesketh_key",
+                "sc7c_rowe_key"
+              ],
+              "place": "the weir key card on the pegboard"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_phone_log",
+          "sprite": "aes_emergency_phone1",
+          "name": "Station telephone",
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The station telephone, with its call book on a string.",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Telephone book",
+              "display": "panel",
+              "message": "21:25 call in from the weir hut: T. Rowe, asking for tonight's high-water time. 21:32 gauge alarm: weir gates open, no bell rung. B."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc7c_rowe_where"
+              ],
+              "place": "the telephone book in the pump house"
+            }
+          ]
+        },
+        {
+          "type": "case-file",
+          "id": "sc7c_case_file",
+          "name": "Case notes",
+          "takeable": false,
+          "position": {
+            "x": 7,
+            "y": 8
+          },
+          "observations": "Your notes on the two keepers. Calls are made to their faces.",
+          "minigameData": {
+            "mode": "deduction"
+          }
+        }
+      ]
+    },
+    "sc7c_gallery": {
+      "type": "room_aes_security",
+      "door_sign": "Gallery",
+      "connections": {
+        "south": "sc7c_pump_house",
+        "north": "sc7c_culvert",
+        "west": "sc7c_stair"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sc7c_duty_board",
+          "name": "Duty board",
+          "sprite": "chalkboard",
+          "takeable": false,
+          "observations": "A slate board on a stand, chalked in Brindle's capitals.",
+          "position": {
+            "x": 5,
+            "y": 5
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Duty board",
+              "display": "panel",
+              "message": "Night shift: Brindle (pump house), relief engineer. Watch on Pump No. 4 from 20:00: N. Hesketh. Not to leave the gallery. Stair door: 2611. Culvert grate: rusted shut. Gives at 4 ft of water."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc7c_hesketh_where"
+              ],
+              "place": "the duty board in the gallery"
+            }
+          ],
+          "interactable": true,
+          "active": true
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_pump",
+          "name": "Pump No. 4",
+          "sprite": "pnw_genset_panel1",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A big Victorian pump, still sound. A maker's plate is riveted to its housing.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Pump No. 4",
+              "message": "Maker's plate: Hallam and Pike, 1907. Priming band: GREEN.",
+              "display": "panel"
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_valve_red",
+          "name": "Red valve",
+          "sprite": "aes_breaker_panel1",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted red, on a pipe that runs down into the floor.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "wrong_valve",
+              "condition": "!globalVars.sc7c_red_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Red valve",
+              "message": "The wheel spins. Below the floor, the river pours in.",
+              "condition": "!globalVars.sc7c_red_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Red valve",
+              "message": "The wheel is already open as far as it goes.",
+              "condition": "globalVars.sc7c_red_turned"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7c_red_turned",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_valve_blue",
+          "name": "Blue valve",
+          "sprite": "pnw_switch_cabinet1",
+          "position": {
+            "x": 4,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted blue, on a pipe that runs down into the floor.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "wrong_valve",
+              "condition": "!globalVars.sc7c_blue_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Blue valve",
+              "message": "The wheel spins. Below the floor, the river pours in.",
+              "condition": "!globalVars.sc7c_blue_turned"
+            },
+            {
+              "type": "hint",
+              "title": "Blue valve",
+              "message": "The wheel is already open as far as it goes.",
+              "condition": "globalVars.sc7c_blue_turned"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7c_blue_turned",
+              "value": true
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "sc7c_valve_green",
+          "name": "Green valve",
+          "sprite": "aes_switchgear1",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "A valve wheel painted green, piped into the side of Pump No. 4.",
+          "triggerOnInteract": [
+            {
+              "type": "doom_add",
+              "source": "pump_primed",
+              "condition": "!globalVars.sc7c_primed"
+            },
+            {
+              "type": "hint",
+              "title": "Green valve",
+              "message": "Pump No. 4 coughs, catches and starts to draw. The water falls back.",
+              "condition": "!globalVars.sc7c_primed"
+            },
+            {
+              "type": "hint",
+              "title": "Green valve",
+              "message": "Pump No. 4 is already drawing. The valve is open.",
+              "condition": "globalVars.sc7c_primed"
+            },
+            {
+              "type": "set_global",
+              "key": "sc7c_primed",
+              "value": true
+            },
+            {
+              "type": "complete_task",
+              "taskId": "sc7c_task_prime"
+            }
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "sc7c_hesketh",
+          "displayName": "Ned Hesketh",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "spriteSheet": "frank_callahan",
+          "spriteTalk": "assets/characters/frank_callahan_talk.png",
+          "spriteVisemes": "assets/characters/frank_callahan_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar_case/ink/sc7c_hesketh.json",
+          "currentKnot": "start"
+        }
+      ]
+    },
+    "sc7c_stair": {
+      "type": "room_aes_workshop",
+      "door_sign": "Stair",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "2611",
+      "connections": {
+        "east": "sc7c_gallery",
+        "north": "sc7c_sluice"
+      },
+      "npcs": [
+        {
+          "id": "sc7c_warden",
+          "displayName": "The Warden",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "spriteSheet": "operative_relay",
+          "spriteVisemes": "assets/characters/operative_relay_visemes.png",
+          "storyPath": "scenarios/showcase_doom_bar_case/ink/sc7c_warden.json",
+          "currentKnot": "start",
+          "behavior": {
+            "initiallyHidden": true,
+            "hostile": {
+              "startHostile": true,
+              "fightStyle": "guarded",
+              "maxHP": 60
+            }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "sc7c_culvert": {
+      "type": "room_aes_security",
+      "door_sign": "Culvert",
+      "locked": true,
+      "lockType": "pin",
+      "maxAttempts": 1,
+      "lockedHint": "The grate's rusted shut. If the water rises it might force it.",
+      "connections": {
+        "south": "sc7c_gallery",
+        "west": "sc7c_sluice"
+      },
+      "objects": []
+    },
+    "sc7c_sluice": {
+      "type": "room_se_engagement",
+      "door_sign": "Sluice room",
+      "connections": {
+        "south": "sc7c_stair",
+        "east": "sc7c_culvert"
+      },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "sc7c_sluice_lever",
+          "name": "Sluice gate lever",
+          "sprite": "aes_control_panel1",
+          "position": {
+            "x": 5,
+            "y": 3
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The lever that drops the sluice gate. Once it's down, the tide stays outside.",
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "title": "Sluice gate lever",
+              "message": "Brindle wants the keepers settled before the gate goes down. Make your call, then tell her.",
+              "condition": "!globalVars.sc7c_case_closed"
+            },
+            {
+              "type": "confirm_action",
+              "condition": "globalVars.sc7c_case_closed",
+              "text": "Drop the sluice gate?",
+              "confirmLabel": "Drop it",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "complete_task",
+                  "taskId": "sc7c_task_sluice"
+                },
+                {
+                  "type": "show_end_screen",
+                  "condition": "globalVars.doom_level < 70",
+                  "title": "GATE DOWN",
+                  "body": "The sluice gate drops and the gallery drains. The station kept its feet dry tonight. Brindle logs it as a quiet shift.",
+                  "outcome": "neutral"
+                },
+                {
+                  "type": "show_end_screen",
+                  "condition": "globalVars.doom_level >= 70",
+                  "title": "GATE DOWN",
+                  "body": "The sluice gate drops with the water past seven feet. The gallery and the stairwell are under, but the town behind the station is dry.",
+                  "outcome": "neutral"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc7c_hesketh",
+        "name": "Ned Hesketh",
+        "role": "Weir keeper"
+      },
+      {
+        "id": "sc7c_rowe",
+        "name": "Tamsin Rowe",
+        "role": "Lock keeper"
+      },
+      {
+        "id": "sc7c_foreman",
+        "name": "Foreman Brindle",
+        "role": "Station foreman"
+      }
+    ],
+    "intelFacts": {
+      "sc7c_hesketh_key": {
+        "text": "Ned Hesketh signed the weir key back in at 19:40, before the gates opened.",
+        "label": "Hesketh: key back at 19:40",
+        "subject": "sc7c_hesketh",
+        "source": "sc7c_key_board",
+        "deduction": {
+          "suspect": "sc7c_hesketh",
+          "clue": "key_back",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc7c_key_board",
+              "place": "the weir key card on the pegboard"
+            }
+          ]
+        }
+      },
+      "sc7c_rowe_key": {
+        "text": "Tamsin Rowe signed the weir key out at 21:05 and has not signed it back.",
+        "label": "Rowe: key out since 21:05",
+        "subject": "sc7c_rowe",
+        "source": "sc7c_key_board",
+        "deduction": {
+          "suspect": "sc7c_rowe",
+          "clue": "key_out",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc7c_key_board",
+              "place": "the weir key card on the pegboard"
+            }
+          ]
+        }
+      },
+      "sc7c_hesketh_where": {
+        "text": "Ned Hesketh is on the duty board for the Pump No. 4 watch in the gallery from 20:00.",
+        "label": "Hesketh: on the gallery watch",
+        "subject": "sc7c_hesketh",
+        "source": "sc7c_duty_board",
+        "deduction": {
+          "suspect": "sc7c_hesketh",
+          "clue": "in_station",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc7c_duty_board",
+              "place": "the duty board in the gallery"
+            }
+          ]
+        }
+      },
+      "sc7c_rowe_where": {
+        "text": "Tamsin Rowe phoned from the weir hut at 21:25, seven minutes before the gates opened.",
+        "label": "Rowe: at the weir hut at 21:25",
+        "subject": "sc7c_rowe",
+        "source": "sc7c_phone_log",
+        "deduction": {
+          "suspect": "sc7c_rowe",
+          "clue": "at_weir",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc7c_phone_log",
+              "place": "the telephone book in the pump house"
+            }
+          ]
+        }
+      }
+    },
+    "deduction": {
+      "title": "Who Opened the Weir",
+      "verdictNoun": {
+        "guilty": "Weir opener",
+        "clear": "Not the opener"
+      },
+      "suspects": [
+        "sc7c_hesketh",
+        "sc7c_rowe"
+      ],
+      "slots": [
+        {
+          "id": "key",
+          "label": "The weir key at 21:32",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "where",
+          "label": "Where at 21:32",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "key_out": {
+          "slot": "key",
+          "label": "had the weir key",
+          "count": 1,
+          "clause": "had the weir key when the gates opened"
+        },
+        "key_back": {
+          "slot": "key",
+          "label": "had signed the key back",
+          "count": 1
+        },
+        "at_weir": {
+          "slot": "where",
+          "label": "at the weir",
+          "count": 1,
+          "clause": "was at the weir"
+        },
+        "in_station": {
+          "slot": "where",
+          "label": "on watch in the station",
+          "count": 1
+        }
+      },
+      "profiles": [
+        {
+          "id": "opener",
+          "label": "Weir opener",
+          "text": "Had the weir key when the gates opened, and was at the weir.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Had the weir key when the gates opened",
+              "was at the weir"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "key_out"
+              },
+              {
+                "has": "at_weir"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc7c_hesketh": null,
+        "sc7c_rowe": "opener"
+      },
+      "allowEarly": [
+        "sc7c_hesketh",
+        "sc7c_rowe"
+      ],
+      "_why": "DL8: a two-suspect showcase for the doom bar (DB-F2). What it shows is the call's cost on the gauge, not the search, so the pump house and the gallery hold the whole case on purpose (SC7 case sheet section 16).",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "accuse",
+          "ko"
+        ],
+        "when": "anytime",
+        "reveal": "now"
+      },
+      "closeHint": "Both keepers have a verdict, or you have seen enough. Tell Brindle you've made your call.",
+      "closeRoute": "How this case closes: tell Foreman Brindle you've made your call. A keeper you haven't named goes free.",
+      "stakes": {
+        "rigidity": "costly",
+        "disclosure": "brief",
+        "briefText": "Name the wrong keeper and the other goes back up and opens the last gate: the water comes up three and a half feet. Name the right one and the gates close, though the water already in still settles half a foot.",
+        "onRightGuilty": [
+          {
+            "type": "doom_add",
+            "source": "right_call"
+          }
+        ],
+        "onWrongGuilty": [
+          {
+            "type": "doom_add",
+            "source": "wrong_call"
+          }
+        ],
+        "onMissedGuilty": [
+          {
+            "type": "doom_add",
+            "source": "wrong_call"
+          }
+        ],
+        "onRightClear": [],
+        "solvedTask": "sc7c_task_case",
+        "scoreLine": true,
+        "onClose": [
+          {
+            "type": "set_global",
+            "key": "sc7c_case_closed",
+            "value": true
+          }
+        ],
+        "_why": "Costly: a wrong call changes what you can do. From 1.0 ft it adds 3.5 ft, crosses the 4 ft mark and opens the culvert, and with the opener missed it crosses 7 ft and wakes the Warden. The default stakesCostly line is used (SC7 case sheet section 16)."
+      },
+      "nudge": "summary",
+      "strings": {
+        "noBlameAllRight": "You named the keeper who opened the weir. The gates are shut.",
+        "noBlameRuleMisread": "Hold both lines of the profile against each keeper: the key when the gates opened, and where they were.",
+        "noBlameWorkedOut": "You had it worked out. Naming her is what shuts the gates."
+      },
+      "debrief": {
+        "closingLine": "The weir keeper looked guilty because the weir is his job. The key card and the telephone book put the key and the keeper at the weir together, and only one keeper had both. A wrong call here was not a lost mission: it cost water you could see.",
+        "notes": [
+          {
+            "suspect": "sc7c_hesketh",
+            "condition": "globalVars.deduction_outcome_sc7c_hesketh === 'wrong_guilty'",
+            "text": "Ned Hesketh signed the weir key back at 19:40 and was on watch in the gallery from 20:00. The gates opened at 21:32."
+          },
+          {
+            "suspect": "sc7c_rowe",
+            "condition": "globalVars.deduction_outcome_sc7c_rowe === 'missed_guilty'",
+            "text": "Tamsin Rowe had the weir key from 21:05 and phoned from the weir hut at 21:25: she fits the profile."
+          }
+        ]
+      }
+    }
+  }
+}

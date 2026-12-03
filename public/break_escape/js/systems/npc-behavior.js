@@ -679,7 +679,11 @@ export class NPCBehavior {
             // The restore built this state before any config existed: apply the NPC's own
             // combat numbers whatever its state (a KO or calm NPC is never announced)
             window.npcHostileSystem?.applyRestoredStats?.(npcId, this.config.hostile);
-            if (restored.hostile) {
+            // Read the hostile system, not the saved flag: a suspect calmed after the close
+            // (deduction stand-down) has live state calm, so no stale red tint or hostile flag
+            const stillHostile = restored.hostile
+                && window.npcHostileSystem?.isNPCHostile?.(npcId) !== false;
+            if (stillHostile) {
                 this.hostile = true;
                 if (!restored.ko) {
                     this.sprite?.setTint?.(0xff6666);
@@ -752,6 +756,9 @@ export class NPCBehavior {
                 maxHP: config.hostile?.maxHP,
                 attackCooldown: config.hostile?.attackCooldown,
                 attackRange: config.hostile?.attackRange,
+                // Optional [{ condition, attackDamage, maxHP, ... }], first match wins
+                // (npc-hostile.js configuredHostileStats; doom DB-J)
+                statsWhen: Array.isArray(config.hostile?.statsWhen) ? config.hostile.statsWhen : undefined,
                 // Chase leash (7.1a), opt-in with leash: true: px from the
                 // NPC's post, and whether it still follows the player out of
                 // its room (npc-chase-leash.js). Unleashed NPCs ignore both.
@@ -761,7 +768,11 @@ export class NPCBehavior {
                 pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
                 // How it fights (fight-styles.js): brawler (default), guarded,
                 // slugger or cower
-                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined
+                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined,
+                // Opt-in telegraphed area attack (EP3, npc-area-attack.js): kept as authored and
+                // range-checked there; undefined for every NPC without it
+                areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
+                    ? { ...config.hostile.areaAttack } : undefined
             }
         };
 
@@ -3008,6 +3019,18 @@ export class NPCBehavior {
             return true;
         }
 
+        // An NPC with an area attack (EP3) stops to wind it up when the player comes near
+        // and holds still through it, whatever pauseToAttack says
+        if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
+            (window.npcAreaAttacks.holding(this.npcId, this.sprite) ||
+             window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
+            this.sprite.body.setVelocity(0, 0);
+            this.isMoving = false;
+            this.chasePath = [];
+            this.chasePathIndex = 0;
+            return true;
+        }
+
         const pathfindingManager = this.pathfindingManager || window.pathfindingManager;
         const chaseSpeed = this.config.hostile.chaseSpeed || 145;
 
@@ -3905,7 +3928,10 @@ export class NPCBehavior {
         // early return below records nothing and a reload would re-apply startHostile (R3 m1)
         if (!hostile && this._startHostileOnReveal) window.npcHostileSystem?.recordCalm?.(this.npcId);
         this._startHostileOnReveal = false;
-        if (this.hostile === hostile) return; // No change
+        // No change, unless the hostile system still has it hostile: a punched NPC is turned hostile
+        // through the system alone (player-combat landPunch), so this flag can read calm while the
+        // system says hostile, and a calm set must still reach the system (live run 2, Part 4 step 1)
+        if (this.hostile === hostile && (hostile || window.npcHostileSystem?.isNPCHostile?.(this.npcId) !== true)) return;
         if (hostile) { window.seating?.unseatNPC?.(this); this._playerPass = null; }
 
         this.hostile = hostile;

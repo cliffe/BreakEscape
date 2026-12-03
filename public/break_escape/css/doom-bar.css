@@ -1,0 +1,284 @@
+/* The doom bar (DOOM_BAR_DESIGN.md 1.1 to 1.4; DB-D2).
+ *
+ * Loaded only by ui/doom-bar-ui.js when a scenario has a top-level `doom` (D3), so it is not linked by
+ * the layout, and every selector below sits under #doom-bar, .doom-card, .doom-tip, .doom-live or
+ * body.has-doom-top (the phone strip's timer rule).
+ *
+ * The art skin: the health bar's frame, track and stepped two-tone fill (ui-themes.css:614-649), from
+ * the active skin's variables, so it matches all seven skins with no per-skin rule. The fill is the
+ * skin's accent, not --ui-bar-fill (the health red), so the two never read alike. No new art.
+ *
+ * Geometry is written by placeDoomBar() as inline top/right/left/width/height (CSS px; the bar takes
+ * zoom: var(--hud-zoom) like the rest of the HUD list, hud.css:8-24). The cap's width is --doom-cap-w,
+ * measured once at install (64 to 128 px, R5-M1).
+ */
+
+#doom-bar {
+  --doom-fill: var(--ui-accent);
+  --doom-fill-hi: color-mix(in srgb, var(--ui-accent) 55%, #fff);
+  --doom-thick: calc(12px + 2 * var(--ui-square-px));      /* the track: 28 px (32 in cyberpunk) */
+  --doom-cap-h: calc(16px + 2 * var(--ui-square-px));      /* the cap: 32 px (36 in cyberpunk) */
+  --doom-cap-w: 64px;
+  zoom: var(--hud-zoom, 1);
+  position: fixed;
+  right: 14px;
+  top: 84px;
+  z-index: 1030;
+  display: none;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ui-text);
+  font-family: var(--ui-heading-font);
+  font-size: 12px;
+  line-height: 16px;
+  text-transform: var(--ui-heading-transform);
+  letter-spacing: var(--ui-heading-spacing);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Skin line for the one skin whose accent is the health fill's pink (rev 5.1, n4) */
+[data-ui-theme="cyberpunk"] #doom-bar.doom-bar--style-plain {
+  --doom-fill: var(--ui-bar-frame);
+  --doom-fill-hi: color-mix(in srgb, var(--ui-bar-frame) 55%, #fff);
+}
+
+/* tide: its own water blue-green, light enough for 3:1 on every skin's track */
+#doom-bar.doom-bar--style-tide {
+  --doom-fill: #4fc3d9;
+  --doom-fill-hi: #a6eaf5;
+}
+
+#doom-bar.doom-bar--on { display: flex; }
+
+#doom-bar:focus-visible {
+  outline: 2px solid var(--ui-text);
+  outline-offset: 2px;
+}
+
+#doom-bar .doom-cap,
+#doom-bar .doom-track {
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: var(--ui-square-px);
+  border-image-source: var(--ui-square-image);
+  border-image-slice: var(--ui-square-slice);
+  border-image-width: var(--ui-square-px);
+  border-image-repeat: stretch;
+  background: var(--ui-bar-track);
+  background-clip: padding-box;
+  image-rendering: pixelated;
+}
+
+#doom-bar .doom-cap {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--doom-cap-w);
+  height: var(--doom-cap-h);
+  padding: 0 2px;
+  color: var(--ui-text);
+  text-shadow: var(--ui-text-glow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#doom-bar .doom-readout {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#doom-bar .doom-label { display: none; }
+
+#doom-bar .doom-track-wrap { position: relative; display: flex; flex: 1 1 auto; min-height: 0; min-width: 0; }
+#doom-bar .doom-track { position: relative; flex: 0 0 auto; }
+#doom-bar .doom-channel { position: absolute; inset: 0; overflow: visible; }
+
+#doom-bar .doom-fill {
+  position: absolute;
+  background: linear-gradient(var(--doom-fill-hi) 0 2px, var(--doom-fill) 2px);
+  transition: height 0.6s steps(8, end), width 0.6s steps(8, end);
+}
+
+/* ---- V: the right-hand rail ---- */
+#doom-bar.doom-bar--rail { flex-direction: column; align-items: flex-end; gap: 4px; width: var(--doom-cap-w); }
+/* the track is the rail's whole 64 x zoom width (owner, 3 Dec: "similar to the health bar, but longer"), not a 28 px sliver */
+#doom-bar.doom-bar--rail .doom-track-wrap { width: 100%; box-sizing: border-box; }
+#doom-bar.doom-bar--rail .doom-track { width: 100%; height: 100%; }
+/* the sheen runs down the track's left side (to right on the rail only; rev 5.1, n3) */
+#doom-bar.doom-bar--rail .doom-fill {
+  left: 0; right: 0; bottom: 0; height: calc(var(--doom-pct, 0) * 1%);
+  background: linear-gradient(to right, var(--doom-fill-hi) 0 2px, var(--doom-fill) 2px);
+}
+#doom-bar.doom-bar--rail .doom-mark { left: 0; right: 0; bottom: calc(var(--at, 0) * 100%); height: 0; }
+#doom-bar.doom-bar--rail .doom-notch { left: 0; right: 0; top: -1px; height: 2px; }
+#doom-bar.doom-bar--rail .doom-glyph { left: calc(50% - 8px); top: -8px; }
+#doom-bar.doom-bar--rail.doom-bar--collapsed .doom-track-wrap { display: none; }
+
+/* ---- W2, W3 (horizontal) and the phone strip ---- */
+#doom-bar.doom-bar--h { flex-direction: row; align-items: center; gap: 6px; }
+#doom-bar.doom-bar--h .doom-label {
+  display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-shadow: var(--ui-text-glow);
+}
+#doom-bar.doom-bar--h.doom-bar--nolabel .doom-label { display: none; }
+#doom-bar.doom-bar--h .doom-track-wrap { order: 1; align-items: center; }
+#doom-bar.doom-bar--h .doom-cap {
+  order: 2; width: auto; min-width: 0; height: auto; padding: 0; border: 0; background: none;
+  overflow: visible; max-width: calc(var(--doom-cap-w) + 24px);
+}
+#doom-bar.doom-bar--h .doom-track { width: 100%; height: var(--doom-thick); }
+#doom-bar.doom-bar--h .doom-fill {
+  left: 0; top: 0; bottom: 0; width: calc(var(--doom-pct, 0) * 1%);
+}
+#doom-bar.doom-bar--h .doom-mark { top: 0; bottom: 0; left: calc(var(--at, 0) * 100%); width: 0; }
+#doom-bar.doom-bar--h .doom-notch { top: 0; bottom: 0; left: -1px; width: 2px; }
+#doom-bar.doom-bar--h .doom-glyph { top: calc(50% - 8px); left: -8px; }
+/* the pill (W3 and any collapsed horizontal form): icon and readout, no track */
+#doom-bar.doom-bar--h.doom-bar--pill,
+#doom-bar.doom-bar--h.doom-bar--collapsed { gap: 0; }
+#doom-bar.doom-bar--h.doom-bar--pill .doom-track-wrap,
+#doom-bar.doom-bar--h.doom-bar--pill .doom-label,
+#doom-bar.doom-bar--h.doom-bar--collapsed .doom-track-wrap,
+#doom-bar.doom-bar--h.doom-bar--collapsed .doom-label { display: none; }
+#doom-bar.doom-bar--h.doom-bar--pill .doom-cap,
+#doom-bar.doom-bar--h.doom-bar--collapsed .doom-cap {
+  width: 100%; height: var(--doom-thick); padding: 0 4px; border-style: solid; border-width: var(--ui-square-px);
+  border-image-source: var(--ui-square-image); border-image-slice: var(--ui-square-slice);
+  border-image-width: var(--ui-square-px); background: var(--ui-bar-track); background-clip: padding-box;
+  line-height: 12px; max-width: none;
+}
+
+/* the phone strip: label and readout inside the track, on a 1 px outline for 4.5:1 over the fill (n5) */
+#doom-bar.doom-bar--strip { gap: 0; }
+#doom-bar.doom-bar--strip .doom-track-wrap { width: 100%; }
+#doom-bar.doom-bar--strip .doom-label,
+#doom-bar.doom-bar--strip .doom-cap {
+  position: absolute; z-index: 2; top: var(--ui-square-px); height: 12px; line-height: 12px; font-size: 10px;
+  max-width: 55%;
+}
+#doom-bar.doom-bar--strip .doom-label { display: block; left: calc(var(--ui-square-px) + 4px); }
+#doom-bar.doom-bar--strip .doom-cap { right: calc(var(--ui-square-px) + 4px); left: auto; width: auto; }
+#doom-bar.doom-bar--strip .doom-label,
+#doom-bar.doom-bar--strip .doom-readout {
+  color: var(--ui-text);
+  text-shadow: 1px 0 var(--ui-bar-outline), -1px 0 var(--ui-bar-outline), 0 1px var(--ui-bar-outline), 0 -1px var(--ui-bar-outline);
+}
+/* the strip's marks sit on the track's lower edge, clear of the text inside it */
+#doom-bar.doom-bar--strip .doom-glyph { top: calc(100% - 13px); }
+
+/* a timer element: the phone strip moves it under itself, only the installer sets this class (D3) */
+body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
+
+/* ---- markers ---- */
+#doom-bar .doom-mark { position: absolute; pointer-events: none; }
+#doom-bar .doom-notch { position: absolute; background: var(--ui-text); opacity: 0.7; }
+#doom-bar .doom-glyph {
+  position: absolute; box-sizing: border-box; width: 16px; height: 16px; pointer-events: auto;
+}
+/* the default glyph: a CSS diamond (a 10 px square turned 45 degrees, 14 px across): a light fill on a dark
+   outline so it reads on the track and on the fill; passed ones take the bar's fill colour and a tick, so
+   the state is the tick and the filled shape, not colour alone */
+#doom-bar .doom-glyph::before {
+  content: ''; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; box-sizing: border-box;
+  transform: rotate(45deg); border: 2px solid var(--ui-bar-outline, #000); background: var(--ui-text);
+  box-shadow: 0 0 0 1px var(--ui-text);
+}
+#doom-bar .doom-mark--passed .doom-glyph::before {
+  background: var(--doom-fill); border-color: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-bar-outline, #000);
+}
+#doom-bar .doom-mark--passed .doom-glyph:not([data-icon])::after {
+  content: ''; position: absolute; left: 4px; top: 4px; width: 8px; height: 8px; z-index: 1; image-rendering: pixelated;
+  background: url('/break_escape/assets/icons/mark-tick.png') center / 8px 8px no-repeat;
+}
+/* a threshold's icon: existing art only, at most 12 px, dim until passed, on a small plate so it reads */
+#doom-bar .doom-glyph[data-icon]::before {
+  left: 1px; top: 1px; width: 14px; height: 14px; transform: none; border-width: 1px; box-shadow: none;
+  background: var(--ui-bar-track); border-color: var(--ui-text);
+}
+#doom-bar .doom-glyph[data-icon]::after {
+  content: ''; position: absolute; inset: 2px; opacity: 0.6; image-rendering: pixelated;
+  background: center / contain no-repeat;
+}
+#doom-bar .doom-mark--passed .doom-glyph[data-icon]::after { opacity: 1; }
+#doom-bar .doom-glyph[data-icon="skull"]::after  { background-image: url('/break_escape/assets/icons/ransom_skull.png'); }
+#doom-bar .doom-glyph[data-icon="alarm"]::after  { background-image: url('/break_escape/assets/icons/mark-exclamation.png'); }
+#doom-bar .doom-glyph[data-icon="eye"]::after    { background-image: url('/break_escape/assets/icons/visible.png'); }
+#doom-bar .doom-glyph[data-icon="door"]::after   { background-image: url('/break_escape/assets/icons/padlock_32.png'); }
+#doom-bar .doom-mark--passed .doom-glyph[data-icon]::before { background: var(--doom-fill); }
+
+/* "+N" beside the cap */
+#doom-bar .doom-delta {
+  position: absolute; z-index: 3; pointer-events: none; opacity: 0; white-space: nowrap;
+  color: var(--ui-text); text-shadow: 1px 0 var(--ui-bar-outline), -1px 0 var(--ui-bar-outline), 0 1px var(--ui-bar-outline), 0 -1px var(--ui-bar-outline);
+}
+#doom-bar.doom-bar--rail .doom-delta { right: calc(100% + 4px); top: calc(var(--ui-square-px) + 2px); }
+#doom-bar.doom-bar--h .doom-delta { right: 0; top: calc(100% + 2px); }
+#doom-bar .doom-delta.doom-delta--show { opacity: 1; }
+
+/* ---- the one-shot rise cues ---- */
+#doom-bar.doom-bar--glow { animation: doom-glow 0.9s ease-out 1; }
+@keyframes doom-glow { 0% { filter: var(--ui-glow-filter); } 100% { filter: none; } }
+#doom-bar.doom-bar--shake { animation: doom-shake 0.3s ease-in-out 1; }
+#doom-bar.doom-bar--rail.doom-bar--shake { animation-name: doom-shake-x; }
+#doom-bar.doom-bar--h.doom-bar--shake { animation-name: doom-shake-y; }
+@keyframes doom-shake-x { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-2px); } 70% { transform: translateX(2px); } }
+@keyframes doom-shake-y { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-2px); } 70% { transform: translateY(2px); } }
+#doom-bar .doom-mark--pulse .doom-glyph { animation: doom-pulse 0.6s ease-out 1; }
+@keyframes doom-pulse { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #doom-bar .doom-fill { transition: none; }
+  #doom-bar.doom-bar--glow,
+  #doom-bar.doom-bar--shake,
+  #doom-bar .doom-mark--pulse .doom-glyph { animation: none; }
+}
+
+/* ---- tooltip and card: the skin's panel frame, opening to the left of the rail ---- */
+.doom-tip,
+.doom-card {
+  zoom: var(--hud-zoom, 1);
+  position: fixed;
+  z-index: 1031;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: var(--ui-frame-px);
+  border-image-source: var(--ui-frame-image);
+  border-image-slice: var(--ui-frame-slice);
+  border-image-width: var(--ui-frame-px);
+  border-image-repeat: var(--ui-frame-repeat, stretch);
+  background: var(--ui-surface);
+  background-clip: padding-box;
+  image-rendering: pixelated;
+  color: var(--ui-text);
+  font-family: var(--ui-heading-font);
+  text-shadow: var(--ui-text-glow);
+}
+.doom-tip {
+  display: none; max-width: 220px; padding: 0 2px; font-size: 11px; line-height: 14px; pointer-events: none;
+  text-transform: var(--ui-heading-transform); letter-spacing: var(--ui-heading-spacing);
+}
+.doom-tip.doom-tip--on { display: block; }
+.doom-card { display: none; width: 260px; max-width: 70vw; max-height: 70vh; overflow-y: auto; padding: 0 2px; font-size: 12px; line-height: 16px; }
+.doom-card.doom-card--on { display: block; }
+.doom-card h2 { margin: 0 0 4px; font-size: 13px; font-family: inherit; text-transform: var(--ui-heading-transform); letter-spacing: var(--ui-heading-spacing); }
+.doom-card p { margin: 0 0 6px; color: var(--ui-text-dim); }
+.doom-card ul { list-style: none; margin: 0 0 6px; padding: 0; }
+.doom-card li { margin: 0 0 3px; }
+.doom-card .doom-card-readout { color: var(--ui-text); }
+.doom-card .doom-card-passed { color: var(--ui-accent); }
+.doom-card h3 { margin: 6px 0 2px; font-size: 11px; font-family: inherit; color: var(--ui-text-dim); text-transform: var(--ui-heading-transform); letter-spacing: var(--ui-heading-spacing); }
+.doom-card button {
+  font: inherit; color: var(--ui-text); background: var(--ui-bar-track); border: 1px solid var(--ui-bar-frame);
+  padding: 2px 6px; cursor: pointer; text-transform: var(--ui-heading-transform);
+}
+
+/* ---- the live region: heard, not seen ---- */
+#doom-bar .doom-sr,
+.doom-live {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}

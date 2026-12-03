@@ -24,7 +24,7 @@ const copy = (rel) => {
 };
 ['ui/game-over-screen.js', 'ui/session-restart-confirm.js', 'systems/player-health.js',
  'systems/player-damage-interrupt.js', 'events/combat-events.js', 'config/combat-config.js',
- 'utils/desktop-app.js'].forEach(copy);
+ 'utils/desktop-app.js', 'core/respawn-checkpoint.js', 'core/resume-spawn.js'].forEach(copy);
 
 const dom = new JSDOM('<!doctype html><body></body>');
 const emitted = [];
@@ -39,7 +39,7 @@ globalThis.window = {
     addEventListener() {}
 };
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
-const { GameOverScreen, knockoutMessage, RESPAWN_LABEL, RESPAWN_NOTE, DEFEATED_TEXT } = await imp('ui/game-over-screen.js');
+const { GameOverScreen, knockoutMessage, RESPAWN_LABEL, RESPAWN_NOTE, DEFEATED_TEXT, RESPAWN_NOTE_CHECKPOINT, respawnNote } = await imp('ui/game-over-screen.js');
 const { initPlayerHealth, normaliseDamageSource } = await imp('systems/player-health.js');
 const { installRestartConfirm } = await imp('ui/session-restart-confirm.js');
 const { CombatEvents } = await imp('events/combat-events.js');
@@ -58,11 +58,40 @@ test('KO screen: Respawn button and a line that progress is kept', () => {
     assert.ok(screen.message);
 });
 
+test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" otherwise', () => {
+    const rooms = { start: {}, undercroft: {} };
+    const cp = { room: 'undercroft', x: 5, y: 6 };
+    assert.equal(respawnNote({ rooms }, {}), RESPAWN_NOTE);
+    assert.equal(respawnNote({ rooms, combat: { respawnCheckpoint: cp } }, {}), RESPAWN_NOTE_CHECKPOINT);
+    assert.match(RESPAWN_NOTE_CHECKPOINT, /nearby/);
+    const gated = { rooms, combat: { respawnCheckpoint: { ...cp, whenGlobal: 'finale_started' } } };
+    assert.equal(respawnNote(gated, {}), RESPAWN_NOTE);
+    assert.equal(respawnNote(gated, { finale_started: true }), RESPAWN_NOTE_CHECKPOINT);
+    // show() writes it
+    window.gameScenario = { rooms, combat: { respawnCheckpoint: cp } };
+    const screen = new GameOverScreen();
+    screen.show();
+    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /nearby/);
+    window.gameScenario = undefined;
+});
+
 test('knockoutMessage: names the cause, else the old text', () => {
     assert.equal(knockoutMessage({ npcId: 'park', name: 'Dr Park' }), 'Knocked out by Dr Park.');
     assert.equal(knockoutMessage(null), DEFEATED_TEXT);
     assert.equal(knockoutMessage({}), 'You have been defeated');
     assert.equal(knockoutMessage({ name: '   ' }), 'You have been defeated');
+    // a role label reads mid-sentence; a person's name is left alone
+    assert.equal(knockoutMessage({ name: 'One of the circle' }), 'Knocked out by one of the circle.');
+    assert.equal(knockoutMessage({ name: 'The Dreamer' }), 'Knocked out by the Dreamer.');
+    assert.equal(knockoutMessage({ name: 'Theo Grant' }), 'Knocked out by Theo Grant.');
+    assert.equal(knockoutMessage({ name: 'Anna Price' }), 'Knocked out by Anna Price.');
+    // S4-L3: a person called An or A keeps the capital unless the NPC is flagged roleLabel
+    assert.equal(knockoutMessage({ npcId: 'an', name: 'An Nguyen' }), 'Knocked out by An Nguyen.');
+    assert.equal(knockoutMessage({ name: 'A Lin' }), 'Knocked out by A Lin.');
+    assert.equal(knockoutMessage({ name: 'One Direction' }), 'Knocked out by One Direction.');
+    assert.equal(knockoutMessage({ name: 'An informant', roleLabel: true }), 'Knocked out by an informant.');
+    assert.equal(knockoutMessage({ name: 'A guard', roleLabel: true }), 'Knocked out by a guard.');
+    assert.equal(knockoutMessage({ name: 'An Nguyen', roleLabel: false }), 'Knocked out by An Nguyen.');
 });
 
 test('PLAYER_KO carries the attacker and the screen shows it via textContent', () => {

@@ -352,7 +352,12 @@ export function settlingFacts(suspectId, heldIds, deduction, intelFacts) {
     const held = asSet(heldIds);
     if (statusWith(suspectId, held, deduction, intelFacts) !== STATUS.OPEN) return [];
     const cand = candidates(suspectId, held, deduction, intelFacts);
-    for (const f of cand) if (statusWith(suspectId, new Set([...held, f]), deduction, intelFacts) !== STATUS.OPEN) return [f];
+    const singles = cand.filter((f) => statusWith(suspectId, new Set([...held, f]), deduction, intelFacts) !== STATUS.OPEN);
+    // A suspect can fit several profiles: prefer the clue that proves guilt on its own (the sigil) over one that only
+    // completes a two-clue profile because of what is already held (the vestry door after the tattoo).
+    const alone = singles.find((f) => statusWith(suspectId, new Set([f]), deduction, intelFacts) === STATUS.GUILTY);
+    if (alone) return [alone];
+    if (singles.length) return [singles[0]];
     for (let i = 0; i < cand.length; i += 1) {
         for (let j = i + 1; j < cand.length; j += 1) {
             if (statusWith(suspectId, new Set([...held, cand[i], cand[j]]), deduction, intelFacts) !== STATUS.OPEN) return [cand[i], cand[j]];

@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 // Tags that change the world (not just the conversation). Everything else (speaker, exit_conversation,
 // hostile, influence_*, display, color ...) is ignored by skipped-guard.
 export const WORLD_TAGS = ['set_global', 'give_item', 'unlock_door', 'unlock_room', 'unlock_task', 'unlock_aim',
-  'remove_npc', 'complete_task', 'clone_keycard', 'set_variable', 'add_objective', 'complete_mission', 'mission_complete', 'remove_item'];
+  'remove_npc', 'complete_task', 'clone_keycard', 'set_variable', 'add_objective', 'complete_mission', 'mission_complete', 'remove_item', 'doom_add'];
 const WORLD_TAG_RE = new RegExp(`#(${WORLD_TAGS.join('|')})\\b`);
 const KEYWORDS = new Set(['not', 'and', 'or', 'true', 'false', 'mod', 'else', 'has', 'hasnt', 'temp', 'END', 'DONE']);
 

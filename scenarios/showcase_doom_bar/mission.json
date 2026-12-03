@@ -1,0 +1,8 @@
+{
+  "display_name": "Showcase: High Water",
+  "description": "A doom bar showcase: a pumping station on a storm night, a water gauge on the HUD and a sluice gate to close. Shows rises from your own actions, a fall, slow drift, marks on the gauge that change the station, and an ending you can always reach.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing",
+  "scoring": "tasks"
+}

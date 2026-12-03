@@ -10,7 +10,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_e
 const NARROW = '@media (max-width: 600px) and (max-height: 520px)';
 const WIDE = '@media (min-width: 481px) and (max-width: 600px) and (max-height: 520px)';
 const css = readFileSync(join(root, 'css/command-board-minigame.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-const js = readFileSync(join(root, 'js/minigames/command-board/command-board-minigame.js'), 'utf8');
+// The markup lives in command-board-layout.js (BF-E1), the rest in the minigame
+const js = readFileSync(join(root, 'js/minigames/command-board/command-board-minigame.js'), 'utf8') +
+    readFileSync(join(root, 'js/minigames/command-board/command-board-layout.js'), 'utf8');
 
 // Every block with this exact query, joined in source order (a later copy of the block counts too)
 function block(query) {
@@ -124,7 +126,7 @@ test('m1: very short layouts let the panel scroll to POST', () => {
 
 test('m2: pixel-scroll sits on the body and the panel', () => {
     assert.ok(/class="cb-body pixel-scroll"/.test(js), 'body has pixel-scroll');
-    assert.ok(/class="cb-panel pixel-scroll"/.test(js), 'panel has it for the short-height scroll');
+    assert.ok(/class="cb-panel pixel-scroll(?:"|\$\{)/.test(js), 'panel has it for the short-height scroll');
 });
 
 test('m3: subtitle is readable and hidden in short windows', () => {

@@ -60,6 +60,7 @@ import { createVmControlsWidget } from './ui/vm-controls-widget.js';
 import { initVmContextPause } from './systems/vm-context-pause.js';
 import { getDisplaySettings, applyTheme } from './ui/display-settings.js';
 import { createGameMenu } from './ui/game-menu.js';
+import { respawnMayAutoContinue } from './core/respawn-checkpoint.js';
 
 // Global game variables
 window.game = null;
@@ -145,7 +146,12 @@ function initializeGame() {
     // Show the title screen after eventDispatcher is created so that start()
     // can register the game_loaded listener directly — avoiding the fallback timer.
     if (window.startTitleScreenMinigame) {
-        window.startTitleScreenMinigame({ autoCloseTimeout: 0, disableGameInput: false });
+        // After a KO Respawn that boots into a combat.respawnCheckpoint the player has already chosen to go
+        // on: no "Continue?" click, the card closes once the world is built. Every other load keeps the
+        // click (it is the autoplay-policy gesture). The scenario is not loaded yet, so the card asks at
+        // game_loaded (game.js sets window.loadFollowsRespawn only when the checkpoint applies).
+        window.startTitleScreenMinigame({ autoCloseTimeout: 0, disableGameInput: false,
+            autoContinueWhen: respawnMayAutoContinue });
         console.log('🎬 Title screen started');
     }
     window.barkSystem = new NPCBarkSystem();

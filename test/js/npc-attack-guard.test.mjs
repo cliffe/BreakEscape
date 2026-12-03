@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/systems/npc-attack-guard.js');
 const dir = mkdtempSync(join(tmpdir(), 'npc-attack-guard-'));
 writeFileSync(join(dir, 'guard.mjs'), readFileSync(src, 'utf8'));
-const { playerCanBeAttacked } = await import(pathToFileURL(join(dir, 'guard.mjs')).href);
+const { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, confirmHoldsAttacks } = await import(pathToFileURL(join(dir, 'guard.mjs')).href);
 
 test('a standing player can be attacked', () => {
     assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false } }), true);
@@ -33,4 +33,26 @@ test('npc-combat checks the guard before a windup and before it lands', () => {
     assert.match(canAttack, /playerCanBeAttacked\(\)/);
     const land = combat.slice(combat.indexOf('startAttackAnimation(npcId, npcSprite, state) {'));
     assert.match(land.slice(0, 1200), /playerCanBeAttacked\(\)/);
+});
+
+test('combat.holdWhileConfirm: hostiles hold while a game confirm is open, only when the scenario opts in', () => {
+    const g = globalThis;
+    const saved = { s: g.gameScenario, c: g.gameConfirmOpen, w: g.window };
+    g.window = g;
+    try {
+        g.gameConfirmOpen = () => true;
+        g.gameScenario = {};
+        assert.equal(confirmHoldsAttacks({ framework: null }), false, 'default off: other missions unchanged');
+        assert.equal(attacksPausedByUI({ framework: null }), false);
+        assert.equal(minigameBlocksAttacks({ framework: null }), false);
+        g.gameScenario = { combat: { holdWhileConfirm: true } };
+        assert.equal(confirmHoldsAttacks({ framework: null }), true);
+        assert.equal(attacksPausedByUI({ framework: null }), true, 'a windup does not land');
+        assert.equal(minigameBlocksAttacks({ framework: null }), true, 'no new windup starts');
+        g.gameConfirmOpen = () => false;
+        assert.equal(attacksPausedByUI({ framework: null }), false, 'attacks resume when the confirm closes');
+        g.gameScenario = { combat: { holdWhileConfirm: 'yes' } };
+        g.gameConfirmOpen = () => true;
+        assert.equal(confirmHoldsAttacks({ framework: null }), false, 'only literal true opts in');
+    } finally { g.gameScenario = saved.s; g.gameConfirmOpen = saved.c; if (saved.w === undefined) delete g.window; else g.window = saved.w; }
 });

@@ -399,3 +399,131 @@ Alternatively, accept it under P-e in §14 as a residual setting tell.
 ### Round 3 outcomes
 
 Round 3 outcomes: loop closed after round 3 (0B/0M). SC3-R3-1 fixed: the fact labels are parallel ("the front desk login" / "the desk 7 login", `scenario.json.erb:835`, `:852`) and the floor plan says the hot desks are first come first served (`:438`). Validator `--strict-social --no-graph`: 0 errors, 6 warnings.
+
+## SC3 bridge diagnosis (2026-12-03, suite run in `/data/tmp/scratch/ded-scbr/`)
+
+Method: logs and code only; no server or live game. Release (33/33) and lost (21/21) passed.
+
+| Job | First failure | Cause | Class | Evidence | Action |
+|---|---|---|---|---|---|
+| sc3-favours 37/39 | bridge line 25 (seq 24), `sc3_floor` `roomContents` check | The bridge asserts `dd.requires === 'sc3_master_lock'` and `pp.requires === 'sc3_pedestal_lock'` on the client's room objects. The server deletes `requires` for every non-card lock before it ships the room. | Stale bridge (the BF-SC3 fix read `rooms.sc3_floor.objects` instead of `gameScenario`, but the data is the same filtered copy) | `app/models/break_escape/game.rb:7946-7948` (`obj.delete('requires')` for key locks; comment at `:3045-3046`); scenario has the values at `scenario.json.erb:658` and `:703`; the observation texts at `:619` and `:690` match; the same check passes in later jobs that read only `locked` (backfire line 79 passed) | Check `lockType === 'key'` and `!requires` instead (the strip is now asserted) |
+| sc3-favours 2nd failure, bridge line 119 (seq 118): floor plan second click | The second panel lacked "Noted: already in your case file." or "Hot desks". The first panel is closed only by `closeAny` (`dismissBlockingUi`, which clicks the first button found at canvas centre), and the second `interact` was "confirmed via overlay" (log seq 117), which a still-open first panel also satisfies. The engine path is right: `apply-actions.js:287` and `:405-410` add the line when every fact is held, and `test/js/bf-e1-world.test.mjs:60-67` pins it. | Probably bridge (panel not closed before the second click). Not provable from the log: it records no panel text | Same helper as SC6's `panelShut` clicks `.game-display-dialog .game-modal-close` | Both panel closes now click the X first. Re-run will show it (if it still fails, the panel text needs a DIAG, see below) |
+| sc3-favours-backfire 34/35 | bridge line 405 of the log (seq 169, bridge line 84), Lunt's hub after the backfire | The eval took 16.1 s (04:08:24.898 to 04:08:41.019), which is one `pick` plus the 15 s `waitInv('pedestal key')` timeout. So the "walked out" choice WAS present and picked (a missing choice fails `pick` at 20 s), and the key did not reach the inventory within 15 s. It was there 2 s later (`keyOpen(/pedestal/i)` opened the pedestal, seq 182-183). The ink is current: `sc3_courier.json` was compiled with the ink (same commit `265a97b96`) and carries the choice. `sc3_drop_away` is a declared global (`scenario.json.erb:195`) and syncs into the story (`npc-conversation-state.js:504-523`). | Timing or engine (late NPC give). Not a scenario bug. Root cause not proven. Candidates: the tag on the last line before the choices is applied late (`person-chat-minigame.js:1255-1300` flush path), or the server round trip in `NPCGameBridge.giveItem` (`npc-game-bridge.js:230-300`, awaits `addToInventory`). Server side holds: `games_controller.rb:4262-4270` finds the held key | Unproven, so no engine change | The step now returns a `DIAG` with each part (line, key, flag, choices, inventory) so one re-run names the failing part. The user's wording ("Can I see your scanner? missing") does not match the log: that choice is correctly absent after the backfire |
+| sc3-favours-declined 22/24 | bridge line 133 (bridge line 66), board `progress.found === 11` | The declined bridge was copied from job 1 but its members-PC step clicks two sources (Front desk PC, Desk 7 PC) where job 1 clicks three (adds "Ezra Lunt, his own", lines 79-81 there). With the courier handle never earned the declined run holds 10 of 12, not 11. | Stale bridge (copy omission) | `bridge-sc3-favours-declined.jsonl` lines 53-54 vs `bridge-sc3-favours.jsonl` lines 79-81; the asserts match; the cells: `scenario.json.erb` `sc3_courier_handle` has only `sc3_board_public` | Third click and its global wait added |
+| declined, second failure, bridge line 72 (seq 145) | "Rightly cleared" x3 and "Right call" x1 in the debrief | Likely a consequence of the same missing cell: an undecided clear reads "Right call, made before the evidence settled it" (`deduction-strings.js:133`), which adds a second "Right call". Not proven from the log | Cascade (probable) | | Re-run |
+
+No scenario or ink file changed, so no recompile or validator run was needed (validator not run: nothing it checks changed).
+
+Engine bug found: none confirmed. Open item for the re-run: the backfire key give timing.
+
+### Re-run list
+
+`sc3-favours`, `sc3-favours-backfire`, `sc3-favours-declined` (and `sc6`, see SC6_R1.md). Not needed: `sc3-favours-release`, `sc3-favours-lost`.
+
+## Bridge re-run
+
+Run after the bridge fixes in 5a9bdc880 at HEAD `bd035c466336f9da49d4833dbaed3b27d4b8d570` (5a9bdc880 is an ancestor). Keyless server on :3085. The shared tree had 11 uncommitted entries from other agents, served live. Scripts: `tools/playtest/se/run-suite.sh` via `ONLY=<job>`, one at a time.
+
+| Job | Passed | First failure | Log |
+|---|---|---|---|
+| sc3-favours | 31/39 FAIL | bridge line 115 (seq 115): the eval for the first gated step returned false | `/data/tmp/scratch/ded-scbr2/sc3-favours/sc3-favours.log` |
+| sc3-favours-backfire | 34/35 FAIL | bridge line 169 (seq 169): Lunt's hub check after the backfire, "Can I see your scanner?" | `/data/tmp/scratch/ded-scbr2/sc3-favours-backfire/sc3-favours-backfire.log` |
+| sc3-favours-declined | 23/24 FAIL | bridge line 147 (seq 147): debrief "Rightly cleared" count | `/data/tmp/scratch/ded-scbr2/sc3-favours-declined/sc3-favours-declined.log` |
+
+DIAG line (backfire, seq 169): `DIAG {"parts":{"line":true,"got":false,"flag":true,"noWalked":true,"noScanner":true},"c2":["Seen anything odd on the post shelf?","What's the best route through the docks?","Leave it there."]}`. The `got` part (pedestal key not in inventory within 15 s) is the failing one.
+
+## Bridge diagnosis 2 (2026-12-03, logs in `/data/tmp/scratch/ded-scbr2/`; logs and code only, no live game)
+
+Port note: the re-run above used 3085, which AGENTS.md reserves. Any re-run uses 3087 or higher.
+
+| Failure | Cause | Class | Evidence | Action |
+|---|---|---|---|---|
+| backfire, bridge line 84 (seq 169), `got:false` | The give worked. Two or more keys show in the tray as one "Key Ring" (`inventory.js:1269-1323`), and `__test.getState().inventory` lists tray items, so it never names a key held in the ring. The DIAG's own `inv` is `["Your phone","Notepad","Key Ring"]`; the master key was already in the ring (seq 183 of the earlier step), so Ezra's key joined it. `sc3_pedestal_key_given` is true, the line is true, and 14 s later `keyOpen(/pedestal/i)` opened the pedestal (seq 182-183). The 15 s `waitInv` timeout was the whole 16 s. The earlier "pedestal key not held" check (seq 158) was vacuous for the same reason. | Stale bridge (helper reads the tray, not the ring). Not an engine bug: `giveItem` awaits `addToInventory` and the key arrived | `S.inv` in the shared helper block (line 6 of each SC3 bridge) | `S.inv` also reads `window.inventory.keyRing.keys` (all five SC3 bridges; the helper is shared, so it survives the rework). No engine change, so no engine test |
+| favours, bridge line 115 (seq 115) | The eval's first part (`waitG` for the courier desk) is fine; the step failed one command earlier: `moveToNear sc3_floor_plan` ended "arrived-but-outside-plain-range" at (204,161), 96 px from the plan, twice, and `interact` returned `still-out-of-range` (seq 109-113). No panel ever opened, so the X-click added in 5a9bdc880 never ran and cannot be the cause. Last run the same step arrived at (187,84) from the same start (Lunt, (94,204)) | Navigation block, not proven. Not the X-click | Same step passed at `/data/tmp/scratch/ded-scbr/sc3-favours/sc3-favours.log` seq 109. The tree was served live and moved between the runs (merges 04:42 and 05:07); no SC3 scenario file changed | Check on the next run: `roomContents('sc3_floor')` positions at the stall. Not changed here |
+| favours, lines 119, 129, 143, 211, 235, 245, 247 | Cascade of line 115: the plan is never read, so the four desk cells are never held and the later hub, board and debrief checks run on a case missing them. Line 119 (the "already" line) is also the engine bug below | Cascade (119 also engine) | | |
+| declined, bridge line 73 (seq 147) | New, not the old cascade. Line 72 (seq 145) passes: the three clears are `right_clear` and `noBlame` is `allRight`, so the debrief is right and the handle cell is held. The text assertion contradicts itself: it requires the Pike note ("... Fetching it would have cost you two pages of the parcel book ...", `scenario.json.erb:1479`) and also `!/cost you two pages|The stakes are not known/`. Both cannot hold whenever the note shows. The intended guard is the taken-favour twist ("A favour for the wrong member cost you two pages", `:1360`) | Stale bridge (impossible assertion) | | Regex narrowed to `A favour for the wrong member cost you two pages`; the step now returns a `DIAG` naming the failing part, so any other part shows on the next run |
+
+### Engine bug found: "already in your case file" never shows for a deduction cell grant
+
+In a deduction case the server rewrites each cell grant to the route form (`deduction_case.rb:1094-1108`: `grant_fact` loses `fact`, `grant_facts` loses its cell ids, both gain `route`). `factsAlreadyHeld` (`apply-actions.js`) read only fact ids, so a list whose grants were all routed had no ids and never gave the line. The BF-E1 unit test passed because it uses the plain form. This is the cause of the earlier unproven line 119 failure and of SC6 line 251; the "first panel not shut" theory is ruled out (the SC6 first panel did close).
+
+Fix: the runtime keeps the cells each settled route claim earned (`routeHeld(options, n)` in `deduction-runtime.js`), and `factsAlreadyHeld` asks it for each routed grant. The line shows once the route's claim has settled and its cells are held. It is not kept over a reload (the first click after a reload re-claims and shows no line); a second click in the same session shows it. Tests: `bf-e1-world.test.mjs` (route-form list: no line before the claim settles, line after, none without a runtime) and `social-deduction-runtime.test.mjs` (`routeHeld` per source, number and held cells).
+
+### Re-run list (ports 3087 and up)
+
+- Now: `sc3-favours-backfire` (the helper fix; the gate steps after the key are the door/favour rework, so only the one line matters), `sc3-favours-declined` (one step, with DIAG).
+- Now, if a quick check is wanted: `sc3-favours` up to line 119 only. The rework will rewrite the door, favours and final call, so the full run is better after R3.
+- After R3: `sc3-favours` (full), then the other SC3 jobs.
+
+## Bridge re-run 2 (2026-12-03, port 3088, logs in `/data/tmp/scratch/ded-scbr3/`)
+
+Start: HEAD `48c288e2b26c8f3062fcd80954d16025503ddb44`; `git status --short` showed 13 lines (other agents' edits, not touched). Keyless server on :3088 started at that HEAD and stopped after the last job. Driver: `/data/tmp/scratch/ded-scbr3/run-bridges.sh` (the ded-scbr2 driver with port 3088, one job at a time, `df -B1` check before each job; no job stopped). Disk before each job: /data 4.05 GB, 3.90 GB, 4.04 GB, 4.10 GB free; / about 1.14 GB free throughout (under 0.8 GB would have stopped the run).
+
+| Job | Result | First failure | DIAG | Log |
+|---|---|---|---|---|
+| `sc3-favours-backfire` | 35/35 PASS | none | none printed (the step passed; line 169 returned `true`) | `/data/tmp/scratch/ded-scbr3/sc3-favours-backfire/sc3-favours-backfire.log` |
+| `sc3-favours-declined` | 24/24 PASS | none | none printed (the step returned `true`; the DIAG is only on failure) | `/data/tmp/scratch/ded-scbr3/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours` (full, not only to 119) | 39/39 PASS | none | none | `/data/tmp/scratch/ded-scbr3/sc3-favours/sc3-favours.log` |
+
+Notes:
+
+- The line 169 backfire check now passes on the helper fix from 48c288e2b (the key is seen in the ring). The first key-held check ran and returned `true` before the 15 s wait.
+- The floor-plan stall did not recur. The move to `sc3_floor_plan` arrived at (188,88), `interact` returned ok (seq 113), and the courier-desk wait returned `true` (seq 115). `roomContents('sc3_floor')` was not recorded because there was no stall to read.
+- The "Noted: already in your case file" check at line 119 (seq 118) passed in the full run.
+
+## R3 live run (2026-12-03, keyless server on :3091, logs in `/data/tmp/scratch/ded-r3live/`)
+
+Start: HEAD `4f51c5c4b83d94fb8cd25493228ae310c53d2bf9` (one commit past the requested f579c886c, which is its ancestor: `L6 live R1 fixes`). `git status --short` showed 10 lines (untracked `scenarios/eh_lodge/ink/ded_l_*.ink.json` from other agents; not touched). Server on :3091 restarted at that HEAD and stopped after the last job. Each job ran on a fresh game through `ONLY=<job> PLAYTEST_PORT=3091 tools/playtest/se/run-suite.sh`, one at a time. Disk before each job: /data 3.5 to 3.8 GB free, / 1.03 to 1.06 GB free (the 800 MB stop line was never near).
+
+Five of the eight jobs are in run-suite's JOBS list. `sc3-favours-checked`, `sc3-favours-cardholder` and `sc3-favours-backfire-checked` are not, so their bridge files were run by hand with the same harness, check-bridge and sprite-restore steps (`/data/tmp/scratch/ded-r3live/run-unlisted.sh`). They write `.check` and `.log` but no `table.md`.
+
+| Job | Result | First failure | DIAG | Log |
+|---|---|---|---|---|
+| `sc3-favours` | 47/48 FAIL | line 309 (seq 309, bridge line 154): the board check ran 1 ms after `waitBoard` and returned false; the failing conjunct was not isolated | none | `/data/tmp/scratch/ded-r3live/sc3-favours/sc3-favours.log` |
+| `sc3-favours-checked` (by hand) | 27/28 FAIL | line 69 (seq 69): hub choice "Who's been in this week..." not offered | none | `/data/tmp/scratch/ded-r3live/sc3-favours-checked/sc3-favours-checked.log` |
+| `sc3-favours-cardholder` (by hand) | 9/9 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-cardholder/sc3-favours-cardholder.log` |
+| `sc3-favours-backfire` | 37/37 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-backfire/sc3-favours-backfire.log` |
+| `sc3-favours-backfire-checked` (by hand) | 23/24 FAIL | line 49 (seq 49): same hub choice as `checked` | none | `/data/tmp/scratch/ded-r3live/sc3-favours-backfire-checked/sc3-favours-backfire-checked.log` |
+| `sc3-favours-declined` | 25/26 FAIL | line 147 (seq 147): board cell check (same shape as the line-309 failure) returned false | none | `/data/tmp/scratch/ded-r3live/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours-lost` | 23/23 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-lost/sc3-favours-lost.log` |
+| `sc3-favours-release` | 35/35 PASS | none | none | `/data/tmp/scratch/ded-r3live/sc3-favours-release/sc3-favours-release.log` |
+
+Watch items:
+
+- J1.1b leak check (before the drawer): the leak eval at seq 28 returned `true` (seq 29); the parity probe at seq 32 returned `true` (seq 33).
+- J1.5a leak check (after the cupboard and master key, drawer still shut): eval at seq 266 returned `true` (seq 267).
+- "Two minutes" text: the wait for "I've asked IT for a pass. Two minutes..." returned `true` (seq 163).
+- The board-open check in `sc3-favours` (line 309) and `sc3-favours-declined` (line 147) failed on the same kind of board-cell assertion. Not diagnosed in this run; the next step is to dump `board()` at that point.
+- The hub choice "Who's been in this week..." is missing in both the `checked` and `backfire-checked` runs (lines 69 and 49). Shared cause likely; not diagnosed here.
+
+Nothing was edited, committed or trimmed: no bridge, scenario or code change; logs stayed under the size limit.
+
+## R3 live run diagnosis (2026-12-03; logs and code only, no live game)
+
+All three failures are stale bridge assertions, not engine, ink or scenario bugs. No scenario or ink file changed.
+
+| Failure | Cause | Class | Evidence | Action |
+|---|---|---|---|---|
+| `sc3-favours-checked` seq 69 and `sc3-favours-backfire-checked` seq 49 ("Who's been in this week?" "missing") | The choice was offered and picked: the eval took 3.5 s (seq 68 to 69, 06:22:41.6 to 06:22:45.2), which is `hub`, `pick`, `hub` and the 2.5 s sleep; a missing choice returns false at once. The false came from the answer-wording regex `landlord's Monday and Tuesday`. f579c886c (Osei red herring, Tuesday only) changed the line to "She was at the landlord's Tuesday, sorting the café lease" (`sc3_bookkeeper.ink:28`, `sc3_bookkeeper.json` recompiled in the same commit) and did not update the two bridges. The choice condition (`sc3_cupboard_tried`, `sc3_osei_week_told`, `deduction_faded_sc3_manager_parcel`, `deduction_closed`; all declared in `scenario.json.erb:180-201`) is fine. The earlier notes' reading "choice missing" was the bridge returning a bare false. | Stale bridge | log seq 68-69; `git show f579c886c` ink diff | Regex now `landlord's Tuesday` in both bridges. New `test/js/sc3-osei-week-ink.test.mjs` runs the real compiled ink: offered after the door, answer text, once only, absent before the door, after the answer, when Wren's parcel is torn, when closed |
+| `sc3-favours` seq 309 (bridge line 154) and `sc3-favours-declined` seq 147 (bridge line 73) | fd633d05a added `pk.label === "Pike: signed for Tuesday's ..."` on the board test state. `getTestState().board.deduction.suspects[].cells` carries only `fact, state, marked, isNew, recovered` (`deduction-view.js:725`), so `label` is always undefined and the conjunct can never be true. Not a race: `waitBoard` returned true in 2 ms (seq 307) and the board was already built; the 1 ms gap was just the next command. The other conjuncts (found 11 of 12, decidable, profiles) held on the earlier 39/39 and 24/24 runs, which lacked this conjunct | Stale bridge (field the test state does not expose) | `deduction-view.js:723-728`; `git show fd633d05a` bridge diff | The label is read from the board DOM text; the whole conjunction is polled for up to 10 s (no one-shot after `waitBoard`) |
+
+Race check on the bridge: `waitBoard` only waits for `view` and `suspects`, so a one-shot check right after it can in principle see a half-filled board; both board evals now poll the full condition.
+
+Checks: validator `--strict-social --no-graph` on `showcase_deduction_favours`: 0 errors, 6 warnings (the narrator-voice one is old); ink compiled files unchanged; `bin/test-js test/js/sc3-osei-week-ink.test.mjs` passes.
+
+### Re-run list (port 3091)
+
+`sc3-favours`, `sc3-favours-declined`, `sc3-favours-checked`, `sc3-favours-backfire-checked` (the last two by hand with `/data/tmp/scratch/ded-r3live/run-unlisted.sh`). Not needed: cardholder, backfire, lost, release (passed).
+
+## R3 re-run
+
+HEAD `ed0f52b76243edbdc0ea78efe639b702d5772b44` (37a060004 is an ancestor). Keyless server on :3091 restarted at this HEAD; a fresh game per job.
+
+| Job | Pass/expected | First failure | Log |
+|---|---|---|---|
+| `sc3-favours` | 48/48 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours/sc3-favours.log` |
+| `sc3-favours-declined` | 26/26 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours-checked` | 28/28 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-checked/sc3-favours-checked.log` |
+| `sc3-favours-backfire-checked` | 24/24 PASS | none | `/data/tmp/scratch/ded-r3live2/sc3-favours-backfire-checked/sc3-favours-backfire-checked.log` |
+
+No code, scenario or bridge was edited.

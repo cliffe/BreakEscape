@@ -870,6 +870,7 @@ export class IntelBoardMinigame extends SocialOverlayScene {
 
     cleanup() {
         this._deductionGone = true;
+        try { this._deduction?.leaving(); } catch (e) { /* the close goes on */ }
         this._deduction?.destroy();
         this._destroyBars();
         this.root = null;

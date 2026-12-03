@@ -47,6 +47,9 @@ export function exportPlayerHealth() {
 export function restorePlayerHealth(saved) {
   if (!state) return false;
   state = createInitialState();
+  // Respawn (the KO screen) asked for full health: the reload must not bring back a
+  // mid-fight save that its own sync did not overwrite in time (L7 Part 5: 65 HP)
+  if (takeRespawnMark()) return false;
   if (!saved || typeof saved !== 'object') return false;
   const { hp, maxHP } = saved;
   if (!Number.isFinite(hp) || !Number.isFinite(maxHP) || maxHP <= 0 || hp <= 0 || hp >= maxHP) {
@@ -69,7 +72,8 @@ export function normaliseDamageSource(source) {
   const name = clean(source.name);
   const npcId = clean(source.npcId);
   if (!name) return null;
-  return { npcId: npcId || null, name };
+  // roleLabel: the NPC is named by a role ("An informant"), so the KO line may lower its article
+  return source.roleLabel === true ? { npcId: npcId || null, name, roleLabel: true } : { npcId: npcId || null, name };
 }
 
 function damagePlayer(amount, source) {
@@ -223,4 +227,48 @@ function healPlayer(amount) {
 
   console.log(`Player HP: ${oldHP} → ${state.currentHP}`);
   return true;
+}
+
+// The KO screen's Respawn marks the reload that follows it, per game, in sessionStorage.
+// Respawn resets HP and syncs before reloading, but it waits at most 2 s for the sync
+// (game-over-screen.js), and a sync still queued behind a slow one is lost with the
+// page: the server then hands back the HP of the last save, taken mid-fight (L7 live
+// runs, 3 Dec: every respawn came back at 65). The mark makes the reload full health.
+const RESPAWN_MARK = 'break_escape_respawn_full_hp';
+
+function sessionStore(storage) {
+  if (storage) return storage;
+  try { return globalThis.sessionStorage || null; } catch (e) { return null; }
+}
+
+function currentGameId(gameId) {
+  if (gameId !== undefined && gameId !== null) return String(gameId);
+  const id = globalThis.window?.breakEscapeConfig?.gameId;
+  return id === undefined || id === null ? null : String(id);
+}
+
+/** Mark the next load of this game as a respawn (full health). */
+export function markRespawn(storage = null, gameId = null) {
+  const store = sessionStore(storage);
+  const id = currentGameId(gameId);
+  if (!store || !id) return false;
+  try { store.setItem(RESPAWN_MARK, id); return true; } catch (e) { return false; }
+}
+
+/** True if this load follows a respawn of this game; the mark is left for takeRespawnMark. */
+export function peekRespawnMark(storage = null, gameId = null) {
+  const store = sessionStore(storage);
+  const id = currentGameId(gameId);
+  if (!store || !id) return false;
+  try { return store.getItem(RESPAWN_MARK) === id; } catch (e) { return false; }
+}
+
+/** True once if this load follows a respawn of this game; the mark is cleared either way. */
+export function takeRespawnMark(storage = null, gameId = null) {
+  const store = sessionStore(storage);
+  const id = currentGameId(gameId);
+  if (!store) return false;
+  let marked = null;
+  try { marked = store.getItem(RESPAWN_MARK); store.removeItem(RESPAWN_MARK); } catch (e) { return false; }
+  return !!id && marked === id;
 }

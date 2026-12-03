@@ -730,3 +730,40 @@ test('a skeleton built as the server builds it (slot from the clue table) gives 
     assert.deepEqual(pick(D.cellsOf(server, {})), pick(full));
     assert.deepEqual(D.cellsOf(broken, {}), []);
 });
+
+// ---------------------------------------------------------------- settling clue when a suspect fits two profiles
+
+const twoProfile = () => ({
+    deduction: {
+        suspects: ['q', 'r'],
+        slots: [{ id: 's1' }, { id: 's2' }, { id: 's3' }],
+        clues: { tattoo: { slot: 's1', count: 1 }, vestry: { slot: 's2', count: 1 }, sigil: { slot: 's3', count: 1 } },
+        profiles: [
+            { id: 'sworn', rule: { has: 'sigil' } },
+            { id: 'tidemarked', rule: { all: [{ has: 'tattoo' }, { has: 'vestry' }] } }
+        ],
+        solution: { q: 'sworn', r: null }
+    },
+    // fact order puts the vestry cell before the sigil cell, as in eh_lodge
+    intelFacts: {
+        f_tattoo: { deduction: { suspect: 'q', clue: 'tattoo' } },
+        f_vestry: { deduction: { suspect: 'q', clue: 'vestry' } },
+        f_sigil: { deduction: { suspect: 'q', clue: 'sigil' } },
+        // a second suspect holds a cell in every slot, so nothing is forced by counting
+        g_tattoo: { deduction: { suspect: 'r', clue: 'tattoo' } },
+        g_vestry: { deduction: { suspect: 'r', clue: 'vestry' } },
+        g_sigil: { deduction: { suspect: 'r', clue: 'sigil' } }
+    }
+});
+
+test('settlingFacts prefers the clue that proves guilt alone over one that only completes a second profile', () => {
+    const c = twoProfile();
+    // holding the tattoo, both the vestry cell and the sigil cell decide her; the sigil proves Sworn by itself
+    assert.deepEqual(D.settlingFacts('q', ['f_tattoo'], c.deduction, c.intelFacts), ['f_sigil']);
+    assert.deepEqual(D.settlingFacts('q', [], c.deduction, c.intelFacts), ['f_sigil']);
+    // with the sigil the only one that decides alone and nothing held, behaviour is unchanged for single-profile suspects
+    const single = twoProfile();
+    single.deduction.profiles = [single.deduction.profiles[1]];
+    single.deduction.solution = { q: 'tidemarked', r: null };
+    assert.deepEqual(D.settlingFacts('q', ['f_tattoo'], single.deduction, single.intelFacts), ['f_vestry']);
+});

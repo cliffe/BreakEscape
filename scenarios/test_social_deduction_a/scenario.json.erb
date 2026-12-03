@@ -590,7 +590,7 @@
           "position": { "x": 7, "y": 2 },
           "observations": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice.",
           "triggerOnInteract": [
-            { "type": "grant_fact", "fact": "a_okafor_carry_1" }
+            { "type": "grant_fact", "fact": "a_okafor_carry_1" }, { "type": "hint", "display": "panel", "title": "Security monitor", "message": "A grainy feed of the lecture hall, on a ten-minute loop. On screen, the portraits never face quite the same way twice." }
           ]
         },
         {
@@ -601,7 +601,7 @@
           "position": { "x": 3, "y": 5 },
           "observations": "A reading desk under a green lamp. A notebook lies open on it.",
           "triggerOnInteract": [
-            { "type": "grant_fact", "fact": "a_okafor_carry_2" }
+            { "type": "grant_fact", "fact": "a_okafor_carry_2" }, { "type": "hint", "display": "panel", "title": "Reading desk", "message": "A reading desk under a green lamp. A notebook lies open on it." }
           ]
         },
         {
@@ -655,7 +655,7 @@
           "triggerOnInteract": [
             {
               "type": "confirm_action",
-              "text": "End the evening? Anyone you haven't named goes free.",
+              "text": "End the evening here?",
               "confirmLabel": "End it",
               "cancelLabel": "Not yet",
               "onConfirm": [
@@ -937,7 +937,7 @@
       "brief": { "source": "scenario_brief" },
       "verdicts": { "allowed": ["accuse", "ko", "act"], "when": "anytime", "reveal": "now" },
       "closeHint": "Every guest has a verdict. Message HaX when you're ready for the sanctum.",
-      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. HaX won't make that call until you have a fair few clues, or every guest has a verdict. Anyone you haven't named stays free.",
+      "closeRoute": "How this case closes: message HaX when you're ready for the sanctum. HaX won't make that call until you have a fair few clues, or every guest has a verdict.",
       "stakes": {
         "rigidity": "costly",
         "disclosure": "brief",
@@ -994,6 +994,7 @@
       },
       "tamperText": "Someone has been at the evidence, and a clue is gone. The case file shows what was lost.",
       "nudge": true,
+      "countsView": "list",
       "strings": {
         "notesHow": "To name a cultist, accuse them to their face.",
         "stakesStrict": "Stakes: one wrong or missed call loses the mission. There is no second chance.",

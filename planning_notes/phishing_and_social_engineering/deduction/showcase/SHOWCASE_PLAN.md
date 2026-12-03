@@ -268,7 +268,7 @@ From round 4 and the current lints. Each case sheet ticks them.
 
 | Id | Directory | Framing | Group of features | Title (player-facing) |
 |---|---|---|---|---|
-| SC1 | `showcase_deduction_board` | Murder mystery | The board, counts and the nudge | "The Last Course" |
+| SC1 | `showcase_deduction_board` | Murder mystery | The board, the counts grid and the summary nudge | "The Last Course" |
 | SC2 | `showcase_deduction_verdicts` | Eldritch Hacker | Verdict routes, trust, KO and the end-game gate on the outcome counts | "Lamplight" |
 | SC3 | `showcase_deduction_favours` | SAFETYNET (ENTROPY) | Favours with a reward | "Hot Desk" |
 | SC4 | `showcase_deduction_tamper` | Eldritch Hacker | Tampering and recovery; the E6 stall bells | "The Vigil" |
@@ -278,7 +278,7 @@ From round 4 and the current lints. Each case sheet ticks them.
 Play time target (from the walkthrough count, §0.5): SC1 6 min, SC2 9 min, SC3 7 min, SC4 9 min, SC5 8 min,
 SC6 9 min.
 
-## 2. SC1 — "The Last Course" (`showcase_deduction_board`): the board, counts and the nudge
+## 2. SC1 — "The Last Course" (`showcase_deduction_board`): the board, the counts grid and the summary nudge
 
 **Build: ready** (rev 4 re-read against DL20b, DL25, DL26 and DL34 to DL36; the fixes are in "Rev 4 wiring"
 below the clue routes).
@@ -378,11 +378,13 @@ corridor" **by pigeonhole**, and with every other guest cleared his row flips to
 briefcase then confirms the motive (`business_gain`). The bridge asserts the exact moment: after the photo,
 Thorne `decidedBy: "count"` with his `in_corridor` and `gain` cells blank.
 
-**Board features shown:** case-file mode; marks, the profile picker and reasons (S22); the nudge **on** with
-both how-lines (Pellow by card, Thorne by count) and the per-suspect warning line in Dace's ink; `closeRoute`
+**Board features shown:** case-file mode; marks, the profile picker and reasons (S22); the nudge as **`"summary"`** (R3-SC1: one nameless line, "You could settle <n> more of them now", no per-card
+lines) and the counts as the **grid** (`countsView: "grid"`, R3-1.1), so the per-card how-lines now belong to SC2, SC5
+and SC6 (`nudge: true`); no per-suspect warning line in Dace's ink (her hub offers "Show me the case file" and "Any
+advice?", which points at the counts); `closeRoute`
 in the footer; `has` with count elimination; the pigeonhole step; `not`; `any`; `guiltyCount`; `count: 1`
 clues; the pass slot deciding someone (Lark, by the slip); the board opened from **ink**
-(`#trigger_minigame:case-file|mode=deduction`, Dace: "Read me what's on your board") and resuming the call
+(`#trigger_minigame:case-file|mode=deduction`, Dace: "Show me the case file") and resuming the call
 (S24); the **final call** on the case file on the dining table with
 `finalCall: { requiresAll: true, requireGlobal: "sc1_inspector_here" }` (the inspector's car at ~4 min,
 brought forward by phoning her); **retry: 1**; the debrief's "already held", settling clue with place, "Not
@@ -1448,7 +1450,7 @@ proportionate because you sent facts, not a verdict.
 | `allowed` | final | accuse, act, trust, ko | final | accuse, act | final | report, trust |
 | `when` / `reveal` | final / end | anytime / now | final / end | anytime / end (+ `at: "verdict"`) | final / end | anytime / end |
 | Rigidity / disclosure | strict / brief | costly / brief | light / **hidden** | costly / brief | light / brief | light / brief |
-| Nudge | **on** | on | **off** | off | on | on |
+| Nudge | **summary** | on | **off** | off | on | on |
 | `retry` | 1 | 0 | 0 | 0 | 0 | 0 |
 | Attacks | off | **on** (KO) | off | off | off | off |
 | Marked clues | — | yes, "cult sign" | — | — | — | — |
@@ -1539,7 +1541,7 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | S21 per-suspect stakes, escalation | SC2 |
 | Forced warned close from escalation, with a path to the ending | SC2 (`wrongCount: 2`, job 2) |
 | S21 favour with errand and backfire | SC3 |
-| S21 nudge on / off | on: SC1, SC2, SC5, SC6; off: SC3, SC4 |
+| S21 nudge on / off | per-card on: SC2, SC5, SC6; summary: SC1; off: SC3, SC4 |
 | S21 `closeHint` | SC2, SC4, SC6 |
 | `closeRoute` footer | SC1, SC2, SC4, SC6 |
 | `markedLabel` | SC2 |
@@ -1548,7 +1550,7 @@ means all six. Only `final` KO stays with fixture D (SR1-26).
 | `debrief.notes` | SC2 (outcome kinds), SC3 (release), SC5 (forced entry, stores by clone, a port cut without sign-off), SC6 (facts reported, the team told) |
 | A `reports` band | SC4 (pushing Pip to −60) |
 | A favour gated on a clue the player works for | SC3 (`unlockFact` from the floor plan) |
-| Nudge how line (card / count) | SC1 (Pellow by card, Thorne by count) |
+| Nudge how line (card / count) | SC2, SC5 and SC6 (per-card nudge; SC1 is now the summary line) |
 | Warned close | All |
 | S21 `solvedTask` completed / skipped | SC1, SC2, SC3, SC4 (right and wrong jobs) |
 | S21 `retry` | SC1 |

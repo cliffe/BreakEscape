@@ -19,6 +19,7 @@ writeFileSync(join(dir, 'config.js'), 'export const getApiBase = () => "/api";\n
 const copy = (rel) => writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 copy('api-client.js'); copy('systems/apply-actions.js');
 for (const f of ['display-dashes', 'author-html', 'escape-html', 'lock-scope-refusal', 'flag-wording']) copy(`utils/${f}.js`);
+writeFileSync(join(dir, 'utils/conditional-text.js'), 'export function resolveObjectField(o, k) { return o && o[k]; }\n');
 writeFileSync(join(dir, 'systems/global-writer.js'), 'export function writeGlobal() {}\n');
 writeFileSync(join(dir, 'systems/social-intel.js'),
     'export function grantFact(fact, opts) { (globalThis.__granted ||= []).push(fact);'

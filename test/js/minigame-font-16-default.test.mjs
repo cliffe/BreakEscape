@@ -14,7 +14,7 @@ const css = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_es
 // Sheets for the game HUD and chrome, not minigame text
 const NOT_MINIGAME = new Set(['game-menu.css', 'hud.css', 'main.css', 'modals.css', 'notifications.css',
     'npc-barks.css', 'objectives.css', 'panels.css', 'player_preferences.css', 'tutorial.css', 'inventory.css',
-    'fonts.css', 'ui-themes.css']);
+    'fonts.css', 'ui-themes.css', 'doom-bar.css']);
 
 // The face a sheet's text draws in when a rule names none: the sheet's root rule decides.
 // Everything not listed is GNF (the framework's .minigame-container face). Sheets whose root

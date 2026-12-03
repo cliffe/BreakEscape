@@ -10,6 +10,9 @@
 //   concernRecord(config, picks)     the result record: counts, the tone and the picked ids, never a mark
 //   shownTone(assess)                the tone the feedback shows: 'facts_missing' stands in for
 //                                    'facts' while a required fact is still unpicked
+//   applyShowIf(config, globals)     the config with the chips whose `showIf` fails left out (opt-in)
+//   chipNotes(assess)                the picked fact chips' own `feedback` lines (opt-in)
+//   conclusionHold(config, assess)   the line shown while a conclusion holds Done back
 //
 // Tones (the feedback the learner reads):
 //   empty          nothing picked yet
@@ -67,8 +70,13 @@ export const DEFAULT_TEXT = Object.freeze({
     feedbackFactsVerdict: 'Your facts are what matter here. Leave the conclusion out, and let whoever looks into it reach their own.',
     feedbackVerdictOnly: 'Facts, not a verdict. A conclusion without the facts behind it cannot be checked, and it can hurt someone who has done nothing wrong. Add what you saw.',
     feedbackThinVerdict: 'Add more facts and leave the conclusion out. What you saw is yours to report. What it means is for someone else to find out.',
+    // R3-6.2 (opt-in showIf): shown in place of the fact chips while none of them is on show yet.
+    factsNone: 'Nothing to report yet. What you find in the records shows up here.',
     mustRemoveConclusion: 'Take the conclusion out before you send this. A report is for what you saw, not what you think it means.',
     closeAsk: "Close now and your report so far won't be kept.",
+    // BC3: shown instead when the report is checked and Done is on screen, so a player who has not
+    // pressed Done is told that it has not been sent.
+    closeAskReady: "Your report is ready but not sent yet. Press Done to send it. Close now and it won't be kept.",
     keepGoing: 'Keep going',
     closeAnyway: 'Close anyway'
 });
@@ -109,13 +117,36 @@ export function cleanKinds(raw) {
     return out.length ? out : KINDS.map((id) => ({ id }));
 }
 
+/**
+ * R3-6.2: a chip's `showIf`, kept only when it is usable: a global's name (shown when it is truthy)
+ * or a { name: value } object (shown when every named global === its value). Anything else is
+ * dropped, so the chip is always shown.
+ */
+function cleanShowIf(v) {
+    if (isStr(v)) return v;
+    if (isObj(v)) {
+        const keys = Object.keys(v).filter((k) => isStr(k));
+        if (keys.length) return Object.fromEntries(keys.map((k) => [k, v[k]]));
+    }
+    return undefined;
+}
+
+/** The opt-in extras a chip may carry (showIf, feedback), as an object to spread into the clean chip. */
+function chipExtras(c) {
+    const out = {};
+    const showIf = cleanShowIf(c.showIf);
+    if (showIf !== undefined) out.showIf = showIf;
+    if (isStr(c.feedback)) out.feedback = c.feedback;
+    return out;
+}
+
 function cleanFactChips(raw, kinds = KINDS) {
     const seen = new Set();
     const out = [];
     for (const c of Array.isArray(raw) ? raw : []) {
         if (!isObj(c) || !isStr(c.id) || !isStr(c.label) || !kinds.includes(c.kind) || seen.has(c.id)) continue;
         seen.add(c.id);
-        const chip = { id: c.id, label: c.label, kind: c.kind };
+        const chip = { id: c.id, label: c.label, kind: c.kind, ...chipExtras(c) };
         // batch-12 item 15: a fact the report must include (the outside offer in E16). Opt-in.
         if (c.required === true) chip.required = true;
         out.push(chip);
@@ -129,7 +160,7 @@ function cleanConclusionChips(raw, taken) {
     for (const c of Array.isArray(raw) ? raw : []) {
         if (!isObj(c) || !isStr(c.id) || !isStr(c.label) || seen.has(c.id)) continue;
         seen.add(c.id);
-        out.push({ id: c.id, label: c.label });
+        out.push({ id: c.id, label: c.label, ...chipExtras(c) });
     }
     return out;
 }
@@ -146,12 +177,48 @@ export function normaliseConfig(raw) {
         conclusionChips: cleanConclusionChips(src.conclusionChips, factChips.map((c) => c.id)),
         guidance: isStr(src.guidance) ? src.guidance : '',
         minFacts: Math.min(min, Math.max(1, factChips.length)),
+        minFactsWanted: min,
         // E16 B1 row 7 (opt-in): require a verdict chip to be removed before Done is offered, so
         // the fact-not-verdict lesson is a gate, not a soft nudge. Default false → Done is offered
         // after any non-empty check as before.
         requireNoConclusion: src.requireNoConclusion === true,
         strings: isObj(src.strings) ? src.strings : {}
     };
+}
+
+const shownBy = (showIf, globals) => {
+    if (showIf === undefined) return true;
+    const g = isObj(globals) ? globals : {};
+    if (isStr(showIf)) return !!g[showIf];
+    return Object.keys(showIf).every((k) => g[k] === showIf[k]);
+};
+
+/**
+ * R3-6.2 (opt-in): the config with every chip whose `showIf` fails left out, read once when the form
+ * opens. A hidden chip is neither drawn nor counted: `minFacts` is clamped to the facts on show. A
+ * config with no `showIf` comes back as it is.
+ */
+export function applyShowIf(config, globals) {
+    const any = [...config.factChips, ...config.conclusionChips].some((c) => c.showIf !== undefined);
+    if (!any) return config;
+    const factChips = config.factChips.filter((c) => shownBy(c.showIf, globals));
+    const conclusionChips = config.conclusionChips.filter((c) => shownBy(c.showIf, globals));
+    const wanted = Number.isInteger(config.minFactsWanted) ? config.minFactsWanted : config.minFacts;
+    return { ...config, factChips, conclusionChips, minFacts: Math.min(wanted, Math.max(1, factChips.length)) };
+}
+
+/** The picked fact chips' own `feedback` lines, in the config's order: [{ id, text }]. Notes only. */
+export function chipNotes(assess) {
+    return (assess?.facts || []).filter((c) => isStr(c.feedback)).map((c) => ({ id: c.id, text: c.feedback }));
+}
+
+/**
+ * The line shown while a picked conclusion holds Done back: that chip's own `feedback` when it has
+ * one (in place of the generic line), else strings.mustRemoveConclusion.
+ */
+export function conclusionHold(config, assess) {
+    const own = (assess?.conclusions || []).find((c) => isStr(c.feedback));
+    return own ? own.feedback : concernText('mustRemoveConclusion', config);
 }
 
 /** The picked ids that name a chip, in the config's order, split into facts and conclusions. */

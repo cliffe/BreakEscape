@@ -53,6 +53,19 @@ function vmContextActive(deps) {
 }
 
 /**
+ * Opt-in (scenario `combat.holdWhileConfirm: true`): hostiles hold their attacks while a
+ * blocking game confirm ("Drop the sluice gate?") is open, so the player is not killed
+ * behind a dialog that does not pause the game (SC7 blind check). Off by default.
+ * @param {object} [deps] - deps.confirmHold (boolean) overrides for tests
+ */
+export function confirmHoldsAttacks(deps = {}) {
+  if (typeof deps.confirmHold === 'boolean') return deps.confirmHold;
+  if (typeof window === 'undefined') return false;
+  if (window.gameScenario?.combat?.holdWhileConfirm !== true) return false;
+  try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; }
+}
+
+/**
  * True while a conversation or a cutscene is open: no hostile NPC starts a
  * windup, and a windup already running doesn't land.
  * @param {object} [deps] - overridable for tests
@@ -60,6 +73,7 @@ function vmContextActive(deps) {
  */
 export function attacksPausedByUI(deps = {}) {
   if (vmContextActive(deps)) return true;
+  if (confirmHoldsAttacks(deps)) return true;
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current || current._ending) return false;
@@ -74,6 +88,7 @@ export function attacksPausedByUI(deps = {}) {
  */
 export function minigameBlocksAttacks(deps = {}) {
   if (vmContextActive(deps)) return true;
+  if (confirmHoldsAttacks(deps)) return true;
   const framework = deps.framework ?? (typeof window !== 'undefined' ? window.MinigameFramework : null);
   const current = framework?.currentMinigame;
   if (!current) return false;

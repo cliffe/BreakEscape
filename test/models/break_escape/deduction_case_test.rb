@@ -28,6 +28,16 @@ module BreakEscape
       assert game.gate_splits?('playerMayPassIf' => 'deduction_wrong_calls')
     end
 
+    # X3 R4-1: run_deduction_actions! reads a grant_facts `facts` through fact_ids, so a string or object earns its cell
+    [['a string', 'c_a_means'], ['an object', { 'c_a_means' => true }], ['an array', ['c_a_means']]].each do |label, facts|
+      test "run_deduction_actions! earns the cell of #{label} facts on a grant_facts" do
+        game = create(case_scenario)
+        effects = game.send(:run_deduction_actions!, [{ 'type' => 'grant_facts', 'facts' => facts }], 'test')
+        assert_includes game.player_state.dig('deduction', 'earned'), 'c_a_means'
+        assert_equal ['c_a_means'], effects.first['actions'].first['entries'].keys
+      end
+    end
+
     test 'the sync row: memo absent and scenario_data unloaded reads [] and writes nothing' do
       game = create(case_scenario)
       game.player_state.delete('serverDeductionGlobals')
@@ -50,6 +60,78 @@ module BreakEscape
       assert_equal({ 'mission_failed' => 'x', 'deduction_closed' => true }, narrow.player_state['globalVariables'])
       assert_not narrow.player_state.key?('serverDeductionGlobals')
       assert_not narrow.player_state.key?('deduction')
+    end
+
+    test 'the public view carries countsView and the summary nudge, and none when the case sets neither' do
+      s = case_scenario
+      s['social']['deduction'].merge!('countsView' => 'grid', 'nudge' => 'summary')
+      view = create(s).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_equal 'grid', view['countsView']
+      assert_equal 'summary', view['nudge']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('countsView')
+    end
+
+    test 'the public view carries verdictBeat when set, and omits it otherwise' do
+      s = case_scenario
+      s['social']['deduction']['verdictBeat'] = 'ink'
+      game = create(s)
+      assert_equal 'ink', game.send(:deduction_public_view, game.deduction_config)['verdictBeat']
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('verdictBeat')
+    end
+
+    test 'the public view carries showMarked (boolean or condition string, even false) and omits it when absent' do
+      [false, true, 'globalVars.lodge_hint_taken === true'].each do |v|
+        s = case_scenario
+        s['social']['deduction']['showMarked'] = v
+        game = create(s)
+        view = game.send(:deduction_public_view, game.deduction_config)
+        assert view.key?('showMarked'), "showMarked #{v.inspect} must reach the client"
+        assert_equal v, view['showMarked']
+      end
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('showMarked')
+    end
+
+    # Guard: every social.deduction key the schema allows is either sent to the browser (PUBLIC_KEYS, or a
+    # nested whitelist) or named here as server-only with its reason. A new key that is neither fails this
+    # test, so a client-read key cannot be silently dropped (showMarked, verdictBeat).
+    SERVER_ONLY_DEDUCTION_KEYS = {
+      'solution' => 'the answer key; sending it would give the case away',
+      'onEarn' => 'set_global actions the server runs when a cell is earned; never read by the client',
+      'favourGrants' => 'server-side rule for what a favour pays; the client only sees the favour shape',
+      'allowEarly' => 'validator-only authoring list (needs a _why note); the client reads earlyCollapse instead'
+    }.freeze
+    NESTED_PUBLIC_DEDUCTION_KEYS = {
+      'stakes' => 'sent through PUBLIC_STAKES_KEYS (secret outcome actions withheld)',
+      'favours' => 'sent through PUBLIC_FAVOUR_KEYS (reward and backfire withheld)',
+      'debrief' => 'sent through PUBLIC_DEBRIEF_KEYS (secret debrief lines withheld)'
+    }.freeze
+
+    test 'every schema social.deduction key is public, nested-public or explicitly server-only' do
+      schema = JSON.parse(File.read(BreakEscape::Engine.root.join('scripts', 'scenario-schema.json')))
+      keys = schema.dig('definitions', 'socialDeduction', 'properties').keys
+      assert_operator keys.size, :>, 20
+      classified = DeductionCase::PUBLIC_KEYS + NESTED_PUBLIC_DEDUCTION_KEYS.keys + SERVER_ONLY_DEDUCTION_KEYS.keys
+      assert_equal [], keys - classified, 'schema keys neither in PUBLIC_KEYS nor on the server-only list'
+      assert_equal [], classified - keys, 'listed keys that are not in the schema'
+      assert_equal [], DeductionCase::PUBLIC_KEYS & SERVER_ONLY_DEDUCTION_KEYS.keys
+    end
+
+    test 'the public view keeps the authored Finish lines and still withholds the secret debrief keys' do
+      s = case_scenario
+      s['social']['deduction']['debrief'].merge!('finishGoesOnLine' => 'Goes on line.', 'finishEndsLine' => 'Ends line.',
+                                                 'closingLine' => 'Secret closing.')
+      s['social']['deduction']['stakes']['twistNote'] = 'secret twist'
+      game = create(s)
+      view = game.send(:deduction_public_view, game.deduction_config)
+      assert_equal 'Goes on line.', view.dig('debrief', 'finishGoesOnLine')
+      assert_equal 'Ends line.', view.dig('debrief', 'finishEndsLine')
+      assert_equal 'Debrief', view.dig('debrief', 'heading')
+      %w[notes closingLine].each { |k| assert_not view['debrief'].key?(k), "debrief.#{k} must stay server-side" }
+      assert_not view['stakes'].key?('twistNote')
+      assert_not_includes view.to_json, 'Secret closing.'
     end
   end
 end

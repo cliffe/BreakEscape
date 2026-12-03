@@ -106,3 +106,67 @@ test('a bark from the open phone thread waits; other contacts still show', async
     assert.match(barks, /if \(payload\) return phoneThreadOpenFor\(payload\.npcId\);/);
     assert.match(barks, /this\.deferredBarkQueue\.some\(p => phoneThreadOpenFor\(p && p\.npcId\)\)/);
 });
+
+// Doom mark order (review DOOM_MARK_ORDER_R1): a warning with { after: 'held' } queues behind held toasts, keeping its type
+// and lane, so it shows right after its cause. The real hold queue and render order, not a stub.
+async function renderOrder(setup, raise) {
+    const appended = [];
+    const el = () => ({
+        classList: { add() {}, remove() {} }, style: {}, set innerHTML(v) { this.html = v; },
+        querySelector: () => ({ style: {}, addEventListener() {}, appendChild() {} })
+    });
+    globalThis.document = {
+        getElementById: (id) => (id === 'notification-container' ? { appendChild: (n) => appended.push(n) } : null),
+        createElement: el, createTextNode: (text) => ({ text })
+    };
+    setup();
+    raise();
+    return appended;
+}
+const settle = () => new Promise((r) => setTimeout(r, 450));
+
+test('a mark warning after a held cause waits and shows right after it, still a warning', async () => {
+    const appended = await renderOrder(() => { window.MinigameFramework = { currentMinigame: {} }; }, () => {
+        showNotification('The tide rises.', 'info', 'Tide rises', 0);
+        assert.equal(showNotification('The circle stirs.', 'warning', 'Mark passed', 0, { after: 'held' }), null, 'queued, not shown');
+    });
+    assert.equal(appended.length, 0, 'neither shows over the open chat');
+    window.MinigameFramework.currentMinigame = null;
+    await settle();
+    assert.deepEqual(appended.map((n) => [n._toast.type, n._toast.title]), [['info', 'Tide rises'], ['warning', 'Mark passed']]);
+});
+
+test('a mark warning with a workstation popup open (cause held, no minigame) also follows its cause', async () => {
+    const appended = await renderOrder(() => {
+        window.MinigameFramework = { currentMinigame: null };
+        globalThis.document = null;
+    }, () => {});
+    globalThis.document = {
+        getElementById: (id) => (id === 'notification-container' ? { appendChild: (n) => appended.push(n) }
+            : id === 'laptop-popup' ? { style: { display: popup ? 'block' : 'none' } } : null),
+        createElement: () => ({ classList: { add() {}, remove() {} }, style: {}, set innerHTML(v) {}, querySelector: () => ({ style: {}, addEventListener() {}, appendChild() {} }) }),
+        createTextNode: (text) => ({ text })
+    };
+    let popup = true;
+    showNotification('The tide rises.', 'info', 'Tide rises 2', 0);
+    showNotification('The circle stirs.', 'warning', 'Mark 2', 0, { after: 'held' });
+    assert.equal(appended.length, 0);
+    popup = false;
+    await settle();
+    assert.deepEqual(appended.map((n) => n._toast.title), ['Tide rises 2', 'Mark 2']);
+    assert.equal(appended[1]._toast.type, 'warning');
+});
+
+test('a mark warning with nothing held shows at once; without the option a warning still overtakes held toasts', async () => {
+    const appended = await renderOrder(() => { window.MinigameFramework = { currentMinigame: null }; }, () => {});
+    const shown = showNotification('The circle stirs.', 'warning', 'Mark 3', 0, { after: 'held' });
+    assert.notEqual(shown, null, 'rendered now');
+    assert.equal(appended.length, 1);
+    window.MinigameFramework = { currentMinigame: {} };
+    showNotification('cause', 'info', 'Cause 4', 0);
+    showNotification('plain warning', 'warning', 'Plain', 0);
+    assert.equal(appended.length, 2, 'a plain warning is not held');
+    window.MinigameFramework = { currentMinigame: null };
+    await settle();
+    assert.equal(appended.length, 3);
+});

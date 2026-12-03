@@ -229,6 +229,28 @@ export function detectBlockingUi() {
 }
 
 /**
+ * blockingUi entry for a gameConfirm dialog drawn over an open minigame (a confirm_action run
+ * from a form's submit, such as SC6's "Send the review to HR?"). Without it a state read with a
+ * minigame open said blockingUi null while the confirm was on screen (blind check 4, F1).
+ */
+export function gameConfirmOverlayUi() {
+    const el = document.querySelector?.('.game-confirm-overlay');
+    if (!el || el.id === 'ending-check-overlay') return null;
+    const buttons = Array.from(el.querySelectorAll('button'))
+        .map((b, i) => ({ index: i, id: b.id || null, label: (b.innerText || b.textContent || '').trim().slice(0, 100) }));
+    return {
+        blocking: true,
+        kind: 'game-confirm',
+        tag: el.tagName,
+        id: el.id || null,
+        classes: String(el.className || '').slice(0, 120),
+        text: (el.innerText || el.textContent || '').trim().slice(0, 500),
+        buttons,
+        hint: 'A confirm is open over the minigame. Answer it with __test.dismissBlockingUi("<button label>").'
+    };
+}
+
+/**
  * The end-of-mission credits overlay (music/bond-visualiser.js), shown when a
  * scenario's conclusionScreen is `bond_visualiser`.
  *
@@ -563,15 +585,23 @@ function objectivesState() {
 }
 
 /**
- * Global story variables (the flags walkthroughs assert on). Only
- * JSON-primitive values are exported; anything else is stringified so a
- * stray object can never break the bridge boundary.
+ * Global story variables (the flags walkthroughs assert on). Primitives pass through. A plain
+ * object or array (the deduction runtime's ded_hint, ded_mark:<id>, ded_fl:<id> records) is
+ * copied as JSON, so a walkthrough reads `.hinted` or `.mark` rather than the string
+ * "[object Object]" (L7 live run 2, 3 Dec: the game had saved the object correctly; only this
+ * display flattened it). Anything JSON cannot carry (a cycle, a function) is stringified so a
+ * stray value can never break the bridge boundary.
  */
-function globalsState() {
-    const globals = window.gameState?.globalVariables || {};
+export function globalsState(globals = window.gameState?.globalVariables || {}) {
     const out = {};
     Object.entries(globals).forEach(([k, v]) => {
-        out[k] = (v === null || ['string', 'number', 'boolean'].includes(typeof v)) ? v : String(v);
+        if (v === null || ['string', 'number', 'boolean'].includes(typeof v)) { out[k] = v; return; }
+        try {
+            const json = (typeof v === 'object') ? JSON.stringify(v) : undefined;
+            out[k] = json === undefined ? String(v) : JSON.parse(json);
+        } catch (e) {
+            out[k] = String(v);
+        }
     });
     return out;
 }
@@ -850,7 +880,7 @@ export function getState({ radius, radiusTiles, limit } = {}) {
         // world loads under it and an opening briefing can open there, paused), so
         // it is reported even while a minigame is active.
         // The ending question also sits over a chat, so it is reported with one open.
-        blockingUi: (mg && !sessionOverlayShowing()) ? endingCheckOverlayUi() : detectBlockingUi(),
+        blockingUi: (mg && !sessionOverlayShowing()) ? (endingCheckOverlayUi() || gameConfirmOverlayUi()) : detectBlockingUi(),
         // Non-null once the end-of-mission credits overlay is up. Treat it as
         // "stop playing", never as something to wait out or dismiss -- and
         // confirm the actual outcome against the server's game record.

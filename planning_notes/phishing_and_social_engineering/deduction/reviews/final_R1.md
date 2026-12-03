@@ -519,3 +519,82 @@ PM-1, PM-2, PM-3 and PM-5 are confirmed fixed. PM-4 is partly fixed and carried 
 - **PM2-3 fixed.** `social-deduction-board-model.test.mjs` now sweeps the JSON fixtures plus `fixtures/social/deduction-cases.json` (the 10 rendered case and showcase scenarios, from `render_erb_to_json`) over every subset up to 14 cells, else every prefix plus 3000 seeded sets. It asserts one nudge text per how across guilty and clear suspects, and no clue label in any line. It also checks that both guilty and clear count decisions occur.
 - **PM2-4 fixed, with a correction.** B's step at :120 asserts the HR summary is noted exactly once. In the live run the Haddad and Morgan cells settled after the 6 s flush, so the toasts were per-cell ("Noted: Haddad: no grievance", "Noted: Morgan: no grievance") and no batch toast appeared. The check accepts the batch toast or exactly one per-cell toast each. The comment is fixed.
 - **PM2-7**: the d-end and B nudge regexes now pin the exact "Check the counts." text.
+
+## Backlog outcomes (R1backlog)
+
+Built and tested in the worktree, not yet committed (a landing gate holds `app/`, `lib/`, `public/`, `test/`, `scripts/`, `config/`, `bin/`). Scenario and bridge edits ride with them.
+
+- **R1-F5 done.** D's three stop warnings read "At each stop the cult searches one carriage. Take what matters first. Wait for the stop?". Each `deduction_tamper` has a `text` naming its carriage and what went. Every faded fact in D has a recovery route (conductor, shred, backup), so "It may turn up elsewhere" stays true and no `tamperText` was needed. Bridge `bridge-deduction-d.jsonl:78,107` pins the new warning. Test: `test/js/deduction-fixture-backlog-r1.test.mjs` (fails 3 of 3 on the old fixture).
+- **R1-F8 done.** A's altar confirm is "End the evening here?". Same test file.
+- **R1-F10 done, with a correction.** The review's example said "Two cult signs"; D's Devotee needs `markedAtLeast: 3`, so the brief says "Three cult signs make a cultist: a sigil ring, a burner SIM and a promotion, say." Same test file.
+- **EQ15 done, and it was not hypothetical.** The review said no case hits it because `user` is normalised to `account`; that happens only for synthetic VPN logs (`log-filter-minigame.js:237`). A, C and the kit showcase give explicit `logEntries` with a `user`-keyed anomaly, so `isAnomaly` compared `undefined === undefined` and marked every row. Fix: an anomaly with no `account` is matched by `_isAnomalyEntry` (user plus IP); an `account`-keyed anomaly takes the old path unchanged. Grep of every shipped `anomaly`: the only account-less ones with explicit entries are A, C and the kit (all case scenarios); sis01 is synthetic, sis02 has `account`, the rest are ops-log `rowId`. So non-case behaviour is unchanged. Test: `test/js/log-filter-anomaly-highlight.test.mjs` (2 fail without the fix, 2 pin the account-keyed shapes). Add it to invariant 9's list of engine edits.
+- **PM-2 / PM2 info.** PM-2 was fixed in the pre-mission round. PM2-5 (timer never cleared, harmless), PM2-6 (exact batch counts may split under load; flake note only) and PM2-7 (fixed in PM2 outcomes) need no work. Dropped.
+
+## Slice 4 reviews: P10-OT and backlog
+
+Read-only review, 3 Dec. `docs/agents/DEDUCTION_BUILD_BRIEF.md` (scratch `/data/tmp/scratch/ded-OTrv/`) was not at that path, so I worked from the commits, the P10-OT row, plan section 5.4 and AP-3. Tests ran with Node 22; a revert check restored each file byte-for-byte afterwards.
+
+### A. 17349586d, P10-OT (AP-3)
+
+| ID | Severity | Finding | Outcome |
+|---|---|---|---|
+| OT-1 | Minor | Every 4xx except 408 and 429 is treated as a refusal. That includes 401 and 419, and Rails answers a stale CSRF token with 422. A session or token expiry therefore gives a permanent "MISSION ENDED" with no retry, although the server never judged the result. Within the owner's choice, but 401, 419 and 422 are probably transient. | Open: owner call (optionally treat 401/419/422 as offline) |
+| OT-2 | Minor | The background retry stops on a refusal (`conclude-mission.js` attempt: `if (result.refused) { stop(); ... }`) but is silent. A refusal after the offline credits leaves the row on "PENDING SYNC" with no notice, and no test covers it. The new test does not call `queueConcludeRetry`. | Open |
+| OT-3 | Minor | `playEntry` routing (`scenario-music-events.js:343-348`: refused to `refusedEndingOptions`, no `queueConcludeRetry`) is read, not tested. `phone-ring-suspend` only stubs the export. | Open |
+| OT-4 | Minor | The plan row says "OFFLINE_TITLE only; nothing else changes", and AP-3 approves one string. The commit adds `REFUSED_TITLE`, `REFUSED_NOTE`, `refusedEndingOptions`, `postConclude` and `concludeWithRetry` branches, and a `scenario-music-events.js` branch (the owner's later choice). The plan, section 5.4 and APPROVAL_LOG still describe the one-string scope. | Open: update the docs |
+| OT-5 | Info | A 200 with `success:false` and `missing` (the server's "not yet") is unchanged. The controller returns that as 200, so the 4xx path cannot be hit by it. | Verified |
+
+Checks:
+- **4xx and offline split:** correct. 4xx (not 408/429) gives `{refused}` with one request and no retry. Network errors, 5xx, 408, 429 and a non-JSON 200 are `failed`, and after retries give `offline:true` (3 attempts verified).
+- **No COMPLETE or SUCCESS:** none on either path. The offline strings are "RESULT NOT YET RECORDED", "// WILL SYNC", "PENDING SYNC" and the note. The refused strings are "MISSION ENDED", "The server did not accept this result." and "NOT RECORDED". The refused credits drop the scenario's own credits entirely.
+- **Success path:** unchanged. The pinned deepEqual `{concluded:true, missing:[], score:80, offline:false}` passes.
+- **Retry stops on refusal:** yes, by code reading (OT-2 and OT-3 on test coverage).
+- **Tests naming `conclude-mission.js`:** all 6 pass (86 tests, 0 fail): `ending-credits-audio`, `gate-engine-minors`, `vm-weave-engine`, `phone-ring-suspend`, `conclude-offline-title`, `credits-score-line`.
+- **Revert check:** with the pre-commit `conclude-mission.js`, `conclude-offline-title.test.mjs` gives 2 pass and 4 fail, so it bites.
+
+### B. 2761c1f9d, P10-R2 backlog
+
+| ID | Severity | Finding | Outcome |
+|---|---|---|---|
+| BL-1 | Minor | A's `closeRoute` string (`test_social_deduction_a/scenario.json.erb:940`) still says "Anyone you haven't named stays free". A's `onMissedGuilty` is `reveal_hostiles`, so a missed cultist waits at the ritual. It is the same claim F8 removed from the altar, and it is softer, since the cultist is literally free. No test pins it. | Open: reword or accept |
+| BL-2 | Minor | The F10 brief example (ring, SIM, promotion) is exactly de Vries's three marked clues, so the brief names the Devotee's clue set. It is true on every route, because the clues are fixed per suspect. It says "say", but it is a mild spoiler. | Open: design call |
+| BL-3 | Minor | EQ15 also changes an anomaly keyed only by `status` and `sourceIp` over explicit entries. The old code marked every row (undefined equals undefined); the new path marks none. No shipped scenario has one, and the test covers only the all-absent case. | Open (accept) |
+| BL-4 | Info | History: 9c7776772 restored the F5/F8/F10/EQ15 paths after a Doom DB-A commit reverted them. The current tree has them, and the tests pass on the current tree. | Verified |
+
+Checks:
+- **Truth (F5):** `deduction_tamper` shows `text` only when a fact actually fades, meaning it is neither held nor faded. If the fact was already gained (any route) it shows `emptyText`. Each "may turn up elsewhere" is true, because every fact has a second route (conductor; `t_d_shred`; the carriage 4 kiosk). The carriage and object names match the scenario (rack in car 1, coat hooks in car 2, seat 3B in car 3). The stop warnings exist for stops 1 to 3 only, and stop 4 has no tamper, so "at each stop" is right where it is shown. A's "End the evening here?" is true.
+- **Validator `--strict-social --no-graph`:** A gives 0 errors, 5 warnings (DL8 etc.), D gives 0 errors, 1 warning, both exit 0.
+- **EQ15 scope:** only an anomaly with no `account` (after normalization) over explicit `logEntries` takes the new path. The scenarios with a log-filter `anomaly` and `logEntries` are `test_social_deduction_a`, `test_social_deduction_c` and `showcase_deduction_kit` (all user-keyed, cases or showcase) and `sis02_energy` (has `account`, unchanged). `sis01_healthcare` is user-keyed with no `logEntries`, so it uses the synthetic log, which normalizes `user` to `account`. `demo_ops_*` and `test_ops_logs` are ops-log `rowId` anomalies. No non-case scenario is affected.
+- **Tests fail without the changes:** `log-filter-anomaly-highlight` gives 2 pass and 2 fail on the old minigame. The 7 tests in `deduction-fixture-backlog-r1` and `log-filter-anomaly-highlight` all pass now. The F5, F8 and F10 tests read scenario text, so they fail by construction on the old strings.
+- **D bridge pins:** `bridge-deduction-d.jsonl:78` (d_door2) and `:107` (d_door3) both check "Take what matters first" and "Wait for the stop?", which match the new text. The d_door1 pin was not changed and is not at those lines.
+
+**Verdict:** both builds pass. 0 blockers and 0 majors; 8 minors (OT-1 to OT-4, BL-1 to BL-3, plus the OT-2 and OT-3 coverage gaps counted within them) and 2 info.
+
+### Slice 4 minors: outcomes (3 Dec)
+
+| ID | Outcome |
+|---|---|
+| OT-1 | Fixed. `postConclude` (`conclude-mission.js`) answers `{stale}` for 401, 419 and a 422 whose body is `invalid_authenticity_token` (the shape `application_controller.rb:17` returns). `postConcludeFresh` refreshes the token (`refreshCsrfToken`: meta tag again, else the current page fetched and its meta read; the app has no token endpoint) and retries once. A stale answer that persists is `failed`, so offline handling, never MISSION ENDED. A real refusal (the 403 Not authorized from `user_not_authorized`, or a 422 with any other body) is still `refused`, with no refresh. Used by `concludeWithRetry` and the background retry. |
+| OT-2 | Tests added in `conclude-offline-title.test.mjs`: stale then success (422, 401, 419), stale that persists then offline, real refusal then MISSION ENDED, background retry stops on a refusal quietly, background retry keeps going on a stale token. |
+| OT-3 | New `conclude-refused-routing.test.mjs` pins `scenario-music-events.js` routing: refused opens the refused options, closes the ringer, no background retry; offline opens the offline options and queues the retry. `ending-check.test.mjs` row 28 was already failing since 17349586d (it counted two ringer-closing branches; the refused branch makes three): updated to three. |
+| OT-4 | Plan P10-OT row and AP-3 text now describe the two titles. |
+| BL-1 | A's `closeRoute` no longer says "stays free" (the sentence is removed); pinned in `deduction-fixture-backlog-r1.test.mjs`. |
+| BL-2 | D's brief now says "Any three cult signs make a cultist, whichever three they are." The test pins it and that the old example is gone. The D bridge pins did not quote the example. |
+| BL-3 | No scenario uses a `status` and `sourceIp` only anomaly (`sis02_energy` has an account). Restored: an anomaly with no account and no user but a status or sourceIp marks the rows with that status on that IP; only an account-less anomaly naming a user takes the EQ15 path. Test added in `log-filter-anomaly-highlight.test.mjs`. |
+
+## Popover review (3 Dec)
+
+Commit `074104850`, "Deduction board: the profile picker opens as an anchored popover (no reserved space; F9)". Reviewed read-only; both board test files pass. Live on a keyless server (port 3067) through the bridge, at 1366x768 and 390x844. Method: for every suspect, at the top and at the bottom of the scroll area, mark guilty, pick every profile, mark clear, tick a reason, then Esc; after each step compare every card's content-relative top and height, the board's `scrollHeight` and `scrollTop`, and whether the popover sits inside the visible area, is clipped, or overflows sideways.
+
+**Measured.** Zero layout shift, zero `scrollTop` change, zero `scrollHeight` change, no clipped or sideways-overflowing popover, in: fixture A (both widths, with six cell clues granted so the clear reasons have content), B (both), C (both), D call board (both), D notes board (1366 only), showcase_deduction_board (both), showcase_deduction_verdicts (both). Not run: showcase channels, favours, kit, tamper, and D notes at 390. The popover flips up when it does not fit below and the cap keeps it inside the area. On a phone it is 298 px wide in a 326 px card (it spans the verdict row, inside the card padding, not the full card).
+
+| ID | Sev | Finding |
+|---|---|---|
+| PV-1 | Medium | Esc does not close the clear-reasons popover on the first press when a reason checkbox has focus (which is where focus lands). `social-overlay.js:118` blurs a focused `input` and stops the event first (`stopImmediatePropagation`), so the popover's own capture handler (`deduction-view.js:192`) never runs. Live on A: mark clear, Esc gives popover still open, focus on `BODY`; a second Esc closes it and focus returns to the mark. The profile picker is fine (radios are not text fields). The unit test uses no overlay, so it cannot see this. Fix: register the popover as a scene layer (`scene.pushLayer`, as retry and the final confirm do) so the overlay closes it before the blur rule. |
+| PV-2 | Medium | Scroll keeping applies to every view. `render()` restores `scrollTop` after any `showView`, so board to debrief keeps the board's offset. Live on A: board scrolled to 3000 (clamped 2022 of 2644), `showView('debrief')` leaves the debrief at 392 of 392, its top section scrolled off. Going back to the board lands at 392, not where the player was. Retry is short so it clamps to 0. Fix: restore only when the view is unchanged (a re-render of the same board), reset to 0 on a view change. |
+| PV-3 | Low | The clear-reasons popover can open upward over the card's own clues. Live on A (Marsh, bottom row at 1366x768, two reasons): it covers "What they want" and "What they carry", the evidence the player ticks from. Usable, since each checkbox label restates its clue, and it fits (about 146 px). Opened downward it covers the nudge and verdict lines instead. |
+| PV-4 | Low | Accessibility. Good: the popover is `role=group` with `aria-label`, focus moves in on a pick or click and returns to the chosen mark on Esc, every control is a native button or checkbox, Space or Enter on the chosen mark toggles it, arrow keys change the mark without stealing focus, and the live line announces the choice. Gaps: no focus trap and no close on focus-out (Tab from the last control goes to the next card with the popover still open over it; only Esc or a pointer outside closes it); when flipped up the DOM and reading order (marks, then popover) is the reverse of the visual order; nothing tells a screen reader the popover opened beyond the focus move (`aria-expanded` is not valid on `role=radio`). None blocks. |
+| PV-5 | Info | Label fix. Checked every deduction scenario's verdict noun against its profile labels: only `showcase_deduction_board` (Poisoner/Poisoner) and fixture C (Sleeper/Sleeper) collide, so those lose the brackets; B (ENTROPY agent/Insider), A and D (Cultist/Keyholder, Courier), `eh_lodge` (Cultist/Sworn, Scribe) and the rest keep them. The confirm, final panel and debrief all use `sameWord` (case-insensitive, trimmed). The model test pins only Insider; Poisoner/Sleeper are not pinned directly. `truthGuilty` ("matched the Poisoner profile") still repeats the word by design. |
+| PV-6 | Info | Would the tests fail on a revert? Yes for: the reserved slot returning (no `.ded-extra` before a mark, no `ded-extra-reserved` or `--ded-parts-rows` in the CSS, `position: absolute` on `.ded-popover`), the popover's place in the DOM and its role and label, focus in, Esc, click outside, click on the chosen mark, and the bracket label (Insider vs Refer to HR). Not pinned (jsdom has no layout, or no assertion): scroll keeping, flip and height cap, pointerdown outside, Esc with a checkbox focused (PV-1), the clear-reasons popover's own open and close (the test only checks the fieldset exists). |
+
+**Verdict:** no blockers. Two mediums (PV-1, PV-2) worth a small follow-up; the no-layout-shift goal is met on everything run.

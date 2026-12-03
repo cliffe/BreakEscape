@@ -158,6 +158,89 @@ test('a scenario with no social block can still carry a station with an inline c
   expectIn(issues, /objects\[0\].*bins must hold 2 to 4 bins/);
 });
 
+test('concern chips: showIf must name a declared global, feedback a non-empty string (R3-E2)', { skip }, () => {
+  // the shared-exercise route (exercises.rb exercise_list)
+  let j = scenario();
+  const cfg = () => exerciseById(j, 'concern_demo').config;
+  assert.equal(hits(check(j), /showIf|feedback/), 0, 'the fixture sets neither');
+  cfg().factChips[0].showIf = 'ex_concern_done';
+  assert.equal(hits(check(j), /showIf/), 0, 'a declared global is fine');
+  j = scenario();
+  cfg().factChips[0].showIf = 'not_declared_anywhere';
+  expectIn(check(j), /social\.exercises\[concern_demo\]\.config: .*factChips\[[^\]]+\]\.showIf names 'not_declared_anywhere', which is not declared/);
+  j = scenario();
+  cfg().factChips[0].showIf = { ex_concern_done: false };
+  assert.equal(hits(check(j), /showIf/), 0, 'the { name: value } form with a declared name');
+  cfg().factChips[0].showIf = { nope: true };
+  expectIn(check(j), /showIf names 'nope', which is not declared/);
+  j = scenario();
+  cfg().factChips[0].showIf = 7;
+  expectIn(check(j), /showIf must be a global's name or a \{ name: value \} object/);
+  j = scenario();
+  cfg().factChips[0].showIf = {};
+  expectIn(check(j), /showIf must be a global's name or a \{ name: value \} object/);
+  j = scenario();
+  cfg().factChips[0].feedback = '';
+  expectIn(check(j), /factChips\[[^\]]+\]\.feedback must be a non-empty string/);
+  j = scenario();
+  cfg().factChips[0].feedback = 'True, and it is the job.';
+  assert.equal(hits(check(j), /feedback/), 0);
+  // conclusion chips carry both keys too
+  j = scenario();
+  cfg().conclusionChips = [{ id: 'cc1', label: 'A verdict', showIf: 'ghost_global', feedback: 5 }];
+  expectIn(check(j), /conclusionChips\[cc1\]\.showIf names 'ghost_global'/);
+  expectIn(check(j), /conclusionChips\[cc1\]\.feedback must be a non-empty string/);
+  j = scenario();
+  cfg().conclusionChips = [{ id: 'cc1', label: 'A verdict', showIf: 'ex_concern_done', feedback: 'Why not.' }];
+  assert.equal(hits(check(j), /showIf|feedback/), 0);
+});
+
+test('concern chips on an inline station config reach the same check (the route SC6 uses)', { skip }, () => {
+  const inline = (mutate) => {
+    const j = scenario();
+    const station = objs(j).find((o) => o.minigameData?.exerciseId === 'concern_demo');
+    station.minigameData = { scene: 'concern-form', setGlobalPrefix: 'ex_concern_', config: clone(exerciseById(j, 'concern_demo').config) };
+    mutate(station.minigameData.config);
+    return j;
+  };
+  assert.equal(hits(check(inline(() => {})), /showIf|feedback/), 0, 'unset: nothing raised');
+  expectIn(check(inline((c) => { c.factChips[0].showIf = 'se_intel_nowhere'; })),
+    /minigameData\.config: .*factChips\[[^\]]+\]\.showIf names 'se_intel_nowhere', which is not declared/);
+  assert.equal(hits(check(inline((c) => { c.factChips[0].showIf = 'ex_concern_done'; })), /showIf/), 0, 'a declared name passes');
+  expectIn(check(inline((c) => { c.conclusionChips = [{ id: 'cc', label: 'L', feedback: '' }]; })),
+    /minigameData\.config: .*conclusionChips\[cc\]\.feedback must be a non-empty string/);
+});
+
+test('the schema accepts showIf and feedback on both chip kinds and rejects a bad one (R3-E2)', { skip }, () => {
+  const script = (json) => `require 'json'
+    require 'set'
+    require 'json-schema'
+    schema = JSON.parse(File.read(${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}))
+    json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+    puts JSON.generate(JSON::Validator.fully_validate(schema, json, strict: false))`;
+  const errors = (json) => {
+    const r = spawnSync('ruby', ['-e', script(json)], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+  };
+  let j = scenario();
+  const cfg = () => exerciseById(j, 'concern_demo').config;
+  cfg().factChips[0].showIf = 'ex_concern_done';
+  cfg().factChips[0].feedback = 'A reason.';
+  cfg().conclusionChips = [{ id: 'cc', label: 'L', showIf: { ex_concern_done: false }, feedback: 'Another.' }];
+  cfg().strings = { factsNone: 'Nothing yet.' };
+  assert.deepEqual(errors(j), []);
+  j = scenario();
+  cfg().factChips[0].showIf = 5;
+  assert.ok(errors(j).some((e) => /exercises\/\d+/.test(e)), 'showIf must be a name or an object');
+  j = scenario();
+  cfg().conclusionChips = [{ id: 'cc', label: 'L', feedback: '' }];
+  assert.ok(errors(j).some((e) => /exercises\/\d+/.test(e)), 'feedback must not be empty');
+  j = scenario();
+  cfg().conclusionChips = [{ id: 'cc', label: 'L', showUnless: 'x' }];
+  assert.ok(errors(j).some((e) => /exercises\/\d+/.test(e)), 'an unknown chip key is still rejected');
+});
+
 test('the CLI accepts the fixture and the schema knows the new keys', { skip }, () => {
   const run = (path) => spawnSync('ruby', ['scripts/validate_scenario.rb', path, '--strict-social', '--no-graph', '--skip-ink'],
     { cwd: root, encoding: 'utf8', env });

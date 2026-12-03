@@ -4,7 +4,7 @@
  */
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
-import { applyKnockback } from '../utils/knockback.js';
+import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
 
@@ -25,7 +25,53 @@ export function punchConeHalfAngle() {
 
 const CLICK_KICK_SLACK = 16; // px of extra reach for a chair the player clicked
 
+/**
+ * One punch landing on one NPC: a calm NPC turns hostile and emits npc_attacked:<id>, then damage.
+ * Shared by the ordinary swing and the fresh hit after a deduction fight confirm (EP1), which
+ * re-checks that the NPC can still be hit (not KO, not koImmune) and reads its hostility afresh.
+ */
+function landPunch(combat, npcId, damage, wasHostile) {
+  const hostile = window.npcHostileSystem;
+  if (!hostile) return;
+  if (wasHostile === undefined) {
+    if (hostile.isNPCKO(npcId) || hostile.isNPCKOImmune?.(npcId)) return;
+    wasHostile = hostile.isNPCHostile(npcId);
+  }
+  // If NPC is not hostile, convert them to hostile
+  if (!wasHostile) {
+    console.log(`💢 Player attacked non-hostile NPC ${npcId} - converting to hostile!`);
+    hostile.setNPCHostile(npcId, true);
+    // NPC behavior system automatically detects hostile state changes
+
+    // Emit specific event so handler NPCs (e.g. Agent 0x99) can react
+    if (window.eventDispatcher) {
+      window.eventDispatcher.emit(`npc_attacked:${npcId}`, { npcId, wasFriendly: true });
+    }
+  }
+
+  // Damage the NPC (now hostile or was already hostile)
+  if (damage > 0) combat.applyDamage(npcId, damage);
+}
+
+/** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */
+export function punchOrigin(player) {
+  const footOffsetY = player.isAtlas ? 31 : 23;
+  return { x: player.x, y: player.y + footOffsetY };
+}
+
 export class PlayerCombat {
+  /** Is this NPC (still) inside the punch cone with a clear line from the player's feet? */
+  stillInReach(npcSprite, punchRange) {
+    try {
+      if (!npcSprite || !window.player) return false;
+      const feet = playerFeet(window.player) || { x: window.player.x, y: window.player.y };
+      const direction = window.player.lastDirection || 'down';
+      const origin = punchOrigin(window.player);
+      if (!this.bodyOverlapsCone(npcSprite.body, origin.x, origin.y, direction, punchRange)) return false;
+      return wallClearFrom(feet, npcSprite, { combat: true });
+    } catch (e) { return false; }
+  }
+
   constructor(scene) {
     this.scene = scene;
     this.lastPunchTime = 0;
@@ -387,12 +433,8 @@ export class PlayerCombat {
       return;
     }
 
-    const isAtlas = window.player.isAtlas;
-    // Foot-centre offset from sprite pivot (sprite uses 0.5 anchor = centre)
-    const footOffsetY = isAtlas ? 31 : 23;
-
-    const playerX = window.player.x;          // Horizontally centred
-    const playerY = window.player.y + footOffsetY; // Feet position
+    // Foot-centre origin (sprite uses 0.5 anchor = centre); shared with stillInReach
+    const { x: playerX, y: playerY } = punchOrigin(window.player);
     const punchRange = COMBAT_CONFIG.player.punchRange;
     
     // Get damage from current mode
@@ -412,6 +454,7 @@ export class PlayerCombat {
 
     // Get all NPCs from rooms
     let hitCount = 0;
+    const hits = [];
     
     if (window.rooms) {
       for (const roomId in window.rooms) {
@@ -449,24 +492,49 @@ export class PlayerCombat {
             return;
           }
 
-          // Hit detected!
-          // If NPC is not hostile, convert them to hostile
-          if (!isHostile) {
-            console.log(`💢 Player attacked non-hostile NPC ${npcId} - converting to hostile!`);
-            window.npcHostileSystem.setNPCHostile(npcId, true);
-            // NPC behavior system automatically detects hostile state changes
-
-            // Emit specific event so handler NPCs (e.g. Agent 0x99) can react
-            if (window.eventDispatcher) {
-              window.eventDispatcher.emit(`npc_attacked:${npcId}`, { npcId, wasFriendly: true });
-            }
-          }
-
-          // Damage the NPC (now hostile or was already hostile)
-          this.applyDamage(npcId, punchDamage);
-          hitCount++;
+          // Hit detected: collected first, so a deduction case can hold the whole swing (EP1)
+          hits.push({ npcId, isHostile, npcSprite });
         });
       }
+    }
+
+    // EP1 (deduction, lodge plan §8.1, d17): a punch at a calm case suspect with no verdict is a
+    // naming. The whole swing is held (no damage, no hostility, no npc_attacked for anyone in it) and
+    // one confirm opens for the nearest such suspect; on "Fight" the server records the verdict and a
+    // fresh hit lands on that suspect only. No deduction runtime (no case), no gate: unchanged (§4.10).
+    const ded = window.deductionRuntime;
+    if (hits.length && ded && typeof ded.fightGate === 'function') {
+      // A suspect whose fight request is still pending is held: dropped from the swing, the rest lands as normal (EP1-R3-2)
+      for (let i = hits.length - 1; i >= 0; i--) {
+        if (!hits[i].isHostile && ded.fightGate(hits[i].npcId) === 'hold') {
+          if (typeof ded.fightHeld === 'function') ded.fightHeld(hits[i].npcId);
+          hits.splice(i, 1);
+        }
+      }
+      const gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
+      if (gated.length) {
+        const away = (h) => {
+          const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) - playerY);
+          return Number.isFinite(d) ? d : Infinity;
+        };
+        const nearest = gated.reduce((a, b) => (away(b) < away(a) ? b : a));
+        console.log(`Punch held: ${nearest.npcId} is a case suspect; asking first`);
+        if (typeof ded.startFight === 'function') {
+          Promise.resolve(ded.startFight(nearest.npcId)).then((r) => {
+            if (!r || r.started !== true) return;
+            // The confirm can stay up while the suspect walks off: the verdict stands and the fight is on,
+            // but the fresh hit only lands when they are still in reach (EP1-R1-3)
+            if (this.stillInReach(nearest.npcSprite, punchRange)) landPunch(this, nearest.npcId, punchDamage);
+            else landPunch(this, nearest.npcId, 0);
+          }).catch((e) => console.warn('Fight confirm failed', e));
+        }
+        return;
+      }
+    }
+
+    for (const h of hits) {
+      landPunch(this, h.npcId, punchDamage, h.isHostile);
+      hitCount++;
     }
 
     // Check for chairs in range and direction
@@ -767,7 +835,9 @@ export class PlayerCombat {
 
     // Knockback (only if NPC is not KO, nor armoured in its windup)
     if (npcSprite && window.player && !isKO && !armoured) {
-      applyKnockback(npcSprite, window.player.x, window.player.y);
+      const kb = punchKnockbackFor(window.gameScenario);
+      if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
+      else applyKnockback(npcSprite, window.player.x, window.player.y);
     }
 
     // Screen shake (light)

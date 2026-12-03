@@ -39,7 +39,8 @@ module BreakEscape
                                         :helpdesk_request, # S8b unit 13
                                         :deduction_fact, # P10-S1
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, # P10-S2
-                                        :deduction_finish] # P10-S3
+                                        :deduction_finish, # P10-S3
+                                        :doom_add] # doom bar (doom_tick takes the narrow row, below)
     # A host may also route the game page under its own address (Hacktivity: /hacktivities/:event_id/play/mission/:id,
     # inside a Game event's web app scope). The game must belong to that event: any other pair is a 404.
     before_action :require_game_in_host_event, only: [:show]
@@ -116,6 +117,7 @@ module BreakEscape
     # dispense reads the inventory to keep one item of each kind held, then saves the whole
     # player_state: unlocked, two parallel dispenses both passed the hold check, and a
     # dispense saved over an inventory POST or sync_state that committed after set_game.
+    around_action :unmask_rollback_failure_around, only: [:sync_state, :doom_tick]
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :dispense,
@@ -522,6 +524,8 @@ module BreakEscape
         # P10-S1 (deduction plan §4.1): the case's client view, its pending effects and, once
         # disclosed, the reveal. Nothing is added without social.deduction.
         filtered.merge!(@game.deduction_bootstrap_keys)
+        # Doom bar: the saved level, crossings and pending effects. Nothing without a doom record.
+        filtered.merge!(@game.doom_bootstrap_keys)
 
         render json: filtered
       rescue => e
@@ -2057,6 +2061,49 @@ module BreakEscape
       deduction_answer(:finish_deduction_case!, %w[endingConfirmed])
     end
 
+    # POST /games/:id/doom/add { source, n } (doom design section 3.6): one client-run rise by a named
+    # source. The amount is the server's; `n` is the browser's send count, the replay guard. 404 without a bar.
+    def doom_add
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock { @game.doom_add!(request.request_parameters.slice('source', 'n')) }
+      body = result[:body]
+      if result[:status] == :ok
+        @game.add_server_writes_to_answer!(body)
+        body[:doom][:applied] = @game.doom_client_applied if body[:doom]
+      end
+      render json: body, status: result[:status]
+    end
+
+    # POST /games/:id/doom/tick {} (design section 3.3): drift, on the narrow locked row like sync_state.
+    # 204 unless the level or a crossing changed.
+    def doom_tick
+      body = nil
+      status = :no_content
+      format_refusal = nil
+      Game.transaction do
+        @game = Game.lock.select(*SYNC_STATE_COLUMNS).find(params[:id])
+        authorize @game, :show? if defined?(Pundit)
+        format_refusal = sync_format_refusal
+        raise ActiveRecord::Rollback if format_refusal
+
+        if @game.doom_on?
+          changed = @game.doom_tick!(BreakEscape::OpsLog.clock, resume: request.request_parameters['resume'] == true)
+          @game.save!(validate: false) if @game.changed?
+          if changed
+            body = @game.add_server_writes_to_answer!({ ok: true })
+            status = :ok
+          end
+        else
+          body = { error: 'no doom' }
+          status = :not_found
+        end
+      end
+      return render_format_refusal(format_refusal) if format_refusal
+
+      body ? render(json: body, status: status) : head(:no_content)
+    end
+
     def network_join
       authorize @game if defined?(Pundit)
 
@@ -3351,7 +3398,29 @@ module BreakEscape
     # first transaction commits, then with_lock reloads @game's attributes
     # so it operates on the post-commit state instead of a stale copy.
     def with_game_lock
-      @game.with_lock { yield }
+      unmask_rollback_failure { @game.with_lock { yield } }
+    end
+
+    # A request that raises inside its transaction is rolled back, and the rollback restores each saved
+    # record's attributes (restore_transaction_record_state). When that restore itself raises (live run 1:
+    # "undefined method `value' for {}:Hash" on a game finished 0.2 s after a sync_state), Rails lets the
+    # restore error replace the real one: the log showed only the restore error. Ruby keeps the real error
+    # as its #cause, so log it and raise it, and the 500 and its log name the real fault.
+    def unmask_rollback_failure
+      yield
+    rescue NoMethodError => e
+      original = e.cause
+      raise unless original && e.backtrace.to_a.first(15).any? { |line| line.include?('restore_transaction_record_state') }
+
+      Rails.logger.error("[BreakEscape] rollback failed (#{e.class}: #{e.message.lines.first.to_s.strip}) " \
+                         "and masked #{original.class}: #{original.message.to_s[0, 500]}")
+      Rails.logger.error(Array(original.backtrace).first(25).join("\n"))
+      raise original
+    end
+
+    # sync_state and doom_tick open their own narrow-row transaction, so they get the same unmasking.
+    def unmask_rollback_failure_around(&block)
+      unmask_rollback_failure(&block)
     end
 
     # The inventory as the browser may see it: a filtered deep copy, so a held lock (a start

@@ -24,7 +24,7 @@ reload() {
   sync_now
   $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
   sleep 8
-  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
 }
 saved_server() { # what the server holds for the contact(s), after a sync
   sync_now
@@ -113,7 +113,7 @@ return true;
 JS
   PRE_EV=$W AUTOBRIEF=true timeout 100 bash -c 'source tools/phone_calls/routes/a2b_lib.sh; a2b_open reload_timed --set skip_timed=false' ; GID=$(cat $OUT/reload_timed_game_id.txt); LABEL=reload_timed
   sleep 10
-  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
   saved_server timed_caller > "$OUT/reload_timed_server.json"; echo "server: $(jq -c '.timed_caller.pendingCall' "$OUT/reload_timed_server.json")"
   for t in 1 2 3 4 5 6 7 8; do echo "t+$t: $(st | jq -c '[.timed_caller.ringer, .timed_caller.rows, ._current, ._timed_ringing]')"; sleep 2; done
   echo "timed conversation delivered ids saved: $(a2b_ev "return window.npcManager.exportTimedMessages().delivered;")"

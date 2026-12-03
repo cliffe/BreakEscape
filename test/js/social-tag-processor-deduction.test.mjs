@@ -26,8 +26,10 @@ copy('utils/escape-html.js', 'escape-html.mjs');
 copy('utils/display-dashes.js', 'display-dashes.mjs');
 copy('utils/author-html.js', 'author-html.mjs',
     s => s.replace("'./escape-html.js'", "'./escape-html.mjs'").replace("'./display-dashes.js'", "'./display-dashes.mjs'"));
+copy('utils/conditional-text.js', 'conditional-text.mjs');
 copy('systems/apply-actions.js', 'apply-actions.mjs',
     s => s.replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
+        .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
         .replace("'../utils/author-html.js'", "'./author-html.mjs'")
         .replace("'./global-writer.js'", "'./global-writer.mjs'")
         .replace("'./social-intel.js'", "'./social-intel.mjs'"));
@@ -193,7 +195,7 @@ function method(name, params) {
 function flushHarness() {
     const env = setup({ npcId: 'someone_else' });
     const deps = {
-        processGameActionTags, pushSetGlobalsToStory: () => {}, splitReplyTags, partitionSlowTags, tagAction, window,
+        processGameActionTags, pushSetGlobalsToStory: () => {}, isVerdictTag: () => false, pushDeductionGlobalsToStory: () => {}, splitReplyTags, partitionSlowTags, tagAction, window,
         npcConversationStateManager: { saveNPCState() {} }, rememberShownText: () => {}, markClosedByExit: () => {},
         isExitTag: t => /^(exit|end)_conversation\b/i.test(String(t).trim()),
         isSessionOverlayShowing: () => false, onSessionOverlayClosed: () => () => {},

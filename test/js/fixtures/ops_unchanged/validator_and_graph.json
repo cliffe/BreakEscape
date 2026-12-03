@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "4f1157dc3131aeedc88de76657c2cbb8c5ccf9d2feb2c88dce5961768937c4b0",
+      "sourceHash": "482fb277d2c5ef15d0f4078b7d5761a300a4eb125fba0dcbb691107dc1a7c891",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2083,7 +2083,9 @@
         "Checking door alignment...",
         "✓ Room layout geometry OK — no world-space overlaps",
         "",
-        "✓ Door alignment OK",
+        "⚠️ Door alignment: 1 note(s):",
+        "",
+        "1. ⚠️ WARNING: DOOR1: Room 'cafe' (room_ca20_cafe) has a door on its south side to 'cafe_porch' whose lane is blocked: collision rectangles in the map leave a free gap of 10 px, narrower than the player's 18 px body, so the player gets stuck in the doorway. Use a different room type for this door side or move the door (see scripts/check_door_lanes.py --maps).",
         "",
         "Validating against schema...",
         "Checking for common issues...",
@@ -2141,7 +2143,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 20 warnings",
+        "Result: 0 errors (0 known), 21 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7137,6 +7139,13 @@
         "m01_first_contact"
       ],
       "reason": "m01 debrief evidence flags and abort-call text (fix/m01-debrief-evidence)",
+      "date": "2026-12-03"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "door lane check DOOR1 (b1e92b3fa)",
       "date": "2026-12-03"
     }
   ]

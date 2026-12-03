@@ -1,0 +1,1825 @@
+{
+ "_comment": "Doom bar model vectors, frozen by DB-A (CONTRACT.md section 5, DOOM_BAR_DESIGN.md rev 3 a4702cb59). DB-B runs every case through systems/doom-model.js and lib/break_escape/doom_model.rb; both must meet every expect. A step's `expect` is a subset: compare only the keys given. Keys: applied (bool), reason, level, newlyCrossed (ids crossed by this step, in order), crossed, added, appliedCounts (the record's applied map, source => count), recent, activeMs, lastTickAt, driftFromMs (null = not yet set), drift (drift's own contribution). Change only through CONTRACT.md.",
+ "version": 1,
+ "cases": [
+  {
+   "id": "start_and_sources",
+   "about": "Start level, authored rises, repeat limits, replays (done) and limits (used); a crossing in order.",
+   "config": {
+    "start": 10,
+    "max": 100,
+    "sources": {
+     "bell": {
+      "amount": 10,
+      "repeat": 1,
+      "reason": "You rang the bell"
+     },
+     "valve": {
+      "amount": 20,
+      "repeat": 2,
+      "reason": "Wrong valve"
+     }
+    },
+    "thresholds": [
+     [
+      "gallery",
+      40
+     ],
+     [
+      "warden",
+      70
+     ],
+     [
+      "sluice",
+      100
+     ]
+    ],
+    "serverOnly": []
+   },
+   "initExpect": {
+    "level": 10
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 20,
+      "newlyCrossed": [],
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "You rang the bell",
+        "level": 20
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "valve",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 40,
+      "newlyCrossed": [
+       "gallery"
+      ],
+      "crossed": [
+       "gallery"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "valve",
+     "n": 2,
+     "expect": {
+      "applied": true,
+      "level": 60,
+      "newlyCrossed": [],
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "You rang the bell",
+        "level": 20
+       },
+       {
+        "source": "valve",
+        "amount": 20,
+        "reason": "Wrong valve",
+        "level": 40
+       },
+       {
+        "source": "valve",
+        "amount": 20,
+        "reason": "Wrong valve",
+        "level": 60
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "valve",
+     "n": 3,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 60
+     }
+    },
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 1,
+     "expect": {
+      "applied": false,
+      "reason": "done",
+      "level": 60
+     }
+    },
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 2,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 60,
+      "crossed": [
+       "gallery"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "n_replays",
+   "about": "m4/n4: apply iff n > applied and applied < repeat, then applied += 1. n = 3 arriving before n = 2 applies once and n = 2 then reads as done: that rise is lost, which is why the browser sends one at a time.",
+   "config": {
+    "start": 0,
+    "max": 50,
+    "sources": {
+     "x": {
+      "amount": 5,
+      "repeat": 3,
+      "reason": "X"
+     }
+    },
+    "thresholds": [
+     [
+      "a",
+      50
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "x",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 5
+     }
+    },
+    {
+     "do": "add",
+     "source": "x",
+     "n": 1,
+     "expect": {
+      "applied": false,
+      "reason": "done",
+      "level": 5
+     }
+    },
+    {
+     "do": "add",
+     "source": "x",
+     "n": 3,
+     "expect": {
+      "applied": true,
+      "level": 10
+     }
+    },
+    {
+     "do": "add",
+     "source": "x",
+     "n": 2,
+     "expect": {
+      "applied": false,
+      "reason": "done",
+      "level": 10
+     }
+    },
+    {
+     "do": "add",
+     "source": "x",
+     "n": 4,
+     "expect": {
+      "applied": true,
+      "level": 15
+     }
+    },
+    {
+     "do": "add",
+     "source": "x",
+     "n": 5,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 15
+     }
+    }
+   ]
+  },
+  {
+   "id": "server_only_unknown",
+   "about": "n3: a source named in a deduction list is refused from the browser (server); an undeclared source is unknown; a server-run apply has no n and stops at repeat (used). The last two steps pin the hazard DB18 forbids: a server-run apply of a browser source makes the browser's n = 1 read as done.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "wrong_call": {
+      "amount": 30,
+      "repeat": 1,
+      "reason": "Wrong call"
+     },
+     "bell": {
+      "amount": 10,
+      "repeat": 1,
+      "reason": "Bell"
+     }
+    },
+    "thresholds": [
+     [
+      "t",
+      30
+     ]
+    ],
+    "serverOnly": [
+     "wrong_call"
+    ]
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "wrong_call",
+     "n": 1,
+     "expect": {
+      "applied": false,
+      "reason": "server",
+      "level": 0
+     }
+    },
+    {
+     "do": "add",
+     "source": "nope",
+     "n": 1,
+     "expect": {
+      "applied": false,
+      "reason": "unknown",
+      "level": 0
+     }
+    },
+    {
+     "do": "add",
+     "source": "wrong_call",
+     "server": true,
+     "expect": {
+      "applied": true,
+      "level": 30,
+      "newlyCrossed": [
+       "t"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "wrong_call",
+     "server": true,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 30
+     }
+    },
+    {
+     "do": "add",
+     "source": "bell",
+     "server": true,
+     "expect": {
+      "applied": true,
+      "level": 40
+     }
+    },
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 1,
+     "expect": {
+      "applied": false,
+      "reason": "done",
+      "level": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "tick_gaps",
+   "about": "3.3: the server counts the gap since the last tick; the first tick and any gap over 90 s or not positive add nothing; lastTickAt is always set to now. drift = floor(perMinute * driftMs / 60000).",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {},
+    "thresholds": [
+     [
+      "a",
+      90
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 1000000,
+     "expect": {
+      "activeMs": 0,
+      "lastTickAt": 1000000,
+      "level": 0
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1060000,
+     "expect": {
+      "activeMs": 60000,
+      "level": 1
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1150000,
+     "expect": {
+      "activeMs": 150000,
+      "level": 2
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1240001,
+     "expect": {
+      "activeMs": 150000,
+      "level": 2,
+      "lastTickAt": 1240001
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1840001,
+     "expect": {
+      "activeMs": 150000,
+      "level": 2
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1900001,
+     "expect": {
+      "activeMs": 210000,
+      "level": 3
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1900101
+    },
+    {
+     "do": "tick",
+     "now": 1900201
+    },
+    {
+     "do": "tick",
+     "now": 1900301
+    },
+    {
+     "do": "tick",
+     "now": 1900401
+    },
+    {
+     "do": "tick",
+     "now": 1900501
+    },
+    {
+     "do": "tick",
+     "now": 1900601
+    },
+    {
+     "do": "tick",
+     "now": 1900701
+    },
+    {
+     "do": "tick",
+     "now": 1900801
+    },
+    {
+     "do": "tick",
+     "now": 1900901
+    },
+    {
+     "do": "tick",
+     "now": 1901001,
+     "expect": {
+      "activeMs": 211000,
+      "level": 3
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1900000,
+     "expect": {
+      "activeMs": 211000,
+      "lastTickAt": 1900000
+     }
+    },
+    {
+     "do": "tick",
+     "now": 1960000,
+     "expect": {
+      "activeMs": 271000,
+      "level": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "two_tabs_alternate",
+   "about": "m7: two tabs ticking in turn every 30 s add wall time once (the server cannot tell them apart; each gap runs from the last tick of either). `tab` is informational.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 0,
+     "tab": "A"
+    },
+    {
+     "do": "tick",
+     "now": 30000,
+     "tab": "B"
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "tab": "A"
+    },
+    {
+     "do": "tick",
+     "now": 90000,
+     "tab": "B"
+    },
+    {
+     "do": "tick",
+     "now": 120000,
+     "tab": "A",
+     "expect": {
+      "activeMs": 120000,
+      "level": 2
+     }
+    }
+   ]
+  },
+  {
+   "id": "sanity_cap",
+   "about": "3.3: activeMs never exceeds the saved scenarioClock.elapsedMs + 300000 (elapsedMs given on the step), and never decreases.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 290000,
+    "lastTickAt": 5000000
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 5060000,
+     "elapsedMs": 0,
+     "expect": {
+      "activeMs": 300000,
+      "level": 5
+     }
+    },
+    {
+     "do": "tick",
+     "now": 5120000,
+     "elapsedMs": 0,
+     "expect": {
+      "activeMs": 300000,
+      "level": 5
+     }
+    },
+    {
+     "do": "tick",
+     "now": 5180000,
+     "elapsedMs": 120000,
+     "expect": {
+      "activeMs": 360000,
+      "level": 6
+     }
+    },
+    {
+     "do": "tick",
+     "now": 5240000,
+     "elapsedMs": 0,
+     "expect": {
+      "activeMs": 360000,
+      "level": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "drift_from",
+   "about": "drift.from: driftFromMs is set to activeMs (after adding the tick's gap) at the first tick that sees the global true; play time before it never counts; it latches if the global turns false again.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 2,
+     "from": "briefing_done",
+     "fromDefault": false
+    },
+    "sources": {},
+    "thresholds": [
+     [
+      "a",
+      50
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 0,
+     "expect": {
+      "activeMs": 0,
+      "driftFromMs": null,
+      "level": 0
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "activeMs": 60000,
+      "driftFromMs": null,
+      "level": 0
+     }
+    },
+    {
+     "do": "global",
+     "key": "briefing_done",
+     "value": true
+    },
+    {
+     "do": "tick",
+     "now": 120000,
+     "expect": {
+      "activeMs": 120000,
+      "driftFromMs": 120000,
+      "drift": 0,
+      "level": 0
+     }
+    },
+    {
+     "do": "tick",
+     "now": 180000,
+     "expect": {
+      "activeMs": 180000,
+      "drift": 2,
+      "level": 2
+     }
+    },
+    {
+     "do": "global",
+     "key": "briefing_done",
+     "value": false
+    },
+    {
+     "do": "tick",
+     "now": 240000,
+     "expect": {
+      "driftFromMs": 120000,
+      "level": 4
+     }
+    }
+   ]
+  },
+  {
+   "id": "drift_from_default",
+   "about": "drift.from with the global unset reads the memo's fromDefault (here true).",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "from": "briefing_done",
+     "fromDefault": true
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 0,
+     "expect": {
+      "driftFromMs": 0
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "level": 1
+     }
+    }
+   ]
+  },
+  {
+   "id": "drift_from_stored_false",
+   "about": "A stored false wins over a true fromDefault: drift does not start.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "from": "briefing_done",
+     "fromDefault": true
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "globals": {
+    "briefing_done": false
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 0
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "driftFromMs": null,
+      "level": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "until_own_cap_lodge",
+   "about": "M1: drift's own rise never exceeds until - start. The lodge's start 20, until 35: drift alone stops at 35; a rise on top still counts in full.",
+   "config": {
+    "start": 20,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 35
+    },
+    "sources": {
+     "wrong": {
+      "amount": 10,
+      "repeat": 1,
+      "reason": "Wrong"
+     }
+    },
+    "thresholds": [
+     [
+      "stairs",
+      40
+     ]
+    ],
+    "serverOnly": [
+     "wrong"
+    ]
+   },
+   "init": {
+    "activeMs": 1800000,
+    "lastTickAt": 0
+   },
+   "initExpect": {
+    "level": 35
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "activeMs": 1860000,
+      "drift": 15,
+      "level": 35
+     }
+    },
+    {
+     "do": "add",
+     "source": "wrong",
+     "server": true,
+     "expect": {
+      "applied": true,
+      "level": 45,
+      "newlyCrossed": [
+       "stairs"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "m1_example",
+   "about": "M1's worked example: start 0, until 25, drift at 20, a wrong call of +30 gives 50 (rev 1 gave 30).",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 25
+    },
+    "sources": {
+     "wrong_call": {
+      "amount": 30,
+      "repeat": 1,
+      "reason": "Wrong call"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": [
+     "wrong_call"
+    ]
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "initExpect": {
+    "level": 20
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "wrong_call",
+     "server": true,
+     "expect": {
+      "applied": true,
+      "drift": 20,
+      "level": 50
+     }
+    }
+   ]
+  },
+  {
+   "id": "fall_under_drift",
+   "about": "Q1 and M1: a fall is a real fall; drift keeps earning only up to its own cap and never refills the fall; the crossed mark stays latched.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 25
+    },
+    "sources": {
+     "wrong": {
+      "amount": 30,
+      "repeat": 1,
+      "reason": "Wrong"
+     },
+     "ward": {
+      "amount": -15,
+      "repeat": 1,
+      "reason": "Ward lit"
+     }
+    },
+    "thresholds": [
+     [
+      "a",
+      45
+     ]
+    ],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "wrong",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 50,
+      "newlyCrossed": [
+       "a"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 35,
+      "added": 15,
+      "crossed": [
+       "a"
+      ],
+      "recent": [
+       {
+        "source": "wrong",
+        "amount": 30,
+        "reason": "Wrong",
+        "level": 50
+       },
+       {
+        "source": "ward",
+        "amount": -15,
+        "reason": "Ward lit",
+        "level": 35
+       }
+      ]
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "activeMs": 1260000,
+      "drift": 21,
+      "level": 36
+     }
+    },
+    {
+     "do": "tick",
+     "now": 120000
+    },
+    {
+     "do": "tick",
+     "now": 180000
+    },
+    {
+     "do": "tick",
+     "now": 240000
+    },
+    {
+     "do": "tick",
+     "now": 300000,
+     "expect": {
+      "activeMs": 1500000,
+      "drift": 25,
+      "level": 40
+     }
+    },
+    {
+     "do": "tick",
+     "now": 360000,
+     "expect": {
+      "activeMs": 1560000,
+      "drift": 25,
+      "level": 40,
+      "newlyCrossed": [],
+      "crossed": [
+       "a"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fall_clamp",
+   "about": "start + added is clamped to 0..max at each apply, so a fall at 0 or a rise at max is partly lost, and recent keeps the authored amount.",
+   "config": {
+    "start": 10,
+    "max": 100,
+    "sources": {
+     "ward": {
+      "amount": -15,
+      "repeat": 2,
+      "reason": "Ward"
+     },
+     "wrong": {
+      "amount": 20,
+      "repeat": 1,
+      "reason": "Wrong"
+     },
+     "big": {
+      "amount": 50,
+      "repeat": 2,
+      "reason": "Big"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": -10,
+      "level": 0
+     }
+    },
+    {
+     "do": "add",
+     "source": "wrong",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 10,
+      "level": 20
+     }
+    },
+    {
+     "do": "add",
+     "source": "big",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 60,
+      "level": 70
+     }
+    },
+    {
+     "do": "add",
+     "source": "big",
+     "n": 2,
+     "expect": {
+      "applied": true,
+      "added": 90,
+      "level": 100
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 2,
+     "expect": {
+      "applied": true,
+      "added": 75,
+      "level": 85,
+      "recent": [
+       {
+        "source": "big",
+        "amount": 50,
+        "reason": "Big",
+        "level": 70
+       },
+       {
+        "source": "big",
+        "amount": 50,
+        "reason": "Big",
+        "level": 100
+       },
+       {
+        "source": "ward",
+        "amount": -15,
+        "reason": "Ward",
+        "level": 85
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "crossings_order_and_latch",
+   "about": "3.4: one rise past several marks crosses them in ascending order; a fall never un-crosses; rising past a crossed mark again crosses nothing.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "surge": {
+      "amount": 75,
+      "repeat": 1,
+      "reason": "Surge"
+     },
+     "drain": {
+      "amount": -60,
+      "repeat": 1,
+      "reason": "Drain"
+     },
+     "nudge": {
+      "amount": 5,
+      "repeat": 3,
+      "reason": "Nudge"
+     }
+    },
+    "thresholds": [
+     [
+      "a",
+      25
+     ],
+     [
+      "b",
+      50
+     ],
+     [
+      "c",
+      75
+     ],
+     [
+      "d",
+      100
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "nudge",
+     "n": 1,
+     "expect": {
+      "level": 5,
+      "newlyCrossed": []
+     }
+    },
+    {
+     "do": "add",
+     "source": "surge",
+     "n": 1,
+     "expect": {
+      "level": 80,
+      "newlyCrossed": [
+       "a",
+       "b",
+       "c"
+      ],
+      "crossed": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "drain",
+     "n": 1,
+     "expect": {
+      "level": 20,
+      "newlyCrossed": [],
+      "crossed": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "nudge",
+     "n": 2,
+     "expect": {
+      "level": 25,
+      "newlyCrossed": [],
+      "crossed": [
+       "a",
+       "b",
+       "c"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "exact_at",
+   "about": "A mark crosses when level >= at, including exactly at; max itself is reachable.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "step": {
+      "amount": 25,
+      "repeat": 4,
+      "reason": "Step"
+     }
+    },
+    "thresholds": [
+     [
+      "a",
+      25
+     ],
+     [
+      "b",
+      100
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "step",
+     "n": 1,
+     "expect": {
+      "level": 25,
+      "newlyCrossed": [
+       "a"
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "step",
+     "n": 2,
+     "expect": {
+      "level": 50,
+      "newlyCrossed": []
+     }
+    },
+    {
+     "do": "add",
+     "source": "step",
+     "n": 3,
+     "expect": {
+      "level": 75,
+      "newlyCrossed": []
+     }
+    },
+    {
+     "do": "add",
+     "source": "step",
+     "n": 4,
+     "expect": {
+      "level": 100,
+      "newlyCrossed": [
+       "b"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "crossing_by_drift",
+   "about": "A tick whose drift reaches a mark crosses it; two marks can pass on one tick.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 10
+    },
+    "sources": {},
+    "thresholds": [
+     [
+      "a",
+      10
+     ],
+     [
+      "b",
+      20
+     ],
+     [
+      "c",
+      25
+     ]
+    ],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 0,
+     "expect": {
+      "level": 0,
+      "newlyCrossed": []
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "level": 10,
+      "newlyCrossed": [
+       "a"
+      ]
+     }
+    },
+    {
+     "do": "tick",
+     "now": 150000,
+     "expect": {
+      "activeMs": 150000,
+      "level": 25,
+      "newlyCrossed": [
+       "b",
+       "c"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "float_order",
+   "about": "Drift is computed in IEEE doubles in exactly this order: floor((perMinute * driftMs) / 60000). 0.57 * 6000000 / 60000 is 56.99999999999999 in both JS and Ruby, so the level is 56, not 57. Both models must agree.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 0.57
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 6000000,
+    "lastTickAt": 0
+   },
+   "initExpect": {
+    "level": 56
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "activeMs": 6060000,
+      "drift": 57,
+      "level": 57
+     }
+    }
+   ]
+  },
+  {
+   "id": "recent_last_three",
+   "about": "recent keeps the last three applies, oldest first, each with the authored amount, the reason and the level after.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "a": {
+      "amount": 1,
+      "repeat": 5,
+      "reason": "A"
+     },
+     "b": {
+      "amount": 2,
+      "repeat": 5,
+      "reason": "B"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "a",
+     "n": 1
+    },
+    {
+     "do": "add",
+     "source": "b",
+     "n": 1
+    },
+    {
+     "do": "add",
+     "source": "a",
+     "n": 2
+    },
+    {
+     "do": "add",
+     "source": "b",
+     "n": 2,
+     "expect": {
+      "level": 6,
+      "recent": [
+       {
+        "source": "b",
+        "amount": 2,
+        "reason": "B",
+        "level": 3
+       },
+       {
+        "source": "a",
+        "amount": 1,
+        "reason": "A",
+        "level": 4
+       },
+       {
+        "source": "b",
+        "amount": 2,
+        "reason": "B",
+        "level": 6
+       }
+      ],
+      "appliedCounts": {
+       "a": 2,
+       "b": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "fall_below_start_under_drift",
+   "about": "R1 M2: the level is clamped, drift included. Start 10, drift 20 (level 30), a -35 fall reaches 0 (added -30); the old start+added clamp stopped at 20. Drift then stays at its own cap and the level stays 0.",
+   "config": {
+    "start": 10,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 30
+    },
+    "sources": {
+     "deep": {
+      "amount": -35,
+      "repeat": 1,
+      "reason": "Deep ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "deep",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": -30,
+      "level": 0,
+      "recent": [
+       {
+        "source": "deep",
+        "amount": -35,
+        "reason": "Deep ward",
+        "level": 0
+       }
+      ]
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "drift": 20,
+      "level": 0
+     }
+    }
+   ]
+  },
+  {
+   "id": "fall_under_drift_no_rises",
+   "about": "R1 M2: start 0, until 25, drift at 20, no rises, a -15 fall: the level falls to 5 (the old clamp left it at 20 while the toast said it fell).",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 25
+    },
+    "sources": {
+     "ward": {
+      "amount": -15,
+      "repeat": 1,
+      "reason": "Ward lit"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": -15,
+      "level": 5
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {
+      "drift": 21,
+      "level": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "rise_at_max_under_drift_then_fall",
+   "about": "R1 M2: a rise past max under drift keeps no hidden reserve: the level is 100 and added 80, +15 more changes nothing, and a -15 fall then reads 85.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1,
+     "until": 20
+    },
+    "sources": {
+     "big": {
+      "amount": 90,
+      "repeat": 1,
+      "reason": "Big"
+     },
+     "more": {
+      "amount": 15,
+      "repeat": 1,
+      "reason": "More"
+     },
+     "ward": {
+      "amount": -15,
+      "repeat": 1,
+      "reason": "Ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 1200000,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "big",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 80,
+      "level": 100
+     }
+    },
+    {
+     "do": "add",
+     "source": "more",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 80,
+      "level": 100
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 65,
+      "level": 85
+     }
+    }
+   ]
+  },
+  {
+   "id": "server_run_unknown",
+   "about": "R1 m4, F12: a server-run apply of an undeclared source is a no-op (unknown) and changes nothing. (bad_request is the controller's 422, DB-C's test, not the model's.)",
+   "config": {
+    "start": 5,
+    "max": 100,
+    "sources": {
+     "bell": {
+      "amount": 10,
+      "repeat": 1,
+      "reason": "Bell"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "nope",
+     "server": true,
+     "expect": {
+      "applied": false,
+      "reason": "unknown",
+      "level": 5,
+      "added": 0,
+      "appliedCounts": {}
+     }
+    }
+   ]
+  },
+  {
+   "id": "tick_gap_zero_no_clock",
+   "about": "R1 m3, m4: a tick at the same time as the last adds nothing; a tick with no elapsedMs (absent clock) has no cap, even far past a 5-minute run.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {},
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 3000000,
+    "lastTickAt": 9000000
+   },
+   "steps": [
+    {
+     "do": "tick",
+     "now": 9000000,
+     "expect": {
+      "activeMs": 3000000,
+      "level": 50
+     }
+    },
+    {
+     "do": "tick",
+     "now": 9060000,
+     "expect": {
+      "activeMs": 3060000,
+      "level": 51
+     }
+    }
+   ]
+  },
+  {
+   "id": "drift_past_max_applies_from_clamped_level",
+   "about": "A-m1 (DOOM_BUILD_R1): an apply starts from the clamped level, not the raw sum. Drift pushes start + added + drift to 105 while the shown level is 100; a -10 then reads 90 (added 75), with no hidden reserve.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {
+     "big": {
+      "amount": 90,
+      "repeat": 1,
+      "reason": "Big"
+     },
+     "ward": {
+      "amount": -10,
+      "repeat": 1,
+      "reason": "Ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 0,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "big",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 90,
+      "level": 90
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 120000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 180000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 240000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 300000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 360000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 420000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 480000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 540000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 600000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 660000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 720000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 780000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 840000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 900000,
+     "expect": {
+      "level": 100,
+      "drift": 15
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 75,
+      "level": 90
+     }
+    }
+   ]
+  },
+  {
+   "id": "tuple_sources_reason_quiet_default_repeat",
+   "about": "A-M1 (DOOM_BUILD_R1): the memo's tuple form is [amount, repeat, reason, quiet?]. recent carries the reason, and quiet: true only when set; a two-element tuple has repeat 1 in both models; the object form with quiet behaves the same.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "bell": [
+      10,
+      2,
+      "Bell rung"
+     ],
+     "hush": [
+      5,
+      1,
+      "Hushed",
+      true
+     ],
+     "two": [
+      7
+     ],
+     "obj": {
+      "amount": 3,
+      "repeat": 1,
+      "reason": "Object form",
+      "quiet": true
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 10,
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "Bell rung",
+        "level": 10
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "hush",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 15,
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "Bell rung",
+        "level": 10
+       },
+       {
+        "source": "hush",
+        "amount": 5,
+        "reason": "Hushed",
+        "level": 15,
+        "quiet": true
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "two",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 22
+     }
+    },
+    {
+     "do": "add",
+     "source": "two",
+     "n": 2,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 22
+     }
+    },
+    {
+     "do": "add",
+     "source": "obj",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 25,
+      "recent": [
+       {
+        "source": "hush",
+        "amount": 5,
+        "reason": "Hushed",
+        "level": 15,
+        "quiet": true
+       },
+       {
+        "source": "two",
+        "amount": 7,
+        "reason": null,
+        "level": 22
+       },
+       {
+        "source": "obj",
+        "amount": 3,
+        "reason": "Object form",
+        "level": 25,
+        "quiet": true
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

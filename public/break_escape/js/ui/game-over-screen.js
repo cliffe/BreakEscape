@@ -5,15 +5,31 @@
 
 import { CombatEvents } from '../events/combat-events.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
+import { markRespawn } from '../systems/player-health.js';
+import { respawnCheckpointFor } from '../core/respawn-checkpoint.js';
 
 export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
+export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
-/** "Knocked out by <name>." when the cause names someone, else the generic line. */
+/** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
+export function respawnNote(scenario, globals) {
+  return respawnCheckpointFor(scenario, globals, true) ? RESPAWN_NOTE_CHECKPOINT : RESPAWN_NOTE;
+}
+
+/**
+ * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
+ * with "The" or "One of" reads mid-sentence in lower case ("Knocked out by one of the circle."). "A" and
+ * "An" are also first names ("An Nguyen"), so those are lowered only when the NPC is flagged
+ * `roleLabel: true` in the scenario (cause.roleLabel).
+ */
 export function knockoutMessage(cause) {
   const name = cause && typeof cause.name === 'string' ? cause.name.trim() : '';
-  return name ? `Knocked out by ${name}.` : DEFEATED_TEXT;
+  if (!name) return DEFEATED_TEXT;
+  const re = cause.roleLabel === true ? /^(The|One|An|A)(?= )/ : /^(The|One(?= of ))(?= )/;
+  const mid = name.replace(re, (w) => w.toLowerCase());
+  return `Knocked out by ${mid}.`;
 }
 
 export class GameOverScreen {
@@ -163,6 +179,8 @@ export class GameOverScreen {
 
   show() {
     if (!this.isShowing) {
+      const note = this.overlay.querySelector('#game-over-respawn-note');
+      if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
       this.overlay.style.display = 'flex';
       this.isShowing = true;
 
@@ -190,6 +208,8 @@ export class GameOverScreen {
     if (window.playerHealth) {
       window.playerHealth.reset();
     }
+    // ...and marked, so the reload is full health even if that sync is late (player-health.js)
+    markRespawn();
 
     // Hostile NPCs that aren't knocked out calm down and go back to their posts
     // (7.1d): the reset is saved before the reload, so the player doesn't wake

@@ -100,3 +100,67 @@ test('a {} default for submittedVar is not a submission; a non-empty object is',
     const done = make(base({ submittedVar: 'form_answers' }), { form_answers: { s1: 's1a', s2: 's2b' } });
     assert.equal(done._submitted, true);
 });
+
+// ── R3-E2 (R3-6.3(c), R3-6.4): sectionDefaults and the label keys, all opt-in ──────
+test('label keys: refLabel, managerLabel, submitLabel, submittedLabel replace the hard-coded text', () => {
+    const mg = make(base({ refLabel: 'Ref', managerLabel: 'Insider-risk lead', submitLabel: 'Send to HR', submittedLabel: 'Review recorded', formTitle: 'Review form' }));
+    assert.match(mg.consoleSubtitle(), /Ref: REF-1 — Insider-risk lead: Ms X$/);
+    assert.equal(mg.params.title, 'Review form');
+    const btn = mg.gameContainer.querySelector('#cdf-submit-btn');
+    assert.equal(btn.textContent, 'Send to HR');
+    assert.match(mg.gameContainer.querySelector('#cdf-submitted-badge').textContent, /Review recorded — REF-1/);
+    pick(mg, 's1', 's1a');
+    pick(mg, 's2', 's2a');
+    mg._onSubmit();
+    assert.equal(btn.textContent, 'Review recorded');
+});
+
+test('label keys: absent means today\'s text', () => {
+    const mg = make(base());
+    assert.match(mg.consoleSubtitle(), /Policy Ref: REF-1 — Claims Manager: Ms X$/);
+    assert.equal(mg.params.title, 'Coverage Recommendation Form');
+    const btn = mg.gameContainer.querySelector('#cdf-submit-btn');
+    assert.equal(btn.textContent, '[SUBMIT RECOMMENDATION ▶]');
+    assert.match(mg.gameContainer.querySelector('#cdf-submitted-badge').textContent, /RECOMMENDATION LOGGED/);
+    pick(mg, 's1', 's1a');
+    pick(mg, 's2', 's2a');
+    mg._onSubmit();
+    assert.equal(btn.textContent, 'RECOMMENDATION SUBMITTED');
+});
+
+test('label keys are text, never markup', () => {
+    const mg = make(base({ submitLabel: '<img src=x onerror="window.__p=1">', submittedLabel: '<b>done</b>' }));
+    assert.equal(mg.gameContainer.querySelector('#cdf-submit-btn img'), null);
+    assert.equal(mg.gameContainer.querySelector('#cdf-submitted-badge b'), null);
+});
+
+test('sectionDefaults: a truthy global pre-selects that option; the rest start blank', () => {
+    const md = base({ sectionDefaults: { s1: { fromGlobal: 'referred_s1', value: 's1b' }, s2: { fromGlobal: 'referred_s2', value: 's2b' } } });
+    const mg = make(md, { referred_s1: true, referred_s2: false });
+    assert.equal(mg._checked('s1').value, 's1b');
+    assert.equal(mg._checked('s2'), null);
+    assert.ok(mg._checked('s1').closest('.cdf-radio-row').classList.contains('cdf-selected'));
+    assert.equal(mg.gameContainer.querySelector('#cdf-submit-btn').disabled, true, 'one section still open');
+    pick(mg, 's2', 's2a');
+    assert.equal(mg.gameContainer.querySelector('#cdf-submit-btn').disabled, false);
+    mg._onSubmit();
+    assert.equal(window.gameState.globalVariables.decision, 's1b', 'the default counts as the answer');
+});
+
+test('sectionDefaults: the player can change it, a bad value or section is ignored, and a saved submission wins', () => {
+    const md = base({ submittedVar: 'form_answers', sectionDefaults: {
+        s1: { fromGlobal: 'g', value: 's1b' }, s2: { fromGlobal: 'g', value: 'no_such_option' }, ghost: { fromGlobal: 'g', value: 'x' }, s3: 'junk' } });
+    const mg = make(md, { g: true });
+    assert.equal(mg._checked('s1').value, 's1b');
+    assert.equal(mg._checked('s2'), null, 'a value that names no option leaves it blank');
+    pick(mg, 's1', 's1a');
+    assert.equal(mg._checked('s1').value, 's1a');
+    const done = make(md, { g: true, form_answers: { s1: 's1a', s2: 's2b' } });
+    assert.equal(done._checked('s1').value, 's1a', 'the saved answer, not the default');
+    assert.equal(done._submitted, true);
+});
+
+test('sectionDefaults absent: nothing pre-selected (default unchanged)', () => {
+    const mg = make(base(), { referred_s1: true });
+    assert.equal(mg._checked('s1'), null);
+});
