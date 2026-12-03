@@ -322,7 +322,7 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
             That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -343,7 +343,7 @@ Report Ravi Menon as a cultist? I'll act on it.
             That's a wrong one. Ravi Menon was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -364,7 +364,7 @@ Report Delphine Oduya as a cultist? I'll act on it.
             That's a wrong one. Delphine Oduya was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -385,7 +385,7 @@ Report Tomasz Wrona as a cultist? I'll act on it.
             That's a wrong one. Tomasz Wrona was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -406,7 +406,7 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
             That's a wrong one. Mei Lin Hargreaves was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -443,7 +443,7 @@ Name her to her face? It can't be taken back.
             That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
@@ -464,7 +464,7 @@ Have her stopped at the vestry? It counts as naming her.
             That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
-            No getting every call right now. The rest still count.
+            There's no getting every call right now. The rest still count.
         }
     }
     -> hub.choices
