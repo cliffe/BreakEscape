@@ -218,3 +218,29 @@ and before any showcase release**. Add it to §6 as a wave-5 entry condition.
 
 `/data/tmp/scratch/ded-fpr/`: `patch.rb`, `patch2.rb`, `patch3.rb`, `scenario.json.erb`, `probe.log`, `probe2.log`,
 `probe3.log`. Probe 1 is the plan's FP-3 data. Probe 2 is FP-2's rewards. Probe 3 is the B1 and B2(a) alternative.
+
+---
+
+## Response to R1
+
+Answered in `showcase/SC3_FAVOUR_PULL_PLAN.md` rev 2 (3 December 2026). Section numbers are rev 2's.
+
+| Item | Decision | Where in rev 2 |
+|---|---|---|
+| **B1** close trigger writes a server global | Accepted, as R1's fix. `t_sc3_pass_off_closed` is dropped. Both pass timers keep `cancelOnGlobal: deduction_closed`; each timer action (`give_item` of the pass, `set_global sc3_it_pass_sent`) gains `"condition": "!globalVars.sc3_pass_off"`. The give-item-condition warning is expected and listed | §4 data table (timers, triggers rows); §6 FP-B proof; §8 `-checked` |
+| **B2** `remove_item` of the pass is DL14 | Option (a): `revoke_card sc3_it_card`, with `"revoked_card_ids": []` declared. The validator is not changed (option (b) not taken). The pass stays in the kit as a dead card and HaX says so. The grant-and-revoke warning is expected | §4 data table, "Server teeth"; §7; §8 `-late`; §11 |
+| **S1** price stated, not felt | Accepted. HaX's cancel message names the forum's admin console | §4 "Fair"; HaX mapping row |
+| **S2** price only after the fetch | Accepted, as a recommendation built by default, not an owner question: one shared price line in both asks (the one place every favour-taker hears before fetching, since the offer can open after the door try), HaX's door line (offer variant), and the confirm | §4 "Fair" points 1-3; §6 FP-D; §8 `-checked`; §10 note |
+| **S3** stale pointers to the cupboard | HaX's `start_tip` gains a drawer line when `sc3_pass_off or sc3_drawer_open`. `ask_shelf` left alone. The drawer observation drops "Locked; " | §3 data table (`:733`); §4 ink targets |
+| **S4** second asker / waiter promised an open drawer; Wren's note | A drawer-already-open variant ("Bring it back and I'll owe you one.") for both askers' `start`, `ask_favour` and `code_again`, on `sc3_drawer_open` (client-only global from an `item_unlocked` HaX mapping, never in a reward, to avoid B1's fault) or either `deduction_favour_*`. The door bark fires before any drawer opens, so needs no variant. Wren's notes state the cancellation, true in both cases | §3 data and ink tables; §4 notes row; §8 master-key step, `-backfire` |
+| **S5** proof jobs not in the sweep | FP-B adds `sc3-favours-checked`, `-backfire-checked` and `-late` to JOBS (`tools/playtest/se/run-suite.sh:66`), `-cardholder` left out. New FP-P0 re-runs `-declined` before FP-B | §6 FP-P0, FP-B, FP-P; §8 |
+| **S6** time to the call | FP-P logs door-to-book and door-to-call per lane; §9 judges the pull first on what players say | §5 note; §6 FP-P; §9 |
+| **S7** locker door | Not a blocker to FP-B or FP-P. Entry condition for wave 5 and any release: fixed, or shown clear by a keyboard-walk probe both ways. Route is OQ5 (recommend probe first) | §6 "Locker door" row; §9; §10 OQ5; §11 |
+| **M1** guest-card leftovers | Added: `sc3_manager.ink:13` VAR, header lines 3-4, `debriefLine` `:1556`, `_why` `:1557`; the static grep covers them | §3 tables; §8 static proof |
+| **M2** "That's what the favour cost." | Now "That's the price you knew about." | §4 HaX mapping row |
+| **M3** no server teeth | Closed mostly by B2(a): the revocation is merged grow-only on the server and the RFID checks refuse the card. The remaining gap (a client that never syncs it) goes in §19's teeth audit | §4 "Server teeth" |
+| **M4** pass landing as the favour lands | Closed by the timer condition and by the revocation (by `card_id`, so a late card is dead too) | §4 "Server teeth" |
+| **M5** Pike's drawer offer as a hint | On the §9 watch list; a fair hint, not a red herring | §3 "Pike's offer"; §9 |
+| **M6** label lands at the hand-over | `-backfire` checks the label straight after the hand-over, before the book; also Osei cleared by count before the scanner | §8 `-backfire` |
+| **OQ1-OQ4** | Unchanged, R1 agreed. OQ3 records the retirement in JOBS and §19 | §10 |
+| **OQ5 (R1's)** | Not an owner question (built by default, see S2). Rev 2's OQ5 is the locker-door route | §10 |
