@@ -86,7 +86,7 @@ VAR call_is_callback = false
 - As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in. Slowly, on its own. Every wrong name brings it in fast. #delivery: slow, dry
+The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast. #delivery: slow, dry
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -105,7 +105,7 @@ The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in. Slowly, on its own. Every wrong name brings it in fast.
+The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
