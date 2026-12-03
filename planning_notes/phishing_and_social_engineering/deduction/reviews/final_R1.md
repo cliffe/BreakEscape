@@ -443,3 +443,71 @@ No other `tools/playtest/se/` or `showcase/` step asserts "Noted" or the old nud
 - PM-5 fixed: tests for a refused claim and an errored claim in a batch (`social-deduction-runtime.test.mjs`): both flush with nothing added.
 - PM-6 left as is.
 - Bridges: `deduction-b` 75/75, `deduction-d-end` 76/76, `sc1-board` 59/59 (port 3044). They match the batch toast by text ("Noted: N clues from <place>") and held facts, and the nudge by pattern. The vacuous B5 device-count steps now count the batch toast. SC1 Thorne's nudge is "Check how many there are." (a guilty-count decision). One d-end run failed on a missing Sato nudge under load 36 and passed on rerun (not reproduced).
+
+## Pre-mission round 2 (Opus delta)
+
+Reviewer: fresh, read-only (Opus). Delta: 72bbdf457 (PM-1 to PM-5 fixes, bridges), read beside fixture C's 361d45ae9 (`pigeonholeUnfound`, `byCountLine(…, held)`). Scratch: `/data/tmp/scratch/ded-PMr2/` (`dump.rb` renders the 10 case scenarios; `probe.mjs` builds the public board model for every held set, with the server's skeleton and no `solution`; `fin2.rb` runs `deduction_finish_ends?` on an unsaved `Game` per fixture).
+
+Runs: `bin/test-js` on `social-apply-actions-deduction` (40/40), `social-deduction-runtime` (53/53), `social-deduction-board-model` (24/24); `deduction_finish_test.rb` 11 runs, 0 failures; `bin/rubocop` on both Ruby files, no offences. Bridges were read, not re-run.
+
+### 1. PM-1: can anything name a marked clue or an owner before disclosure?
+
+- **Nudge (board and runtime toast).** Both go through `nudgeHowLine` (`deduction-model.js:210`, `deduction-runtime.js:1096`). The filter (`deduction-strings.js:242`) keeps only `how: 'count'` entries on an unmarked clue. A `count` entry is pushed only when `remaining[c] <= 0` (`social-deduction.js:152-155`), so every copy is held on other cards. Probe over all 10 fixtures with `nudge` forced on (every subset for the 12-cell cases, 30,019 sets for A and D): 0 lines name a marked label, and 0 named clues are short of a held full count or held on the nudged suspect's own card.
+- **Board elimination lines.** Before disclosure the board shows only the counts and "what is left" lines (`deduction-model.js:135-168`), built from held cells and the public skeleton. They are not in the delta and name no owner the counts don't already imply.
+- **C's `pigeonholeUnfound`.** It is used only in `byCountLine`, and that is called only from `buildDebriefModel` (`deduction-model.js:557`). The view opens the debrief only when `cv.disclosed === true` (`deduction-view.js:389`), and the server sends `reveal` only once the case is disclosed (`deduction_case.rb:146`). It cannot show before close. The string sits beside `nudgeHowCountClue` in the same table and does not conflict with it. `held === false` is worked out from the reveal-merged cells and the current held set, so a cell found after the verdict reads as plain `pigeonhole`, which is correct.
+- **Debrief before close.** It is gated as above.
+- **New: the line's form now tells the direction (PM2-1).** A named line ("Check the counts for X.") comes only from a counted-out unmarked clue, which in most fixtures means a clear call. The bare "Check the counts." is now left for pigeonhole and markedForced decisions, which are guilty calls. Probe tallies (form, then true status):
+  - B, SC3, SC4, SC5, SC6: named means clear and bare means guilty, every time (B: 1,256 named, all clear; 488 bare, all guilty).
+  - A: named means clear every time; bare is mixed.
+  - Only C and D mix both forms.
+
+  Nothing unearned leaks, because the status follows from held cells. But the second line now says which way to call, which the old pigeonhole naming also did, more bluntly. This is better than before PM-1 but still a tell.
+
+### 2. PM-2: the 6 s flush
+
+- **Double toast.** None for the same cell. After the limit, `flush()` shows N for what has settled and sets `shown`. A claim that answers later goes through `add()` (via `grantEntries`, then `apply-actions.js:297`) and toasts on its own as "Noted" with its label, plus its own ready toast. It was never counted in N. That makes two toasts for one action, which is the intended trade-off and acceptable. A late cell with no label is granted silently (`add()` skips the toast); every fixture cell has a label.
+- **Timer.** The timer is never stored or cleared (`apply-actions.js:754`). On a reload the page's timers die with it, so it never fires. The replay (`savedEntries`, options `{}`) toasts each cell on its own, as before. If the runtime is uninstalled in-page, the callback only calls `flush()`, which is a no-op once shown, or one late toast. It is harmless. The timer is set only when a claim is still open, so a non-case scenario (invariant 6) never creates one.
+- **Bridge risk (PM2-6).** Bridge steps that pin an exact batch count (B :168 `dev`, B :169/:174 `__dev2 === 1`, SC1 :92 `3 clues … ===1`) will split into "N-1 clues" plus a lone "Noted" if the serial claim queue takes more than 6 s under load. This fits the one d-end load failure recorded above.
+
+### 3. PM-3: `deduction_finish_ends?` against `game.rb`
+
+`deduction_case.rb:767-769` now matches `check_aim_completion` (`game.rb:7791-7796`): optional tasks are dropped when any task is required, and all are kept when every task is optional. There is one harmless difference: a conclusion aim whose required tasks are already complete, where Finish settles only an optional task, reads false. That aim has already completed, so false is right. The test (`deduction_finish_test.rb:299-311`) fails on a revert: with `bonus` kept, `ids.all?(&settled)` is false. There is no test for an all-optional conclusion aim (info).
+
+Finish line on all 10 (`fin2.rb`, no verdicts, nothing completed): SC1 true (now through the aim as well as the music clause), SC2 false, SC3 true, SC4 true, SC5 true, SC6 true, A false, B true, C true, D true. The values are the same as before, so no Finish line changed.
+
+### 4. Bridges: honest?
+
+- **B :69, :120 (nudge), d-end :128-133, SC1 :123/:126.** The regexes now accept the old bare form or the new named form (`counts( for [^.]+)?\.`). That is not weaker than before, but it does not pin PM-1's choice either (PM2-7). SC1 Thorne's "Check how many there are." is correct: it is a guilty-count decision, and `nudgeHowLine` checks `guiltyCount` first (`deduction-strings.js:241`).
+- **B :120.** The Haddad/Morgan "Noted" per-cell checks became `__held()` checks. The cells are still proven held, but the HR summary's batch toast ("Noted: 2 clues from the HR summary in the cabinet") is now asserted nowhere in B, and the step's comment still says "were each noted" (PM2-4).
+- **B :168, :169, :174 (B5).** These are honest and no longer vacuous. :169 records `__dev2` and fails unless it is exactly 1. :174 needs the count unchanged and `__dev2 === 1`. A second or third open of the list cannot re-toast, because `t_b_device_list` is `once: true` and the cells are flip-only. :168 also pins the badge-log batch ("4 clues") and the three device cells held. Before this change, :169 and :174 compared 0 to 0.
+- **SC1 :59, :92, :117, :136.** Each per-cell label toast became the exact batch text plus the held global. These are honest replacements.
+
+### 5. Other
+
+- The sweep test (`social-deduction-board-model.test.mjs:333-347`) runs only on the JSON fixture `A`, because `B` has no marked clue and is skipped. It uses only the 19 prefix held sets. The outcome line "every fixture and every held set" overstates it (PM2-3). The probe above fills the gap for this review, but the test would not catch a regression in the real scenarios.
+- PM-4 is only partly fixed (PM2-2). "for" helps with noun labels, but the real labels are mostly predicate phrases or capitalised: "Check the counts for had the study code." (SC1), "… for went in outside their role." (B), "… for signed out the crypt key." (SC4), "… for In the Archive." (A, D).
+
+### Findings
+
+| Id | Sev | Where | Finding | Smallest fix |
+|---|---|---|---|---|
+| PM2-1 | Minor (design call) | `deduction-strings.js:237-244` | Named vs bare count line now tracks clear vs guilty (exactly so in B, SC3-SC6; named means clear in A). Earned information only, but the nudge's second line tells the direction. | Pick one: always the bare "Check the counts." for a count decision; or for a guilty pigeonhole decision name the counted-out *held* clue of that slot when there is one, so both directions can be named. Orchestrator's call. |
+| PM2-2 | Minor | `deduction-strings.js:74`; clue labels in all 10 fixtures | PM-4 is only partly fixed: predicate labels and capitalised labels read badly after "for". | Quote the label (`Check the counts for "<clue label>".`), or use the clue's `clause` where set. |
+| PM2-3 | Minor | `social-deduction-board-model.test.mjs:333-347`; outcomes line above | The sweep covers one JSON fixture and its prefix sets, not every fixture and every held set. | Run it on the rendered case scenarios (as `probe.mjs` does), or reword the outcome. |
+| PM2-4 | Minor | `bridge-deduction-b.jsonl:120` | The HR summary batch toast is no longer asserted anywhere in B, and the step's comment is stale. | Add `/^Noted: 2 clues from the HR summary in the cabinet$/` with count === 1, and fix the comment. |
+| PM2-5 | Info | `apply-actions.js:754` | The flush timer is never cleared. It is harmless (a no-op after shown; dies on reload). | Leave. |
+| PM2-6 | Info | B :168/:169/:174, SC1 :92 | Exact batch counts can split under load once claims take over 6 s. | Note in the suite's flake list; raise the limit only if it recurs. |
+| PM2-7 | Info | B :69, :120; d-end :128-133 | The nudge regexes accept either form, so the PM-1 choice is not pinned in a live run. | Pin the exact line once PM2-1 is decided. |
+
+### Severity table (pre-mission round 2)
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 0 | |
+| Minor | 4 | PM2-1, PM2-2, PM2-3, PM2-4 |
+| Info | 3 | PM2-5, PM2-6, PM2-7 |
+
+PM-1, PM-2, PM-3 and PM-5 are confirmed fixed. PM-4 is partly fixed and carried as PM2-2. PM-6 was left by choice.
+
+**Verdict: clean of blockers and majors. Under the round rules the pre-mission loop closes here.** The four minors go on the open list. PM2-1 needs the orchestrator's design call before the first real mission's blind run.
