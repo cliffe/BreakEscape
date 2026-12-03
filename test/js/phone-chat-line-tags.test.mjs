@@ -234,3 +234,47 @@ test('a line with no #verdict still returns at once (no extra wait for other tag
     await mg.continueStory();
     assert.ok(Date.now() - t0 < 40);
 });
+
+// Closing the phone during a #verdict's wait: the loop must not keep reading a dead conversation (slice 4 delta, 3b).
+test('continueStory: the phone closed during the verdict wait stops the loop and keeps the text', async () => {
+    const { mg, globals } = harness({ slowDelay: 30 });
+    globals.deduction_outcome_s = '';
+    const conv = story(globals, { lines: [
+        () => ({ text: 'Done.', tags: ['verdict:report:s'] }),
+        () => ({ text: 'Never read.' })
+    ] });
+    let reads = 0;
+    const cont = conv.continue.bind(conv);
+    conv.continue = () => { reads++; return cont(); };
+    mg.conversation = conv;
+    const run = mg.continueStory();
+    await tick();
+    mg.conversation = null;   // cleanup() nulls it
+    await run;
+    assert.equal(reads, 1, 'no second line read');
+    assert.equal(mg.presented.length, 0);
+    assert.deepEqual(mg.kept[0].messages, ['Done.']);
+});
+
+test('handleChoice: closed during the verdict wait on the choice reply stops too (first result and loop)', async () => {
+    for (const where of ['first', 'loop']) {
+        const { mg, globals } = harness({ slowDelay: 30 });
+        const conv = story(globals, { lines: where === 'first'
+            ? [() => ({ text: 'Done.', tags: ['verdict:report:s'] }), () => ({ text: 'Never.' })]
+            : [() => ({ text: 'Hm.' }), () => ({ text: 'Done.', tags: ['verdict:report:s'] }), () => ({ text: 'Never.' })] });
+        let reads = 0;
+        const cont = conv.continue.bind(conv);
+        conv.continue = () => { reads++; return cont(); };
+        mg.conversation = conv;
+        mg.ui.addChoices = () => {};
+        mg._showStoryLine = async () => true;
+        mg.saveStoryState = () => {};
+        mg.complete = () => {};
+        const run = mg.handleChoice(0);
+        await tick();
+        mg.conversation = null;
+        await run;
+        assert.equal(reads, where === 'first' ? 1 : 2, `${where}: nothing read after the close`);
+        assert.equal(mg.kept.length, 1, `${where}: output kept`);
+    }
+});

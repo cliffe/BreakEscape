@@ -866,13 +866,25 @@ export class PhoneChatMinigame extends MinigameScene {
             // the line, so the next continue() must see its #set_global (F16)
             if (result.tags && result.tags.length > 0) {
                 accumulatedTags.push(...result.tags);
-                { const wait = this._applyLineTags(result.tags, npcId, conversation); if (wait) await wait; }
             }
 
             // Collect text (a line tagged #speaker:player comes back as "You: …")
             const stepLines = phoneStepLines(result.text, result.tags);
             accumulatedMessages.push(...stepLines);
             accumulatedDeliveries.push(...stepDeliveries(stepLines.length, deliveryFromTags(result.tags)));
+
+            // A #verdict line holds the story until the answer is in. The phone may close
+            // during that wait: the dead conversation must not keep reading lines.
+            if (result.tags && result.tags.length > 0) {
+                const wait = this._applyLineTags(result.tags, npcId, conversation);
+                if (wait) {
+                    await wait;
+                    if (this.conversation !== conversation) {
+                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                        return;
+                    }
+                }
+            }
 
             // Stop conditions:
             // 1. Story has ended
@@ -1407,11 +1419,20 @@ export class PhoneChatMinigame extends MinigameScene {
         // Process the first result from makeChoice
         if (firstResult.tags && firstResult.tags.length > 0) {
             accumulatedTags.push(...firstResult.tags);
-            { const wait = this._applyLineTags(firstResult.tags, npcId, conversation); if (wait) await wait; }
         }
         const firstLines = phoneStepLines(firstResult.text, firstResult.tags);
         accumulatedMessages.push(...firstLines);
         accumulatedDeliveries.push(...stepDeliveries(firstLines.length, deliveryFromTags(firstResult.tags)));
+        if (firstResult.tags && firstResult.tags.length > 0) {
+            const wait = this._applyLineTags(firstResult.tags, npcId, conversation);
+            if (wait) {
+                await wait;
+                if (this.conversation !== conversation) {
+                    this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                    return;
+                }
+            }
+        }
 
         // Keep reading lines until we get choices or the story ends
         while (lastResult.canContinue && (!lastResult.choices || lastResult.choices.length === 0)) {
@@ -1428,13 +1449,25 @@ export class PhoneChatMinigame extends MinigameScene {
             // Collect tags, applying each line's state as ink continues (F16)
             if (result.tags && result.tags.length > 0) {
                 accumulatedTags.push(...result.tags);
-                { const wait = this._applyLineTags(result.tags, npcId, conversation); if (wait) await wait; }
             }
 
             // Collect text (a line tagged #speaker:player comes back as "You: …")
             const stepLines = phoneStepLines(result.text, result.tags);
             accumulatedMessages.push(...stepLines);
             accumulatedDeliveries.push(...stepDeliveries(stepLines.length, deliveryFromTags(result.tags)));
+
+            // A #verdict line holds the story until the answer is in. The phone may close
+            // during that wait: the dead conversation must not keep reading lines.
+            if (result.tags && result.tags.length > 0) {
+                const wait = this._applyLineTags(result.tags, npcId, conversation);
+                if (wait) {
+                    await wait;
+                    if (this.conversation !== conversation) {
+                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                        return;
+                    }
+                }
+            }
 
             // Stop if story ended
             if (result.hasEnded) {
