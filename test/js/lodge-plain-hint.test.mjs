@@ -56,12 +56,13 @@ test('wrong-call and vouch mappings: keyed on the server counts, conditions read
         assert.ok(serverGlobals.has(g), `${g} is server-written`);
         const m = mapping(g);
         assert.ok(m, `${g} mapping`);
-        assert.match(m.condition, /^value >= 1\b/);
+        assert.match(m.condition, /^globalVars\.eh_briefing_done === true && value >= 1\b/);
         for (const n of namesIn(m.condition)) assert.ok(declared(n), `${g} condition reads undeclared ${n}`);
         assert.deepEqual(m.setGlobal, { lodge_hint_offered: true });
     }
     const offer = mapping('lodge_hint_offered');
     assert.equal(offer.sendTimedMessage.targetKnot, 'plain_offer');
+    assert.match(offer.condition, /^globalVars\.eh_briefing_done === true \&\& /);
     for (const n of namesIn(offer.condition)) assert.ok(declared(n), `offer condition reads undeclared ${n}`);
 });
 
