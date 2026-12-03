@@ -486,102 +486,130 @@ runtime.lastVerdict(s) -> { outcome, truth, heldAtCall: [fact], doomEntries: [] 
 
 ## 11. Find and link moments (addendum, 3 Dec 2026; owner notes on ib_icon_art and ib_sherlock_click)
 
-Status: for review. Cites at `0c8ce88fa` (B3's open files will move). Both moments run only in the icon view.
+Status: rev 2, for review. Cites are at `434e5e3f1` (B3 landed as `c57ca13bb`). Both moments run only in the icon view.
 
 ### 11.1 Where finds happen (one hook for all routes)
 
 A clue object never reaches the examine panel: objects with `triggerOnInteract` return before it (`examine.js:9-12`,
-`interactions.js:1108`). The routes are: objects (`source: 'object_interact'`, `interactions.js:1172`, `:1204`);
+`interactions.js:1110`). The routes are: objects (`source: 'object_interact'`, `interactions.js:1172`, `:1204`);
 container items, taken (`container-minigame.js:1954`) or read through `handleObjectInteraction` (`:2470`, emitting
 `item_picked_up`, `:2585`); NPC talk (`#grant_fact`, `chat-helpers.js:754`; pretext asks, `person-chat-pretext.js:212`);
 OSINT pins (`osint-browser-minigame.js:915`); mail highlights (`mail-client-minigame.js:1365`); device and document reads
-through triggers (`trigger:<id>`, e.g. the lodge door log `t_lodge_01`, `claimFor`, `deduction-runtime.js:59-71`). A
-cell becomes a tile only when the server answers the claim (`sendClaim`, `deduction-runtime.js:488-506`), and every
-route then meets in `social-intel.js` `grantFact`, which emits `intel_collected` once per earned fact (`:233`). Both
-moments listen to that one event (as `onIntel` does, `deduction-runtime.js:1303-1316`) and keep only facts that are
-cells (`D.cellsOf`, as at `:1306`), so a refused claim shows nothing.
+through triggers (`trigger:<id>`, `claimFor`, `deduction-runtime.js:76`). A cell becomes a tile only when the server
+answers the claim (`sendClaim`, `:525`; `grantEntries` runs one `grant_fact` per fact, `:513-519`), and every route
+then meets in `social-intel.js` `grantFact`, which emits `intel_collected` (`:233`). Both moments listen to that one
+event (as `onIntel` does, `deduction-runtime.js:1359`) and draw only for a fact that is a cell with a `clue`
+(`D.cellsOf`) and whose `se_intel_` global is true (`intelGlobal`, `social-intel.js:23`), so a refused claim or a
+forged emit draws nothing. The listener only queues; the drawing runs in a `setTimeout(0)`, after the grant's sync.
+
+**Not on load.** `reconcileEarned` re-grants the server's earned cells at load (`deduction-runtime.js:225`, source
+`deduction_server`, `:248`), and `game_loaded` then resends saved claims (`flushPending`, `:617`, via `:1064-1070`),
+so old finds emit the same event. `deduction_server` cannot be filtered alone, since server effects use it too
+(`:317`, `:324`). So B3b tags the restore grant `deduction_restore`, which F1 ignores, and F1 also ignores every event
+until `game_loaded` has fired and the runtime's first queue drain after it has settled (B3b exposes it as
+`runtime.loadSettled()`, a promise).
 
 ### 11.2 The find moment
 
-- **Stamp.** The clue's icon (2x, 64 px; 1x on phones; a `/none` clue keeps its slash) lands on the top-right corner
-  of the open panel (the topmost `.minigame-container`, `minigame-manager.js:174`: the reader, container, browser or
-  mail window the find came from), else at the top centre of the game view. Two frames: it appears 2 px high inside
-  the `stamp-ring` dust ring, then settles; it holds 1.2 s, then moves in whole-pixel steps to the case-file item in
-  the inventory (`img[data-type="case-file"]`, `inventory.js:1038`) if there is one, else fades. It is `aria-hidden`:
-  the text is the "Noted" toast with its icon (B3, §1.8), unchanged. Batches (`grant_facts`) stamp each cell 150 ms
-  apart, at most three, then "+N". Not drawn into the reader itself: it opens before the answer, so an icon there
-  could show a clue that is then refused.
+- **Stamp.** The clue's icon (2x, 64 px; 1x on phones; a `/none` clue keeps its slash) starts from the element the
+  player last pressed in the open panel (the last `pointerdown` inside `MinigameFramework.currentMinigame`'s
+  container within 3 s), else from the panel's title bar, never over its X; with no panel, from the player's screen
+  position. Two whole-pixel frames: it appears 2 px high inside the `stamp-ring` dust ring and settles, with a short
+  `playUISound('item')` (`ui-sounds.js:60`). After 0.8 s it lands: in the new tile of the link card when the card
+  shows at once (§11.3), else in the matching "Noted" toast's icon slot (`img.notification-icon` with the same `src`,
+  `notifications.js:1052-1066`), which exists in every case and on phones; with neither, it fades. It has
+  `pointer-events: none` and `aria-hidden`; the text is that toast. Stamps are batched by time on the event stream
+  (150 ms apart, at most three, then "+N"), since a route claim emits one event per cell. No stamp in combat
+  (`window.playerInCombat`, `player-damage-interrupt.js:452`). Not drawn into the reader: it opens before the answer.
 
 ### 11.3 The link moment (the "level-up" card)
 
 - **What it shows.** A card: headshot, name and a meter "3 of 4 found" (one segment per tile the suspect has, public
-  per §1.1). Below, the suspect's tiles in slot order: earlier ones in place, the new one(s) animating in last with the
-  stamp frames and `badge-new`; unfound tiles are `?`, destroyed ones hatched. Below that, the key lines as a mini key;
-  a key icon matched by one of this row's found `has` tiles gets a lit corner pip. Never lit: `not` chips, counting,
-  `markedAtLeast` unless `showMarked`. No line is marked complete, and the card has no "fits", hood or guilt word: a
-  full match looks as it does on the board, and the "Fits" stamp stays the Sherlock click after a mark (§1.4). The one
-  fanfare is the meter filling: a full row gets the `row-full` frame and "Full" (the count tip stays on the board).
-- **When and how often.** On a cell earned in play (never on load), unless the board is open (it shows `badge-new`)
-  or the per-viewer setting "Case pop-ups" is off (`ui/display-settings.js`, `localStorage` in try/catch; off leaves
-  stamp and toast). Cells gather in a window that restarts on each cell (700 ms, at most 3 s): one card per suspect,
-  at most two stacked, then "+N more on the board"; a card due within 8 s of the last closing waits and merges.
-- **Never blocking.** A non-modal `aside` with pointer events on the card only; it never moves focus and never pauses
-  input (unlike `hud.js:151`). It is held, merged per suspect, while a chat is open (`isChat`, `deduction-runtime.js:1031`),
-  in combat (`window.playerInCombat`, `player-damage-interrupt.js:452`), under a forced minigame
-  (`inventoryBlockedByForcedMinigame`, `forced-minigame-guard.js:14`), or in any minigame but the reading scenes (container, text file, notes, examine, OSINT
-  browser, mail); it shows on `minigame_ended`, or a 1 s re-check while combat holds it.
-- **Closing.** After 5 s (paused while hovered or focused), the X button, Escape when focus is inside, or "Open board"
-  (`startIntelBoardMinigame`, `minigame-starters.js:1227`; shown only when no minigame is open). The live region says
-  one line, "Quayle: 3 of 4 found"; the clue itself is already in the toast, so it is not read twice.
-- **Phone (below 700 px)**: a top sheet under the HUD, clear of the punch button and stick, 16 px gutters, 1x tiles,
-  key lines as one row of badges, tap for a tile's popover (§1.6). **Reduced motion**: no drop, flight or fill; the
-  card fades in, the new tile carries `badge-new`, the new segment is drawn filled with an outline.
+  per §1.1). Then the suspect's tiles in slot order: earlier ones in place, the new one(s) landing last with
+  `badge-new`; unfound tiles are `?`, destroyed ones hatched. Then the key lines as a mini key, where only the
+  icon(s) of the tile(s) just found get a lit pip, never earlier tiles, `not` chips, counts or stars. No line is ever
+  shown as complete and the card has no "fits", hood or guilt word: the "Fits" stamp stays the Sherlock click after a
+  mark (§1.4). The one fanfare is the meter filling: a full row gets the `row-full` frame, "Full" and its own sound
+  (`playUISound('objective_complete')`); the count tip stays on the board.
+- **When and how often.** On a live cell (§11.1), unless the board is open (it shows `badge-new`), the case is closed
+  or the mission concluded (`mission_concluded`; queued cards are dropped), or the per-viewer setting "Case pop-ups"
+  is off (off leaves stamp and toast). Cells gather by time on the event stream, in a window that restarts on each
+  cell (700 ms, at most 3 s): one card per suspect, at most two stacked, the rest as "+N more on the board"; a card
+  due within 8 s of the last closing waits and merges.
+- **Never blocking.** A non-modal region with pointer events on the card only; it never moves focus or pauses input.
+  It is held, merged per suspect, while a chat is open (the chat scene types, exported by B3b), in combat, while a
+  dialog layer is open (`dialogLayerOpen`, `hud-lanes.js:118`), under a forced minigame
+  (`inventoryBlockedByForcedMinigame`, `forced-minigame-guard.js:14`), or in any minigame but the reading scenes
+  (container, text file, notes, examine, OSINT browser, mail); it shows on `minigame_ended`, or a 1 s re-check while
+  combat holds it.
+- **Placement.** Through `computeLanes` (`hud-lanes.js:148`): in the notify lane below the toasts and left of
+  `rightRailLeft`, so it never covers the "Noted" toast, the doom strip or combat P1's boss bar; on phones the same
+  lane, full width less 16 px gutters, 1x tiles, key lines as one row of badges.
+- **Closing.** After 5 s (paused while hovered or focused), the X, Escape when focus is inside (it stops
+  propagation, so no minigame below closes), or "Open board". That button shows only when the player holds a
+  case-file item; it launches through that item with `mode: 'deduction'` (`startIntelBoardMinigame`,
+  `minigame-starters.js:1227-1250`, which defaults to recon without one), and only when no minigame is open. In the
+  lodge the board is a room object (`lodge_board`, with its `t_lodge_board_read` trigger), so there is no button,
+  just "+N more on the board". Its X and button sit in the tab order (nothing is focused for the player), and it has its
+  own polite live region with one line, "Quayle: 3 of 4 found"; the clue is already in the toast.
+- **Look.** The board's frame: a 2 px border (or the 9-slice frame PNG), `--se-font-pixel`, `border-radius: 0`, and
+  the same card and tooltip classes and colours as the doom bar's (`doom-bar-ui.js:220-221`).
+- **Reduced motion.** No drop, flight or fill: the stamp appears in place and fades, the card fades in, the new tile
+  carries `badge-new`, the new segment is drawn filled with an outline.
 
 ### 11.4 Hover and tap text
 
 One plain line, at most about 60 characters, the same text as the accessible name without its badges: tile
 "Has: a wave tattoo", "Where: not found yet", "Online: destroyed"; key icon, its `clause` ("has a wave tattoo"); key
 line, the §1.7 sentence; meter "3 of 4 found"; the Sherlock stamp "Sigil matches Sworn". No rule words (`not`, `any`,
-"profile"). Desktop: a pixel tooltip on hover and on keyboard focus after 300 ms (not `title`, which focus cannot
-reach), closed by Escape or leaving; phone: the tap popover. One helper serves the card and the board.
+"profile"). Desktop: a pixel tooltip on hover and keyboard focus after 300 ms (not `title`, which focus cannot reach);
+it stays open while the pointer is over it and closes on Escape or leaving (WCAG 1.4.13). Phones: the tap popover.
+One helper serves the card and the board.
 
 ### 11.5 Data and packets
 
-**Data: none new.** The card reads A1's `model.iconBoard` (`rows[].tiles`, `keyLines`, `heads`) built by the same call
-B1 uses, the held cells and the suspects' names and headshots; no new scenario keys, schema, server or saved state.
-The card's words (heading, "k of n found", "Full", "Open board", "+N more", the setting label) are engine constants in
-F1's module, not author-overridable for now (that would be a B2 schema change). New art: `stamp-ring` (two 64 px
-frames) and `meter-seg` (16 px, empty and filled), 65 pieces in all; placeholders via A2's script, final art in A3.
+**Data: none new.** The card reads A1's `model.iconBoard` (`rows[].tiles`, `keyLines`, `heads`), built by the same
+call B1 uses, plus the held cells and the suspects' names and headshots; the stamp reads the toast icon through
+`runtime.clueIcon` (`deduction-runtime.js:1430`). No new scenario keys, schema, server or saved state. The card's
+words are engine constants in F1's module (overriding them would be a B2 schema change). New art: `stamp-ring` (two
+64 px frames) and `meter-seg` (16 px, empty and filled), 65 pieces in all; placeholders via A2's script, final in A3.
 
 | Packet | Files it owns | Needs |
 |---|---|---|
-| F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, the install line in `core/game.js` beside `:1962-1969` (`import(...).then(m => m.installDeductionMoments())`, as the doom bar UI), the setting in `ui/display-settings.js` (`be_display_settings`), the two PNGs, `deduction-moments.test.mjs` | A1, A2, B1 landed (tiles drawn with B1's tile builder, so card and board match); B3's toast icon |
-| F2 Board hover text | `deduction-icon-view.js` (tile, key and stamp tooltips through `pixel-tooltip.js`), its view test | B1 landed, F1 |
+| B3b Restore tag | `deduction-runtime.js`: `reconcileEarned`'s grant source `deduction_restore`; `loadSettled()`; the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
+| F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, its install as its own try after the doom-bar block in `core/game.js` (`:1968-1969`); the setting: `casePopups` in `DEFAULTS` (`ui/display-settings.js:38`), its toggle in `ui/game-menu.js` (`:176-184`) and in the reset (`:204`); the two PNGs; `deduction-moments.test.mjs`; `tools/playtest/showcase/bridge-deduction-moments.jsonl` | A1, A2, B1, B3b, C9; combat P1 first (it edits `display-settings.js` and `hud-lanes.js`), F1 rebases on it |
+| F2 Board hover text | `deduction-icon-view.js` (tile, key and stamp tooltips through `pixel-tooltip.js`), its view test | B1, F1 |
 
-Neither edits a file A1, B1 (until it lands), B2 or B3 owns: runtime, actions, notifications, model, strings, schema.
+C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6). The combat plan's P1 row should
+also name `ui/game-menu.js` for its Story toggle. No packet here edits a file A1, B1 or B2 owns.
 
 ### 11.6 Tests and live proofs
 
-- **`deduction-moments.test.mjs`** (jsdom, as the doom bar UI tests): one canned `intel_collected` per source (object,
-  container read, npc, osint, mail, trigger) gives a stamp and a card; a non-cell fact, the text view, board open and
-  setting off give no card; one suspect's three cells make one card, two suspects two; held under chat, combat, a
-  forced and a timed minigame, then shown once on `minigame_ended`; `document.activeElement` unchanged and no input
-  pause; X, Escape and the timer close it, hover pauses it; reduced motion has no transforms; throwing storage.
-- **Leak checks**: `?` tiles carry no clue, icon or fact id in any attribute; pips lit only for held `has` matches
-  (random held sets, against the board model); no card text holds a `verdictNoun` value or "fits"; nothing on load.
-- **Live (lodge, 1280 and 390 px)**: an OSINT pin, the door log read (trigger), a barman talk grant (the card waits
-  for the chat to close), a mail highlight; a cell earned mid-fight shows only after combat; keyboard-only and
-  reduced-motion passes; screenshots of the stamp in a reader and a full-row card. BC4 asks: "Did the pop-ups help,
-  or get in the way?"
+- **`deduction-moments.test.mjs`** (jsdom, as the doom bar UI tests): one canned event per source draws a stamp and a
+  card; nothing for a non-cell fact, an unheld cell (a forged emit), `deduction_restore`, events before
+  `loadSettled()`, the text view, board open, case closed, or setting off; one suspect's three cells make one card,
+  three suspects two cards and "+1"; held under chat, combat, an open dialog layer, a forced and a timed minigame,
+  shown once after; `document.activeElement` unchanged, no input pause; X, Escape (propagation stopped) and the
+  timer close it, hover pauses it; only the just-found pips lit; reduced motion has no transforms; throwing storage.
+- **Chat-scene parity**: F1 imports B3b's `CHAT_SCENES`; B3b's test pins `isChat` to it.
+- **Leak checks**: `?` tiles carry no clue, icon or fact id in any attribute; no card text holds a `verdictNoun`
+  value or "fits"; over random held sets, the card's tiles equal the board model's.
+- **Moments bridge** (`bridge-deduction-moments.jsonl` over C9's scenario, which gets one object per route): a trigger
+  grant, a container take, an ink `#grant_fact`, a route claim granting three suspects' cells, a wrong-route claim
+  the server refuses (nothing drawn), a hostile to hold the card mid-fight, and a reload with a saved `ded_pf` entry
+  (no stamp or card for it, nor for the earned cells).
+- **Live (lodge, 1280, 390 and 360 px)**: an OSINT pin, the door log read (trigger), a barman talk grant (the card
+  waits for the chat to close), a mail highlight; screenshots of the stamp in a reader and a full-row card;
+  keyboard-only and reduced-motion passes. BC4 asks: "Did the pop-ups help, or get in the way?" and "Which moment
+  felt best: the find, the card, or the board?"
 
 ### 11.7 Risks
 
-- **Leaks.** The card shows only held cells, public tile counts and the public key; it fires only after the server
-  grants a cell; the suspect it names is already in the toast label. **Review question:** the lit key pips are new
-  matching help (the board links tiles to a line only after a mark, §1.4). They show half-matches such as Menon's
-  shared login, the intended trap, but a full line lit on an unmarked row is close to a "Fits". Recommended: keep
-  them; the fallback is to drop the pips and show the key unlit for reference.
-- **Spam.** Cells only, one card per suspect per batch, merging and 8 s spacing, the 5 s timer, nothing on reload, an
-  off setting. The lodge door log grants several cells at once (`t_lodge_01`, `t_lodge_02`, ...): one stacked card.
-- **Focus stealing.** Non-modal, no focus move or input pause, held in chat, combat and active minigames, clear of
-  phone controls; a late answer (reader closed) falls back to the game view, as tested.
+- **Leaks.** The card shows only held cells, public tile counts and the public key, and draws only for a held cell.
+  The suspect it names is already in the toast label. Lighting only the just-found pips keeps a one-icon line (the
+  lodge's Sworn) from showing a complete match on an unmarked row.
+- **Spam.** Cells only, one card per suspect per window, merging and 8 s spacing, the 5 s timer, nothing on load, an
+  off setting. The lodge door log grants several cells at once (`t_lodge_01`, `t_lodge_02`, ...): one or two cards
+  and "+N more on the board".
+- **Focus stealing.** Non-modal, no focus move or input pause, held in chat, combat, dialogs and active minigames,
+  placed in the notify lane; the stamp never covers a close button; a late answer (reader closed) lands in the toast.
