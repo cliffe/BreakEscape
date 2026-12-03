@@ -104,6 +104,14 @@
           ],
           "itemsHeld": [
             {
+              "type": "key",
+              "id": "lodge_gwen_keys",
+              "name": "Gwen's keys",
+              "opens_lock": "lodge_cloak_lock",
+              "takeable": true,
+              "observations": "Gwen's keys on a ribbon. The brass one opens the cloak hatch."
+            },
+            {
               "type": "checklist",
               "id": "lodge_lv_quayle_2",
               "name": "Quayle's running order",
@@ -974,6 +982,16 @@
           "spriteSheet": "male_security_guard_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_wrona.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "lamp",
+              "id": "lodge_harbour_lamp",
+              "name": "Harbour lamp",
+              "sprite": "m10_caged_lamp1",
+              "takeable": true,
+              "observations": "A pilot's harbour lamp, brass and salt-stained. Tomasz Wrona's, lent for the night."
+            }
+          ],
           "needsHome": {
             "x": 6.4,
             "y": 5.6,
@@ -1380,6 +1398,15 @@
           "spriteSheet": "female_telecom_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_hargreaves.json",
           "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key-ring",
+              "id": "lodge_ward_charm",
+              "name": "Ward charm",
+              "takeable": true,
+              "observations": "A little knotted charm on a red cord. Mei Lin's grandmother swore by it against cold water."
+            }
+          ],
           "needsHome": {
             "x": 6.6,
             "y": 5.4,
@@ -1807,6 +1834,11 @@
         {
           "type": "cable",
           "id": "lodge_fav_cane",
+          "onPickup": {
+            "setVariable": {
+              "lodge_got_cane": true
+            }
+          },
           "name": "Cane",
           "takeable": true,
           "position": {
@@ -1818,6 +1850,11 @@
         {
           "type": "cable",
           "id": "lodge_fav_cable",
+          "onPickup": {
+            "setVariable": {
+              "lodge_got_cable": true
+            }
+          },
           "name": "Projector cable",
           "takeable": true,
           "position": {
@@ -1829,6 +1866,11 @@
         {
           "type": "bag",
           "id": "lodge_fav_umbrella",
+          "onPickup": {
+            "setVariable": {
+              "lodge_got_umbrella": true
+            }
+          },
           "name": "Umbrella",
           "takeable": true,
           "position": {
@@ -1840,6 +1882,11 @@
         {
           "type": "bag",
           "id": "lodge_fav_tin",
+          "onPickup": {
+            "setVariable": {
+              "lodge_got_tin": true
+            }
+          },
           "name": "Tobacco tin",
           "takeable": true,
           "position": {
@@ -1851,6 +1898,11 @@
         {
           "type": "book",
           "id": "lodge_fav_notebook",
+          "onPickup": {
+            "setVariable": {
+              "lodge_got_notebook": true
+            }
+          },
           "name": "Notebook",
           "takeable": true,
           "position": {
@@ -2060,6 +2112,19 @@
         "role": "Your handler"
       }
     ],
+    "characters": {
+      "ded_l_barman": {
+        "_why": "L3 press beat (L2_R1 M2): each push costs 20; wary at the first, refuses at the second, reports at the third (T1). The kind word gives 20 back once",
+        "influence": { "global": "ded_l_barman_influence", "min": -100, "max": 100, "start": 0 },
+        "thresholds": [
+          { "id": "wary", "at": -20, "effects": [ { "type": "setGlobal", "global": "ded_l_barman_wary", "value": true, "clearOnRearm": true } ] },
+          { "id": "refuses", "at": -40, "effects": [ { "type": "endConversation" } ] },
+          { "id": "reports", "at": -60, "effects": [ { "type": "setGlobal", "global": "ded_l_barman_reported", "value": true } ] }
+        ],
+        "channels": { "person": "ded_l_barman" },
+        "syncedVars": ["ded_l_barman_wary", "ded_l_barman_reported", "ded_l_barman_questions", "ded_l_barman_kind_given"]
+      }
+    },
     "intelFacts": {
       "lodge_quayle_where": {
         "text": "Prof. Harriet Quayle's print was accepted at the vestry door at 21:13, the minute the tide bell rang.",
@@ -2920,6 +2985,24 @@
     "eh_gate_known": false,
     "eh_sea_door_known": false,
     "eh_player_warded": false,
+    "ded_l_barman_wary": false,
+    "ded_l_barman_influence": 0,
+    "ded_l_barman_latched": false,
+    "ded_l_barman_reported": false,
+    "ded_l_barman_questions": 0,
+    "ded_l_barman_kind_given": false,
+    "lodge_got_cane": false,
+    "lodge_got_cable": false,
+    "lodge_got_umbrella": false,
+    "lodge_got_tin": false,
+    "lodge_got_notebook": false,
+    "eh_briefing_done": false,
+    "ded_l_quayle_wary": false,
+    "ded_l_menon_wary": false,
+    "ded_l_oduya_wary": false,
+    "ded_l_wrona_wary": false,
+    "ded_l_hargreaves_wary": false,
+    "ded_l_secretary_wary": false,
     "eh_end_a": false,
     "eh_end_b": false,
     "lodge_door_log_done": false,

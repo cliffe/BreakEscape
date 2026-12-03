@@ -1,26 +1,151 @@
-// L2 stand-in: dialogue is slice L3, which replaces this file. The grant tags below exist only so the validator sees the
-// routes declared in social.intelFacts (DL18) and counts the opening ones (DL8).
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
+// Mei Lin Hargreaves, new member and folklore PhD student. A suspect. The same shape as every suspect
+// (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her photocopy of a Codex leaf. Her gossip:
+// Menon's DeepOne (§5.1 ring). Truth rule (S12): nothing false stated as fact. DL8: show-me and gossip
+// grants are gated only on se_intel_<fact> and ded_l_hargreaves_questions. ded_l_hargreaves_wary is set
+// by the scenario when she catches the player at her post. lodge_got_notebook is set by the notebook's
+// onPickup in the cloakroom. Her favour hands over the ward charm (her itemsHeld; not a stakes give_item,
+// DL14). Resting point: hub.topics.
+VAR deduction_verdict_ded_l_hargreaves = ""
+VAR deduction_outcome_ded_l_hargreaves = ""
+VAR deduction_favour_ded_l_hargreaves = false
+VAR deduction_closed = false
+VAR ded_l_hargreaves_questions = 0
+VAR ded_l_hargreaves_wary = false
+VAR se_intel_lodge_hargreaves_have_1 = false
+VAR se_intel_lodge_menon_online = false
+VAR se_intel_lodge_hargreaves_online = false
+VAR lodge_got_notebook = false
+VAR hargreaves_asked = false
+VAR hargreaves_given = false
+
 === start ===
-(Placeholder.)
--> l2_routes
+Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
+-> hub.topics
 
-=== l2_routes ===
-Stand-in. #grant_fact:lodge_menon_online
-Stand-in. #grant_fact:lodge_hargreaves_have_1
--> END
+=== hub ===
+{
+- deduction_verdict_ded_l_hargreaves == "trust":
+    Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
+- ded_l_hargreaves_wary:
+    Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+- else:
+    Mei Lin Hargreaves: Hi again! Have you seen the Codex lectern yet? Nobody will let me near it.
+}
+-> topics
 
-=== l2_accuse ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Say it]
-    Stand-in. #verdict:accuse
-    -> END
+= topics
++ {not hargreaves_talk_thesis} [What are you studying?] -> hargreaves_talk_thesis
++ {not hargreaves_talk_joining} [Why did you join the Society?] -> hargreaves_talk_joining
++ {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
++ {not se_intel_lodge_hargreaves_have_1} [Can I see what you're working on?] -> hargreaves_show
++ {ded_l_hargreaves_questions > 0 and not se_intel_lodge_menon_online} [Who runs the forum?] -> hargreaves_gossip
++ {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
++ {se_intel_lodge_hargreaves_online and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [Can I help with anything tonight?] -> hargreaves_favour_ask
++ {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves == ""} [I've brought your notebook.] -> hargreaves_favour_done
++ {not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [You seem to have something on your mind.] -> hargreaves_worry
++ {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
++ {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are.] -> hargreaves_accuse
++ [I'll let you get back to it.] -> hargreaves_leave
 
-=== l2_trust ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Vouch]
-    Stand-in. #verdict:trust
-    -> END
+=== hargreaves_talk_thesis ===
+~ ded_l_hargreaves_questions += 1
+Mei Lin Hargreaves: Coastal folklore! Drowned bells, sea brides, things that knock on harbour doors at night. Three years of it.
+Mei Lin Hargreaves: My supervisor says I'm too enthusiastic. I say she's not enthusiastic enough.
+-> hub.topics
+
+=== hargreaves_talk_joining ===
+~ ded_l_hargreaves_questions += 1
+Mei Lin Hargreaves: The library! They have things the university doesn't. Restricted things. With actual locks.
+Mei Lin Hargreaves: Also my cat sits on my keyboard at home, so I come here to type.
+-> hub.topics
+
+=== hargreaves_talk_lodge ===
+~ ded_l_hargreaves_questions += 1
+Mei Lin Hargreaves: It's gorgeous. And creepy. I went looking for the loo earlier and ended up somewhere very cold.
+Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery: embarrassed laugh
+-> hub.topics
+
+=== hargreaves_show ===
+{ ded_l_hargreaves_wary:
+    Mei Lin Hargreaves: I suppose so. Just don't touch, okay? #delivery: hesitant
+}
+Narrator: She slides a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
+~ se_intel_lodge_hargreaves_have_1 = true
+Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
+-> hub.topics
+
+=== hargreaves_gossip ===
+Mei Lin Hargreaves: Ravi posts as DeepOne. He told me himself when I asked who moderates. #grant_fact:lodge_menon_online
+~ se_intel_lodge_menon_online = true
+Mei Lin Hargreaves: I'd assumed DeepOne was some ancient professor. Turns out it's a man with a band T-shirt.
+-> hub.topics
+
+=== hargreaves_bag ===
+Mei Lin Hargreaves: My tote? Notes, snacks and research materials. Sorry, it's a mess and it's private.
+-> hub.topics
+
+=== hargreaves_favour_ask ===
+~ hargreaves_asked = true
+Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
+Mei Lin Hargreaves: Could you get it back for me? I'll give you something for luck. Real luck. My grandmother's.
+-> hub.topics
+
+=== hargreaves_favour_done ===
+~ hargreaves_given = true
+Narrator: You hand her the notebook. #deduction_favour
+#give_item:key-ring:lodge_ward_charm
+Mei Lin Hargreaves: You absolute star. Here, my grandmother's ward charm, as promised. Keep it close tonight.
+-> hub.topics
+
+=== hargreaves_worry ===
+Mei Lin Hargreaves: Siobhan thinks I'm a troublemaker. She caught me at the copier with something I shouldn't have had.
+Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I really am.
+-> hargreaves_trust_ask
+
+=== hargreaves_trust_ask ===
++ [Not yet. I've only just arrived.] -> hargreaves_not_yet
++ [I'll put in a word with Siobhan.] -> hargreaves_trust_confirm
+
+=== hargreaves_trust_confirm ===
+Narrator: Vouch for Mei Lin? If you're wrong, she walks into the circle.
++ [Not yet.] -> hargreaves_not_yet
++ [Vouch for her.] -> hargreaves_trust_go
+
+=== hargreaves_trust_go ===
+Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
+{
+- deduction_outcome_ded_l_hargreaves == "right_clear":
+    Mei Lin Hargreaves: Thank you! Honestly. I'll put you in my acknowledgements. Page one.
+- deduction_outcome_ded_l_hargreaves == "missed_guilty":
+    Mei Lin Hargreaves: Thank you. That's exactly what I needed tonight. #delivery: bright, oddly calm
+- else:
+    Mei Lin Hargreaves: Thank you so much.
+}
+-> hub.topics
+
+=== hargreaves_not_yet ===
+Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
+-> hub.topics
+
+=== hargreaves_accuse ===
+Narrator: Name Mei Lin as one of the circle, to her face? It can't be taken back.
++ [Not yet.] -> hargreaves_not_yet
++ [Say it.] -> hargreaves_accuse_go
+
+=== hargreaves_accuse_go ===
+Narrator: You tell her what you've found. #verdict:accuse
+{
+- deduction_outcome_ded_l_hargreaves == "right_guilty":
+    Mei Lin Hargreaves: Oh. Well done. You'd have made a good folklorist. It won't matter. #delivery: quiet, unsettlingly calm
+- deduction_outcome_ded_l_hargreaves == "wrong_guilty":
+    Mei Lin Hargreaves: What? I study cults, I'm not in one! I can't believe this. #delivery: shocked, close to tears
+- else:
+    Mei Lin Hargreaves: I don't want to talk to you any more.
+}
+Mei Lin Hargreaves: I'm going. #exit_conversation
+-> hub.topics
+
+=== hargreaves_leave ===
+Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
+-> hub.topics

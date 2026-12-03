@@ -1,26 +1,149 @@
-// L2 stand-in: dialogue is slice L3, which replaces this file. The grant tags below exist only so the validator sees the
-// routes declared in social.intelFacts (DL18) and counts the opening ones (DL8).
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
+// Ravi Menon, volunteer webmaster and AV. A suspect. The same shape as every suspect (§2.2 parity; see
+// ded_l_quayle.ink's header). His show-me: the forum admin page, signed in as DeepOne. His gossip:
+// Wrona's flask (§5.1 ring). Truth rule (S12): nothing false stated as fact; grants only on a true thing
+// seen or heard first-hand. DL8: show-me and gossip grants are gated only on se_intel_<fact> and
+// ded_l_menon_questions. ded_l_menon_wary is set by the scenario when he catches the player at his post.
+// lodge_got_cable is set by the cable's onPickup in the cloakroom. Resting point: hub.topics.
+VAR deduction_verdict_ded_l_menon = ""
+VAR deduction_outcome_ded_l_menon = ""
+VAR deduction_favour_ded_l_menon = false
+VAR deduction_closed = false
+VAR ded_l_menon_questions = 0
+VAR ded_l_menon_wary = false
+VAR se_intel_lodge_menon_online = false
+VAR se_intel_lodge_wrona_have_2 = false
+VAR se_intel_lodge_menon_where = false
+VAR lodge_got_cable = false
+VAR menon_asked = false
+VAR menon_given = false
+
 === start ===
-(Placeholder.)
--> l2_routes
+Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+-> hub.topics
 
-=== l2_routes ===
-Stand-in. #grant_fact:lodge_menon_online
-Stand-in. #grant_fact:lodge_wrona_have_2
--> END
+=== hub ===
+{
+- deduction_verdict_ded_l_menon == "trust":
+    Ravi Menon: My favourite person in the building. Don't tell the projector.
+- ded_l_menon_wary:
+    Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+- else:
+    Ravi Menon: Back again? Projector's behaving. Touch wood. Touch any wood.
+}
+-> topics
 
-=== l2_accuse ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Say it]
-    Stand-in. #verdict:accuse
-    -> END
+= topics
++ {not menon_talk_lecture} [How's the lecture going, from back here?] -> menon_talk_lecture
++ {not menon_talk_site} [You run the Society's website?] -> menon_talk_site
++ {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
++ {not se_intel_lodge_menon_online} [Can I see how the forum works behind the scenes?] -> menon_show
++ {ded_l_menon_questions > 0 and not se_intel_lodge_wrona_have_2} [Who here likes a drink on the quiet?] -> menon_gossip
++ {not menon_bag} [What's in the laptop bag?] -> menon_bag
++ {se_intel_lodge_menon_where and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon == ""} [Can I help with anything tonight?] -> menon_favour_ask
++ {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon == ""} [I've brought your cable.] -> menon_favour_done
++ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You seem to have something on your mind.] -> menon_worry
++ {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
++ {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
++ [I'll let you get on.] -> menon_leave
 
-=== l2_trust ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Vouch]
-    Stand-in. #verdict:trust
-    -> END
+=== menon_talk_lecture ===
+~ ded_l_menon_questions += 1
+Ravi Menon: Forty slides of coral. I've seen them all twice, because slide nine keeps freezing on a very judgemental fish.
+Ravi Menon: The speaker thinks it's a sign. I think it's the adaptor.
+-> hub.topics
+
+=== menon_talk_site ===
+~ ded_l_menon_questions += 1
+Ravi Menon: Website, forum, mailing list. Volunteer, so unpaid, so everyone's an expert on what I should fix next.
+Ravi Menon: Half the members still print their emails. I've stopped asking why.
+-> hub.topics
+
+=== menon_talk_doors ===
+~ ded_l_menon_questions += 1
+Ravi Menon: The card readers and the vestry print reader, yes. Followed the manual, mostly. The manual was in three languages and none agreed.
+Ravi Menon: It logs every door. Which is great until somebody asks me to read the log.
+-> hub.topics
+
+=== menon_show ===
+{ ded_l_menon_wary:
+    Ravi Menon: After earlier? Fine. Quick look, and hands off the keyboard. #delivery: reluctant
+}
+Narrator: He tilts the laptop towards you: the forum's admin page, signed in as DeepOne. #grant_fact:lodge_menon_online
+~ se_intel_lodge_menon_online = true
+Ravi Menon: That's me, the moderator. Very dramatic name. I didn't pick it; the founder did, in 2009.
+-> hub.topics
+
+=== menon_gossip ===
+Ravi Menon: Tomasz keeps a flask on him, on call or not. Saw him top it up in the AV cupboard. #grant_fact:lodge_wrona_have_2
+~ se_intel_lodge_wrona_have_2 = true
+Ravi Menon: Not judging. If I had to steer ships at midnight, I'd want a flask too.
+-> hub.topics
+
+=== menon_bag ===
+Ravi Menon: The laptop bag? Spare cables, a sandwich, and things I'm not supposed to have. Not showing you, sorry.
+-> hub.topics
+
+=== menon_favour_ask ===
+~ menon_asked = true
+Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
+Ravi Menon: Grab it before slide nine dies, and I'll tell you something useful about the vestry door.
+-> hub.topics
+
+=== menon_favour_done ===
+~ menon_given = true
+Narrator: You hand him the cable. #deduction_favour
+Ravi Menon: Legend. Right, as promised. Keep this to yourself.
+-> hub.topics
+
+=== menon_worry ===
+Ravi Menon: Honestly? Siobhan keeps asking who has the forum login, and I may have lent it to a few people.
+Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Probably.
+-> menon_trust_ask
+
+=== menon_trust_ask ===
++ [Not yet. I've only just arrived.] -> menon_not_yet
++ [I'll keep it quiet for you.] -> menon_trust_confirm
+
+=== menon_trust_confirm ===
+Narrator: Vouch for Ravi? If you're wrong, he walks into the circle.
++ [Not yet.] -> menon_not_yet
++ [Vouch for him.] -> menon_trust_go
+
+=== menon_trust_go ===
+Narrator: You tell him his secret's safe with you. #verdict:trust
+{
+- deduction_outcome_ded_l_menon == "right_clear":
+    Ravi Menon: Thank you. Seriously. I'll change the password tonight. I'll even write it down somewhere sensible.
+- deduction_outcome_ded_l_menon == "missed_guilty":
+    Ravi Menon: Thanks. You've no idea how much easier that makes tonight. #delivery: relieved, a little too relieved
+- else:
+    Ravi Menon: Thanks. I owe you one.
+}
+-> hub.topics
+
+=== menon_not_yet ===
+Ravi Menon: Sure. No rush. I'll be here, fighting slide nine.
+-> hub.topics
+
+=== menon_accuse ===
+Narrator: Name Ravi as one of the circle, to his face? It can't be taken back.
++ [Not yet.] -> menon_not_yet
++ [Say it.] -> menon_accuse_go
+
+=== menon_accuse_go ===
+Narrator: You tell him what you've found. #verdict:accuse
+{
+- deduction_outcome_ded_l_menon == "right_guilty":
+    Ravi Menon: Took you long enough. Doesn't matter now. Nobody turns off what's coming. #delivery: quiet, almost smiling
+- deduction_outcome_ded_l_menon == "wrong_guilty":
+    Ravi Menon: I fix their projector for free and this is what I get? Unbelievable. #delivery: hurt and angry
+- else:
+    Ravi Menon: Right. Okay. I'm done talking.
+}
+Ravi Menon: I'm going. #exit_conversation
+-> hub.topics
+
+=== menon_leave ===
+Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
+-> hub.topics

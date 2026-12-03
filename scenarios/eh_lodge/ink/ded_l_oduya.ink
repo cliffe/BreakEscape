@@ -1,26 +1,150 @@
-// L2 stand-in: dialogue is slice L3, which replaces this file. The grant tags below exist only so the validator sees the
-// routes declared in social.intelFacts (DL18) and counts the opening ones (DL8).
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
+// Delphine Oduya, antiquarian book dealer and benefactor. A suspect. The same shape as every suspect
+// (§2.2 parity; see ded_l_quayle.ink's header). Her show-me: her sale notices on the forum, posted as
+// DeepOne. Her gossip: Hargreaves's photocopied leaf (§5.1 ring). Truth rule (S12): nothing false stated
+// as fact; a question she would rather not answer gets an evasion, never a lie. DL8: show-me and gossip
+// grants are gated only on se_intel_<fact> and ded_l_oduya_questions. ded_l_oduya_wary is set by the
+// scenario when she catches the player at her post. lodge_got_umbrella is set by the umbrella's onPickup.
+// Resting point: hub.topics.
+VAR deduction_verdict_ded_l_oduya = ""
+VAR deduction_outcome_ded_l_oduya = ""
+VAR deduction_favour_ded_l_oduya = false
+VAR deduction_closed = false
+VAR ded_l_oduya_questions = 0
+VAR ded_l_oduya_wary = false
+VAR se_intel_lodge_oduya_online = false
+VAR se_intel_lodge_hargreaves_have_1 = false
+VAR se_intel_lodge_oduya_where = false
+VAR lodge_got_umbrella = false
+VAR oduya_asked = false
+VAR oduya_given = false
+
 === start ===
-(Placeholder.)
--> l2_routes
+Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, odd or damp, I've probably sold it.
+-> hub.topics
 
-=== l2_routes ===
-Stand-in. #grant_fact:lodge_oduya_online
-Stand-in. #grant_fact:lodge_hargreaves_have_1
--> END
+=== hub ===
+{
+- deduction_verdict_ded_l_oduya == "trust":
+    Delphine Oduya: My character witness. Sit, have a drink on me.
+- ded_l_oduya_wary:
+    Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
+- else:
+    Delphine Oduya: Back again. Kwame's rum is improving, or I am getting worse. One of the two.
+}
+-> topics
 
-=== l2_accuse ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Say it]
-    Stand-in. #verdict:accuse
-    -> END
+= topics
++ {not oduya_talk_trade} [How's the book trade?] -> oduya_talk_trade
++ {not oduya_talk_lecture} [Did you catch the lecture?] -> oduya_talk_lecture
++ {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
++ {not se_intel_lodge_oduya_online} [Do you sell through the forum?] -> oduya_show
++ {ded_l_oduya_questions > 0 and not se_intel_lodge_hargreaves_have_1} [Has anyone brought anything interesting tonight?] -> oduya_gossip
++ {not oduya_bag} [What's in the briefcase?] -> oduya_bag
++ {se_intel_lodge_oduya_where and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [Can I help with anything tonight?] -> oduya_favour_ask
++ {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya == ""} [I've brought your umbrella.] -> oduya_favour_done
++ {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [You seem to have something on your mind.] -> oduya_worry
++ {oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [About your buyer.] -> oduya_trust_ask
++ {deduction_verdict_ded_l_oduya == "" and not deduction_closed} [I know what you are.] -> oduya_accuse
++ [I'll leave you to your drink.] -> oduya_leave
 
-=== l2_trust ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Vouch]
-    Stand-in. #verdict:trust
-    -> END
+=== oduya_talk_trade ===
+~ ded_l_oduya_questions += 1
+Delphine Oduya: Slow, then sudden. Nobody wants a sea chart for ten years, then three people want the same one by Tuesday.
+Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+-> hub.topics
+
+=== oduya_talk_lecture ===
+~ ded_l_oduya_questions += 1
+Delphine Oduya: Front row, as a benefactor must. Reefs, coral, and a man very much in love with his boat.
+Delphine Oduya: I clapped at the right moments. I've had practice; I've sat through a great many lectures I paid for.
+-> hub.topics
+
+=== oduya_talk_society ===
+~ ded_l_oduya_questions += 1
+Delphine Oduya: The members buy books, and the library sells off duplicates. A dealer goes where the shelves are.
+Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coast.
+-> hub.topics
+
+=== oduya_show ===
+{ ded_l_oduya_wary:
+    Delphine Oduya: You're very curious for a guest. Still, it's public. Look. #delivery: cool
+}
+Narrator: She turns her phone round: her sale notices on the forum, every one posted as DeepOne. #grant_fact:lodge_oduya_online
+~ se_intel_lodge_oduya_online = true
+Delphine Oduya: Ravi set me up with it. My own account kept losing its password, and I kept losing patience.
+-> hub.topics
+
+=== oduya_gossip ===
+Delphine Oduya: That girl has been showing everyone a photocopied leaf of the Codex. Restricted, you know. #grant_fact:lodge_hargreaves_have_1 #delivery: amused, a touch scandalised
+~ se_intel_lodge_hargreaves_have_1 = true
+Delphine Oduya: She showed me too, very proudly. Mei Lin, the student. I'd have kept that quiet in her place.
+-> hub.topics
+
+=== oduya_bag ===
+Delphine Oduya: My briefcase? Stock, invoices and a sandwich. A dealer never opens her case at the bar.
+-> hub.topics
+
+=== oduya_favour_ask ===
+~ oduya_asked = true
+Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and Gwen's hatch is being difficult.
+Delphine Oduya: Bring it, and I'll tell you what Ravi's laptop wants for a password. He told the whole bar.
+-> hub.topics
+
+=== oduya_favour_done ===
+~ oduya_given = true
+Narrator: You hand her the umbrella. #deduction_favour
+Delphine Oduya: Wonderful. Fair's fair; here's what I promised.
+-> hub.topics
+
+=== oduya_worry ===
+Delphine Oduya: A buyer of mine is coming by later. He's nervous about paperwork, and about me.
+Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
+-> oduya_trust_ask
+
+=== oduya_trust_ask ===
++ [Not yet. I've only just arrived.] -> oduya_not_yet
++ [I'll put in a word for you.] -> oduya_trust_confirm
+
+=== oduya_trust_confirm ===
+Narrator: Vouch for Delphine? If you're wrong, she walks into the circle.
++ [Not yet.] -> oduya_not_yet
++ [Vouch for her.] -> oduya_trust_go
+
+=== oduya_trust_go ===
+Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
+{
+- deduction_outcome_ded_l_oduya == "right_clear":
+    Delphine Oduya: Thank you. A good word on this coast is worth more than a first edition.
+- deduction_outcome_ded_l_oduya == "missed_guilty":
+    Delphine Oduya: Thank you. You've made tonight much simpler for me. #delivery: smooth, a little too pleased
+- else:
+    Delphine Oduya: Thank you. I won't forget it.
+}
+-> hub.topics
+
+=== oduya_not_yet ===
+Delphine Oduya: Of course. Good things are worth waiting for. Ask any collector.
+-> hub.topics
+
+=== oduya_accuse ===
+Narrator: Name Delphine as one of the circle, to her face? It can't be taken back.
++ [Not yet.] -> oduya_not_yet
++ [Say it.] -> oduya_accuse_go
+
+=== oduya_accuse_go ===
+Narrator: You tell her what you've found. #verdict:accuse
+{
+- deduction_outcome_ded_l_oduya == "right_guilty":
+    Delphine Oduya: Well read. Pity. Some books only open once, and you've missed the page. #delivery: calm, cold
+- deduction_outcome_ded_l_oduya == "wrong_guilty":
+    Delphine Oduya: Twenty years I've traded on this coast, and you say that to me in a bar? #delivery: furious, low
+- else:
+    Delphine Oduya: I see. We're finished here.
+}
+Delphine Oduya: Good night. #exit_conversation
+-> hub.topics
+
+=== oduya_leave ===
+Delphine Oduya: Enjoy the evening. Don't touch the display case; it bites harder than Ravi's cables. #exit_conversation
+-> hub.topics

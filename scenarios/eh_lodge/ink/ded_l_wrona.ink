@@ -1,26 +1,155 @@
-// L2 stand-in: dialogue is slice L3, which replaces this file. The grant tags below exist only so the validator sees the
-// routes declared in social.intelFacts (DL18) and counts the opening ones (DL8).
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.1, §2.2, §5.1, §7, §8.1).
+// Tomasz Wrona, harbour pilot. A suspect. The same shape as every suspect (§2.2 parity; see
+// ded_l_quayle.ink's header). His show-me: the wave tattoo on his forearm. His gossip: Quayle posts under
+// her own name (§5.1 ring). Truth rule (S12): nothing false stated as fact. DL8: show-me and gossip grants
+// are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is set by the scenario
+// when he catches the player at his post. lodge_got_tin is set by the tin's onPickup in the cloakroom.
+// His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).
+// Resting point: hub.topics.
+VAR deduction_verdict_ded_l_wrona = ""
+VAR deduction_outcome_ded_l_wrona = ""
+VAR deduction_favour_ded_l_wrona = false
+VAR deduction_closed = false
+VAR ded_l_wrona_questions = 0
+VAR ded_l_wrona_wary = false
+VAR se_intel_lodge_wrona_have_1 = false
+VAR se_intel_lodge_quayle_online = false
+VAR se_intel_lodge_wrona_online = false
+VAR lodge_got_tin = false
+VAR has_lamp = false
+VAR wrona_asked = false
+VAR wrona_given = false
+
 === start ===
-(Placeholder.)
--> l2_routes
+Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit, the stool won't bite.
+-> hub.topics
 
-=== l2_routes ===
-Stand-in. #grant_fact:lodge_quayle_online
-Stand-in. #grant_fact:lodge_wrona_have_1
--> END
+=== hub ===
+{
+- deduction_verdict_ded_l_wrona == "trust":
+    Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
+- ded_l_wrona_wary:
+    Tomasz Wrona: You. I keep an eye on my bag now. Pilots notice things. #delivery: gruff, slow
+- else:
+    Tomasz Wrona: Back again. Good. Most people only talk to me when they want a boat moved.
+}
+-> topics
 
-=== l2_accuse ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Say it]
-    Stand-in. #verdict:accuse
-    -> END
+= topics
++ {not wrona_talk_job} [What does a harbour pilot actually do?] -> wrona_talk_job
++ {not wrona_talk_night} [Are you working tonight?] -> wrona_talk_night
++ {not wrona_talk_pipe} [Is that a pipe in your pocket?] -> wrona_talk_pipe
++ {not se_intel_lodge_wrona_have_1} [Are those tattoos from your time at sea?] -> wrona_show
++ {ded_l_wrona_questions > 0 and not se_intel_lodge_quayle_online} [Do you follow the Society's forum?] -> wrona_gossip
++ {not wrona_bag} [What's in the duffel?] -> wrona_bag
++ {se_intel_lodge_wrona_online and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [Can I help with anything tonight?] -> wrona_favour_ask
++ {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona == ""} [I've brought your tobacco tin.] -> wrona_favour_done
++ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You seem to have something on your mind.] -> wrona_worry
++ {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
++ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
++ [I'll let you get back to your drink.] -> wrona_leave
 
-=== l2_trust ===
-// never diverted to (L3 writes the real, reachable confirm): DL12 reads the delivery tags from the source
-+ [Not yet]
-    -> END
-+ [Vouch]
-    Stand-in. #verdict:trust
-    -> END
+=== wrona_talk_job ===
+~ ded_l_wrona_questions += 1
+Tomasz Wrona: A ship comes to the bar, I climb up a rope ladder, I tell the captain where the rocks are. Then I climb down.
+Tomasz Wrona: Thirty years. The rocks have not moved. The captains still argue.
+-> hub.topics
+
+=== wrona_talk_night ===
+~ ded_l_wrona_questions += 1
+Tomasz Wrona: On call for the night tide. If the phone rings, I go. If not, I sit here and listen to people talk about coral.
+Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't settle. #delivery: quiet, matter of fact
+-> hub.topics
+
+=== wrona_talk_pipe ===
+~ ded_l_wrona_questions += 1
+Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace like a criminal.
+Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place for it. Never mind.
+-> hub.topics
+
+=== wrona_show ===
+{ ded_l_wrona_wary:
+    Tomasz Wrona: After you went through my things? Fine. Look, then. #delivery: grudging
+}
+Narrator: He pushes up a sleeve. Among the faded anchors curls a blue wave. #grant_fact:lodge_wrona_have_1
+~ se_intel_lodge_wrona_have_1 = true
+Tomasz Wrona: Every pilot on this coast has one. We had them done together, the night we qualified. Stupid and young.
+-> hub.topics
+
+=== wrona_gossip ===
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Prof. H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
+~ se_intel_lodge_quayle_online = true
+Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
+-> hub.topics
+
+=== wrona_bag ===
+Tomasz Wrona: My duffel? Oilskins and the things a pilot needs at three in the morning. Not for show.
+-> hub.topics
+
+=== wrona_favour_ask ===
+~ wrona_asked = true
+Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. Gwen's hatch sticks and my knees are old.
+Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not many know it.
+-> hub.topics
+
+=== wrona_favour_done ===
+~ wrona_given = true
+Narrator: You hand him the tin. #deduction_favour
+Tomasz Wrona: Good. A pilot keeps his word. Listen.
+{ has_lamp:
+    #give_item:lamp:lodge_harbour_lamp
+    Tomasz Wrona: And take my harbour lamp. Down there, you will want a light that the sea cannot put out.
+}
+-> hub.topics
+
+=== wrona_worry ===
+Tomasz Wrona: The harbour office may ring to check on me. On call, you understand. They worry I've had a drink.
+Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
+-> wrona_trust_ask
+
+=== wrona_trust_ask ===
++ [Not yet. I've only just arrived.] -> wrona_not_yet
++ [I'll cover for you.] -> wrona_trust_confirm
+
+=== wrona_trust_confirm ===
+Narrator: Vouch for Tomasz? If you're wrong, he walks into the circle.
++ [Not yet.] -> wrona_not_yet
++ [Vouch for him.] -> wrona_trust_go
+
+=== wrona_trust_go ===
+Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trust
+{
+- deduction_outcome_ded_l_wrona == "right_clear":
+    Tomasz Wrona: Thank you. I'll bring the ships in straight tonight. You have my word, and my word is good.
+- deduction_outcome_ded_l_wrona == "missed_guilty":
+    Tomasz Wrona: Thank you. The water will remember your kindness. #delivery: slow, strangely solemn
+- else:
+    Tomasz Wrona: Thank you. I owe you.
+}
+-> hub.topics
+
+=== wrona_not_yet ===
+Tomasz Wrona: Fine. The tide does not hurry either.
+-> hub.topics
+
+=== wrona_accuse ===
+Narrator: Name Tomasz as one of the circle, to his face? It can't be taken back.
++ [Not yet.] -> wrona_not_yet
++ [Say it.] -> wrona_accuse_go
+
+=== wrona_accuse_go ===
+Narrator: You tell him what you've found. #verdict:accuse
+{
+- deduction_outcome_ded_l_wrona == "right_guilty":
+    Tomasz Wrona: So. You read the water. It is still coming in. #delivery: calm, heavy
+- deduction_outcome_ded_l_wrona == "wrong_guilty":
+    Tomasz Wrona: Thirty years I keep this harbour safe. And you call me that? Go away from me. #delivery: angry, wounded
+- else:
+    Tomasz Wrona: Then we are finished talking.
+}
+Tomasz Wrona: Goodbye. #exit_conversation
+-> hub.topics
+
+=== wrona_leave ===
+Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
+-> hub.topics
