@@ -747,6 +747,11 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
 <%# Ravi's scan of Sunday's NAS snapshot (npc_ravi.ink nas_question). When it finishes, the NAS
     source on the backup console becomes selectable (its key slot needs nas_integrity_checked). %>
       "setGlobal": { "nas_integrity_checked": true },
+<%# Pre-deploy blind (3 Dec): Ravi's "I'll shout" bark registers only while his room is loaded,
+    so after a reload the scan finished silently. The toast tells the player wherever they are. %>
+      "actions": [
+        { "type": "hint", "title": "NAS scan finished", "message": "Ravi's scan of Sunday's NAS snapshot is done. The NAS is now a choice at the backup console." }
+      ],
       "showCountdown": false,
       "onceOnly": true
     },
