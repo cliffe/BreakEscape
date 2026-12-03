@@ -170,3 +170,173 @@ fixtures, showcases or the lodge.
 - **R1-7** left as is.
 - **Fight wording.** New string `kindFight` ("started a fight"): the "Verdict recorded" toast (source `fight`) and the board's locked line and verdict line (`ded_fight:<s>` set) use it instead of "knocked out".
 - Tests: new cases in `deduction-fight-gate.test.mjs` (limit, strict, mark order and clearing, hostile, toast), `deduction-fight-gate-combat.test.mjs` (reach) and `social-deduction-board-model.test.mjs` (locked wording). All pass with the existing gate, combat, runtime, board-model and notification tests. (The board-model edit and its test went into HEAD inside another session's commit.)
+
+## Round 2 (Opus delta)
+
+Delta review of the R1 fixes: ee98d7ec9 (runtime, strings, combat, gate tests, both bridges), 246e24ffb
+(bridge regex, outcomes) and the board-model hunk and test that went in with 074104850. Reviewer: Opus 5.5,
+3 Dec 2026, read-only. Line numbers are at 246e24ffb. Kind of game: opt-in engine feature (the lodge is the
+first user); a scenario without `social.deduction` must be untouched.
+
+### Verdict
+
+R1-1, R1-2, R1-4 and R1-6 are closed, and the fight wording covers every place "knocked out" showed. One
+**major**: the R1-3 reach re-check measures from the wrong origin, so the fresh hit after "Fight" never does
+damage, even when nobody moved. The stubbed cone in the test and the bridge's hostility-only assertion both
+hide it. Three minors and two trivials. Because there is a major, the next round goes back to Opus.
+
+### Severity table
+
+| Severity | Count | Ids |
+|---|---|---|
+| Blocker | 0 | |
+| Major | 1 | EP1-R2-1 |
+| Minor | 3 | EP1-R2-2, EP1-R2-3, EP1-R2-4 |
+| Trivial | 2 | EP1-R2-5, EP1-R2-6 |
+
+### Findings
+
+#### EP1-R2-1 (major): `stillInReach` uses the sprite centre, so the fresh hit never lands
+
+`public/break_escape/js/systems/player-combat.js:58-66` against `:433-443`. `checkForHits` puts the cone's
+origin at the player's feet (`window.player.y + footOffsetY`, 31 px on an atlas, 23 px on a legacy sprite).
+`stillInReach` passes `window.player.y` (the sprite centre) to `bodyOverlapsCone`. `punchRange` is 32
+(`config/combat-config.js:50`), so moving the origin up 31 px moves it nearly a whole reach away. I checked
+this with the real `bodyOverlapsCone` and `stillInReach`
+(`/data/tmp/scratch/ded-EP1R2/cone.mjs`): the player is at (100,100) and an 18x10 body sits 22 px from the
+player's feet. For right, left, down and up, the swing is a hit and `stillInReach` is false. So every
+confirmed fight takes the `landPunch(…, 0)` branch (`:517-518`). The suspect turns hostile and
+`npc_attacked` fires, but the plan's "fresh hit" does no damage. Neither check catches this:
+- The combat test stubs `bodyOverlapsCone` to a flag (`deduction-fight-gate-combat.test.mjs:56`), so the
+  origin is never tested.
+- The D bridge asserts only hostility (step 55).
+
+**Smallest fix:** compute the origin once (an `originOf(player)` helper returning `{x, y + footOffset}`),
+use it in both `checkForHits` and `stillInReach`, and add a combat test that uses the real cone:
+- nobody moved: damage lands;
+- the suspect stepped 40 px away: no damage, still hostile.
+
+#### EP1-R2-2 (minor): after the time limit, a late answer, or a second fight, gives an inconsistent state
+
+`deduction-runtime.js:1032-1052`. Tracing the timeout path:
+1. "Fight" is clicked and the request is slow. At `verdictLimitMs` the player sees "You can't start that
+   now." and gets `started: false`, so combat lands nothing and the suspect stays calm. `ded_fight:<s>`
+   stays true, and `fightAsking` is cleared in `finally`.
+2. The answer then lands with `recorded: true`. The case gets a `ko` verdict and the toast says
+   "Verdict recorded: <name>, started a fight", but no fight started and the suspect is still calm. Board
+   and debrief say "started a fight" too.
+3. Worse: during that window `fightGate` still returns `'confirm'`. It reads `kase.verdicts` and `ded_pv`,
+   and the fight path writes neither. A second punch then opens a second confirm, and "Fight" writes the
+   mark and queues a second request behind the first. The first records. The server refuses the second as
+   `'verdict already given'` (`deduction_case.rb:649`, `recorded: false`), and the job clears
+   `ded_fight:<s>` (`:1036`). The end state is a `ko` verdict that was named by a fight, but the mark is
+   gone, so the board and debrief say "knocked out" for someone who was never knocked out (R1-5's bug, by
+   another route). The player also sees a second "You can't start that now."
+
+**Smallest fix:**
+- Keep a per-suspect "fight in flight" flag until `job` settles. While it is set, `fightGate` returns
+  `'pass'`, or `startFight` returns `'asking'` with no confirm.
+- In the job, clear the mark only when no verdict is now held (`!kase.verdicts?.[s]`).
+- Optionally, when a late answer is recorded, start the fight (hostile + `npc_attacked`, no damage) so the
+  toast is true.
+
+Add one test with a resolvable, slow stub: time out, punch again, then resolve.
+
+#### EP1-R2-3 (minor): the R1-5 test does not fail on revert, and a lost answer still clears the mark
+
+- **Test.** `test/js/deduction-fight-gate.test.mjs:297-311`. With the three source files put back to
+  ee98d7ec9^ in an export, this test still **passes**:
+  - `marks[0] === true` holds when the old code writes after a recorded answer.
+  - The second assertion (`indexOf(...) < length`) is always true.
+  - A refused answer leaves the global undefined in both versions.
+
+  "Written before the request" and "kept on timeout" are not pinned. **Fix:** in the stub's `verdict`
+  handler, record `g['ded_fight:ded_x']` at the moment of the request and assert it is true. With a hung
+  stub, assert the mark is still true after `reason: 'limit'`.
+- **Behaviour.** When `request` throws (no status, a 5xx, a dropped connection after the server stored the
+  verdict), `enqueue` returns `{ error }`, and `:1050` and the late handler clear the mark. That is the
+  "answer is lost" case R1-5 named, so only the reload case is fixed. **Fix:** when `out.error` and
+  `keepsEntry(out.error)`, keep the mark. A stale mark is harmless without a `ko` verdict (`byFight` needs
+  one, `deduction-model.js:504`). The cleaner fix is still the server-side `source`.
+
+#### EP1-R2-4 (minor): the SC2 bridge asserts no hostility, and the D bridge's console path cannot pass
+
+- `tools/playtest/showcase/bridge-sc2-ko.jsonl:9` checks `ko` and `ded_fight:sc2_collector`. It does not
+  check that Quist is hostile, which the R1 fix and this round's brief require. Add
+  `window.__s.hostile('sc2_collector')`.
+- `tools/playtest/se/bridge-deduction-d-fail.jsonl:53`, the fallback for when no punch reaches Chen: the
+  bridge calls `deductionRuntime.startFight` itself. Nothing then lands a hit, so Chen never turns hostile,
+  and step 55's `isNPCHostile(...) === true` fails. The same applies to SC2 once it asserts hostility. The
+  bridges pass only through the real-punch path, and neither returns `__punch`, so a run doesn't show which
+  path it took. **Fix:**
+  - in the fallback, accept "not hostile" (it was asked, not earned) or call `setNPCHostile` the way combat
+    does;
+  - log `__punch` in the step's `ck` detail.
+- **Grep.** No other bridge or test punches a calm case suspect. The other deduction bridges
+  (`bridge-deduction-a*.jsonl`, `bridge-sc2-*.jsonl`) only read hostility or use `debugKO`.
+  `pressKey('f')` appears only in m01, m05, m07 and m10 tools, none of which has a case. Of the JS tests,
+  only `deduction-fight-gate-combat` installs a runtime stub.
+
+#### EP1-R2-5 (trivial): the "Not yet" test lost an assertion
+
+ee98d7ec9 removed `assert.equal(t.g['ded_fight:ded_x'], undefined)` from the "Not yet" test
+(`deduction-fight-gate.test.mjs:~170`). The code still writes nothing on "Not yet", so the assertion would
+pass. Put it back, since it pins "no global" from the test's own title.
+
+#### EP1-R2-6 (trivial): a mark left by a reload can mislabel a later knockout
+
+If the page reloads between writing `ded_fight:<s>` and the answer, and the server never stored the verdict,
+the mark stays. If that suspect is later knocked out after attacking first (a `ko` from `onKO`, source
+`ko`), the board and debrief say "started a fight". This is rare. `onKO` could clear `ded_fight:<s>` before
+it calls `recordVerdict`.
+
+### The checks asked for
+
+1. **EP1-R1-1: closed.** Both bridges press F until `.game-confirm-overlay` shows, click `.game-confirm-ok`,
+   and assert a `ko` verdict and `ded_fight:<s>`. D also asserts Chen hostile, the strict line, and no
+   second verdict after `debugKO`. SC2 does not assert hostility (R2-4). The step 53 regex now uses `[.]`
+   (246e24ffb). The old step 58 clash is gone, because the fight confirm is answered before the door
+   confirm. Grep: no other punch on a calm suspect (R2-4).
+2. **Minor fixes:**
+   - **Time limit (R1-2):** closed. The race uses `verdictLimitMs`, warns, returns `'limit'`, and the next
+     punch asks again (tested; on revert the test hangs and is cancelled). The late-answer state is R2-2.
+   - **Reach (R1-3):** reopened as R2-1 (wrong origin).
+   - **Strict line (R1-4):** closed. `firstPunchStrict` starts with a space, and a mission's own
+     `fightConfirm` is left as written. The bridge checks the text live.
+   - **Mark (R1-5):** written before the request, cleared on a refusal, kept on the time limit and cleared
+     later if the late answer is not recorded. A late landing can still leave things inconsistent (R2-2),
+     and a lost answer still clears the mark (R2-3).
+   - **Hostile (R1-6):** closed. `reason: 'hostile'` with no toast and no request.
+   - **Wording:** closed. `kindWord` is used in the runtime's "Verdict recorded" toast (`:373`, source
+     `fight` → `kindFight`) and in the board's `lockedMark` and `verdictLine` (`deduction-model.js:222`).
+     The debrief uses `debriefNamedByFight` (`:504-509`). `outcomeToast` (reveal now) and the view's
+     `verdictKind` (`deduction-view.js:707`, test state only) show no kind word. The server has no
+     "knocked out" strings for a verdict.
+3. **Opt-in: holds.** The gate is reached only through `window.deductionRuntime`
+   (`player-combat.js:502-503`), which is installed only with `social.deduction`
+   (`deduction-runtime.js:115-116`, `game.js:1927`). The 11 scenarios that carry it are the lodge,
+   showcases and test fixtures. m01, m04, m05, m06, m07 and m10 have none. The one shared change, `if
+   (damage > 0)` in `landPunch`, cannot fire for an ordinary punch: `punchDamage` falls back to the config
+   value when a mode's damage is 0. `stillInReach` is used only on the gated path. The m01 Derek test passes.
+4. **Tests fail on revert: partly.** I used a `git archive` export (`/data/tmp/scratch/ded-EP1R2/rev`) and
+   put `deduction-runtime.js`, `deduction-strings.js` and `player-combat.js` back to ee98d7ec9^. The board
+   model's fight-word line was put back by hand.
+   - These fail: R1-2 (hangs, cancelled), R1-4, R1-6, the toast wording, the R1-3 combat test, and the
+     board model's locked-line test.
+   - The **R1-5 test passes on revert** (R2-3). The R1-3 test fails on revert but cannot catch R2-1.
+
+   At HEAD, all pass:
+
+   | Test | Passed |
+   |---|---|
+   | `deduction-fight-gate` | 15/15 |
+   | `deduction-fight-gate-combat` | 8/8 |
+   | `social-deduction-board-model` | 44/44 |
+   | `notifications-plain-default` | 17/17 |
+   | `social-deduction-runtime` | 53/53 |
+   | `social-deduction-runtime-events` | 31/31 |
+   | `combat-room-rule` | 17/17 |
+   | `punch-cone` | 4/4 |
+   | `npc-hostile-config` | 5/5 |
+   | `punch-seated-pair` | 3/3 |
+   | `combat-input` | 3/3 |
