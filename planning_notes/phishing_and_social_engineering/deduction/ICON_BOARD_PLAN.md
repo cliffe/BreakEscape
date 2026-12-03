@@ -1,4 +1,4 @@
-# Icon board plan (rev 3, 3 Dec 2026)
+# Icon board plan (rev 4, 3 Dec 2026)
 
 Status: design plan; nothing is built. Sources: `OWNER_ANSWERS_2026-12-03b.md` (deduction_board_default,
 lodge_profiles_lore b), the owner note "Getting calls wrong and seeing the doom/tide progress should provide useful
@@ -106,10 +106,16 @@ The cult-penalty plan owns tide numbers, sources and toasts; the board shows onl
 - An answer that moves the tide carries the doom state, applied inside `request()` before the caller sees it
   (`deduction-runtime.js:243`). Doom `sources` stay server-only (`doom.rb:125-135`).
 
-**Session memory (choice b).** Before posting a verdict, B3 snapshots `window.doomBar.getView().recent` and the
-suspect's held cells; after the answer it diffs the snapshot with `newEntries` (`doom-bar.js:52`). It keeps per
-suspect, in memory only: outcome, `truth.profile`, the call-time held set, and the new entries with `quiet !== true`
-(all of them if several; verdict answers carry no `applied` flag, `doom-bar.js:253-256`).
+**Session memory (choice b).** Inside the queued verdict job, just before its POST (not at enqueue, so earlier
+queued jobs cannot pollute it), B3 snapshots `window.doomBar?.getView().recent` and the suspect's held cells. After
+the answer it diffs the snapshot with a small local helper in `deduction-runtime.js` that mirrors `newEntries`
+(`doom-bar.js:52`). The runtime gains **no new import**: four test harnesses load `deduction-runtime.js` as a data:
+URL with rewritten static imports (`social-deduction-runtime`, `-runtime-events`, `-runtime-hunks`,
+`deduction-fight-gate`), and a `doom-bar.js` import would break them. It keeps per suspect, in memory only: outcome,
+`truth.profile`, the call-time held set, and the new entries with `quiet !== true` (all of them if several; verdict
+answers carry no `applied` flag, `doom-bar.js:253-256`). Known limit: when the tide is at the wall, a new entry
+identical to the last one (same source, amount and level) is not seen as new, so that call shows no chip; the header
+readout still shows the wall.
 
 **On the row.** As soon as the call lands (lodge calls happen in dialogue, so: the next board open in the session),
 an outcome stamp replaces the mark control and a result strip appears under the row. Only the newest strip is
@@ -124,7 +130,7 @@ double negative.
 |---|---|
 | `wrong_guilty` | Cross badge and the clear noun, then the first that applies: (a) `D.brokenClause` leaves when the call-time held set already ruled them out; (b) the picked line's leaves; (c) no pick and the case has one profile: that profile's leaves; (d) "None of the key lines fit what you had found." |
 | `missed_guilty` | Cross badge and the guilty noun, then the line named by `truth.profile` with the row's tiles: found ones solid, the rest `?`. Shows which clue they did not chase, opening nothing hidden |
-| `right_guilty` | Tick badge, then the picked line when it fits (counting off); else `D.matchedClause` (counting on, so count-only leaves get the "by count" badge and an unfound tile stays `?`); if that is null (a call settled by `guiltyCount`), "Settled by the count: N to find" |
+| `right_guilty` | Tick badge, then the first that applies: the picked line when it fits (counting off); any other line that fits (counting off); `D.matchedClause` (counting on, so count-only leaves get the "by count" badge and an unfound tile stays `?`); if that is null and `evaluateAll(heldAtCall)[s].decidedBy === 'count'`, case `count`: "Settled by the count: N to find"; otherwise case (e): "Right, though no key line was complete on what you had found", with the picked line's tiles (tri-state) if there was a pick |
 | `right_clear` | Tick badge and the clear noun, then `D.brokenClause` leaves if any, else nothing more |
 
 **Tide chip.** The strip ends with one chip per kept entry: the wave icon, the signed `amount` and the `reason`
@@ -215,7 +221,7 @@ positively (Q4). DL23 then needs the rewritten profile `text` to name the positi
 ### 2.4 Server
 
 `deduction_eval.rb`, the grading, the client case and the doom view do not change. The one edit: `boardView` joins
-`PUBLIC_KEYS` (`deduction_case.rb:25-26`); `clues`, `slots` and `profiles` already pass whole, so `icon` and `short`
+`PUBLIC_KEYS` (`deduction_case.rb:24-25`); `clues`, `slots` and `profiles` already pass whole, so `icon` and `short`
 ride along. Leak check: these keys describe clues the client already sees; the board reads only held cells, the case
 view and the doom view's `recent`.
 
@@ -275,6 +281,23 @@ selection borders and `border-radius: 0`. Captions use `--se-font-pixel` at a wh
 `slot-want`, `slot-device`, `slot-sent`. **Interface (12):** `tile-found`, `tile-unknown`, `tile-destroyed`,
 `badge-new`, `badge-recovered`, `badge-count`, `overlay-none`, `chip-no`, `suspect-guilty`, `suspect-clear`, `tide`,
 `magnifier` (reusing `star`, `pencil`, `mark-tick`, `mark-cross`). **Total: 61** (39 clue, 10 slot, 12 interface).
+
+**Slot-to-icon table** (the 18 slot ids in the shipped cases onto the 10 slot icons):
+
+| Icon | Slot ids |
+|---|---|
+| `slot-where` | `where` (SC2, SC7c, lodge), `desk` (SC3), `meeting` (SC4) |
+| `slot-when` | `at_nine` (SC1), `badge` (SC5: in the clean room after hours or in hours) |
+| `slot-access` | `door_code` (SC1), `key` (SC4, SC7c) |
+| `slot-money` | `gain` (SC1), `fund` (SC4), `money` (SC5) |
+| `slot-online` | `handle` (SC3), `online` (lodge) |
+| `slot-has` | `parcel` (SC3), `have` (lodge) |
+| `slot-sign` | `sign` (SC2) |
+| `slot-want` | `want` (SC2) |
+| `slot-device` | `device` (SC5, SC6) |
+| `slot-sent` | `sent` (SC6) |
+
+No two slots in one case share an icon, and B2's validator error on duplicate icons covers slots as well as clues.
 The icon test scenario (§7) reuses these.
 
 **Telling them apart (art acceptance).** Confusable pairs get distinct silhouettes, not just colours: key vs keyring
@@ -326,7 +349,9 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
 - **JS model** (new `social-deduction-board-icons-model.test.mjs`, built from that scenario): the grammar and
   fallback; tile counts; nothing on hidden or destroyed tiles; nameless pips; the ready chip's guards; the Sherlock
   click once per change in the suspect's own held cells and only after a mark; every strip row in §1.5 from a canned
-  verdict answer, including an ink call with no board mark, a `guiltyCount` call and the reload form; tri-state
+  verdict answer, including an ink call with no board mark, a `guiltyCount` call, a right call on undecided evidence
+  (case e, never "Settled by the count"), a picked line that does not fit while another does, and the reload form;
+  the doom snapshot taken in the job, not at enqueue, with two calls queued; tri-state
   leaves; no chip without a new non-quiet entry.
 - **Soundness test**: over random held sets in every deduction scenario, `fits(s, p)` implies
   `evaluateAll(held).profiles[p] === 'T'` and `truth().profiles[p] === 'T'`. A second check: `fits` for a suspect
@@ -366,7 +391,7 @@ its stored `scenario_data` and the text view; new games get icons. No save migra
 | A3 Final art | the same PNG names, after A2 | Q3 |
 | B1 View and CSS | new `deduction-icon-view.js`; `deduction-view.js` (dispatch in `DeductionBoard.render` :571, `getTestState` :725); new `css/intel-board-deduction-icons.css` and its `<link>` beside `intel-board-minigame.js:772`; view test; harness copy lists | §9 |
 | B2 Schema, validator, server | `scripts/scenario-schema.json`, `scripts/validate_social/deduction.rb`, `deduction_case.rb` PUBLIC_KEYS, their tests | none |
-| B3 Runtime and toast | `deduction-runtime.js` (snapshot, diff, in-memory last call per suspect; the :557 toast), `apply-actions.js` :335 and :781, `notifications.js` (`options.icon`), the notifications test | §9 |
+| B3 Runtime and toast | `deduction-runtime.js` (snapshot in the job, a local diff helper with no new import, in-memory last call per suspect; the :557 toast), `apply-actions.js` :335 and :781, `notifications.js` (`options.icon`), the notifications test | §9 |
 | C1..C8 Scenario data | one case each: SC1 to SC6, SC7c, the lodge (ink, mapping, TTS) | A2, B2 |
 | C9 Icon test scenario | `scenarios/test_social_deduction_icons/*`, its bridge | A2, B2 |
 | D1 Bridges and proofs | `bridge-sc1-board.jsonl`, the SC7c and lodge proofs, screenshots | B1, B3, C1, C7, C8, C9 |
@@ -386,7 +411,7 @@ model.iconBoard = {
   heads: [{ slot, icon, short, label, supply: [{ clue, icon, alt, count, found, marked }] }],
   rows:  [{ suspect, tiles: [{ slot, state, icon?, alt, aria, badges: [] }],
             fits: { profile, tileIdx: [] } | null,
-            result: { outcome, stamp, line: KeyLine | null, case: 'a'|'b'|'c'|'d'|'count' | null,
+            result: { outcome, stamp, line: KeyLine | null, case: 'a'|'b'|'c'|'d'|'e'|'count' | null,
                       leaves: [{ term, value: 'T'|'F'|'U', byCount, brokeBy?: tileIdx }],
                       tide: [{ amount, reason, level }], live: bool, heldNow: bool } | null }],
   tideChip: { shown, readout, labels } | null,
