@@ -2697,3 +2697,5 @@ Routing hook: scripted live checks and reruns go to Haiku, not Sonnet.
 - Phase 2 first agent hit the guard at 0bcea1c38. Engine built: replayLine, pickCopyText arrays, truthWhen, compactBrief. No scenario text, no proof. Handover in b-ca16-fix2 ca16_r2_HANDOVER.md "Phase 2 progress".
   Step 1 (running, Sonnet a957c372d7b6789c4): schema entries and unit tests only.
   Step 2 (queued, after step 1): scenario text A-D in the erb, e16/defend.json and the full_only.json mirror; regenerate the defend shell, then --kit and proof5; live two-route proof on slot B; merge main; final suites; then the hash.
+
+- 2026-12-03: T528 GREEN, ca16 r2 phase 1 303a2bb7b landed on main e851718ed. Phase 2 step 1 committed d8871a251 (b-ca16-fix2), agent finishing tests; step 2 next. Branch must merge main (e851718ed) before its hash.
