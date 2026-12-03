@@ -4,20 +4,8 @@
 {"cmd": "note", "message": "bridge-deduction-icons (test_social_deduction_icons): icon board fixture C9 and the find-moment routes of ICON_BOARD_PLAN section 11.6, one object per route: a trigger grant (the diary), an ink #grant_fact (Mo Pike), a route the server refuses (the forged slip, closed by c9_slip_void), a container take (the lodge safe), a three-suspect route claim (the safe key log), the tamper and its recovery (the shredder and the torn page), and a hostile for the mid-fight hold (the alarm button). Written for F1 to reuse; the reload and retry cases are F1's Playwright proof, not this file."}
 {"cmd": "eval", "fn": "async () => { /* C1 bootstrap: the icon board is on, the skeleton is exact, no cell is held */ const D=window.gameScenario.social.deduction; const R=window.deductionRuntime.getState(); return D.boardView==='icons' && !('solution' in D) && D.suspects.length===5 && D.slots.length===3 && Object.keys(D.clues).length===10 && D.slots.every(s=>s.icon&&s.short) && Object.values(D.clues).every(c=>c.icon&&c.short) && (R.case.earned||[]).length===0 && Object.keys(window.__s.g()).filter(k=>/^se_intel_/.test(k)&&window.__s.g()[k]===true).length===0; }"}
 {"cmd": "note", "message": "M1 a trigger grant: the diary on the hall table (t_c9_diary)"}
-{"cmd": "moveToNear", "id": "c9_decoy_slip"}
-{"cmd": "moveToNear", "id": "c9_decoy_slip"}
-{"cmd": "note", "message": "the diary lies on the far side of the hall table; the south edge is out of reach, so walk round the north (bridge waypoints)"}
-{"cmd": "moveTo", "x": 150, "y": 84}
-{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
-{"cmd": "moveTo", "x": 190, "y": 84}
-{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
-{"cmd": "moveToNear", "id": "c9_decoy_slip"}
-{"cmd": "moveToNear", "id": "c9_decoy_slip"}
-{"cmd": "note", "message": "the diary lies on the far side of the hall table; the south edge is out of reach, so walk round the north (bridge waypoints)"}
-{"cmd": "moveTo", "x": 150, "y": 84}
-{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
-{"cmd": "moveTo", "x": 190, "y": 84}
-{"cmd": "waitFor", "kind": "movement", "timeoutMs": 8000}
+{"cmd": "moveToNear", "id": "c9_diary"}
+{"cmd": "moveToNear", "id": "c9_diary"}
 {"cmd": "interact", "id": "c9_diary"}
 {"cmd": "waitFor", "kind": "global", "name": "se_intel_c9_birch_where", "expected": true, "timeoutMs": 15000}
 {"cmd": "eval", "fn": "async () => { /* M1 one cell held, its toast shown */ await window.__s.closeAny(); const G=window.__s.g(); return G.se_intel_c9_birch_where===true && (await window.__s.waitToast('the diary on the hall table',10000)) && Object.keys(G).filter(k=>/^se_intel_/.test(k)&&G[k]===true).length===1; }"}
