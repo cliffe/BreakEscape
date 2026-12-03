@@ -13,6 +13,7 @@
 # (warning), in the style of validate_scenario.rb. Runs only when the scenario has a `social` key.
 require_relative '../../lib/break_escape/scenario_schema' unless defined?(BreakEscape::ScenarioSchema)
 require_relative '../../lib/break_escape/author_notes' unless defined?(BreakEscape::AuthorNotes)
+require_relative '../../lib/break_escape/lure_judge' unless defined?(BreakEscape::LureJudge)
 
 module ValidateSocial
   module Mail
@@ -250,6 +251,7 @@ module ValidateSocial
         issues.concat(target_sender_auth(t, where))
         issues.concat(target_expected_link(t, where))
         issues.concat(target_requires_intel(ctx, t, where))
+        issues.concat(server_judge_target(ctx, t, tpls, where))
         issues.concat(target_sender_values(ctx, t, tpls, where))
         issues.concat(target_factor_bias(ctx, t, where))
         issues.concat(target_replies(t, tpls, where))
@@ -682,6 +684,131 @@ module ValidateSocial
         next if facts(ctx).key?(g) || ctx.all_globals.key?(g)
 
         err("#{where}.requiresIntelToAttempt: '#{g}' is neither a social.intelFacts id nor a declared global")
+      end
+    end
+
+    # ---- LJ-D: a `serverJudge: true` target is judged by the server (BreakEscape::LureJudge) ---------------------
+    # The server judge is narrow on purpose (lure judge port plan, rev 2): any other target shape is an error,
+    # so a target never silently disagrees with the browser. Its intel gate and counted slot values must be
+    # facts the server can verify the player holds; `outcome.serverGrant` rows are `set_global` only, and may
+    # write only a server-owned global or the target's own landed global.
+    SERVER_GRANT_MAX = 4
+
+    def self.server_judge_target(ctx, t, tpls, where)
+      return [] unless t.key?('serverJudge')
+      return [err("#{where}.serverJudge must be true (or absent), not #{t['serverJudge'].inspect}")] unless t['serverJudge'] == true
+
+      issues = LureJudgeShape.errors(t).map { |m| err("#{where} is serverJudge: true, but #{m}") }
+      issues << err("#{where} is serverJudge: true and has a character; the server judge needs an outcome.setGlobal and no character (one outcome owner)") if t['character']
+      sets = t.dig('outcome', 'setGlobal')
+      own = sets.is_a?(Hash) ? sets.keys : []
+      unless sets.is_a?(Hash) && sets.size == 1 && sets.values == [true]
+        issues << err("#{where} is serverJudge: true, so outcome.setGlobal must name exactly one landed global set to true")
+      end
+      verifiable = server_verifiable_facts(ctx)
+      list(t['requiresIntelToAttempt']).each do |f|
+        next if verifiable.include?(f)
+
+        issues << err("#{where}.requiresIntelToAttempt: '#{f}' is not server-verifiable (no mail highlight, pickup trigger, item revealsFacts, flag reward, feed post or clue cell grants it), so the server could not tell the player holds it")
+      end
+      issues.concat(server_judge_values(ctx, t, tpls, where, verifiable))
+      issues.concat(server_grant_rows(ctx, t, own, where))
+      issues
+    end
+
+    # Adapter so mail.rb needs only the shape list from the judge itself (one definition of the shape).
+    module LureJudgeShape
+      def self.errors(t)
+        BreakEscape::LureJudge.shape_errors(t)
+      end
+    end
+
+    # Every distinctive value must come from a server-verifiable fact's `provides` or a pretext template's `implies`
+    def self.server_judge_values(ctx, t, tpls, where, verifiable)
+      implied = list(t.dig('templateSets', 'pretext')).flat_map do |id|
+        tpl = tpls[id]
+        tpl.is_a?(Hash) ? hash_list(tpl['implies']).map { |i| i['value'] } : []
+      end
+      prov = providers(ctx)
+      list(t.dig('primedFor', 'distinctiveValues')).filter_map do |v|
+        next if implied.include?(v) || prov[v].any? { |f| verifiable.include?(f) }
+
+        err("#{where}.primedFor.distinctiveValues: '#{v}' is neither an `implies` of a pretext template nor provided by a server-verifiable fact, so a server-judged send could never count it")
+      end
+    end
+
+    def self.server_grant_rows(ctx, t, own, where)
+      rows = t.dig('outcome', 'serverGrant')
+      return [] if rows.nil?
+      return [err("#{where}.outcome.serverGrant must be a list of set_global rows")] unless rows.is_a?(Array)
+
+      issues = []
+      issues << err("#{where}.outcome.serverGrant has more than #{SERVER_GRANT_MAX} rows") if rows.size > SERVER_GRANT_MAX
+      owned = ValidateSocial::Awareness.server_owned_globals(ctx).to_a
+      owned.concat(ValidateSocial::Deduction.server_owned_names(ctx.json).first)
+      rows.each_with_index do |r, i|
+        at = "#{where}.outcome.serverGrant[#{i}]"
+        unless r.is_a?(Hash) && r['type'] == 'set_global'
+          issues << err("#{at} must be a set_global row (the only grant type)")
+          next
+        end
+        issues << err("#{at}.key must name a global") if blank?(r['key'])
+        issues << err("#{at}.value must be true") unless r['value'] == true
+        next if blank?(r['key']) || owned.include?(r['key']) || own.include?(r['key'])
+
+        issues << err("#{at}.key '#{r['key']}' is neither server-owned nor this target's own landed global, so a client sync could forge it")
+      end
+      issues
+    end
+
+    # Fact ids the server can know the player holds (LureJudge.server_holds? and EarnedFacts): a seeded mail
+    # highlight grant, an item_picked_up trigger's grant_fact, an item's revealsFacts, a flag reward, a feed
+    # post's fact (one leading se_intel_ removed), or a clue cell.
+    def self.server_verifiable_facts(ctx)
+      out = Set.new
+      mc = mail_client(ctx)
+      hash_list(mc['seededMessages']).each { |m| hash_list(m['highlights']).each { |h| out << h['grants'] if h['grants'].is_a?(String) } }
+      hash_list(ctx.json['triggers']).each do |tr|
+        next unless tr['on'].to_s.start_with?('item_picked_up') && tr.dig('where', 'itemId').is_a?(String)
+
+        hash_list(tr['actions']).each { |a| out << a['fact'] if a['type'] == 'grant_fact' && a['fact'].is_a?(String) }
+      end
+      walk = lambda do |node, key|
+        case node
+        when Hash
+          if key == 'flagRewards'
+            node.each_value { |r| out.merge(reward_facts(r)) }
+          end
+          node.each { |k, v| walk.call(v, k) }
+        when Array
+          node.grep(String).each { |f| out << f } if key == 'revealsFacts'
+          node.each { |r| out.merge(reward_facts(r)) } if key == 'flagRewards'
+          node.each { |v| walk.call(v, key) }
+        end
+      end
+      walk.call(ctx.json.reject { |k, _| k == 'social' }, nil)
+      facts(ctx).each { |id, f| out << id if f.is_a?(Hash) && f['deduction'].is_a?(Hash) }
+      walk_feed_facts(ctx.json, out)
+      out
+    end
+
+    def self.reward_facts(r)
+      return [] unless r.is_a?(Hash)
+
+      r['type'] == 'grant_fact' && r['fact'].is_a?(String) ? [r['fact']] : Array(r['facts']).grep(String)
+    end
+
+    # A feed post (an NPC's feed.posts entry) carries `fact`; the server strips one leading "se_intel_"
+    # (EarnedFacts::FEED_FACT_PREFIX)
+    def self.walk_feed_facts(node, out)
+      case node
+      when Hash
+        hash_list(node.dig('feed', 'posts')).each do |post|
+          out << post['fact'].delete_prefix('se_intel_') if post['id'].is_a?(String) && post['fact'].is_a?(String)
+        end
+        node.each_value { |v| walk_feed_facts(v, out) }
+      when Array
+        node.each { |v| walk_feed_facts(v, out) }
       end
     end
 

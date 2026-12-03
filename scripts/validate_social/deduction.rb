@@ -2271,6 +2271,7 @@ module ValidateSocial
           end
         end
         onearn_mail_facts(d, held)
+        lure_mail_facts(d, held, rooms, containers, open_ids)
         break if held.size == before
       end
       held
@@ -2294,6 +2295,83 @@ module ValidateSocial
 
         held.merge(fresh)
       end
+    end
+
+    # DL8 walk (lure judge port, LJ-03): the non-cell intel the lures need, held cautiously. A `serverJudge` target is
+    # landable once its requiresIntelToAttempt facts and at least minDistinct of its distinctive providers are held (the
+    # walk assumes the player picks the right pretext); a landable lure writes its outcome.serverGrant globals, which open
+    # the accounts they gate, so the cells those mailboxes' highlights grant join `held`. Intel counts as held when:
+    #   - a highlight in a mailbox of a `given` account whose terminal sits in one of `rooms` grants it (so does a
+    #     mailbox a held cell's onEarn, or a landed lure, opens); or
+    #   - an item_picked_up trigger grants it for an item that is loose in `rooms` or in one of `containers`.
+    # Held cells count as held intel too. Does nothing when no target is serverJudge. Records the landed lures in
+    # d.memo[:lures_landable] (by rooms) so DL8's message can name them.
+    def self.lure_mail_facts(d, held, rooms, containers, open_ids)
+      lures = Array(d.social['phishTargets']).grep(Hash).select { |t| t['serverJudge'] == true }
+      return held if lures.empty?
+
+      mc = d.social['mailClient'].is_a?(Hash) ? d.social['mailClient'] : {}
+      accounts = Array(mc['accounts']).grep(Hash)
+      messages = Array(mc['seededMessages']).grep(Hash)
+      boxes = given_boxes_at(d, accounts, rooms, open_ids)
+      globals = Set.new
+      landed = Set.new
+      loop do
+        globals.merge(Array(held.to_a).flat_map { |f| Array(d.hash_at('onEarn')[f]).grep(Hash).select { |a| a['type'] == 'set_global' && a['value'] != false }.map { |a| a['key'] } })
+        boxes.merge(accounts.select { |a| globals.include?(a['unlockedBy']) }.map { |a| a['mailbox'] || a['id'] })
+        intel = held.dup.merge(mail_grants(messages, boxes)).merge(pickup_grants(d, rooms, containers, open_ids))
+        before = [boxes.size, landed.size, held.size]
+        lures.each do |t|
+          next unless lure_landable?(d, t, intel)
+
+          landed << t['id']
+          Array(t.dig('outcome', 'serverGrant')).grep(Hash).each { |r| globals << r['key'] if r['type'] == 'set_global' && r['value'] != false }
+        end
+        boxes.merge(accounts.select { |a| globals.include?(a['unlockedBy']) }.map { |a| a['mailbox'] || a['id'] })
+        held.merge(mail_grants(messages, boxes).select { |g| d.cells.key?(g) })
+        break if before == [boxes.size, landed.size, held.size]
+      end
+      ((d.memo[:lures_landable] ||= {})[rooms.to_a.sort] ||= Set.new).merge(landed)
+      held
+    end
+
+    # Mailboxes of `given` accounts that a mail_terminal in one of `rooms` (not in a closed container) offers
+    def self.given_boxes_at(d, accounts, rooms, open_ids)
+      ids = item_sources(d).flat_map do |item, rid, chain|
+        next [] unless item['type'] == 'mail_terminal' && rooms.include?(rid)
+        next [] if chain.any? { |c| lock_of(c) && !open_ids.include?(c['id']) }
+
+        Array(item.dig('minigameData', 'accountIds'))
+      end
+      Set.new(accounts.select { |a| a['kind'] == 'given' && ids.include?(a['id']) }.map { |a| a['mailbox'] || a['id'] })
+    end
+
+    # Fact ids (cells or not) the highlights of the messages in `boxes` grant
+    def self.mail_grants(messages, boxes)
+      messages.select { |m| boxes.include?(m['mailbox']) }.flat_map { |m| Array(m['highlights']).grep(Hash).map { |h| h['grants'] } }.grep(String)
+    end
+
+    # Fact ids an item_picked_up trigger grants for an item that is loose in `rooms` or inside one of `containers`
+    def self.pickup_grants(d, rooms, containers, open_ids)
+      Array(d.json['triggers']).grep(Hash).flat_map do |tr|
+        next [] unless tr['on'].to_s.start_with?('item_picked_up') && tr['where'].is_a?(Hash)
+
+        place = needed_place(d, tr['where'], open_ids, rooms)
+        next [] unless place && place[0].is_a?(String) && rooms.include?(place[0])
+        next [] if place[1] && !containers.include?(place[1]['id'])
+
+        Array(tr['actions']).grep(Hash).select { |a| a['type'] == 'grant_fact' }.map { |a| a['fact'] }.grep(String)
+      end
+    end
+
+    def self.lure_landable?(d, target, intel)
+      return false unless Array(target['requiresIntelToAttempt']).all? { |f| intel.include?(f) }
+
+      p = target['primedFor'].is_a?(Hash) ? target['primedFor'] : {}
+      implied = Array(target.dig('templateSets', 'pretext')).flat_map { |id| Array(d.social.dig('templates', id)&.[]('implies')).grep(Hash).map { |i| i['value'] } }
+      held_values = intel.flat_map { |f| Array(d.intel_facts.dig(f, 'provides')).grep(Hash).map { |pv| pv['value'] } }
+      need = p['minDistinct'].is_a?(Integer) && p['minDistinct'].positive? ? p['minDistinct'] : 1
+      Array(p['distinctiveValues']).count { |v| implied.include?(v) || held_values.include?(v) } >= need
     end
 
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
@@ -2332,7 +2410,9 @@ module ValidateSocial
       guilty = counted.count { |s| ev[s]['status'] == EVAL::GUILTY }
       open = counted.count { |s| ev[s]['status'] == EVAL::OPEN }
       if guilty > max_guilty
-        issues << err("DL8: the opening rooms make #{guilty} of #{counted.size} suspects guilty (earlyCollapse.maxGuilty is #{max_guilty}); the case collapses early")
+        via = ((d.memo[:lures_landable] || {})[opening(d)[:rooms].to_a.sort] || []).to_a.sort
+        via_note = via.empty? ? '' : " (counting the landable lure route#{via.size == 1 ? '' : 's'}: #{via.join(', ')})"
+        issues << err("DL8: the opening rooms make #{guilty} of #{counted.size} suspects guilty (earlyCollapse.maxGuilty is #{max_guilty})#{via_note}; the case collapses early")
       end
       if open < (min_open * counted.size).ceil
         issues << err("DL8: the opening rooms decide #{counted.size - open} of #{counted.size} suspects; the case collapses early")
