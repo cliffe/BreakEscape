@@ -4105,6 +4105,14 @@ module BreakEscape
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
+        # L1: a gated container in a room the player has not opened is refused as an invented id is, as the
+        # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
+        resolved = @game.resolve_unlock_target(container_id)
+        if resolved && @game.step_room_unreached?(resolved[:object], resolved[:path])
+          error_msg = "Container not reached: #{container_id}"
+          Rails.logger.warn "[BreakEscape] #{error_msg}"
+          return error_msg
+        end
       elsif location[:type] == 'room'
         room_id = location[:room_id]
         room_info = @game.scenario_data['rooms'][room_id]
