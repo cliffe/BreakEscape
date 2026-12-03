@@ -192,3 +192,10 @@ test('resetReceptacleLabels is exported, safe with nothing shown, and clears the
     labels.resetReceptacleLabels();
     for (const k of ['currentPlayerRoom', 'rooms', 'player', 'inventory', 'game']) delete window[k];
 });
+
+test('the label layer is hidden by CSS while the game menu overlay is visible (the scene is paused, so no tick)', () => {
+    const w = mkWin(); const l = labels.createReceptacleLabels(w, document); l.update();
+    const css = document.getElementById('receptacle-labels-style').textContent;
+    assert.match(css, /#game-menu-overlay\.visible\)\s*\.receptacle-label-layer\s*\{\s*display:\s*none/);
+    l.reset();
+});

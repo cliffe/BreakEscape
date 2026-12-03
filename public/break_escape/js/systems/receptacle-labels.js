@@ -78,6 +78,8 @@ export function labelsBlocked(w) {
 const STYLE_ID = 'receptacle-labels-style';
 const CSS = `
 .receptacle-label-layer { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 1200; pointer-events: none; }
+/* The scene is paused while the game menu is open, so update() does not run: hide by CSS */
+body:has(#game-menu-overlay.visible) .receptacle-label-layer { display: none; }
 .receptacle-label { position: fixed; transform: translate(-50%, -100%); white-space: nowrap;
   font-family: 'GNF', monospace; font-size: 16px; line-height: 1; color: #fff; background: #000;
   border: 2px solid #fff; border-radius: 0; padding: 3px 6px; -webkit-font-smoothing: none;
