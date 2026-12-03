@@ -55,7 +55,8 @@ export const AREA_ATTACK_LIMITS = {
 };
 // Reaction time added to the walk out of the ring when the wind-up is floored
 export const AREA_REACTION_MS = 500;
-// The player sets a wave off by coming this close: the ring plus one tile
+// The player sets a wave off by coming this close: the ring plus one tile (no margin when
+// maxWaves caps the attack, so a capped wave starts only on a player it can hit)
 export const AREA_TRIGGER_MARGIN_TILES = 1;
 // Stand-in tell colours (until the A1/A2 art): a sickly violet ring
 export const AREA_TELL_COLOUR = 0x9b3dff;
@@ -349,7 +350,10 @@ export class NPCAreaAttacks {
     if (!d.npcAble(npcId) || d.meleeBusy(npcId) || !d.strikeAllowed()) return false;
     const feet = d.playerFeet();
     const centre = npcCentre(sprite);
-    const triggerPx = spec.radiusPx + AREA_TRIGGER_MARGIN_TILES * TILE_SIZE;
+    // A capped attack (maxWaves) starts only with the player inside the ring: the margin would
+    // spend its only wave on a miss, the player watching from just outside (L7 live run 1, step 6)
+    const margin = spec.maxWaves > 0 ? 0 : AREA_TRIGGER_MARGIN_TILES;
+    const triggerPx = spec.radiusPx + margin * TILE_SIZE;
     if (!feet || !insideArea(centre, feet, triggerPx) || !d.reaches(centre, feet)) return false;
     this.windUp(npcId, sprite, spec, centre, 1);
     return true;

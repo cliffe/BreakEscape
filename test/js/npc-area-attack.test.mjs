@@ -144,6 +144,17 @@ test('trigger: nothing starts beyond the ring plus a tile, or through a wall', (
     assert.equal(walled.sys.tryStart('dreamer', sprite(), SPEC), false);
 });
 
+test('trigger: a capped wave (maxWaves) starts only with the player inside the ring, so its one wave is not spent on a miss', () => {
+    const once = { ...SPEC, damage: 10, maxWaves: 1 };
+    const out = rig({ player: { x: 96 + 12, y: 0 } });
+    const s = sprite();
+    assert.equal(out.sys.tryStart('dreamer', s, once), false, 'just outside the ring: no wind-up');
+    out.rigState.player = { x: 90, y: 0 };
+    assert.equal(out.sys.tryStart('dreamer', s, once), true, 'inside the ring: it starts');
+    out.advance(1500);
+    assert.deepEqual(out.log.filter(e => e[0] === 'hit').map(e => e[2]), [10], 'and the one wave hits');
+});
+
 test('a wall between at the landing: no damage', () => {
     let open = true;
     const r = rig({ player: { x: 10, y: 0 }, reaches: () => open });
