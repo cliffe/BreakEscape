@@ -918,7 +918,7 @@ module ValidateSocial
 
     # ---- the reply-board scene's params (caepfix, ca16) ------------------------------------------
 
-    RB_BOARD_KEYS = %w[offer rows asks messages outcomes quiet report last youWere asksHeading].freeze
+    RB_BOARD_KEYS = %w[offer rows asks messages outcomes quiet report last youWere asksHeading asksScope].freeze
     RB_STRING_KEYS = %w[title sendHeading sendButton boardHeading rowsLegend asksLegend numberLabel nothing onList pips
                         submit pickHint quietHeading seeButton revealHeading revealNote continueButton lastHeading
                         finishButton close].freeze

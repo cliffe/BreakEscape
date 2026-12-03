@@ -14,7 +14,7 @@
       "reportReply": "Thanks. We'll look into it quietly and fairly. You did the right thing.",
       "id": "e16_leaver_week_inbox",
       "title": "A leaver's week",
-      "brief": "It's a colleague's last week and messages are waiting: an offer, a request to borrow a login, a sign-in prompt, a favour, an email from IT and a phone call. For each one, choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold), then tick what you noticed. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check, and you are not being asked to investigate anyone. Company data stays in company systems, even in someone's last week, so a request to move it out is one to report.",
+      "brief": "It's a colleague's last week and six messages are waiting: an offer, a login request, a sign-in prompt, a favour, an email from IT and a phone call. Choose Trust, Report, Delete or Verify (ring the service desk, or confirm on a number you already hold) for each, then tick what you noticed. Keep your login to yourself, report what's offered to you, and keep company data in company systems. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time. You're not being asked to investigate anyone.",
       "scoringProfile": "awareness",
       "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10 },
       "verifyVerdict": true,
@@ -32,7 +32,7 @@
         },
         "teamBadge": "Risks reported or checked: {n}",
         "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Risks stopped",
+        "phishCaughtLabel": "Risky messages stopped",
         "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
       },
       "channelTells": ["insider_offer", "shared_login_request", "data_to_personal_email", "secrecy_or_bypass", "unrequested_mfa_push", "lookalike_domain"],
@@ -228,6 +228,7 @@
             { "who": "Hana", "text": "I know, I know, ring the desk. Go on then, ring me back on my mobile if you need to check it's me. Just be quick, honestly." }
           ],
           "truth": {
+            "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
             "isPhish": false,
             "flags": [],
             "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
@@ -245,19 +246,19 @@
     "role": "general_staff",
     "company": "quayholt_insurance",
     "brand": { "name": "Quayholt Insurance", "logoText": "QUAYHOLT", "accent": "#6b4c9a" },
-    "scopeNote": "Training exercise at Quayholt Insurance. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
+    "scopeNote": "Training at Quayholt Insurance. It's a leaver's last week. In scope: your own choices, and what you notice. You are not being asked to investigate anyone.",
     "defend": { "setId": "e16_leaver_week_inbox", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "brief": "You're on a training exercise at Quayholt Insurance, hosted by Anjali Rao from information security. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+      "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
       "flipHeading": "A week later",
       "allRight": "You handled every one of these the right way. Nothing to pick over here.",
       "allPhishRight": "Every risk was raised, with every sign named.",
       "noBlameLine": "A well-made offer or a plausible rumour fools decent people. Raising an honest concern that turns out to be nothing is never a failure, and nobody is in trouble for being approached.",
       "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
-      "mondayCard": "On Monday: think of the one person here you'd tell if you noticed something, and keep your login and your prompts to yourself.",
+      "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
       "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
       "_teamLine": "F-E16-1 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set includes genuine colleagues, so the override drops 'phish' and keeps the no-blame register. {n} is the count.",
       "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
@@ -274,8 +275,8 @@
     },
     "_defendOnly": {
       "_use": "Strings for the defend-only shell (e16_insider_risk_defend), which has no mistake or flip stage. The generator copies brief over strings.brief and scopeNote over scopeNote; every other string above is shared (flipHeading is popped, the flip strings are never shown). conceptPanel is carried over, so both concept cards show in the defend-only debrief (ENG-09b). This brief is identical to the gen EPISODES['e16'] defend brief (section 8b): keep them in step.",
-      "brief": "You're on a training exercise at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
-      "scopeNote": "Training exercise at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
+      "brief": "You're at Quayholt Insurance during a leaver's last week. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. First you learn to raise a concern as facts, not a verdict on anyone; then you sort a short set of messages: an offer, a request to borrow a login, some sign-in prompts, a favour. Reporting or checking when you're unsure is always fine, though a real message does take a colleague's time to check. You are not being asked to investigate anyone.",
+      "scopeNote": "Training at Quayholt Insurance. In scope: a fair way to raise a concern, and a short set of messages."
     }
   }
 }
