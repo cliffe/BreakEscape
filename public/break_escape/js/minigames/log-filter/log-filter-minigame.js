@@ -10,6 +10,7 @@
  * Expected scenarioData fields:
  *   title, logType, logEntries[], anomaly, threatIntel, accountHistory,
  *   flagActionLabel, flagConfirmTitle, flagConfirmBody, flagRejectedBody (optional),
+ *   flagConfirmStep (optional: the line above the confirm body; default "NEXT STEP: press CONFIRM..."),
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
@@ -205,6 +206,10 @@ export class LogFilterMinigame extends MinigameScene {
         this._flagActionLabel  = sd.flagActionLabel  || 'FLAG SESSION';
         this._flagConfirmTitle = sd.flagConfirmTitle || 'CONFIRM SESSION FLAG';
         this._flagConfirmBody  = sd.flagConfirmBody  || '';
+        // Optional one-line step above the body; the old wording stays the default
+        this._flagConfirmStep  = (typeof sd.flagConfirmStep === 'string' && sd.flagConfirmStep.trim())
+            ? sd.flagConfirmStep
+            : 'NEXT STEP: press CONFIRM below to flag this session. The X goes back without flagging.';
         // Wording for a row that is no longer ACTIVE (a cut cable closed it): the confirm must
         // not say "Active session since ..." about a CLOSED row (sis02 blind playtest m12)
         this._flagConfirmBodyClosed = sd.flagConfirmBodyClosed || '';
@@ -1214,7 +1219,7 @@ export class LogFilterMinigame extends MinigameScene {
 
         // The next step, stated first: the flag is not set until CONFIRM is pressed
         const step = this._el('div', 'lf-flag-confirm-step');
-        step.textContent = displayDashes('NEXT STEP: press CONFIRM below to flag this session. The X goes back without flagging.');
+        step.textContent = displayDashes(this._flagConfirmStep);
         body.appendChild(step);
 
         const text = this._el('div', 'lf-flag-confirm-body');

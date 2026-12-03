@@ -10,6 +10,7 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
@@ -2774,6 +2775,8 @@ module BreakEscape
       withhold_feed_facts!(filtered)
       # S7 review R1-S1: and an item's or a flag reward's fact until it is earned
       withhold_unearned_facts!(filtered)
+      # A found account's seeded mail ships only once the account is found (GET /found_mail otherwise)
+      withhold_found_mail!(filtered)
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)

@@ -78,6 +78,7 @@ BreakEscape::Engine.routes.draw do
       get 'objectives'                                      # Get current objective state
       get 'capture_secrets'   # SE: authored secret for each earned credential capture (stripped from the bootstrap)
       get 'log_rows'          # Ops log reader (OPS_LOG_ROWS_PLAN.md section 6): the rows of an ops_log_terminal's source
+      get 'found_mail'        # SE: seeded mail of a found account, served once the account is found (stripped from the bootstrap)
       get 'keyring'           # Credential keyring (CREDENTIAL_KEYRING_PLAN.md K1): the player's earned credentials, computed server-side
       post 'crack', to: 'games#crack', as: 'crack' # Offline cracking of a hash record (ops S7): one run, the server decides
       post 'harvest_credentials', to: 'games#harvest_credentials', as: 'harvest_credentials' # Collect a sign-in PC's cached accounts (ops S5b): an admin session decides

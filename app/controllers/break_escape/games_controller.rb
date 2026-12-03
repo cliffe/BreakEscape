@@ -32,7 +32,7 @@ module BreakEscape
       policy.worker_src  :self, :blob
     end
 
-    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
+    before_action :set_game, only: [:show, :scenario, :scenario_map, :ink, :room, :container, :update_room, :unlock, :inventory, :objectives, :capture_secrets, :found_mail, :keyring, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :tts, :reset, :new_session, :vm_panel, :vm_set_panel, :unlock_vm_console, :conclude_mission,
                                         :login, :mfa_device, :mfa_verify, :mfa_prompt, :mfa_phone, :mfa_approve, :logout, :lock_session, :login_accounts, :clone_card, :network, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                         :log_rows, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send,
@@ -2208,6 +2208,17 @@ module BreakEscape
       # scenario with networks, so a scenario without them gets the first slice's answer.
       body[:accounts] = @game.account_capture_usernames if @game.network_scenario?
       render json: body
+    end
+
+    # GET /games/:id/found_mail -- the seeded messages of found-account mailboxes the player has reached
+    # (the bootstrap withholds them, Game#withhold_found_mail!). Takes no parameter: the server decides
+    # from its own copy of each account's unlockedBy global.
+    def found_mail
+      authorize @game if defined?(Pundit)
+
+      messages = @game.found_mail_for_client
+      filter_requires_recursive(messages) # as the bootstrap copy is (notes are stripped in the model)
+      render json: { messages: messages }
     end
 
     # GET /games/:id/keyring?pc_id=&foothold=&from=&relay=&rev=

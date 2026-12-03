@@ -1020,6 +1020,7 @@ module BreakEscape
       when 'object', 'trigger'
         room = BreakEscape::DeductionRoutes.room_of(scenario_data, route, story_texts: deduction_story_texts)
         room.is_a?(String) && player_reached_room?(room)
+      when 'mail' then found_mail_claim_ok?(fact)
       else true
       end
     end
