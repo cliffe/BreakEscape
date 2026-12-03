@@ -58,3 +58,7 @@ Note: get_balance now reports a 10000-generation plan allowance (Tier 3), no lon
 - Total this session: 86 generations. Final balance 9779.
 - Defects left: cross-punch NW hair near-white (back facing, FACING hint is a false positive); taking-punch south hair slightly paler; falling-back-death NW shows tie while turned away; west idle hair slightly lighter. Not wired into any scenario.
 - Contact sheet: tmp/handover/ca0/art_r8/ross_walk/ross_walk_contact.png
+
+## Session 6 (3 Dec, Ross visemes v2, owner note: "Redo teeth, use medium open as small open, new medium open between the small and wide")
+- small_open := copy of the previous medium_open cell. medium_open := new hand cell (2-row dark opening 6px wide, lip row below, sheet palette only), between small_open and wide_open. teeth := new hand cell (pink upper lip as rest, cream/white tooth row in the init's tooth colours, pink lower lip centre). All three in tools/pixellab_overrides/ross_garside/visemes/cells/; installed sheet rebuilt with `pick`; drift audit clean. No PixelLab spend (balance not touched).
+- Files: tmp/handover/ca0/art_r8/ross_visemes/ross_visemes_owner_v2.png, ross_visemes_v2_anim.gif.
