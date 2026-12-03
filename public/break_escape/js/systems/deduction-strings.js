@@ -23,7 +23,10 @@ export const OVERRIDABLE_KEYS = [
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
     'countsHeadingGrid', 'nudgeSummary',
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
-    'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone'
+    'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone',
+    // ICON_BOARD_PLAN §2.1: the icon board's key, chips, tile states, result strip and count tip
+    'keyHeading', 'keyGuilty', 'readyChip', 'wordsToggle', 'tileUnknown', 'tileDestroyed', 'fitsStamp', 'byCount',
+    'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive'
 ];
 
 const TABLE = {
@@ -134,7 +137,7 @@ const TABLE = {
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
     truthGuiltyMany: 'The evidence says: <noun> (matched the <profile labels> profiles)',
-    truthGuiltyCount: 'The evidence says: <noun> (you named them by the count, before a profile was met)',
+    truthGuiltyCount: 'The evidence says: <noun> (the count settles it, before a profile was met)',
     truthClear: 'The evidence says: <noun> (matched no profile)',
     earlyWrongGuilty: 'You named them before the evidence decided it.',
     earlyWrongClear: 'You cleared them before the evidence decided it.',
@@ -207,7 +210,7 @@ const TABLE = {
     countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
-    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; <place> would have shown it directly.',
+    pigeonholeUnfound: '<Label>: only <name> had room left for it, so the count settles it; <place> would have shown it directly.',
     routeOsint: 'your research',
     routeMail: 'your mail',
     pigeonholeNoRecord: '<Label>: only <name> had room left for it. No record showed it: counting was the only way.',
@@ -222,6 +225,29 @@ const TABLE = {
     noBlameRuleMisread: 'The evidence was there. Checking each profile line against it is the habit that catches this.',
     noBlameAllRight: 'Every call matched the evidence.',
     noBlameWorkedOut: 'You had worked it out. Naming them is the step that turns evidence into a result.',
+    // icon board (ICON_BOARD_PLAN §1, §2.1); the first fifteen are overridable
+    keyHeading: 'Key',
+    keyGuilty: 'x <k> to find',
+    readyChip: 'x <n> ready',
+    wordsToggle: 'Words',
+    tileUnknown: '<slot label>: not found yet',
+    tileDestroyed: '<slot label>: destroyed',
+    fitsStamp: 'Fits',
+    byCount: 'by count',
+    noneFit: 'None of the key lines fit what you had found.',
+    settledByCount: 'Settled by the count: <k> to find',
+    holdNow: 'with what you hold now',
+    rowFull: 'Full: <k> of <k>',
+    allFound: 'all found',
+    countTip: 'A full row has no room left. The dots show how many of each sign exist, so a sign not found yet must be in a row that still has room.',
+    readyLive: 'Some rows can be settled now.',
+    // icon board, fixed (not overridable)
+    settledByCountPlain: 'Settled by the count.',
+    noLineComplete: 'Right, though no key line was complete on what you had found.',
+    fitsLive: '<name>: <clues> fits <profile label>',
+    cellNewSuffix: ', new',
+    cellMarkedSuffix: ', <marked label>',
+    markedAtLeastAlt: 'at least <n> <marked label>',
     // close hint default
     closeHint: "Everyone has a verdict. Close the case when you're ready."
 };

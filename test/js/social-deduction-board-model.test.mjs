@@ -715,7 +715,7 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         sc.deduction.reveal.suspects.ded_b_okoro.byCount = [{ clue: 'personal_device', how: 'pigeonhole' }];
     });
     const bLine = card(M.buildDebriefModel(b.social, b.globals, { verdicts: {}, disclosed: true }), 'ded_b_okoro').byCount[0].line;
-    assert.match(bLine, /^Personal device: only .+ had room left for it, (so the count settles it; .+ would have shown it directly|No record showed it: counting was the only way)\.$/);
+    assert.match(bLine, /^Personal device: only .+ had room left for it(, so the count settles it; .+ would have shown it directly|\. No record showed it: counting was the only way)\.$/);
     assert.ok(!/never found|settled it/.test(bLine), bLine);
     // the stated count, for a clear and for a guilty suspect
     const stated = (id, k) => {
