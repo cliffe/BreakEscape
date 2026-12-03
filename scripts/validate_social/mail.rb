@@ -758,7 +758,25 @@ module ValidateSocial
 
         issues << err("#{at}.key '#{r['key']}' is neither server-owned nor this target's own landed global, so a client sync could forge it")
       end
+      issues.concat(server_grant_ko_warnings(ctx, rows, where))
       issues
+    end
+
+    # L5: the runtime KO guard (LureSends#lure_member_knocked_out?) finds the member a grant opens through the
+    # onEarn cell that sets the grant key. A grant key no onEarn cell sets has no owning member, so a knocked-out
+    # member's mailbox could still be opened by it.
+    def self.server_grant_ko_warnings(ctx, rows, where)
+      d = ctx.json.dig('social', 'deduction')
+      return [] unless d.is_a?(Hash)
+
+      on_earn = d['onEarn'].is_a?(Hash) ? d['onEarn'].values : []
+      set_keys = on_earn.flat_map { |l| hash_list(l).filter_map { |a| a['key'] if a['type'] == 'set_global' } }
+      rows.each_with_index.filter_map do |r, i|
+        next unless r.is_a?(Hash) && r['type'] == 'set_global' && r['key'].is_a?(String) && !r['key'].empty?
+        next if set_keys.include?(r['key'])
+
+        warn_("#{where}.outcome.serverGrant[#{i}].key '#{r['key']}' is set by no deduction.onEarn cell, so the server cannot tell which member it opens and a knocked-out member gets no guard")
+      end
     end
 
     # Fact ids the server can know the player holds (LureJudge.server_holds? and EarnedFacts): a seeded mail

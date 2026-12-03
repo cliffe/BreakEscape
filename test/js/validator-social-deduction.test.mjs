@@ -2035,6 +2035,19 @@ test('LJ-D mail: any other target shape on a serverJudge target is an error', { 
   want.forEach((w, i) => assert.ok(r[i].some((x) => x.includes(w) && x.includes('serverJudge')), `${w}: ${r[i].join('\n')}`));
 });
 
+test('L5 mail: a serverGrant key no deduction.onEarn cell sets is a warning (no member to guard); one an onEarn cell sets is quiet', { skip }, () => {
+  const [quiet, noOnEarn, otherKey] = lintAll([
+    { json: mut(lureCase('guest_mail')) },
+    { json: mut((j) => { lureCase('guest_mail')(j); delete ded(j).onEarn; }) },
+    { json: mut((j) => { lureCase('guest_mail')(j); ded(j).onEarn = { b_morgan_access: [{ type: 'set_global', key: 'b_other_global', value: true }] }; }) }
+  ]);
+  const warn = (r) => r.filter((x) => x.startsWith('⚠️') && x.includes('serverGrant[0].key') && x.includes('set by no deduction.onEarn cell'));
+  assert.deepEqual(warn(quiet), []);
+  assert.equal(warn(noOnEarn).length, 1, noOnEarn.join('\n'));
+  assert.equal(warn(otherKey).length, 1, otherKey.join('\n'));
+  assert.ok(warn(noOnEarn)[0].includes("'acct_b_okoro'"));
+});
+
 test('LJ-D mail: intel the server cannot verify, a landed global that is not one value, and bad serverGrant rows are errors', { skip }, () => {
   const bad = (f) => ({ json: mut((j) => { lureCase('guest_mail')(j); f(j.social.phishTargets[0], j); }) });
   const r = lintAll([
