@@ -136,6 +136,46 @@ test('the modal names what is open, and Keep going resolves false', async () => 
     assert.equal(window.player.disableMovement, false);
 });
 
+test('a long list shows the first few, folds the rest behind a +N more toggle, and drops "Optional:" leads', async () => {
+    const tasks = [task('a', 'Do the work')];
+    tasks.push(task('o0', 'harvest the key page', { optional: true }));   // no lead-in (optional aim style)
+    for (let i = 1; i < 24; i++) tasks.push(task(`o${i}`, `Optional: extra ${i}`, { optional: true }));
+    window.objectivesManager = manager([aim('main', tasks)]);
+    const answer = E.confirmEnding({ reason: 'credits' });
+    const items = [...overlay().querySelectorAll('li')];
+    assert.equal(items.length, 24);
+    assert.ok(items.every((li) => !/^Optional/i.test(li.textContent)), 'no item carries the lead-in, so none differs');
+    assert.equal(items[0].textContent, 'Harvest the key page');
+    assert.equal(items.filter((li) => !li.hidden).length, E.LIST_VISIBLE);
+    assert.match(overlay().querySelector('.ending-check-intro').textContent, /24 optional objectives are still open/);
+    const more = document.getElementById('ending-check-more');
+    assert.equal(more.textContent, '+19 more');
+    assert.equal(more.getAttribute('aria-expanded'), 'false');
+    more.click();
+    assert.equal(items.filter((li) => !li.hidden).length, 24);
+    assert.equal(more.getAttribute('aria-expanded'), 'true');
+    assert.equal(more.textContent, 'Show fewer');
+    more.click();
+    assert.equal(items.filter((li) => !li.hidden).length, E.LIST_VISIBLE);
+    // Keep going still has the focus; Tab reaches the toggle; Esc keeps going.
+    assert.equal(document.activeElement.id, 'ending-check-keep');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-end');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-close');
+    key('Tab');
+    assert.equal(document.activeElement.id, 'ending-check-more');
+    key('Escape');
+    assert.equal(await answer, false);
+});
+
+test('a short list has no toggle', async () => {
+    const answer = E.confirmEnding();
+    assert.equal(document.getElementById('ending-check-more'), null);
+    click('ending-check-keep');
+    await answer;
+});
+
 test('one open objective reads in the singular', async () => {
     window.objectivesManager.taskIndex.opt2.status = 'completed';
     const answer = E.confirmEnding();
@@ -365,7 +405,7 @@ test('A2c row 28 (R2 m1): "End the mission now" never closes the phone ringer, w
     }
 });
 
-test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the concluded branches, never on a refusal', () => {
+test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the ending branches (live, offline, a 4xx refusal), never on a "not yet" answer', () => {
     const src = readFileSync(join(js, 'music/scenario-music-events.js'), 'utf8');
     const entry = src.slice(src.indexOf('function playEntry'), src.indexOf('concludeMission().then'));
     assert.doesNotMatch(entry.slice(entry.indexOf('const closeRinger') + 20), /closeRinger\(\)/, 'not called before the server answers');
@@ -373,8 +413,8 @@ test('A2c row 28 (R1 M1): the credits path closes the phone ringer only in the c
     const refusedAt = afterConclude.indexOf('Conclusion refused');
     assert.ok(refusedAt > 0);
     const concluded = afterConclude.slice(0, refusedAt);
-    assert.equal((concluded.match(/closeRinger\(\);\s*\n\s*openCredits\(/g) || []).length, 2, 'both concluded branches (live and offline) close it just before the credits open');
-    assert.doesNotMatch(afterConclude.slice(refusedAt), /closeRinger|phoneRinger/, 'a refused conclude leaves the ringer open');
+    assert.equal((concluded.match(/closeRinger\(\);\s*\n\s*openCredits\(/g) || []).length, 3, 'the three ending branches (live, offline, and a 4xx refusal that ends the mission) close it just before the credits open');
+    assert.doesNotMatch(afterConclude.slice(refusedAt), /closeRinger|phoneRinger/, 'a "not yet" conclude leaves the ringer open');
     assert.doesNotMatch(src.slice(src.indexOf('function playEntry'), src.indexOf('const closeRinger')), /phoneRinger/);
 });
 

@@ -151,3 +151,55 @@ test('approachCell: elevated item without useFrom stands at bottom + elevation',
     // base 247 + 24 = 271; drawn feet on it, so the cell centre is near 273
     assert.ok(Math.abs(c.y - 273) <= 4, `cell y ${c.y}`);
 });
+
+// ── a stand cell with no route (wall-adjacent items) ─────────────────────────
+// Floor open everywhere, but the pathfinder refuses every target south of y 250 (the item stands
+// against a south wall, so the cell past it is walkable on the grid yet unreachable).
+function routedWorld({ refuse, ...rest }) {
+    const t = worldWith(rest);
+    const checked = [];
+    t.win.pathfindingManager.findWorldPath = (x0, y0, x1, y1, cb) => { checked.push([x1, y1]); cb(refuse(x1, y1) ? null : [{ x: x1, y: y1 }]); };
+    t.world.npcPos = () => ({ x: 40, y: 100, roomId: 'r' });
+    t.checked = checked;
+    return t;
+}
+
+test('approachCell with an npcId: an unreachable south cell falls to the north side', () => {
+    const t = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: (x, y) => y > 250 });
+    const c = withWindow(t.win, () => t.world.approachCell(t.obj, { npcId: 'kieran' }));
+    assert.ok(c.y <= 250, `cell ${c.x},${c.y}`);
+    assert.ok(t.checked.length > 1, 'the first cell was refused, then others tried');
+    // without an npcId the first cell is kept, as before
+    const plain = withWindow(t.win, () => t.world.approachCell(t.obj));
+    assert.equal(plain.y, 252);
+});
+
+test('approachCell with an npcId: a reachable first cell is unchanged and checked once', () => {
+    const t = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: () => false });
+    const c = withWindow(t.win, () => t.world.approachCell(t.obj, { npcId: 'kieran' }));
+    assert.equal(c.y, 252);
+    assert.equal(t.checked.length, 1);
+});
+
+test('approachCell: a named useFrom side stays first when it has a route', () => {
+    const blocked = [{ l: 84, r: 132, t: 217, b: 255 }];
+    const t = routedWorld({ blocked, sprite: mkSprite(), affordance: { useFrom: { dx: -1, dy: 0 } }, refuse: (x) => x > 100 });
+    const c = withWindow(t.win, () => t.world.approachCell(t.obj, { npcId: 'kieran' }));
+    assert.equal(c.x, 76);
+});
+
+test('approachCell: nothing reachable keeps the first cell; no path answer is not a refusal', () => {
+    const t = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: () => true });
+    const c = withWindow(t.win, () => t.world.approachCell(t.obj, { npcId: 'kieran' }));
+    assert.equal(c.y, 252);
+    const u = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: () => true });
+    u.win.pathfindingManager.findWorldPath = () => {};   // grid not ready: never calls back
+    assert.equal(withWindow(u.win, () => u.world.approachCell(u.obj, { npcId: 'kieran' })).y, 252);
+});
+
+test('reachable() uses the fallback cell, so a visit to a wall-adjacent item can start', () => {
+    const t = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: (x, y) => y > 250 });
+    assert.equal(withWindow(t.win, () => t.world.reachable('kieran', t.obj)), true);
+    const bad = routedWorld({ blocked: colliderPad, sprite: mkSprite(), affordance: {}, refuse: () => true });
+    assert.equal(withWindow(bad.win, () => bad.world.reachable('kieran', bad.obj)), false);
+});

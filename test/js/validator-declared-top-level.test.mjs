@@ -61,6 +61,14 @@ test('the nine previously-undeclared top-level keys are declared', () => {
   }
 });
 
+test('playerRegen is declared and matches the keys player-regen.js reads', () => {
+  const src = readFileSync(join(root, 'public/break_escape/js/systems/player-regen.js'), 'utf8');
+  const read = src.match(/for \(const k of \[([^\]]+)\]\)/)[1].match(/'(\w+)'/g).map((x) => x.slice(1, -1));
+  const obj = schema.properties.playerRegen.oneOf.find((o) => o.type === 'object');
+  assert.deepEqual(Object.keys(obj.properties).sort(), [...read, 'enabled'].sort());
+  assert.ok(schema.properties.playerRegen.oneOf.some((o) => o.type === 'boolean' && o.enum[0] === false), 'false turns regen off');
+});
+
 test('cryptexConfig and combination are declared on both room and item', () => {
   const room = schema.definitions.room.properties;
   const item = schema.definitions.item.properties;

@@ -1,0 +1,117 @@
+downloaded 559 KB for Make portrait for Nilesh Solanki
+A British Gujarat
+renamed animation folders to template ids: {'cross_punch_attack': 'cross-punch', 'falling_backward': 'falling-back-death', 'jab_attack': 'lead-jab', 'taking_a_punch': 'taking-punch', 'walking': 'walk'}
+sit frames taken from state 'sitting in an invisible chair'
+pose_drink frames taken from state 'standing, drinking from a mug held up to the mouth'
+pose_phone frames taken from state 'standing, holding a slim modern smartphone flat against the ear with the right hand, elbow raised'
+pose_use frames taken from state 'standing, right arm bent reaching forward with the right hand at chest height pressing a button, lef'
+applied 28 frame override(s) from tools/pixellab_overrides/nilesh_solanki
+
+Processing: nilesh_solanki
+============================================================
+  pose_drink south: -2 px to the idle's feet line
+  pose_drink south-east: -1 px to the idle's feet line
+  pose_drink south-west: -1 px to the idle's feet line
+  pose_drink west: -1 px to the idle's feet line
+  pose_phone south: -2 px to the idle's feet line
+  pose_phone south-east: -1 px to the idle's feet line
+  pose_phone south-west: -1 px to the idle's feet line
+  pose_phone west: -1 px to the idle's feet line
+  pose_use south: -2 px to the idle's feet line
+  pose_use south-east: -1 px to the idle's feet line
+  pose_use south-west: -1 px to the idle's feet line
+  pose_use west: -1 px to the idle's feet line
+  Placing 60x60 frames on 80x80 at offset (10, 12)
+✓ Created sprite sheet: /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-anim-qa/public/break_escape/assets/characters/nilesh_solanki.png
+  Dimensions: 1394x1394
+  Frames: 288
+  Frame size: 80x80
+✓ Created atlas JSON: /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-anim-qa/public/break_escape/assets/characters/nilesh_solanki.json
+  Animations: 80
+
+  Animation Summary:
+    - breathing-idle_east: 4 frames
+    - breathing-idle_north: 4 frames
+    - breathing-idle_north-east: 4 frames
+    - breathing-idle_north-west: 4 frames
+    - breathing-idle_south: 4 frames
+    - breathing-idle_south-east: 4 frames
+    - breathing-idle_south-west: 4 frames
+    - breathing-idle_west: 4 frames
+    - cross-punch_east: 6 frames
+    - cross-punch_north: 6 frames
+    - cross-punch_north-east: 6 frames
+    - cross-punch_north-west: 6 frames
+    - cross-punch_south: 6 frames
+    - cross-punch_south-east: 6 frames
+    - cross-punch_south-west: 6 frames
+    - cross-punch_west: 6 frames
+    - falling-back-death_east: 7 frames
+    - falling-back-death_north: 7 frames
+    - falling-back-death_north-east: 7 frames
+    - falling-back-death_north-west: 7 frames
+    - falling-back-death_south: 7 frames
+    - falling-back-death_south-east: 7 frames
+    - falling-back-death_south-west: 7 frames
+    - falling-back-death_west: 7 frames
+    - lead-jab_east: 3 frames
+    - lead-jab_north: 3 frames
+    - lead-jab_north-east: 3 frames
+    - lead-jab_north-west: 3 frames
+    - lead-jab_south: 3 frames
+    - lead-jab_south-east: 3 frames
+    - lead-jab_south-west: 3 frames
+    - lead-jab_west: 3 frames
+    - pose_drink_east: 1 frames
+    - pose_drink_north: 1 frames
+    - pose_drink_north-east: 1 frames
+    - pose_drink_north-west: 1 frames
+    - pose_drink_south: 1 frames
+    - pose_drink_south-east: 1 frames
+    - pose_drink_south-west: 1 frames
+    - pose_drink_west: 1 frames
+    - pose_phone_east: 1 frames
+    - pose_phone_north: 1 frames
+    - pose_phone_north-east: 1 frames
+    - pose_phone_north-west: 1 frames
+    - pose_phone_south: 1 frames
+    - pose_phone_south-east: 1 frames
+    - pose_phone_south-west: 1 frames
+    - pose_phone_west: 1 frames
+    - pose_use_east: 1 frames
+    - pose_use_north: 1 frames
+    - pose_use_north-east: 1 frames
+    - pose_use_north-west: 1 frames
+    - pose_use_south: 1 frames
+    - pose_use_south-east: 1 frames
+    - pose_use_south-west: 1 frames
+    - pose_use_west: 1 frames
+    - sit_east: 1 frames
+    - sit_north: 1 frames
+    - sit_north-east: 1 frames
+    - sit_north-west: 1 frames
+    - sit_south: 1 frames
+    - sit_south-east: 1 frames
+    - sit_south-west: 1 frames
+    - sit_west: 1 frames
+    - taking-punch_east: 6 frames
+    - taking-punch_north: 6 frames
+    - taking-punch_north-east: 6 frames
+    - taking-punch_north-west: 6 frames
+    - taking-punch_south: 6 frames
+    - taking-punch_south-east: 6 frames
+    - taking-punch_south-west: 6 frames
+    - taking-punch_west: 6 frames
+    - walk_east: 6 frames
+    - walk_north: 6 frames
+    - walk_north-east: 6 frames
+    - walk_north-west: 6 frames
+    - walk_south: 6 frames
+    - walk_south-east: 6 frames
+    - walk_south-west: 6 frames
+    - walk_west: 6 frames
+✓ Created headshot: /home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-anim-qa/public/break_escape/assets/characters/nilesh_solanki_headshot.png
+
+✓ Character processing complete!
+recorded nilesh_solanki -> f87617a7-5304-43fe-98c7-ffd23ce749fd in tools/pixellab_characters.json
+scenario: "spriteSheet": "nilesh_solanki"

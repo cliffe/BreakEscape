@@ -32,6 +32,9 @@ const first = (map) => map[Object.keys(map).find((k) => !k.startsWith('_'))];
 const CASES = [
   // typos: an unknown key in each block
   ['social: a mistyped block name', (s) => { s.mailClinet = {}; }, "'#/social'", 'mailClinet'],
+  // lints_extra X29: no flagRewards under social, so DL39's walk of social.deduction never meets one; if the schema ever
+  // allows it, this case fails and DL39 needs a second look
+  ['social: flagRewards (X29)', (s) => { s.flagRewards = [{ type: 'grant_fact', fact: 'x' }]; }, "'#/social'", 'flagRewards'],
   ['characters: mirrorToBehaviour', (s) => { first(s.characters).mirrorToBehaviour = true; }, '#/social/characters/', 'mirrorToBehaviour'],
   ['characters.influence: a typo', (s) => { first(s.characters).influence.strat = 0; }, '/influence', 'strat'],
   ['characters.thresholds[].effects[]: a typo', (s) => { first(s.characters).thresholds[0].effects.push({ type: 'toast', txt: 'x' }); }, '/effects/', 'txt'],
@@ -187,6 +190,8 @@ const DED_CASES = [
       'favourNoLine', 'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut']
       .map((k) => [k, 'Text.']));
   }, null],
+  ['strings: notesHow (the notes-mode line, blind playtests)', (s) => { s.deduction.strings = { notesHow: 'To name a cultist, accuse them to their face.' }; }, null],
+  ['strings: notesHow empty', (s) => { s.deduction.strings = { notesHow: '' }; }, '/strings/notesHow'],
   ['guiltyCount: negative', (s) => { s.deduction.guiltyCount = -1; }, '/guiltyCount'],
   ['guiltyCount: null is allowed', (s) => { s.deduction.guiltyCount = null; }, null],
   ['guiltyCount: not a whole number', (s) => { s.deduction.guiltyCount = 1.5; }, '/guiltyCount'],

@@ -23,6 +23,7 @@ VAR topic_vpn = false
 VAR topic_isolation = false
 VAR siem_followup = false
 VAR asked_missed = false
+VAR incident_timeline_read = false
 VAR asked_mfa_exemption = false
 VAR gave_itsec_code = false
 VAR bypassed_reported = false
@@ -157,7 +158,7 @@ Ravi Anand: And there's a login on our remote link, the VPN, that I don't like. 
     #complete_task:ravi_signoff
     Ravi Anand: Here's the change form, signed. It's in your notes.
     // Minors pass: a player who only flags the VPN login never meets the phishing half. A lead, not the answer.
-    {not asked_missed:
+    {not asked_missed and not incident_timeline_read:
         Ravi Anand: One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top.
     }
     Ravi Anand: Now David Osei. He's in the incident room, through that door. Get his sign-off, then confirm both at the network map.

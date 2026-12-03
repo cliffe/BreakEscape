@@ -1,0 +1,53 @@
+{
+ "pos": {
+  "x": 320,
+  "y": 0
+ },
+ "items": [
+  {
+   "k": "ca16_copier_bin",
+   "id": "ca16_copier_bin",
+   "tex": "hq_confidential_bin1",
+   "left": 902,
+   "top": 208,
+   "w": 22,
+   "h": 32
+  },
+  {
+   "k": "ca16_client_list",
+   "id": "ca16_client_list",
+   "tex": "notes1",
+   "left": 846,
+   "top": 202,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "k": "open_plan_photocopier1_59",
+   "id": "open_plan_photocopier1_59",
+   "tex": "photocopier1",
+   "left": 864,
+   "top": 192,
+   "w": 35,
+   "h": 46
+  },
+  {
+   "k": "open_plan_plant-large11_82",
+   "id": "open_plan_plant-large11_82",
+   "tex": "plant-large11",
+   "left": 840,
+   "top": -14,
+   "w": 38,
+   "h": 76
+  },
+  {
+   "k": "open_plan_plant-large1_83",
+   "id": "open_plan_plant-large1_83",
+   "tex": "plant-large1",
+   "left": 908,
+   "top": 113,
+   "w": 19,
+   "h": 37
+  }
+ ]
+}

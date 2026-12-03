@@ -540,6 +540,16 @@ test('R2 m5: a check visit cut short by its walk deadline is dropped, and frees 
 });
 
 
+test('a visit whose target has no route is retried, then dropped with reason "unreachable"', () => {
+    const { sys, w, evs } = workWorld();
+    w.world.reachable = () => false;
+    sys.registerAll();
+    sys.enqueueVisit('dana', { kind: 'workaround', at: { objectId: 'office_printer' }, useSeconds: 1 });
+    assert.ok(stepUntil(sys, () => evs('npc_visit_dropped:dana').length > 0, 400000));
+    assert.equal(evs('npc_visit_dropped:dana')[0].data.reason, 'unreachable');
+    assert.equal(evs('npc_visit_done:dana').length, 0);
+});
+
 test('q17: causeCleared once the outage of the last counted failure is over; false again at the next failure', () => {
     const { sys, set, log } = workWorld({ globals: { share_down: true } });
     sys.registerAll();

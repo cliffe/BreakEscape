@@ -16,13 +16,15 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
+import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', saved: 'ded_saved:', ran: 'ded_ran:',
-    pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:'
+    pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
+    fight: 'ded_fight:', fl: 'ded_fl:'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -32,7 +34,6 @@ export const POLL_MS = 250;
 export const FINISH_RETRY_MS = 30000;
 /** Finish holds movement until the credits are up, or this long. */
 export const CREDITS_WAIT_MS = 10000;
-const ENDING_CHECK_ID = 'ending-check-overlay'; // systems/ending-check.js ENDING_CHECK_ID
 // Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
 // first, so the line moves there without a change here.
 const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
@@ -47,7 +48,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [], fadedEarned: [] };
 }
 
 /**
@@ -123,6 +124,9 @@ export function installDeductionRuntime({
     const events = dispatcher || window.eventDispatcher || null;
     const transport = api || defaultApi();
     const S = deductionStrings(deduction.strings);
+    // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
+    window.deductionStrings = S;
+    const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
     const verdictsCfg = isObj(deduction.verdicts) ? deduction.verdicts : {};
@@ -207,6 +211,20 @@ export function installDeductionRuntime({
         const skeleton = isObj(deduction.skeleton) ? deduction.skeleton : null;
         const fixed = [];
         for (const f of Array.isArray(kase.earned) ? kase.earned : []) {
+            // EQ19/EQ16 R1 minor 1: a fade this browser wrote (tamper) on a cell the server had already earned
+            // was dropped by the server (earned fades are read-only), so clear it here; a fade that came from
+            // the server (a reload) is left alone and still shows "(recovered)".
+            // EQ19 R2-1: a cell in the server's `fadedEarned` kept its fade (faded, then earned by a route that
+            // skips the fade check): that fade is real, so keep it and show "(recovered)".
+            if (typeof f === 'string' && tamperedHere.has(f)) {
+                tamperedHere.delete(f);
+                if (!(Array.isArray(kase.fadedEarned) && kase.fadedEarned.includes(f))) {
+                    for (const [name] of fadePairs(f)) {
+                        writeGlobal(name, null, { openChat: false });
+                        try { delete globals()[name]; } catch (e) { /* frozen in a test */ }
+                    }
+                }
+            }
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
@@ -222,7 +240,7 @@ export function installDeductionRuntime({
     async function request(route, body) {
         const clientTs = window.stateSync?.nextClientTs?.();
         const answer = await transport.post(`/deduction/${route}`, body);
-        if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded)) {
+        if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
         if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); }
@@ -254,13 +272,14 @@ export function installDeductionRuntime({
 
     // ---- effects (§5.5 "Talking to the server") ---------------------------------------------------
     const waitingTamper = [];
+    const tamperedHere = new Set(); // cells this browser faded this session (reconcileEarned undoes one the server had earned)
     const tamperBusy = new Set(); // tokens whose tamper effect is mid-wait or mid-run (one run per token)
     const holdsTamper = (e) => Array.isArray(e?.actions) && e.actions.some((a) => a && a.type === 'deduction_tamper');
     async function runActions(actions, opts) {
         if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
         try { await window.applyActions(actions, opts); } catch (e) { console.warn('[deduction] effect failed', e); }
     }
-    async function runEffects(list) {
+    async function runEffects(list, extra) {
         for (const e of Array.isArray(list) ? list : []) {
             if (!e || typeof e.token !== 'string' || !installed) continue;
             const key = `${PREFIX.ran}${e.token}`;
@@ -278,14 +297,14 @@ export function installDeductionRuntime({
                     if (!installed) return; // uninstalled during the confirm: do nothing
                     if (!ok) { waitingTamper.push(e); continue; }
                     writeState(key, true);
-                    await runActions(e.actions, { source: 'deduction_server' });
+                    await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
                 } finally {
                     tamperBusy.delete(e.token);
                 }
                 continue;
             }
             writeState(key, true);
-            await runActions(e.actions, { source: 'deduction_server' });
+            await runActions(e.actions, { source: 'deduction_server', ...(extra || {}) });
         }
     }
     let waitingRunning = false;
@@ -349,12 +368,19 @@ export function installDeductionRuntime({
         return null;
     }
 
-    function verdictToast(s, kind, answer, earlyOpen) {
+    function verdictToast(s, kind, answer, earlyOpen, source) {
+        // verdictBeat "ink": the ink line speaks for a verdict made in ink. A fight or KO verdict has no ink beat,
+        // so it still toasts, at once, as a warning (an info toast would wait behind an open chat).
+        const inkBeat = deduction.verdictBeat === 'ink';
+        // Only while the ink is still held on this answer: an answer that lands after the ink gave up waiting (the
+        // 5 s limit, or a retry after a reload) has no beat to speak for it, so the engine's toast stands in.
+        if (inkBeat && source === 'ink' && inkWaiting.has(s)) return;
+        const toast_ = inkBeat ? (text) => toast(text, { type: 'warning', ms: 8000 }) : toast;
         if (revealMode === 'now') {
             const t = isObj(answer.truth) ? answer.truth : {};
-            toast(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
+            toast_(outcomeToast(S, answer.outcome, { name: nameOf(s), profileLabel: profileLabel(t.profile), early: earlyOpen }));
         } else if (kind !== 'final' && kind !== 'none') {
-            toast(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': kindWord(S, kind) }));
+            toast_(fillString(S.verdictRecorded, { name: nameOf(s), 'kind word': source === 'fight' ? S.kindFight : kindWord(S, kind) }));
         }
     }
 
@@ -367,12 +393,17 @@ export function installDeductionRuntime({
     }
 
     /** Apply a verdict answer (a first answer or a stored replay). */
-    async function applyVerdictAnswer(s, value, kind, answer, earlyOpen) {
+    async function applyVerdictAnswer(s, value, kind, answer, earlyOpen, source) {
         writeState(`${PREFIX.pv}${s}`, null);
         if (answer && answer.recorded) {
             matchMark(s, value);
-            verdictToast(s, kind, answer, earlyOpen);
-            await runEffects(answer.effects);
+            verdictToast(s, kind, answer, earlyOpen, source);
+            // stakes.solvedTaskLost "verdict": the server skipped the solved task now; mirror it here
+            for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
+                try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
+            }
+            // A fight verdict's lose_ally keeps its global and text at once; only the walk-out waits (d17)
+            await runEffects(answer.effects, source === 'fight' ? { deferLeave: (npc) => deferWalkOut(s, npc, true) } : undefined);
             maybeCloseHint();
             return { recorded: true, outcome: answer.outcome };
         }
@@ -388,7 +419,7 @@ export function installDeductionRuntime({
         try {
             if (readG(key) === undefined) return { recorded: false, reason: 'settled' };
             const answer = await request('verdict', { suspect: s, value, kind, source });
-            return await applyVerdictAnswer(s, value, kind, answer, earlyOpen);
+            return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
             return { recorded: false, pending: keepsEntry(error), error };
@@ -400,16 +431,19 @@ export function installDeductionRuntime({
         return enqueue(() => sendVerdict(s, value, kind, source, earlyOpen).finally(() => inFlight.delete(key)));
     }
 
+    const inkWaiting = new Set(); // suspects whose ink is held on a #verdict answer right now (verdictBeat "ink")
     async function recordVerdict(s, value, kind, { source = 'scenario', fromClose = false } = {}) {
         const reason = localRefusal(s, value, kind, { fromClose });
         if (reason) return { recorded: false, reason };
         const earlyOpen = !decidable(s);
         writeState(`${PREFIX.pv}${s}`, { value, kind, source, earlyOpen });
+        if (source === 'ink') inkWaiting.add(s);
         const job = verdictJob(s, value, kind, source, earlyOpen);
         let timer = null;
         const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, pending: true, limit: true }), verdictLimitMs); });
         const out = await Promise.race([job, limit]);
         clearTimeout(timer);
+        inkWaiting.delete(s);
         if (out.pending) {
             toast(S.verdictNoted || VERDICT_NOTED);
             return { recorded: false, pending: true };
@@ -442,6 +476,10 @@ export function installDeductionRuntime({
         return ids;
     }
 
+    // The cells each settled route claim earned this session, by its ded_pr key (not kept over a reload).
+    // Declared before sendClaim, which writes it, so no early settle can reach it in its temporal dead zone.
+    const routeFacts = new Map();
+
     async function sendClaim(key, body, options) {
         try {
             if (readG(key) === undefined) return { granted: false, reason: 'settled' };
@@ -452,6 +490,12 @@ export function installDeductionRuntime({
                 return { granted: false };
             }
             const facts = await grantEntries(answer.facts, options);
+            // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
+            // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
+            // Accepted limit (ROUTEHELD R1 minor 1): only the cells this answer granted are recorded, not the route's
+            // full list. A multi-cell route whose cells pass different gates can say "already" on the click that
+            // earns its last cell. Rare and cosmetic (a hint footer), so it is left.
+            if (key.startsWith(PREFIX.pr)) routeFacts.set(key, facts.slice());
             return { granted: true, facts };
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
@@ -460,7 +504,13 @@ export function installDeductionRuntime({
     }
     function claimJob(key, body, options) {
         inFlight.add(key);
-        return enqueue(() => sendClaim(key, body, options).finally(() => inFlight.delete(key)));
+        // A grant_facts batch (R2-1): held open until this claim settles, then it may show its one toast
+        const batch = isObj(options) && isObj(options.batch) ? options.batch : null;
+        if (batch) batch.open += 1;
+        return enqueue(() => sendClaim(key, body, options).finally(() => {
+            inFlight.delete(key);
+            if (batch) { batch.open -= 1; if (typeof batch.flush === 'function') batch.flush(); }
+        }));
     }
 
     /** Claim one withheld cell: `ded_pf:<fact>` before the request; the entry merges then grants. */
@@ -474,6 +524,13 @@ export function installDeductionRuntime({
     }
 
     const warnedNoRow = new Set();
+    /** True once the route's claim settled and every cell it earned is held (the "already in your case file" line). */
+    function routeHeld(options, n) {
+        const claim = claimFor(options);
+        if (!claim || typeof n !== 'number') return false;
+        const facts = routeFacts.get(`${PREFIX.pr}${claim.via}:${claim.id ?? ''}:${n}`);
+        return Array.isArray(facts) && facts.length > 0 && facts.every((f) => globals()[intelGlobal(f)] === true);
+    }
     /** The route form of a shipped grant (§4.1): options through the claim table, `ded_pr` before the post. */
     function claimRoute(options, n) {
         const claim = claimFor(options);
@@ -554,9 +611,35 @@ export function installDeductionRuntime({
         return false;
     }
 
+    /** Closing the case ends the fight: every suspect who is hostile and still standing is calmed (live R1, Part 4
+     *  step 1: "Go below" left Hargreaves swinging, and the player was KO'd after the close). A knocked-out suspect
+     *  stays down. The behaviour's own setHostile also clears the red tint and the chase; the bare hostile system is
+     *  the fallback when no behaviour exists (not built yet). Runs when the close lands and on a load of a closed case.
+     *  Re-calming on every load is intended for v1 (a closed case is over; a later mission that wants a post-close
+     *  boss suspect must not rely on a suspect staying hostile across a reload). A fight-verdict suspect also walks out
+     *  at the close (the calm clears her ded_fl pending), accepted: CONTRACT.md section 8. */
+    function standDownHostiles() {
+        if (!kase.closed) return [];
+        const out = [];
+        for (const s of suspects) {
+            if (!hostileNow(s) || koNow(s)) continue;
+            try {
+                const behavior = window.npcBehaviorManager?.getBehavior?.(s);
+                if (behavior && typeof behavior.setHostile === 'function') behavior.setHostile(false);
+                // A punched suspect is hostile in the system only (the behaviour's own flag can read calm and
+                // skip the call): the system is the truth the chase and the attacks read, so calm it directly
+                if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
+                if (behavior) { behavior.chasePath = []; behavior.chasePathIndex = 0; behavior.sprite?.clearTint?.(); }
+                out.push(s);
+            } catch (e) { /* a failed stand-down never blocks the close */ }
+        }
+        return out;
+    }
+
     function applyCloseAnswer(answer) {
         if (answer && answer.reveal) mergeReveal(answer.reveal);
         if (answer && answer.finishEnds !== undefined) finishEnds = answer.finishEnds;
+        standDownHostiles();
         return { ok: true, retry: kase.retry === 'due' };
     }
 
@@ -752,17 +835,7 @@ export function installDeductionRuntime({
     let watchTimer = null;
     const isDeductionBoard = (m) => !!m && m.mode === 'deduction' && typeof m.showView === 'function';
     const currentMinigame = () => window.MinigameFramework?.currentMinigame || null;
-    function busy() {
-        if (currentMinigame()) return true;
-        try { if (window.BondVisualiser?.isOpen?.() === true) return true; } catch (e) { /* treat as closed */ }
-        if (typeof document !== 'undefined' && typeof document.getElementById === 'function' && document.getElementById(ENDING_CHECK_ID)) return true;
-        const delayed = window.npcManager?._delayedMappings;
-        if (delayed && typeof delayed.values === 'function') {
-            for (const inner of delayed.values()) if (inner && inner.size > 0) return true;
-        }
-        try { if (window.playerIsKnockedOut?.() === true) return true; } catch (e) { /* not knocked out */ }
-        return false;
-    }
+    function busy() { return playerBusy({ minigame: currentMinigame() }); }
     /** Resolves 'idle' after idleMs of continuous idle, 'concluded' or 'gone'. */
     function idleWait() {
         return new Promise((resolve) => {
@@ -848,6 +921,13 @@ export function installDeductionRuntime({
      * movement and the inventory guard from the call; step 0's ending warning (skipped in a concluded
      * mission); one syncConfirmed; one deduction/finish; skippedTasks; the effects in their order.
      */
+    /** A Finish that did not go through (the server refused or errored: live run 1, L7 Part 1 step 3, one 500) leaves
+     *  the debrief closed, since the view closes its overlay first, and nothing else reopens it: the toast says "open
+     *  the case file to try again" and the player cannot. Bring it back once the finish has let go (a next-frame hop). */
+    function reopenDebriefSoon() {
+        setTimeout(() => { try { if (installed && !finishing && closedNotFinished()) openDebrief(); } catch (e) { /* the toast stands */ } }, 0);
+    }
+
     async function finishDebrief({ concluded = false } = {}) {
         if (finishing) return { ok: false, reason: 'running' };
         if (!(kase.closed && kase.disclosed && !kase.finished)) return { ok: false, reason: 'state' };
@@ -875,7 +955,7 @@ export function installDeductionRuntime({
             // 2. the request
             const { answer, error } = await queued('finish', { endingConfirmed });
             if (error || !answer) {
-                if (!over) warn(S.toastFinishStopped);
+                if (!over) { warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 else if (!error || keepsEntry(error)) scheduleFinishRetry();
                 else console.warn('[deduction] Finish refused; not retried', error.status);
                 return { ok: false, reason: 'request' };
@@ -889,7 +969,7 @@ export function installDeductionRuntime({
             await runEffects(list);
             // 4. settled or not
             if (answer.settled !== true) {
-                if (over) scheduleFinishRetry(); else warn(S.toastFinishStopped);
+                if (over) scheduleFinishRetry(); else { warn(S.toastFinishStopped); reopenDebriefSoon(); }
                 return { ok: false, reason: 'unsettled' };
             }
             const credits = creditsGlobals();
@@ -923,7 +1003,9 @@ export function installDeductionRuntime({
     on('game_loaded', () => {
         const effects = scenario.deductionEffects;
         reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
-        Promise.resolve(runEffects(effects)).then(() => runWaitingTamper()).then(() => flushPending())
+        // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
+        const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
+        Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
             .then(() => { if (installed && closedNotFinished()) openDebrief(); });
     });
     on('mission_concluded', () => {
@@ -970,6 +1052,139 @@ export function installDeductionRuntime({
         warn(firstPunchNotice(S, deduction.stakes?.rigidity === 'strict', false));
     }
 
+
+    // ---- a fight's deferred walk-out (EP1, d17) -------------------------------------------------------
+    // A fight verdict's `lose_ally` must not walk the suspect out mid-fight. applyActions asks deferLeave; the
+    // walk-out is saved as `ded_fl:<npc>` (it survives a reload) and runs when the fight is over without a
+    // knockout (calmed, or the player left the room). A knockout drops it: she is down, not walking away.
+    // `ded_fl:<npc>` is written only once the NPC is actually hostile (R1 m3): a live fight verdict is recorded before the
+    // swing lands, so until then the walk-out waits in memory (flPending) and is promoted when she turns hostile.
+    const flPending = new Set();
+    const isFightVerdict = (s) => truthy(`${PREFIX.fight}${s}`) || kase.verdicts?.[s]?.kind === 'ko';
+    function deferWalkOut(s, npc, live) {
+        if (npc !== s || koNow(s)) return false;
+        if (hostileNow(s)) { writeState(`${PREFIX.fl}${s}`, true); return true; }
+        if (!live) return false; // a replay with nobody fighting: the fight is over, she walks out now
+        flPending.add(s);
+        return true;
+    }
+    function promoteWalkOut(s) {
+        if (!flPending.has(s)) return;
+        flPending.delete(s);
+        if (installed && !koNow(s)) writeState(`${PREFIX.fl}${s}`, true);
+    }
+    /** Where the NPC is now (its runtime position), not its registry home room (R1 m2). */
+    const npcRoomNow = (s) => window.npcBehaviorManager?.getBehavior?.(s)?.roomId ?? window.npcManager?.getNPC?.(s)?.roomId ?? null;
+    function playerGone(s) {
+        const here = npcRoomNow(s);
+        const mine = window.currentPlayerRoom;
+        return !!(here && mine && here !== mine);
+    }
+    function settleWalkOut(s, { keepWhileHostile = false } = {}) {
+        const key = `${PREFIX.fl}${s}`;
+        if (!installed || !truthy(key)) return;
+        if (koNow(s)) { writeState(key, null); return; }
+        if (keepWhileHostile && hostileNow(s)) return;
+        writeState(key, null);
+        runActions([{ type: 'lose_ally', npc: s }], { source: 'deduction_server' });
+    }
+    function settleWalkOuts(opts) { for (const s of suspects) settleWalkOut(s, opts); }
+
+    // ---- the first-punch confirm (EP1, lodge plan §8.1, d17) -----------------------------------------
+    // Starting a fight with a case suspect is a naming. player-combat.js asks fightGate before a punch
+    // lands; on "confirm" it holds the whole swing and calls startFight, which asks the player ("Not yet"
+    // first and focused, Esc safe) and, on "Fight", records the `ko` verdict through the server-graded
+    // route. Only once the server answers recorded: true does combat land a fresh hit. Never queued: a
+    // refusal or no answer means no fight. A scenario with no case has no runtime, so no gate (§4.10).
+    const hostileNow = (s) => { try { return window.npcHostileSystem?.isNPCHostile?.(s) === true; } catch (e) { return false; } };
+    let fightAsking = null;
+    const fightPending = new Set(); // suspects whose fight request has not settled (EP1-R2-2)
+    const holdToasted = new Set(); // suspects whose "Waiting for an answer." toast was shown for this pending fight (EP1-R3-2)
+    /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; "hold" while
+     *  that suspect's fight request is still pending (combat drops them from the swing and lands the rest); else "pass". */
+    function fightGate(s) {
+        if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
+        if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
+        return fightPending.has(s) ? 'hold' : 'confirm';
+    }
+    /** A punch at a held suspect: one short toast per pending fight, never a second confirm (EP1-R3-2). */
+    function fightHeld(s) {
+        if (holdToasted.has(s)) return;
+        holdToasted.add(s);
+        warn(S.fightWaiting);
+    }
+    /** A recorded answer that came after the time limit: the suspect is now hostile, with no hit (R2-2). */
+    function lateFight(s) {
+        try {
+            if (!hostileNow(s) && !koNow(s)) {
+                window.npcHostileSystem?.setNPCHostile?.(s, true);
+                window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            }
+            // The answer came after the limit: if the player has already gone, there is no later room change to settle it (R1 m3)
+            promoteWalkOut(s);
+            if (playerGone(s)) settleWalkOut(s);
+        } catch (e) { /* the verdict stands either way */ }
+    }
+    /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
+    async function startFight(s) {
+        if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
+        if (fightGate(s) !== 'confirm') return { started: false, reason: 'pass' };
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        const ask = window.gameConfirm;
+        if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        fightAsking = s;
+        // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
+        const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
+        try {
+            let yes = false;
+            try {
+                yes = await ask(fillString(S.fightConfirm, { name: nameOf(s) }) + (strictFight ? S.firstPunchStrict : ''), S.fightConfirmFight, S.fightConfirmNotYet, { safeFirst: true });
+            } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            // The suspect turned hostile while the confirm was up: the fight is on, nothing to record (R1-6)
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
+            const refusal = fightGate(s) === 'confirm' ? localRefusal(s, 'guilty', 'ko') : 'changed';
+            const offline = typeof navigator !== 'undefined' && navigator && navigator.onLine === false;
+            if (refusal || offline) { warn(S.fightRefused); return { started: false, reason: refusal || 'offline' }; }
+            const earlyOpen = !decidable(s);
+            // The debrief's "Named by starting a fight" mark goes down first so a reload cannot lose it;
+            // it is cleared when the answer is not a recorded verdict (R1-5)
+            const fightKey = `${PREFIX.fight}${s}`;
+            writeState(fightKey, true);
+            // The mark stays while the answer may still arrive; it goes only when no verdict is held (R2-2, R2-3)
+            const dropMark = () => { if (!kase.verdicts?.[s]) writeState(fightKey, null); };
+            fightPending.add(s);
+            const job = enqueue(async () => {
+                const answer = await request('verdict', { suspect: s, value: 'guilty', kind: 'ko', source: 'fight' });
+                if (!(answer && answer.recorded)) dropMark();
+                return applyVerdictAnswer(s, 'guilty', 'ko', answer, earlyOpen, 'fight');
+            });
+            const settled = () => { fightPending.delete(s); holdToasted.delete(s); };
+            job.then(settled, settled);
+            // No time limit on the server is no fight (R1-2); a late recorded answer still updates the case
+            let timer = null;
+            const limit = new Promise((resolve) => { timer = setTimeout(() => resolve({ recorded: false, limit: true }), verdictLimitMs); });
+            const out = await Promise.race([job, limit]);
+            clearTimeout(timer);
+            if (out && out.limit) {
+                // A late recorded answer makes the toast true: the fight starts then (hostile, npc_attacked, no damage)
+                job.then((late) => {
+                    if (late && late.recorded) lateFight(s);
+                    else if (!(late && late.error && keepsEntry(late.error))) dropMark();
+                }, () => {});
+                // Not "refused": the answer may still arrive as recorded (EP1-R3-1)
+                warn(S.fightSlow);
+                return { started: false, reason: 'limit' };
+            }
+            if (out && out.recorded === true) return { started: true, outcome: out.outcome };
+            if (!(out && out.error && keepsEntry(out.error))) dropMark();
+            warn(S.fightRefused);
+            return { started: false, reason: out?.reason || (out?.error ? 'no answer' : 'refused') };
+        } finally {
+            fightAsking = null;
+        }
+    }
+
     // Tampering
     const isHeld = (f) => globals()[intelGlobal(f)] === true;
     const isFaded = (f) => truthy(`${PREFIX.faded}${f}`) || truthy(`${FADED}${f}`);
@@ -998,6 +1213,7 @@ export function installDeductionRuntime({
             return null;
         }
         writeTogether(fadePairs(f));
+        tamperedHere.add(f);
         // After close the fade is recorded for the debrief and nothing else shows
         if (!kase.closed) {
             const line = text || deduction.tamperText || tamperDefault(f);
@@ -1069,10 +1285,9 @@ export function installDeductionRuntime({
     const nudgedKey = (s) => `${PREFIX.nudged}${s}`;
     const nudgedRaw = (s) => globals()[nudgedKey(s)];
     function nudgeText(s) {
-        let by = null;
-        try { by = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()).decidedBy; } catch (e) { by = null; }
-        const parts = [fillString(S.nudge, { name: nameOf(s) }), by === 'card' ? S.nudgeHowCard : S.nudgeHowCount];
-        if (['guilty', 'clear'].includes(markOf(s).mark)) parts.push(S.nudgeMarked);
+        let ev = null;
+        try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
+        const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
         return parts.join(' ');
     }
     function showNudge(s) {
@@ -1099,10 +1314,30 @@ export function installDeductionRuntime({
         for (const s of suspects) if (nudgedRaw(s) === 'pending') showNudge(s);
     }
 
-    on('npc_ko', onKO);
-    for (const s of suspects) on(`npc_attacked:${s}`, (data) => onFirstPunch(s, data));
-    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); });
-    on('room_entered', () => { if (installed) reconcileKOs(); });
+    // The key goes first so an exception in onKO cannot leave a walk-out behind (R1 m5)
+    on('npc_ko', (data) => {
+        const id = data && data.npcId;
+        flPending.delete(id);
+        if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
+        onKO(data);
+    });
+    on('npc_hostile_state_changed', (data) => {
+        if (!data || !suspects.includes(data.npcId)) return;
+        if (data.isHostile === true) promoteWalkOut(data.npcId);
+        else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
+    });
+    for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
+    on('game_loaded', () => { if (!installed) return; reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('room_entered', (data) => {
+        if (!installed) return;
+        reconcileKOs();
+        // the player left a fight: the deferred walk-out runs (d17)
+        for (const s of suspects) {
+            if (!truthy(`${PREFIX.fl}${s}`)) continue;
+            const here = npcRoomNow(s);
+            if (data && data.roomId && here && data.roomId !== here) settleWalkOut(s);
+        }
+    });
     on('item_picked_up:*', onPickup);
     on('intel_collected', onIntel);
     on('minigame_ended', () => {
@@ -1114,8 +1349,12 @@ export function installDeductionRuntime({
 
     const runtime = {
         recordVerdict,
+        fightGate,
+        fightHeld,
+        startFight,
         claimCell,
         claimRoute,
+        routeHeld,
         claimFor,
         close,
         submitFinal,
@@ -1126,6 +1365,8 @@ export function installDeductionRuntime({
         setMark,
         markSeen,
         getState,
+        /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
+        fightBusy: () => !!fightAsking || fightPending.size > 0,
         runEffects,
         reconcileEarned,
         flushPending,
@@ -1150,6 +1391,7 @@ export function installDeductionRuntime({
             for (const n of nodes) { try { n.remove ? n.remove() : n.parentNode?.removeChild(n); } catch (e) { /* gone */ } }
             nodes.length = 0;
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
+            if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });

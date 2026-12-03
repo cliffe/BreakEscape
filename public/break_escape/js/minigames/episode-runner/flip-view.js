@@ -63,6 +63,7 @@ const DEFAULTS = Object.freeze({
     flipMontageIntro: 'Here is where each of those choices led.',
     flipMontageTagSafe: 'Your call: the safe route',
     flipMontageTagUnsafe: 'Your call',
+    flipMontageTagUnplayed: 'Not reached',
     flipNoSend: 'You did not send a message this time, so there is nothing to flip. On to the next step.',
     flipMissed: 'Your attempt did not land this time, so there is nothing to show from the other side. The defence is the same either way. On to the next step.',
     flipMissedHeading: 'Nothing to replay this time',
@@ -185,6 +186,11 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
         // The shown option's safety, so a beat handled well does not read like a mistake. A beat the
         // learner took also carries a words-not-colour tag; a stand-in line (not taken) stays neutral.
         item.classList.add(b.safe === true ? 'aw-montage-safe' : 'aw-montage-unsafe');
+        // A beat the learner never reached: tagged in words, never as their own call.
+        if (b.unplayed === true) {
+            item.classList.add('aw-montage-unplayed');
+            item.appendChild(el('p', 'aw-montage-tag', str(strings, 'flipMontageTagUnplayed')));
+        }
         if (b.taken) item.appendChild(el('p', 'aw-montage-tag', str(strings, b.safe === true ? 'flipMontageTagSafe' : 'flipMontageTagUnsafe')));
         if (isStr(b.optionId)) item.dataset.option = b.optionId;
         if (isStr(b.situation)) item.appendChild(el('p', 'aw-montage-situation', b.situation));

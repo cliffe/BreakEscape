@@ -236,14 +236,14 @@ src = src.split(`'../framework/base-minigame.js'`).join(`'${base}'`)
     .split(`'../../systems/global-writer.js'`).join(`'${dataUrl(WRITE_GLOBAL_STUB)}'`);
 const { LogFilterMinigame } = await import(dataUrl(src));
 
-function lfConfirm(status) {
+function lfConfirm(status, extra = {}) {
     window.gameState = { globalVariables: {}, notes: [] };
     window.npcManager = { setGlobalVariable: () => {} };
     const host = document.createElement('div');
     document.body.innerHTML = '';
     document.body.appendChild(host);
     const m = new LogFilterMinigame(host, { sprite: { scenarioData: { minigameData: {
-        logType: 'vpn', entryCount: 10, flagConfirmBody: 'Active session since 01:47', flagConfirmBodyClosed: 'The session ran until the cable was pulled.',
+        logType: 'vpn', entryCount: 10, flagConfirmBody: 'Active session since 01:47', ...extra, flagConfirmBodyClosed: 'The session ran until the cable was pulled.',
         anomaly: { user: 'c.ellison', ip: '10.2.4.12', country: 'RO', mfa: 'NO', result: 'ACCEPT', timestamp: '2025-11-03 08:52', position: 5 }
     } } } });
     m.container = host;
@@ -280,6 +280,23 @@ test('m12: the confirm names the next step, focuses its X (not CONFIRM), and the
     assert.ok(/border:\s*2px solid/.test(ruleBody(c, '.lf-flag-confirm-step')), 'step line has a 2px frame');
     const bgRule = ruleBody(c, '.lf-flag-confirm-step');
     assert.ok(!/radius|gradient|blur/.test(bgRule), 'no radius, gradient or blur');
+});
+
+test('flagConfirmStep: a scenario can replace the step line; absent keeps the old text', () => {
+    const custom = lfConfirm('ACTIVE', { flagConfirmStep: 'Press CONFIRM to flag this session, or X to go back.' });
+    assert.equal(custom.querySelector('.lf-flag-confirm-step').textContent, 'Press CONFIRM to flag this session, or X to go back.');
+    const blank = lfConfirm('ACTIVE', { flagConfirmStep: '   ' });
+    assert.ok(/NEXT STEP: press CONFIRM below/.test(blank.querySelector('.lf-flag-confirm-step').textContent), 'blank falls back');
+});
+
+test('session detail keeps its buttons in view and the log table has a scroll cue (CSS)', () => {
+    const c = css('log-filter-minigame.css');
+    const actions = ruleBody(c, '.lf-detail-actions');
+    assert.ok(/position:\s*sticky/.test(actions) && /bottom:\s*0/.test(actions), 'actions stick to the foot of the scrolling pane');
+    assert.ok(/overflow-y:\s*auto/.test(ruleBody(c, '.lf-session-detail')), 'detail pane scrolls');
+    const wrap = ruleBody(c, '.lf-log-table-wrap');
+    assert.ok(/local/.test(wrap) && /scroll,/.test(wrap), 'scroll-cue layers on the table wrap');
+    assert.ok(!/radius|blur/.test(wrap), 'no radius or blur');
 });
 
 // ---- m8: gameConfirm closeX ---------------------------------------------------------------------------
@@ -335,6 +352,7 @@ test('m8: confirm_action passes closeX only when the action sets it; the scenari
         .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
         .split("'../utils/escape-html.js'").join(`'${dataUrl('export const escapeHtml = (s) => String(s == null ? "" : s);')}'`)
         .split("'../utils/author-html.js'").join(`'${dataUrl('export const authorHtml = (s) => String(s == null ? "" : s);')}'`)
+        .split("'../utils/conditional-text.js'").join(`'${dataUrl('export const resolveObjectField = (o, k) => o && o[k];')}'`)
         .split("'./global-writer.js'").join(`'${dataUrl('export function writeGlobal() {}')}'`)
         .split("'./social-intel.js'").join(`'${dataUrl('export function grantFact() {} export function readyToastText() { return ""; } export function readyToastTitle() { return ""; }')}'`)));
     const calls = [];

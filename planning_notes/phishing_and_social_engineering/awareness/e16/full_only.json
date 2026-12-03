@@ -146,14 +146,16 @@
           ]
         },
         "last": {
-          "text": "Five people did nothing, and that was fine. Two replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+          "text": "{Quiet} of the {total} numbers did nothing, and that was fine. {Replied} replied, and a reply was what you were waiting for. One passed it on without a word back, and after that nobody on the list wrote to you again.",
+          "textNoReply": "{Quiet} of the {total} numbers did nothing, and that was fine. Nobody replied, and a reply was what you were waiting for, so this time the ask got you nothing. One passed it on without a word back, and after that nobody on the list wrote to you again.",
           "safe": "Earlier this week you sent that offer to security. From this seat, you were number 7.",
           "unsafe": "Earlier this week you replied to find out who was behind it. From this seat, you were number 5. It took number 7 to stop the replies."
         },
         "youWere": {
           "beat": "outside_offer"
         },
-        "asksHeading": "What those asks were for"
+        "asksHeading": "What those asks were for",
+            "asksScope": "picked"
       },
       "strings": {
         "revealNote": "This is the firm's side. None of it reached your seat."
@@ -200,8 +202,9 @@
 
   "briefHostNote": "Full erb strings.brief now names the host: 'hosted by Anjali Rao from information security' (B3 minor 8).",
 
-  "defendIntro": "That's where this week's choices led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace.",
+  "defendIntro": [{"condition": "globalVars.ca16_w1_seen === true || globalVars.ca16_w2_seen === true", "text": "That's where this week's choices led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}, {"text": "That's where your choices at the kiosk led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace."}],
 
+  "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
   "concernForm": {
     "requireNoConclusion": true,
     "factChips": [
@@ -218,14 +221,14 @@
       { "id": "cc_craig", "label": "Craig reckons Samira's involved" },
       { "id": "cc_others", "label": "Others were messaged too (I've only heard that)" }
     ],
-    "guidance": "Put anything offered to you, like an approach for access, in the report; a worry about a colleague's wellbeing is not something for a security report, so raise that with your manager or HR. Who to tell: the security team for an outside offer, a sign-in prompt you didn't start, or data or access being misused. If it involves personal data, tell the data protection officer. Posting it in the team chat is spreading it, not raising it.",
+    "guidance": "Offers go in the report. A worry about a colleague's wellbeing goes to your manager or HR. Security handles outside offers, prompts you didn't start and misuse of data or access, and the data protection officer handles personal data. Not the team chat.",
     "strings": {
       "title": "Raise a concern",
       "_launch": "F-E16-4 (E15_E16_PLAYTEST_P1, E16_BLIND_B1 item 4): the form runs before the inbox in BOTH variants (concern-form-minigame.js). In the full shell the learner has just played the week's choices; in the defend-only shell it is the first thing they see, so the engine default launch text ('build a short report from what you noticed') lands cold, and the blind run found the conclusion chips named Ross, Samira and Craig with no introduction. launchText now names all three and the offer in a couple of lines so both the fact chips and the conclusion chips make sense cold, in either run (episode-model.js CONCERN_LAUNCH override).",
       "launchHeading": "Raise a concern",
-      "launchText": "This week an unknown contact offered you money for access. A colleague, Samira, has seemed to be having a hard week, and at lunch Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone.",
+      "launchText": [{"condition": "globalVars.ca16_w2_seen === true", "text": "This week an unknown contact offered you money for access. Samira has seemed to be having a hard week, and at the cooler Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}, {"text": "Here is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone."}],
       "launchButton": "Open the form",
-      "intro": "Write it as facts you saw yourself, not a verdict on anyone. Anything offered to you, like this approach for access, belongs in the report; a worry about a colleague's wellbeing is one for your manager or HR instead. Pick the facts to put in the report.",
+      "intro": "Write what you saw, as facts, not a verdict. Pick the facts for the report.",
       "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
       "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
       "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",

@@ -132,6 +132,16 @@ test('a click still takes the item, and an item with nothing to do is reachable 
     assert.equal(slots().length, 1);
 });
 
+test('a click on the slot or its name takes the item once, as a click on the picture does', async () => {
+    await open([A, B, { type: 'notes', id: 'junk', name: 'Receipt', takeable: false }]);
+    slots()[0].querySelector('.container-content-label').click(); await settle();
+    assert.deepEqual(adds, ['a'], 'the name');
+    slots()[0].click(); await settle();
+    assert.deepEqual(adds, ['a', 'b'], 'the slot itself, once');
+    slots()[0].click(); await settle();
+    assert.deepEqual(adds, ['a', 'b'], 'an item with nothing to do stays put');
+});
+
 test('a repeated keydown takes nothing', async () => {
     await open([A, B]);
     const s = slots();

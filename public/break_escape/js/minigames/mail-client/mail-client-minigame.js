@@ -197,6 +197,50 @@ export class MailClientMinigame extends SocialOverlayScene {
             onSaveSelection: (text) => this._saveSelection(text)
         });
         this._refresh();
+        this._loadFoundMail();
+    }
+
+    /**
+     * A found account's seeded mail is not in the bootstrap (the server withholds it until the account
+     * is found). When a listed kind "found" account has none of its seeds in the config, ask GET
+     * /found_mail, add what comes back to the config and mailState, and redraw. A
+     * non-empty answer is remembered per game and set of found accounts, so it is not asked again; an
+     * empty or failed answer is forgotten (the server may not have seen the gate global yet), so the
+     * next open asks again. A timed seed (deliverAt) starts its
+     * countdown here, when it is first loaded after the gate opens, not at the start of the game.
+     */
+    async _loadFoundMail() {
+        const cfg = this.config;
+        const seeds = Array.isArray(cfg.seededMessages) ? cfg.seededMessages : [];
+        const found = this.accounts.filter((acct) => {
+            const authored = (cfg.accounts || []).find((a) => a && a.id === acct.id);
+            return authored && authored.kind === 'found' && typeof authored.unlockedBy === 'string' && authored.unlockedBy
+                && !seeds.some((m) => m && m.mailbox === acct.mailbox);
+        });
+        const ask = this.params.fetchFoundMail
+            || (typeof window !== 'undefined' && (window.ApiClient || window.APIClient)?.get
+                ? async () => {
+                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* ask anyway */ }
+                    return (window.ApiClient || window.APIClient).get('/found_mail');
+                }
+                : null);
+        if (!found.length || !ask) return;
+        const key = `${window.breakEscapeConfig?.gameId ?? ''}:${found.map((a) => a.id).sort().join('|')}`;
+        const asked = (MailClientMinigame._foundMailAsked ||= new Set());
+        if (asked.has(key)) return;
+        asked.add(key);
+        let answer = null;
+        try { answer = await ask(); } catch (err) { asked.delete(key); console.warn('Could not load the found mailbox', err); return; }
+        const fresh = (Array.isArray(answer?.messages) ? answer.messages : [])
+            .filter((m) => m && typeof m === 'object' && m.id && m.mailbox && !seeds.some((x) => x && x.id === m.id));
+        // An empty answer may only mean the server has not seen the gate global yet: ask again next open.
+        if (!fresh.length) { asked.delete(key); return; }
+        if (!this.root) return;
+        cfg.seededMessages = [...seeds, ...fresh];
+        seedMailState(this.mailState, { seededMessages: fresh }, this.params.now ?? 0);
+        const timed = fresh.filter((m) => m.deliverAt);
+        if (timed.length) this.scheduler?._loadSeeded?.({ seededMessages: timed });
+        this._refresh();
     }
 
     start() {
@@ -583,6 +627,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.reader.selectedId = null;
         this.notice = this.account && this.account.id === id ? `Account created: ${this.account.address}` : '';
         this._refresh();
+        this._loadFoundMail(); // a no-op for a created account; asks only for a found one in the list
         if (hadCompose) this.openCompose();
         this.switcher?.focus?.();
         this._changed({ type: 'account-created', id, mailbox: this.account?.mailbox });
@@ -904,7 +949,14 @@ export class MailClientMinigame extends SocialOverlayScene {
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
-            onEdit: () => { this._dismissChecklist(); if ((sendInfo.result && sendInfo.result.landed) || this._sendCapReached()) this.closeCompose(); }
+            onEdit: () => {
+                this._dismissChecklist();
+                const landed = !!(sendInfo.result && sendInfo.result.landed);
+                if (landed || this._sendCapReached()) this.closeCompose();
+                // Opt-in (mailClient.doneClosesClient): after a landing, "Done" leaves the client,
+                // as the concern form's "Done" leaves its window. Default off: "Done" returns to the inbox.
+                if (landed && this.config.doneClosesClient === true) this.requestClose();
+            }
         });
         // With no resend left, "Edit & resend" would be a lie.
         if (this._sendCapReached()) {

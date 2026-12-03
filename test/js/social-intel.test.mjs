@@ -26,9 +26,11 @@ copy('utils/escape-html.js', 'escape-html.mjs');
 copy('utils/author-html.js', 'author-html.mjs', s => s
     .replace("'./escape-html.js'", "'./escape-html.mjs'")
     .replace("'./display-dashes.js'", "'./display-dashes.mjs'"));
+writeFileSync(join(dir, 'conditional-text.mjs'), 'export function resolveObjectField(o, k) { return o && o[k]; }\n');
 copy('systems/apply-actions.js', 'apply-actions.mjs', s => s
     .replace("'../utils/display-dashes.js'", "'./display-dashes.mjs'")
     .replace("'../utils/author-html.js'", "'./author-html.mjs'")
+    .replace("'../utils/conditional-text.js'", "'./conditional-text.mjs'")
     .replace("'./global-writer.js'", "'./global-writer.mjs'")
     .replace("'./social-intel.js'", "'./social-intel.mjs'"));
 

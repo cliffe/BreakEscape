@@ -1,0 +1,41 @@
+{
+ "id": "cta",
+ "type": "cta",
+ "duration": 4.033333333333333,
+ "snap": false,
+ "join": {
+  "type": "glitch"
+ },
+ "no_clip": true,
+ "clip": {
+  "file": "spy_laptop_out.mp4",
+  "frames": 117
+ },
+ "phases": [
+  {
+   "duration": 4.033333333333333,
+   "text": [
+    "Play now"
+   ]
+  }
+ ],
+ "curtain": {
+  "assemble": 24,
+  "morph_at": 45,
+  "morph_frames": 12,
+  "logo_at": 3,
+  "url": "hacktivity.co.uk",
+  "play": "Play now",
+  "morph_reverse": true
+ },
+ "spoiler": {
+  "reviewed": true,
+  "shows_code": false,
+  "shows_identity": false,
+  "shows_ending": false,
+  "keypad_partial": null,
+  "note": "Labs close, reverse morph (theme labs, curtain.morph_reverse): no spy clip, no red hex curtain. Hacktivity logo dead centre, assembles on Games, glitch-morphs to Cyber Security Labs, holds on Labs, then Play now and the URL glitch in below it"
+ },
+ "theme": "labs",
+ "note": "timeline (frames): logo assembles 3-27 on Games, morph to Labs 48-60, Labs holds, lines glitch in from 64 and hold to the end. Layout defaults live in CtaShot.tsx (LABS_*)"
+}

@@ -158,7 +158,7 @@ No blocking gaps. The scenario can be played end to end.
 - [ ] **With the MAR charts:** Phaser pump UI renders; the prescription panel shows `MORPHINE SULPHATE 2.0 mg/hr` (patient OKAFOR, A.; Ward 7, Bed 2)
 - [ ] **Library still tampered (the pump runs the raised limits, 20-40 mg/hr, until `drug_library_restored`):**
   - [ ] enter `2` -> conflict modal titled DOSE BELOW LIBRARY MINIMUM, showing the library minimum, your entry, the MAR prescription and the line "The pump and the paper prescription disagree." Two buttons: **KEEP MY ENTRY** and **ENTER A NEW RATE**
-  - [ ] KEEP MY ENTRY with `2` entered: the display reads PHARMACY AGREED, `drug_library_override` and `pump_dose_correct` -> `true`, `pump_programmed_at` records the game clock time, and `pump_dose_check` completes
+  - [ ] KEEP MY ENTRY with `2` entered: the display reads PRESCRIPTION MATCHED (pharmacy checked the entry against the prescription), `drug_library_override` and `pump_dose_correct` -> `true`, `pump_programmed_at` records the game clock time, and `pump_dose_check` completes
   - [ ] ENTER A NEW RATE: the modal closes and the entry clears; nothing is set
   - [ ] entering another value below 20 (for example `1`) also raises the modal; choosing KEEP MY ENTRY flashes PHARMACY: NOT PRESCRIBED, closes the modal and sets nothing (pharmacy only agrees to the prescribed rate)
   - [ ] entering a value above 40 flashes ABOVE MAX 40 and clears the entry
@@ -226,7 +226,7 @@ There is no `major_incident` global: the Major Incident was declared at 22:38 on
 - [ ] All three opening choices lead to `siem_briefing`, then a choice to ask about the VPN login (`vpn_briefing`) or go straight to the SIEM
 - [ ] `access_siem` and `vpn_anomaly` can be done in either order
 - [ ] When both `siem_escalated` and `vpn_anomaly_identified` are true, `brief_ravi` unlocks and his hub offers the sign-off request (`give_itsec_code`)
-- [ ] In `give_itsec_code`, a player who has not asked "Did any of this show up before last night?" hears one extra line after the form: "One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top." It points to the Incident Timeline note (08:47, phishing email on FINWKS-047) without saying so. Priya's "That's one" depends on the player having met it (route `r24g`)
+- [ ] In `give_itsec_code`, a player who has not asked "Did any of this show up before last night?" and has not read the Incident Timeline note (`incident_timeline_read`, set by its onRead) hears one extra line after the form: "One thing still bothers me. How did his password get out? My draft timeline's on the desk. Start at the top." It points to the Incident Timeline note (08:47, phishing email on FINWKS-047) without saying so. Priya's "That's one" depends on the player having met it (routes `r24g`, and `r179` for the note already read)
 - [ ] His hub also offers the NAS question (`nas_question`): choosing to scan sets `nas_scan_requested`, which starts a 90 s timer that sets `nas_integrity_checked` (Ravi barks when it finishes)
 
 ### Interact: SIEM Console (`siem_console`, `siem_dashboard`)

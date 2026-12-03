@@ -80,9 +80,8 @@ def load_scenario(path):
         raise RuntimeError('ERB render failed: ' + r.stderr.strip()[:500])
     return json.loads(r.stdout)
 
-def run(path, as_json=False):
-    sc = load_scenario(path)
-    result = dict(file=path, bad=[], ok=[], unmodelled=[])
+def layout(sc):
+    """Room positions P, dimensions D and the UNMODELLED array connections for a scenario."""
     rooms = sc['rooms']
     D = {r: dims(v['type']) for r, v in rooms.items()}
     P = {sc['startRoom']: (0, 0)}; q = [sc['startRoom']]; unmod = []
@@ -97,6 +96,13 @@ def run(path, as_json=False):
             if len(un) > 1:
                 unmod.append(f'{cur}.{d}={un}'); continue
             P[un[0]] = pos_single(d, cur, un[0], P[cur], D); q.append(un[0])
+    return P, D, unmod
+
+def run(path, as_json=False):
+    sc = load_scenario(path)
+    result = dict(file=path, bad=[], ok=[], unmodelled=[])
+    rooms = sc['rooms']
+    P, D, unmod = layout(sc)
     bad = 0
     for a, v in rooms.items():
         for d, con in v.get('connections', {}).items():

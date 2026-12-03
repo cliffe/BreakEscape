@@ -1,12 +1,14 @@
-// SC1 "The Last Course": Rufus Thorne (suspect). STUB: placeholder lines, final structure per SC1_CASE_SHEET.md
-// section 11.2. No grants, no tags except #exit_conversation. The ink agent writes the real dialogue.
+// SC1 "The Last Course": Rufus Thorne, the business partner (suspect). Structure per SC1_CASE_SHEET.md section 11.2:
+// the same shape as the other three guests (one warm topic, one guarded, no grants, no tags but
+// #exit_conversation). The board decides guilt; the voice never does.
 
 === start ===
-Rufus Thorne: Stub warm greeting.
+Rufus Thorne: Ah, the one who wired the house. Good, a sensible face. The rest of us are no use to anyone tonight.
+Rufus Thorne: Forty years I knew Aubrey. I keep expecting him to stroll in and complain about the soup.
 -> hub.topics
 
 === hub ===
-Rufus Thorne: Stub re-entry line.
+Rufus Thorne: Still at it? Fair enough. Ask away.
 -> topics
 
 = topics
@@ -15,15 +17,15 @@ Rufus Thorne: Stub re-entry line.
 + [Leave it there.] -> leave
 
 === ask_nine ===
-Rufus Thorne: Stub guarded line: a vague place, then a short rule about himself.
-Rufus Thorne: Stub follow-up line.
+Rufus Thorne: About the house, here and there. I'd not noticed the clock; Aubrey hated people who did.
+Rufus Thorne: Aubrey's gadgets log everything now, doors and photos and all. Nothing I know of has me down at nine.
 -> hub.topics
 
 === ask_own ===
-Rufus Thorne: Stub warm topic: the firm's first office above a chip shop.
-Rufus Thorne: Stub follow-up line.
+Rufus Thorne: Our first office was above a chip shop. Everything we owned smelled of vinegar for three years.
+Rufus Thorne: Aubrey answered the phone in a posh voice so clients thought we had staff. We had a kettle.
 -> hub.topics
 
 === leave ===
-Rufus Thorne: Stub goodbye. #exit_conversation
+Rufus Thorne: Right you are. I'll be here, watching the rain. #exit_conversation
 -> hub.topics

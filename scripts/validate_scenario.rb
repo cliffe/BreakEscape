@@ -33,6 +33,7 @@ require_relative 'validate_lock_step'
 require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
+require_relative 'validate_area_attack'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
@@ -355,6 +356,18 @@ end
 # The keys the schema declares for the object at a data pointer (properties of the node and of its
 # allOf/anyOf/oneOf branches), without "_" keys unless underscore is true. A grant_foothold action
 # uses its own definition.
+# The keys a branch's "x-type-only" map ({ key: [types] }) keeps for other `type`s: known only on the
+# listed types (lints_extra X20: an action's facts, place and route belong to grant_fact, grant_facts and
+# deduction_tamper only).
+def type_scoped_keys(snode, node)
+  return [] unless snode.is_a?(BreakEscape::ScenarioSchema::Node) && node.is_a?(Hash) && node['type'].is_a?(String)
+
+  snode.object_branches.flat_map do |b|
+    only = b['x-type-only']
+    only.is_a?(Hash) ? only.reject { |_, types| Array(types).include?(node['type']) }.keys : []
+  end
+end
+
 def schema_known_keys(schema, data, pointer, underscore: false)
   segs = pointer.sub(%r{\A#/?}, '').split('/').map { |s| s.gsub('~1', '/').gsub('~0', '~') }
   node = data
@@ -379,6 +392,7 @@ def schema_known_keys(schema, data, pointer, underscore: false)
     snode = nxt
   end
   keys = snode.is_a?(BreakEscape::ScenarioSchema::Node) ? snode.declared_property_keys : []
+  keys -= type_scoped_keys(snode, node)
   underscore ? keys : keys.reject { |k| k.start_with?('_') }
 rescue StandardError
   []
@@ -619,6 +633,39 @@ end
 # (renamed by a FormatUpgrade step), unless an alias keeps it for a deployed scenario (a warning).
 # Author notes and free data are skipped (FormatUpgrade.retired_keys_in). STEPS is empty in step 7,
 # so this adds no line to the corpus until a rename step lands.
+# combat.respawnCheckpoint { room, x, y, whenGlobal } (core/respawn-checkpoint.js): where a KO Respawn
+# boots the player. The room must exist, x,y (tiles) must lie inside it (below the two wall rows),
+# and whenGlobal, when given, must be a declared global. Without the key: nothing to check.
+def check_respawn_checkpoint(json_data, repo_root = nil)
+  issues = []
+  spec = json_data.is_a?(Hash) && json_data['combat'].is_a?(Hash) ? json_data['combat']['respawnCheckpoint'] : nil
+  return issues if spec.nil?
+  unless spec.is_a?(Hash)
+    return ["❌ ERROR: combat.respawnCheckpoint must be an object { room, x, y, whenGlobal }"]
+  end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  room = spec['room']
+  if !room.is_a?(String) || !rooms.key?(room)
+    issues << "❌ ERROR: combat.respawnCheckpoint.room '#{room}' is not a room of this scenario"
+  elsif spec['x'].is_a?(Numeric) && spec['y'].is_a?(Numeric) && repo_root
+    d = geom_room_dimensions(rooms[room]['type'], geom_type_to_tilemap(repo_root), repo_root, {})
+    if d
+      if spec['x'] < 0 || spec['x'] >= d[:w_tiles] || spec['y'] < 2 || spec['y'] >= d[:h_tiles]
+        issues << "❌ ERROR: combat.respawnCheckpoint x,y (#{spec['x']}, #{spec['y']}) lies outside room '#{room}' " \
+                  "(#{d[:w_tiles]}x#{d[:h_tiles]} tiles; the top 2 rows are wall, so y starts at 2)"
+      end
+    end
+  end
+  wg = spec['whenGlobal']
+  if !wg.nil?
+    declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+    unless wg.is_a?(String) && declared.key?(wg)
+      issues << "❌ ERROR: combat.respawnCheckpoint.whenGlobal '#{wg}' is not a declared global (globalVariables)"
+    end
+  end
+  issues
+end
+
 def check_retired_keys(json_data)
   issues = []
   if json_data.is_a?(Hash) && json_data.key?('formatVersion')
@@ -856,7 +903,7 @@ def schema_unknown_key_warnings(data, node, warnings, prefix: nil, seen: nil)
     next if obranches.empty? || obranches.any? { |b| schema.map_branch?(b) }
     next if obranches.any? { |b| b['additionalProperties'] == false }
 
-    declared = vnode.declared_property_keys
+    declared = vnode.declared_property_keys - type_scoped_keys(vnode, value)
     next if declared.empty?
 
     is_item = vnode.branches.any? { |b| b.equal?(item_def) }
@@ -2618,6 +2665,7 @@ end
 # ─────────────────────────────────────────────────────────────
 def check_pin_locks(json_data)
   issues = []
+  doom_openers = ValidateSocial::Doom.threshold_rooms(json_data) # DB20: a threshold's unlock_door opens its room
   walk = lambda do |node, path|
     case node
     when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
@@ -2634,7 +2682,7 @@ def check_pin_locks(json_data)
         pin = node['requires']
         declared = node['pinLength']
         if pin.nil? || pin.to_s.empty?
-          if node['locked']
+          if node['locked'] && !doom_openers.include?(path.sub(%r{\Arooms/}, ''))
             issues << "⚠️ WARNING: #{where} is a locked PIN lock with no 'requires' PIN. The server checks guesses " \
                       "against an empty PIN, so the pad never opens it; only an unlock_door event or flag reward can."
           end
@@ -3854,6 +3902,16 @@ def check_common_issues(json_data, valid_item_types = nil)
       end
       unless exact_match || variant_match || engine_type
         issues << "❌ ERROR: '#{item_path}' has type '#{t}' but no matching sprite found at assets/objects/#{t}.png (nor any #{t}*.png variant) — check the spelling or add the asset"
+      end
+      # The inventory tray loads assets/objects/<sprite or type>.png. A type that only has numbered
+      # variants (bag1.png ... but no bag.png) draws in the room yet shows a broken image with its
+      # name in green when carried, so a carried item needs a sprite naming a real picture.
+      # An item in a container's contents is carried unless it says takeable: false: a non-takeable item
+      # there (a PIN-locked folder inside a PC) is a desktop entry the container minigame draws, never a tray slot.
+      carried = item['takeable'] == true || (in_contents && item['takeable'] != false) || item_path.include?('/itemsHeld[')
+      tray_key = item['sprite'].is_a?(String) && !item['sprite'].empty? ? item['sprite'] : t
+      if carried && (exact_match || variant_match) && !valid_item_types.include?(tray_key)
+        issues << "⚠️ WARNING: '#{item_path}' (type '#{t}') has no assets/objects/#{tray_key}.png, so its inventory slot shows a broken image. Add \"sprite\": one of the numbered pictures or another existing one."
       end
     end
     item['contents']&.each_with_index { |c, i| check_item_type.call(c, "#{item_path}/contents[#{i}]", true) }
@@ -5473,6 +5531,10 @@ rescue => e
   []
 end
 
+# The player starter avatars (BreakEscape::PlayerPreference::DEFAULT_SPRITE and HOOD_STARTERS, with the legacy
+# keys PlayerPreference.current_sprite maps to them); no NPC may wear one (lints_extra X22)
+PLAYER_STARTER_SPRITES = %w[female_hacker_hood_v2 male_hacker_hood_v2 female_hacker_hood male_hacker_hood].freeze
+
 def check_recurring_bugs(json_data, repo_root)
   issues = []
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
@@ -5587,6 +5649,14 @@ def check_recurring_bugs(json_data, repo_root)
     next if npc['npcType'] == 'phone'
     path = "rooms/#{rid}/npcs[#{i}]"
     sheet = npc['spriteSheet']
+    # lints_extra X22: a player starter avatar (PlayerPreference DEFAULT_SPRITE and HOOD_STARTERS, which
+    # tools/playtest/lib/avatar_swap.rb prefers) on an NPC makes the player and the NPC look alike and breaks
+    # the playtest avatar tooling (fixture A's Lookout, SC5's cleaner)
+    # An error in every scenario (chat_minigame_demo's vega has her own sheet, priya_s, since 2026-12-03).
+    if PLAYER_STARTER_SPRITES.include?(sheet)
+      issues << "❌ ERROR: '#{path}' (#{npc['id']}) uses spriteSheet '#{sheet}', a player starter avatar: the player " \
+                "may wear it too. Give the NPC another sheet."
+    end
     if %w[person both].include?(npc['npcType'])
       world_sheet = sheet || 'hacker'
       unless sheet_loadable.call(world_sheet)
@@ -5903,6 +5973,9 @@ def check_recurring_bugs(json_data, repo_root)
     # 8. a VAR the ink reads but nothing ever sets: its condition is dead (m06 recruitment_accepted)
     code.scan(/^\s*VAR\s+(\w+)\s*=\s*(.+?)\s*$/).each do |var, default|
       next if globals.include?(var) || RECURRING_SYNCED_INK_VARS.include?(var)
+      # F-049: person-chat syncs every declared has_<type> from the NPC's itemsHeld (syncItemsToInk), so a has_<type>
+      # for a type this NPC holds is set by the engine
+      next if var.start_with?('has_') && Array(npc['itemsHeld']).any? { |it| it.is_a?(Hash) && it['type'].to_s == var.delete_prefix('has_') }
       # The pretext card writes these from the chosen blank (06 §5). The ink only reads them.
       next if var.match?(/\Apretext_[A-Za-z0-9_]+_(?:name|value)\z/)
       next unless ['false', '0', '""'].include?(default.strip)
@@ -7486,7 +7559,7 @@ end
 # Any other condition with '||' gets a softer warning naming its path.
 def check_or_in_global_conditions(json_data)
   issues = []
-  checked_elsewhere = /(\A|\/)(eventMappings|timers|observationVariants|spriteVariants|textVariants|requiresItemHintVariants|requiresItemConditionHintVariants|postitNoteVariants|conceptPanel)(\[|\/|\z)/
+  checked_elsewhere = /(\A|\/)(eventMappings|timers|observationVariants|spriteVariants|textVariants|requiresItemHintVariants|requiresItemConditionHintVariants|postitNoteVariants|conceptPanel|truthWhen|defendIntro|launchText)(\[|\/|\z)/
   walk = nil
   walk = lambda do |node, path, ctx|
     case node
@@ -7503,7 +7576,10 @@ def check_or_in_global_conditions(json_data)
       is_action = ctx == :action && node.key?('type')
       ctx = nil if ctx == :action || ctx == :action_list
       cond = node['condition']
-      if !is_action && cond.is_a?(String) && !path.match?(checked_elsewhere)
+      # A top-level trigger's condition is read by scenario-triggers.js through evaluateActionCondition, which
+      # supports '||' like an action's (DL16 in validate_social/triggers.rb checks its grammar).
+      is_trigger = path.match?(/\Atriggers\[\d+\]\z/)
+      if !is_action && !is_trigger && cond.is_a?(String) && !path.match?(checked_elsewhere)
         case ctx
         when :lighting, :torch, :chat_background, :clock
           if (bad = unsupported_condition_syntax(cond, allow_includes: false))
@@ -7569,6 +7645,32 @@ def check_door_alignment(erb_path, repo_root)
   Array(res['unmodelled']).each do |u|
     issues << "⚠️ WARNING: UNMODELLED multi-door connection #{u} — door alignment for array connections is not checked. " \
               "Verify these doors line up in the browser."
+  end
+  issues
+end
+
+# Door lanes: shells out to scripts/check_door_lanes.py. A door on a side whose room map has collision
+# rectangles in front of the doorway leaves the player a gap narrower than their body, so they stick in
+# the doorway (room_aes_dock and room_pnw_ops south, 3 Dec). Warning only; the per-map list is in
+# planning_notes/.../deduction/DOOR_LANE_REPORT.md. Returns issue strings.
+def check_door_lanes(erb_path, repo_root)
+  issues = []
+  script = File.join(repo_root, 'scripts', 'check_door_lanes.py')
+  return issues unless File.exist?(script)
+
+  out, _status = Open3.capture2e('python3', script, '--json', erb_path)
+  res = begin
+    JSON.parse(out.lines.reject { |l| l.strip.empty? }.last.to_s)
+  rescue JSON::ParserError
+    nil
+  end
+  return issues if res.nil? || res['error'] # a render failure is the door alignment check's to report
+
+  Array(res['blocked']).each do |b|
+    issues << "⚠️ WARNING: DOOR1: Room '#{b['room']}' (#{b['type']}) has a door on its #{b['side']} side to '#{b['to']}' " \
+              "whose lane is blocked: collision rectangles in the map leave a free gap of #{b['free'].round} px, narrower " \
+              "than the player's #{b['need']} px body, so the player gets stuck in the doorway. Use a different room type " \
+              "for this door side or move the door (see scripts/check_door_lanes.py --maps)."
   end
   issues
 end
@@ -7797,13 +7899,17 @@ def check_gated_door_credit(json_data)
   unless split_rooms.empty?
     # §12 / Chunk E to-do (a): a second unlock route into a split gated room would unlock it without
     # the gate credit, silently defeating the split. A flag or action unlock_door reward, or a
-    # non-openFor NPC unlockDoor mapping, is such a route.
+    # non-openFor NPC unlockDoor mapping, is such a route. The server routes that reach unlock_room!
+    # by room id: a flag reward (games_controller process_door_unlock_reward: target_room, else room_id),
+    # a deduction action (DeductionCase#run_deduction_actions!: room_id), and an NPC unlock, which
+    # Game#validate_unlock accepts from an eventMapping unlockDoor or from the NPC's `unlockable`
+    # list (an ink #unlock_door:<room> tag only reaches the server through that same NPC unlock).
     walk_unlock_door = lambda do |node|
       case node
       when Array then node.each { |n| walk_unlock_door.call(n) }
       when Hash
         if node['type'] == 'unlock_door'
-          target = %w[target_room roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
+          target = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first.to_s
           if split_rooms.key?(target)
             issues << "❌ ERROR: an unlock_door reward/action targets split gated room '#{target}', a second " \
                       "unlock route that opens the room without the gate credit and defeats the split."
@@ -7827,6 +7933,15 @@ def check_gated_door_credit(json_data)
             issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' has an unlockDoor mapping for split gated room " \
                       "'#{target}' but is not in that gate's openFor, a second unlock route that defeats the split."
           end
+        end
+        # Game#validate_npc_unlock: an NPC's `unlockable` list authorises its ink #unlock_door:<room>
+        # tag (and an unlock_door action naming it) as fully as an unlockDoor mapping does.
+        Array(npc['unlockable']).map(&:to_s).each do |target|
+          next unless split_rooms.key?(target)
+          next if split_rooms[target].include?(npc_id)
+          issues << "❌ ERROR: NPC '#{npc_id}' in '#{room_id}' lists split gated room '#{target}' in " \
+                    "'unlockable' but is not in that gate's openFor, a second unlock route (an ink " \
+                    "#unlock_door tag) that defeats the split."
         end
       end
     end
@@ -9565,6 +9680,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   geometry_issues = report.run_check('common', 'check_room_geometry') { check_room_geometry(json_data, repo_root) }
   puts "Checking door alignment..."
   door_issues = report.run_check('common', 'check_door_alignment') { check_door_alignment(erb_path, repo_root) }
+  door_issues += report.run_check('common', 'check_door_lanes') { check_door_lanes(erb_path, repo_root) }
   if geometry_issues.any? { |i| i.start_with?("⚠️") }
     report.header("⚠️ Found #{geometry_issues.count { |i| i.start_with?('⚠️') }} room overlap warning(s):")
     puts
@@ -9620,6 +9736,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_vm_flags_load_bearing') { check_vm_flags_load_bearing(json_data) }
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
+  run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
@@ -9634,6 +9751,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }

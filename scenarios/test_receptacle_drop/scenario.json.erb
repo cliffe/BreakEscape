@@ -115,7 +115,7 @@
           },
           "teamBadge": "Risks reported or checked: {n}",
           "teamBadgeTitle": "Offers, risky requests and fakes you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Risks stopped",
+          "phishCaughtLabel": "Risky messages stopped",
           "scoreLine": "Right call is most of the score; naming what you noticed is the rest."
         },
         "channelTells": [
@@ -404,6 +404,7 @@
               }
             ],
             "truth": {
+              "trustLine": "Hana was genuine, so helping her was not wrong, and this still counts as partly right. It scored less than a check because you acted without one: an impostor sounds just the same, and ringing back on her number takes a minute.",
               "isPhish": false,
               "flags": [],
               "reportReplyByVerdict": {
@@ -529,7 +530,7 @@
           "launchHeading": "Raise a concern",
           "launchText": "This week an unknown contact offered you money for access. A colleague, Samira, has seemed to be having a hard week, and at lunch Craig floated a theory that she and Ross, a leaver, are walking off with the client list. Build a short report of what you actually saw, as facts, not a verdict on anyone.",
           "launchButton": "Open the form",
-          "intro": "Write it as facts you saw yourself, not a verdict on anyone. Anything offered to you, like this approach for access, belongs in the report; a worry about a colleague's wellbeing is one for your manager or HR instead. Pick the facts to put in the report.",
+          "intro": "Write it as facts you saw yourself, not a verdict on anyone. Pick the facts to put in the report.",
           "feedbackFacts": "Good. Facts, not a verdict, are what a fair concern looks like. Anything offered to you belongs in a report like this; a worry about a colleague's wellbeing goes to your manager or HR instead. The note below says who to tell. You don't have to be sure, and you may not hear the outcome, because that's confidential too.",
           "feedbackFactsVerdict": "You have facts in there, which is the right idea. Take {conclusions} out: it is a theory, not something you saw, and whoever looks into it will reach their own. Keep anything offered to you in; a worry about a colleague's wellbeing is one for your manager or HR, not this report. That's fairer to everyone, and you don't have to be sure to raise a fair concern.",
           "feedbackVerdictOnly": "That's a conclusion, not something you saw, and it does not belong in the report. Take it out and leave the verdict to the people whose job and lawful process it is; give them what you actually noticed instead. If you're wrong, a verdict is unfair to someone who has done nothing.",
@@ -551,7 +552,7 @@
         },
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "You're on a training exercise at Quayholt Insurance, hosted by Anjali Rao from information security. Insider risk is harm that comes from people who already have access: mostly by accident, sometimes on purpose. A colleague is leaving on Friday and the office is talking. Your job is not to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict on anyone. First you make this week's calls and see where each led, then take the seat of whoever sent the offer; after that, a fair way to raise a concern, and a short set of messages. Only the set is scored.",
+        "brief": "You're at Quayholt Insurance with Anjali Rao from information security. A colleague leaves on Friday and the office is talking. Insider risk is harm from people who already have access, mostly by accident. Your job isn't to solve anything: keep your access to yourself, report what's offered to you, and pass on facts, not a verdict. You'll make this week's calls, take the sender's seat, raise a concern, then sort a short set of messages. Only the sorting is scored.",
         "flipHeading": "Where it went",
         "allRight": "You handled every one of these the right way. Nothing to pick over here.",
         "allPhishRight": "Every risk was raised, with every sign named.",
@@ -1026,6 +1027,25 @@
             ]
           },
           "revealOnGlobal": "tr_desk_show"
+        },
+        {
+          "type": "tr_tray",
+          "id": "tr_tray",
+          "name": "test tray",
+          "sprite": "m09_box_open1",
+          "takeable": false,
+          "interactable": false,
+          "observations": "A test tray, next to the box.",
+          "position": {
+            "x": 4.8,
+            "y": 5.4
+          },
+          "receptacle": {
+            "label": "test tray",
+            "accepts": [
+              "tr_desk"
+            ]
+          }
         },
         {
           "type": "tr_folder",

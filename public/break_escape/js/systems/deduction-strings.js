@@ -4,16 +4,26 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Eleven rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). The rows in OVERRIDABLE_KEYS may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
  */
 
-// The eleven rows with a "Mission override" column in §6.3, by the key the mission uses.
+// The rows with a "Mission override" column in §6.3, by the key the mission uses. `notesHow` (how a call is
+// made when the board's marks are only notes) has no fixed default: the model picks one of the notesHow*
+// rows from `verdicts.allowed` unless the mission sets it (blind playtests, P10-BL).
 export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
-    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut'
+    'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
+    // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight',
+    // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
+    'makeCall', 'confirmCall', 'clueAlreadyHeld',
+    // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
+    'countsHeadingGrid', 'nudgeSummary',
+    // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
+    'truthGuiltyCount', 'headingHeld', 'headingWhy', 'heldNone'
 ];
 
 const TABLE = {
@@ -30,6 +40,7 @@ const TABLE = {
     // counts
     countsHeading: 'Clues in this case (guilty or not)',
     countsSummary: 'Clue counts (<n>)',
+    countsHeadingGrid: 'How many of each',
     remainingLine: 'Still hidden here: <n> clues, <whose>. Not yet found: <clues>.',
     remainingLineOne: 'Still hidden here: 1 clue, <whose>. Not yet found: <clues>.',
     remainingBoth: 'both <name>',
@@ -63,14 +74,27 @@ const TABLE = {
     markedWord: 'marked',
     markUndecided: 'Undecided',
     profilePicker: 'Which profile?',
-    clearReasons: 'What rules them out? (optional)',
+    clearReasons: 'Which clues clear them? (optional: your debrief checks them)',
     clearsByDefault: 'Leaving someone unnamed clears them.',
     lockedMark: 'Verdict given: <noun> (<kind word>)',
     lockedNone: 'Verdict given: Not named',
     nudge: 'You have enough to decide about <name>.',
     nudgeHowCount: 'Check the counts.',
-    nudgeHowCard: "Check what's on their card.",
+    nudgeHowGuiltyCount: 'Check how many there are.',
+    nudgeHowCard: "Check what's on their card against the profiles.",
     nudgeMarked: 'Check your mark against the profiles.',
+    nudgeSummary: 'You could settle <n> more of them now.',
+    // marks as notes: the board cannot make the call (no allowSubmit, or calls are made in the world)
+    boardIntroNotes: 'Check each suspect against what to look for.',
+    notesLine: 'Your marks are notes, not calls. <how>',
+    notesMarked: 'Pencilled in: a note, not a call. <how>',
+    notesLabel: 'Your note:',
+    notesHow: '',
+    notesHowAccuse: 'To make a call, accuse them in person.',
+    notesHowReport: 'To make a call, report them.',
+    notesHowAct: 'To make a call, act on what you know.',
+    notesHowFinal: 'The call comes later, naming everyone at once.',
+    notesHowAny: 'Nothing counts until you act on it.',
     // final call
     finalUndecided: 'Anyone still Undecided will be cleared.',
     finalGuessing: 'You are guessing on: <names>.',
@@ -84,6 +108,15 @@ const TABLE = {
     firstPunch: 'Knocking out a suspect counts as accusing them.',
     firstPunchAttacksOn: "Knocking out a suspect counts as accusing them. It can't be undone.",
     firstPunchStrict: ' A wrong one loses the mission.',
+    // the first-punch confirm (EP1, lodge plan §8.1): the punch is held until the player answers
+    fightConfirm: "Start a fight with <name>? They'll fight back, and once it starts you won't easily stop. It counts as naming them, with everything that follows.",
+    fightConfirmFight: 'Fight',
+    fightConfirmNotYet: 'Not yet',
+    fightRefused: "You can't start that now.",
+    fightSlow: 'No answer yet. If it goes through, the fight starts.',
+    fightWaiting: 'Waiting for an answer.',
+    debriefNamedByFight: 'Named by starting a fight.',
+    verdictLineFight: 'Verdict: <noun>. <how>',
     // confirmations (live region)
     confirmGuilty: 'Marked <name>: <noun> (<profile label>).',
     confirmClear: 'Marked <name>: <noun>.',
@@ -95,14 +128,17 @@ const TABLE = {
     toastRightClear: 'Rightly cleared: <name> matched no profile.',
     toastRightEarly: "Right call, but the evidence hadn't decided it yet.",
     verdictRecorded: "Verdict recorded: <name>, <kind word>. You'll see how it stood when the case closes.",
-    boardIntro: 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.',
+    boardIntro: 'Check each suspect against what to look for. Mark everyone, then make the call below.',
+    clueAlreadyHeld: 'Noted: already in your case file.',
     // truth and early calls (debrief)
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
+    truthGuiltyMany: 'The evidence says: <noun> (matched the <profile labels> profiles)',
+    truthGuiltyCount: 'The evidence says: <noun> (you named them by the count, before a profile was met)',
     truthClear: 'The evidence says: <noun> (matched no profile)',
     earlyWrongGuilty: 'You named them before the evidence decided it.',
     earlyWrongClear: 'You cleared them before the evidence decided it.',
-    earlyRight: 'Right call, made before the evidence settled it. <label>, from <place>, would have.',
+    earlyRight: 'Right call, made before the evidence settled it. <label>, from <place>, would have settled it.',
     closedRoute: 'That route had closed after a wrong call.',
     destroyedLine: 'Evidence destroyed: <label>, from <place>.',
     recoveredLater: 'Recovered later.',
@@ -113,7 +149,8 @@ const TABLE = {
     toastFinishStopped: 'The case file could not be closed yet. Open the case file to try again.',
     toastFinishStays: "The case file stays open on the debrief. Finish it when you're ready.",
     toastLoading: 'Opening the case file…',
-    summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>, <reasoned> with a reason',
+    summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>',
+    summaryReasoned: ', <reasoned> with a reason',
     summaryEarly: '; <early> named before the evidence decided it',
     otherProfile: 'Right call, but they matched <truth profile label>, not <marked profile label>.',
     noteBecause: ', because of <labels>',
@@ -129,6 +166,7 @@ const TABLE = {
     kindAccuse: 'accused',
     kindReport: 'reported',
     kindKo: 'knocked out',
+    kindFight: 'started a fight',
     kindAct: 'acted on',
     kindTrust: 'vouched for',
     kindFinal: 'final call',
@@ -140,6 +178,7 @@ const TABLE = {
     // debrief headings
     debriefHeading: 'How the case stood',
     headingHeld: 'What you held',
+    heldNone: 'Nothing on <name>.',
     headingWhy: 'Why',
     headingNote: 'Your note',
     headingAlreadyHeld: 'You already held what settled it',
@@ -148,6 +187,8 @@ const TABLE = {
     fromWord: 'from',
     viewDebrief: 'View the debrief',
     finish: 'Finish',
+    finishEndsLine: 'Finish ends the mission.',
+    finishGoesOnLine: 'Finish closes the case file. The mission goes on.',
     // retry
     retryBody: 'Some of your calls were not right. Try again once, or see the debrief.',
     retryAgain: 'Try again',
@@ -166,6 +207,10 @@ const TABLE = {
     countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
+    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; <place> would have shown it directly.',
+    routeOsint: 'your research',
+    routeMail: 'your mail',
+    pigeonholeNoRecord: '<Label>: only <name> had room left for it. No record showed it: counting was the only way.',
     guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
     guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',
     guiltyCountGuilty: 'The case has <k> guilty, and only <name> was left who could be.',
@@ -181,7 +226,7 @@ const TABLE = {
     closeHint: "Everyone has a verdict. Close the case when you're ready."
 };
 
-/** The table with the mission's overrides applied. Only the eleven overridable keys, only non-empty strings. */
+/** The table with the mission's overrides applied. Only the overridable keys, only non-empty strings. */
 export function deductionStrings(overrides) {
     const out = { ...TABLE };
     if (overrides && typeof overrides === 'object') {
@@ -208,6 +253,20 @@ export function kindWord(S, kind) {
 /** "Dr Okafor's"; a name ending in s takes the bare apostrophe. */
 export function possessive(name) {
     return /s$/i.test(name) ? `${name}'` : `${name}'s`;
+}
+
+/**
+ * The nudge's "how" line (R1-F3), from an evaluation's `decidedBy` and `byCount`: a count says to check the counts (never a clue, PM2-1), a guilty-count decision says to check how many there are, a card says to check it against the
+ * profiles. It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
+ * (guilt-bearing) one or a pigeonhole/markedForced one, which may be unfound and would lean to guilt (PM-1). `clues` is `deduction.clues`.
+ */
+export function nudgeHowLine(S, ev, clues) {
+    if (!ev || !ev.decidedBy) return null;
+    if (ev.decidedBy === 'card') return S.nudgeHowCard;
+    const trace = Array.isArray(ev.byCount) ? ev.byCount : [];
+    if (trace.some((t) => t && t.how === 'guiltyCount')) return S.nudgeHowGuiltyCount;
+    // PM2-1: naming a clue was removed on purpose. Named versus plain would tell the player which way to call.
+    return S.nudgeHowCount;
 }
 
 /** The batch grant toast text (`grant_facts`, a favour): singular for one clue. */

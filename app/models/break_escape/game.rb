@@ -10,7 +10,9 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -205,6 +207,7 @@ module BreakEscape
       return false if name.blank?
       (worn_global_names + imported_global_names + server_credit_global_names +
        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
+       server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
        self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
     end
 
@@ -265,6 +268,7 @@ module BreakEscape
       # completion (the task id names the aim whose conclusion screen to show)
       concluded = server_write_record[:concluded]
       body[:serverMissionConcluded] = concluded if concluded
+      add_doom_to_answer!(body) # doom bar: the view and effects when this request moved the level
       body
     end
 
@@ -441,6 +445,7 @@ module BreakEscape
       end
       # P10-S2: a case's solved task and deduction complete_task targets (deduction plan §5.14)
       ids.concat(deduction_task_ids_in(data))
+      ids.concat(doom_task_ids_in(data)) # doom bar: a threshold's complete_task targets ([] without it)
       ids.uniq.sort
     end
 
@@ -975,9 +980,10 @@ module BreakEscape
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
       read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
       read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
+      read_only += server_doom_global_names # doom bar: [] without it
       read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
-      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true
+      mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       variables.each do |key, value|
         next if mission_failed_sticky && key.to_s == 'mission_failed'
         if key.to_s == REVOKED_CARDS_GLOBAL
@@ -2769,9 +2775,13 @@ module BreakEscape
       withhold_feed_facts!(filtered)
       # S7 review R1-S1: and an item's or a flag reward's fact until it is earned
       withhold_unearned_facts!(filtered)
+      # A found account's seeded mail ships only once the account is found (GET /found_mail otherwise)
+      withhold_found_mail!(filtered)
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)
+      # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
+      apply_doom_public_view!(filtered)
 
       # Strip every authored capture secret from the bootstrap: a landing page's capture (the
       # phished portal password), an NPC's usePayload, a mapping's addCapture and an
@@ -5161,6 +5171,15 @@ module BreakEscape
       allowed.present? && allowed.include?(method.to_s)
     end
 
+    # A pin/password attempt matches the lock's secret. A blank or nil secret never
+    # matches, so a lock opened only by a scripted unlock cannot be opened by an empty
+    # attempt (nil.to_s == "" would otherwise pass).
+    def self.secret_matches?(required, attempt)
+      return false if required.to_s.strip.empty?
+
+      required.to_s == attempt.to_s
+    end
+
     # Whether an answer opens a combination padlock or a cryptex (unlock gaps build,
     # 2026-11-12). The secret is the lock's `requires`, which never reaches the client.
     # A combination is compared as its numbers in order, so "12-30-5" from the dials
@@ -5250,7 +5269,7 @@ module BreakEscape
     # card_ids: every card id the client holds, sent for an rfid lock with an access list
     # (access model 4.1); nil when the client sent none.
     def validate_unlock(target_type, target_id, attempt, method, card_ids: nil, resolved: nil)
-      Rails.logger.info "[BreakEscape] validate_unlock: type=#{target_type}, id=#{target_id}, attempt=#{attempt}, method=#{method}"
+      Rails.logger.info "[BreakEscape] validate_unlock: type=#{target_type}, id=#{target_id}, method=#{method}"
 
       if target_type == 'door'
         # Check if already unlocked in player state (grants access regardless of method)
@@ -5262,7 +5281,7 @@ module BreakEscape
         room = room_data(target_id)
         return false unless room
 
-        Rails.logger.debug "[BreakEscape] Room data: locked=#{room['locked']}, lockType=#{room['lockType']}, requires=#{room['requires']}"
+        Rails.logger.debug "[BreakEscape] Room data: locked=#{room['locked']}, lockType=#{room['lockType']}"
 
         # If room is LOCKED, it requires validation
         if room['locked']
@@ -5299,8 +5318,10 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Lockpick validation result: #{is_valid}"
             is_valid
           when 'rfid'
-            # Without an access list, client-trusted as before; with one, checked
-            # against the cards the server knows are held (access model 4.1, section 6)
+            # Never client-trusted: without an access list the player must hold, in the server's
+            # inventory, an unforged keycard (or recorded clone) named in `requires`; with one, the
+            # held cards are checked against the list (access model 4.1, section 6). A card taken
+            # from a container reaches that inventory through /inventory add (F-084).
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
@@ -5312,7 +5333,7 @@ module BreakEscape
             true
           when 'pin', 'password'
             # Server validates password/PIN attempts
-            is_valid = room['requires'].to_s == attempt.to_s
+            is_valid = self.class.secret_matches?(room['requires'], attempt)
             Rails.logger.info "[BreakEscape] #{method} validation result: #{is_valid}"
             is_valid
           when 'combination', 'cryptex'
@@ -5373,7 +5394,7 @@ module BreakEscape
         object = resolved_object || find_scenario_object(target_id)
 
         if object
-          Rails.logger.info "[BreakEscape] Found object: id=#{object['id']}, name=#{object['name']}, locked=#{object['locked']}, requires=#{object['requires']}"
+          Rails.logger.info "[BreakEscape] Found object: id=#{object['id']}, name=#{object['name']}, locked=#{object['locked']}"
 
           # Handle method='unlocked' - verify against scenario data
           if method == 'unlocked'
@@ -5436,8 +5457,12 @@ module BreakEscape
             Rails.logger.info "[BreakEscape] Flag lock validation: result=#{result}"
             return result
           when 'pin', 'password'
-            result = object['requires'].to_s == attempt.to_s
-            Rails.logger.info "[BreakEscape] Password validation: required='#{object['requires']}', attempt='#{attempt}', result=#{result}"
+            # An open object with no secret has nothing to check; a blank secret only
+            # refuses while the lock is in force. An open one with a secret still compares.
+            return true if !lock_in_force && object['requires'].to_s.strip.empty?
+
+            result = self.class.secret_matches?(object['requires'], attempt)
+            Rails.logger.info "[BreakEscape] Password validation result: #{result}"
             return result
           when 'combination', 'cryptex'
             # An unlocked one opens as the other methods do; a locked one needs its answer
@@ -8357,6 +8382,7 @@ module BreakEscape
         if scenario_data.dig('social', 'deduction').is_a?(Hash)
           self.player_state['serverDeductionGlobals'] = self.class.deduction_global_names_in(scenario_data)
         end
+        seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
       end
     end
 

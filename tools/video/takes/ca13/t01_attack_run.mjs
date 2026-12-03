@@ -60,7 +60,7 @@ export async function body(page, bridge, mark, narrow) {
   // send (first Send is final)
   await mouseClick(page, 'button.mail-compose-send', null, { steps: 14, dwell: 500 });
   const tSend = Date.now(); mark('send');
-  await waitVisible(page, 'body *', /It landed\. The assistant acted on it/i, 15000).catch(() => { throw new Error('"It landed" never showed'); });
+  await waitVisible(page, 'body *', /It landed\. The assistant acted on it|Sent\. Whether it works depends on the assistant/i, 15000).catch(() => { throw new Error('the sent panel never showed'); });
   mark('landed', { msAfterSend: Date.now() - tSend }); await sleep(1500); mark('frame:landed'); await sleep(1500); mark('landed-held');
   if (await visible(page, 'body *', /Summarised|noted that Mossgate/i)) mark('reply-seen');
   const wait = 4300 - (Date.now() - tSend); if (wait > 0) await sleep(wait);

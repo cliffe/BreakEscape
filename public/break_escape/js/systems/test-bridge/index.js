@@ -52,6 +52,7 @@ import { accessBridge } from './access.js';
 import { networkBridge } from './network.js';
 import { wifiPanelBridge } from './wifi-panel.js';
 import { lockStepBridge } from './lock-step.js';
+import { pickLock as pickLockImpl } from './pick-lock.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
 // never assigns it globally. Used only by moveTo's documented off-screen
@@ -86,7 +87,12 @@ function interactableNear(x, y) {
         try { const b = s.getBounds(); return x >= b.left - M && x <= b.right + M && y >= b.top - M && y <= b.bottom + M; }
         catch (e) { return false; }
     };
-    const inReach = (s) => p && Math.hypot(s.x - p.x, s.y - p.y) <= INTERACTION_RANGE;
+    // Reach is the engine's own test (reachOf: isObjectInInteractionRange), which measures to the
+    // nearest part of a wide or tall prop (interaction-reach.js reachX/reachY). A centre measure
+    // missed a wall console the player stood under (SC6: 53 px origin to centre, 16 px by the
+    // engine), so `enter` sent its align click 29 px from the console's origin and the engine
+    // opened the console instead of walking (SC6_R1.md, "SC6 root cause").
+    const inReach = (s) => !!p && reachOf(s);
     const near = (s) => Math.hypot(s.x - x, s.y - y) <= INTERACTION_RANGE;
     const ko = window.npcHostileSystem;
     for (const room of Object.values(rooms)) {
@@ -890,6 +896,16 @@ function blockedByMinigame() {
 const bridge = {
     version: '1.0.0',
 
+    // ── Doom bar (DB-D1): read the level, apply a source, send one real tick ─────────
+    // Not input simulation: a doom source is applied by the game's own client path (the same queue
+    // and POST as an authored doom_add), and a tick is the same request the ticker sends.
+    doom: {
+        level() { return window.doomBar ? window.doomBar.getView().level : null; },
+        view() { return window.doomBar ? window.doomBar.getView() : null; },
+        add(source) { return window.doomBar ? window.doomBar.addSource(source) : false; },
+        tick() { return window.doomBar ? window.doomBar.tickNow({ force: true }) : Promise.resolve(false); }
+    },
+
     // ── State ───────────────────────────────────────────────────────────────
 
     /**
@@ -900,8 +916,13 @@ const bridge = {
         return getState(opts);
     },
 
-    /** Just the nearby-interactables scan, if that is all you need. */
+    /**
+     * Just the nearby-interactables scan, if that is all you need. `radius` is in PIXELS (default
+     * 192, six 32 px tiles): scan(40) is a little over one tile, not 40 tiles. Pass
+     * `{ tiles: n }` as the radius to say it in tiles.
+     */
     scan(radius, limit) {
+        if (radius && typeof radius === 'object') radius = (radius.tiles ?? 6) * 32;
         return scanNearby(radius, limit);
     },
 
@@ -974,7 +995,20 @@ const bridge = {
         if (!window.player) return fail('no-player');
         ensureTargetRecorder();
         const moveStartT = performance.now();
-        const checked = (res) => flagTriggeredMove(res, moveStartT);
+        // A walk is not a request to sit on, or shove, furniture. If the route brushed a chair and
+        // the player ended up seated (or mounting), stand them up again; list any chair that moved,
+        // so a caller can see the path went through furniture (it cannot be put back).
+        const chairs0 = (window.chairs || []).filter(c => c && c.active).map(c => [c, c.x, c.y]);
+        const checked = (res) => {
+            const seating = window.seating;
+            if (seating && (seating.isSeated?.() || seating.isMounting?.())) {
+                try { seating.standUp?.(null, { step: false }); res.satOnFurniture = true; } catch (e) { /* leave seated */ }
+            }
+            const moved = chairs0.filter(([c, cx, cy]) => c.active && Math.hypot(c.x - cx, c.y - cy) > 8)
+                .map(([c]) => c.scenarioData?.id || c.objectId || c.name || 'chair');
+            if (moved.length) res.movedFurniture = moved;
+            return flagTriggeredMove(res, moveStartT);
+        };
 
         const onScreen = isWorldPointOnScreen(x, y);
         let via;
@@ -1357,7 +1391,18 @@ const bridge = {
             const stop = blockedByMinigame();
             if (stop) { attempts.push({ stoppedBy: stop.reason }); break; }
             const startFeet = playerFeet();
-            const align = await bridge.moveTo(near.x, near.y, { timeoutMs });
+            // Already square to the opening and within two tiles of it (a player who has just come
+            // through this door, or stands in its frame): do not walk away from the door to the
+            // `near` point. Under load that keyboard walk sometimes goes the whole way into the room,
+            // beside furniture (SC6: the mail console), where the pathfinder's start cell is blocked
+            // and the cross click then routes round the frame instead of through the gap; at other
+            // times it stalls at the threshold and the cross works. Crossing from here is the same
+            // every time.
+            const alongDoor = door.gap.axis === 'y' ? Math.abs(startFeet.x - door.x) : Math.abs(startFeet.y - door.y);
+            const square = i === 0 && inGap(startFeet) && alongDoor <= TILE_SIZE * 2;
+            const align = square
+                ? { ok: true, via: 'skipped(square-to-opening)' }
+                : await bridge.moveTo(near.x, near.y, { timeoutMs });
             const alignedFeet = playerFeet();
             const cross = await bridge.moveTo(far.x, far.y, { timeoutMs });
             const feetAfter = playerFeet();
@@ -2389,6 +2434,28 @@ const bridge = {
     minigame: minigameBridge,
 
     /**
+     * Open a lock and wait for the unlock: interact(target) if no lockpicking minigame is open,
+     * switch from key mode, completeLockpick (the bridge's documented exception), then wait for
+     * door_unlocked / item_unlocked. See pick-lock.js. PASS (assisted).
+     */
+    pickLock: (target = null, opts = {}) => {
+        const result = pickLockImpl({
+            interact: (id) => bridge.interact(id),
+            active: () => window.MinigameFramework?.currentMinigame || null,
+            summary: activeMinigameSummary,
+            complete: (o) => minigameBridge.completeLockpick(o),
+            waitForMinigame, waitForEvent, waitUntil, sleepFrames,
+            clickSwitch: () => {
+                const btn = document.getElementById('lockpicking-switch-mode-btn');
+                if (!btn || btn.disabled) return false;
+                btn.click();
+                return true;
+            }
+        }, target, opts);
+        return result.then((r) => { logAction('pickLock', { target }, r); return r; });
+    },
+
+    /**
      * Per-id access, so a test can be explicit about which minigame it thinks
      * is open: window.__test.minigames['person-chat'].getState().
      * Resolves to the live overlay only when that minigame is the open one.
@@ -2452,7 +2519,7 @@ export function installTestBridge() {
 
 // Module internals, for the node tests only (test/js/test-bridge-click-target).
 export const __internals = {
-    liveSpriteFor, otherClaimants, aimPointFor, pickedTarget, flagTriggeredMove,
+    liveSpriteFor, otherClaimants, aimPointFor, interactableNear, pickedTarget, flagTriggeredMove,
     noClickMoveGuard, ensureTargetRecorder, trackedClick,
     setInteractStart: (t) => { interactStartT = t; }
 };

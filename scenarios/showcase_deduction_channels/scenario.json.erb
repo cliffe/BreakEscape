@@ -1,0 +1,1713 @@
+<%# Showcase SC6, "Referral" (case sheet SC6_CASE_SHEET.md): an authorised phishing-awareness simulation run under signed rules of engagement, then a referral with three clears. Not part of the campaign. %>
+{
+  "scenario_brief": "A second Brightwater Optics design file has leaked from the design office. HR's insider-risk lead, Dr Priya Hale-Okoro, has asked SAFETYNET to help. The leaked file was shared from a phone outside device management, and it left through the company mail.\n\nThis week is also the design team's quarterly phishing-awareness test, and HR wants you to run it. It is in Brightwater's staff policy and calendar: one email to the whole team list, nobody singled out, and everyone told the same day. Dr Hale-Okoro will take you through the signed rules of engagement first. Nothing is sent before they are signed.\n\nLeak: Uses a phone outside device management, and sent design files outside.\n\nAnyone you refer will be interviewed. Anyone you don't is cleared.\n\nRefer through HaX, record a call on everyone on HR's review form, and send the review from the HR office.",
+  "show_scenario_brief": "once",
+  "startRoom": "sc6_lobby",
+  "startPosition": {
+    "x": 4,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "SAFETYNET agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "narrator": {
+    "id": "narrator",
+    "skipTextValidation": true,
+    "voice": {
+      "name": "Algenib",
+      "style": "Calm British office narrator.",
+      "language": "en-GB"
+    }
+  },
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "sc6_handler"
+      ],
+      "observations": "HaX is on speed dial."
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "sc6_simulation",
+      "title": "The awareness test",
+      "description": "Run the design team's quarterly awareness test for HR, by the signed rules.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "sc6_task_roe",
+          "title": "Sign the rules of engagement",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc6_task_test",
+          "title": "Send the awareness test to the team list",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc6_task_told",
+          "title": "Tell the team it was a test",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "sc6_task_facts",
+          "title": "Send HR the facts",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "sc6_review",
+      "title": "Referral",
+      "description": "Refer anyone the facts point to, record a call on everyone else, and send the review to HR.",
+      "status": "active",
+      "order": 1,
+      "missionConclusion": true,
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Referral: review sent",
+        "body": "HR has the facts and your calls. The awareness test was run by its rules, and the team was told. Interviews are HR's next step, not yours."
+      },
+      "tasks": [
+        {
+          "taskId": "sc6_case_closed",
+          "title": "Send the review to HR",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "globalVariables": {
+    "se_intel_sc6_designer_device": false,
+    "se_intel_sc6_intern_device": false,
+    "se_intel_sc6_lead_device": false,
+    "se_intel_sc6_admin_device": false,
+    "se_intel_sc6_designer_sent": false,
+    "se_intel_sc6_lead_sent": false,
+    "se_intel_sc6_intern_sent": false,
+    "se_intel_sc6_admin_sent": false,
+    "se_intel_sc6_sim_brief": false,
+    "deduction_closed": false,
+    "deduction_verdict_sc6_designer": "",
+    "deduction_verdict_sc6_intern": "",
+    "deduction_verdict_sc6_lead": "",
+    "deduction_verdict_sc6_admin": "",
+    "deduction_outcome_sc6_designer": "",
+    "deduction_outcome_sc6_intern": "",
+    "deduction_outcome_sc6_lead": "",
+    "deduction_outcome_sc6_admin": "",
+    "deduction_decidable_sc6_designer": false,
+    "deduction_decidable_sc6_intern": false,
+    "deduction_decidable_sc6_lead": false,
+    "deduction_decidable_sc6_admin": false,
+    "deduction_solved": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "sc6_roe_signed": false,
+    "sc6_send_open": false,
+    "sc6_pack_visited": false,
+    "sc6_console_row_1": false,
+    "sc6_console_row_2": false,
+    "sc6_console_row_3": false,
+    "sc6_console_row_4": false,
+    "sc6_test_note_sent": false,
+    "phish_sc6_lure_team_attempts": 0,
+    "sc6_concern_done": false,
+    "sc6_referrals_done": false,
+    "sc6_concern_picked_designer_sent": false,
+    "sc6_concern_picked_lead_client": false,
+    "sc6_concern_picked_phones_unenrolled": false,
+    "sc6_concern_picked_admin_nothing": false,
+    "sc6_concern_picked_designer_leaked": false,
+    "sc6_concern_picked_pack_risk": false,
+    "sc6_referred_sc6_designer": false,
+    "sc6_referred_sc6_intern": false,
+    "sc6_referred_sc6_lead": false,
+    "sc6_referred_sc6_admin": false,
+    "sc6_review_opened": false,
+    "sc6_review_form": {},
+    "sc6_nfa_sc6_designer": false,
+    "sc6_nfa_sc6_intern": false,
+    "sc6_nfa_sc6_lead": false,
+    "sc6_nfa_sc6_admin": false,
+    "sc6_review_done": false,
+    "sc6_briefed": false
+  },
+  "triggers": [
+    {
+      "id": "t_sc6_roe_task",
+      "on": "global_variable_changed:sc6_roe_signed",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "sc6_task_roe"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_send_open",
+      "on": "global_variable_changed:sc6_roe_signed",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_send_open",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_pack_visited",
+      "on": "global_variable_changed:sc6_pack_visited",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_send_open",
+          "value": false
+        },
+        {
+          "type": "grant_facts",
+          "facts": [
+            "sc6_designer_device",
+            "sc6_intern_device",
+            "sc6_lead_device",
+            "sc6_admin_device"
+          ],
+          "place": "the device-enrolment check on the HR office console"
+        },
+        {
+          "type": "complete_task",
+          "taskId": "sc6_task_test"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_note",
+      "on": "global_variable_changed:sc6_test_note_sent",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "sc6_task_told"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_concern",
+      "on": "global_variable_changed:sc6_concern_done",
+      "where": {
+        "value": true
+      },
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "sc6_task_facts"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_nfa_designer",
+      "on": "global_variable_changed:sc6_nfa_sc6_designer",
+      "condition": "globalVars.sc6_nfa_sc6_designer && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "verdict",
+          "suspect": "sc6_designer",
+          "kind": "trust",
+          "value": "clear"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_nfa_intern",
+      "on": "global_variable_changed:sc6_nfa_sc6_intern",
+      "condition": "globalVars.sc6_nfa_sc6_intern && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "verdict",
+          "suspect": "sc6_intern",
+          "kind": "trust",
+          "value": "clear"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_nfa_lead",
+      "on": "global_variable_changed:sc6_nfa_sc6_lead",
+      "condition": "globalVars.sc6_nfa_sc6_lead && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "verdict",
+          "suspect": "sc6_lead",
+          "kind": "trust",
+          "value": "clear"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_nfa_admin",
+      "on": "global_variable_changed:sc6_nfa_sc6_admin",
+      "condition": "globalVars.sc6_nfa_sc6_admin && !globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "verdict",
+          "suspect": "sc6_admin",
+          "kind": "trust",
+          "value": "clear"
+        }
+      ]
+    },
+    {
+      "id": "t_sc6_review_done",
+      "on": "global_variable_changed:sc6_review_done",
+      "where": {
+        "value": true
+      },
+      "condition": "!globalVars.deduction_closed",
+      "actions": [
+        {
+          "type": "confirm_action",
+          "text": "Send the review to HR? Anyone marked 'Referred' without a referral is recorded as no further action.",
+          "confirmLabel": "Send it",
+          "cancelLabel": "Not yet",
+          "onConfirm": [
+            {
+              "type": "verdict_close"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "timers": [
+    {
+      "id": "sc6_console_row_1_timer",
+      "startOnGlobal": "sc6_pack_visited",
+      "delayMs": 1000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_console_row_1",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sc6_console_row_2_timer",
+      "startOnGlobal": "sc6_pack_visited",
+      "delayMs": 2000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_console_row_2",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sc6_console_row_3_timer",
+      "startOnGlobal": "sc6_pack_visited",
+      "delayMs": 3000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_console_row_3",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "sc6_console_row_4_timer",
+      "startOnGlobal": "sc6_pack_visited",
+      "delayMs": 4000,
+      "cancelOnGlobal": "deduction_closed",
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "sc6_console_row_4",
+          "value": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "sc6_lobby": {
+      "type": "room_reception",
+      "door_sign": "Reception",
+      "connections": {
+        "north": "sc6_design_office"
+      },
+      "npcs": [
+        {
+          "id": "sc6_hr",
+          "displayName": "Dr Priya Hale-Okoro",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "spriteSheet": "priya_raghavan",
+          "spriteTalk": "assets/characters/priya_raghavan_talk.png",
+          "spriteVisemes": "assets/characters/priya_raghavan_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_hr.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "key",
+              "id": "sc6_office_keys",
+              "name": "HR office keys",
+              "takeable": true,
+              "opens_lock": "sc6_office_lock",
+              "keyPins": [
+                40,
+                55,
+                30,
+                50
+              ],
+              "observations": "HR's key ring: the HR office and the IT room."
+            },
+            {
+              "type": "notes",
+              "id": "sc6_roe_copy",
+              "name": "Rules of engagement (signed)",
+              "takeable": true,
+              "readable": true,
+              "text": "Rules of engagement: design team phishing-awareness simulation, quarter 4.\n\nPurposes. (1) The quarterly awareness test in the staff IT policy. (2) A device-enrolment check: for each visit to the brand-pack page this week, the device type and whether it is enrolled in Brightwater device management. The leak inquiry may read that result and nothing else. No visit times, no message content. A click is never a disciplinary finding.\n\nScope. One email to the design-team work list, design-team@brightwater.example. Personal addresses are out of scope. No link to a sign-in page; no passwords or typed input are collected.\n\nStop rule. If you find a real compromise, or someone in distress, stop and call the insider-risk lead.\n\nAfterwards. The tester posts the \"This was a test\" note to everyone on the list the same day, as soon as the results are in.\n\nSigned. Dr Priya Hale-Okoro, insider-risk lead (HR). Tomasz Wren, data protection officer.\n\nAccepted by. The tester."
+            }
+          ]
+        },
+        {
+          "id": "sc6_handler",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_handler.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "targetKnot": "first_call",
+            "waitForEvent": "game_loaded",
+            "skipIfGlobal": "sc6_briefed",
+            "setGlobalOnStart": "sc6_briefed"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc6_roe_signed",
+              "condition": "value === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "conversationMode": "phone-chat",
+              "targetKnot": "roe_signed"
+            },
+            {
+              "eventPattern": "global_variable_changed:sc6_pack_visited",
+              "condition": "value === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "conversationMode": "phone-chat",
+              "targetKnot": "results_in"
+            },
+            {
+              "eventPattern": "global_variable_changed:sc6_concern_done",
+              "condition": "value === true && !globalVars.deduction_closed",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "conversationMode": "phone-chat",
+              "targetKnot": "concern_reply"
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "case-file",
+          "id": "sc6_case_file",
+          "name": "Case file",
+          "takeable": false,
+          "observations": "The inquiry's case board: the four design-team members, and what the records say about each.",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "minigameData": {
+            "mode": "deduction",
+            "allowSubmit": false
+          }
+        }
+      ]
+    },
+    "sc6_design_office": {
+      "type": "room_lw_office",
+      "door_sign": "Design office",
+      "connections": {
+        "south": "sc6_lobby",
+        "north": "sc6_hr_office"
+      },
+      "npcs": [
+        {
+          "id": "sc6_intern",
+          "displayName": "Joss Amari",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "spriteSheet": "jesse_tran",
+          "spriteTalk": "assets/characters/jesse_tran_talk.png",
+          "spriteVisemes": "assets/characters/jesse_tran_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_intern.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc6_test_note_sent",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Oh thank goodness. I thought I'd broken something.",
+              "barkDelay": 1500
+            }
+          ]
+        },
+        {
+          "id": "sc6_admin",
+          "displayName": "Ollie Baird",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 3
+          },
+          "spriteSheet": "owen_gallagher",
+          "spriteTalk": "assets/characters/owen_gallagher_talk.png",
+          "spriteVisemes": "assets/characters/owen_gallagher_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_admin.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc6_test_note_sent",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "I opened it twice, if that counts.",
+              "barkDelay": 3000
+            }
+          ]
+        },
+        {
+          "id": "sc6_lead",
+          "displayName": "Fern Whitlock",
+          "npcType": "person",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "spriteSheet": "fiona_hartley",
+          "spriteTalk": "assets/characters/fiona_hartley_talk.png",
+          "spriteVisemes": "assets/characters/fiona_hartley_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_lead.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc6_test_note_sent",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "A test? In deadline week? Fine. Fair.",
+              "barkDelay": 6000
+            }
+          ]
+        },
+        {
+          "id": "sc6_designer",
+          "displayName": "Callum Reyes",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 5
+          },
+          "spriteSheet": "kieran_doyle",
+          "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+          "spriteVisemes": "assets/characters/kieran_doyle_visemes.png",
+          "storyPath": "scenarios/showcase_deduction_channels/ink/sc6_designer.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:sc6_test_note_sent",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Got me. Nice-looking pack, though.",
+              "barkDelay": 4500
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc6_noticeboard",
+          "sprite": "m10_wall_screen1",
+          "name": "Team noticeboard screen",
+          "takeable": false,
+          "readable": false,
+          "revealOnGlobal": "sc6_pack_visited",
+          "observations": "The design team's noticeboard screen. Anything posted here goes to the whole team list.",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.sc6_test_note_sent",
+              "text": "Post this to design-team?\n\nThis week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender.",
+              "confirmLabel": "Post to the team",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "set_global",
+                  "key": "sc6_test_note_sent",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "display": "panel",
+                  "title": "Posted to design-team",
+                  "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.sc6_test_note_sent",
+              "display": "panel",
+              "title": "Posted to design-team",
+              "message": "This week's brand-pack email was our quarterly phishing-awareness test. Nobody is in trouble, and nothing was collected but device and enrolment. The pack is real and stays on the intranet; the email just came from the test sender."
+            }
+          ]
+        }
+      ]
+    },
+    "sc6_hr_office": {
+      "type": "room_office",
+      "door_sign": "HR: insider risk",
+      "connections": {
+        "south": "sc6_design_office",
+        "north": "sc6_it_room"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "mail_terminal",
+          "id": "sc6_mail_pc",
+          "name": "Simulation mail PC",
+          "takeable": false,
+          "observations": "HR's simulation PC. It sends as the awareness-test sender, to the addresses the rules of engagement allow.",
+          "position": {
+            "x": 1,
+            "y": 7
+          },
+          "minigameData": {
+            "accountIds": [
+              "sc6_sim_sender"
+            ]
+          }
+        },
+        {
+          "type": "command_board",
+          "id": "sc6_sim_console",
+          "sprite": "info_screen1",
+          "name": "Simulation console",
+          "takeable": false,
+          "observations": "The awareness simulation's results console. It shows device and enrolment per visit, and nothing else.",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "commandBoard": {
+            "statusOnly": true,
+            "title": "Awareness simulation: design team, quarter 4",
+            "subtitle": "Device and enrolment per visit to the brand-pack page. Results come in one visit at a time, so check back.",
+            "preseed": [],
+            "statusRows": [
+              {
+                "label": "Joss Amari",
+                "states": [
+                  {
+                    "condition": "globalVars.sc6_console_row_1",
+                    "state": "UNKNOWN",
+                    "label": "Personal phone, not enrolled"
+                  }
+                ],
+                "default": {
+                  "state": "UNKNOWN",
+                  "label": "Waiting for a visit..."
+                }
+              },
+              {
+                "label": "Ollie Baird",
+                "states": [
+                  {
+                    "condition": "globalVars.sc6_console_row_2",
+                    "state": "UNKNOWN",
+                    "label": "Managed desktop, enrolled"
+                  }
+                ],
+                "default": {
+                  "state": "UNKNOWN",
+                  "label": "Waiting for a visit..."
+                }
+              },
+              {
+                "label": "Callum Reyes",
+                "states": [
+                  {
+                    "condition": "globalVars.sc6_console_row_3",
+                    "state": "UNKNOWN",
+                    "label": "Personal phone, not enrolled"
+                  }
+                ],
+                "default": {
+                  "state": "UNKNOWN",
+                  "label": "Waiting for a visit..."
+                }
+              },
+              {
+                "label": "Fern Whitlock",
+                "states": [
+                  {
+                    "condition": "globalVars.sc6_console_row_4",
+                    "state": "UNKNOWN",
+                    "label": "Managed laptop, enrolled"
+                  }
+                ],
+                "default": {
+                  "state": "UNKNOWN",
+                  "label": "Waiting for a visit..."
+                }
+              },
+              {
+                "label": "Result",
+                "states": [
+                  {
+                    "condition": "globalVars.sc6_console_row_4",
+                    "state": "CONNECTED",
+                    "label": "4 of 4 opened the pack on the intranet, and that is never a finding. Device and enrolment per visit only: no visit times kept, no passwords asked for or stored."
+                  }
+                ],
+                "default": {
+                  "state": "UNKNOWN",
+                  "label": "Results coming in... visits appear here as people open the pack"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "exercise-station",
+          "id": "sc6_concern_terminal",
+          "sprite": "pc10",
+          "name": "Raise a concern (HR)",
+          "takeable": false,
+          "observations": "HR's concern form. Reports go to the insider-risk lead.",
+          "position": {
+            "x": 7,
+            "y": 7
+          },
+          "minigameData": {
+            "scene": "concern-form",
+            "setGlobalPrefix": "sc6_concern_",
+            "config": {
+              "kinds": [
+                "what"
+              ],
+              "factChips": [
+                {
+                  "id": "designer_sent",
+                  "label": "Gateway log: Callum's account sent design files to personal webmail",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_designer_sent"
+                },
+                {
+                  "id": "lead_client",
+                  "label": "Gateway log: Fern's account sent design files to the client's review address",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_lead_sent",
+                  "feedback": "True, and it's the job: client files go to the client."
+                },
+                {
+                  "id": "phones_unenrolled",
+                  "label": "Device check: Callum's and Joss's personal phones are not enrolled",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_intern_device"
+                },
+                {
+                  "id": "admin_nothing",
+                  "label": "Gateway log: Ollie's account sent nothing outside",
+                  "kind": "what",
+                  "showIf": "se_intel_sc6_admin_sent",
+                  "feedback": "True, and a clean log gives HR nothing to act on."
+                }
+              ],
+              "conclusionChips": [
+                {
+                  "id": "designer_leaked",
+                  "label": "Callum leaked the design files",
+                  "showIf": "se_intel_sc6_designer_sent",
+                  "feedback": "That's HR's call, made with you at interview. Send what the log shows."
+                },
+                {
+                  "id": "pack_risk",
+                  "label": "Anyone who opened the pack is a risk",
+                  "showIf": "se_intel_sc6_designer_device",
+                  "feedback": "A click in an awareness test is never a finding. You signed that."
+                }
+              ],
+              "requireNoConclusion": true,
+              "minFacts": 2,
+              "guidance": "Tell HR what the records show. The referral is theirs to make, with you.",
+              "strings": {
+                "title": "Raise a concern with HR",
+                "heading": "Raise a concern with HR"
+              }
+            }
+          }
+        },
+        {
+          "type": "coverage_decision_form",
+          "id": "sc6_review_pc",
+          "sprite": "pc12",
+          "name": "Access review form",
+          "takeable": false,
+          "observations": "HR's access review for the design team: one call per member.",
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "minigameData": {
+            "requiresGlobal": "sc6_referrals_done",
+            "lockedMessage": "HR wants the facts and your referrals first: the concern form, then HaX's list.",
+            "formTitle": "Design team: access review",
+            "headerRef": "HR-IR-Q4-07",
+            "claimsManager": "Dr Priya Hale-Okoro, insider-risk lead",
+            "headerOrg": "Brightwater Optics",
+            "refLabel": "Ref",
+            "managerLabel": "Insider-risk lead",
+            "submitLabel": "Send to HR",
+            "submittedLabel": "Review recorded",
+            "sectionDefaults": {
+              "sc6_intern": {"fromGlobal": "sc6_referred_sc6_intern", "value": "referred"},
+              "sc6_admin": {"fromGlobal": "sc6_referred_sc6_admin", "value": "referred"},
+              "sc6_designer": {"fromGlobal": "sc6_referred_sc6_designer", "value": "referred"},
+              "sc6_lead": {"fromGlobal": "sc6_referred_sc6_lead", "value": "referred"}
+            },
+            "openVar": "sc6_review_opened",
+            "submittedVar": "sc6_review_form",
+            "sections": [
+              {
+                "id": "sc6_intern",
+                "title": "Joss Amari, design intern",
+                "description": "Your call on Joss for HR's review.",
+                "options": [
+                  {
+                    "value": "nfa",
+                    "label": "No further action",
+                    "sublabel": "Recorded when you submit. It cannot be changed."
+                  },
+                  {
+                    "value": "referred",
+                    "label": "Referred (keep the referral)",
+                    "sublabel": "For anyone you referred to HR, or are not sure about yet."
+                  }
+                ]
+              },
+              {
+                "id": "sc6_admin",
+                "title": "Ollie Baird, office administrator",
+                "description": "Your call on Ollie for HR's review.",
+                "options": [
+                  {
+                    "value": "nfa",
+                    "label": "No further action",
+                    "sublabel": "Recorded when you submit. It cannot be changed."
+                  },
+                  {
+                    "value": "referred",
+                    "label": "Referred (keep the referral)",
+                    "sublabel": "For anyone you referred to HR, or are not sure about yet."
+                  }
+                ]
+              },
+              {
+                "id": "sc6_designer",
+                "title": "Callum Reyes, senior designer",
+                "description": "Your call on Callum for HR's review.",
+                "options": [
+                  {
+                    "value": "nfa",
+                    "label": "No further action",
+                    "sublabel": "Recorded when you submit. It cannot be changed."
+                  },
+                  {
+                    "value": "referred",
+                    "label": "Referred (keep the referral)",
+                    "sublabel": "For anyone you referred to HR, or are not sure about yet."
+                  }
+                ]
+              },
+              {
+                "id": "sc6_lead",
+                "title": "Fern Whitlock, design lead",
+                "description": "Your call on Fern for HR's review.",
+                "options": [
+                  {
+                    "value": "nfa",
+                    "label": "No further action",
+                    "sublabel": "Recorded when you submit. It cannot be changed."
+                  },
+                  {
+                    "value": "referred",
+                    "label": "Referred (keep the referral)",
+                    "sublabel": "For anyone you referred to HR, or are not sure about yet."
+                  }
+                ]
+              }
+            ],
+            "completionActions": [
+              {
+                "setVariable": "sc6_nfa_sc6_intern",
+                "fromSection": "sc6_intern",
+                "equalsValue": "nfa"
+              },
+              {
+                "setVariable": "sc6_nfa_sc6_admin",
+                "fromSection": "sc6_admin",
+                "equalsValue": "nfa"
+              },
+              {
+                "setVariable": "sc6_nfa_sc6_designer",
+                "fromSection": "sc6_designer",
+                "equalsValue": "nfa"
+              },
+              {
+                "setVariable": "sc6_nfa_sc6_lead",
+                "fromSection": "sc6_lead",
+                "equalsValue": "nfa"
+              },
+              {
+                "setVariable": "sc6_review_done",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "type": "notes",
+          "id": "sc6_contract_board",
+          "sprite": "notice_board1",
+          "name": "Contract pinboard",
+          "takeable": false,
+          "readable": false,
+          "observations": "HR's pinboard of signed client contracts. One for the Lumen launch is at the top.",
+          "position": {
+            "x": 1,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "display": "panel",
+              "title": "Client contract, Lumen launch",
+              "message": "Brightwater Optics and Lumen Retail: design services. Working files go to the client's review address each Friday. Signed for Brightwater: Fern Whitlock, design lead."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc6_lead_sent"
+              ],
+              "place": "the client contract on the HR pinboard"
+            }
+          ]
+        },
+        {
+          "type": "command_board",
+          "id": "sc6_status_screen",
+          "sprite": "m10_wall_screen1",
+          "name": "Outbox status screen",
+          "takeable": false,
+          "revealOnGlobal": "sc6_review_done",
+          "observations": "What the review will send HR, member by member.",
+          "position": {
+            "x": 7,
+            "y": 3
+          },
+          "commandBoard": {
+            "statusOnly": true,
+            "title": "Access review: calls so far",
+            "subtitle": "Sent to HR from the outbox",
+            "preseed": [],
+            "statusRows": [
+              {
+                "label": "Joss Amari",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_intern === 'guilty'",
+                    "state": "RESTORING",
+                    "label": "Referred"
+                  },
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_intern === 'clear'",
+                    "state": "CLEAN",
+                    "label": "No further action"
+                  }
+                ],
+                "default": {
+                  "state": "DEGRADED",
+                  "label": "No call yet"
+                }
+              },
+              {
+                "label": "Ollie Baird",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_admin === 'guilty'",
+                    "state": "RESTORING",
+                    "label": "Referred"
+                  },
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_admin === 'clear'",
+                    "state": "CLEAN",
+                    "label": "No further action"
+                  }
+                ],
+                "default": {
+                  "state": "DEGRADED",
+                  "label": "No call yet"
+                }
+              },
+              {
+                "label": "Callum Reyes",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_designer === 'guilty'",
+                    "state": "RESTORING",
+                    "label": "Referred"
+                  },
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_designer === 'clear'",
+                    "state": "CLEAN",
+                    "label": "No further action"
+                  }
+                ],
+                "default": {
+                  "state": "DEGRADED",
+                  "label": "No call yet"
+                }
+              },
+              {
+                "label": "Fern Whitlock",
+                "states": [
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_lead === 'guilty'",
+                    "state": "RESTORING",
+                    "label": "Referred"
+                  },
+                  {
+                    "condition": "globalVars.deduction_verdict_sc6_lead === 'clear'",
+                    "state": "CLEAN",
+                    "label": "No further action"
+                  }
+                ],
+                "default": {
+                  "state": "DEGRADED",
+                  "label": "No call yet"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "type": "notes",
+          "id": "sc6_outbox",
+          "sprite": "pc11",
+          "name": "HR outbox",
+          "takeable": false,
+          "revealOnGlobal": "sc6_review_done",
+          "readable": false,
+          "observations": "The outbox for HR's access review.",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "condition": "!globalVars.deduction_closed",
+              "text": "Send the review to HR? Anyone the screen shows as 'No call yet' is recorded as no further action.",
+              "confirmLabel": "Send to HR",
+              "cancelLabel": "Not yet",
+              "onConfirm": [
+                {
+                  "type": "verdict_close"
+                }
+              ]
+            },
+            {
+              "type": "hint",
+              "condition": "globalVars.deduction_closed",
+              "title": "HR outbox",
+              "message": "The review has gone to HR."
+            }
+          ]
+        }
+      ],
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc6_office_lock",
+      "keyPins": [
+        40,
+        55,
+        30,
+        50
+      ],
+      "difficulty": "easy"
+    },
+    "sc6_it_room": {
+      "type": "room_hq_servers",
+      "door_sign": "IT room",
+      "connections": {
+        "south": "sc6_hr_office"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "sc6_gateway",
+          "sprite": "hq_console1",
+          "name": "Mail gateway console",
+          "takeable": false,
+          "readable": false,
+          "observations": "The mail gateway's console. Its outbound log lists mail that left for outside addresses this month.",
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "triggerOnInteract": [
+            {
+              "type": "hint",
+              "display": "panel",
+              "title": "Mail gateway: outbound, design team",
+              "message": "Outside recipients, this month. C. Reyes: three messages with design files, to a personal webmail address. F. Whitlock: four messages with design files, to the client's review address. J. Amari: none. O. Baird: none."
+            },
+            {
+              "type": "grant_facts",
+              "facts": [
+                "sc6_designer_sent",
+                "sc6_lead_sent",
+                "sc6_intern_sent",
+                "sc6_admin_sent"
+              ],
+              "place": "the mail gateway log in the IT room"
+            }
+          ]
+        }
+      ],
+      "locked": true,
+      "lockType": "key",
+      "requires": "sc6_office_lock",
+      "keyPins": [
+        40,
+        55,
+        30,
+        50
+      ],
+      "difficulty": "easy"
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "sc6_designer",
+        "name": "Callum Reyes",
+        "role": "Senior designer"
+      },
+      {
+        "id": "sc6_intern",
+        "name": "Joss Amari",
+        "role": "Design intern"
+      },
+      {
+        "id": "sc6_lead",
+        "name": "Fern Whitlock",
+        "role": "Design lead"
+      },
+      {
+        "id": "sc6_admin",
+        "name": "Ollie Baird",
+        "role": "Office administrator"
+      },
+      {
+        "id": "sc6_hr",
+        "name": "Dr Priya Hale-Okoro",
+        "role": "Insider-risk lead, HR"
+      },
+      {
+        "id": "sc6_handler",
+        "name": "Agent HaX",
+        "role": "SAFETYNET handler"
+      }
+    ],
+    "intelFacts": {
+      "sc6_designer_device": {
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Callum Reyes's personal phone: not enrolled in device management.",
+        "label": "Reyes: personal phone, not enrolled",
+        "subject": "sc6_designer",
+        "source": "sc6_sim_console",
+        "deduction": {
+          "suspect": "sc6_designer",
+          "clue": "unmanaged",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc6_pack_visited",
+              "room": "sc6_hr_office",
+              "place": "the device-enrolment check on the HR office console"
+            }
+          ]
+        }
+      },
+      "sc6_intern_device": {
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Joss Amari's personal phone: not enrolled in device management.",
+        "label": "Amari: personal phone, not enrolled",
+        "subject": "sc6_intern",
+        "source": "sc6_sim_console",
+        "deduction": {
+          "suspect": "sc6_intern",
+          "clue": "unmanaged",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc6_pack_visited",
+              "room": "sc6_hr_office",
+              "place": "the device-enrolment check on the HR office console"
+            }
+          ]
+        }
+      },
+      "sc6_lead_device": {
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Fern Whitlock's managed laptop: enrolled.",
+        "label": "Whitlock: managed laptop",
+        "subject": "sc6_lead",
+        "source": "sc6_sim_console",
+        "deduction": {
+          "suspect": "sc6_lead",
+          "clue": "managed",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc6_pack_visited",
+              "room": "sc6_hr_office",
+              "place": "the device-enrolment check on the HR office console"
+            }
+          ]
+        }
+      },
+      "sc6_admin_device": {
+        "text": "The device-enrolment check (purpose 2 of the signed rules) logged Ollie Baird's managed desktop: enrolled.",
+        "label": "Baird: managed desktop",
+        "subject": "sc6_admin",
+        "source": "sc6_sim_console",
+        "deduction": {
+          "suspect": "sc6_admin",
+          "clue": "managed",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_sc6_pack_visited",
+              "room": "sc6_hr_office",
+              "place": "the device-enrolment check on the HR office console"
+            }
+          ]
+        }
+      },
+      "sc6_designer_sent": {
+        "text": "The gateway log shows Callum Reyes's account sent design files to a personal webmail address.",
+        "label": "Reyes: files to personal webmail",
+        "subject": "sc6_designer",
+        "source": "sc6_gateway",
+        "deduction": {
+          "suspect": "sc6_designer",
+          "clue": "sent_out",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc6_gateway",
+              "place": "the mail gateway log in the IT room"
+            }
+          ]
+        }
+      },
+      "sc6_lead_sent": {
+        "text": "The gateway log shows Fern Whitlock's account sent design files to the client's review address.",
+        "label": "Whitlock: files to the client",
+        "subject": "sc6_lead",
+        "source": "sc6_gateway",
+        "deduction": {
+          "suspect": "sc6_lead",
+          "clue": "sent_out",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc6_gateway",
+              "place": "the mail gateway log in the IT room"
+            },
+            {
+              "via": "object",
+              "id": "sc6_contract_board",
+              "place": "the client contract on the HR pinboard"
+            }
+          ]
+        }
+      },
+      "sc6_intern_sent": {
+        "text": "The gateway log shows nothing sent outside from Joss Amari's account.",
+        "label": "Amari: nothing sent outside",
+        "subject": "sc6_intern",
+        "source": "sc6_gateway",
+        "deduction": {
+          "suspect": "sc6_intern",
+          "clue": "not_sent",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc6_gateway",
+              "place": "the mail gateway log in the IT room"
+            }
+          ]
+        }
+      },
+      "sc6_admin_sent": {
+        "text": "The gateway log shows nothing sent outside from Ollie Baird's account.",
+        "label": "Baird: nothing sent outside",
+        "subject": "sc6_admin",
+        "source": "sc6_gateway",
+        "deduction": {
+          "suspect": "sc6_admin",
+          "clue": "not_sent",
+          "routes": [
+            {
+              "via": "object",
+              "id": "sc6_gateway",
+              "place": "the mail gateway log in the IT room"
+            }
+          ]
+        }
+      },
+      "sc6_sim_brief": {
+        "text": "This quarter's simulation brief: the brand pack is for the Lumen launch.",
+        "subject": "sc6_hr",
+        "source": "sc6_hr",
+        "provides": [
+          {
+            "type": "project",
+            "value": "sc6_lumen",
+            "label": "the Lumen launch",
+            "kind": "distinctive"
+          },
+          {
+            "type": "project",
+            "value": "sc6_harbour",
+            "label": "last year's Harbour campaign",
+            "kind": "generic"
+          }
+        ]
+      }
+    },
+    "deduction": {
+      "title": "Referral",
+      "verdictNoun": {
+        "guilty": "Refer for interview",
+        "clear": "No further action"
+      },
+      "suspects": [
+        "sc6_designer",
+        "sc6_intern",
+        "sc6_lead",
+        "sc6_admin"
+      ],
+      "slots": [
+        {
+          "id": "device",
+          "label": "Uses a phone outside device management",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "sent",
+          "label": "Sent design files outside",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "unmanaged": {
+          "slot": "device",
+          "label": "uses a phone outside device management",
+          "count": 2,
+          "clause": "uses a phone outside device management"
+        },
+        "managed": {
+          "slot": "device",
+          "label": "uses managed devices only",
+          "count": 2
+        },
+        "sent_out": {
+          "slot": "sent",
+          "label": "sent design files outside",
+          "count": 2,
+          "clause": "sent design files outside"
+        },
+        "not_sent": {
+          "slot": "sent",
+          "label": "sent nothing outside",
+          "count": 2
+        }
+      },
+      "profiles": [
+        {
+          "id": "leak",
+          "label": "Leak",
+          "text": "Uses a phone outside device management, and sent design files outside.",
+          "parts": {
+            "join": "all",
+            "items": [
+              "Uses a phone outside device management",
+              "sent design files outside"
+            ]
+          },
+          "rule": {
+            "all": [
+              {
+                "has": "unmanaged"
+              },
+              {
+                "has": "sent_out"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "sc6_designer": "leak",
+        "sc6_intern": null,
+        "sc6_lead": null,
+        "sc6_admin": null
+      },
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "report",
+          "trust"
+        ],
+        "when": "anytime",
+        "reveal": "end"
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Anyone you refer will be interviewed. Anyone you don't is cleared.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "sc6_case_closed"
+          }
+        ]
+      },
+      "closeHint": "Every member has a call. Send the review from the review form, or from the HR outbox if you said Not yet.",
+      "closeRoute": "How this case closes, in order: 1. Send HR the facts. 2. Refer anyone through HaX. 3. Call the rest on the review form and send it.",
+      "nudge": "summary",
+      "strings": {
+        "notesHow": "Calls go through HR: facts on the concern form, names through HaX, the rest on the review form."
+      },
+      "debrief": {
+        "closingLine": "A phishing simulation is the organisation's own test, run by signed rules: work addresses only, nothing collected, everyone told, and a click is never a finding. Everyone opened the pack, and that counted against nobody: the inquiry read only device and enrolment, the one purpose the data protection officer signed for. The gateway log and the contract did the rest: facts to HR first, then a call on everyone.",
+        "notes": [
+          {
+            "suspect": "sc6_designer",
+            "condition": "globalVars.sc6_concern_picked_designer_sent && globalVars.sc6_concern_picked_phones_unenrolled",
+            "text": "Your concern gave HR both facts behind this referral: files sent to an outside address, and a phone outside device management."
+          },
+          {
+            "suspect": "sc6_designer",
+            "condition": "globalVars.sc6_concern_done && !globalVars.sc6_concern_picked_designer_sent && !globalVars.sc6_concern_picked_phones_unenrolled",
+            "text": "Your report gave HR nothing to act on. The facts that mattered were in the gateway log and the device check."
+          },
+          {
+            "suspect": "sc6_designer",
+            "condition": "!globalVars.sc6_concern_done",
+            "text": "You never sent HR the facts, so there was nothing to refer him on."
+          },
+          {
+            "suspect": "sc6_designer",
+            "condition": "globalVars.deduction_outcome_sc6_designer === 'missed_guilty'",
+            "text": "Callum Reyes uses a phone outside device management, and his account sent design files to personal webmail: both parts of the profile."
+          },
+          {
+            "suspect": "sc6_intern",
+            "condition": "globalVars.sc6_test_note_sent",
+            "text": "The whole team was told the same day that the brand-pack email was a test, as the rules of engagement promised."
+          },
+          {
+            "suspect": "sc6_intern",
+            "condition": "!globalVars.sc6_test_note_sent",
+            "text": "The rules of engagement promised the team would be told the same day. Nobody posted the note."
+          },
+          {
+            "suspect": "sc6_intern",
+            "condition": "globalVars.deduction_outcome_sc6_intern === 'wrong_guilty'",
+            "text": "Joss Amari uses a phone outside device management too, but the gateway log shows nothing sent outside. An unenrolled phone is a fix for IT, not a leak."
+          },
+          {
+            "suspect": "sc6_lead",
+            "condition": "globalVars.deduction_outcome_sc6_lead === 'wrong_guilty'",
+            "text": "Fern Whitlock's files go to the client under a signed contract, and her laptop is enrolled."
+          },
+          {
+            "suspect": "sc6_admin",
+            "condition": "globalVars.deduction_outcome_sc6_admin === 'wrong_guilty'",
+            "text": "Ollie Baird uses managed devices only and sent nothing outside."
+          }
+        ]
+      }
+    },
+    "templates": {
+      "sc6_from_studio": {
+        "part": "from",
+        "text": "{account_name} <{account_address}>",
+        "slots": []
+      },
+      "sc6_greet_team": {
+        "part": "greeting",
+        "text": "Hello design team,",
+        "slots": []
+      },
+      "sc6_pre_brand_pack": {
+        "part": "pretext",
+        "text": "The new brand asset pack for {project} is ready.",
+        "slots": [
+          {
+            "id": "project",
+            "type": "project",
+            "label": "which project"
+          }
+        ],
+        "urgency": "low"
+      },
+      "sc6_pre_desk_pass": {
+        "part": "pretext",
+        "text": "Your desk-booking pass renews this week.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "sc6_ask_pack": {
+        "part": "ask",
+        "text": "The pack and this quarter's awareness tips are on the intranet, Brand > Packs.",
+        "slots": [],
+        "urgency": "low"
+      }
+    },
+    "mailClient": {
+      "doneClosesClient": true,
+      "accounts": [
+        {
+          "id": "sc6_sim_sender",
+          "address": "brand-studio@brightwater-sim.example",
+          "displayName": "Brand Studio",
+          "kind": "given",
+          "person": null,
+          "mailbox": "sc6_sim_sender",
+          "spoofsFrom": false
+        }
+      ],
+      "mailboxes": [
+        {
+          "id": "sc6_sim_sender"
+        }
+      ],
+      "contacts": [
+        {
+          "id": "sc6_team_list",
+          "name": "Design team (work list)",
+          "addresses": [
+            "design-team@brightwater.example"
+          ],
+          "role": "Work list, 4 members",
+          "revealedBy": "sc6_send_open",
+          "targetId": "sc6_lure_team"
+        },
+        {
+          "id": "sc6_team_list_done",
+          "name": "Already sent — one email only",
+          "addresses": [
+            "closed@brightwater-sim.example"
+          ],
+          "role": "Nothing more goes out",
+          "revealedBy": "sc6_pack_visited"
+        }
+      ],
+      "seededMessages": [
+        {
+          "id": "sc6_sim_ready",
+          "mailbox": "sc6_sim_sender",
+          "from": {
+            "name": "Priya Hale-Okoro",
+            "address": "insider-risk@brightwater.example",
+            "avatar": "npc_neutral"
+          },
+          "to": "brand-studio@brightwater-sim.example",
+          "subject": "Simulation sender ready",
+          "body": "Hello,\n\nThis account sends the quarter 4 awareness test. It can reach the design-team work list once the rules of engagement are signed, and nothing else. There are no links and no forms: the email names the intranet page in plain text.\n\nThe list holds every email from this account for my sign-off. I release one, the one that fits the simulation brief. Anything else stays a draft and never reaches the team.\n\nPriya Hale-Okoro\nInsider-risk lead, HR",
+          "time": "09:10",
+          "unread": true,
+          "folder": "inbox"
+        }
+      ],
+      "payloadKit": [],
+      "checklistTiming": "onSend",
+      "bodyMode": "templates",
+      "freeTextFlavour": false,
+      "showRedFlagMeter": false
+    },
+    "phishTargets": [
+      {
+        "id": "sc6_lure_team",
+        "address": "design-team@brightwater.example",
+        "displayName": "Design team",
+        "role": "Design team work list",
+        "subjects": [
+          {
+            "id": "sc6_subj_pack",
+            "text": "Brand pack ready",
+            "topic": "brand",
+            "requiresTemplate": "sc6_pre_brand_pack"
+          },
+          {
+            "id": "sc6_subj_desk",
+            "text": "Desk pass renewal",
+            "topic": "facilities",
+            "requiresTemplate": "sc6_pre_desk_pass"
+          },
+          {
+            "id": "sc6_subj_notice",
+            "text": "Notice",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "brand"
+          ]
+        },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": [
+            "sc6_from_studio"
+          ],
+          "greeting": [
+            "sc6_greet_team"
+          ],
+          "pretext": [
+            "sc6_pre_brand_pack",
+            "sc6_pre_desk_pass"
+          ],
+          "ask": [
+            "sc6_ask_pack"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "sc6_lumen"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ],
+          "story": "this week's brand pack for the Lumen launch"
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "factorStrings": {
+          "senderTrust": {
+            "pass": "✓ The awareness-test sender is announced in the staff IT policy",
+            "fail": "Not from a sender the team expects.",
+            "redFlag": null
+          },
+          "pretextRelevant": {
+            "pass": "✓ The team is expecting this week's brand pack",
+            "fail": "Nobody here is expecting that this week.",
+            "redFlag": null
+          }
+        },
+        "replies": {
+          "landed": "Auto-reply: released by HR and delivered to 4 members of design-team. Visits will show on the simulation console.",
+          "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+          "byChoice": {
+            "sc6_pre_brand_pack": {
+              "landed": "Auto-reply: released by HR and delivered to 4 members of design-team. Visits will show on the simulation console.",
+              "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+              "sentLine": {
+                "landed": "Released by HR and sent: the one email the rules allow.",
+                "missed": "Held as a draft for HR. Nothing went to the team."
+              }
+            },
+            "sc6_pre_desk_pass": {
+              "missed": "Auto-reply: held for HR sign-off, not delivered. Nobody on the team has seen it. HR releases one email only, and the team isn't expecting this one, so it wouldn't be a fair test. Edit the draft and try again.",
+              "sentLine": {
+                "missed": "Held as a draft for HR. Nothing went to the team."
+              }
+            }
+          }
+        },
+        "hints": [
+          "The team is waiting on one thing this week: the brand pack.",
+          "Name the project the pack is for. It is in the simulation brief Dr Hale-Okoro gave you."
+        ],
+        "outcome": {
+          "setGlobal": {
+            "sc6_pack_visited": true
+          }
+        }
+      }
+    ]
+  }
+}

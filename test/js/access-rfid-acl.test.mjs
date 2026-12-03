@@ -430,13 +430,13 @@ test('a lock without access and no matching card falls through to "Requires RFID
     handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
     await settle();
     assert.equal(unlockCalls.length, 0);
-    assert.equal(alerts.at(-1)[0], 'Requires RFID keycard');
+    assert.match(alerts.at(-1)[0], /^Requires RFID keycard\. The right badge opens this reader/);
     // a held card that does not match a requires-only lock opens no request either
     reset({ items: [keycard({ card_id: 'DANA-1' })] });
     handleUnlock(door({ requires: ['VISITOR-07'] }), 'door');
     await settle();
     assert.equal(unlockCalls.length, 0);
-    assert.equal(alerts.at(-1)[0], 'Requires RFID keycard');
+    assert.match(alerts.at(-1)[0], /^Requires RFID keycard\. The right badge opens this reader/);
 });
 
 test('a lock with access and nothing held: today\'s refusals, no request', async () => {
@@ -444,7 +444,7 @@ test('a lock with access and nothing held: today\'s refusals, no request', async
     handleUnlock(door({ access: FINANCE }), 'door');
     await settle();
     assert.equal(unlockCalls.length, 0);
-    assert.equal(alerts.at(-1)[0], 'Requires RFID keycard');
+    assert.match(alerts.at(-1)[0], /^Requires RFID keycard\. The right badge opens this reader/);
     reset({ items: [cloner([])] });
     handleUnlock(door({ access: FINANCE }), 'door');
     await settle();

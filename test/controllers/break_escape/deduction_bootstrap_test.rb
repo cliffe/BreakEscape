@@ -95,7 +95,7 @@ module BreakEscape
     test 'the bootstrap carries the case view, and deductionReveal only once disclosed' do
       body = bootstrap(case_game)
       assert_equal({ 'verdicts' => {}, 'closed' => false, 'retry' => 'none', 'disclosed' => false, 'finished' => false,
-                     'favours' => [], 'outcomes' => {}, 'earned' => [] }, body['deductionCase'])
+                     'favours' => [], 'outcomes' => {}, 'earned' => [], 'fadedEarned' => [] }, body['deductionCase'])
       assert_equal [], body['deductionEffects']
       assert_not body.key?('deductionReveal')
 
@@ -114,6 +114,28 @@ module BreakEscape
                        'globalVariables' => { 'ded_ran:v:ded_a' => true })
       assert_equal ['close'], bootstrap(game)['deductionEffects'].map { |e| e['token'] }
       assert_equal 2, game.reload.player_state.dig('deduction', 'effects').length
+    end
+
+    # X3 R3-1, R3-3: a string or object `facts` on a trigger or timer grant_facts is coerced, numbered and withheld.
+    [['a string', ->(id) { id }], ['an object', ->(id) { { id => true } }]].each do |label, wrap|
+      { 'triggers' => %w[t_desk c_b_trig], 'timers' => %w[tm1 c_b_timer] }.each do |list, (src, cell)|
+        test "#{label} facts on a #{list.chomp('s')} grant_facts never ships its cell id raw (X3 R3-1)" do
+          scenario = DeductionCaseScenario.scenario
+          scenario[list].find { |x| x['id'] == src }['actions'] = [{ 'type' => 'grant_facts', 'facts' => wrap.call(cell) }]
+          game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+          body = bootstrap(game)
+          assert_not_includes JSON.generate(body.except('social')), cell # the public skeleton names every cell
+          assert_empty DeductionCaseScenario.cell_ties(body)
+          shipped = body[list].find { |x| x['id'] == src }['actions'][0]
+          assert_equal [], shipped['facts']
+          assert_equal 0, shipped['route']
+          # the numbered copy and cell_grants agree: the route claim is granted and the cell earned (X3 R4-3)
+          post deduction_fact_game_url(game), params: { via: list.chomp('s'), id: src, n: 0 }, as: :json
+          assert_response :success
+          assert response.parsed_body['granted'], "claim refused: #{response.parsed_body}"
+          assert_includes game.reload.player_state.dig('deduction', 'earned'), cell
+        end
+      end
     end
 
     test 'no cell tie ships in the bootstrap: triggers, timers, hooks and the playerInventory echo' do

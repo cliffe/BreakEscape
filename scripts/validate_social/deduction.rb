@@ -29,6 +29,9 @@ module ValidateSocial
       went goes going gone come came comes left take took takes taken said says tell told give gave given
       work works worked keep kept know knew known like seen saw look looked back down once still
     ].freeze
+    # Name prefixes only: stripped from a suspect's name words (DL32), never from clue words ("her sister's car")
+    HONORIFICS = %w[dr mr mrs ms miss mx sir lady lord dame prof professor rev reverend father sister brother doctor
+                  inspector insp detective det sergeant sgt captain capt constable agent].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
@@ -91,6 +94,14 @@ module ValidateSocial
       issues.concat(dl34(d))
       issues.concat(dl35(d))
       issues.concat(dl36(d))
+      issues.concat(dl37(d))
+      issues.concat(dl38(d))
+      issues.concat(dl39(d))
+      issues.concat(dl40(d))
+      issues.concat(dl41(d))
+      issues.concat(dl42(d))
+      issues.concat(dl43(d))
+      issues.concat(dl44(d))
       issues
     end
 
@@ -145,11 +156,18 @@ module ValidateSocial
         end
       end
 
-      # *Routes of a fact*: its authored routes, plus a favour route when its suspect has a favours entry
+      # `social.deduction.favourGrants`: "cells" (absent: a favour earns its suspect's cells) or "reward" (only its
+      # own reward and backfire, so a favour is no route to a cell)
+      def favour_cells?
+        ded['favourGrants'] != 'reward'
+      end
+
+      # *Routes of a fact*: its authored routes, plus a favour route when its suspect has a favours entry and
+      # favours grant cells
       def routes_of(fact)
         cell = cells[fact] || {}
         list = Array(cell['routes']).select { |r| r.is_a?(Hash) }
-        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if hash_at('favours').key?(cell['suspect'])
+        list += [{ 'via' => 'favour', 'id' => cell['suspect'] }] if favour_cells? && hash_at('favours').key?(cell['suspect'])
         list
       end
 
@@ -367,10 +385,9 @@ module ValidateSocial
       ded = d.ded
       issues = []
       REQUIRED.each { |k| issues << err("DL1: deduction has no '#{k}'") unless ded.key?(k) }
-      if !ded.key?('nudge')
-        issues << err("DL1: deduction has no 'nudge': each case says true or false")
-      elsif ded['nudge'] != true && ded['nudge'] != false
-        issues << err("DL1: deduction 'nudge' must be true or false")
+      # nudge is optional: absent means "summary" (the engine and schema default, 9391c4d52)
+      if ded.key?('nudge') && ded['nudge'] != true && ded['nudge'] != false && ded['nudge'] != 'summary'
+        issues << err("DL1: deduction 'nudge' must be true, false or \"summary\"")
       end
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
@@ -950,12 +967,17 @@ module ValidateSocial
       favours = d.hash_at('favours')
       d.cells.each do |f, cell|
         routes = Array(cell['routes']).grep(Hash)
-        ok = server_earned(d).include?(f) || favours.key?(cell['suspect']) || routes.any? { |r| route_resolves?(d, f, r, grants) }
+        ok = server_earned(d).include?(f) || (d.favour_cells? && favours.key?(cell['suspect'])) || routes.any? { |r| route_resolves?(d, f, r, grants) }
         issues << err("DL30: cell '#{f}' has no route the server can earn or check: declare its route in deduction.routes, or award it by revealsFacts") unless ok
         grants.select { |_, _, g| g == f }.each do |via, id, _|
           next if routes.any? { |r| r['via'] == via && r['id'] == id }
 
           issues << err("DL30: cell '#{f}' is granted by #{via} '#{id}', which its routes do not declare: the server would refuse the claim")
+        end
+        routes.select { |r| r['via'] == 'favour' }.each do |r|
+          next if d.favour_cells?
+
+          issues << err("DL30: cell '#{f}' has a favour route for '#{r['id']}', but favourGrants is \"reward\": a favour then earns no cells")
         end
         routes.select { |r| r['via'] == 'trigger' }.each do |r|
           next unless route_room(d, r) == ROUTES::NONE
@@ -1062,6 +1084,7 @@ module ValidateSocial
       issues.concat(dl14_refs(d))
       issues.concat(dl14_solved(d))
       issues.concat(dl14_notes(d))
+      issues.concat(dl14_show_marked(d))
       issues.concat(dl14_unlockable(d))
       issues.uniq
     end
@@ -1131,6 +1154,10 @@ module ValidateSocial
       each_hash(d.json) do |h|
         case h['type']
         when 'deduction_tamper'
+          # a string or object `facts` ships as written and the client reads arrays only: it would fade nothing (X27)
+          if h.key?('facts') && !h['facts'].is_a?(Array)
+            issues << err("DL14: deduction_tamper 'facts' must be an array of cell ids, not #{h['facts'].class.name.downcase}: the client fades nothing")
+          end
           strings(h['facts']).each { |f| issues << err("DL14: deduction_tamper names '#{f}', which is not a cell") unless d.cells.key?(f) }
         when 'remove_item'
           strings(h['item']).each { |i| issues.concat(removable(d, "remove_item names '#{i}'", i)) }
@@ -1156,12 +1183,19 @@ module ValidateSocial
       end
       solved = d.hash_at('stakes')['solvedTask']
       issues << err("DL14: stakes.solvedTask '#{solved}' is not a task") if solved && !tasks.include?(solved)
+      if d.hash_at('stakes')['solvedTaskLost'] == 'verdict'
+        issues << err('DL14: stakes.solvedTaskLost needs stakes.solvedTask') unless text?(solved)
+        issues << warn_('DL14: stakes.solvedTaskLost needs verdicts.reveal "now"; it does nothing otherwise') unless d.hash_at('verdicts')['reveal'] == 'now'
+      end
       d.hash_at('favours').each do |s, f|
         next unless f.is_a?(Hash)
 
         issues << err("DL14: favours key '#{s}' is not a suspect") unless d.suspects.include?(s)
         uf = f['unlockFact']
-        issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
+        # favourGrants "reward" may leave unlockFact out (the favour is then offered once the suspect is met)
+        unless uf.nil? && !d.favour_cells?
+          issues << err("DL14: favour of '#{s}' unlocks '#{uf}', which is not a cell of that suspect") unless (d.cells[uf] || {})['suspect'] == s
+        end
         room = rooms[f['room']]
         issues << err("DL14: favour of '#{s}' names room '#{f['room']}', which is not a room") unless room
         issues.concat(removable(d, "favour of '#{s}' names item '#{f['item']}'", f['item'])) if f.key?('item')
@@ -1200,6 +1234,20 @@ module ValidateSocial
         issues << err("DL14: the ink of '#{n['id']}' completes solved task '#{solved}'; only the runtime may")
       end
       issues
+    end
+
+    # showMarked: a boolean, or a condition string over declared globals (the board's evaluateActionCondition grammar)
+    def self.dl14_show_marked(d)
+      return [] unless d.ded.key?('showMarked')
+
+      sm = d.ded['showMarked']
+      return [] if sm == true || sm == false
+
+      unless sm.is_a?(String) && BreakEscape::ActionCondition.well_formed?(sm) && !BreakEscape::ActionCondition.globals_in(sm).empty?
+        return [err("DL14: deduction 'showMarked' must be true, false or a condition the engine can read (globalVars.x ...): #{sm.inspect}")]
+      end
+      BreakEscape::ActionCondition.globals_in(sm).reject { |g| d.ctx.all_globals.key?(g) }
+        .map { |g| err("DL14: deduction 'showMarked' reads '#{g}', which is not declared") }
     end
 
     def self.dl14_notes(d)
@@ -1245,7 +1293,7 @@ module ValidateSocial
       d.hash_at('verdictNoun').each { |k, v| out << ["verdictNoun.#{k}", v] }
       out.concat(d.slots.map { |s| ["slot '#{s['id']}' label", s['label']] })
       d.clues.each do |id, c|
-        %w[label clause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
+        %w[label clause notClause countLine].each { |k| out << ["clue '#{id}' #{k}", c[k]] }
       end
       d.profiles.each do |p|
         %w[label text].each { |k| out << ["profile '#{p['id']}' #{k}", p[k]] }
@@ -1573,7 +1621,9 @@ module ValidateSocial
 
           s = c['suspect']
           name = (d.people[s] || {})['name'].to_s
-          names = [s, name, name.split.first, name.split.last].grep(String).reject(&:empty?).map(&:downcase).uniq
+          # a leading honorific ("Dr", "Mrs", "Sir") is no name word (lints_extra X23)
+          parts = name_words(name)
+          names = [s, name, parts.first, parts.last].grep(String).reject(&:empty?).map(&:downcase).uniq
           said = names.find { |nm| low.match?(/\b#{Regexp.escape(nm)}\b/) }
           next unless said
 
@@ -1581,11 +1631,19 @@ module ValidateSocial
           hit = words.find { |w| low.match?(/\b#{Regexp.escape(w)}\b/) }
           next unless hit
 
-          shown = [name, name.split.first, name.split.last, s].find { |nm| nm.to_s.downcase == said } || said
+          shown = [name, parts.first, parts.last, s].find { |nm| nm.to_s.downcase == said } || said
           issues << dl32_issue(d, "DL32: #{where} names #{shown} with '#{hit}', a word of their clue '#{c['clue']}'")
         end
       end
       issues
+    end
+
+    # A name's words less its leading honorifics ("Dr", "Det Sgt"): not one from the middle or the end, and no stop word
+    # (a surname "Still" or "Back" is a name word; lints_extra X26)
+    def self.name_words(name)
+      words = name.split
+      words.shift while words.size > 1 && HONORIFICS.include?(words.first.downcase.delete('.'))
+      words
     end
 
     # The content words of a clue label (four letters or more, less the stop list): what can tie a suspect to it
@@ -1766,6 +1824,8 @@ module ValidateSocial
     # ---- DL14 (C2b's part): ⚠️ a favour whose room also holds another route to that suspect's cells ---------
 
     def self.dl14_favour_rooms(d)
+      return [] unless d.favour_cells?
+
       d.hash_at('favours').filter_map do |s, f|
         next unless f.is_a?(Hash) && text?(f['room'])
 
@@ -2199,18 +2259,47 @@ module ValidateSocial
     def self.facts_at(d, rooms, containers = [])
       open_ids = opening(d)[:open_ids]
       held = Set.new
-      [false, true].each do |favours|
-        d.cells.each_key do |f|
-          next if held.include?(f)
+      # m7: a mailbox a held cell opens can hold a favour's unlockFact or grant a cell that opens a route, so the route
+      # walk and the mailbox walk repeat until neither adds a cell (a fixed point)
+      loop do
+        before = held.size
+        [false, true].each do |favours|
+          d.cells.each_key do |f|
+            next if held.include?(f)
 
-          held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
+            held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
+          end
         end
+        onearn_mail_facts(d, held)
+        break if held.size == before
       end
       held
     end
 
+    # DL8 walk (F-002): a held cell whose onEarn sets a global that is an account's `unlockedBy` opens that account's
+    # mailbox, so the cells its messages' highlights grant count as reached. Repeats until nothing new. A fact is
+    # reached only once held, so a fact granted by the mailbox it opens is never a route to itself.
+    def self.onearn_mail_facts(d, held)
+      mc = d.social['mailClient'].is_a?(Hash) ? d.social['mailClient'] : {}
+      accounts = Array(mc['accounts']).grep(Hash)
+      messages = Array(mc['seededMessages']).grep(Hash)
+      loop do
+        opened = held.flat_map do |f|
+          Array(d.hash_at('onEarn')[f]).grep(Hash).select { |a| a['type'] == 'set_global' && a['value'] != false }.map { |a| a['key'] }
+        end
+        boxes = accounts.select { |a| opened.include?(a['unlockedBy']) }.map { |a| a['mailbox'] }
+        grants = messages.select { |m| boxes.include?(m['mailbox']) }.flat_map { |m| Array(m['highlights']).grep(Hash).map { |h| h['grants'] } }
+        fresh = grants.select { |g| g.is_a?(String) && d.cells.key?(g) && !held.include?(g) }
+        break held if fresh.empty?
+
+        held.merge(fresh)
+      end
+    end
+
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
       if route['via'] == 'favour'
+        return false unless d.favour_cells?
+
         fav = d.hash_at('favours')[route['id']] || {}
         return held && held.include?(fav['unlockFact']) && rooms.include?(route_room(d, route))
       end
@@ -2714,11 +2803,29 @@ module ValidateSocial
     PLAY_CHANGING = %w[fail_mission remove_item lose_ally reveal_hostiles deduction_tamper].freeze
     VICTORY_WORDS = /\b(?:COMPLETE|SUCCESS)/i.freeze
 
-    # *Play-changing*: the listed types, and a cost global that some gate reads
+    # *Play-changing*: the listed types, a cost global that some gate reads, and a doom_add that raises the level in
+    # a scenario whose doom block has a threshold with effects (DOOM_BAR_DESIGN §2.3 and §3.4, S5: a deduction list's
+    # doom_add moves the level, and a crossed threshold runs its effects: doors, hostiles, the close)
     def self.play_changing?(d, action)
       return true if PLAY_CHANGING.include?(action['type'])
+      return true if action['type'] == 'doom_add' && doom_rise?(d, action) && doom_threshold_effects?(d)
 
       action['type'] == 'set_global' && action['cost'] == true && gate_readers(d).include?(action['key'].to_s)
+    end
+
+    def self.doom_threshold_effects?(d)
+      doom = d.json['doom']
+      doom.is_a?(Hash) && Array(doom['thresholds']).any? { |t| t.is_a?(Hash) && Array(t['actions']).any? }
+    end
+
+    # a positive amount, on the action or on the doom source it names
+    def self.doom_rise?(d, action)
+      amount = action['amount']
+      if !amount.is_a?(Numeric) && action['source'].is_a?(String)
+        src = d.json['doom'].is_a?(Hash) ? d.json['doom']['sources'] : nil
+        amount = src[action['source']]['amount'] if src.is_a?(Hash) && src[action['source']].is_a?(Hash)
+      end
+      amount.is_a?(Numeric) && amount.positive?
     end
 
     # [[name, actions]] of the lists DL9(a) derives the rigidity from
@@ -2923,6 +3030,7 @@ module ValidateSocial
       issues.concat(dl12_delivery(d, tags))
       issues.concat(dl12_when(d, tags))
       issues.concat(dl12_close(d))
+      issues.concat(dl12_beats(d))
       issues.concat(dl12_witnesses(d))
       issues.concat(dl12_devices(d))
       issues
@@ -2936,6 +3044,29 @@ module ValidateSocial
           l[:text].scan(VERDICT_TAG).map { |k, s| { kind: k, suspect: s, story: path, own: own } }
         end
       end
+    end
+
+    # social.deduction.verdictBeat "ink" silences the outcome toast for a verdict made in ink, so the ink must say it:
+    # a warning for a #verdict line with no branch on deduction_outcome_<s> in the same knot.
+    def self.dl12_beats(d)
+      return [] unless d.ded['verdictBeat'] == 'ink'
+
+      issues = []
+      stories(d).each do |path, _|
+        owners = story_owners(d, path) & d.suspects
+        ink_structure(d, path)[:lines].each do |l|
+          l[:text].scan(VERDICT_TAG).each do |kind, sus|
+            sus ||= owners.first
+            next if sus.nil? || kind == 'close'
+
+            same = ink_structure(d, path)[:lines].select { |x| x[:knot] == l[:knot] }
+            next if same.any? { |x| x[:text].include?("deduction_outcome_#{sus}") }
+
+            issues << warn_("DL12: verdictBeat \"ink\" silences the outcome toast, but #verdict:#{kind}:#{sus} in knot '#{l[:knot]}' of '#{path}' has no branch on deduction_outcome_#{sus} to say the outcome")
+          end
+        end
+      end
+      issues
     end
 
     def self.verdict_actions(d)
@@ -3104,10 +3235,29 @@ module ValidateSocial
       return [] if e[:kind] == :credits ? (e[:globals] & globals.to_a).any? : (e[:tasks] - tasks.to_a).empty?
 
       rooms = ValidateSocial.rooms(d.json)
+      # unlock_door's only key is room_id (apply-actions.js)
+      on_close = Array(d.hash_at('stakes')['onClose']).grep(Hash).filter_map { |a| a['room_id'] if a['type'] == 'unlock_door' }
       routes.filter_map do |r|
-        next if r[:unlocks].any? { |id| writes_ending?(rooms[id], e) }
+        next if (r[:unlocks] + on_close).any? { |id| writes_ending?(rooms[id], e) || room_call_ends?(d, rooms[id], id, e) }
 
         warn_("DL12: close route in #{r[:where]} leaves no way to the ending")
+      end
+    end
+
+    # A room the close opens reaches the ending through a call: an NPC's object_interacted mapping whose condition
+    # names one of the room's objects (data.objectName) or the room (data.roomId), in a story whose tags write it
+    def self.room_call_ends?(d, room, room_id, e)
+      return false unless room.is_a?(Hash)
+
+      names = Array(room['objects']).grep(Hash).filter_map { |o| o['name'] if text?(o['name']) } + [room_id]
+      d.npcs.any? do |n|
+        src = text?(n['storyPath']) ? story_source(d, n['storyPath']) : ''
+        next false unless e[:globals].any? { |g| src.match?(/#\s*set_global\s*:\s*#{Regexp.escape(g)}\b/) } ||
+                          e[:tasks].any? { |t| src.match?(/#\s*complete_task\s*:\s*#{Regexp.escape(t)}\b/) }
+
+        Array(n['eventMappings']).grep(Hash).any? do |m|
+          m['eventPattern'] == 'object_interacted' && names.any? { |w| m['condition'].to_s.match?(/(['"])#{Regexp.escape(w)}\1/) }
+        end
       end
     end
 
@@ -3125,11 +3275,11 @@ module ValidateSocial
     end
 
     def self.dl12_nudge_reads(d)
-      return [] unless d.ded['nudge'] == false
+      return [] if d.ded['nudge'] == true
 
       stories(d).filter_map do |path, _|
         name = story_source(d, path)[/\bdeduction_decidable_\w+/]
-        warn_("DL12: '#{path}' reads '#{name}', which the runtime never writes with nudge: false") if name
+        warn_("DL12: '#{path}' reads '#{name}', which the runtime never writes unless nudge is true") if name
       end
     end
 
@@ -3408,6 +3558,312 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # ---- lints_extra X17: DL37, a server-written deduction global compared to '' ---------------------------------
+
+    # The server writes deduction_* globals only when it has a value: before that the global is absent (the server's
+    # globals, and the client's when undeclared), so `=== ''` is never true and `!== ''` always is. Ink reads its VAR
+    # default and is not checked here. An error, not a warning: a client holding '' and a server holding no key
+    # made the same condition true on one side and false on the other (eh_lodge, fixed 817083f47), and the
+    # truthiness test it asks for is the same on both sides.
+    EMPTY_CMP = /globalVars\.(deduction_\w+)\s*([!=]==?)\s*(?:''|"")|(?:''|"")\s*([!=]==?)\s*globalVars\.(deduction_\w+)/.freeze
+
+    def self.dl37(d)
+      out = []
+      each_hash_owned(d.json) do |h, owner|
+        h.each do |k, v|
+          next unless k.match?(/condition\z/i) || k == 'on'
+
+          strings(v).each do |cond|
+            cond.scan(EMPTY_CMP) do |g1, op1, op2, g2|
+              g = g1 || g2
+              fix = (op1 || op2).start_with?('=') ? "!globalVars.#{g}" : "globalVars.#{g}"
+              where = h['id'] || owner || h['type'] || 'the scenario'
+              out << err("DL37: '#{where}' #{k} compares '#{g}' to '': the server writes it only with a value, so before " \
+                           "that it is absent, not ''; write #{fix}")
+            end
+          end
+        end
+      end
+      out.uniq
+    end
+
+    # ---- lints_extra X18: DL38, a trigger route whose room cannot be traced -----------------------------------------
+
+    # The server grants a trigger route's claim only once the player has reached its room (deduction_claim_ok?), so a
+    # trigger whose room the routes cannot infer (it listens on a global nothing in a room writes, a timer, a wildcard)
+    # can never be claimed. An explicit `room` on the route fixes it. A KO drop (no room by design) is DL30's.
+    def self.dl38(d)
+      d.cells.keys.flat_map do |fact|
+        d.routes_of(fact).filter_map do |r|
+          next unless r['via'] == 'trigger' && !text?(r['room'])
+          next unless Array(d.json['triggers']).grep(Hash).any? { |t| t['id'] == r['id'] }
+
+          # a KO drop (ROUTES::NONE) is DL30's
+          next unless route_room(d, r).nil?
+
+          err("DL38: '#{fact}' trigger route '#{r['id']}' has no room the routes can infer, so the server never grants its claim: " \
+              "add \"room\" to the route (the room where the player earns it)")
+        end
+      end
+    end
+
+    # ---- lints_extra X19: DL39, a plain fact both a flag reward and a client grant award -----------------------------
+
+    # In a case the server withholds every fact a flagRewards grant_fact or grant_facts awards from the bootstrap
+    # (earned_facts.rb award_source_fact_ids), so the client cannot grant it: a client grant_fact of the same plain
+    # (non-cell) fact fails. A cell is claimed by its route instead (DL30).
+    def self.dl39(d)
+      rewards = Set.new
+      walk_flag_rewards(d.json) { |f| rewards << f }
+      rewards -= d.cells.keys
+      return [] if rewards.empty?
+
+      plain_client_grants(d).select { |f, _| rewards.include?(f) }.map do |f, where|
+        warn_("DL39: fact '#{f}' is a flag reward (flagRewards) and #{where} grants it too: the server withholds a " \
+              'flag-reward fact from the client, so that grant fails; award it by one route only')
+      end.uniq
+    end
+
+    def self.walk_flag_rewards(node, &block)
+      each_hash(node) do |h|
+        next unless h.key?('flagRewards')
+
+        list = h['flagRewards'].is_a?(Hash) ? h['flagRewards'].values : Array(h['flagRewards'])
+        list.grep(Hash).each do |r|
+          yield r['fact'] if r['type'] == 'grant_fact' && r['fact'].is_a?(String)
+          strings(r['facts']).each(&block) if r['type'] == 'grant_facts'
+        end
+      end
+    end
+
+    # [[fact, where]] for every grant_fact / grant_facts the client runs (outside flagRewards and the server-run
+    # social.deduction lists), and every ink #grant_fact tag
+    def self.plain_client_grants(d)
+      out = []
+      walk = lambda do |node, owner|
+        case node
+        when Hash
+          where = "'#{node['id'] || owner}'"
+          out << [node['fact'], where] if node['type'] == 'grant_fact' && node['fact'].is_a?(String)
+          strings(node['facts']).each { |f| out << [f, where] } if node['type'] == 'grant_facts'
+          own = node['id'].is_a?(String) ? node['id'] : owner
+          node.each { |k, v| walk.call(v, own) unless k == 'flagRewards' }
+        when Array then node.each { |v| walk.call(v, owner) }
+        end
+      end
+      walk.call(d.json.merge('social' => d.social.reject { |k, _| k == 'deduction' }), 'the scenario')
+      d.npcs.each do |n|
+        story_source(d, n['storyPath']).scan(/#\s*grant_fact\s*:\s*(\w+)/) { |(f)| out << [f, "NPC '#{n['id']}' ink"] }
+      end
+      out
+    end
+
+    # ---- lints_extra X24: DL41, an ink clue list out of step with the case's clue facts ------------------------------
+
+    # An ink file that calls clue_count() keeps a hand-written list: one `VAR se_intel_<fact>` per clue fact. When the
+    # list and the scenario's clue facts (the social.intelFacts with a `deduction.clue`) differ, the count is wrong
+    # (a fact added to the scenario and not the ink never counts; a stale VAR never moves).
+    def self.dl41(d)
+      want = d.cells.select { |_, c| c['clue'].is_a?(String) }.keys.to_set
+      stories(d).filter_map do |path, n|
+        src = story_source(d, path)
+        next unless src.match?(/\bclue_count\s*\(/)
+
+        have = src.scan(/^\s*VAR\s+se_intel_(\w+)/).flatten.to_set
+        next if have == want
+
+        miss = (want - have).to_a.sort
+        stale = (have - want).to_a.sort
+        bits = []
+        bits << "no VAR for clue fact#{'s' if miss.size > 1} #{miss.join(', ')}" unless miss.empty?
+        bits << "VAR#{'s' if stale.size > 1} #{stale.map { |f| "se_intel_#{f}" }.join(', ')} for no clue fact" unless stale.empty?
+        warn_("DL41: NPC '#{n['id']}' ink calls clue_count() but its se_intel_* VARs differ from the scenario's clue facts: #{bits.join('; ')}")
+      end
+    end
+
+    # ---- Showcase fixes BF-L: DL42 to DL44 ---------------------------------------------------------------------------
+
+    # DL42: a non-takeable object whose triggerOnInteract grants case facts runs the trigger and returns before any
+    # readable text shows (interactions.js), so its text reaches the player only through the trigger's own hint. That
+    # hint must be the BF-E1 readable panel (`display: "panel"`), or the text is a toast that fades and cannot be
+    # re-read. Readable `text` does not exempt the object. A list with no hint shows only the "Noted" toast.
+    def self.dl42(d)
+      room_objects(d).filter_map do |o|
+        next if o['takeable'] == true
+
+        list = o['triggerOnInteract']
+        list = [list] if list.is_a?(Hash)
+        list = Array(list).select { |a| a.is_a?(Hash) }
+        next unless list.any? { |a| %w[grant_fact grant_facts].include?(a['type']) }
+
+        hints = list.select { |a| a['type'] == 'hint' }
+        next if hints.any? { |a| a['display'] == 'panel' }
+
+        id = o['id'] || o['name']
+        if hints.empty?
+          warn_("DL42: '#{id}' grants case facts with no text to read; add a hint with display: \"panel\".")
+        else
+          warn_("DL42: '#{id}' grants case facts but shows its text only as a toast; give its hint display: \"panel\".")
+        end
+      end
+    end
+
+    # DL43: a final call that waits on a global says nothing about what it waits for unless strings.notesHow does.
+    def self.dl43(d)
+      rg = d.hash_at('verdicts', 'finalCall')['requireGlobal']
+      return [] unless text?(rg)
+      return [] if text?(d.hash_at('strings')['notesHow'])
+
+      [warn_("DL43: verdicts.finalCall waits for '#{rg}' and the board can't say what the call waits for; set strings.notesHow.")]
+    end
+
+    # DL44: an ink menu offers a name per suspect, each hidden by `deduction_verdict_<s> == ""`, while a JSON trigger
+    # writes verdicts of the other kind for two or more of those suspects: the names left in the menu read as the
+    # game's answer. Per-suspect ink #verdict lines are not a bulk channel (each sits behind its own confirm, DL40).
+    CALL_KINDS = %w[report accuse act].freeze
+    VERDICT_COND = /deduction_verdict_(\w+)\s*(?:==|!=)\s*""/.freeze
+
+    def self.dl44(d)
+      json_calls = json_verdict_writes(d)
+      return [] if json_calls.empty?
+
+      stories(d).flat_map do |path, n|
+        st = ink_structure(d, path)
+        groups = st[:choices].group_by { |c| siblings(st, c).first.object_id }.values
+        groups.filter_map do |group|
+          menu = group.filter_map do |c|
+            s = c[:cond][VERDICT_COND, 1]
+            kind = s && menu_verdict_kind(st, c, s)
+            [s, kind] if kind
+          end
+          next if menu.map(&:first).uniq.size < 2
+
+          menu_call = menu.map(&:last).any? { |k| CALL_KINDS.include?(k) }
+          names = menu.map(&:first).uniq
+          hits = json_calls.select { |w| names.include?(w[:suspect]) && w[:call] != menu_call }
+          next if hits.map { |w| w[:suspect] }.uniq.size < 2
+
+          warn_("DL44: NPC '#{n['id']}' ink (knot '#{group.first[:knot]}') menu hides #{hits.map { |w| w[:suspect] }.uniq.join(', ')} " \
+                "once a call lands from #{hits.map { |w| w[:where] }.uniq.join(', ')}, so the last name left reads as the answer. " \
+                'Keep every name and divert an already-called one to a line that says so, or gate the other channel after this menu.')
+        end
+      end
+    end
+
+    # [{ suspect:, call:, where: }] for each JSON `verdict` action in a trigger or event mapping
+    def self.json_verdict_writes(d)
+      out = []
+      each_hash_owned(d.json) do |h, owner|
+        next unless h['actions'].is_a?(Array)
+
+        where = h['id'].is_a?(String) ? h['id'] : owner
+        h['actions'].each do |a|
+          next unless a.is_a?(Hash) && a['type'] == 'verdict' && text?(a['suspect'])
+
+          out << { suspect: a['suspect'], call: CALL_KINDS.include?(a['kind']), where: where || 'a trigger' }
+        end
+      end
+      out
+    end
+
+    # The kind of the first #verdict tag for suspect s the choice reaches (its own lines, then diverts followed)
+    def self.menu_verdict_kind(st, choice, suspect)
+      seen = Set.new
+      lines = choice[:lines].dup
+      until lines.empty?
+        l = lines.shift
+        l.scan(VERDICT_TAG) { |kind, who| return kind if who == suspect }
+        l.scan(/->\s*(?:\w+\.)?(\w+)/).flatten.each do |k|
+          lines.concat(st[:lines].select { |e| e[:knot] == k }.map { |e| e[:text] }) if seen.add?(k)
+        end
+      end
+      nil
+    end
+
+    # ---- lints_extra X21: DL40, an ink call with no confirm --------------------------------------------------------
+
+    # A choice that makes a call (a #verdict tag, or a write of a global a verdict trigger or mapping reads) should sit
+    # in a confirm: a choice menu whose first option is a safe "Not yet". Without it, choice numbers shift as options
+    # vanish and a player can make a call by accident (fixture C newcomer playtest). The call line passes when it, or a
+    # choice it sits under, is a confirmed option, or when its knot is reached only through confirmed options (bare
+    # diverts followed through other knots).
+    def self.dl40(d)
+      globals = verdict_globals(d)
+      stories(d).flat_map do |path, n|
+        st = ink_structure(d, path)
+        st[:lines].filter_map do |e|
+          call = e[:text][VERDICT_TAG] && "##{e[:text][VERDICT_TAG].sub(/\A#\s*/, '')}"
+          call ||= call_write(e[:text], globals)&.then { |g| "sets '#{g}', which a verdict reads," }
+          next unless call
+          next if confirmed_line?(st, e, Set.new)
+
+          warn_("DL40: NPC '#{n['id']}' ink (knot '#{e[:knot]}') #{call.end_with?(',') ? call.chomp(',') : "has #{call}"} with no " \
+                'confirm: put the call behind a choice menu whose first option is a safe "Not yet"')
+        end.uniq
+      end
+    end
+
+    # The globals whose true value makes a verdict: the event global and the positive condition terms of every trigger
+    # or event mapping that runs a verdict action (deduction_* globals are the server's)
+    def self.verdict_globals(d)
+      out = Set.new
+      each_hash(d.json) do |h|
+        event = [h['on'], h['eventPattern']].grep(String).first
+        next unless event
+        next unless (h['actions'].is_a?(Array) || h.any? { |_, v| v.is_a?(Array) }) && verdict_in?(h)
+
+        if event =~ /\Aglobal_variable_changed:(\w+)\z/
+          # only a change to the event global fires it; its condition terms merely guard
+          out << Regexp.last_match(1)
+        elsif event =~ /\Aglobal_variable_changed:(\w+)\*\z/
+          # a prefix wildcard (lints_extra X25): a change to any global that starts with it fires the trigger. Kept
+          # as 'prefix*' in the set; call_write matches a written global by its prefix
+          out << "#{Regexp.last_match(1)}*"
+        else
+          h['condition'].to_s.scan(/(?<![!\w.])globalVars\.(\w+)/) { |(g)| out << g }
+        end
+      end
+      out.reject { |g| g.start_with?('deduction_') }.to_set
+    end
+
+    # Whether the written global g is one the verdict reads: named outright, or under a 'prefix*' entry
+    def self.verdict_global?(globals, g)
+      globals.include?(g) || globals.any? { |x| x.end_with?('*') && g.start_with?(x.chomp('*')) }
+    end
+
+    def self.verdict_in?(node)
+      found = false
+      each_hash(node) { |x| found ||= x['type'] == 'verdict' }
+      found
+    end
+
+    # The global a line sets to a true value (#set_global:g[:v] or ~ g = v), when a verdict reads it
+    def self.call_write(text, globals)
+      return nil if globals.empty?
+
+      text.scan(/#\s*set_global\s*:\s*(\w+)(?:\s*:\s*([^#\s]+))?/).each do |g, v|
+        return g if verdict_global?(globals, g) && !%w[false 0 "" ''].include?(v.to_s.strip)
+      end
+      m = text.match(/\A~\s*(\w+)\s*=(?!=)\s*(.+)\z/)
+      m && verdict_global?(globals, m[1]) && !%w[false 0 "" ''].include?(m[2].strip) ? m[1] : nil
+    end
+
+    # A choice is confirmed when its menu's first option is "Not yet" and it is not that option
+    def self.confirmed_choice?(st, choice)
+      first = siblings(st, choice).first
+      first && !first.equal?(choice) && first[:text].start_with?('Not yet')
+    end
+
+    def self.confirmed_line?(st, entry, seen)
+      return true if entry[:open].any? { |c| confirmed_choice?(st, c) }
+      return false if entry[:knot].nil? || seen.include?(entry[:knot])
+
+      seen << entry[:knot]
+      to_knot = /->\s*(?:\w+\.)?#{Regexp.escape(entry[:knot])}\b(?!\.)/
+      into = st[:lines].select { |l| l[:knot] != entry[:knot] && l[:text].match?(to_knot) }
+      into.any? && into.all? { |l| confirmed_line?(st, l, seen.dup) }
     end
 
     # ---- helpers -------------------------------------------------------------------------------------------

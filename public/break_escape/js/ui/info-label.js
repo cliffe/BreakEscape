@@ -17,6 +17,7 @@ let labelEl       = null;
 let lastUpdate    = 0;
 let displayedText = null; // what is currently shown — avoids redundant DOM writes
 let proximityText = null; // text from nearest world object (updated on interval)
+let proximityName = null; // that object's display name, shown ahead of the text (infoLineParts)
 let hoverText     = null; // text from HUD element hover (takes priority)
 const UPDATE_INTERVAL = 100; // ms
 
@@ -54,7 +55,7 @@ function showTouchLabel(text) {
     const end = () => {
         stopTouchLabel();
         if (hoverText === text) hoverText = null;
-        _applyText(hoverText ?? proximityText);
+        _applyCurrent();
     };
     touchTimer = setTimeout(end, TOUCH_LABEL_MS);
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
@@ -68,14 +69,14 @@ export function setHudLabel(text) {
     if (text && cannotHover()) { showTouchLabel(text); return; }
     stopTouchLabel();
     hoverText = text || null;
-    _applyText(hoverText ?? proximityText);
+    _applyCurrent();
 }
 
 /** Called by HUD elements on mouseleave to restore the proximity label. */
 export function clearHudLabel() {
     stopTouchLabel();
     hoverText = null;
-    _applyText(proximityText);
+    _applyCurrent();
 }
 
 /**
@@ -109,6 +110,7 @@ export function updateInfoLabel() {
     const rooms  = window.rooms;
     if (!player || !rooms || worldCaptionCovered()) {
         proximityText = null;
+        proximityName = null;
         if (!hoverText) _applyText(null);
         return;
     }
@@ -117,7 +119,8 @@ export function updateInfoLabel() {
     // label cannot name one thing while E opens another. The text is then read off that target.
     const pick = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
     proximityText = pick ? targetText(pick) : null;
-    if (!hoverText) _applyText(proximityText);
+    proximityName = pick && pick.kind === 'object' ? objectName(pick.target) : null;
+    if (!hoverText) _applyCurrent();
 }
 
 /** The line for what E would act on: an object's observations, a door's sign, an NPC's observations or name. */
@@ -144,11 +147,54 @@ function targetText(pick) {
     return text;
 }
 
-function _applyText(text) {
-    if (!labelEl || text === displayedText) return;
-    displayedText = text;
+/** The object's display name, as the world shows it (doors and NPCs are not prefixed). */
+function objectName(sprite) {
+    const n = sprite?.scenarioData?.name || sprite?.name;
+    return typeof n === 'string' && n.trim() ? n.trim() : null;
+}
+
+export const INFO_NAME_MAX = 40;
+
+/**
+ * Splits the proximity line into a highlighted name and the text after it, so the line reads as
+ * "this is what is beside you" ("Snack machine: Crisps, chocolate ..."). No name, or text that
+ * already opens with the name (an unobserved object falls back to its name), gives the text alone.
+ * A very long name is cut with an ellipsis. Returns { name, text }; name is null for text alone.
+ */
+export function infoLineParts(name, text) {
+    const body = typeof text === 'string' ? text : '';
+    const n = typeof name === 'string' ? name.trim() : '';
+    if (!n || !body) return { name: null, text: body };
+    const opens = body.toLowerCase().startsWith(n.toLowerCase()) &&
+        !/^[\p{L}\p{N}]/u.test(body.slice(n.length));
+    if (opens) return { name: null, text: body };
+    const shown = n.length > INFO_NAME_MAX ? `${n.slice(0, INFO_NAME_MAX - 1).trimEnd()}\u2026` : n;
+    return { name: shown, text: body };
+}
+
+// The hover text wins; otherwise the proximity line, with its object name when it has one.
+function _applyCurrent() {
+    if (hoverText) _applyText(hoverText, null);
+    else _applyText(proximityText, proximityName);
+}
+
+function _applyText(text, name = null) {
+    const parts = infoLineParts(name, text || '');
+    const key = text ? `${parts.name || ''}\u0000${text}` : null;
+    if (!labelEl || key === displayedText) return;
+    displayedText = key;
     if (text) {
-        labelEl.textContent = displayDashes(text);
+        // author text goes in through textContent / text nodes only, never innerHTML
+        if (parts.name && typeof document.createTextNode === 'function') {
+            labelEl.textContent = '';
+            const nameEl = document.createElement('span');
+            nameEl.className = 'hud-info-name';
+            nameEl.textContent = `${displayDashes(parts.name)}:`;
+            labelEl.appendChild(nameEl);
+            labelEl.appendChild(document.createTextNode(` ${displayDashes(parts.text)}`));
+        } else {
+            labelEl.textContent = displayDashes(text);
+        }
         labelEl.classList.add('visible');
     } else {
         labelEl.classList.remove('visible');

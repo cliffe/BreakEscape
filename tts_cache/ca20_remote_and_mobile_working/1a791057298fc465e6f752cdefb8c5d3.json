@@ -1,0 +1,14 @@
+{
+  "key": "1a791057298fc465e6f752cdefb8c5d3",
+  "npc": "lorna_easton",
+  "text": "Of course. Ring me when you're somewhere quiet.",
+  "delivery": "understanding, unbothered",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-03",
+  "recorded_at": "2026-12-03T02:50:03Z"
+}

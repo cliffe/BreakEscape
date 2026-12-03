@@ -25,6 +25,7 @@ globalThis.window = { gameState: { globalVariables: {} }, addEventListener() {},
 globalThis.document = { addEventListener() {}, removeEventListener() {}, querySelector: () => null, visibilityState: 'visible' };
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const I = await import(pathToFileURL(join(dir, 'interrupt.mjs')).href);
+const { playerBusy } = await import(pathToFileURL(join(js, 'systems/player-idle.js')).href);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 const hostileSystem = (hostile = [], ko = []) => ({ isNPCHostile: id => hostile.includes(id), isNPCKO: id => ko.includes(id) });
@@ -567,4 +568,78 @@ test('R3 n2: a chaser that leaves chase and returns in the same run is not count
     sample(d, start, start + I.COMBAT_CHASE_CAP_MS - 1000);   // a alone, wedged, nearly capped
     cx = 500; c.currentState = 'chase';                       // c comes back from far away
     assert.equal(sample(d, start + I.COMBAT_CHASE_CAP_MS - 500, start + I.COMBAT_CHASE_CAP_MS + 2000), false, 'its first sample is no progress');
+});
+
+// ---- playerInFight: the waiting confirm's fight term (live run 1, finding 1) -------------------------------
+const hb = (id, x, extra = {}) => ({ npcId: id, currentState: 'attack', roomId: 'hall', sprite: { x, y: 0 }, config: {}, ...extra });
+const inFightDeps = (list, hostile = ['h'], ko = [], extra = {}) => (globalThis.window.player = { x: 0, y: 0 }, {
+    behaviors: list, hostileSystem: { ...hostileSystem(hostile, ko), getState: () => ({ attackRange: 40 }) },
+    playerRoom: 'hall', now: 1e9, ...extra
+});
+
+test('playerInFight: a hostile within its attack range counts, in any behaviour state (not only chase)', () => {
+    I.resetCombatState();
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30, { currentState: 'idle' })])), true);
+    assert.equal(I.playerInFight(inFightDeps([hb('h', 30)])), true);
+});
+
+test('playerInFight: out of range, calm, knocked out, hidden or in another room do not count', () => {
+    I.resetCombatState();
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 200, { currentState: 'idle' })])), false, 'far');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], [])), false, 'calm');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], ['h'], ['h'])), false, 'KO');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], ['h'], [], { npcManager: { isHiddenByMapping: () => true } })), false, 'hidden');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30, { roomId: 'cellar' })])), false, 'other room');
+});
+
+test('playerInFight: a hostile in range that has not hit the player for the cap stops counting, a hit renews it, a koImmune one never counts', () => {
+    I.resetCombatState();
+    const list = [hb('h', 30, { currentState: 'idle' })];
+    const at = (now, extra = {}) => I.hostileInRangeOfPlayer(inFightDeps(list, ['h'], [], { now, ...extra }));
+    const t0 = 7e9;
+    assert.equal(at(t0), true, 'just arrived');
+    assert.equal(at(t0 + I.COMBAT_CHASE_CAP_MS - 1), true, 'just under the cap');
+    assert.equal(at(t0 + I.COMBAT_CHASE_CAP_MS + 1), false, 'capped');
+    I.closeMinigameOnDamage(5, { now: Date.now(), perfNow: t0 + I.COMBAT_CHASE_CAP_MS + 2000 });
+    assert.equal(at(t0 + I.COMBAT_CHASE_CAP_MS + 3000), true, 'a hit in the window renews it');
+    // leaving range forgets the run: back in range it counts afresh
+    I.resetCombatState();
+    assert.equal(at(t0), true);
+    list[0].sprite.x = 300;
+    assert.equal(at(t0 + I.COMBAT_CHASE_CAP_MS + 5000), false, 'out of range');
+    list[0].sprite.x = 30;
+    assert.equal(at(t0 + I.COMBAT_CHASE_CAP_MS + 6000, {}), true, 'a new stretch in range');
+    I.resetCombatState();
+    assert.equal(at(t0, { koImmune: () => true }), false, 'koImmune never counts');
+    assert.equal(at(t0, { npcManager: { getNPC: () => ({ koImmune: true }) } }), false, 'koImmune from the scenario NPC');
+});
+
+test('the real chain: playerBusy({ combat }) -> window.playerInFight -> hostileInRangeOfPlayer, with nothing stubbed between', () => {
+    I.resetCombatState();
+    const saved = { player: window.player, hs: window.npcHostileSystem, bm: window.npcBehaviorManager, room: window.currentPlayerRoom, nm: window.npcManager };
+    try {
+        window.player = { x: 0, y: 0 };
+        window.currentPlayerRoom = 'hall';
+        window.npcManager = undefined;
+        window.npcHostileSystem = { ...hostileSystem(['h']), getState: () => ({ attackRange: 40 }) };
+        window.npcBehaviorManager = { behaviors: new Map([['h', hb('h', 30, { currentState: 'idle' })]]) };
+        assert.equal(typeof window.playerInFight, 'function', 'the module installed the real probe');
+        assert.equal(playerBusy({ combat: true }), true, 'a hostile in range holds the wait');
+        assert.equal(playerBusy(), false, 'off unless asked for');
+        window.npcHostileSystem = { ...hostileSystem([]), getState: () => ({ attackRange: 40 }) };
+        assert.equal(playerBusy({ combat: true }), false, 'calm again: idle');
+    } finally {
+        window.player = saved.player; window.npcHostileSystem = saved.hs; window.npcBehaviorManager = saved.bm;
+        window.currentPlayerRoom = saved.room; window.npcManager = saved.nm;
+        I.resetCombatState();
+    }
+});
+
+test('playerInFight: a recent hit on the player counts, an old one does not', () => {
+    I.resetCombatState();
+    const t0 = 5e9;
+    I.closeMinigameOnDamage(5, { now: Date.now(), perfNow: t0 });
+    const calm = inFightDeps([], [], [], { now: t0 + 1000 });
+    assert.equal(I.playerInFight(calm), true, 'hit one second ago');
+    assert.equal(I.playerInFight({ ...calm, now: t0 + I.COMBAT_QUIET_MS + 500 }), false, 'hit long ago');
 });

@@ -20,16 +20,66 @@ export const BACKGROUND_RETRY_MS = 30000;
 
 export const OFFLINE_HEADER = 'RESULT NOT YET RECORDED // WILL SYNC';
 export const OFFLINE_STATUS = 'PENDING SYNC';
-export const OFFLINE_TITLE = 'MISSION COMPLETE: NOT YET RECORDED';
+export const OFFLINE_TITLE = 'RESULT NOT YET RECORDED';
+/** The ending when the server refuses the conclude (a 4xx answer): ended, not complete. */
+export const REFUSED_TITLE = 'MISSION ENDED';
+export const REFUSED_NOTE = 'The server did not accept this result.';
 export const OFFLINE_NOTE = 'Your result has not reached the server yet. It will sync when the connection returns. Keep this page open.';
 export const RECORDED_NOTICE = 'Mission result recorded.';
 
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
+/** The page's CSRF token, re-read from the meta tag (a page that re-renders it, or a host that rotates it). */
+function readCsrfMeta() {
+    return typeof document !== 'undefined'
+        ? document.querySelector('meta[name="csrf-token"]')?.content || '' : '';
+}
+
+/**
+ * A fresh CSRF token after a stale answer. The app has no token endpoint, so: the meta tag again,
+ * and when that is the token that just failed, the current page fetched (same origin, with the
+ * session cookie) and its meta tag read. Resolves '' when no new token could be found.
+ * @param {string} oldToken - the token that was rejected
+ * @param {object} [deps] - refreshCsrf (replaces all of this), fetch
+ */
+export async function refreshCsrfToken(oldToken, deps = {}) {
+    if (deps.refreshCsrf) return (await deps.refreshCsrf(oldToken)) || '';
+    const fromMeta = readCsrfMeta();
+    if (fromMeta && fromMeta !== oldToken) return fromMeta;
+    const fetchImpl = deps.fetch ?? (typeof fetch === 'function' ? fetch : null);
+    if (!fetchImpl || typeof location === 'undefined') return '';
+    try {
+        const res = await fetchImpl(location.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
+        if (!res.ok) return '';
+        const m = /<meta[^>]*name=["']csrf-token["'][^>]*content=["']([^"']+)["']/i.exec(await res.text());
+        return m && m[1] !== oldToken ? m[1] : '';
+    } catch (err) {
+        return '';
+    }
+}
+
+/**
+ * postConclude, refreshing the CSRF token and trying once more when the answer says the token or
+ * session is stale. A stale answer that persists is { failed: true }: offline handling, never a refusal.
+ */
+async function postConcludeFresh(gameId, deps) {
+    let result = await postConclude(gameId, deps);
+    if (!result.stale) return result;
+    const used = deps.csrf ?? readCsrfMeta();
+    const token = await refreshCsrfToken(used, deps);
+    if (!token) return { failed: true, why: `HTTP ${result.status}: session or token stale and no fresh token found` };
+    deps.csrf = token;
+    result = await postConclude(gameId, deps);
+    if (result.stale) return { failed: true, why: `HTTP ${result.status}: session or token still stale after a refresh` };
+    return result;
+}
+
 /**
  * One conclude request. Resolves { concluded, missing } when the server answered,
- * or { failed: true, why } when it did not (network error, HTTP error, a body that
- * is not JSON).
+ * { refused: true, status } when it definitively refused (410, a 4xx body with refused: true, or a 404
+ * with our JSON error body; any other 4xx, 403 included, is { failed } and retried; 401, 419 and a 422 invalid-token body give
+ * { stale: true, status }, which is not an answer about the result), or { failed: true, why } when it gave no usable
+ * answer (network error, 5xx, a body that is not JSON).
  * @param {string|number} gameId
  * @param {object} [deps] - fetch, csrf
  */
@@ -48,6 +98,26 @@ export async function postConclude(gameId, deps = {}) {
         return { failed: true, why: `request did not reach the server (${err?.message || err})` };
     }
     if (!response.ok) {
+        // A stale CSRF token (Rails answers 422 with error: invalid_authenticity_token) or an expired
+        // session (401, 419) is not the server judging the result: the caller refreshes and retries.
+        if (response.status === 401 || response.status === 419) return { stale: true, status: response.status };
+        if (response.status === 422) {
+            let body = null;
+            try { body = await response.json?.(); } catch (err) { body = null; }
+            if (body && body.error === 'invalid_authenticity_token') return { stale: true, status: 422 };
+        }
+        // Only a definitive answer is a refusal: the server saying so (body.refused), a 410, or a 404 whose
+        // body is our own JSON error (a proxy's HTML 404 is not). Everything else, 403 (Pundit, which an
+        // expired session also gets) and 400 included, is not a verdict on the result: retry and queue.
+        if (response.status === 410) return { refused: true, status: 410 };
+        if (response.status >= 400 && response.status < 500) {
+            let body = null;
+            try { body = await response.json?.(); } catch (err) { body = null; }
+            const ours = body && typeof body === 'object';
+            if (ours && (body.refused === true || (response.status === 404 && (body.error || body.success === false)))) {
+                return { refused: true, status: response.status };
+            }
+        }
         return { failed: true, why: `HTTP ${response.status}` };
     }
     try {
@@ -71,12 +141,15 @@ export async function postConclude(gameId, deps = {}) {
  */
 export async function concludeWithRetry(gameId, deps = {}) {
     if (!gameId) return { concluded: true, missing: [], offline: false };
+    deps = { ...deps };
     const delays = deps.delays ?? CONCLUDE_RETRY_DELAYS_MS;
     const wait = deps.wait ?? sleep;
     let last;
     for (let attempt = 0; attempt <= delays.length; attempt++) {
         if (attempt > 0) await wait(delays[attempt - 1]);
-        last = await postConclude(gameId, deps);
+        last = await postConcludeFresh(gameId, deps);
+        // A refusal is an answer: no retry, and not offline.
+        if (last.refused) return { concluded: false, missing: [], offline: false, refused: true, status: last.status };
         if (!last.failed) return { ...last, offline: false };
         console.warn(`${TAG} conclude attempt ${attempt + 1} failed: ${last.why}`);
     }
@@ -114,6 +187,21 @@ export function offlineEndingOptions(opts = {}) {
 }
 
 /**
+ * The credits options for a conclude the server refused (a 4xx answer): the header and
+ * title say MISSION ENDED, with no "complete" and none of the scenario's success credits.
+ * @param {object} opts - the BondVisualiser.open options the ending would use
+ * @returns {object} a copy with headerText, statusText and credits changed
+ */
+export function refusedEndingOptions(opts = {}) {
+    return {
+        ...opts,
+        credits: [{ text: REFUSED_TITLE, style: 'title' }, { text: REFUSED_NOTE, style: 'warning' }],
+        headerText: REFUSED_TITLE,
+        statusText: 'NOT RECORDED',
+    };
+}
+
+/**
  * The credits with the server's score as their last line, so the ending shows the
  * result the verifier holds. A missing or non-numeric score leaves the credits alone.
  * @param {Array} credits - the credits lines
@@ -126,6 +214,26 @@ export function withScoreLine(credits, score) {
     const line = { text: scoreLabel(score), style: 'entry' };
     const last = lines[lines.length - 1];
     // A teaser is the closing beat: the score goes before it.
+    if (last && last.style === 'teaser') return [...lines.slice(0, -1), line, last];
+    return [...lines, line];
+}
+
+/** The line a deduction mission's credits end on: the case is closed and EXIT MISSION is the way out (FUN_AUDIT item 11). */
+export const CASE_CLOSED_LINE = "Case closed. Exit when you're ready.";
+
+/**
+ * The credits with the case-closed line added for a scenario that has a deduction case (social.deduction),
+ * before a closing teaser like the score line. Other scenarios are returned unchanged. Idempotent.
+ * @param {Array} credits - the credits lines
+ * @param {object|null} scenario - the scenario (window.gameScenario)
+ * @returns {Array}
+ */
+export function withCaseClosedLine(credits, scenario) {
+    const lines = Array.isArray(credits) ? credits : [];
+    if (!scenario?.social?.deduction) return lines;
+    if (lines.some((l) => l && l.text === CASE_CLOSED_LINE)) return lines;
+    const line = { text: CASE_CLOSED_LINE, style: 'entry' };
+    const last = lines[lines.length - 1];
     if (last && last.style === 'teaser') return [...lines.slice(0, -1), line, last];
     return [...lines, line];
 }
@@ -151,6 +259,7 @@ export function queueConcludeRetry(gameId, deps = {}) {
     const w = deps.window ?? (typeof window !== 'undefined' ? window : null);
     const every = deps.every ?? BACKGROUND_RETRY_MS;
     const notify = deps.notify ?? ((msg, type, title) => w?.gameAlert?.(msg, type, title, 5000));
+    deps = { ...deps };
     let timer = null;
     let done = false;
     let busy = false;
@@ -167,8 +276,9 @@ export function queueConcludeRetry(gameId, deps = {}) {
         busy = true;
         try {
             await (deps.sync ?? w?.stateSync?.sync?.bind(w.stateSync))?.();
-            const result = await postConclude(gameId, deps);
+            const result = await postConcludeFresh(gameId, deps);
             if (result.failed) return result;
+            if (result.refused) { stop(); return result; }
             stop();
             if (result.concluded) {
                 // The row said PENDING SYNC: replace it with the score the server now holds.

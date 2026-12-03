@@ -415,6 +415,11 @@ html .game-display-dialog {
     opacity: 1;
 }
 
+/* The object's name ahead of its text: "Snack machine: Crisps, ..." (info-label.js infoLineParts) */
+#hud-info-label .hud-info-name {
+    color: #ffcc44;
+}
+
 /* The message lane is full: the caption steps aside while a speech line shows (ui/hud-lanes.js) */
 #hud-info-label.hud-lane-yield {
     display: none;

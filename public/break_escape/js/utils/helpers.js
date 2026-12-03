@@ -30,6 +30,12 @@ export function introduceScenario() {
     // Add scenario brief as a regular note
     window.addNote("Mission Brief", gameScenario.scenario_brief, false);
 
+    // A KO Respawn reloads the page mid-mission; the brief is in the Notepad, so don't pop it up over the fight
+    if (popup && window.loadFollowsRespawn === true) {
+        console.log('📋 Mission Brief popup skipped: this load follows a KO respawn (it is in the notepad)');
+        return;
+    }
+
     // "once": already shown in this game, so it stays in the Notepad only
     if (!popup) {
         console.log('📋 Mission Brief already shown in this game; it is in the Notepad');

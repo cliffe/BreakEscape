@@ -259,12 +259,13 @@
             "body": "You've checked in and you open the Wi-Fi list in your room.",
             "page": {
               "state": "wifiList",
-              "venueNote": "No sign names the Wi-Fi here, and the strongest network is already selected for you.",
+              "venueNote": "The key-card sleeve from reception names the hotel's Wi-Fi: 'Haverbridge Lodge Guest'. The strongest network is already selected for you.",
               "networks": [
                 {
                   "ssid": "Haverbridge Lodge Guest",
                   "signal": "fair",
-                  "secured": false
+                  "secured": false,
+                  "note": "The name printed on your key-card sleeve"
                 },
                 {
                   "ssid": "Haverbridge Lodge FREE",
@@ -286,10 +287,10 @@
                 "lookalike_network"
               ],
               "perFlagNote": {
-                "lookalike_network": "'Haverbridge Lodge FREE', in capitals with the strongest signal, sits right next to 'Haverbridge Lodge Guest'. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
+                "lookalike_network": "Your key-card sleeve names 'Haverbridge Lodge Guest'; 'Haverbridge Lodge FREE' is not that name. It has the strongest signal and shouts FREE in capitals, right next to the real one. Anyone can name a hotspot to look like the venue's, and a stronger signal says nothing about who runs it."
               },
               "ifTrusted": "Joining it would run your traffic through whoever set it up, and the sign-in page it opens is the next step of the trap.",
-              "reportReply": "Thanks. With no sign to tell you the real name, the move is to ask the front desk, or use your phone's hotspot, never to pick the strongest signal. Reporting it warns the next guest."
+              "reportReply": "Thanks. Your key-card sleeve names 'Haverbridge Lodge Guest', and this one isn't it. If a name isn't on the sleeve, ask the front desk or use your phone's hotspot, never pick the strongest signal. Reporting it warns the next guest."
             }
           },
           {
@@ -635,6 +636,12 @@
             "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
             "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened."
           }
+        },
+        "finished": "You have finished this part of Tarrowby's training. You can close this window.",
+        "flipMontageUnplayed": {
+          "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Typing your work password into its page would have sent it to whoever put the box there, and by the afternoon someone would have signed in as you from across town.",
+          "cafe_call": "You didn't get to the café, so Lorna's call never came and you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
+          "mind_laptop": "You didn't walk away from your laptop in the café, so you never chose whether to lock it. Here's what the unsafe choice would have led to: a screen left open on the table, where anyone at the next table could read your inbox without meaning to."
         },
         "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes."
       },
@@ -1029,11 +1036,11 @@
           "interactable": true,
           "active": true,
           "locked": false,
-          "observations": "A touch-screen training kiosk for the Tarrowby remote-working exercise: first two days on the road to walk through, then the public networks and sign-in pages to sort.",
+          "observations": "A touch-screen training kiosk for Tarrowby's remote-working training: first two days on the road to walk through, then the public networks and sign-in pages to sort.",
           "observationVariants": [
             {
               "condition": "globalVars.episode_e20_remote_and_mobile_working_defend_complete",
-              "value": "A touch-screen training kiosk for the Tarrowby remote-working exercise. Episode finished."
+              "value": "A touch-screen training kiosk for Tarrowby's remote-working training. Episode finished."
             }
           ],
           "minigameData": {

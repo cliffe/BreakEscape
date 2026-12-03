@@ -14,6 +14,16 @@
 .wifi-panel .wifi-panel-title-text { margin: 0 0 8px; font-family: 'Press Start 2P', monospace; font-size: 12px; font-weight: 400; color: var(--device-palette-accent); }
 .wifi-panel-pane { max-height: 60vh; overflow-y: auto; }
 .wifi-panel-row { cursor: pointer; }
+/* Rows sit on the device palette, not the triage browser mock's white card: the triage look hard-codes
+   a white row and dark ink, and the panel's own text inherits the frame's light ink, which left the
+   name and signal label pale on white. Every colour here is a --device-palette-* token. */
+.wifi-panel .tri-wifi-row { background: var(--device-palette-button); border: 2px solid var(--device-palette-edge); color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-ssid { color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-secured, .wifi-panel .tri-wifi-open { color: var(--device-palette-text); }
+.wifi-panel .tri-wifi-signal { color: var(--device-palette-dim); }
+.wifi-panel .tri-wifi-note { color: var(--device-palette-dim); }
+.wifi-panel .tri-wifi-bar { background: var(--device-palette-face); border-color: var(--device-palette-edge); }
+.wifi-panel .tri-wifi-bar.on { background: var(--device-palette-info); border-color: var(--device-palette-info); }
 .wifi-panel-row:focus-visible { outline: 2px solid var(--device-palette-accent); outline-offset: 2px; }
 .wifi-panel-empty { color: var(--device-palette-dim); list-style: none; }
 .wifi-panel .wifi-panel-button {
