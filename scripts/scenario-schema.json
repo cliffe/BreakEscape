@@ -586,6 +586,15 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} }
     },
+    "itemDrop": {
+      "type": "object",
+      "description": "Opt-in feedback for dropped items (systems/item-drop.js). Absent: unchanged behaviour, no notice.",
+      "properties": {
+        "doorwayNotice": { "type": "string", "minLength": 1, "description": "A sentence the game shows (a warning toast) when the player drops an item in or beside a doorway, where a needs-driven owner is unlikely to notice it. Absent or blank: nothing is shown. Write it in the scenario's own voice and name nobody (F-089)." }
+      },
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} }
+    },
     "npcNeedsSeed": {
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."

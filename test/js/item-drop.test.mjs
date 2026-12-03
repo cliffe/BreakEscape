@@ -15,7 +15,7 @@ for (const k of ['log', 'info', 'warn', 'debug']) console[k] = () => {};
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 globalThis.window = globalThis.window || {};
 globalThis.document = globalThis.document || { querySelector: () => null };
-const { dropTextureKey, ensureDropTexture, dropInventoryItem, persistDrop, evictOldDrops, MAX_DROP_COPIES_PER_ROOM, DROPPED_ITEM_TEXTURE } =
+const { dropTextureKey, ensureDropTexture, dropInventoryItem, persistDrop, evictOldDrops, MAX_DROP_COPIES_PER_ROOM, DROPPED_ITEM_TEXTURE, isDoorwayDrop, doorwayNoticeText } =
     await import(pathToFileURL(join(js, 'systems/item-drop.js')).href);
 
 // A Phaser-like scene: textures that exist, and a loader whose files on disk are `onDisk`.
@@ -576,4 +576,41 @@ test('a put out of range does nothing and says so', () => {
     const sprite = { scenarioData: { id: 'x', droppable: true } };
     assert.equal(putInventoryItem(sprite, 'box', { window: w }), null);
     assert.equal(events.length + removes.length + removed.length, 0);
+});
+
+// ---- F-089: opt-in doorway notice (itemDrop.doorwayNotice) ----
+test('isDoorwayDrop: overlapping or within the margin of a door or a shared strip, not clear of it', () => {
+    const door = { x: 100, y: 0, w: 32, h: 32 };
+    assert.equal(isDoorwayDrop({ x: 110, y: 10, w: 16, h: 16 }, { avoid: [door] }), true, 'on the door');
+    assert.equal(isDoorwayDrop({ x: 140, y: 10, w: 16, h: 16 }, { avoid: [door] }), true, 'beside it, inside the margin');
+    assert.equal(isDoorwayDrop({ x: 200, y: 10, w: 16, h: 16 }, { avoid: [door] }), false, 'well inside the room');
+    assert.equal(isDoorwayDrop({ x: 10, y: 10, w: 16, h: 16 }, { avoid: [] }), false);
+    assert.equal(isDoorwayDrop({ x: 10, y: 10, w: 16, h: 16 }, {}), false);
+});
+
+test('doorwayNoticeText: only a non-blank string under itemDrop.doorwayNotice', () => {
+    assert.equal(doorwayNoticeText(undefined), null);
+    assert.equal(doorwayNoticeText({}), null);
+    assert.equal(doorwayNoticeText({ itemDrop: {} }), null);
+    assert.equal(doorwayNoticeText({ itemDrop: { doorwayNotice: '  ' } }), null);
+    assert.equal(doorwayNoticeText({ itemDrop: { doorwayNotice: true } }), null);
+    assert.equal(doorwayNoticeText({ itemDrop: { doorwayNotice: ' Not in a doorway. ' } }), 'Not in a doorway.');
+});
+
+test('a doorway drop shows the scenario sentence only when the scenario opts in', async () => {
+    const run = async (scenario, id) => {
+        const scene = fakeScene(['icon_x']);
+        world(scene);
+        const alerts = [];
+        window.gameAlert = (...a) => alerts.push(a);
+        window.gameScenario = scenario;
+        window.rooms.lab.doorSprites = [{ x: 50, y: 60, displayWidth: 32, displayHeight: 32, active: true }];
+        dropInventoryItem(trayEl({ id, type: 'usb', name: 'Tide table', sprite: 'icon_x', droppable: true }));
+        await window.rooms.lab.objects[id]._dropSync;
+        return alerts.map(a => a[0]);
+    };
+    assert.deepEqual(await run({ itemDrop: { doorwayNotice: 'Too close to the door.' } }, 'dw_a'), ['Dropped Tide table', 'Too close to the door.']);
+    assert.deepEqual(await run({}, 'dw_b'), ['Dropped Tide table'], 'no key: unchanged');
+    assert.deepEqual(await run(undefined, 'dw_c'), ['Dropped Tide table'], 'no scenario: unchanged');
+    delete window.gameScenario;
 });
