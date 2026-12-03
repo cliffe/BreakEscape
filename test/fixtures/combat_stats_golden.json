@@ -3565,6 +3565,83 @@
     "guard"
    ]
   },
+  "test_combat_arena": {
+   "hostile": {
+    "arena_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000
+    },
+    "arena_guarded": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "guarded",
+     "maxHP": 150,
+     "currentHP": 150,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 3200
+    },
+    "arena_slugger": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 2600
+    },
+    "arena_cower": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 120,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "cower",
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 1200
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_complex_multidirection": {
    "hostile": {},
    "defaultNpcs": []
