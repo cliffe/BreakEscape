@@ -569,7 +569,9 @@ these emit the same event, and `deduction_server` cannot be filtered alone, sinc
   `startIntelBoardMinigame` (`minigame-starters.js:1227-1250`) gets the item rather than defaulting to recon. Unlike a
   real click it skips the item menu and emits no `object_interacted` (`interactions.js:934`); the only shipped trigger
   on that event for a case file is the lodge's `t_lodge_board_read`, and the lodge has no button. F1 also hides the
-  button whenever the scenario's `triggers` hold an `object_interacted` trigger on `objectType: "case-file"`. In the
+  button whenever the scenario's `triggers` hold an `object_interacted` trigger on `objectType: "case-file"`, or any
+  `eventMappings` entry has `eventPattern: "object_interacted"` with a condition that mentions `case-file`. Eighteen
+  scenarios map that event (among them ca09, ca12, ca14, ceo_exfil and demo_access_tour); none targets a case file today. In the
   lodge the board is a room object (`lodge_board`, with its `t_lodge_board_read` trigger), so there is no button,
   just "+N more on the board".
 - **Keyboard and screen readers.** Outside minigames the card's X and button sit in the tab order (nothing is
@@ -601,7 +603,7 @@ words are engine constants in F1's module (overriding them would be a B2 schema 
 | Packet | Files it owns | Needs |
 |---|---|---|
 | B3b Restore tag | `deduction-runtime.js`: source `deduction_restore` on `reconcileEarned`'s grant and on `savedEntries`' sends; `loadSettled()` (created at install: the `game_loaded` chain, a queue sentinel, resolved in `.finally`, a 10 s cap from `game_loaded`, cleared by `uninstall()`); the chat scene types exported (`CHAT_SCENES`, used by `isChat` at `:1087`); its runtime test | B3 (landed) |
-| F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, its install as its own try after the doom-bar block in `core/game.js` (`:1968-1969`); the setting: `casePopups` in `DEFAULTS` (`ui/display-settings.js:38`), its toggle in `ui/game-menu.js` (`:176-184`) and in the reset (`:204`); the two PNGs; `deduction-moments.test.mjs`; `tools/playtest/showcase/bridge-deduction-moments.jsonl` | A1, A2, B1, B3b, C9; combat P1 first (it edits `display-settings.js` and `hud-lanes.js`), F1 rebases on it |
+| F1 Find and link moments | new `ui/deduction-moments.js` (listener, queue, stamp, card; injects its own `<link>`), new `css/deduction-moments.css`, new `ui/pixel-tooltip.js`, its install as its own try after the doom-bar block in `core/game.js` (`:1968-1969`); the setting: `casePopups` in `DEFAULTS` (`ui/display-settings.js:38`), its toggle in `ui/game-menu.js` (`:176-184`) and in the reset (`:204`); the two PNGs; `deduction-moments.test.mjs`; `tools/playtest/showcase/bridge-deduction-moments.jsonl` and `deduction-moments-reload-proof.mjs` | A1, A2, B1, B3b, C9; combat P1 first (it edits `display-settings.js` and `hud-lanes.js`), F1 rebases on it |
 | F2 Board hover text | `deduction-icon-view.js` (tile, key and stamp tooltips through `pixel-tooltip.js`), its view test | B1, F1 |
 
 C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6). Combat P1 also owns
@@ -631,7 +633,10 @@ C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6)
   value or "fits"; over random held sets, the card's tiles equal the board model's.
 - **Moments bridge** (`bridge-deduction-moments.jsonl` over C9's scenario, which gets one object per route): a trigger
   grant, a container take, an ink `#grant_fact`, a route claim granting three suspects' cells, a wrong-route claim
-  the server refuses (nothing drawn), a hostile to hold the card mid-fight, and three reload and retry cases:
+  the server refuses (nothing drawn), a hostile to hold the card mid-fight. The jsonl bridge has no route, abort or
+  reload commands, so the three reload and retry cases are a short Playwright script beside it,
+  `tools/playtest/showcase/deduction-moments-reload-proof.mjs` (owned by F1), using `page.route` and `page.unroute`
+  as `tools/playtest/fridge-drop-live-proof.mjs` does:
   - *Resent claim.* Route `POST /deduction/fact` (matched by pathname) to abort, click a route object, check the
     `ded_pf` entry is kept (`keepsEntry`, `deduction-runtime.js:543`), then unroute (a route outlives a reload) and
     reload. The load flush must answer the claim within the settle window (`ded_pf` cleared, the cell held) and draw
@@ -641,8 +646,8 @@ C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6)
     `se_intel_` from them (`deduction_eval.rb:649`). The bridge fails closed if the confirmed sync does not arrive or
     the global is true again after the reload. Then assert the `[deduction] restored server-earned cells` log line
     (`:251`) and no stamp or card.
-  - *Late retry.* Without a reload: abort a live claim, unroute, trigger a sync so `onSyncOk` resends it after the
-    settle window. It is answered as a restoring claim: toast, no stamp or card (intended: §11.1).
+  - *Late retry.* Without a reload: await `runtime.loadSettled()`, abort a live claim, unroute, then call
+    `window.stateSync.sync()` so `onSyncOk` resends it. It is answered as a restoring claim: toast, no stamp or card (intended: §11.1).
 - **Live (lodge, 1280, 390 and 360 px)**: an OSINT pin, the door log read (trigger), a barman talk grant (the card
   waits for the chat to close), a mail highlight; screenshots of the stamp in a reader and a full-row card;
   keyboard-only and reduced-motion passes. BC4 asks: "Did the pop-ups help, or get in the way?" and "Which moment
