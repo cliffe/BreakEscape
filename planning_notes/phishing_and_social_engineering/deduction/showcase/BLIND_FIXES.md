@@ -1,9 +1,9 @@
-# Showcase blind-playtest fixes: SC1, SC3, SC6 (rev 2.1)
+# Showcase blind-playtest fixes: SC1, SC3, SC6 (rev 2.2)
 
 Design pass, 3 December 2026. This pass plans the fixes; it builds nothing. The sources are the three blind runs
 (`/data/tmp/scratch/ded-bl/{sc1,sc3,sc6}/session.jsonl`, all calls right), `SHOWCASE_PLAN.md` §0, §2, §4 and §7,
 the case sheets, the scenarios and the engine. Rev 2 answers review round 1 (`reviews/BLIND_FIXES_R1.md`,
-d6dd18fb3); rev 2.1 answers round 2 (the "Round 2 (delta)" section, 85ccdfd9f). Every line number in rev 2 was re-checked at branch head `ed23cb2d1`; packets re-read before they edit.
+d6dd18fb3); rev 2.1 answers round 2 (the "Round 2 (delta)" section, 85ccdfd9f); rev 2.2 answers round 3 (the "Round 3 (delta)" section, fa3f2acf2). Every line number in rev 2 was re-checked at branch head `ed23cb2d1`; packets re-read before they edit.
 
 **The goal.** Each showcase must show its feature so that a newcomer feels it. SC1 is the board and counting, SC3 is
 favours, and SC6 is the reporting channels. Fun and clear, not hard.
@@ -18,6 +18,24 @@ changes **no server output**: the one server change in rev 1 (E2-e) is now scena
 **Step counts.** Rev 2 counts every critical path by `SHOWCASE_PLAN.md` §0.5 (`:201-203`: talk, read, open, pick
 up; a minigame is one plus its own steps) and, as SC2's sheet does (`SC2_CASE_SHEET.md:25`), **every confirm
 counts**. The cap is 25.
+
+---
+
+## What changed in rev 2.2
+
+Review round 3 (delta): 0 blockers, 3 majors, 5 minors. All data and ink; **no engine change**. The one server-side
+data change is a `set_global` in Pike's `onBackfire`, which is scenario data and stays on the server.
+
+| Finding | Rev 2.2 change | Where |
+|---|---|---|
+| **R3-M1** the taped-box credits line ships with `music.events` and names Pike's item | Both endings' line becomes "The drop parcel left the building with a member you helped." The packet audit now counts an item-specific line in **any** shipped field, conditioned or not | 2.1 step 3 audit, step 4 |
+| **R3-M2** HaX's "that box" and Lunt's "a parcel" fit only Pike's item | Both name the event: HaX "The member you helped has just walked out, and pages are missing from the parcel book..."; Lunt's choice "[Someone I helped has just walked out, and the parcel book's been torn...]". Audit greps `box`, `charger`, `taped`, `keycard`, `card`, `parcel` | 2.1 step 3 |
+| **R3-M3** the `favour_done` branch raced the unawaited favour tag | `sc3_developer_left` is set by Pike's server-only `onBackfire`. The client ink branch, `sc3_drop_walked` and the `sc3_drop_away` `VAR` in the askers' ink are removed. Halloway's `sc3_manager_left` is declared and mapped identically and never set (neither walk-out is client-driven). Packet checks whether `setVisible` fires while a chat is open | 2.1 step 3 |
+| R3-m1 parity probe fails on the reward difference | Parity is "identical after swapping role and item tokens", with Halloway's guest-card hand-over the one accepted difference | bridge jobs |
+| R3-m2 Lunt's key line repeatable; ink lacks the VAR | Once-guard `not sc3_pedestal_key_given`; `sc3_courier.ink` declares `VAR sc3_drop_away` and the guard | 2.1 step 3 |
+| R3-m3 shelf variant contradicts the story | Variant cut | 2.1 step 3 |
+| R3-m4 HaX pass barks lacked a named condition | Conditioned on `!globalVars.deduction_favour_sc3_manager && !globalVars.deduction_favour_sc3_developer` and its negation | 2.1 step 1 |
+| R3-m5 Halloway's note lacked `globalVars.` | Prefix added | 2.1 step 4 |
 
 ---
 
@@ -136,9 +154,10 @@ does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
      `set_global sc3_it_pass_sent true`. A timer `give_item` is a declared grant the server accepts
      (`declared_grants.rb:12-14`, `games_controller.rb:3968-3982`), so the RFID check stays on the server. HaX gets a
      phone bark mapping on `sc3_it_pass_sent`: "Building IT have sent you a pass for the cupboard. It's in your kit."
-     The bark is conditioned on the cupboard still being locked; if a favour opened it first, the bark says
-     "Building IT sent a pass anyway. It's in your kit, if you need it." `sc3_hax_cupboard_asked`,
-     `sc3_it_pass_sent`, `sc3_drop_away`, `sc3_drop_walked`, `sc3_manager_left` and `sc3_developer_left` are all
+     The bark is conditioned on `!globalVars.deduction_favour_sc3_manager && !globalVars.deduction_favour_sc3_developer`
+     (no favour taken yet: both favours open the cupboard; R3-m4); with that false, the bark says "Building IT sent a pass
+     anyway. It's in your kit, if you need it." `sc3_hax_cupboard_asked`,
+     `sc3_it_pass_sent`, `sc3_drop_away`, `sc3_manager_left` and `sc3_developer_left` are all
      declared in `globalVariables` (R2-m4).
      The 90 s wait is enforced by the client only (a declared grant can be claimed early); the case sheet records
      that this is accepted under the cheat policy.
@@ -170,8 +189,8 @@ does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
      its own lock: `requires` (`:577`) becomes `sc3_pedestal_lock`, and Ezra Lunt carries the only key
      (`itemsHeld`: `{ "type": "key", "id": "sc3_pedestal_key", "name": "Ezra's pedestal key", "opens_lock":
      "sc3_pedestal_lock", "takeable": true }`). In `sc3_courier.ink`, a choice
-     `{sc3_drop_away and not sc3_courier_released and not deduction_closed} [Someone I helped just walked out with a parcel. Can I see your scanner?]`
-     leads to "They did what? I signed that in. Here, my pedestal key. The scanner logs every signature."
+     `{sc3_drop_away and not sc3_courier_released and not sc3_pedestal_key_given and not deduction_closed} [Someone I helped has just walked out, and the parcel book's been torn. Can I see your scanner?]`
+     leads to "Torn? I signed half of that book in. Here, my pedestal key. The scanner logs every signature."
      `#give_item:key` (Halloway's hand-over shape, `sc3_manager.ink:71`). It names no one and genders no one (R2-M1).
      The line is **conditioned**, so DL8's
      `freely_given` (`deduction.rb:2064-2075`) does not count the pedestal as an opening room. Before the drop,
@@ -191,34 +210,44 @@ does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
      unlock. After the drop the same slot is the neutral key line above (the two conditions are exclusive, so only
      one shows). Both are conditioned and grant nothing, so DL8 is unchanged. The careful bridge asserts the
      refusal.
-   - **Whoever's favour it was leaves with the box, in identical data (R1 m10, R2-M1).** The server withholds
+   - **Whoever's favour backfires leaves, set on the server (R1 m10, R2-M1, R3-M3).** The server withholds
      `onBackfire` because it says who is guilty (`deduction_case.rb:484-486`, `PUBLIC_FAVOUR_KEYS`, `:28`), but ink,
-     `eventMappings` and globals are all client files. Rev 2's Pike-only `favour_done` branch, `sc3_pike_left`,
-     mappings and Lunt's choice text would have told anyone reading them that only Pike's favour loosens the drop,
-     and broke P-e's identical shape. So the data is the same for both askers and keyed on **the NPC's own role**,
-     never on guilt:
-     - Both `favour_done` knots (`sc3_manager.ink:66-71`, `sc3_developer.ink:63-64`) declare the same
-       `VAR sc3_drop_away` and `VAR sc3_drop_walked` and carry the same branch:
-       `{ sc3_drop_away and not sc3_drop_walked: "Cheers. I'll be off, then." #set_global:sc3_<role>_left:true
-       #set_global:sc3_drop_walked:true #exit_conversation }`, with `<role>` = `manager` / `developer`. It runs once,
-       in the hand-over exchange. If the innocent's favour comes after the guilty one has already walked,
-       `sc3_drop_walked` stops them leaving too.
-     - Both NPCs get the same two `setVisible: false` mappings on their own `sc3_<role>_left` (and on
-       `room_entered:sc3_floor` with that condition), so nobody vanishes mid-line. Both globals are declared.
-       The packet checks whether `sc3_drop_away` has reached the client before `favour_done` renders
-       (`deduction-runtime.js:1128-1150`); if not, **both** knots get the same one extra line first, and the bridge
-       asserts the farewell shows before the NPC is hidden.
+     `eventMappings` and globals are client files. So the client data is the same for both askers and keyed on **the
+     NPC's own role**, never on guilt, and **no client-side ink decides who leaves** (rev 2.1's `favour_done` branch
+     raced the unawaited `#deduction_favour` tag, `chat-helpers.js:799-806`, and a slow answer could send the innocent
+     asker out):
+     - Pike's `onBackfire` (server-only) gains `{ "type": "set_global", "key": "sc3_developer_left", "value": true }`
+       beside `sc3_drop_away`. The server sets it only for the favour that backfired. Halloway's favour never backfires,
+       so her `sc3_manager_left` is declared, mapped and never set: identical client shape, and the walk-out is
+       server-driven for both or for neither. Nothing is awaited by the client.
+     - **No** `VAR sc3_drop_walked`, **no** `sc3_drop_away` `VAR` and **no** walk-out branch in either `favour_done`
+       knot: the two knots stay as they are apart from the reward lines.
+     - Both NPCs get the same farewell bark mapping on their own `sc3_<role>_left` ("Cheers. I'll be off, then.") and the
+       same `setVisible: false` pair: on the global change once the chat has closed, and on `room_entered:sc3_floor`
+       with that condition. Both globals are declared. **Packet check:** whether a mapping's `setVisible` on a global
+       change fires while the asking chat is open (effects run with it open, `deduction-runtime.js:967-969`). If it
+       does, hide only on the next `room_entered` and on the conversation's end, and the bridge asserts the farewell
+       shows before the NPC goes.
      - What a file-reader learns is only that a favour can let the drop loose, which the HaX warning already says. Who
-       it happens for is a runtime fact (what the server's `onBackfire` set), not a data difference.
-   - HaX gets a phone bark on each `_left` global (two mappings, the same text) that names no one: "The member you
-     helped just walked out with that box. Pages are missing from the parcel book. Ezra's scanner keeps its own
-     record, if he's still about."
-   - The post shelf (`:543-554`) gets an `observationVariants` entry on `sc3_drop_away`: "A parcel sat here a minute
-     ago." (Not "charger box", which is Pike's item only.)
-   - **Packet audit (R2-M1).** Grep every client-served SC3 file (the story JSON, the scenario's `eventMappings`,
-     `globalVariables`, observations and credits) for a string or condition that only one asker can reach, or that
-     names a suspect in a guilt-dependent line. The existing taped-box credits line is checked in this audit: if it
-     ships to the client unconditioned, it moves to the server-only `debrief.notes` or becomes neutral.
+       it happens for is a runtime fact (what the server's `onBackfire` set).
+   - **HaX's bark (R3-M2)** on each `_left` global (two mappings, the same text) names the event, not the item or
+     anyone: "The member you helped has just walked out, and pages are missing from the parcel book. Ezra's scanner
+     keeps its own record, if he's still about." **Lunt's choice** reads "[Someone I helped has just walked out, and the
+     parcel book's been torn. Can I see your scanner?]" and he answers "Torn? I signed half of that book in. Here, my
+     pedestal key. The scanner logs every signature." This replaces the earlier "walked out with a parcel" wording, which
+     only Pike's item fitted. Lunt's key line carries a once-guard `not sc3_pedestal_key_given` (a declared global set on
+     the line), so it cannot be taken twice (R3-m2), and `sc3_courier.ink` declares `VAR sc3_drop_away` and
+     `VAR sc3_pedestal_key_given`.
+   - **The shelf variant is cut (R3-m3).** The shelf is "Empty today" (`erb:552`) and the parcel left it on Tuesday, so
+     "a parcel sat here a minute ago" would be false. HaX's bark already says what happened.
+   - **Packet audit (R2-M1, R3-M1).** Grep every client-served SC3 file, **conditioned or not** (the story JSON, ink
+     JSON, `eventMappings`, `globalVariables`, observations, `itemsHeld`, `music.events` and their credits, both endings),
+     for a string or condition that only one asker can reach, or that names a suspect or an item that only one asker
+     carries. **An item-specific line in any shipped field counts as a tell**: a condition hides a line at runtime, never
+     its text, and the bootstrap filters only `flags`, `acknowledgedClues`, `accountProfiles`, `roles` and `credentials`
+     (`game.rb:2745-2766`). Grep the shipped SC3 text for `box`, `charger`, `taped`, `keycard`, `card` and `parcel` near
+     `_left` or `sc3_drop_away`. Item-specific telling lives only in server-only fields (Pike's `debriefLine`,
+     `debrief.notes`, `closingLine`).
 4. **The ending reflects it (data, no engine change).**
    - `strings.noBlameAllRight` (`:1319`) loses "The drop is shut down": drop the override, so the engine default
      "Every call matched the evidence." (`deduction-strings.js:205`) shows on both paths.
@@ -236,12 +265,13 @@ does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
      you a favour too. His charger box was the drop parcel. Fetching it would have cost you two pages of the parcel
      book, and the drop would have walked out with him." A player who never met Pike sees nothing. Notes come only
      in the post-close reveal (`deduction_case.rb:144-161`), so nothing leaks, and no engine change is needed.
-   - **Halloway's note (R2-m5).** On `sc3_manager`, condition `sc3_manager_asked && !deduction_favour_sc3_manager`:
+   - **Halloway's note (R2-m5).** On `sc3_manager`, condition `globalVars.sc3_manager_asked && !globalVars.deduction_favour_sc3_manager` (the `globalVars.` prefix, as the other notes; R3-m5):
      "Wren Halloway asked a favour too. It would have cost nothing: she was clear." With Pike's, this completes the
      closing line's lesson and keeps the notes symmetric. `sc3_manager_asked` is declared and set by her ask, as
      `sc3_developer_asked` is.
    - Credits (`:100-113`): "Every call was right." gains `"condition": "!globalVars.sc3_drop_away"`; with the drop
-     away it reads "You named the Collector. The parcel was already gone." The existing taped-box line stays.
+     away it reads "You named the Collector. The parcel was already gone." The taped-box credits line (`:110-113`, `:151-154`) goes: in both endings, with the drop away, it reads "The drop parcel
+     left the building with a member you helped." (R3-M1; it names no item.)
    - `twistNote` (`:1234`) becomes "A favour for the wrong member cost you two pages of the parcel book, and the drop
      walked out with him."
    - `closingLine` (`:1322`), last sentence (R1 M2): "And a favour's reward is the same whoever asks: it could not
@@ -257,9 +287,9 @@ does, lengthen the pass wait to about 120 s (the van timer is at 180 s).
   picking up the pass come in). The packet recounts in the sheet.
 - Bridge jobs: `showcase-favours` (careful) asks HaX at the first tip, waits for the pass **in real time**
   (there is no timer fast-forward in the bridge), and asserts Lunt's refusal before the drop (R2-M2); a **parity
-  probe** asserts that both askers' ink has identical `VAR` lists and `favour_done` branches, and that both have
+  probe** asserts that both askers' ink is identical after swapping the role and item tokens, with Halloway's guest-card hand-over (`sc3_manager.ink:66-72`, `sc3_has_spare_keycard`, `sc3_keycard_returned`) the one listed, accepted difference (the reward differs by NPC, not by guilt; R3-m1), and and that both have
   the same `setVisible` and bark mapping shapes, as SC6's job 1 step 2 does (`SC6_CASE_SHEET.md:602`; R2-M1); `showcase-favours-backfire` asserts the farewell line, then Pike
-  hidden, the bark, the shelf variant, Lunt's key line and the recovery, and the drop-away debrief note and credits
+  hidden (whether the hide waits for the chat to close, per the `setVisible` check), the bark, Lunt's key line (once only) and the recovery, and the drop-away debrief note and credits
   line; a new `showcase-favours-lost` releases Lunt first, takes Pike's favour, and asserts Lunt's key line is
   absent, then takes Halloway's favour and asserts it still clears her (R2-m1); a new `showcase-favours-declined` asks Pike, does not fetch, and asserts the dodged-bullet note.
 
