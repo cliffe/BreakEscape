@@ -740,6 +740,22 @@ test('H-m7: the rise that caused a mark toasts before the mark does', async () =
     h.uninstall();
 });
 
+test('H-m7: with a chat open the mark queues as info behind the cause (a warning would show first)', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], [{ source: 'w', amount: 25, reason: 'Wrong call.', level: 35 }]), 1);
+    assert.equal(alerts.length, 2);
+    assert.equal(alerts[0].title, 'Tide rises', 'the cause first');
+    assert.equal(alerts[0].type, 'info');
+    assert.equal(alerts[1].type, 'info', 'the mark is held in the same queue as the cause, so it cannot overtake it');
+    window.MinigameFramework.currentMinigame = null;
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], []), 2);
+    assert.equal(alerts[2].type, 'warning', 'no cause toast with it, or an idle player: the mark stays a warning');
+    h.uninstall();
+});
+
 test('H-n1: a folded toast collapses a repeated reason', async () => {
     reset();
     const sync = wired();

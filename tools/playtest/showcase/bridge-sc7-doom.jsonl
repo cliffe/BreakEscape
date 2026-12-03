@@ -43,6 +43,7 @@
 {"cmd": "enter", "room": "sc7_culvert"}
 {"cmd": "enter", "room": "sc7_sluice"}
 {"cmd": "eval", "fn": "async () => { /* D10 the player walked the culvert into the sluice room */ return window.__test.getState().room==='sc7_sluice'; }"}
+{"cmd": "screenshot", "path": "/data/tmp/scratch/ded-dbg4/sluice-room-doom.png"}
 {"cmd": "note", "message": "R1 reload after the mark"}
 {"cmd": "sync"}
 {"cmd": "waitFor", "kind": "condition", "fn": "() => { window.__preReload = true; setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 120); return true; }"}

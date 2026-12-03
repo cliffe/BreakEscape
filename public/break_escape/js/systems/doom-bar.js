@@ -155,14 +155,17 @@ export function installDoomBar({
         if (riseTimer) { clearTimeout(riseTimer); riseTimer = null; }
         const list = riseBuf; riseBuf = [];
         if (shown) foldRises(list); else heldRises.push(...list);
+        return shown ? list.length : 0;
     }
     function queueRise(entries) {
         for (const e of entries) riseBuf.push({ amount: e.amount, reason: e.reason });
         if (!shown) { flushRises(); return; } // held: folded when the bar is first shown
         if (!riseTimer) riseTimer = setTimeout(() => { riseTimer = null; flushRises(); }, riseFoldMs);
     }
-    function markToast(m) {
-        alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), 'warning', 6000);
+    // type: 'warning' shows at once, even over an open chat, while the cause's info toast waits for the panel to close
+    // (notifications.js HOLDABLE_TYPES). After a cause toast with the player busy the mark queues as 'info' behind it.
+    function markToast(m, type = 'warning') {
+        alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), type, 6000);
     }
     function refreshShown() {
         if (!installed || shown) return;
@@ -268,12 +271,14 @@ export function installDoomBar({
         if (fresh) for (const id of view.crossed) ids.add(id);
         const passed = [...ids].filter((id) => !announced.has(id))
             .sort((a, b) => ((thresholdById.get(a) || {}).at || 0) - ((thresholdById.get(b) || {}).at || 0));
-        if (passed.length && shown) flushRises(); // H-m7: the rises that caused the mark toast before the mark does
+        // H-m7: the rises that caused the mark toast before the mark does; with a chat open the cause is held, so the mark waits behind it
+        const causeToasted = passed.length && shown ? flushRises() > 0 : false;
+        const markType = causeToasted && !playerIdle() ? 'info' : 'warning';
         for (const id of passed) {
             announced.add(id);
             const t = thresholdById.get(id) || { id, at: 0, label: id };
             const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
-            if (shown) markToast(m); else heldMarks.push(m);
+            if (shown) markToast(m, markType); else heldMarks.push(m);
             emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
             emit(`doom_threshold:${id}`, { id, at: m.at, label: m.label, toast: m.toast, held: !shown }); // design 4: a top-level trigger can match `on: doom_threshold:<id>`
         }
