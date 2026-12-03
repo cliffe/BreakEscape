@@ -20,6 +20,7 @@ VAR lodge_got_tin = false
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
+VAR wrona_caught = false
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -167,4 +168,16 @@ Tomasz Wrona: Goodbye. #exit_conversation
 
 === wrona_leave ===
 Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
+-> hub.topics
+
+=== caught_bag ===
+// Caught picking the duffel in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_wrona_wary.
+// A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ ded_l_wrona_named: -> hub.topics }
+{ not wrona_caught:
+    Tomasz Wrona: That is my bag, friend. Pilots do not like hands in their kit. #delivery: low, steady
+- else:
+    Tomasz Wrona: I told you once. The sea is more patient than I am. #delivery: flat
+}
+~ wrona_caught = true
 -> hub.topics

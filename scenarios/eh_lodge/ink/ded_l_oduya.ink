@@ -20,6 +20,7 @@ VAR lodge_got_umbrella = false
 VAR oduya_asked = false
 VAR oduya_given = false
 VAR oduya_met = false
+VAR oduya_caught = false
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -171,4 +172,16 @@ Delphine Oduya: Good night. #exit_conversation
 
 === oduya_leave ===
 Delphine Oduya: Enjoy the evening. Don't lean on the display case; the glass is older than the Society. #exit_conversation
+-> hub.topics
+
+=== caught_bag ===
+// Caught picking the briefcase in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_oduya_wary.
+// A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ ded_l_oduya_named: -> hub.topics }
+{ not oduya_caught:
+    Delphine Oduya: Put that down. That briefcase has been in my family longer than the Society. #delivery: cool, clipped
+- else:
+    Delphine Oduya: Again? I'm beginning to take it personally. #delivery: dry
+}
+~ oduya_caught = true
 -> hub.topics

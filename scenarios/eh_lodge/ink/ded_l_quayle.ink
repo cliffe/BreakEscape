@@ -25,6 +25,7 @@ VAR lodge_got_cane = false
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
+VAR quayle_caught = false
 
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
@@ -177,4 +178,16 @@ Prof. Harriet Quayle: Good evening. #exit_conversation
 
 === quayle_leave ===
 Prof. Harriet Quayle: Mind the third stair on your way out. It has opinions. #exit_conversation
+-> hub.topics
+
+=== caught_bag ===
+// Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_quayle_wary.
+// A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ ded_l_quayle_named: -> hub.topics }
+{ not quayle_caught:
+    Prof. Harriet Quayle: That is my handbag. Whatever you think you are doing with it, stop. #delivery: cold, precise
+- else:
+    Prof. Harriet Quayle: I did say stop. The committee will hear of this, quietly. #delivery: icy
+}
+~ quayle_caught = true
 -> hub.topics

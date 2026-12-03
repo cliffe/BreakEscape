@@ -20,6 +20,7 @@ VAR lodge_got_notebook = false
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
+VAR hargreaves_caught = false
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -167,4 +168,16 @@ Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
 
 === hargreaves_leave ===
 Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
+-> hub.topics
+
+=== caught_bag ===
+// Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_hargreaves_wary.
+// A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ ded_l_hargreaves_named: -> hub.topics }
+{ not hargreaves_caught:
+    Mei Lin Hargreaves: Um, that's my tote! Please don't. There's nothing in it, I mean there's a lot in it, but it's mine! #delivery: flustered
+- else:
+    Mei Lin Hargreaves: Please stop. I'll have to tell someone if you don't. #delivery: anxious, firm
+}
+~ hargreaves_caught = true
 -> hub.topics

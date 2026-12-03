@@ -379,13 +379,13 @@
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake."}
+            {"type": "hint", "title": "Notice board", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
           ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake."
+          "text": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."
         },
         {
           "type": "notes",
@@ -613,11 +613,7 @@
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
             }
           ],
-          "needsHome": {
-            "x": 5.5,
-            "y": 3.4,
-            "room": "lodge_hall"
-          },
+          "needsHome": "lodge_menon_bag",
           "needs": {
             "caffeine": {
               "decayPerMin": 8,
@@ -678,8 +674,19 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_returned_post:ded_l_menon",
-              "condition": "data.playerNearby === true",
+              "_comment": "Caught picking the owner's own bag in view (B1, L4/L5 R1): the pick stops, the owner's caught_bag knot opens. Repeatable, short cooldown, as m02's Val.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "caught_bag",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag'",
+              "setGlobal": {
+                "ded_l_menon_wary": true
+              },
+              "onceOnly": false,
+              "cooldown": 250
+            },
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_menon",
               "cooldown": 30000,
               "bark": "Hey! You're hovering by my bag. Hands where I can see them.",
               "setGlobal": {
@@ -714,7 +721,7 @@
                 "host": "Members' Night raffle page",
                 "note": "Signed in on the page the raffle card points at, then scanned at the drum."
               },
-              "bark": "A raffle card? I'll scan it at the drum."
+              "bark": "Scanned. Fingers crossed for that first edition."
             },
             {
               "eventPattern": "workstation_owner_returned:lodge_av_dock",
@@ -740,13 +747,14 @@
           "name": "Coffee cup",
           "takeable": false,
           "position": {
-            "x": 3.2,
-            "y": 1.6
+            "x": 5.5,
+            "y": 1.4
           },
           "observations": "A coffee cup on the AV desk.",
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_b",
+          "fingerprintOwnerName": "R. Menon",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -836,7 +844,7 @@
             "x": 3.2,
             "y": 5.2
           },
-          "observations": "The pilots' tide clock by the sea window.",
+          "observations": "The pilots' tide clock on the west wall.",
           "sprite": "wall_clock1",
           "affordance": {
             "accepts": [
@@ -939,7 +947,7 @@
             55,
             35
           ],
-          "difficulty": "medium",
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -1085,11 +1093,7 @@
               "observations": "Oduya Books' spring catalogue, with her card tucked inside."
             }
           ],
-          "needsHome": {
-            "x": 3.4,
-            "y": 5.6,
-            "room": "lodge_bar"
-          },
+          "needsHome": "lodge_oduya_briefcase",
           "needs": {
             "fresh_air": {
               "decayPerMin": 5,
@@ -1133,8 +1137,19 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_returned_post:ded_l_oduya",
-              "condition": "data.playerNearby === true",
+              "_comment": "Caught picking the owner's own bag in view (B1, L4/L5 R1): the pick stops, the owner's caught_bag knot opens. Repeatable, short cooldown, as m02's Val.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "caught_bag",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'lodge_oduya_briefcase'",
+              "setGlobal": {
+                "ded_l_oduya_wary": true
+              },
+              "onceOnly": false,
+              "cooldown": 250
+            },
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_oduya",
               "cooldown": 30000,
               "bark": "My stool, my briefcase. Step away, please.",
               "setGlobal": {
@@ -1169,7 +1184,7 @@
                 "host": "Members' Night raffle page",
                 "note": "Signed in on the page the raffle card points at, then scanned at the drum."
               },
-              "bark": "A raffle card? I'll scan it at the drum."
+              "bark": "Scanned. Fingers crossed for that first edition."
             }
           ]
         },
@@ -1194,11 +1209,7 @@
               "observations": "An old pilot's harbour lamp, brass and salt-stained, long retired. A thank-you from Tomasz Wrona."
             }
           ],
-          "needsHome": {
-            "x": 6.4,
-            "y": 5.6,
-            "room": "lodge_bar"
-          },
+          "needsHome": "lodge_wrona_duffel",
           "needs": {
             "fresh_air": {
               "decayPerMin": 7,
@@ -1236,8 +1247,19 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_returned_post:ded_l_wrona",
-              "condition": "data.playerNearby === true",
+              "_comment": "Caught picking the owner's own bag in view (B1, L4/L5 R1): the pick stops, the owner's caught_bag knot opens. Repeatable, short cooldown, as m02's Val.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "caught_bag",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'lodge_wrona_duffel'",
+              "setGlobal": {
+                "ded_l_wrona_wary": true
+              },
+              "onceOnly": false,
+              "cooldown": 250
+            },
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_wrona",
               "cooldown": 30000,
               "bark": "You are standing by my bag. Pilots notice these things.",
               "setGlobal": {
@@ -1272,7 +1294,7 @@
                 "host": "Members' Night raffle page",
                 "note": "Signed in on the page the raffle card points at, then scanned at the drum."
               },
-              "bark": "A raffle card? I'll scan it at the drum."
+              "bark": "Scanned. Fingers crossed for that first edition."
             }
           ]
         }
@@ -1291,6 +1313,7 @@
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_a",
+          "fingerprintOwnerName": "H. Quayle",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -1308,6 +1331,7 @@
         {
           "type": "notes",
           "id": "lodge_bar_nibbles",
+          "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
           "takeable": false,
           "position": {
@@ -1328,7 +1352,7 @@
             }
           },
           "offWhen": {
-            "deduction_closed": false
+            "lodge_snacks_out": false
           }
         },
         {
@@ -1375,7 +1399,7 @@
             55,
             35
           ],
-          "difficulty": "medium",
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -1396,7 +1420,7 @@
             {
               "type": "notes",
               "id": "lodge_item_13",
-              "name": "Folded sheet",
+              "name": "Brittle sheet",
               "takeable": true,
               "readable": true,
               "text": "A single brittle leaf of handwriting, much stained: a leaf of the Codex, with a dealer's pencil number in the corner."
@@ -1456,7 +1480,7 @@
             55,
             35
           ],
-          "difficulty": "medium",
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -1472,7 +1496,7 @@
               "name": "Flask",
               "takeable": true,
               "readable": true,
-              "text": "A dented steel hip flask, half full."
+              "text": "A spare steel hip flask, T.W. scratched on the cap, empty."
             }
           ]
         },
@@ -1535,9 +1559,9 @@
           "name": "Flask",
           "takeable": true,
           "readable": true,
-          "text": "A hip flask left on the end of the bench.",
+          "text": "A hip flask set down on the end of the bench, T.W. scratched on the cap.",
           "position": {
-            "x": 4.6,
+            "x": 5.6,
             "y": 4.4
           },
           "sprite": "notes"
@@ -1594,11 +1618,7 @@
               "observations": "An enamel Society badge, a wave on a blue ground. A gift from the chair."
             }
           ],
-          "needsHome": {
-            "x": 3.6,
-            "y": 4.0,
-            "room": "lodge_library"
-          },
+          "needsHome": "lodge_quayle_handbag",
           "needs": {
             "tea": {
               "decayPerMin": 6,
@@ -1627,7 +1647,7 @@
           },
           "creds": {
             "username": "h.quayle",
-            "password": "Marginalia-Tide"
+            "password": "Marginalia-Lamp"
           },
           "captureProof": [
             {
@@ -1636,8 +1656,19 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_returned_post:ded_l_quayle",
-              "condition": "data.playerNearby === true",
+              "_comment": "Caught picking the owner's own bag in view (B1, L4/L5 R1): the pick stops, the owner's caught_bag knot opens. Repeatable, short cooldown, as m02's Val.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "caught_bag",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'lodge_quayle_handbag'",
+              "setGlobal": {
+                "ded_l_quayle_wary": true
+              },
+              "onceOnly": false,
+              "cooldown": 250
+            },
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_quayle",
               "cooldown": 30000,
               "bark": "I'll thank you to keep away from my handbag.",
               "setGlobal": {
@@ -1672,7 +1703,7 @@
                 "host": "Members' Night raffle page",
                 "note": "Signed in on the page the raffle card points at, then scanned at the drum."
               },
-              "bark": "A raffle card? I'll scan it at the drum."
+              "bark": "Scanned. Fingers crossed for that first edition."
             }
           ]
         },
@@ -1696,11 +1727,7 @@
               "observations": "A little knotted charm on a red cord, from Mei Lin's grandmother. A keepsake, for luck."
             }
           ],
-          "needsHome": {
-            "x": 6.6,
-            "y": 5.4,
-            "room": "lodge_library"
-          },
+          "needsHome": "lodge_hargreaves_tote",
           "needs": {
             "caffeine": {
               "decayPerMin": 8,
@@ -1743,8 +1770,19 @@
           ],
           "eventMappings": [
             {
-              "eventPattern": "npc_returned_post:ded_l_hargreaves",
-              "condition": "data.playerNearby === true",
+              "_comment": "Caught picking the owner's own bag in view (B1, L4/L5 R1): the pick stops, the owner's caught_bag knot opens. Repeatable, short cooldown, as m02's Val.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "caught_bag",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'lodge_hargreaves_tote'",
+              "setGlobal": {
+                "ded_l_hargreaves_wary": true
+              },
+              "onceOnly": false,
+              "cooldown": 250
+            },
+            {
+              "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
               "cooldown": 30000,
               "bark": "Um, that's my tote you're next to. Could you not?",
               "setGlobal": {
@@ -1779,7 +1817,7 @@
                 "host": "Members' Night raffle page",
                 "note": "Signed in on the page the raffle card points at, then scanned at the drum."
               },
-              "bark": "A raffle card? I'll scan it at the drum."
+              "bark": "Scanned. Fingers crossed for that first edition."
             }
           ]
         }
@@ -1817,7 +1855,7 @@
             55,
             35
           ],
-          "difficulty": "medium",
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -1830,7 +1868,7 @@
             {
               "type": "notes",
               "id": "lodge_item_10",
-              "name": "Ring",
+              "name": "Heavy ring",
               "takeable": true,
               "readable": true,
               "text": "A heavy ring. A star is cut into the bezel, sinking under three wavy lines."
@@ -1857,7 +1895,7 @@
             55,
             35
           ],
-          "difficulty": "medium",
+          "difficulty": "easy",
           "contents": [
             {
               "type": "notes",
@@ -1952,7 +1990,7 @@
             "x": 4.9,
             "y": 7.0
           },
-          "text": "FORUM MODERATION LOG, printed from the admin page.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
+          "text": "FORUM MODERATION LOG, printed from the admin page. Administrator: R. Menon.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
           "observations": "A page on the copier tray.",
           "outputOf": "lodge_copier",
           "revealOnGlobal": "lodge_printout_shown"
@@ -1985,7 +2023,6 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
           "koImmune": true,
-          "awareness": "high",
           "needsHome": "lodge_siobhan_pc",
           "needs": {
             "tea": {
@@ -2082,6 +2119,7 @@
           "sprite": "coffee_cups1",
           "hasFingerprint": true,
           "fingerprintOwner": "lodge_print_c",
+          "fingerprintOwnerName": "S. Doyle",
           "fingerprintDifficulty": "easy"
         },
         {
@@ -2104,7 +2142,7 @@
               "name": "Membership roll",
               "takeable": true,
               "readable": true,
-              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle. Menon, R.: online as DeepOne. Oduya, D.: private address on file. Wrona, T.: online none. Hargreaves, M. L.: online as Mei Lin Hargreaves."
+              "text": "Membership roll. Quayle, H.: online as Prof. H. Quayle. Menon, R.: online, handle not listed. Oduya, D.: online, handle not listed; private address on file. Wrona, T.: online none. Hargreaves, M. L.: online as Mei Lin Hargreaves."
             }
           ]
         },
@@ -2388,7 +2426,7 @@
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
-              "text": "A folded robe, a name tape sewn in and a star stitched under the collar."
+              "text": "A folded robe, a name tape sewn in (H. QUAYLE) and a star stitched under the collar."
             }
           ]
         },
@@ -3245,7 +3283,7 @@
         "source": "ded_l_menon"
       },
       "lodge_oduya_laptop_tip": {
-        "text": "Delphine says Ravi's laptop password is his band's name, and that he told the whole bar.",
+        "text": "Delphine says Ravi's laptop password is his band's name, Brinesong, and that he told the whole bar.",
         "label": "Oduya: Ravi's laptop password",
         "subject": "ded_l_oduya",
         "source": "ded_l_oduya"
@@ -4111,6 +4149,7 @@
     "se_intel_lodge_wrona_sea_door_tip": false,
     "se_intel_lodge_hargreaves_ward_tip": false,
     "deduction_closed": false,
+    "lodge_snacks_out": false,
     "deduction_wrong_calls": 0,
     "deduction_missed": 0,
     "deduction_right": 0,
@@ -4264,7 +4303,7 @@
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Benefactor's circle."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2009."
         }
       ]
     },
@@ -4996,10 +5035,25 @@
       ]
     },
     {
-      "id": "t_lodge_taught_phone",
+      "id": "t_lodge_taught_phone_oduya",
       "on": "object_interacted",
       "where": {
-        "objectType": "phone"
+        "objectName": "Oduya's phone"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_devices",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_phone_hargreaves",
+      "on": "object_interacted",
+      "where": {
+        "objectName": "Hargreaves's phone"
       },
       "once": true,
       "actions": [
@@ -5014,7 +5068,22 @@
       "id": "t_lodge_taught_laptop",
       "on": "object_interacted",
       "where": {
-        "objectType": "laptop"
+        "objectName": "AV laptop"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_taught_devices",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_taught_pc",
+      "on": "object_interacted",
+      "where": {
+        "objectName": "Siobhan's PC"
       },
       "once": true,
       "actions": [
