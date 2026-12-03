@@ -153,6 +153,13 @@ class Touchups(unittest.TestCase):
         with self.assertRaises(SystemExit):
             vt.apply_bust_patch("x", self.cells, self.cells["rest"], log=lambda *a: None)
 
+    def test_patch_applies_without_a_visemes_folder(self):
+        fixed = self.patch_setup()
+        import shutil
+        shutil.rmtree(vt.OVERRIDES / "x" / "visemes")
+        out = vt.apply_touchups("x", self.cells, log=lambda *a: None)
+        self.assertTrue((np.asarray(out["teeth"])[30:32, 40:44] == fixed[30:32, 40:44]).all())
+
     def test_no_patch_file_means_no_change(self):
         out = vt.apply_bust_patch("x", self.cells, self.cells["rest"], log=lambda *a: None)
         for k in self.cells:

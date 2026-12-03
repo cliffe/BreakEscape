@@ -171,10 +171,10 @@ def apply_touchups(key, cells, top=None, log=print):
     top: the pick's --top (first row a mouth may change), used to check hand cells and find the
     mouth. Hand cells are read only from visemes/cells/."""
     d = overrides_dir(key)
-    if not d.is_dir():
-        return cells
-    cells = dict(cells)
     raw_rest = cells["rest"]
+    if not d.is_dir():  # a key with only a bust patch has no visemes/ folder
+        return apply_bust_patch(key, cells, raw_rest, log)
+    cells = dict(cells)
     for shape in MOUTH_SHAPES:
         p = d / "cells" / f"{shape}.png"
         if shape in cells and p.exists():
