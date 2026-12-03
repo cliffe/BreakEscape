@@ -4046,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "3606f0e1859bfe3e4914b190e42297ea90dad01072fec8ab2b759207790f57bc",
+      "sourceHash": "a704d730ed77ee4ea08d0ffdf145033e45072457f133d8a1fc90566f49f13837",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4082,13 +4082,29 @@
         "✓ No dialogue lint findings",
         "",
         "Checking objective task wiring...",
-        "⚠️ Found 3 objective wiring warning(s):",
+        "⚠️ Found 11 objective wiring warning(s):",
         "",
-        "1. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:hall' (indices 6, 7), of which onceOnly handler(s) at index 7 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "1. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:reception' (indices 4, 38), of which onceOnly handler(s) at index 38 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "2. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_safe_opened' (indices 25, 26), of which onceOnly handler(s) at index 25, 26 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "2. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:open_plan' (indices 5, 37), of which onceOnly handler(s) at index 37 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "3. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'door_gate_closed' (indices 34, 40), of which onceOnly handler(s) at index 40 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "3. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:hall' (indices 6, 7), of which onceOnly handler(s) at index 7 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "4. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:lw_post_door_propped' (indices 8, 40), of which onceOnly handler(s) at index 8, 40 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "5. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_twin_captured' (indices 14, 45), of which onceOnly handler(s) at index 14, 45 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "6. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_twin_account_captured' (indices 15, 46), of which onceOnly handler(s) at index 15, 46 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "7. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 3 eventMappings for 'card_cloned' (indices 21, 32, 49), of which onceOnly handler(s) at index 21, 49 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "8. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'network_device_planted:network_port' (indices 28, 43), of which onceOnly handler(s) at index 43 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "9. ⚠️ WARNING: NPC 'ruth_phone' (room 'briefing_room') has 2 eventMappings for 'room_entered:P4' (indices 34, 47), of which onceOnly handler(s) at index 34, 47 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "10. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'global_variable_changed:kp_safe_opened' (indices 25, 26), of which onceOnly handler(s) at index 25, 26 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "",
+        "11. ⚠️ WARNING: NPC 'ruth' (room 'briefing_room') has 2 eventMappings for 'door_gate_closed' (indices 34, 40), of which onceOnly handler(s) at index 40 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "",
         "Checking room layout geometry...",
@@ -4174,7 +4190,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 14 warnings",
+        "Result: 0 errors (0 known), 22 warnings",
         ""
       ],
       "graphExit": 0,
@@ -4877,8 +4893,8 @@
           }
         ]
       },
-      "graphMdHash": "5e056a9427f20ce502ce7e2a89a948a8a09c365bbcf7a361907776a6b9e4f3c8",
-      "graphHtmlHash": "74837aa178f2b9614fdd614cf5015bda2e555c512d5936d83766511d2be44799"
+      "graphMdHash": "9e203132463c44c8d5b91e0e1a7c250472c8fe62d2e122b3228997004c32c914",
+      "graphHtmlHash": "622c2ff6eff6dc73e66b4cc3b5541f9c9d4f98aca46601269bcec4f8f316b71d"
     },
     "m01_first_contact": {
       "sourceHash": "79b48d30475609c4d814a3cdf2a3867e14d0a4d6feb6da673775c4c06260d93f",
