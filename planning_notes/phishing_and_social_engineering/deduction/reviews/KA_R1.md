@@ -950,3 +950,95 @@ Verdict: not clean. All seven KA3 findings, R1-F6 and R1-F7 are closed, and ther
 - **KA4-5: fixed.** "Not yet" in both key confirms now goes to `key_choice_again` ("Your call on the key, then?") and then `key_choice`, so the narration is not replayed. `key_seen` ends in `-> key_choice`; the reversible choice is still first.
 - Proof: validator `--strict-social --no-graph` 0 errors; ink compiled; dialoguelint none; inkcheck and loopcheck clean on key_seen, key_choice, key_choice_again, key_confront_confirm, close_check.
 
+## Round 5 (Opus delta)
+
+Scope: commits 3ea2caeb1 ("Fixture A: R4 fixes") and fcc58c91f (O4b narrowed), fixture A only, read-only, no browser. Truth: unchanged (Okafor and Marsh guilty). Bridge results are read from the KA4 fix runs in `/data/tmp/scratch/ded-KA4fix/` (not rerun here).
+
+### KA4 item status
+
+- **KA4-1: fixed, and the condition is evaluated in time.**
+  - **Where `onClose` runs.** Not at `#verdict_close`. The close request (`deduction-runtime.js:586-611`) sends only `{ ko, verdicts? }`, and `close_deduction_case!` does not run `onClose`. `onClose` runs on the server inside `finish_deduction_case!`, once the player clicks Finish (`deduction_case.rb:543-547`).
+  - **When `a_got_out` is set.** `get_out` (`ded_a_handler.ink:234`) puts `#set_global:a_got_out:true` before `#verdict_close`. The tag loop handles the tags in order (`chat-helpers.js:83`): `set_global` writes `gameState.globalVariables` (`:590-633`), then `verdict_close` awaits the close (`:777-784`). So the global is set before the debrief even opens.
+  - **How the server sees it.** Finish calls `stateSync.syncConfirmed()` before `POST deduction/finish` (`deduction-runtime.js:894-897`). `run_deduction_actions!` rereads `player_state['globalVariables']` for each action (`deduction_case.rb:563-565`). `a_got_out` is not a server-owned global: no deduction `set_global` names it (`deduction_global_names_in`, `:319-329`), it is not a credit global, and it is declared at `scenario.json.erb:146`. So the client's write is merged (`game.rb:970-978`).
+  - **The condition works on both sides.** `ActionCondition` parses `!globalVars.name` (`action_condition.rb:11,22`). The condition is stripped from the effect sent to the browser (`EFFECT_DROP_KEYS`, `deduction_case.rb:290`), so there is no second client check that could disagree.
+  - **No other close path.** The board's own final call needs `verdicts.when: "final"` and `final` in `allowed` (`deduction-model.js:243`). Fixture A has `anytime` and no `final` (`scenario.json.erb:938`), and the fixture has only two `#verdict_close` tags (`ded_a_handler.ink:225,234`). So on Go in the hint is true, because `#unlock_door:a_sanctum` is on the same line.
+  - **Is "Finish closes the case file." true on every ending? Yes.** `finishEnds` is false on all of them: the conclusion task `a_evening_over` is not one of Finish's tasks, and the music keys on `a_ending`, not on `onClose`'s `a_case_closed` (`deduction_case.rb:761-777`, `scenario.json.erb:50`). So the scenario's `finishGoesOnLine` is the line shown every time (`deduction-model.js:443-447`).
+    - Go in, careful or hasty: Finish closes the file, and the evening goes on to the altar.
+    - Get out after being thrown out: Finish closes the file and the credits follow. The line says nothing either way about the mission going on, unlike the engine default "…The mission goes on." (`deduction-strings.js:167`).
+    - Thrown out, "Not yet", then Go in: the same as Go in, and `a_got_out` stays false, so the hint is shown and is true.
+  - **Does bridge step O4b assert the absence? Yes, through the toast spy.**
+    - The spy wraps `window.gameAlert` from the helper line before the run (`bridge-deduction-a-out.jsonl:3`), and the `hint` action shows through `window.gameAlert` (`apply-actions.js:380-381`).
+    - `window.__toasts` keeps every toast, so the 6 to 12 s toast does not need to be on screen at O4b.
+    - The narrowed regex matches the hint's message on both halves of the sentence. It does not match the warden credit line, or the task title "End the evening at the altar in the sanctum (or get out)", because the regex needs the full stop.
+    - The same spy pattern catches a `hint` toast positively in the sibling bridge ("That phone just lit up", `bridge-deduction-a.jsonl:83`).
+    - Run `out2` (game 1174) passed 15/15. Run `out`, before fcc58c91f, failed only on the old check: a bare `/altar/i` on toasts, and the unpunctuated pattern on the body text, which the objectives HUD's task title also matches.
+    - The body-text half adds little, because the toast has gone by then. The spy half is the real assertion.
+- **KA4-2: fixed.**
+  - **Truth-only.** The phone text (`scenario.json.erb:504`) now ends "The log wants a quiet look, say in the archive.". That is true: `t_a_phone_marsh` grants on any archive entry while the player holds the phone (`:219-224`).
+  - **No verdict given away.**
+    - It names no owner.
+    - It adds no guilt sign: the SIM and the call log were already in the text.
+    - It points to a room, not a guest.
+    - The cue goes with "this item holds a clue", not with guilt. Ishikawa's coat grants clearing clues the same way, and the catalogue holds no clue at all. There is still no `text` key, so no phone-chat reroute.
+  - After the close, the trigger is off (`!deduction_closed`), so the pointer is then out of date. It is phrased as a suggestion and the case is over, so this is accepted and not counted.
+- **KA4-3: fixed.** On Go in, the player sees HaX's altar line (`ded_a_handler.ink:240`), then the neutral Finish line, then the hint once.
+- **KA4-4: accepted, as recorded.** The DL8 warning is still the only SOCIAL warning.
+- **KA4-5: fixed.**
+  - Both confirms offer "Not yet" first and send it to `key_choice_again` ("Your call on the key, then?", 6 words), which goes to `key_choice` (`ded_a_handler.ink:187-205`). The narration is not replayed.
+  - "Leave her be" is still first in `key_choice`, and the calls can be asked again any number of times.
+  - Every pass round the loop stops at a player choice, so it cannot spin on its own. loopcheck is clean on `key_seen`, `key_choice`, `key_choice_again` and both confirms ("no runtime errors over 200 steps × 6 strategies").
+
+### Checks
+
+- Validator `--strict-social --no-graph` on the `.erb`: "Result: 0 errors (0 known), 5 warnings". These are the same five as round 4: the DL8 note, plus the long-standing cutscene-delay, sanctum-graph and two lock-key warnings. The tree was unchanged afterwards.
+- A fresh `bin/inklecate` compile of `ded_a_handler.ink` is JSON-identical to the committed `ded_a_handler.json`.
+- dialoguelint on the fixture: "Totals by rule: none".
+- inkcheck: (start), key_seen, key_choice, key_choice_again, both confirms, close_check, thrown_out, and hub with `a_thrown_out=true`. All ✅, 0 runaway, 0 failing.
+- loopcheck: hub, key_seen, key_choice, key_choice_again, both confirms, close_check, thrown_out, after_close. All ✅.
+- The 18-clue gate, recounted: the 18 `VAR se_intel_a_*`, the 18 `clue_count` terms and the 18 `intelFacts` with a `deduction` block are equal sets. `SANCTUM_MIN_CLUES = 8` (`ded_a_handler.ink:55`).
+- `bin/test-js deduction-fixtures-schema validator-social-deduction`: 2/2 pass.
+- KA4 fix runs: `deduction-a` 41/41, `deduction-a-wrong` 26/26, `deduction-a-out` 15/15 (`/data/tmp/scratch/ded-KA4fix/out/table.md`, `out2/table.md`).
+
+### Truth-only, by ending
+
+- **Go in (careful, bridge A):**
+  - "Opening the sanctum now…" goes out with `#unlock_door:a_sanctum`.
+  - `after_close`: "Go through the archive to the sanctum…".
+  - Finish line, then the hint: both true.
+  - The altar confirm: "Anyone you haven't named goes free". True.
+  - The credits pick their lines by condition: the ritual, the key choice, the walked-free lines.
+- **Go in (hasty, bridge W):** the same lines, plus "The warden was waiting at the altar." (`deduction_wrong_calls >= 1`). That is true, because `onClose` reveals the warden in the sanctum.
+- **Get out (thrown out, bridge O):**
+  - "Out you come. Side door…".
+  - `after_close`: "You're clear of the lodge… without you".
+  - The Finish line is true. The hint is suppressed.
+  - The credits say "You were thrown out before the ritual." and the warden line. The warden is revealed in the sanctum, so it holds.
+  - The closing card is neutral.
+- **Thrown out, then Go in:** the Go-in lines. `a_got_out` stays false, so the hint shows (true) and the thrown-out credit line does not (true).
+
+### House rules
+
+- **Truth-only:** met on all endings (above).
+- **No spoilers:** met. The new phone sentence names no one.
+- **The nudge has no lean:** met.
+- **25-word cap:** met. The new spoken line has 6 words.
+- **UK English, plain writing:** met.
+
+### Findings (Round 5)
+
+| ID | Severity | File:line | Finding | Smallest fix |
+|---|---|---|---|---|
+| KA5-1 | minor | `tools/playtest/se/bridge-deduction-a.jsonl:110-111` (A6 Finish) | The conditional hint is now proved absent on Get out (O4b), but nothing proves it is still present on Go in. A bad or inverted condition would silently drop the only sanctum pointer after Finish, and no bridge would notice. The new Finish line is asserted on neither bridge either. | In the A6 Finish eval, add `window.__ded.toasts('The sanctum is open').length===1`. Optionally, in the A6 debrief eval, add `/Finish closes the case file\./.test(txt)`. |
+| KA5-2 | trivial | `deduction-runtime.js:895` | Finish ignores a failed `syncConfirmed()` and still posts. If that one sync failed while the finish request got through, the server could read a stale `a_got_out` and show the hint on Get out. This needs a single-request network blip. The close request's own `syncPoll` and the sync timer have long since sent the global by then. | Accept: engine-wide, not fixture A's. |
+
+### Counts (Round 5)
+
+| Severity | Carried open | New | Total open |
+|---|---|---|---|
+| Blocker | 0 | 0 | 0 |
+| Major | 0 | 0 | 0 |
+| Minor | 0 | 1 | 1 |
+| Trivial | 0 | 1 | 1 |
+| **Total** | **0** | **2** | **2** |
+
+Verdict: clean, with no blockers or majors, so the loop closes at round 5. KA4-1, KA4-2, KA4-3 and KA4-5 are fixed, and KA4-4 is accepted. There are no regressions in the validator, the ink tools, the 18-clue gate, the JS tests or the truth-only lines on any ending. KA5-1 is a one-line bridge assertion that can ride with the next fixture A touch. KA5-2 is accepted.
