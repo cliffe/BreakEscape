@@ -559,6 +559,15 @@ test('strip: the why is judged on the held set at the call; the reload form on t
     assert.deepEqual(termIds(r), ['has:archive_pass=T', 'has:wants_codex=U', 'not:ward_charm=U']);
 });
 
+test('strip: "with what you hold now" (heldNow) shows only when the call is not in this session\'s memory, i.e. after a reload', () => {
+    const live = strip(FA, VENN, 'venn', lv('wrong_guilty', 'venn', VENN), { pick: 'courier' });
+    assert.equal(live.live, true);
+    assert.equal(live.heldNow, false, 'a call made this session never shows the label, however often the board is opened');
+    const g = {}; mark(g, 'venn', 'guilty', 'courier');
+    const reload = row(build(FA, VENN, { globals: g, cv: { outcomes: { [`${A}venn`]: 'wrong_guilty' } } }), `${A}venn`).result;
+    assert.equal(reload.heldNow, true);
+});
+
 test('strip tide: one entry per doom entry (a quiet one too: toast false only skips the toast), signed amount and reason; no entries give none', () => {
     const entries = [{ source: 'wrong_call', amount: 27, reason: 'Wrong call: the circle was warned', level: 40 }, { source: 'x', amount: -3, reason: '', level: 37, quiet: true }, { source: 'y', amount: -3, reason: 'Calmed', level: 37 }];
     const r = strip(FA, [], 'ishikawa', lv('wrong_guilty', 'ishikawa', [], { doomEntries: entries }), { pick: undefined });
