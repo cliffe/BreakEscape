@@ -33,7 +33,7 @@
     { "expect": { "engagement_closed": false } },
 
     { "talk": "debrief", "picks": ["File it"] },
-    { "said": ["look who it landed on", "The fixes go in whether you proved each one", "one badge one person", "I'll file it with no names in", "and you kept it clean"], "notSaid": ["Melanie too, the third of them", "lifted a deed-box lid", "left every lid shut"] },
+    { "said": ["look who it landed on", "The fixes go in whether you proved each one", "one badge one person", "I'll file it with no names in", "and you kept it clean", "Today was easy", "nobody challenged you", "a receptionist rings the host"], "notSaid": ["Melanie too, the third of them", "lifted a deed-box lid", "left every lid shut"] },
     { "tasks": { "closing_debrief": true } },
     { "expect": { "engagement_closed": true } },
     { "maxRun": 9 }

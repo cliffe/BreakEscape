@@ -1,0 +1,48 @@
+{
+ "globals": {
+  "kp_creds_captured": true,
+  "kp_signed_in": true,
+  "kp_usb_foothold": true,
+  "kp_store_picked": true,
+  "kp_badge_tailgated": true,
+  "kp_reception_pretext": true,
+  "kp_dev_named_host": true
+ },
+ "steps": [
+  {
+   "note": "Debrief: a named-host pretext gets the recon line and the easy line (nothing challenged)"
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Walk me through it",
+    "Paper, people"
+   ]
+  },
+  {
+   "said": [
+    "came off the visitor book",
+    "recon"
+   ],
+   "notSaid": [
+    "Dev got wary"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "File it"
+   ]
+  },
+  {
+   "said": [
+    "Today was easy",
+    "nobody challenged you",
+    "a receptionist rings the host"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
