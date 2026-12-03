@@ -2657,3 +2657,4 @@ Gotcha: agents hand back mid-PixelLab-job; TaskStop old one before launching con
 Pending owner (BE0 form): Q2 kiosk wording (default a) -> slice 2; pins yes for f3d05abb3; viseme sheets Ross v2 / Samira / Craig / Kofi v2 -> one art hash (feat/ca-art-r8) then wire into ca16 + ca20; Look-up Q1/Q3 defaults (no gate, no objectives for legacy beats).
 Look-up: slice 1 a857a49d6 + proof e0cd69e17 done; slice 2 waits on Q2; slices 3a/3b can be planned now? (3a needs slice 1 only + slice 0 times; slice order is fixed 0,1,2,3a... per plan — keep order).
 Browser slots: A and B free unless an agent above holds them.
+- ca03/ca11 leftovers hash 65a7eb0ec SENT to BE0 (HEAD 6a5809ae1 handover only). 800x600 sheet scrolls 79 px, accepted. Main now 1d3996eaf (T518).
