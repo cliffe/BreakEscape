@@ -35,13 +35,14 @@ module BreakEscape
       # UX3 pickup and lap toasts (three timers, three mappings, three globals, +943 B). Secrets
       # are still withheld (checked: none in the body).
       # 2026-12-03, feat/lpp-reveal-progress (optional reveals and the N-of-3 route cue): measured
-      # 33,647 B, base raised to that figure (+3,459 B). Itemised from the rendered scenario (raw JSON,
+      # 33,712 B (re-measured after the pickup reveals became one objective_aim_completed:authorise
+      # mapping), base raised to that figure (+3,524 B over 30,188 B). Itemised from the rendered scenario (raw JSON,
       # before the bootstrap's own withholding): the four route toasts now carry three conditioned
       # variants each, one per "That's N of 3 routes." (+3,203 B, the dominant cost: each variant repeats
-      # the toast text); thirteen reveal mappings appended to ruth_phone (+1,759 B); one global,
+      # the toast text); the reveal mappings appended to ruth_phone (eleven after the pickup ones were folded into one aim-completed mapping; about +1.8 KB); one global,
       # lw_wireless_known (+26 B); and the objectives (+10 B: opt_* statuses change "active" to "locked",
       # the wireless gate is a globalVariable). Secrets are still withheld (checked: none in the body).
-      'lab_physical_pentest' => 33_647
+      'lab_physical_pentest' => 33_712
     }.freeze
 
     FIXTURES = File.expand_path('../fixtures/files/sync_bodies', __dir__)
