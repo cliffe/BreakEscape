@@ -502,7 +502,7 @@ test('every hostile in the undercroft is hidden, named by role, and revealed onl
         assert.equal(n.behavior.initiallyHidden, true, n.id);
         assert.ok(fromClose.has(n.id) !== fromStage.has(n.id), `${n.id} has exactly one way in (onClose or a stage)`);
         assert.equal(fromStage.has(n.id), /robed_figure|backfire/.test(n.id), `${n.id}: the figures are staged, the doormen and the Dreamer come at Finish`);
-        assert.match(n.displayName, /^(Robed doorman|One of the circle|The Dreamer)$/, 'no suspect name on a hostile (DL32(b))');
+        assert.match(n.displayName, /^(Robed doorman|One of the circle|The shadow of Dagon|Dagon|Dagon of the Deep|Father Dagon)$/, 'no suspect name on a hostile (DL32(b))');
     }
     // nothing else reveals them: no ink tag, no other list
     const rest = JSON.stringify({ ...sc, triggers: sc.triggers.filter((t) => !STAGE.test(t.id)), social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
