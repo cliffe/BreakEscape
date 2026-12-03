@@ -187,7 +187,7 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_quayle == "right_clear":
-    Narrator: Prof. Harriet Quayle is clean. The water draws back a little.
+    Narrator: Prof. Harriet Quayle is not one of the circle. The water draws back a little.
 - deduction_outcome_ded_l_quayle == "missed_guilty" and tide_capped:
     Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_quayle == "missed_guilty":

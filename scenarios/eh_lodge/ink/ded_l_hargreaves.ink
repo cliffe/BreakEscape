@@ -178,7 +178,7 @@ Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_hargreaves == "right_clear":
-    Narrator: Mei Lin Hargreaves is clean. The water draws back a little.
+    Narrator: Mei Lin Hargreaves is not one of the circle. The water draws back a little.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
     Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty":

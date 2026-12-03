@@ -177,7 +177,7 @@ Narrator: You tell him his secret's safe with you. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_menon == "right_clear":
-    Narrator: Ravi Menon is clean. The water draws back a little.
+    Narrator: Ravi Menon is not one of the circle. The water draws back a little.
 - deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
     Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_menon == "missed_guilty":

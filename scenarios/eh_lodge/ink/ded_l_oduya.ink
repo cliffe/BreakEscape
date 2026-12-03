@@ -178,7 +178,7 @@ Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
 }
 {
 - deduction_outcome_ded_l_oduya == "right_clear":
-    Narrator: Delphine Oduya is clean. The water draws back a little.
+    Narrator: Delphine Oduya is not one of the circle. The water draws back a little.
 - deduction_outcome_ded_l_oduya == "missed_guilty" and tide_capped:
     Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_oduya == "missed_guilty":

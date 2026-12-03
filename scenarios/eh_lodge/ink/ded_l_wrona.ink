@@ -178,7 +178,7 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
 }
 {
 - deduction_outcome_ded_l_wrona == "right_clear":
-    Narrator: Tomasz Wrona is clean. The water draws back a little.
+    Narrator: Tomasz Wrona is not one of the circle. The water draws back a little.
 - deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
     Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_wrona == "missed_guilty":
