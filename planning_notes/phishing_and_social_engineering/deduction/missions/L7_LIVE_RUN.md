@@ -154,3 +154,56 @@ Screenshots (paths; the Part 1 step 6 burst per the doc):
 - Other: `L7P1-s3-after-finish.png` (the Finish that did not register), `L7P1b-s4-lectern.png` (Codex lectern), `L7P4b-s-vestry-east-door-2tiles.png`, `L7P4b-s-vestry-east-door-through.png`.
 
 Q (engine): (1) Part 1 step 6: the Dreamer's damage was continuous while the player stood within about 4 tiles of it (about 8 HP a second), not one hit of about 10 after a ring; no ring is recorded in the frames' text (the frames are for the reviewer). (2) Part 1 step 3: Finish on the first game did not register ("The case file could not be closed yet"), with the debrief already closed; the cause was not found. (3) Part 1 step 5: `moveToNear` onto a robe hook walks inside the Dreamer's wave range; the hook text was not captured.
+
+## Live run 2 (3 Dec, Haiku, server :3087 at 530cb7b2d; Parts 1 to 4b, Part 5 not run)
+
+Setup: HEAD 530cb7b2db33f69c816638ea3214aa3b11ddb6af; `git status --short | wc -l` = 10 at the start (the untracked `scenarios/eh_lodge/ink/ded_l_*.ink.json`, not touched). Keyless server on 3087, started at HEAD (3043 is held by another agent; 3085 and 3086 not used). Games: `swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge`, one game per setup (ids in the Game column). Logs and screenshots: `/data/tmp/scratch/ded-lodge-live3/` (session logs `<tag>-session.jsonl`, the bridge replies in `<tag>.out`). Disk before each Part: /data 2.7 to 3.5 GB free, / 0.99 to 1.04 GB free (both above the 800 MB line). Nothing was trimmed or removed.
+
+Harness notes (not engine findings): (a) `bootstrap` was used only for the setup; the confirms were answered with `dismiss` as the docs say. (b) The "Mission Brief" notes overlay reopens after every reload and needs its Continue; a respawn after a KO shows the title overlay, which needs Enter. (c) The tide gate's flap (`#esd-guard`) and button are DOM controls with no canvas, so `mg clickCanvas` is refused; the run clicked them by DOM, the way the doc allows for a visible control. (d) `pressKey Escape` is refused while a minigame is open, so the gate confirm's Esc was not run.
+
+| Part | Step | Game | Result | Observed |
+|---|---|---|---|---|
+| 1 | 1 | 1515 | P | level 16 (<= 40); no marks; `deduction_solved` false before the close |
+| 1 | 2 | 1515 | P | "I'm ready to go below", "Go below", "Signing off": intel-board debrief opened itself; `deduction_closed` and `deduction_solved` true |
+| 1 | 3 | 1517 (and 1515) | P | Finish: the two hints arrive as toasts 5 to 6 s after Finish, not at once (a read at +3 s missed them): "The way down: Somewhere below the hall, a bolt draws back. The vestry stair is open." and "Below: The chant is thin and ragged. There are gaps in the circle." `lodge_gone_below` true; "Stop the rite" appears after Finish with three tasks (it was not read before Finish in this run); `eh_lodge_solved` true; tide 0; wrong calls 0; missed 0; no suspect hostile apart from the revealed Dreamer; no mark card; no lights dip (no lighting block) |
+| 1 | 4 | 1515 | P | lectern: "...In the margin... TOO FEW. THE DEEP WILL NOT ANSWER TOO FEW." (`R2P1-s4-lectern.png`) |
+| 1 | 5 | 1517 | P | vestry east door to the undercroft; `lodge_go_down` completed on entering; robe hook: "A robe hangs unworn on the hook, still creased from the cupboard. Whoever owned it is not here."; the undercroft nearby list had only `ded_l_manifest_dim` (no doormen, no figures) |
+| 1 | 6 | 1515 | F | the Dreamer was already about 1 tile from the arrival point (d 31 px). HP 100 to 90 at once, then 5 about every 1.5 to 2 s while the player stood still; the player stepped to the vestry, HP kept falling there and the KO cause is `ded_l_manifest_dim` (`player_ko`, log `R2P1-s6-drain-after-ko.txt`). HP 100 to 0 in about 40 s. Frames `R2P1-s6-burst-1..4.png`. Step outside the ring did not stop the damage. |
+| 1 | 6 | 1517 | for the user | fresh game: the vestry pre-frames (`R2P1b-s6-vestry-pre-1..3.png`), then six frames 1 s apart on arrival (`R2P1b-s6-arrive-1..6.png`). The first hit (10) landed about 1.4 s after arrival; then 5 a hit. The violet ring is not judged here: I did not read it from the frames; the user judges `R2P1b-s6-arrive-*.png` |
+| 1 | 7 | 1517 | P | 8 punch presses over about 28 s; "It is down. The gate is yours."; `lodge_dreamer_down` true; HP 100 to 55 in that fight (includes the arrival hits) |
+| 1 | 8 | 1517 | P | "×" (Close: do not press): nothing changed (`lodge_gate_closed` false). Esc not run (see harness note d). Confirm: `lodge_rite_ended`, `lodge_close_gate`, `lodge_ending` true; credits "CASE CLOSED", "The circle was too few, and the sea took back what stirred.", "Slack water.", "Your handler: Slack water. Whatever it was, the sea has it back.", ticker "TIDE TABLES UNDER REVIEW" (`R2P1b-s8-credits.png`). The overlay's top bar reads "STATUS: COMPLETE" (see questions) |
+| 1 | 9 | 1517 | P | reload during the credits: the conclusion screen returns (`R2P1b-s9-reload-credits.png`); `lodge_gate_closed` still true; no second press |
+| 2 | 1 | 1519 | P | Menon and Hargreaves named wrong, Quayle right: level 78 (77 plus Quayle's +1); `stirs` and `robes` crossed |
+| 2 | 2 | 1519 | P* | Finish: "Something below has risen. The stairs are wet."; only `ded_l_manifest_risen` among the Dreamers; both doormen and one robed figure revealed; `deduction_missed` 1; `eh_lodge_tide` 2. The sea-door hint ("The sea door swings on its chain") did not come: `eh_sea_door_known` is not set (Wrona's favour not earned) |
+| 2 | 3 | - | BLOCKED | needs Wrona's favour (`eh_sea_door_known`); not earned in this run's time, so the sea steps were not entered |
+| 2 | 4 | 1519 | F | the vestry way down: the doormen were nearest on arrival (25 px and 68 px). First punch on doorman 1: HP 100 to 38 in about 4 s, KO by "Robed figure" about 8 s after the first punch (`R2P2-s4-ko.png`, log `R2P2-session.jsonl`). No wave ring seen (the fight ended first). Numbers, not a tuning claim |
+| 2 | 5 | - | N | no win, so no credits check |
+| 2 | 6 | 1519 | P* | the doormen were met first at the foot of the vestry stair (`R2P2-s6-vestry-pre.png`). "Look at the sea steps first, then back out" not run (sea steps locked) |
+| 2 | 7 | - | BLOCKED | the solved-case sea line needs the favour |
+| 3 | one mistake (80 HP tier) | 1521 | P | Menon wrong; Quayle and Oduya right; Wrona and Hargreaves cleared. Finish: exactly `ded_l_manifest_waking` revealed (no doormen, no figures); "Something below is waking."; `deduction_solved` false. The 80 HP was not measured |
+| 3 | three mistakes, rite taken (200 HP) | 1522 | P | Menon, Wrona and Hargreaves named wrong: level 100, the rite confirm; "Go below" (dismissed) and Finish. Exactly `ded_l_manifest_stands` among the Dreamers; both doormen and one robed figure; "Something below is standing, and the whole circle is with it." The two rings were not observed (no fight) |
+| 3 | sea door unavailable | 1519 | P | `ded_l_manifest_risen` only; "Something below has risen. The stairs are wet." (see 2.2) |
+| 3 | eh_end_a and eh_end_b (backfire figures) | 1524 | N | not run: the cane and umbrella favours need the Quayle and Oduya facts from the Society forum, not found in this run's time. (In that game a stray click on the intel board, `clickControl` 5, set a notebook mark; the board says marks are notes, not calls. Not a case call.) |
+| 3 | tide mirror (one mistake, then clear three) | 1521 | P (tide) / N (credit) | Finish: `eh_lodge_tide` 1; level 46 (stirs stays latched). The "The tide came in early." credit needs the gate close: not run |
+| 4 | 1 | 1525 | P | a reload after the close and before Finish reopened the debrief (intel-board) with Finish still to press; after Finish a second reload: vestry door open, aims kept (`lodge_go_down`, `lodge_find_gate`, `lodge_close_gate`), the revealed Dreamer still there (`R2P4-s4-after-reload.png`) |
+| 4 | 2 | 1525 | P | KO by the Dreamer after a 32 s stand (`lodge_undercroft`), respawn; punched down; reload with the Dreamer down: `lodge_dreamer_down` true; over 8 s no HP lost. `isNPCHostile` still reads true for the KO'd Dreamer (the KO state is `isKO` true) |
+| 4 | 3 | 1525 | P | before Finish, vestry door `door:lodge_hall->lodge_vestry`: refused, reason `door-locked`, lock `biometric`. The reader text was not captured. The undercroft is reached only through the vestry, so it could not be entered |
+| 4b | vestry east door (vestry to undercroft) | 1525 | P | 2-tile frame `R2P4-4b-vestry-east-door-2tiles.png`; trace: start (266,-432), aligned (266,-432) inside the gap, crossed; through `R2P4-4b-vestry-east-door-through.png` |
+| 4b | undercroft west door (undercroft to vestry) | 1525 | P | 2-tile frame `R2P4-4b-undercroft-west-door-2tiles.png`; trace: start (411,-432), aligned along the door's axis to (358,-432) inside the gap, crossed (no lateral move); through `R2P4-4b-undercroft-west-door-through.png` |
+| 4b | undercroft east door (sea) | 1525 | BLOCKED | `lockType` rfid, locked; the sea steps need the favour |
+| 4b | sea steps west door | - | BLOCKED | not reachable (see above) |
+| 4b | font and gate click | 1525 | P | the font answered: "The font: A stone font, brimming with seawater that has no way in..." (`R2P4-4b-font-click.png`); the gate answered with its own panel (`R2P4-4b-gate-click.png`); each click from a spot where only it was nearest. (`R2P4-4b-undercroft-east-door-near.png` was taken after a move that crossed the west door, so it shows the vestry; ignore it) |
+
+First failures per Part (logs in `/data/tmp/scratch/ded-lodge-live3/`):
+- Part 1: step 6, `R2P1-session.jsonl` and `R2P1-s6-drain-after-ko.txt` (the fresh game `R2P1b-session.jsonl` punched the Dreamer down; the ring is for the user).
+- Part 2: step 4, `R2P2-session.jsonl` (KO about 8 s after the first punch).
+- Part 3: none failed; eh_end_a/b and the tide credit not run.
+- Part 4: none failed.
+- Part 4b: none failed; two doorways BLOCKED by the sea-door favour.
+
+Engine questions (for the owner, not fixes):
+1. Part 1 step 6: the arrival point is inside the Dreamer's reach (d 31 px), and its hits kept landing after the player walked out through the vestry door (`R2P1-session.jsonl`). The doc's "step outside the ring, no damage" does not hold in this run.
+2. Part 1 step 8: the credits header bar shows "STATUS: COMPLETE" (`R2P1b-s9-reload-credits.png`). The doc says nothing says complete; the bond visualiser's own status field may be what says it.
+3. The `ded_hint` global is persisted as the string "[object Object]" in the sync payloads (`R2P1-session.jsonl`, sync entries); the event payload is `{hinted: true}`. A state-sync serialisation question.
+4. Part 2 step 4: the wrong-heavy vestry fight, 100 to 0 in about 8 s from the first punch (`R2P2-session.jsonl`). Numbers for the Part 5 bar.
+5. Part 4 step 2: `isNPCHostile` stays true for a KO'd Dreamer; the KO state is what keeps it down.

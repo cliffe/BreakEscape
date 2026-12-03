@@ -321,3 +321,30 @@ First failure per Part (logs in `/data/tmp/scratch/ded-lodge-live2/`):
 - Part 5: none failed.
 
 Q (engine): (1) Part 4 step 1: the close through `deductionRuntime.close()` does not stand down a hostile suspect (the L6 run 1 fix `standDownHostiles` did not run for this close, or the hostile was not in its list); the hub route was not tried in this run. (2) Part 3 step 2: the rite confirm was not offered during a running fight with no answer, and the player was KO'd before it showed. (3) Part 4 step 2 needs a `lose_ally` fight verdict; a Quayle naming via the EP1 "Fight" gave `right_guilty`, so the key is never written in this setup.
+
+## Live run 3 (3 Dec, Haiku, server :3087 at 530cb7b2d; the four re-run items and Part 5)
+
+Setup: HEAD 530cb7b2db33f69c816638ea3214aa3b11ddb6af; `git status --short | wc -l` = 10 at the start (the same untracked ink files, not touched). Keyless server on 3087, started at HEAD (3043 is held by another agent; 3085 and 3086 not used). Games: `swap-scenario-game.rb test_social_deduction_d scenarios/eh_lodge` (`test_social_deduction_a scenarios/test_social_deduction_a` for the Venn step); ids in the Game column; logs in `/data/tmp/scratch/ded-lodge-live3/<tag>-session.jsonl`. Disk: /data 2.9 to 3.1 GB free, / 0.99 to 1.00 GB free at the Part 3 and Part 5 checks (both above 800 MB). Nothing removed. Harness notes: a session that does not reach "ready" (a slow page load) was restarted once on the same game (R3P3); the "Mission Brief" overlay reopens after each reload and needs Continue; a KO's respawn shows the title overlay, which needs Enter; `bootstrap` was not used after setup (confirms answered with `dismiss`).
+
+| Part | Step | Game | Result | Observed |
+|---|---|---|---|---|
+| 3 | 2 (HP and time in the fight) | 1529 | P (numbers) | Menon and Wrona named wrong: level 77 (`stirs`, `robes`). The EP1 "Start a fight with Mei Lin Hargreaves?" confirm: "Not yet" left 77 (P); "Fight" took the level to 100. The player did not punch back in this run. Hargreaves hit about every 1.6 to 2 s for 2 to 4 HP: **100 HP lost in 51 s, KO** "Knocked out by Mei Lin Hargreaves". No rite confirm showed during the fight (the hold held over 51 s of hits). After the respawn and Continue the rite confirm came up once: "The water's in the undercroft. Go down now?" (`R3P3-s3-fight-log.txt`) |
+| 4 | 1 (hub "Go below") | 1529 | P (confirm route) | after the KO: the rite confirm "Go below" (dismissed), debrief (intel-board) opened, `deduction_closed` true; all five suspects not hostile; no double debrief. The hub route was not usable mid-fight: the confirm is held while she is hostile (see Part 3 step 2) |
+| 4 | 1 (`close()`) | 1531 | P* | Menon and Wrona named wrong (77); EP1 "Fight" on Hargreaves (level 100); six punches (about 10 s). She KO'd the player (HP 0) during the punches, before the `close()` call, so the close did not run with her at 88 HP. `deductionRuntime.close()` was then called while she was KO'd: afterwards 0 suspects hostile, `deduction_closed` true, the intel-board debrief opened after respawn and Continue, no hits after the close (`R3P4-s1-close-mid-fight.txt`). The mid-fight close at full HP is not proven by this run |
+| 4 | 2 (reload with Venn hostile) | 1532 (`test_social_deduction_a`) | P | Venn (`ded_a_venn`) punched, EP1 "Fight": `ded_fl:ded_a_venn` set, Venn hostile, player HP 70 to 60 (his hits). Reload while he was hostile, Resume, Enter at the title: `ded_fl:ded_a_venn` still set, Venn still hostile and still in `a_hall` (d 162 px) after 10 s of waiting (he did not walk out). Not tested: what happens when the player leaves the room |
+| 5 | 1 (reload at 54, `stirs`) | 1541 | P | at 54 (Quayle named right, Menon wrong, `word_out`): reload: bar 54, "3 ft" (bar text "Tide: 3 ft. Next: Robes on the stairs at 4 ft."), no toast after the reload, `stirs` kept, margin 1. No dip (no lighting block) |
+| 5 | 2a (reload while the offer waits, chat open) | 1543 | P | at 77, the Hargreaves chat: "I know what you are", a naming confirm line, "Say it": level 100 with the chat open, no confirm while it was open. Reload with the chat open, Resume, Enter: the rite offer came up once, on the first sample after resume (`R3P52-session.jsonl`) |
+| 5 | 2b (reload after it showed) | 1543 | P | with the confirm up, reload, no answer: no second confirm over 6 s; the hub "I'm ready to go below" then "Go below" closed the case (`deduction_closed` true) |
+| 5 | 3 (reload after the decline) | 1541 | P | at 100, "Not yet" answered; reload: no confirm, level 100, `doom_threshold_rite` true |
+| 5 | 4 (before the briefing, then after) | 1541 | P | `.doom-bar` display none and `eh_briefing_done` false before the briefing and after a reload; after the briefing, `display` flex after a reload |
+| 5 | 5 (mid-drift) | 1545 | P | about 6 min of browser waiting after the briefing left the level at 23 (waiting does not count); about 100 s of walking took it to 24; reload: 24 (no jump back to 23); about 200 s more walking: 25 (23 plus 2). The counted minutes were not measured exactly |
+
+First failures per Part (logs in `/data/tmp/scratch/ded-lodge-live3/`):
+- Part 3: none failed; step 2 numbers above (passive fight, `R3P3-session.jsonl`).
+- Part 4: step 1 `close()` variant only partial (the close came after her KO, `R3P4-session.jsonl`); step 2 none.
+- Part 5: none failed.
+
+Engine questions (for the owner, not fixes):
+1. Part 3 step 2: the fight ran 51 s with no punch from the player, and the hold kept the rite confirm off all that time. The doc's "record the HP lost and the time" is met by these numbers only with the player passive; a punch-back run is still needed for a true time-to-win.
+2. Part 4 step 1 (hub): with the suspect hostile the rite confirm never comes up, so the "Go below from the hub while the fight runs" case cannot be reached by the hub. It is reachable only through `close()` (the suspect calms or is KO'd).
+3. Part 4 step 2: the reload left Venn hostile and in his room; the `ded_fl` key survived the reload.
