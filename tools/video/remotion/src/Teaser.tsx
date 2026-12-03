@@ -10,6 +10,7 @@ import { Gameplay } from './components/Gameplay';
 import { GlitchTransition } from './components/GlitchTransition';
 import { BlurStreak } from './components/BlurStreak';
 import { CtaShot } from './components/CtaShot';
+import { LabsCard, LabsLowerThird } from './components/LabsCard';
 import { GlitchFX } from './components/GlitchFX';
 import { CaOpen } from './components/CaOpen';
 import { CaClose } from './components/CaClose';
@@ -95,12 +96,14 @@ const ShotView: React.FC<any> = ({ shot, w, h, aspect, fps, available, source })
   if (shot.type === 'card' && shot.style === 'cc') return <CcCard shot={shot} w={w} h={h} frame={frame} />;
   if (shot.type === 'card' && shot.style === 'ca' && shot.chapter) return <CaChapter shot={shot} w={w} h={h} frame={frame} />;
   if (shot.type === 'card' && shot.style === 'ca') return <CaCard shot={shot} w={w} h={h} frame={frame} />;
+  if (shot.type === 'card' && shot.style === 'labs') return <LabsCard shot={shot} w={w} h={h} frame={frame} />;
   if (shot.type === 'card') {
     if (shot.kind === 'logo' || shot.kind === 'logo_end') return <EndLogos shot={shot} w={w} h={h} frame={frame} frames={shot.frames} fps={fps} />;
     return <TextCard shot={shot} w={w} h={h} />;
   }
   const gp = <Gameplay shot={shot} w={w} h={h} aspect={aspect} frame={frame} frames={shot.frames} fps={fps} available={available} source={source} />;
-  const gt = shot.title_plate ? <>{gp}<CaTitlePlate shot={shot} w={w} h={h} localSec={frame / fps} /></> : gp; // title over footage (product trailer), inside the seat frame
+  const gl = shot.lower_third ? <>{gp}<LabsLowerThird shot={shot} w={w} h={h} frame={frame} fps={fps} /></> : gp; // Labs lower-third over footage (opt-in)
+  const gt = shot.title_plate ? <>{gl}<CaTitlePlate shot={shot} w={w} h={h} localSec={frame / fps} /></> : gl; // title over footage (product trailer), inside the seat frame
   const g = seatOf(shot) ? <CaSeats shot={shot} w={w} h={h} localSec={frame / fps}>{gt}</CaSeats> : gt;
   // shot.hit = { frames: 3, k, ... }: a 2-3 frame glitch on the shot's first frames (an impact on a hard cut), same engine as the joins
   const hit = shot.hit;
