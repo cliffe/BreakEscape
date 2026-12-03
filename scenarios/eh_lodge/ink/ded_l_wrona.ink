@@ -223,7 +223,7 @@ Narrator: You tell him what you've found. #verdict:accuse
 - deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
     Narrator: Tomasz Wrona was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
 - deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Narrator: Tomasz Wrona was never one of them. The circle has heard someone's asking, and the tide comes in hard. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them, and the tide comes in hard. He won't help you again.
 }
 { deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: There's no getting every call right now. The rest still count.

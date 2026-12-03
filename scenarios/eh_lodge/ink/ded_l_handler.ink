@@ -264,13 +264,10 @@ That row's you, under someone else's name. A print row says whose print, not who
 { deduction_closed:
     -> after_close
 }
-// The phone ping already says word is out. After a wrong report he has said "They'll have heard", so
-// this adds what follows rather than repeating it (R2-m6: never a blank thread).
-{ wrong_said:
-    That wrong name has done the rounds. Expect them to be tidier from here.
-- else:
-    So they'll start tidying up after themselves. Mind how you go.
-}
+// The ping says they've started tidying, and the tamper toast says what moved. This line adds the
+// one thing left: the board keeps what the player wrote (FREEZE_R1 M1: one line for both branches;
+// wrong_said is kept as a var but no longer read here).
+Whatever they moved, your board still has. Mind how you go.
 -> hub.choices
 
 === plain_offer ===
@@ -317,9 +314,9 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -338,9 +335,9 @@ Report Ravi Menon as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Ravi Menon was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Ravi Menon was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Ravi Menon was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Ravi Menon was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -359,9 +356,9 @@ Report Delphine Oduya as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Delphine Oduya was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Delphine Oduya was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Delphine Oduya was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Delphine Oduya was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -380,9 +377,9 @@ Report Tomasz Wrona as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Tomasz Wrona was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Tomasz Wrona was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Tomasz Wrona was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Tomasz Wrona was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -401,9 +398,9 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Mei Lin Hargreaves was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Mei Lin Hargreaves was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Mei Lin Hargreaves was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Mei Lin Hargreaves was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -438,9 +435,9 @@ Name her to her face? It can't be taken back.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.
@@ -459,9 +456,9 @@ Have her stopped at the vestry? It counts as naming her.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide's at the top now, and the circle has heard.
+            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs, and they'll have heard. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             There's no getting every call right now. The rest still count.

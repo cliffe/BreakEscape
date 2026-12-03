@@ -232,7 +232,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_quayle == "wrong_guilty" and tide_capped:
     Narrator: Prof. Harriet Quayle was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Narrator: Prof. Harriet Quayle was never one of them. The circle has heard someone's asking, and the tide comes in hard. She won't help you again.
+    Narrator: Prof. Harriet Quayle was never one of them, and the tide comes in hard. She won't help you again.
 }
 { deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: There's no getting every call right now. The rest still count.

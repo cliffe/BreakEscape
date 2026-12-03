@@ -321,7 +321,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 8000,
-                "message": "Word's got round that someone's asking questions. I'd tell you not to panic, but I never do.",
+                "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
             },
@@ -331,7 +331,7 @@
               "condition": "globalVars.eh_briefing_done === true && value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
-                "delay": 6000,
+                "delay": 20000,
                 "message": "If the profiles read like scripture, ask me. I'll read them plainly.",
                 "targetKnot": "plain_offer"
               }
@@ -4226,7 +4226,7 @@
         "heldNone": "Not a scrap on <name>."
       },
       "debrief": {
-        "closingLine": "One sigil, one shared login, one tattoo too many. A handle, a tattoo or a leaf on its own proved nothing; it took two signs together.",
+        "closingLine": "One sigil, one shared login, one tattoo too many. The sigil damned on its own. A handle, a tattoo or a leaf alone proved nothing.",
         "finishGoesOnLine": "Finish closes your case file. The way below opens; the night isn't over."
       }
     },
@@ -4657,7 +4657,7 @@
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
-        "toast": "Your handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"",
+        "toast": "Your handler: \"The tide's turned early. They've moved the rite up.\"",
         "actions": []
       },
       {
