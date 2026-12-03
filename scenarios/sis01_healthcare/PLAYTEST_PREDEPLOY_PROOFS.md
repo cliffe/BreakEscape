@@ -74,3 +74,16 @@ Notes for the reviewer:
 - The Ravi converse looped: my choice regex matched "Remind me about the VPN login" on every pass, so Ravi repeated one line eight times. This was the harness choice, not a game fault. Sarah and David were run with explicit choices and showed no repeats.
 - The 15824 head start skips the SIEM and the sign-offs, so the debrief reads state the player did not earn. Only check 6's route is affected.
 - Shutdown: session 15823 and 15824 stopped, sprites restored for both, and the :3002 server stopped (port closed).
+
+### 7b. Ending (check 6)
+
+Game 15825, fresh head start (start room major_incident_room; set debrief_started, network_isolated and sharma_visible; BE_SPRITE female_office_worker_v2). Server :3002 keyless, one headless browser. Session log: tools/playtest/sis01-recheck-game15825-session.jsonl.
+
+Result: PASS. Priya S. (dr_sharma) opened with "I'm ready" and the debrief ran to its close: 19 turns in the first converse call (explore cap, not a stall; the dialogue was still awaiting a choice, "Go on.") and 37 turns in the second, so 56 turns in all. The converse explore mode picked the options itself (it commits real choices); the only named picks were "I'm ready" and "Go on." No line or choice was left open at the end, and no stall occurred. Dialogue closed on its own (alreadyClosed).
+
+Credits: missionEnd kind "credits", creditsShowing true, exitMission true. The credits text changed between reads over about 40 s (SIGNAL ANALYSIS tallies and REVIEW LOG lines went from the header lines to the outcome lines, including "Strong calls: 1 of 5"). No console error or window error recorded (window.__errs empty at the end).
+
+Notes:
+- The head start is an approximation of the 15824 recipe, whose exact --set list is not recorded. The sign-off flags were set through network_isolated only.
+- new-game warned that several NPCs' eventMappings sit outside the start room (ward_7, it_security_office). Priya's debrief did not depend on them.
+- Sprite restored with restore-sprite.sh; server :3002 stopped by PID; no processes left.
