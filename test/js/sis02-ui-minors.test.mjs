@@ -346,6 +346,42 @@ test('highlightAnomaly default on a synthetic VPN log (sis01 shape) marks only t
     assert.ok(rows[0].textContent.includes('185.220.101.47'), 'the amber row is the Romanian login');
 });
 
+function lfAudit(extra = {}) {
+    window.gameState = { globalVariables: {}, notes: [] };
+    window.npcManager = { setGlobalVariable: () => {} };
+    document.body.innerHTML = '';
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const tab = { id: 'sis_audit', type: 'audit_log', title: 'ENG TOOL HISTORY', auditEntries: [
+        { timestamp: '2026-03-12 09:18', operator: 'j.nakamura', command: 'READ_CONFIG', parameter: 'ALL_SETPOINTS', result: 'OK' },
+        { timestamp: '2026-03-21 03:22', operator: 'c.ellison', command: 'WRITE_CONFIG', parameter: 'THERMAL_RUNAWAY_T', result: 'OK', detail: 'changed' }
+    ] };
+    const m = new LogFilterMinigame(host, { sprite: { scenarioData: { minigameData: {
+        logType: 'ics_rdp', logEntries: [], ...extra, additionalTabs: [tab],
+        anomaly: { account: 'c.ellison', sourceIp: '10.2.4.12', status: 'ACTIVE' }
+    } } } });
+    m.container = host;
+    m._dom = {};
+    const body = document.createElement('div');
+    host.appendChild(body);
+    m._renderAuditLogTab(body, tab);
+    return { m, body };
+}
+
+test('highlightAnomaly: false also drops the audit-tab amber row and chevron; the row still opens its detail', () => {
+    const on = lfAudit();
+    assert.equal(on.body.querySelectorAll('.lf-audit-anomaly-row').length, 1, 'default: amber audit row');
+    assert.equal(on.body.querySelectorAll('.lf-audit-chevron').length, 1, 'default: chevron on the WRITE_CONFIG');
+    const off = lfAudit({ highlightAnomaly: false });
+    assert.equal(off.body.querySelectorAll('.lf-audit-anomaly-row').length, 0, 'false: no amber audit row');
+    assert.equal(off.body.querySelectorAll('.lf-audit-chevron').length, 0, 'false: no chevron');
+    let opened = null;
+    off.m._openOverlay = (mode) => { opened = mode; };
+    const rows = off.body.querySelectorAll('.lf-audit-row');
+    rows[rows.length - 1].dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.equal(opened, 'audit_detail', 'the c.ellison change still opens its detail');
+});
+
 test('highlightAnomaly is off in sis02 and not set in sis01', () => {
     const scen = (m) => readFileSync(join(here, `../../scenarios/${m}/scenario.json.erb`), 'utf8');
     assert.equal((scen('sis02_energy').match(/"highlightAnomaly":\s*false/g) || []).length, 1, 'sis02 turns it off once');

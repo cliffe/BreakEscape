@@ -12,7 +12,8 @@
  *   flagActionLabel, flagConfirmTitle, flagConfirmBody, flagRejectedBody (optional),
  *   flagConfirmStep (optional: the line above the confirm body; default "NEXT STEP: press CONFIRM..."),
  *   highlightAnomaly (optional, default true: false drops the amber pre-highlight of the
- *                     anomaly row, so the player has to find it from the evidence),
+ *                     anomaly row, and of its rows in an audit_log tab, so the player has to
+ *                     find it from the evidence),
  *   additionalTabs[], requireAllTabs, completionActions[], progressActions[]
  *
  * Optional wording (defaults are built from the scenario's own labels):
@@ -1365,7 +1366,9 @@ export class LogFilterMinigame extends MinigameScene {
                 this._anomaly && entry.operator === this._anomaly.account;
             const isError = entry.errorClass === true || entry.result === 'ERR';
 
-            if (isAnomalyEntry) tr.classList.add('lf-audit-anomaly-row');
+            // highlightAnomaly: false also drops the amber row and chevron here; the row still opens its detail
+            const markAnomaly = isAnomalyEntry && this._highlightAnomaly;
+            if (markAnomaly) tr.classList.add('lf-audit-anomaly-row');
             if (isError)        tr.classList.add('lf-audit-error-row');
 
             for (const f of auditFields) {
@@ -1373,7 +1376,7 @@ export class LogFilterMinigame extends MinigameScene {
                 if (f.key === 'operator') {
                     td.classList.add('lf-audit-operator');
                     td.textContent = entry[f.key] || '-';
-                    if (isAnomalyEntry && entry.command === 'WRITE_CONFIG') {
+                    if (markAnomaly && entry.command === 'WRITE_CONFIG') {
                         const chev = this._el('span', 'lf-audit-chevron');
                         chev.textContent = ' ►';
                         td.appendChild(chev);
