@@ -890,6 +890,16 @@ function blockedByMinigame() {
 const bridge = {
     version: '1.0.0',
 
+    // ── Doom bar (DB-D1): read the level, apply a source, send one real tick ─────────
+    // Not input simulation: a doom source is applied by the game's own client path (the same queue
+    // and POST as an authored doom_add), and a tick is the same request the ticker sends.
+    doom: {
+        level() { return window.doomBar ? window.doomBar.getView().level : null; },
+        view() { return window.doomBar ? window.doomBar.getView() : null; },
+        add(source) { return window.doomBar ? window.doomBar.addSource(source) : false; },
+        tick() { return window.doomBar ? window.doomBar.tickNow({ force: true }) : Promise.resolve(false); }
+    },
+
     // ── State ───────────────────────────────────────────────────────────────
 
     /**

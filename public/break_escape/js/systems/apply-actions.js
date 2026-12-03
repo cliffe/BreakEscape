@@ -809,6 +809,13 @@ export function applyActions(actions, options = {}) {
                 break;
             }
 
+            case 'doom_add':
+                // A client-run rise: the doom bar counts it, queues `POST doom/add` and the bar moves when the
+                // answer lands (doom contract section 3). Inert, with a warning, in a scenario without `doom`.
+                if (window.doomBar && typeof window.doomBar.addSource === 'function') window.doomBar.addSource(action.source);
+                else console.warn(`[applyActions] doom_add ${action.source}: this scenario has no doom bar`);
+                break;
+
             // The player's own laptop (ca20 E1/E2). `objectId` rides on the authored action itself
             // (the action menu passes no object). open_wifi_panel opens that object's wifiPanel,
             // sets <id>_panel_opened and clears <id>_screen_locked; lock_screen sets it and emits.

@@ -587,6 +587,17 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     }
                     break;
 
+                case 'doom_add':
+                    // #doom_add:<source> (doom contract section 3): the same client path as the action.
+                    if (window.doomBar && typeof window.doomBar.addSource === 'function' && param) {
+                        result.success = window.doomBar.addSource(param) === true;
+                        result.message = `Doom bar: ${param}`;
+                    } else {
+                        result.message = '⚠️ doom_add tag ignored: no doom bar, or no source';
+                        console.warn(result.message);
+                    }
+                    break;
+
                 case 'set_global':
                     if (param) {
                         // Format: set_global:variableName:value

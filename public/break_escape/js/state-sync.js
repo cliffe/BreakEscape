@@ -415,6 +415,15 @@ export class StateSync {
         console.warn("State sync: could not apply the server's mission conclusion:", e?.message || e);
       }
     }
+    // The doom bar's view and effects (doom contract section 6): the server sends `doom` only for a
+    // scenario with a doom record. Without `window.doomBar` this does nothing.
+    if (answer?.doom) {
+      try {
+        window.doomBar?.applyAnswer?.(answer, clientTs);
+      } catch (e) {
+        console.warn("State sync: could not apply the server's doom answer:", e?.message || e);
+      }
+    }
   }
 
   /**

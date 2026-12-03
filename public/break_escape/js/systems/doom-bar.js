@@ -1,0 +1,378 @@
+/**
+ * The doom bar's browser runtime (DOOM_BAR_DESIGN.md sections 2.2, 3.3, 3.4, 3.6; doom/CONTRACT.md).
+ *
+ * Opt-in (design section 5, D1): `installDoomBar` returns null before any listener, `window` write, DOM
+ * node, `body` class, interval, global write, fetch or `import()` unless the scenario's top-level `doom`
+ * is a plain object. Importing this module does nothing beyond defining exports (D2).
+ *
+ * The server owns the level (section 3.1). This runtime never computes it: it keeps the last view the
+ * server sent, queues `POST doom/add { source, n }` one at a time, ticks `POST doom/tick` for drift,
+ * runs each effect at most once (mark `doom_ran:<token>`, then run) and holds toasts until `showWhen`.
+ * The view (DB-D2) reads `window.doomBar.getView()` and these events on the dispatcher:
+ *   doom_changed   { level, previous, delta, entries, initial }   the level or the recent list moved
+ *   doom_threshold { id, at, label, toast, held }                 a mark was passed (once per id)
+ *   doom_shown     { level }                                      showWhen turned true (or none was set)
+ * Answers reach the runtime only through StateSync#applyServerWrites (its one doom line), so
+ * `serverGlobals` and the clientTs ordering always run first.
+ */
+
+import { writeGlobal } from './global-writer.js';
+import { isVmContextActive } from './vm-context-pause.js';
+import { doomStrings, fillDoom } from './doom-strings.js';
+
+export const TICK_MS = 60000;
+export const RISE_FOLD_MS = 1500;
+export const RETRY_BASE_MS = 1000;
+export const RETRY_MAX_MS = 30000;
+export const PREFIX = { sent: 'doom_sent:', ran: 'doom_ran:' };
+const SYNC_OK_EVENT = 'break-escape:sync-ok';
+
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+
+function defaultApi() {
+    let mod = null;
+    return {
+        async post(endpoint, body) {
+            if (!mod) mod = await import('../api-client.js');
+            return mod.ApiClient.post(endpoint, body);
+        }
+    };
+}
+
+/** A failure the queue retries: the request never got an answer (no HTTP status). Any status is final. */
+const isNetworkFailure = (e) => !(typeof e?.status === 'number' && e.status > 0);
+
+/** Entries of `next` appended since `prev` (the recent list keeps the last three, oldest first). */
+export function newEntries(prev, next) {
+    const a = Array.isArray(prev) ? prev : [];
+    const b = Array.isArray(next) ? next : [];
+    const same = (x, y) => x && y && x.source === y.source && x.amount === y.amount && x.level === y.level;
+    for (let k = Math.min(a.length, b.length); k > 0; k--) {
+        let ok = true;
+        for (let i = 0; i < k && ok; i++) ok = same(a[a.length - k + i], b[i]);
+        if (ok) return b.slice(k);
+    }
+    return b.slice();
+}
+
+/**
+ * Install the runtime for a scenario with a top-level `doom` object; null otherwise.
+ *
+ * @param {Object} opts
+ * @param {Object} opts.scenario     the stored scenario (window.gameScenario): the public `doom` view,
+ *                                   `savedDoom` ({ level, crossed, recent, effects, applied })
+ * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
+ * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
+ * @param {number} [opts.tickMs], [opts.riseFoldMs], [opts.retryBaseMs], [opts.retryMaxMs]  timings (tests shorten them)
+ * @param {Function} [opts.vmActive] () => boolean, default isVmContextActive (tests stub it)
+ * @param {Function} [opts.currentMinigame] () => the open minigame or null, default MinigameFramework.currentMinigame
+ * @returns {Object|null} the handle, also set on window.doomBar
+ */
+export function installDoomBar({
+    scenario = null, dispatcher = null, api = null, tickMs = TICK_MS, riseFoldMs = RISE_FOLD_MS,
+    retryBaseMs = RETRY_BASE_MS, retryMaxMs = RETRY_MAX_MS, vmActive = null, currentMinigame = null
+} = {}) {
+    const cfg = scenario?.doom;
+    if (!isObj(cfg)) return null;
+    if (typeof window === 'undefined') return null;
+
+    if (window.doomBar && typeof window.doomBar.uninstall === 'function') {
+        try { window.doomBar.uninstall(); } catch (e) { /* the old handle is gone either way */ }
+    }
+
+    const events = dispatcher || window.eventDispatcher || null;
+    const transport = api || defaultApi();
+    const S = doomStrings(cfg.strings);
+    const label = typeof cfg.label === 'string' ? cfg.label : '';
+    const thresholds = (Array.isArray(cfg.thresholds) ? cfg.thresholds : []).filter((t) => isObj(t) && typeof t.id === 'string')
+        .slice().sort((a, b) => a.at - b.at);
+    const thresholdById = new Map(thresholds.map((t) => [t.id, t]));
+    const drift = isObj(cfg.drift) && cfg.drift.on === true ? cfg.drift : null;
+    const pauseIn = drift ? (Array.isArray(drift.pauseIn) ? drift.pauseIn : ['vm']) : [];
+    let installed = true;
+
+    // ---- the view: what the server last said (never computed here) ---------------------------------
+    const saved = isObj(scenario.savedDoom) ? scenario.savedDoom : null;
+    const startLevel = typeof cfg.start === 'number' ? cfg.start : 0;
+    let view = {
+        level: saved && typeof saved.level === 'number' ? saved.level : startLevel,
+        crossed: saved && Array.isArray(saved.crossed) ? saved.crossed.slice() : [],
+        recent: saved && Array.isArray(saved.recent) ? clone(saved.recent) : []
+    };
+    let appliedTs = -Infinity;           // the highest clientTs a view was taken from (m3)
+    const announced = new Set(view.crossed); // thresholds already shown passed: a load shows them with no toast
+
+    // ---- globals ----------------------------------------------------------------------------------
+    const globals = () => window.gameState?.globalVariables || {};
+    const readG = (name) => globals()[name];
+    function writeState(name, value) {
+        writeGlobal(name, value, { openChat: false });
+        try { window.stateSync?.sync?.(); } catch (e) { /* a failed save retries on the timer */ }
+    }
+
+    // ---- showWhen and held toasts (section 1.3, n11) -----------------------------------------------
+    const showWhen = typeof cfg.showWhen === 'string' && cfg.showWhen ? cfg.showWhen : null;
+    let shown = !showWhen || !!readG(showWhen);
+    const heldRises = [];    // { amount, reason }
+    const heldMarks = [];    // { id, at, label, toast }
+    let riseBuf = [];
+    let riseTimer = null;
+
+    function alertText(text, title, type = 'info', ms = 5000) {
+        if (!text && !title) return;
+        try { window.gameAlert?.(text || title, type, text ? title : '', ms); } catch (e) { /* a toast never stops the runtime */ }
+    }
+    function foldRises(list) {
+        const amount = list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        const reasons = list.map((r) => r.reason).filter((r) => typeof r === 'string' && r);
+        if (!list.length) return;
+        alertText(reasons.join(' '), fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label }), 'info');
+    }
+    function flushRises() {
+        if (riseTimer) { clearTimeout(riseTimer); riseTimer = null; }
+        const list = riseBuf; riseBuf = [];
+        if (shown) foldRises(list); else heldRises.push(...list);
+    }
+    function queueRise(entries) {
+        for (const e of entries) riseBuf.push({ amount: e.amount, reason: e.reason });
+        if (!shown) { flushRises(); return; } // held: folded when the bar is first shown
+        if (!riseTimer) riseTimer = setTimeout(() => { riseTimer = null; flushRises(); }, riseFoldMs);
+    }
+    function markToast(m) {
+        alertText(m.toast || '', fillDoom(S.passedTitle, { threshold: m.label }), 'warning', 6000);
+    }
+    function refreshShown() {
+        if (!installed || shown) return;
+        if (showWhen && !readG(showWhen)) return;
+        shown = true;
+        const rises = heldRises.splice(0);
+        const marks = heldMarks.splice(0).sort((a, b) => a.at - b.at);
+        foldRises(rises);
+        for (const m of marks) markToast(m);
+        emit('doom_shown', { level: view.level });
+    }
+
+    const listeners = [];
+    function on(event, fn) {
+        if (!events || typeof events.on !== 'function') return;
+        events.on(event, fn);
+        listeners.push([event, fn]);
+    }
+    function emit(event, data) { try { events?.emit?.(event, data); } catch (e) { console.warn('[doom]', event, e); } }
+
+    // ---- effects: mark, then run, at most once (section 3.4) ---------------------------------------
+    async function runEffects(list) {
+        for (const e of Array.isArray(list) ? list : []) {
+            if (!installed) return;
+            if (!isObj(e) || typeof e.token !== 'string' || !e.token) continue;
+            const key = `${PREFIX.ran}${e.token}`;
+            if (readG(key) === true) continue;
+            writeState(key, true);
+            const actions = Array.isArray(e.actions) ? e.actions : [];
+            if (!actions.length) continue;
+            if (typeof window.applyActions !== 'function') { console.warn('[doom] applyActions missing; effect not run'); continue; }
+            try { await window.applyActions(actions, { source: 'deduction_server' }); } catch (err) { console.warn('[doom] effect failed', err); }
+        }
+    }
+
+    // ---- applying an answer (called by StateSync#applyServerWrites) --------------------------------
+    function applyAnswer(answer, clientTs) {
+        if (!installed || !isObj(answer)) return;
+        const effects = Array.isArray(answer.doomEffects) ? answer.doomEffects : [];
+        const toastFor = new Map();
+        for (const e of effects) {
+            if (isObj(e) && typeof e.token === 'string' && e.token.startsWith('doom:')) {
+                toastFor.set(e.token.slice(5), typeof e.toast === 'string' ? e.toast : '');
+            }
+        }
+        const d = answer.doom;
+        let fresh = false;
+        if (isObj(d)) {
+            fresh = typeof clientTs !== 'number' || clientTs >= appliedTs;
+            if (fresh) {
+                if (typeof clientTs === 'number') appliedTs = clientTs;
+                const previous = view.level;
+                const entries = newEntries(view.recent, d.recent);
+                view = {
+                    level: typeof d.level === 'number' ? d.level : view.level,
+                    crossed: Array.isArray(d.crossed) ? d.crossed.slice() : view.crossed,
+                    recent: Array.isArray(d.recent) ? clone(d.recent) : view.recent
+                };
+                if (view.level !== previous || entries.length) {
+                    emit('doom_changed', { level: view.level, previous, delta: view.level - previous, entries: clone(entries), initial: false });
+                }
+                if (entries.length) queueRise(entries);
+            }
+        }
+        // A mark is passed once. It is read from this answer's view, or from an effect that names it (a
+        // late, older answer can still carry a mark's toast text), whichever shows it first.
+        const ids = new Set(toastFor.keys());
+        if (fresh) for (const id of view.crossed) ids.add(id);
+        const passed = [...ids].filter((id) => !announced.has(id))
+            .sort((a, b) => ((thresholdById.get(a) || {}).at || 0) - ((thresholdById.get(b) || {}).at || 0));
+        for (const id of passed) {
+            announced.add(id);
+            const t = thresholdById.get(id) || { id, at: 0, label: id };
+            const m = { id, at: t.at, label: t.label || id, toast: toastFor.get(id) || '' };
+            if (shown) markToast(m); else heldMarks.push(m);
+            emit('doom_threshold', { id, at: m.at, label: m.label, toast: m.toast, held: !shown });
+        }
+        refreshShown();
+        if (effects.length) Promise.resolve(runEffects(effects)).catch(() => {});
+    }
+
+    // ---- doom/add: the one-at-a-time queue, retry with back-off on network failure -----------------
+    const queue = [];
+    const queued = new Set();
+    let pumping = false;
+    let retryTimer = null;
+    let attempt = 0;
+
+    function deliver(answer, clientTs) {
+        if (window.stateSync && typeof window.stateSync.applyServerWrites === 'function') window.stateSync.applyServerWrites(answer, clientTs);
+        else applyAnswer(answer, clientTs); // no state sync (a bare harness)
+    }
+    async function pump() {
+        if (pumping || retryTimer) return;
+        pumping = true;
+        try {
+            while (queue.length && installed) {
+                const job = queue[0];
+                const clientTs = window.stateSync?.nextClientTs?.();
+                let answer;
+                try {
+                    answer = await transport.post('/doom/add', { source: job.source, n: job.n });
+                } catch (e) {
+                    if (!installed) return;
+                    if (isNetworkFailure(e)) {
+                        const wait = Math.min(retryMaxMs, retryBaseMs * (2 ** attempt));
+                        attempt += 1;
+                        retryTimer = setTimeout(() => { retryTimer = null; pump(); }, wait);
+                        return; // hold the queue: the next request waits for this one (m4)
+                    }
+                    console.warn(`[doom] doom/add ${job.source} #${job.n} refused (${e.status}); dropped`);
+                    queue.shift(); queued.delete(`${job.source}:${job.n}`); attempt = 0;
+                    continue;
+                }
+                attempt = 0;
+                queue.shift(); queued.delete(`${job.source}:${job.n}`);
+                try { deliver(answer, clientTs); } catch (e) { console.warn('[doom] could not apply the answer:', e?.message || e); }
+            }
+        } finally {
+            pumping = false;
+        }
+    }
+    function enqueue(source, n) {
+        const key = `${source}:${n}`;
+        if (queued.has(key)) return;
+        queued.add(key);
+        queue.push({ source, n });
+        pump();
+    }
+
+    /** The client path of `doom_add` (action case and ink tag): count it, sync the count, queue the request. */
+    function addSource(source) {
+        if (!installed) return false;
+        if (typeof source !== 'string' || !source) { console.warn('[doom] doom_add without a source'); return false; }
+        const n = (Number(readG(PREFIX.sent + source)) || 0) + 1;
+        writeState(PREFIX.sent + source, n);
+        enqueue(source, n);
+        return true;
+    }
+
+    /** At load: every client-run apply the server lacks, one request per n in order (section 3.6, n4). */
+    function replayLost() {
+        if (!installed || !saved) return 0;
+        const applied = isObj(saved.applied) ? saved.applied : {};
+        let count = 0;
+        for (const key of Object.keys(globals())) {
+            if (!key.startsWith(PREFIX.sent)) continue;
+            const source = key.slice(PREFIX.sent.length);
+            const sent = Number(readG(key)) || 0;
+            for (let n = (Number(applied[source]) || 0) + 1; n <= sent; n++) { enqueue(source, n); count++; }
+        }
+        return count;
+    }
+
+    // ---- drift: the ticker (section 3.3) -----------------------------------------------------------
+    const framework = () => (typeof currentMinigame === 'function' ? currentMinigame() : window.MinigameFramework?.currentMinigame) || null;
+    const isChat = (m) => m && (m._sceneType === 'person-chat' || m._sceneType === 'phone-chat');
+    /** Why the ticker is not ticking, or null. A hidden page always pauses, whatever `pauseIn` says. */
+    function pausedBy() {
+        if (typeof document !== 'undefined' && document.hidden === true) return 'hidden';
+        if (pauseIn.includes('vm') && (typeof vmActive === 'function' ? vmActive() : isVmContextActive())) return 'vm';
+        const m = framework();
+        if (m && !m._ending) {
+            if (pauseIn.includes('conversation') && isChat(m)) return 'conversation';
+            if (pauseIn.includes('minigame') && !isChat(m)) return 'minigame';
+        }
+        return null;
+    }
+    let ticking = false;
+    let tickTimer = null;
+    /** One tick if nothing pauses it and none is in flight. Failures (and the 204) are ignored: the next minute ticks again. */
+    async function tickNow({ force = false } = {}) {
+        if (!installed || !drift || ticking) return false;
+        if (!force && pausedBy()) return false;
+        ticking = true;
+        const clientTs = window.stateSync?.nextClientTs?.();
+        try {
+            const answer = await transport.post('/doom/tick', {});
+            if (answer && isObj(answer)) deliver(answer, clientTs);
+        } catch (e) {
+            /* a 204 has no body (ApiClient's json() throws), a network blip loses one tick: both fine */
+        } finally {
+            ticking = false;
+        }
+        return true;
+    }
+
+    // ---- wiring (after the gate) -------------------------------------------------------------------
+    if (showWhen) on(`global_variable_changed:${showWhen}`, () => refreshShown());
+    on('game_loaded', () => {
+        if (!installed) return;
+        refreshShown();
+        replayLost();
+        Promise.resolve(runEffects(saved && saved.effects)).catch(() => {});
+        if (drift) tickNow();
+    });
+    const onOnline = () => { if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; } pump(); };
+    const onSyncOk = () => refreshShown();
+    if (typeof window.addEventListener === 'function') {
+        window.addEventListener('online', onOnline);
+        window.addEventListener(SYNC_OK_EVENT, onSyncOk);
+    }
+    if (drift) tickTimer = setInterval(() => { tickNow(); }, tickMs);
+
+    const handle = {
+        applyAnswer,
+        addSource,
+        runEffects,
+        replayLost,
+        tickNow,
+        getView: () => ({ ...clone(view), shown }),
+        isShown: () => shown,
+        pausedBy,
+        queueLength: () => queue.length,
+        config: cfg,
+        strings: S,
+        uninstall() {
+            installed = false;
+            if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+            if (riseTimer) { clearTimeout(riseTimer); riseTimer = null; }
+            if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }
+            listeners.length = 0;
+            if (typeof window.removeEventListener === 'function') {
+                window.removeEventListener('online', onOnline);
+                window.removeEventListener(SYNC_OK_EVENT, onSyncOk);
+            }
+            if (window.doomBar === handle) delete window.doomBar;
+        }
+    };
+    window.doomBar = handle;
+    return handle;
+}
+
+export default installDoomBar;

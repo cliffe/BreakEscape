@@ -66,6 +66,7 @@ import { notifyNewMail } from '../minigames/mail-client/mail-notification.js';  
 import { watchReadinessGlobals } from '../systems/social-intel.js';  // needsGlobal readiness slots re-check on a global change
 import { installScenarioTriggers } from '../systems/scenario-triggers.js';  // Top-level `triggers` (deduction plan 5.2); null without the array
 import { installDeductionRuntime } from '../systems/deduction-runtime.js';  // The deduction runtime (plan 5.5); null without social.deduction
+import { installDoomBar } from '../systems/doom-bar.js';  // The doom bar's runtime (doom design 5); null without a top-level doom block
 import { chosenPlayerSprite, playerTalkPath } from '../utils/player-avatar.js';  // aw9: the chosen avatar wins, the portrait follows
 import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions (access model 5.3; sets window.pcSessions)
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
@@ -1926,6 +1927,12 @@ export async function create() {
         installDeductionRuntime({ scenario: gameScenario, dispatcher: window.eventDispatcher });
     } catch (error) {
         console.error('Failed to install scenario triggers or the deduction runtime:', error);
+    }
+    // Doom bar (DOOM_BAR_DESIGN.md section 5): returns null, touching nothing, without a top-level `doom` object.
+    try {
+        installDoomBar({ scenario: gameScenario, dispatcher: window.eventDispatcher });
+    } catch (error) {
+        console.error('Failed to install the doom bar:', error);
     }
     // A delivered reply or timed message raises the mail notification (01 N14,
     // 00 S9): appended silently when a client is open on that mailbox, a toast
