@@ -29,7 +29,7 @@ reload() {
   a2b_ev "await window.stateSync.sync(); return true;" >/dev/null; sleep 1
   $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
   sleep 8
-  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null
+  $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh
 }
 # press_when <substring> [secs]: wait until a choice button holds the text, let the line settle (3 s), press it once
 # and wait for the choice list to change. No apostrophes in the text.

@@ -26,7 +26,7 @@ open_door() { $S $GID '{"cmd":"moveToNear","id":"door:tape_room->salvage_cage"}'
 sync_now() { a2b_ev "await window.stateSync.sync(); return true;" >/dev/null; sleep 1; }
 reload() { sync_now
   $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
-  sleep 8; $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null; sleep 3; }
+  sleep 8; $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh; sleep 3; }
 gstate() { a2b_ev "const o=window.npcManager.getNPC('gary_phone'); const h=window.npcManager.getConversationHistory('gary_phone')||[]; return {rows:h.map(m=>m.type+':'+m.text.slice(0,50)), callback:window.phoneRinger.callbackFor('gary_phone'), currentKnot:o&&o.currentKnot, ringer:(window.phoneRinger.current()||{}).state||null, mg:window.MinigameFramework.currentMinigame?window.MinigameFramework.currentMinigame.constructor.name:null};"; }
 # --- M1 R2 real-path helpers: the player walks from the drop terminal, flags are never set by hand ---
 room() { a2b_ev "return window.currentPlayerRoom"; }
@@ -58,7 +58,7 @@ tap_readout() { # tap HaX's flag-1 read-out toast to open it at the flag1_read k
   done; echo "  WARN read-out toast never appeared"; return 1; }
 reload_fast() { # reload with no leading sync (caller syncs first): close-to-navigate gap is milliseconds, inside the 3 s ring delay
   $S $GID '{"cmd":"waitFor","kind":"condition","fn":"() => { setTimeout(() => location.assign(location.pathname + \"?skip_resume=1\"), 50); return true; }"}' >/dev/null
-  sleep 8; $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 >/dev/null; sleep 3; }
+  sleep 8; $S $GID '{"cmd":"bootstrap","tutorial":"decline","resume":"resume","autoBrief":true}' 120 | tools/playtest/bootstrap-check.sh; sleep 3; }
 no_ring_for() { local n=0; for i in $(seq 1 ${1:-12}); do sleep 1; r=$(a2b_ev "const c=window.phoneRinger.current(); return c?c.npcId+':'+c.state:null"); [ "$r" != "null" ] && { echo "  RANG at ${i}s: $r"; n=1; }; done; [ $n = 0 ] && echo "  no ring in ${1:-12}s (good)"; }
 wait_choice() { for i in $(seq 1 ${2:-25}); do a2b_ev "return [...document.querySelectorAll('.choice-button,.choice')].some(b=>/$1/.test(b.innerText))" | grep -qx true && return 0; sleep 1; done; echo "  WARN choice /$1/ never showed"; return 1; }
 case $1 in
