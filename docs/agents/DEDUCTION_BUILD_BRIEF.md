@@ -67,7 +67,7 @@ unaffected (the plan's §4.10, invariants 1 to 10, tests T0 to T10).
 - **No full-repo exports or worktrees** (a checkout is 2.3 GB and `/data` has filled three times on 3 Dec). To
   compare versions, export only the paths you need: `git archive <rev> -- scripts test/js/<file> | tar -x -C <scratch>`,
   or `git show <rev>:<path>`. Check `df -h /data` first; stop and report below 2 GB free.
-- **Deleting.** Never `rm -rf`. Move to `tmp/delete/`, or use `tools/safe-rm.sh`.
+- **Deleting.** Never `rm` anything, not even your own scratch files (`rm -f` and `rm -r` included). Use `tools/safe-rm.sh`; if it refuses, leave the file and list it in your report.
 - **Static checks before hand-back** (plan §2): `bin/test-js test/js/<file>.test.mjs` on every test you
   touched and every existing test your row names; `bin/rails test <files>` if you touched `app/` or `lib/`;
   `bin/rubocop` on touched Ruby with no offences; for a fixture, the validator on the `.erb` path, the ink
