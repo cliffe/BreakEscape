@@ -115,7 +115,7 @@
 }
 #doom-bar.doom-bar--rail .doom-mark { left: 0; right: 0; bottom: calc(var(--at, 0) * 100%); height: 0; }
 #doom-bar.doom-bar--rail .doom-notch { left: 0; right: 0; top: -1px; height: 2px; }
-#doom-bar.doom-bar--rail .doom-glyph { left: 2px; top: -6px; }
+#doom-bar.doom-bar--rail .doom-glyph { left: calc(50% - 8px); top: -8px; }
 #doom-bar.doom-bar--rail.doom-bar--collapsed .doom-track-wrap { display: none; }
 
 /* ---- W2, W3 (horizontal) and the phone strip ---- */
@@ -136,7 +136,7 @@
 }
 #doom-bar.doom-bar--h .doom-mark { top: 0; bottom: 0; left: calc(var(--at, 0) * 100%); width: 0; }
 #doom-bar.doom-bar--h .doom-notch { top: 0; bottom: 0; left: -1px; width: 2px; }
-#doom-bar.doom-bar--h .doom-glyph { top: calc(-1 * var(--ui-square-px) - 11px); left: -6px; }
+#doom-bar.doom-bar--h .doom-glyph { top: calc(50% - 8px); left: -8px; }
 /* the pill (W3 and any collapsed horizontal form): icon and readout, no track */
 #doom-bar.doom-bar--h.doom-bar--pill,
 #doom-bar.doom-bar--h.doom-bar--collapsed { gap: 0; }
@@ -167,31 +167,40 @@
   color: var(--ui-text);
   text-shadow: 1px 0 var(--ui-bar-outline), -1px 0 var(--ui-bar-outline), 0 1px var(--ui-bar-outline), 0 -1px var(--ui-bar-outline);
 }
-#doom-bar.doom-bar--strip .doom-glyph { display: none; }
+/* the strip's marks sit on the track's lower edge, clear of the text inside it */
+#doom-bar.doom-bar--strip .doom-glyph { top: calc(100% - 13px); }
 
 /* a timer element: the phone strip moves it under itself, only the installer sets this class (D3) */
 body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
 
 /* ---- markers ---- */
 #doom-bar .doom-mark { position: absolute; pointer-events: none; }
-#doom-bar .doom-notch { position: absolute; background: var(--ui-bar-track); }
+#doom-bar .doom-notch { position: absolute; background: var(--ui-text); opacity: 0.7; }
 #doom-bar .doom-glyph {
-  position: absolute; box-sizing: border-box; width: 12px; height: 12px; pointer-events: auto;
+  position: absolute; box-sizing: border-box; width: 16px; height: 16px; pointer-events: auto;
 }
-/* the default glyph: a CSS diamond, outlined, filled once passed */
+/* the default glyph: a CSS diamond (a 10 px square turned 45 degrees, 14 px across): a light fill on a dark
+   outline so it reads on the track and on the fill; passed ones take the bar's fill colour and a tick, so
+   the state is the tick and the filled shape, not colour alone */
 #doom-bar .doom-glyph::before {
-  content: ''; position: absolute; left: 2px; top: 2px; width: 8px; height: 8px; box-sizing: border-box;
-  transform: rotate(45deg) scale(0.85); border: 1px solid var(--ui-bar-frame); background: var(--ui-bar-track);
-  image-rendering: pixelated;
+  content: ''; position: absolute; left: 3px; top: 3px; width: 10px; height: 10px; box-sizing: border-box;
+  transform: rotate(45deg); border: 2px solid var(--ui-bar-outline, #000); background: var(--ui-text);
+  box-shadow: 0 0 0 1px var(--ui-text);
 }
 #doom-bar .doom-mark--passed .doom-glyph::before {
-  background: var(--doom-fill) url('/break_escape/assets/icons/mark-tick.png') center / 8px 8px no-repeat;
-  border-color: var(--ui-text);
+  background: var(--doom-fill); border-color: var(--ui-text); box-shadow: 0 0 0 1px var(--ui-bar-outline, #000);
 }
-/* a threshold's icon: existing art only, at most 12 px, dim until passed */
-#doom-bar .doom-glyph[data-icon]::before { display: none; }
+#doom-bar .doom-mark--passed .doom-glyph:not([data-icon])::after {
+  content: ''; position: absolute; left: 4px; top: 4px; width: 8px; height: 8px; z-index: 1; image-rendering: pixelated;
+  background: url('/break_escape/assets/icons/mark-tick.png') center / 8px 8px no-repeat;
+}
+/* a threshold's icon: existing art only, at most 12 px, dim until passed, on a small plate so it reads */
+#doom-bar .doom-glyph[data-icon]::before {
+  left: 1px; top: 1px; width: 14px; height: 14px; transform: none; border-width: 1px; box-shadow: none;
+  background: var(--ui-bar-track); border-color: var(--ui-text);
+}
 #doom-bar .doom-glyph[data-icon]::after {
-  content: ''; position: absolute; inset: 0; opacity: 0.45; image-rendering: pixelated;
+  content: ''; position: absolute; inset: 2px; opacity: 0.6; image-rendering: pixelated;
   background: center / contain no-repeat;
 }
 #doom-bar .doom-mark--passed .doom-glyph[data-icon]::after { opacity: 1; }
@@ -199,10 +208,7 @@ body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }
 #doom-bar .doom-glyph[data-icon="alarm"]::after  { background-image: url('/break_escape/assets/icons/mark-exclamation.png'); }
 #doom-bar .doom-glyph[data-icon="eye"]::after    { background-image: url('/break_escape/assets/icons/visible.png'); }
 #doom-bar .doom-glyph[data-icon="door"]::after   { background-image: url('/break_escape/assets/icons/padlock_32.png'); }
-#doom-bar .doom-mark--passed .doom-glyph[data-icon]::before {
-  display: block; width: 8px; height: 8px; left: 2px; top: 2px; transform: none; border: 0; z-index: 1;
-  background: url('/break_escape/assets/icons/mark-tick.png') center / 8px 8px no-repeat;
-}
+#doom-bar .doom-mark--passed .doom-glyph[data-icon]::before { background: var(--doom-fill); }
 
 /* "+N" beside the cap */
 #doom-bar .doom-delta {

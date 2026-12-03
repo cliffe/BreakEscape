@@ -363,3 +363,17 @@ test('the module does nothing at import: no doomBarUI global, no node', async ()
   assert.equal(dom.window.doomBarUI, undefined);
   assert.equal(dom.window.document.querySelector('#doom-bar'), null);
 });
+
+test('threshold markers: a real diamond element at the threshold\'s fraction, label on it, no text content', async () => {
+  const r = rig(); await r.ui.ready;
+  const a = r.doc.querySelector('.doom-mark[data-id="a"]');
+  const b = r.doc.querySelector('.doom-mark[data-id="b"]');
+  assert.equal(a.style.getPropertyValue('--at'), '0.3'); assert.equal(b.style.getPropertyValue('--at'), '0.6');
+  const g = a.querySelector('.doom-glyph');
+  assert.ok(g && g.dataset.label === 'The stairs flood' && g.textContent === '');   // a shape, never a character
+  assert.ok(a.querySelector('.doom-notch'));
+  // the stylesheet draws it as a 10 px square turned 45 degrees (14 px across), centred on the rail and the strip
+  assert.match(doomCss, /#doom-bar \.doom-glyph::before \{[^}]*width: 10px; height: 10px;[^}]*rotate\(45deg\)/);
+  assert.match(doomCss, /doom-bar--rail \.doom-glyph \{ left: calc\(50% - 8px\)/);
+  assert.doesNotMatch(doomCss, /doom-bar--strip \.doom-glyph \{ display: none/);
+});
