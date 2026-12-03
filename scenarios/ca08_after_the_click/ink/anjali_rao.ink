@@ -14,6 +14,7 @@
 
 VAR kit_ca08_response = ""
 VAR kit_ca08_reported = false
+VAR kit_ca08_said = false
 VAR episode_e8_after_the_click_defend_complete = false
 VAR kit_defend_done = false
 VAR kit_caught = false
@@ -90,6 +91,7 @@ Anjali Rao: And since then, what have you done?
     Anjali Rao: Your first move as Hana wasn't to ring, and for most people it isn't. Nobody's in trouble for that. Ringing at the first sign is what ends the hour early.
 }
 Anjali Rao: A good report says what you saw, when, and what you've done since. Now back to the kiosk. Ayaan's account is next.
+~ kit_ca08_said = true
 ~ kit_ca08_reported = true
 ~ hub_quiet = true
 #exit_conversation

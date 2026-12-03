@@ -90,7 +90,8 @@
     "phish_takeover_victim_attempts": 0,
     "kit_ca08_hour_landed": false,
     "kit_ca08_response": "",
-    "kit_ca08_reported": false
+    "kit_ca08_reported": false,
+    "kit_ca08_said": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -515,7 +516,10 @@
         "worldBeatHeading": "Say it out loud",
         "worldBeat": "Now say it out loud. Anjali Rao is over there: go and tell her what you would report. Your place on the kiosk is saved.",
         "worldBeatGo": "Go to Anjali",
-        "worldBeatWaiting": "Anjali is still waiting. Go back to her, or press I'm done out there when you have finished."
+        "worldBeatSkip": "Skip this part",
+        "worldBeatBack": "I'm done with Anjali",
+        "worldBeatTime": "About 1 minute",
+        "worldBeatWaiting": "Anjali is still waiting. Go back to her, or press I'm done with Anjali when you have finished."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -686,6 +690,7 @@
           "doneGlobal": "kit_ca08_reported",
           "pickedKey": "worldBeatPicked",
           "strings": "worldBeat",
+          "role": "practice",
           "facilitated": false,
           "resumeOnDone": true
         },
@@ -899,9 +904,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca08_reported",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_ca08_said === true",
               "onceOnly": true,
               "completeTask": "say_it_to_anjali"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca08_reported",
+              "condition": "value === true && !globalVars.kit_ca08_said",
+              "onceOnly": true,
+              "skipTask": "say_it_to_anjali"
             }
           ]
         },
