@@ -20,7 +20,10 @@ export const BACKGROUND_RETRY_MS = 30000;
 
 export const OFFLINE_HEADER = 'RESULT NOT YET RECORDED // WILL SYNC';
 export const OFFLINE_STATUS = 'PENDING SYNC';
-export const OFFLINE_TITLE = 'MISSION COMPLETE: NOT YET RECORDED';
+export const OFFLINE_TITLE = 'RESULT NOT YET RECORDED';
+/** The ending when the server refuses the conclude (a 4xx answer): ended, not complete. */
+export const REFUSED_TITLE = 'MISSION ENDED';
+export const REFUSED_NOTE = 'The server did not accept this result.';
 export const OFFLINE_NOTE = 'Your result has not reached the server yet. It will sync when the connection returns. Keep this page open.';
 export const RECORDED_NOTICE = 'Mission result recorded.';
 
@@ -28,8 +31,9 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
  * One conclude request. Resolves { concluded, missing } when the server answered,
- * or { failed: true, why } when it did not (network error, HTTP error, a body that
- * is not JSON).
+ * { refused: true, status } when it answered with a 4xx (408 and 429 excepted: those
+ * are "try again", not a refusal), or { failed: true, why } when it gave no usable
+ * answer (network error, 5xx, a body that is not JSON).
  * @param {string|number} gameId
  * @param {object} [deps] - fetch, csrf
  */
@@ -48,6 +52,9 @@ export async function postConclude(gameId, deps = {}) {
         return { failed: true, why: `request did not reach the server (${err?.message || err})` };
     }
     if (!response.ok) {
+        if (response.status >= 400 && response.status < 500 && response.status !== 408 && response.status !== 429) {
+            return { refused: true, status: response.status };
+        }
         return { failed: true, why: `HTTP ${response.status}` };
     }
     try {
@@ -77,6 +84,8 @@ export async function concludeWithRetry(gameId, deps = {}) {
     for (let attempt = 0; attempt <= delays.length; attempt++) {
         if (attempt > 0) await wait(delays[attempt - 1]);
         last = await postConclude(gameId, deps);
+        // A refusal is an answer: no retry, and not offline.
+        if (last.refused) return { concluded: false, missing: [], offline: false, refused: true, status: last.status };
         if (!last.failed) return { ...last, offline: false };
         console.warn(`${TAG} conclude attempt ${attempt + 1} failed: ${last.why}`);
     }
@@ -111,6 +120,21 @@ export function offlineEndingOptions(opts = {}) {
         out.unshift({ text: OFFLINE_TITLE, style: 'title' }, { text: OFFLINE_NOTE, style: 'warning' });
     }
     return { ...opts, credits: out, headerText: OFFLINE_HEADER, statusText: OFFLINE_STATUS };
+}
+
+/**
+ * The credits options for a conclude the server refused (a 4xx answer): the header and
+ * title say MISSION ENDED, with no "complete" and none of the scenario's success credits.
+ * @param {object} opts - the BondVisualiser.open options the ending would use
+ * @returns {object} a copy with headerText, statusText and credits changed
+ */
+export function refusedEndingOptions(opts = {}) {
+    return {
+        ...opts,
+        credits: [{ text: REFUSED_TITLE, style: 'title' }, { text: REFUSED_NOTE, style: 'warning' }],
+        headerText: REFUSED_TITLE,
+        statusText: 'NOT RECORDED',
+    };
 }
 
 /**
@@ -169,6 +193,7 @@ export function queueConcludeRetry(gameId, deps = {}) {
             await (deps.sync ?? w?.stateSync?.sync?.bind(w.stateSync))?.();
             const result = await postConclude(gameId, deps);
             if (result.failed) return result;
+            if (result.refused) { stop(); return result; }
             stop();
             if (result.concluded) {
                 // The row said PENDING SYNC: replace it with the score the server now holds.
