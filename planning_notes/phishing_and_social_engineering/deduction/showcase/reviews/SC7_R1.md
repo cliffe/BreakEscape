@@ -244,3 +244,36 @@ in the object hints, not the ink (m3), plus n1.
 5. m6: confirm with the orchestrator that H-m7 lands before DB-G.
 
 A round 2 should check B1's restaging arithmetic and M2's choice. Run it as an Opus delta, since M2 adds a design decision.
+
+## Outcomes (DB-F R1 fixes, 2026-12-03)
+
+Commit "Doom DB-F R1 fixes: two-suspect case (DB-F2), felt pressure, aging bridges restaged". Static proof only (disk:
+no exports, worktrees or live runs). Case sheet: `showcase/cases/SC7_DOOM_CASE_SHEET.md` (status line, §4.1, §13, §15
+items 1, 11 to 15, and the new §16).
+
+| Id | Outcome |
+|---|---|
+| B1 | **Fixed.** Restaged so each stage crosses exactly one mark on its own live page: stage 2 (+1 min) the bell crosses `gallery`; stage 3 (+10 min) drift alone crosses `warden`; stage 4 (+15 min) drift is capped at exactly 85 and the red valve takes it to 100, so the `sluice` offer shows on that page. The second wrong valve is no longer turned. Arithmetic in the case sheet §13.2 (start 25, 0.3 ft a minute after M2) |
+| m8 | **Fixed.** `tools/playtest/showcase/run-sc7-aging.sh` (port 3043, `TMPDIR=/data/tmp`, `GAME=<id>` for a swapped game): stage 1, age 1, stage 2, age 10, stage 3, age 15, stage 4; stops at the first failure and writes `table.md`. §13.2's `$OUT` block is replaced by the wrapper call |
+| m1 | **Fixed.** A3 is now 32 to 38 (nominal 34, plus the gap between the stages when it is under 90 s) |
+| M1 | **Built (DB-F2).** `scenarios/showcase_doom_bar_case/`: two keepers, "Who Opened the Weir"; `wrong_call` +35 (repeat 2: a wrong accusation, and the opener let go at the close) and `right_call` +5 (d4), named only in the case's lists (DB18); no drift; `when: "anytime"`, `reveal: "now"`, `allowed: ["accuse", "ko"]`. A wrong call from 10 crosses `gallery` from the verdict answer and opens the culvert (M2 of the design). Bridges `bridge-sc7c-wrong` and `bridge-sc7c-right`, suite jobs `sc7c-wrong` and `sc7c-right`. Main path 19 steps. DB16: Brindle's `#verdict_close` ("Not yet" first) closes the case; the lever is the second end route; quiet. DL8: every clue is in the opening rooms on purpose, `allowEarly` with `_why`; quiet. Two DL9 notes are a validator gap (`doom_add` is not in DL9's play-changing list), recorded in `stakes._why` and §16 for the DL9 owner |
+| M2 | **Fixed (data only).** Start 25 (2.5 ft), drift 3 a minute (DB6's limit 3.33), `until: 75` (still +50 at most), and the stair code moved from the note to a duty board in the gallery. The creep alone crosses 4 ft about five minutes after the note, so a newcomer on the dry route usually sees the culvert mark; a dawdler meets the Warden at about 17 minutes. The ending stays fair (the lever at any level, two neutral bodies). Main-file bridge values moved with it (D1 25, D3 exactly 35 with the note read after the mark, D8 55, F1 75, F3 60, X1 25, X4 75) |
+| m2 | **Fixed.** `pauseIn: ["vm", "conversation"]`; Brindle's `ask_rise` says the water holds while you talk (true: `doom-bar.js` `pausedBy` and the H-m2 resume tick), and the walkthrough says it |
+| m3 | **Fixed.** The bell, both wrong valves and the green valve each have a first-use hint and a repeat hint, conditioned on their own global, ordered before the `set_global` |
+| m4 | **Fixed.** The brief says Brindle will show you the gauge; the note names the gauge and also sets `sc7_gauge_shown`. Brindle's intro is gated on a new `sc7_met_brindle`, so reading the note first does not skip it |
+| m5 | **Fixed.** `doom-age-game.rb` reloads the row after `save!` and compares `player_state` without the two keys with the copy taken under the lock; it checks the saved values; the Mission count is checked inside the transaction (a failure rolls back); the Game count is no longer asserted (other sessions create games); a game with no saved `scenarioClock.elapsedMs` is refused |
+| m6 | **Noted, not fixed here.** D7 (and the variant's C4) wait on H-m7, which another agent is fixing now. DB-G must run after H-m7 lands (case sheet §15 item 11) |
+| m7 | **Fixed.** `bridge-sc7-forged` reads the note before X6, so drift is on; X6 asserts ten forged ticks in a burst add no more than the wall time allows |
+| n1 | **Fixed.** "That gauge on your screen" |
+| n2 | **Left** for a room-dressing pass (case sheet §15 item 15). The culvert is now the shorter route (no board, no PIN) |
+| ink nit | **Fixed.** "It keeps creeping up on its own while you work"; the clamp line in `ask_fall` is gone (from 2.5 ft the fall is never cut short) |
+
+**Proof (static).** `validate_scenario.rb --strict-social --no-graph`: main 0 errors, 1 warning (DB4, accepted);
+variant 0 errors, 2 warnings (DB4, accepted; DL9 the `doom_add` gap above). Door alignment OK on both (5 OK pairs).
+`bin/inklecate`: 6 stories compiled. `dialoguelint.mjs`: "Totals by rule: none" on both folders. `inkcheck.js` and
+`loopcheck.js` on every story under the start, met, gallery-wet, closed and verdict-given states: 0 runaway, 0 failing.
+Bridges: 9 files, 298 JSON lines, 104 `eval` bodies parse (Node 22). `ruby -c` and `bin/rubocop` on
+`doom-age-game.rb`: no offences. `run-sc7-aging.sh`: `bash -n` clean. Not run live (DB-G; a Mission row for
+`showcase_doom_bar_case`, or `swap-scenario-game.rb`).
+
+A round 2 should check the restaged arithmetic against a live run and the variant's Finish step on the case notes.

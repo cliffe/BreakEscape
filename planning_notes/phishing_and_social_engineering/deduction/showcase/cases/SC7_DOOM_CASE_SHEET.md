@@ -1,6 +1,8 @@
 # SC7 "High Water": case sheet (the doom bar showcase, packet DB-F)
 
-Status: **built** (2026-12-03, packet DB-F; static proof only, §12). Sources: `../../DOOM_BAR_DESIGN.md` rev 5.1
+Status: **built** (2026-12-03, packet DB-F; static proof only, §12). **Revised for SC7 R1** (2026-12-03): the variant
+(DB-F2, §16), the felt pressure (M2: start 2.5 ft, 0.3 ft a minute, the stair code on the gallery's duty board), the
+restaged aging bridges (B1) and the minors; `reviews/SC7_R1.md` "Outcomes" lists each. Sources: `../../DOOM_BAR_DESIGN.md` rev 5.1
 (§7 DB-F row and "The showcase scenario", §3.2, §3.4 to §3.6, §6); `../../doom/CONTRACT.md` (§5, §6 with `rev`,
 §9 "For DB-F"); `../../reviews/DOOM_DBH_R1.md` (DB-F GO; H-m3, H-m7, H-n7); `../SHOWCASE_PLAN.md` §0 (SC1 to SC6
 conventions). The shape follows `CASE_SHEET_TEMPLATE.md`. The template is written for a deduction case; this
@@ -14,7 +16,7 @@ every mistake costs water you can see, and the marks tell you what happens befor
 
 | Item | Value |
 |---|---|
-| Scenario id and folder | `showcase_doom_bar` → `scenarios/showcase_doom_bar/` |
+| Scenario id and folder | `showcase_doom_bar` → `scenarios/showcase_doom_bar/`; the case variant `showcase_doom_bar_case` → `scenarios/showcase_doom_bar_case/` (§16) |
 | Files | `scenario.json.erb`, `mission.json`, `ink/sc7_foreman.ink`, `ink/sc7_warden.ink` + compiled `.json` |
 | Player-facing title | "Showcase: High Water" (`mission.json`); credits ticker "HIGH WATER" |
 | Framing | a pumping station on a storm night, Eldritch-lite (the Warden comes up with the water); no case, no `verdictNoun` |
@@ -44,8 +46,9 @@ PIN room) and the culvert (a PIN room no code opens).
 | Placement | Room | Tile | Notes |
 |---|---|---|---|
 | `sc7_foreman` (Foreman Brindle) | pump house | 2,5 | person, `joanne_pell` with `_talk` and `_visemes` |
-| `sc7_foreman_note` | pump house | 7,3 | `notes`, takeable, readable; `onRead.setVariable.sc7_note_read` (drift's `from`) |
+| `sc7_foreman_note` | pump house | 7,3 | `notes`, takeable, readable; `onRead.setVariable` `sc7_note_read` (drift's `from`) and `sc7_gauge_shown` (m4: the note names the gauge) |
 | `sc7_bell` (Flood bell) | pump house | 8,6 | `pc` + `alarm_panel`; `triggerOnInteract` sets `sc7_bell_rung` |
+| `sc7_duty_board` | gallery | 5,5 | `notes` + `chalkboard`, readable, not takeable: the stair code 2611 (M2: the dry route has one more stop) |
 | `sc7_pump` (Pump No. 4) | gallery | 7,3 | `pc` + `pnw_genset_panel1`; a `display: "panel"` hint with the maker's plate (priming band GREEN) |
 | `sc7_valve_red`, `sc7_valve_blue` | gallery | 2,3 and 2,7 | `pc`; `doom_add wrong_valve` once each (a `condition` on their own `_turned` global) |
 | `sc7_valve_green` | gallery | 8,7 | `pc`; `doom_add pump_primed` once, `complete_task sc7_task_prime` |
@@ -68,8 +71,8 @@ No phone NPCs, no `social` block, no `itemsHeld`. Top level: `player` (`female_h
 ## 4. The `social.deduction` block
 
 **N/A.** The main file has no case (design §7: "no case, so it proves the bar is not lodge-only"). The design's
-two-suspect case variant (a wrong call's server-run `doom_add` crossing `gallery` from the verdict answer) is **not
-built in this packet**; see §15 item 1.
+two-suspect case variant (a wrong call's server-run `doom_add` crossing `gallery` from the verdict answer) is built
+in its own folder after SC7 R1 M1: §16.
 
 ### 4.1 The `doom` block (in place of the case)
 
@@ -78,10 +81,10 @@ Final values (the file is the authority):
 | Key | Value | Why |
 |---|---|---|
 | `label` / `style` | "Water" / `tide` | design §7 |
-| `max` / `start` | 100 / 10 | design §7 |
+| `max` / `start` | 100 / **25** | SC7 R1 M2 (design §7 said 10): a storm night starts at 2.5 ft |
 | `showWhen` | `sc7_gauge_shown` (Brindle's first line names the gauge) | H-n7: the line that shows the bar says what it is |
 | `display` | `unit`, `unit: "ft"`, `scale: 0.1`, `decimals: 1` | "1.0 ft" to "10.0 ft", 7 characters (DB11's 8 holds); marks at 4.0, 7.0, 10.0 ft |
-| `drift` | `perMinute: 2`, `from: "sc7_note_read"`, `until: 60`, `pauseIn: ["vm"]` | design §7; drift adds at most 50 |
+| `drift` | `perMinute: 3`, `from: "sc7_note_read"`, `until: 75`, `pauseIn: ["vm", "conversation"]` | SC7 R1 M2 and m2 (design §7 said 2, 60, `["vm"]`): drift still adds at most 50; the 4 ft mark comes about five minutes after the note; drift alone stops at 7.5 ft, past the Warden; it holds while you talk (Brindle says so) |
 | `expectMinutes` | 10 | DB5 |
 | sources | `wrong_valve` +20 ×2; `bell` +10; `pump_primed` −15 | design §7; none in a deduction list (DB18) |
 | `gallery` at 40 | `unlock_door sc7_culvert`, `set_global sc7_gallery_wet` (server-owned, M5), toast | design §7 |
@@ -151,10 +154,10 @@ returns to `hub.topics`; the exit line carries `#exit_conversation`; truth only 
 
 | Story | Knot | Purpose | Sets / reads |
 |---|---|---|---|
-| `sc7_foreman` | `start` | first visit: the tide, the gauge named, the goal and where the code is | sets `sc7_gauge_shown` |
+| `sc7_foreman` | `start` | first visit (gated on `sc7_met_brindle`, so the note's `sc7_gauge_shown` does not skip it): the tide, the gauge named ("on your screen", n1), the goal, the note says where the code is | sets `sc7_met_brindle`, `sc7_gauge_shown` |
 | | `hub` | greeting; after the gallery mark, says the culvert is open | reads `sc7_gallery_wet` |
-| | `ask_rise` | the red and blue valves, the bell, the slow creep | |
-| | `ask_fall` | Pump No. 4, the plate names the valve; −1.5 ft once; early priming wastes some (the floor clamp) | |
+| | `ask_rise` | the red and blue valves, the bell, the creep, and that it holds while you talk (`pauseIn` conversation, m2) | |
+| | `ask_fall` | Pump No. 4, the plate names the valve; −1.5 ft once (the clamp line is gone: from a 2.5 ft start the fall is never cut short) | |
 | | `ask_marks` | 4 ft culvert, 7 ft stairwell and "things", 10 ft sluice room floods, the gate still works | |
 | | `leave` | exit | `#exit_conversation` |
 | `sc7_warden` | `start` | one hostile line | `#exit_conversation` |
@@ -181,36 +184,41 @@ would trip it and accepts it (§13.3, §15 item 4).
 
 ### 13.0 The critical path (7)
 
-1. Talk to Brindle (the bar appears). 2. Read her note (drift starts; the stair code). 3. Ring the flood bell (+10)
-**or** go straight to the stair. 4. Turn the red valve (+20: 4.0 ft, the culvert opens) **or** enter 2611 at the
-stair door. 5. Walk the culvert (or the stair) into the sluice room. 6. Pull the lever. 7. "Drop it".
+1. Talk to Brindle (the bar appears). 2. Read her note (drift starts; it says where the stair code is). 3. Ring the
+flood bell (+10) **or** go straight on. 4. Turn the red valve (+20: past 4.0 ft, the culvert opens) **or** read the
+duty board (2611) and enter it at the stair door. 5. Walk the culvert (or the stair) into the sluice room. 6. Pull the
+lever. 7. "Drop it".
 
-The design's long dry route (stair, 2611) is 6 interactions; the bridge walks the bar route because it proves the
+The dry route (duty board, stair, 2611) is 8 interactions; the bridge walks the bar route because it proves the
 feature. Optional: the plate and the green valve (prime the pump, −15).
 
 ### 13.1 Suite jobs (in `run-suite.sh`, no aging)
 
 | Job | Steps and assertions (each line one `eval`, all must be `true`) |
 |---|---|
-| `bridge-sc7-doom` (23 evals) | D1 level 10, bar hidden (`showWhen`); D2 shown after Brindle; D3 bell +10 (20 to 24); D4 **R3-M1**: hand-made `POST unlock` for the culvert with no attempt and with `attempt: ""` both refused, `room/sc7_culvert` 403; D5 one wrong PIN closes the pad and the toast carries "rusted shut" (n5); D6 red valve crosses `gallery`: mark toast, `doom_threshold_gallery` and `sc7_gallery_wet` true, `crossed` has `gallery`, room 200; D7 **H-m7**: the rise's toast is before the mark's; D8 the server (`/scenario`): `savedDoom` level 40 to 48 with `gallery`, no `sources` in the public `doom`; D9 a forged `sync_state` of `doom_level: 0` and both booleans false changes nothing; D10 the culvert walk; reload; D11 level 40 to 50, `gallery` passed, no toast replay; D12 room 200; D13 the lever's confirm "Drop it"; D14 "GATE DOWN" with the dry body |
-| `bridge-sc7-fall` (14) | F1 bell + both wrong valves: exactly 60 (no drift: the note unread), culvert open; F2 the red valve again and a third client `wrong_valve`: still 60 (`used`); F3 green valve: exactly 45, `gallery` still passed, culvert open; F4 one "Pump No. 4 is primed" toast; F5 again: 45, server `applied.pump_primed` 1 |
-| `bridge-sc7-forged` (8) | X1 fresh: 10, culvert 403; X2 `unknown` and `bad_request`; X3 **H-m3**: hand-made `doom/add` for `bell` n1 and `wrong_valve` n1, n2 all apply (an `amount` in the body is ignored): 60; X4 the culvert is open with no bell rung and no valve turned, at 50 of the forger's own water; X5 replay `done`, third `used`; X6 ten ticks add nothing |
+| `bridge-sc7-doom` (24 evals) | D1 level 25, bar hidden (`showWhen`); D2 shown after Brindle; D3 bell +10, exactly 35 (the note is read only after the mark, so the rises are exact); D4 **R3-M1**: hand-made `POST unlock` for the culvert with no attempt and with `attempt: ""` both refused, `room/sc7_culvert` 403; D5 one wrong PIN closes the pad and the toast carries "rusted shut" (n5); D6 red valve crosses `gallery`: mark toast, `doom_threshold_gallery` and `sc7_gallery_wet` true, `crossed` has `gallery`, room 200; D7 **H-m7**: the rise's toast is before the mark's; D8 the server (`/scenario`): `savedDoom` level 55 with `gallery`, no `sources` in the public `doom`; D9 a forged `sync_state` of `doom_level: 0` and both booleans false changes nothing; D9b the note (back in the pump house) starts drift and names the gauge; D10 the culvert walk; reload; D11 level 55 to 60, `gallery` passed, no toast replay; D12 room 200; D13 the lever's confirm "Drop it"; D14 "GATE DOWN" with the dry body |
+| `bridge-sc7-fall` (14) | F1 bell + both wrong valves: exactly 75 (no drift: the note unread), `gallery` and `warden` passed, culvert open; F2 the red valve again and a third client `wrong_valve`: still 75 (`used`); F3 green valve: exactly 60, `gallery` still passed, culvert open; F4 one "Pump No. 4 is primed" toast; F5 again: 60, server `applied.pump_primed` 1 |
+| `bridge-sc7-forged` (9) | X1 fresh: 25, culvert 403; X2 `unknown` and `bad_request`; X3 **H-m3**: hand-made `doom/add` for `bell` n1 and `wrong_valve` n1, n2 all apply (an `amount` in the body is ignored): 75; X4 the culvert is open with no bell rung and no valve turned, at 50 of the forger's own water; X5 replay `done`, third `used`; X6 (m7) the note read, so drift is on: ten forged ticks in a burst add no more than the wall time allows (0.3 ft a minute over the burst plus one 90 s grace gap) |
 
 ### 13.2 Staged aging jobs (by hand, DB-G; not in the suite, which has no step between bridges)
 
 ```
-G=$(PLAYTEST_PORT=3043 BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/new-game.rb showcase_doom_bar | grep -oP 'GAME_ID=\K\d+')
-run() { node .claude/skills/playtest-scenario/scripts/playtest-session.js --url http://127.0.0.1:3043/break_escape/games/$G --headless true --log $OUT/$1.log < tools/playtest/showcase/bridge-$1.jsonl; node tools/playtest/se/check-bridge.mjs --expect tools/playtest/showcase/bridge-$1.jsonl $OUT/$1.log; }
-age() { BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/doom-age-game.rb --game $G --minutes $1; }
-run sc7-age-1; age 3; run sc7-age-2; age 8; run sc7-age-3; age 15; run sc7-age-4
+PLAYTEST_PORT=3043 tools/playtest/showcase/run-sc7-aging.sh /data/tmp/scratch/ded-dbg/sc7-aging   # or GAME=<id> ... for a swapped game
+# = stage 1; age 1; stage 2; age 10; stage 3; age 15; stage 4 (stops at the first failing stage; writes table.md)
 ```
 
 | Stage | Design step | Assertions (ranges: a tick's gap is wall time) |
 |---|---|---|
-| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (10); A2 about two real minutes, a forced tick every 40 s: server level 12 to 15 |
-| `sc7-age-2` | 3, 4, 7a | A3 after +3 min and a tick: server 18 to 21; A4 bell + red: ≥ 48, `gallery` passed, culvert 200, Warden hidden; A5 blue: ≥ 68 (the Warden still hidden while under 70) |
-| `sc7-age-3` | 7b | A6 after +8 min and a tick: ≥ 70, `doom_threshold_warden`, the "oilskins" toast, the Warden visible |
-| `sc7-age-4` | 8 | A7 after +15 min (drift at its cap): 100 and the `sluice` confirm; A8 "Not yet" closes it, no end screen; A9 the next tick does not offer it again; A10 the lever still ends it, flooded body |
+| `sc7-age-1` | 1, 2 | A1 the first tick adds nothing (25); A2 about two real minutes, a forced tick every 40 s: server level 29 to 33 (nominal 31) |
+| `sc7-age-2` | 3, 4 | (+1 min) A3 a tick: server 32 to 38, `gallery` not passed (31 + 3, plus the gap between the stages when under 90 s); A4 the bell (+10) crosses `gallery` **on this page**: the mark's toast, culvert 200, the Warden hidden, under 70 |
+| `sc7-age-3` | 7b | (+10 min) A6 a tick: drift alone crosses `warden` **on this page**: 72 to 85, `doom_threshold_warden`, the "oilskins" toast, the Warden visible; A6b no `sluice` offer |
+| `sc7-age-4` | 7a, 8 | (+15 min) A7 a tick: drift at its cap, exactly 85 (25 + 10 + 50), no offer; A7b the red valve (+20) takes it to 100 **on this page**: the `sluice` confirm; A8 "Not yet" closes it, no end screen; A9 the next tick does not offer it again; A10 the culvert, the lever, the flooded body |
+
+**Why this staging (SC7 R1 B1).** A reload never replays a passed mark's toast (`doom-bar.js` seeds `announced` from
+`view.crossed`), so every mark a stage waits for must cross on that stage's live page. The first version turned both
+wrong valves in stage 2 (70 to 72 every run), so `warden` passed there and stage 3's A6 waited for a toast that never
+came. Now each stage crosses exactly one mark: `gallery` by the bell (stage 2), `warden` by drift alone (stage 3, the
+better drift proof), `sluice` by the red valve on top of capped drift (stage 4). The second wrong valve is not turned.
 
 Why staged: drift counts only real gaps of at most 90 s between ticks (design §3.3), so a test can only age the row
 (`doom-age-game.rb`, design n10) between page sessions. A headless page may count as blurred, which `pauseIn: ["vm"]`
@@ -218,11 +226,14 @@ treats as a pause (n12), so the stages force their own ticks (`window.__test.doo
 
 ### 13.3 The walkthrough (for players and reviewers)
 
-1. Talk to Foreman Brindle. She names the gauge on the right; it appears now (`showWhen`).
-2. Read her note on the bench. The water starts to creep up (2 tenths of a foot a minute, at most 5 ft in all). The
-   note has the stair code, **2611**.
-3. Choose a route. **Dry:** go north to the gallery, west to the stair door, enter 2611, then north to the sluice
-   room. **Wet:** raise the water to 4.0 ft (the flood bell is +1 ft, each of the red and blue valves +2 ft, and the
+1. Talk to Foreman Brindle. She names the gauge on your screen; it appears now (`showWhen`). Reading her note first
+   shows it too.
+2. Read her note on the bench. The water (2.5 ft at the start) starts to creep up, 3 tenths of a foot a minute, at
+   most 5 ft in all. **It holds while you are in a conversation** (`pauseIn: ["vm", "conversation"]`; a hidden tab
+   always pauses). The note says the stair code is on the duty board in the gallery.
+3. Choose a route. **Dry:** go north to the gallery, read the duty board (**2611**), go west to the stair door, enter
+   2611, then north to the sluice room. The creep alone opens the culvert about five minutes after the note, so a
+   newcomer on the dry route usually sees the 4 ft mark pass. **Wet:** raise the water to 4.0 ft (the flood bell is +1 ft, each of the red and blue valves +2 ft, and the
    creep adds the rest) and the culvert grate gives way; go north through the culvert and west into the sluice room.
 4. Pull the sluice gate lever and choose "Drop it". Below 7 ft the shift ends dry; at 7 ft or more it ends flooded.
    Both are the same success (the task completes).
@@ -233,20 +244,17 @@ Notes:
   Only the 4.0 ft mark opens it.
 - **The pump (an authored fall).** The plate on Pump No. 4 says the priming band is green. The green valve takes 1.5 ft
   off, once. The water cannot go below 0, so **primed below 1.5 ft the fall is cut short** to what is there (contract §5's clamp).
-- **Reach (DB-A's correction).** Every rise plus the full creep is 10 + 40 + 10 + 50 = 110. A fall primed at level L
-  takes min(15, L), so the most the water can then reach is 110 − min(15, L). **Primed at 1.5 ft (level 15) or above**
-  the fall takes all 15 and the water reaches only 95; primed between 1.1 and 1.4 ft it reaches 96 to 99. Either way
-  the 10 ft mark never comes, and the lever ends it as always. **Primed at 1.0 ft** (level 10, before any rise or
-  creep) the fall takes only 10 and the run still reaches 100 (10 + 40 + 10 + 50 − 10), so `sluice` stays reachable.
-  The design's "priming first caps the run at 95" was wrong (contract §9). DB12's positive-only sum does not see the
-  fall.
-- **The marks.** 4.0 ft: the culvert opens. 7.0 ft: the Warden climbs out of the stairwell water (a guarded fighter,
+- **Reach.** Every rise plus the full creep is 25 + 40 + 10 + 50 = 125. From a 2.5 ft start the level never drops
+  below 1.5 ft, so the fall always takes its full 15 and the most the water can reach after priming is 110: the 10 ft
+  mark stays reachable either way, and the lever ends it as always. (At the first version's start of 10 the clamp
+  mattered; see git history.) DB12's positive-only sum does not see the fall.
+- **The marks.** 4.0 ft: the culvert opens (the creep alone gets there about five minutes after the note). 7.0 ft (the creep alone reaches 7.5 ft after about 17 minutes): the Warden climbs out of the stairwell water (a guarded fighter,
   60 HP; it stays in the stair, so the culvert route avoids it). 10.0 ft: the game offers to drop the gate from where
   you stand ("Not yet" declines, and it is not offered again; the lever still works).
 - **DB4.** The pump's fall runs in a client list. A forged client could take it early; it only lowers its own water.
 - **H-m3 (DB-H R1).** A forged client can post `doom/add` for the client-run rises (`bell` once, `wrong_valve` twice)
-  without ringing the bell or turning a valve. That takes the water from 1.0 to 6.0 ft and **opens the culvert early,
-  at the cost of the forger's own level** (it is 2 ft closer to the Warden and loses the dry ending's margin). The
+  without ringing the bell or turning a valve. That takes the water from 2.5 to 7.5 ft and **opens the culvert early,
+  at the cost of the forger's own level** (it wakes the Warden and loses the dry ending). The
   server still refuses forged amounts, extra repeats, replays and unknown sources, and a forged sync cannot write a
   doom global. Accepted, as DB-H recommends; `bridge-sc7-forged` X3 and X4 show it.
 
@@ -257,10 +265,8 @@ object text matches what the data does (the marks' feet, the plate's band, the c
 
 ## 15. Settled here
 
-1. **The two-suspect case variant is not built** (design §7, DB-H §5). The orchestrator's DB-F brief named only
-   `scenarios/showcase_doom_bar/`; the design's "wrong call" source is read as the wrong valve in the main file.
-   The variant (`onWrongGuilty` +35, `onRightGuilty` +5, no drift, its own bridge) needs its own folder and a DL8
-   table; left for a follow-up packet.
+1. **The two-suspect case variant is built** (DB-F2, after SC7 R1 M1): `scenarios/showcase_doom_bar_case/`, §16.
+   In the main file the wrong valve is a mistake (it breaks a written rule), not a call.
 2. **`tools/playtest/doom-bar-proof.mjs` is not written** (design §7 DB-F row); the bridges cover its steps.
    `tools/playtest/doom-age-game.rb` **is** written, with every design n1 guard, because the staged jobs need it.
 3. **DB4 ⚠️ accepted:** `pump_primed` is a fall in a client-run list (design §7: "DB4's ⚠️ acknowledged").
@@ -275,7 +281,80 @@ object text matches what the data does (the marks' feet, the plate's band, the c
 9. **The Warden waits in the stair** (the dry route), so a slow player meets it and a culvert player can avoid it.
 10. **The ending reads `doom_level`** (two `show_end_screen` bodies, exclusive conditions; `showEndScreen` also drops
     a second overlay). Both are `outcome: "neutral"` and complete the same task: no "lose" at 10 ft (Q4).
-11. **Bridge toasts:** D7 asserts H-m7's order (cause before effect). If H-m7 is not fixed when DB-G runs, D7 fails
-    by design and names H-m7.
-12. **Mission row:** `new-game.rb showcase_doom_bar` needs a Mission row; per the plan's §2 "Playtests" bullet, DB-G
+11. **Bridge toasts:** D7 (and the variant's C4) assert H-m7's order (cause before effect). H-m7 is being fixed now
+    by another agent (SC7 R1 m6): **DB-G runs after H-m7 lands**; until then D7 and C4 fail by design and name H-m7.
+12. **Mission row:** `new-game.rb showcase_doom_bar` (and `showcase_doom_bar_case`) needs a Mission row; per the plan's §2 "Playtests" bullet, DB-G
     makes the game with `tools/playtest/swap-scenario-game.rb` if the row does not exist before landing.
+13. **SC7 R1 M2 (felt pressure).** Start 25, drift 3 a minute (DB6's limit is 3.33), `until: 75`, and the stair code
+    moved from the note to the gallery's duty board. A newcomer on the dry route spends about five minutes after the
+    note, which is when the creep alone crosses 4 ft; a dawdler reaches 7.5 ft (the Warden) at about 17 minutes. The
+    ending stays fair: the lever works at any level, and both bodies complete the same task.
+14. **SC7 R1 m3 (truth on repeat).** The bell, both wrong valves and the green valve each carry two hints, conditioned
+    on their own global before the list's `set_global`: the first use says what happens; a second says it already
+    has ("The wheel is already open as far as it goes.").
+15. **n2 (sprites)** is left for a room-dressing pass: the valves and the bell still use cabinet and panel sprites.
+
+## 16. The case variant (DB-F2): "Who Opened the Weir"
+
+`scenarios/showcase_doom_bar_case/` (`scenario.json.erb`, `mission.json`, `ink/sc7c_foreman.ink`, `sc7c_hesketh.ink`,
+`sc7c_rowe.ink`, `sc7c_warden.ink` + compiled `.json`). Every id is `sc7c_`. Same station, rooms and doors as the main
+file (door alignment: 5 OK pairs), the same marks (4, 7, 10 ft), valves, bell and pump, and the stair code on the
+duty board. Design §7 l.1257-1259 and l.1284; owner's d4 (a wrong call costs more than a right one).
+
+**The case.** Someone opened the weir gates at 21:32 without the bell. Two keepers hold the weir key, both at the
+station tonight: **Ned Hesketh** (weir keeper, the obvious suspect, on watch in the gallery) and **Tamsin Rowe**
+(lock keeper, in the pump house, a little taken with the river's noise). Profile **Weir opener**: "Had the weir key
+when the gates opened, and was at the weir." Solution: Rowe.
+
+| Slot | Clue (count) | Hesketh | Rowe | Where |
+|---|---|---|---|---|
+| `key` "The weir key at 21:32" | `key_out` (1) / `key_back` (1) | `key_back`: signed back 19:40 | `key_out`: out since 21:05 | the key card on the pegboard (`sc7c_key_board`, pump house) |
+| `where` "Where at 21:32" | `at_weir` (1) / `in_station` (1) | `in_station`: on watch since 20:00 | `at_weir`: phoned from the weir hut 21:25 | the duty board (`sc7c_duty_board`, gallery) / the telephone book (`sc7c_phone_log`, pump house) |
+
+Each slot alone decides the case, so the two lines of evidence agree; the trap is the obvious suspect (the weir is
+Hesketh's job, and he says everyone looks at him). Every object shows its text in a `display: "panel"` hint (DL42).
+
+**The doom block.** Start 10, **no drift** (design), `showWhen: "sc7c_gauge_shown"` (Brindle or the note). Sources:
+the main file's three plus **`wrong_call` +35, `repeat: 2`** and **`right_call` +5**, named only in the case's lists
+(DB18: the browser's `doom/add` for them is refused `server`).
+
+| Outcome | List | Effect |
+|---|---|---|
+| wrong_guilty (Hesketh accused) | `onWrongGuilty` | `doom_add wrong_call`: 10 → 45 from the verdict answer; `gallery` crosses (M2), its `unlock_door` rides the answer and the culvert opens with the ticker off |
+| right_guilty (Rowe accused) | `onRightGuilty` | `doom_add right_call`: +5 (d4: costs a little, less than a wrong call) |
+| missed_guilty (Rowe unnamed at the close) | `onMissedGuilty` | `doom_add wrong_call` (its second apply): runs at Finish; after a wrong call too, 45 → 80 crosses `warden` |
+| right_clear | `onRightClear` | none |
+
+`verdicts`: `allowed: ["accuse", "ko"]` (DL11: attacks are on for the Warden, so a knockout counts), `when: "anytime"`,
+`reveal: "now"`; no `guiltyCount` (DL9's warning: with reveal now it would tell the player when they are done).
+`stakes.disclosure: "brief"` with the costs in the brief and in Brindle's `ask_cost` (truth only: 3.5 ft, 0.5 ft,
+and "let the opener go and it's the same as the wrong name"). `solvedTask: sc7c_task_case`; `onClose` sets
+`sc7c_case_closed`.
+
+**DB16 (close routes).** The case closes by Brindle's `#verdict_close` in `close_check`, whose first choice is "Not
+yet." (DL12). No threshold offers `verdict_close`. The `sluice` mark's `confirm_action` offers `show_end_screen` with
+"Not yet", and the lever's two end screens are the other route: DB16 quiet.
+
+**DL8 (early collapse).** Every clue is in the opening rooms (pump house and gallery; the stair code is given freely),
+so both suspects are decided early. That is on purpose: the variant shows the call's cost on the gauge, not the
+search. `allowEarly: ["sc7c_hesketh", "sc7c_rowe"]` with a `_why` saying so; DL8 quiet.
+
+**DL9.** Rigidity is `light` because DL9's play-changing list has no `doom_add`; in play a wrong call does change
+what you can do (it opens the culvert, and with a missed opener wakes the Warden). The ⚠️ "a wrong call on
+'sc7c_hesketh' changes nothing in play" is that same gap; `stakes._why` notes it. For the DL9 owner: count a
+`doom_add` whose amount can cross a threshold with `unlock_door` or `reveal_hostiles` as play-changing.
+
+**Main path (19 steps, ≤ 25).** Brindle (2: talk, "I'm going"), the pegboard, the telephone, the gallery, the duty
+board, Rowe (3: talk, "You opened the weir", "Say it"), Brindle (3: talk, "I've made my call", "I'm done"), Finish on
+the case notes, the stair pad (2), the stair, the sluice room, the lever, "Drop it". Level 15, dry ending.
+
+**Bridges** (suite jobs `sc7c-wrong`, `sc7c-right` in `run-suite.sh`):
+
+| Job | Assertions |
+|---|---|
+| `bridge-sc7c-wrong` | C1 level 10, bar hidden; C2 DB18: browser `doom/add` for `wrong_call` and `right_call` refused, culvert 403; C3 accusing Hesketh: exactly 45 from the answer, `wrong_guilty`, `gallery` crossed, `sc7c_gallery_wet`, culvert 200; C4 both toasts on the page, the cause's first (H-m7); C5 the server holds 45; C6 the culvert walk; C7 close with Rowe unnamed, Finish: `missed_guilty`, exactly 80, `warden` crossed, the oilskins toast; C8 the lever's flooded body |
+| `bridge-sc7c-right` | C1 level 10; R1 three clues in the pump house; R2 the fourth on the duty board, still 10; R3 "Not yet" is first and declines (no verdict, 10); R4 accusing Rowe: exactly 15, `right_guilty`, the reason toast, no mark, culvert 403; R5 close and Finish: Hesketh `right_clear`, still 15, `sc7c_case_closed`; the stair by 2611; the lever's dry body |
+
+Not run here (disk; static proof only). The Finish step clicks `[data-control="finish"]` on the case notes, as
+`bridge-sc2-verdicts` does; if the reveal or the debrief opens differently for a two-suspect case, DB-G reports it.
+

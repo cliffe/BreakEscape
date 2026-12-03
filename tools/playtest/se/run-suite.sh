@@ -66,6 +66,7 @@ JOBS=(
   sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours sc3-favours-lost:showcase_deduction_favours sc3-favours-declined:showcase_deduction_favours
   sc3-favours:showcase_deduction_favours sc3-favours-backfire:showcase_deduction_favours sc3-favours-release:showcase_deduction_favours
   sc7-doom:showcase_doom_bar sc7-fall:showcase_doom_bar sc7-forged:showcase_doom_bar
+  sc7c-wrong:showcase_doom_bar_case sc7c-right:showcase_doom_bar_case
 )
 
 new_game() { # scenario -> game id

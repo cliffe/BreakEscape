@@ -7,9 +7,11 @@
 #
 #   BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/doom-age-game.rb --game <id> --minutes <m>
 #
-# Guards (design rev 4 n1): dev and test only; doom games only; a positive --minutes; under the row lock in a
-# transaction; only the two keys change (the rest of player_state is compared and the edit aborts on any
-# other difference); no Mission or Game row is created (both counts asserted). Runs no db: task.
+# Guards (design rev 4 n1; SC7 R1 m5): dev and test only; doom games only, with a saved scenarioClock; a positive
+# --minutes; under the row lock in a transaction; only the two keys change (after the save the row is reloaded and
+# the rest of player_state compared with the copy taken under the lock, so a callback or serialiser that rewrote
+# the hash rolls the edit back); no Mission row is created (asserted inside the transaction, before the commit; the
+# Game count is not asserted, because other sessions create games on the shared dev database). Runs no db: task.
 require 'json'
 
 def usage!
@@ -34,42 +36,50 @@ minutes = Float(opts[:minutes], exception: false)
 abort "refused: --minutes must be a positive number, got #{opts[:minutes].inspect}" unless minutes&.positive? && minutes.finite?
 add_ms = (minutes * 60_000).round
 
-missions_before = BreakEscape::Mission.count
-games_before = BreakEscape::Game.count
+# The two keys this script may change; everything else in player_state must survive the save unchanged.
+def without_aged_keys(state)
+  copy = state.deep_dup
+  copy['doom']&.delete('activeMs')
+  copy['scenarioClock']&.delete('elapsedMs')
+  JSON.generate(copy)
+end
 
+failure = nil
 BreakEscape::Game.transaction do
+  missions_before = BreakEscape::Mission.count
   g = BreakEscape::Game.lock.find(game_id)
   ps = g.player_state || {}
   doom = ps['doom']
   abort "refused: game #{game_id} has no doom record (player_state['doom']); not a doom-bar game" unless doom.is_a?(Hash)
+  # Without a saved clock the tick's cap (elapsedMs + 5 minutes) could fall below the aged activeMs and lose later
+  # real gaps; a synced game always has one, so refuse instead of inventing it (SC7 R1 m5 nit).
+  unless ps['scenarioClock'].is_a?(Hash) && ps['scenarioClock']['elapsedMs'].is_a?(Numeric)
+    abort "refused: game #{game_id} has no saved scenarioClock.elapsedMs; load the game once in a browser first"
+  end
 
   before = ps.deep_dup
   active_before = doom['activeMs'].to_i
-  elapsed_before = ps.dig('scenarioClock', 'elapsedMs')
+  elapsed_before = ps['scenarioClock']['elapsedMs']
 
   doom['activeMs'] = active_before + add_ms
-  ps['scenarioClock'] = {} unless ps['scenarioClock'].is_a?(Hash)
-  ps['scenarioClock']['elapsedMs'] = elapsed_before.to_i + add_ms
-
-  # Only the two keys may differ from the copy taken under the lock.
-  expect = before.deep_dup
-  expect['doom']['activeMs'] = doom['activeMs']
-  expect['scenarioClock'] = {} unless expect['scenarioClock'].is_a?(Hash)
-  expect['scenarioClock']['elapsedMs'] = ps['scenarioClock']['elapsedMs']
-  if JSON.generate(expect) != JSON.generate(ps)
-    warn 'aborted: player_state changed outside doom.activeMs and scenarioClock.elapsedMs'
-    raise ActiveRecord::Rollback
-  end
+  ps['scenarioClock']['elapsedMs'] = elapsed_before + add_ms
 
   g.player_state = ps
   g.save!
-  puts "doom-age game #{g.id}: +#{minutes} min (#{add_ms} ms)"
-  puts "  doom.activeMs:             #{active_before} -> #{doom['activeMs']}"
-  puts "  scenarioClock.elapsedMs:   #{elapsed_before.inspect} -> #{ps['scenarioClock']['elapsedMs']}"
-end
+  saved = g.reload.player_state
+  if without_aged_keys(saved) != without_aged_keys(before)
+    failure = 'aborted: player_state changed outside doom.activeMs and scenarioClock.elapsedMs'
+  elsif saved.dig('doom', 'activeMs') != active_before + add_ms || saved.dig('scenarioClock', 'elapsedMs') != elapsed_before + add_ms
+    failure = 'aborted: the saved activeMs or elapsedMs is not the aged value'
+  elsif BreakEscape::Mission.count != missions_before
+    failure = 'aborted: the Mission count changed; this script must not create missions'
+  end
+  raise ActiveRecord::Rollback if failure
 
-missions_after = BreakEscape::Mission.count
-games_after = BreakEscape::Game.count
-abort "Mission count changed (#{missions_before} -> #{missions_after}): this script must not create missions" if missions_after != missions_before
-abort "Game count changed (#{games_before} -> #{games_after}): this script must not create games" if games_after != games_before
+  puts "doom-age game #{g.id}: +#{minutes} min (#{add_ms} ms)"
+  puts "  doom.activeMs:             #{active_before} -> #{saved.dig('doom', 'activeMs')}"
+  puts "  scenarioClock.elapsedMs:   #{elapsed_before} -> #{saved.dig('scenarioClock', 'elapsedMs')}"
+end
+abort failure if failure
+
 puts "GAME_ID=#{game_id}"
