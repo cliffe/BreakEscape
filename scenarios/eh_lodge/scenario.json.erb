@@ -4013,6 +4013,11 @@
         "_L7": "The end game (plan 8.2, 10.2, 10.3). Run at the debrief's Finish, after disclosure has written deduction_closed and deduction_solved, so the rows read the latched marks without the close guard (L6 R1 M6) and every condition is in the server grammar (N1: globalVars.name, ! , === !== >= <= > <, && ||). Exactly one of the four manifestation rows matches by construction (the sim reads these strings). The last action sets lodge_gone_below, which opens the aim 'Stop the rite'. The lodge_ward_up mirror is a client trigger on entering the undercroft (AA2: a global a deduction list sets is server-owned, and the ward's clear is a client write).",
         "onClose": [
           { "type": "complete_task", "taskId": "lodge_ready_below" },
+          { "type": "lose_ally", "npc": "ded_l_quayle", "leave": true, "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty'" },
+          { "type": "lose_ally", "npc": "ded_l_menon", "leave": true, "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty'" },
+          { "type": "lose_ally", "npc": "ded_l_oduya", "leave": true, "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty'" },
+          { "type": "lose_ally", "npc": "ded_l_wrona", "leave": true, "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty'" },
+          { "type": "lose_ally", "npc": "ded_l_hargreaves", "leave": true, "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty'" },
           { "type": "unlock_door", "room_id": "lodge_vestry" },
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
@@ -5934,6 +5939,11 @@
       "_why": "Plan 10.2 staging, beat 2: the circle's own figures (one per unnamed cultist) step out only once the stair foot is clear. The dip is the telegraph that shows at once (a hint can wait behind the two toasts on screen).",
       "actions": [
 <% if fb_figures >= 1 %>        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.deduction_missed >= 1" },
+        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty'" },
+        { "type": "hint", "title": "The circle", "message": "Ravi Menon's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty'" },
+        { "type": "hint", "title": "The circle", "message": "Delphine Oduya's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty'" },
+        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty'" },
+        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty'" },
         { "type": "hint", "title": "The circle", "message": "The chant breaks. The circle turns from the font and comes for you.", "condition": "globalVars.deduction_missed >= 1" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>        { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
