@@ -828,6 +828,15 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             accountsFailed = true;
         }
     }
+    // The player's Captured sign-ins, as the remote screen offers them (same /capture_secrets
+    // reveal; nothing without a proven capture). Under the same cap as the keyring, then a late redraw.
+    const capturedStarted = Date.now();
+    const capturedP = remoteCapturedSignIns();
+    let capturedNow = null;
+    {
+        const left = Math.max(0, REMOTE_CAPTURES_WAIT_MS - (Date.now() - capturedStarted));
+        capturedNow = await Promise.race([capturedP, new Promise(r => setTimeout(() => r(null), left))]);
+    }
     let keyringNow = null;
     if (keyringP) {
         const left = Math.max(0, REMOTE_CAPTURES_WAIT_MS - (Date.now() - keyringStarted));
@@ -860,6 +869,7 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             domain: domainOf(data),
             picker,
             tiles: picker === false ? [] : tiles,
+            captured: capturedNow && Array.isArray(capturedNow.list) ? capturedNow.list : [],
             current,
             preselect: current && current.locked ? current.username : null,
             // Belt and braces: screenEntries already limits the keyboard to passwords; this keeps it so
@@ -875,6 +885,14 @@ export async function openLoginSignIn(lockable, { switching = false, reason = un
             }
         }
     });
+    // A captured list later than the cap redraws the open screen in place
+    if (!capturedNow) {
+        const late = await capturedP;
+        const scene = keyboardScene || framework.currentMinigame;
+        if (scene && framework.currentMinigame === scene && typeof scene.setCapturedSignIns === 'function') {
+            scene.setCapturedSignIns({ captured: late.list });
+        }
+    }
     // A keyring answer later than the cap redraws the open screen in place (K3a 8.1)
     if (keyringP && !keyringNow) {
         const late = await keyringP;

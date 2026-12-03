@@ -56,7 +56,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const {
-    PasswordMinigame, mergeRemoteTiles, mergeKeyboardTiles, keyringTagKind
+    PasswordMinigame, mergeRemoteTiles, mergeKeyboardTiles, keyringTagKind, capturedSignIns
 } = await imp('minigames/password/password-minigame.js');
 const { Keyring, entryTagKind, credentialsDeclared, SCREEN_FOOTHOLD, SCREEN_KEYBOARD } = await imp('systems/keyring.js');
 const { PcSessions, credentialRefusalReason, routeEndedMessage } = await imp('systems/pc-sessions.js');
@@ -649,6 +649,50 @@ test('8.1 a late keyring answer redraws the keyboard row in place, keeping the c
     assert.equal(mg.signInState.selected, 'lfox', 'the choice survives');
     assert.deepEqual(tagsOf(tileFor('lfox')), ['Captured'], 'a password-only keyboard: the saved connection is dropped');
     assert.equal(q('#password-field').value, '', 'a late answer never writes into the field the player is on');
+});
+
+test('a captured account is tagged Captured and autofilled on the keyboard screen, as on a remote one', () => {
+    setup({ declared: false });
+    const captured = [{ targetId: 'staff_pc_2', label: 'Ledgerwell Ltd, reception', username: 'lfox', password: 'Ledger-Lena-9' }];
+    const mg = openKeyboard({ picker: 'accounts', tiles: TILES });
+    assert.equal(document.querySelectorAll('.signin-tag').length, 0, 'no tag before a proven capture');
+    mg.setCapturedSignIns({ captured });
+    assert.deepEqual(tagsOf(tileFor('lfox')), ['Captured']);
+    assert.equal(document.querySelectorAll('.signin-tag').length, 1, 'only the captured account is tagged');
+    assert.equal(mg.signInState.tiles.find(t => t.username === 'lfox').password, 'Ledger-Lena-9');
+    assert.equal(mg.signInState.tiles.find(t => t.username === 'jjones').password, null);
+    // a capture of an account the PC does not list is not offered under picker accounts
+    mg.setCapturedSignIns({ captured: [{ targetId: 'x', label: 'X', username: 'stranger', password: 'pw' }] });
+    assert.equal(mg.signInState.tiles.some(t => t.username === 'stranger'), false);
+    // a typed (picker false) screen stays blind
+    assert.deepEqual(mergeKeyboardTiles({ picker: false, tiles: TILES, captured }), []);
+});
+
+test('mergeKeyboardTiles: a captured account the PC lists gains the captured kind', () => {
+    const out = mergeKeyboardTiles({ picker: 'accounts', tiles: TILES, captured: [{ targetId: 't', label: 'L', username: 'lfox', password: 'p' }] });
+    assert.deepEqual(out.map(t => [t.username, t.kinds]), [['lfox', ['captured']], ['jjones', []]]);
+});
+
+test('the keyboard sign-in asks /capture_secrets and hands the scene the proven captures', async () => {
+    setup({ declared: false });
+    const scene = sceneStub();
+    window.capturedSignIns = capturedSignIns;
+    window.gameState = { globalVariables: { se_captures: { staff_pc_2: { targetId: 'staff_pc_2', roleLabel: 'Ledgerwell Ltd, reception', kind: 'credential', at: 1 } } } };
+    window.ApiClient.get = async (path) => { calls.push(['get', path]); return { secrets: { staff_pc_2: 'Ledger-Lena-9' }, accounts: { staff_pc_2: 'lfox' } }; };
+    window.ApiClient.loginAccounts = async () => ({ loginAccounts: TILES, loginPicker: 'accounts' });
+    await openLoginSignIn({ scenarioData: { id: 'hot_desk', name: 'Hot desk PC', loginPicker: 'accounts' } });
+    assert.ok(calls.some(c => c[0] === 'get' && c[1] === '/capture_secrets'));
+    assert.deepEqual(scene.params.signIn.captured.map(c => [c.username, c.password]), [['lfox', 'Ledger-Lena-9']]);
+});
+
+test('the keyboard sign-in with no capture never asks /capture_secrets', async () => {
+    setup({ declared: false });
+    const scene = sceneStub();
+    window.capturedSignIns = capturedSignIns;
+    window.ApiClient.loginAccounts = async () => ({ loginAccounts: TILES, loginPicker: 'accounts' });
+    await openLoginSignIn({ scenarioData: { id: 'hot_desk', name: 'Hot desk PC', loginPicker: 'accounts' } });
+    assert.equal(calls.some(c => c[0] === 'get'), false);
+    assert.deepEqual(scene.params.signIn.captured, []);
 });
 
 // ── The remote screen's loading: the third list under the cap ────────────────────────────────

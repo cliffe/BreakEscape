@@ -64,7 +64,7 @@ module ValidateOfficeLife
   OFFICE_LIFE_EVENT_EXCLUSIONS = %w[
     npc_ko npc_hidden npc_attacked npc_became_hostile npc_hostile_changed npc_hostile_state_changed
     npc_influence_changed npc_items_changed npc_reported npc_arrived npc_left npc_used_object npc_used_object_done
-    item_picked_up item_unlocked item_consumed item_removed_from_scene item_dispensed
+    item_picked_up item_unlocked item_consumed item_removed_from_scene item_dispensed npc_held_up_released
   ].freeze
 
   # Literals with an office-life stem that are not event names (ink variables and functions, object

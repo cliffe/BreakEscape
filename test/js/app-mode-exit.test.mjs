@@ -34,6 +34,8 @@ put('systems/player-health.js', 'export function markRespawn() { return false; }
 put('ui/display-settings.js',
     'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [];\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');
+copy('core/respawn-checkpoint.js');
+copy('core/resume-spawn.js');
 copy('ui/game-over-screen.js');
 copy('ui/game-menu.js');
 copy('systems/apply-actions.js');

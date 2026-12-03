@@ -71,7 +71,7 @@ import { SocialOverlayScene, socialOverlayParams } from '../framework/social-ove
 import { writeGlobal } from '../../systems/global-writer.js';
 import { recordTriageResult } from '../../systems/awareness-measure.js';
 import { evaluateActionCondition } from '../../utils/global-condition.js';
-import { resolvePlayerSent, plainSentMessage, buildTriageMessages } from '../inbox-triage/triage-messages.js';
+import { resolvePlayerSent, plainSentMessage, buildTriageMessages, withResolvedTruth } from '../inbox-triage/triage-messages.js';
 import { scoreTriage, bandFor } from '../inbox-triage/triage-scoring.js';
 import { awarenessWeakestLineFor } from '../inbox-triage/triage-kinds.js';
 import { renderStepStrip, applyBrand } from './step-strip.js';
@@ -86,7 +86,7 @@ import {
     awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
-    concernPending, concernLaunchCopy, concernLaunchParams, concernRecord, concernRecap,
+    concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
     stepAwayBeats, postDefendBeat, stageFollowing, RESUME_GRACE_MS
@@ -227,10 +227,11 @@ const DEFEND_COPY = Object.freeze({
  * (messages, pages, calls, phone or voice); the line is strings.defendIntro when the episode
  * sets it, else the default for the set and variant.
  */
-export function defendCopy(episode, set) {
+export function defendCopy(episode, set, globals = null) {
     const defendOnly = variantOf(episode) === 'defendOnly';
     const copy = DEFEND_COPY[defendSetKind(set, episode)][defendOnly ? 1 : 0];
-    const intro = isObj(episode?.strings) ? episode.strings.defendIntro : null;
+    // m-14: strings.defendIntro may be an array of { condition?, text } (see pickCopyText).
+    const intro = isObj(episode?.strings) ? pickCopyText(episode.strings.defendIntro, globals) : null;
     return isStr(intro) ? { ...copy, text: intro } : copy;
 }
 
@@ -891,7 +892,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // ENG-11: with a sort drill still to do, the defend panel opens the drill, not the inbox.
         if (stage === 'defend' && drillPending(this.episode, this.state)) return drillLaunchCopy(this.episode);
         // ENG-12: then the concern form, if the episode has one.
-        if (stage === 'defend' && concernPending(this.episode, this.state)) return concernLaunchCopy(this.episode);
+        if (stage === 'defend' && concernPending(this.episode, this.state)) return concernLaunchCopy(this.episode, this.globals);
         // ENG-13: then the privacy panel, if there is one.
         if (stage === 'defend' && privacyPending(this.episode, this.state)) return privacyLaunchCopy(this.episode);
         const copy = this._baseStageCopy(stage);
@@ -908,7 +909,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         if (stage === 'defend') {
             let set = null;
             try { set = this.defendSet; } catch (e) { console.warn('[episode] could not read the defend set:', e); }
-            return defendCopy(this.episode, set);
+            return defendCopy(this.episode, set, this.globals);
         }
         return STAGE_COPY[stage];
     }
@@ -1165,8 +1166,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _rescoreDefend(kept) {
         if (!Array.isArray(kept) || !kept.length) return null;
         try {
-            const set = this.defendSet;
-            if (!isObj(set)) return null;
+            if (!isObj(this.defendSet)) return null;
+            // m-10: score the truth the live round scored (truthWhen resolved against the same globals and the stored answers).
+            const set = withResolvedTruth(this.defendSet, this.globals || {}, kept);
             const { messages } = buildTriageMessages(set, { mailState: this.mailState, social: this.social, globals: this.globals || {} });
             const s = scoreTriage({
                 messages, answers: kept, profile: set.scoringProfile === 'analyst' ? 'analyst' : 'awareness',
@@ -1233,7 +1235,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // the set's own band headline (shown even when the host hides the score, as the card did)
         // and, when scores show, the score in large type.
         const folded = foldsResult(this.episode, 'defend') && isObj(this.defendSet);
-        const bandHeadline = folded ? foldedHeadline(raw, this.defendSet) : null;
+        const answersList = Array.isArray(raw?.answers) ? raw.answers : [];
+        const resolvedSet = withResolvedTruth(this.defendSet, this.globals, answersList);
+        const bandHeadline = folded ? foldedHeadline(raw, resolvedSet) : null;
         // A re-read changes nothing: no seen-mark on close, no Finish, no new write.
         this._debriefShown = !reread;
         this.view = this.deps.renderDebrief(this.body, {
@@ -1242,8 +1246,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             showScore,
             folded,
             bandHeadline,
-            weakestNudge: folded ? (several) => foldedWeakestNudge(this.defendSet, several) : null,
-            set: this.defendSet,
+            weakestNudge: folded ? (several) => foldedWeakestNudge(resolvedSet, several) : null,
+            set: resolvedSet,
             strings: this.strings,
             globals: this.globals,
             hostId: this._chosenHostId(),
@@ -1290,6 +1294,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._sendOffDue = false;
         const sendOff = typeof this.strings.sendOff === 'string' ? this.strings.sendOff : SEND_OFF_TEXT;
         if (due && sendOff.trim()) panel.appendChild(el('p', 'epr-send-off', sendOff));
+        // F6: an optional replay line (strings.replayLine) under the send-off, fresh finish only.
+        // No default: an episode that cannot be replayed simply leaves it out.
+        if (due && isStr(this.strings.replayLine) && this.strings.replayLine.trim()) {
+            panel.appendChild(el('p', 'epr-replay-line', this.strings.replayLine));
+        }
         // D263: the debrief cannot be re-read from the bare panel, so offer it (shell strings.rereadLink).
         if (this._canReread() && this.strings.rereadLink !== '') {
             this._button(panel, isStr(this.strings.rereadLink) ? this.strings.rereadLink : REREAD_TEXT, () => {
@@ -1934,7 +1943,9 @@ export function debriefAfter(episode, stage) {
  * run (a shared screen that hides the per-learner score) keeps its result card as before.
  */
 export function foldsResult(episode, stage) {
-    return episode?.facilitated !== true && debriefAfter(episode, stage);
+    // episode.foldResult === false opts out: the sort keeps its own result card (ca16, whose debrief waits
+    // behind world beats, so the score would otherwise not be seen until then).
+    return episode?.facilitated !== true && episode?.foldResult !== false && debriefAfter(episode, stage);
 }
 
 /** D227 A1: the folded round's band headline: the live result's, else the set's band for its percent. */

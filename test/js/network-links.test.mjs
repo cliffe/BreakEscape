@@ -223,6 +223,25 @@ test('with a device the jack confirms first, and a cancelled confirm sends nothi
     assert.equal(held('kit_dropbox').length, 1, 'the box is still held');
 });
 
+test('a second port clicked while a plant confirm is open is ignored, and the first still plants once', async () => {
+    await reset({ items: [box] });
+    let release;
+    confirmAnswer = () => new Promise((r) => { release = r; });
+    const first = links.interactJack(jackSprite());
+    await settle();
+    const second = await links.interactJack(jackSprite({ id: 'other_port', name: 'Other port' }));
+    const third = await links.interactJack(jackSprite({ id: 'guest_port', name: 'Guest port' }));
+    assert.equal(second.action, 'busy');
+    assert.equal(third.action, 'busy');
+    assert.equal(confirms.length, 1, 'only one "Plug it in" is ever open');
+    release(false);
+    assert.equal((await first).action, 'cancelled');
+    // the guard clears with the answer: the next click confirms again
+    confirmAnswer = false;
+    await links.interactJack(jackSprite({ id: 'other_port', name: 'Other port' }));
+    assert.equal(confirms.length, 2);
+});
+
 test('the default confirm names the device and the jack', async () => {
     await reset({ items: [box] });
     confirmAnswer = false;
