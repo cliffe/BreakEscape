@@ -32,7 +32,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, it's back through th
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
-Siobhan Doyle: Forty members, one door system, and a volunteer who installed it from a video.
+Siobhan Doyle: Forty members, one door system, and a volunteer who installed it from a manual in three languages.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 -> hub.topics
 
@@ -49,5 +49,5 @@ Siobhan Doyle: One login, two people. Nobody knows who wrote what. That's exactl
 -> hub.topics
 
 === siobhan_leave ===
-Siobhan Doyle: Close the door on your way out; the reader logs it either way. #exit_conversation
+Siobhan Doyle: Close the door on your way out. The reader logs it either way. #exit_conversation
 -> hub.topics

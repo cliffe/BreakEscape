@@ -83,7 +83,7 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
 ~ se_influence(20, "kind_word")
-Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house; it's only tea.
+Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
 -> hub.topics
 
 === kwame_press_ask ===
@@ -106,11 +106,16 @@ Kwame Mensah: Forgotten already.
 
 === kwame_press ===
 ~ ded_l_barman_questions += 1
-~ se_influence(-20, "pressed")
+~ temp band = se_influence(-20, "pressed")
+// Band 3 is the report (the third push, T1): say so on the push itself. Otherwise the plain line.
+{ band >= 3:
+    Kwame Mensah: That's it. The committee hears who's asking, tonight. #delivery: cold, final
+    -> hub.topics
+}
 { stopping:
 - Kwame Mensah: Everyone here is a bit odd. That's why they joined. The sea gets into people.
 - Kwame Mensah: The members whisper about the undercroft. I don't go down there. Nobody asks me to.
-- Kwame Mensah: Enough. I've told you what I saw, and that's all I saw. #delivery: firm, done with it
+- Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
 }
 -> hub.topics
 
@@ -120,7 +125,7 @@ Kwame Mensah: Forgotten already.
     Kwame Mensah: That's everything from under the bar. You've cleaned me out.
     -> hub.topics
 }
-Kwame Mensah: Lost property lives under the bar. Whose things?
+Kwame Mensah: Lost property lives under the bar. Leave things well inside the owner's room, not in a doorway. Whose?
 -> kwame_lp_menu
 
 === kwame_lp_menu ===
@@ -135,37 +140,37 @@ Kwame Mensah: Lost property lives under the bar. Whose things?
 === kwame_lp_quayle_give ===
 ~ kwame_lp_quayle = true
 #give_item:clipboard:lodge_lv_quayle_3
-Kwame Mensah: The vote of thanks card, hers. Leave it well inside her room where she'll see it, not in a doorway.
+Kwame Mensah: The vote of thanks card, hers.
 -> kwame_lp_menu
 
 === kwame_lp_menon_give ===
 ~ kwame_lp_menon = true
 #give_item:pnw_batteries:lodge_lv_menon_3
-Kwame Mensah: Microphone batteries, Ravi's. Leave them well inside his room where he'll see them, not in a doorway.
+Kwame Mensah: Microphone batteries, Ravi's.
 -> kwame_lp_menu
 
 === kwame_lp_oduya_give ===
 ~ kwame_lp_oduya = true
 #give_item:gloves_box:lodge_lv_oduya_3
-Kwame Mensah: The display case gloves, Delphine's. Leave them well inside her room where she'll see them, not in a doorway.
+Kwame Mensah: The display case gloves, Delphine's.
 -> kwame_lp_menu
 
 === kwame_lp_wrona_give ===
 ~ kwame_lp_wrona = true
 #give_item:checklist:lodge_lv_wrona_3
-Kwame Mensah: The pilots' night rota, Tomasz's. Leave it well inside his room where he'll see it, not in a doorway.
+Kwame Mensah: The pilots' night rota, Tomasz's.
 -> kwame_lp_menu
 
 === kwame_lp_hargreaves_give ===
 ~ kwame_lp_hargreaves = true
 #give_item:office-misc-pens:lodge_lv_hargreaves_3
-Kwame Mensah: The signing pen; Mei Lin had it last. Leave it well inside her room where she'll see it, not in a doorway.
+Kwame Mensah: The signing pen, Mei Lin had it last.
 -> kwame_lp_menu
 
 === kwame_lp_siobhan_give ===
 ~ kwame_lp_siobhan = true
 #give_item:book:lodge_lv_siobhan_3
-Kwame Mensah: The raffle book, Siobhan's. Leave it well inside her room where she'll see it, not in a doorway.
+Kwame Mensah: The raffle book, Siobhan's.
 -> kwame_lp_menu
 
 === kwame_leave ===
