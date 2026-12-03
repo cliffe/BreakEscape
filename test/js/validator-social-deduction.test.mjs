@@ -163,7 +163,7 @@ test('DL1: shape, suspects and names', { skip }, () => {
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
   // R3-E1: "summary" is accepted, and DL13 asks for no decidable globals under it (the runtime writes none)
   assert.deepEqual(r[4].filter((x) => rule(x) === 1 || rule(x) === 13), [], `summary: ${r[4].join('\n')}`);
-  expectOnly(r[5], 1, 'must be true, false or "summary"');
+  expectOnly(r[5], 1, 'must be true, false, "summary", "afterTip" or "afterFull"');
 });
 
 test('DL12: a story reading deduction_decidable_* warns unless nudge is true (R3-E1)', { skip }, () => {

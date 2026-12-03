@@ -34,6 +34,12 @@ module ValidateSocial
                   inspector insp detective det sergeant sgt captain capt constable agent].freeze
     REQUIRED = %w[title verdictNoun suspects slots clues profiles solution brief verdicts stakes].freeze
     PER_SUSPECT = %w[exactlyOne oneOrMore].freeze
+    NUDGES = [true, false, 'summary', 'afterTip', 'afterFull'].freeze
+    BOARD_VIEWS = %w[icons text].freeze
+    # Icon board (plan 2.1): an icon id is a file name in assets/icons/deduction/; /none (clues only) adds the slash
+    ICON_ID = %r{\A[a-z0-9-]+(/none)?\z}.freeze
+    ICON_DIR = 'public/break_escape/assets/icons/deduction'
+    SHORT_MAX = 16
     CLUE_ID = /\A[a-z][a-z0-9_]*\z/.freeze
     MINIGAME_TAG = /#\s*trigger_minigame\s*:\s*(.*?)\s*(?=(?<!\\)#|\z)/.freeze
 
@@ -82,6 +88,7 @@ module ValidateSocial
       issues.concat(dl17(d))
       issues.concat(dl18(d))
       issues.concat(dl21(d)) if shape_ok
+      issues.concat(dl45(d)) if shape_ok
       issues.concat(dl22(d))
       issues.concat(dl23(d))
       issues.concat(dl27(d))
@@ -385,10 +392,15 @@ module ValidateSocial
       ded = d.ded
       issues = []
       REQUIRED.each { |k| issues << err("DL1: deduction has no '#{k}'") unless ded.key?(k) }
-      # nudge is optional: absent means "summary" (the engine and schema default, 9391c4d52)
-      if ded.key?('nudge') && ded['nudge'] != true && ded['nudge'] != false && ded['nudge'] != 'summary'
-        issues << err("DL1: deduction 'nudge' must be true, false or \"summary\"")
+      # nudge is optional: absent means "summary" (the engine and schema default, 9391c4d52); afterTip and afterFull
+      # are the icon board's ready-chip triggers (icon board plan 1.9)
+      if ded.key?('nudge') && !NUDGES.include?(ded['nudge'])
+        issues << err("DL1: deduction 'nudge' must be true, false, \"summary\", \"afterTip\" or \"afterFull\"")
       end
+      if ded.key?('boardView') && !BOARD_VIEWS.include?(ded['boardView'])
+        issues << err("DL1: deduction 'boardView' must be \"icons\" or \"text\"")
+      end
+      issues << err("DL1: deduction 'countTip' must be true or false") if ded.key?('countTip') && ![true, false].include?(ded['countTip'])
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
         vn = ded['verdictNoun'].is_a?(Hash) ? ded['verdictNoun'] : {}
@@ -580,7 +592,186 @@ module ValidateSocial
         end
         next unless word
 
-        warn_("DL21: every guilty suspect has #{word} '#{slot['id']}' cells than every innocent; the board shows it before any clue")
+        # Under the icon board every suspect's tile count shows from the start, so the layout gives the answer away
+        msg = "DL21: every guilty suspect has #{word} '#{slot['id']}' cells than every innocent; the board shows it before any clue"
+        icons?(d) ? err(msg) : warn_(msg)
+      end
+    end
+
+    def self.icons?(d)
+      d.ded['boardView'] == 'icons'
+    end
+
+    # ---- DL45: the icon board (icon board plan 2.3) --------------------------------------------------------
+    # (a) icon ids and `short` are well formed and name a file, wherever authored; under boardView "icons": (b) one icon
+    # on two clues, or two slots, is an error (a /none variant is its own icon); (c) every rule is drawable (2.2);
+    # (d) a markedAtLeast profile with showMarked false has an unreadable key; (e) a clue or slot with no icon cannot be
+    # drawn. DL21 is raised to an error under icons (above). Warning: `not has X` where X's slot is exactlyOne with
+    # exactly one other clue reads better written positively (Q4).
+
+    def self.dl45(d)
+      issues = dl45_fields(d)
+      return issues unless icons?(d)
+
+      issues.concat(dl45_duplicates(d))
+      issues.concat(dl45_missing(d))
+      issues.concat(dl45_rules(d))
+      issues.concat(dl45_marked(d))
+      issues.concat(dl45_positive(d))
+      issues
+    end
+
+    def self.dl45_fields(d)
+      issues = []
+      dir = d.ctx.repo_root && File.join(d.ctx.repo_root.to_s, ICON_DIR)
+      have_dir = dir && File.directory?(dir) # until the art lands there is nothing to check a name against
+      each_icon_owner(d) do |kind, id, owner|
+        where = "#{kind} '#{id}'"
+        if owner.key?('icon')
+          icon = owner['icon']
+          if !icon.is_a?(String) || !icon.match?(ICON_ID)
+            issues << err("DL45: #{where} icon #{icon.inspect} must be a file name like 'keypad' (lowercase letters, digits and -; clues may add /none)")
+          elsif icon.end_with?('/none') && kind != 'clue'
+            issues << err("DL45: #{where} icon '#{icon}': /none is for authored negative clues only")
+          elsif have_dir && !File.file?(File.join(dir, "#{icon.sub(%r{/none\z}, '')}.png"))
+            issues << err("DL45: #{where} icon '#{icon}' is not a file in #{ICON_DIR}/")
+          end
+        end
+        next unless owner.key?('short')
+
+        short = owner['short']
+        if !short.is_a?(String) || short.strip.empty?
+          issues << err("DL45: #{where} short must be a non-empty plain-text string")
+        elsif short.length > SHORT_MAX
+          issues << err("DL45: #{where} short '#{short}' is #{short.length} characters; the most is #{SHORT_MAX}")
+        elsif short.match?(/[<>&]/) || short.match?(/[[:cntrl:]]/)
+          issues << err("DL45: #{where} short '#{short}' must be plain text: no markup, ampersands or control characters")
+        end
+      end
+      issues
+    end
+
+    # clue, slot and profile hashes in order, as [kind, id, hash]
+    def self.each_icon_owner(d)
+      d.clues.each { |id, c| yield 'clue', id, c }
+      d.slots.each { |s| yield 'slot', s['id'], s }
+      d.profiles.each { |p| yield 'profile', p['id'], p }
+    end
+
+    def self.dl45_duplicates(d)
+      issues = []
+      { 'clue' => d.clues.map { |id, c| [id, c['icon']] }, 'slot' => d.slots.map { |s| [s['id'], s['icon']] } }.each do |kind, pairs|
+        pairs.select { |_, icon| icon.is_a?(String) }.group_by(&:last).each do |icon, list|
+          next if list.size < 2
+
+          issues << err("DL45: #{kind}s #{list.map { |id, _| "'#{id}'" }.join(' and ')} share the icon '#{icon}'; each needs its own so the board can be read at a glance")
+        end
+      end
+      issues
+    end
+
+    def self.dl45_missing(d)
+      issues = []
+      d.clues.each { |id, c| issues << warn_("DL45: clue '#{id}' has no icon; the icon board cannot draw its tile") unless c['icon'].is_a?(String) }
+      d.slots.each { |s| issues << warn_("DL45: slot '#{s['id']}' has no icon; the icon board cannot draw its column header") unless s['icon'].is_a?(String) }
+      issues
+    end
+
+    def self.dl45_rules(d)
+      d.profiles.filter_map do |p|
+        next unless EVAL.validate_rule(p['rule'], d.clues.keys).empty? # DL4 already said so
+        next if drawable_rule?(p['rule'])
+
+        err("DL45: profile '#{p['id']}' rule is outside what the icon board can draw (a term, an all of terms and any-brackets, or an any of terms and alls of terms; not only over a has; no deeper nesting), so the board would fall back to the text view")
+      end
+    end
+
+    # Rule := Term | {all: [Term | {any: [Term | AllOfTerms]}]} | {any: [Term | AllOfTerms]}   (plan 2.2)
+    def self.drawable_rule?(rule)
+      return false unless rule.is_a?(Hash) && rule.size == 1
+
+      case rule.keys.first
+      when 'all' then list?(rule['all']) { |r| term?(r) || (any_of?(r) { |t| term?(t) || all_of_terms?(t) }) }
+      when 'any' then list?(rule['any']) { |r| term?(r) || all_of_terms?(r) }
+      else term?(rule)
+      end
+    end
+
+    def self.list?(v, &ok)
+      v.is_a?(Array) && !v.empty? && v.all?(&ok)
+    end
+
+    def self.any_of?(r, &ok)
+      r.is_a?(Hash) && r.size == 1 && list?(r['any'], &ok)
+    end
+
+    def self.all_of_terms?(r)
+      r.is_a?(Hash) && r.size == 1 && list?(r['all']) { |t| term?(t) }
+    end
+
+    def self.term?(r)
+      return false unless r.is_a?(Hash) && r.size == 1
+
+      case r.keys.first
+      when 'has' then r['has'].is_a?(String)
+      when 'not' then r['not'].is_a?(Hash) && r['not'].size == 1 && r['not']['has'].is_a?(String)
+      when 'markedAtLeast' then r['markedAtLeast'].is_a?(Integer)
+      else false
+      end
+    end
+
+    def self.rule_terms(rule, &block)
+      return unless rule.is_a?(Hash)
+
+      rule.each do |k, v|
+        case k
+        when 'all', 'any' then Array(v).each { |r| rule_terms(r, &block) }
+        when 'not' then rule_terms(v, &block)
+        else yield k, v
+        end
+      end
+    end
+
+    def self.dl45_marked(d)
+      return [] unless d.ded['showMarked'] == false
+
+      d.profiles.filter_map do |p|
+        used = false
+        rule_terms(p['rule']) { |k, _| used ||= k == 'markedAtLeast' }
+        next unless used
+
+        err("DL45: profile '#{p['id']}' rule uses markedAtLeast but showMarked is false: the key would show a star the player can never see on the board")
+      end
+    end
+
+    # not has X, where X's slot is exactlyOne and holds exactly one other clue: "has the other" says the same thing
+    def self.dl45_positive(d)
+      issues = []
+      d.profiles.each do |p|
+        negs = []
+        collect_nots(p['rule'], negs)
+        negs.uniq.each do |c|
+          slot = d.slots.find { |s| s['id'] == (d.clues[c] || {})['slot'] }
+          next unless slot && slot['perSuspect'] == 'exactlyOne'
+
+          others = d.clues.select { |id, cl| cl['slot'] == slot['id'] && id != c }.keys
+          next unless others.size == 1
+
+          issues << warn_("DL45: profile '#{p['id']}' says not '#{c}', but slot '#{slot['id']}' is exactlyOne with one other clue ('#{others.first}'): " \
+                          'write it as has that clue, so the key shows a tile the player can find (and name it in the profile text, DL23)')
+        end
+      end
+      issues
+    end
+
+    def self.collect_nots(rule, out)
+      return unless rule.is_a?(Hash)
+
+      rule.each do |k, v|
+        case k
+        when 'all', 'any' then Array(v).each { |r| collect_nots(r, out) }
+        when 'not' then out << v['has'] if v.is_a?(Hash) && v['has'].is_a?(String)
+        end
       end
     end
 
@@ -666,14 +857,48 @@ module ValidateSocial
     # ---- DL33: a server-written global is not written by a client route ------------------------------------
 
     def self.dl33(d)
+      server = server_written_globals(d)
+      writers = client_writers(d).select { |g, _| server.include?(g) }
+      issues = writers.flat_map do |g, wheres|
+        wheres.uniq.map { |w| err("DL33: global '#{g}' is written by the server; #{w} sets it too, and the server ignores that write") }
+      end
+      issues + dl33_task_keys(d, server)
+    end
+
+    # The globals a server list writes (the case's own, and every set_global in its stakes lists and onClose).
+    def self.server_written_globals(d)
       server = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved]
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
       d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
-      server = (server.uniq - ['mission_failed']).to_set
-      writers = client_writers(d).select { |g, _| server.include?(g) }
-      writers.flat_map do |g, wheres|
-        wheres.uniq.map { |w| err("DL33: global '#{g}' is written by the server; #{w} sets it too, and the server ignores that write") }
+      (server.uniq - ['mission_failed']).to_set
+    end
+
+    # The task keys requireServerGlobal and refuseWhenServerGlobal (cult penalty plan E-A1) name a global the
+    # server writes, or the server never sets it (and a client write is ignored); every skipsOnComplete id is a
+    # task in the scenario.
+    TASK_SERVER_GLOBAL_KEYS = %w[requireServerGlobal refuseWhenServerGlobal].freeze
+
+    def self.dl33_task_keys(d, server)
+      tasks = Array(d.json['objectives']).flat_map { |aim| aim.is_a?(Hash) ? Array(aim['tasks']) : [] }.grep(Hash)
+      ids = tasks.map { |t| t['taskId'] }.to_set
+      tasks.flat_map do |t|
+        out = TASK_SERVER_GLOBAL_KEYS.filter_map do |k|
+          next unless t.key?(k)
+          next if t[k].is_a?(String) && server.include?(t[k])
+
+          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global a server list writes (the case's own globals and the set_global actions in its stakes and onClose)")
+        end
+        if t.key?('skipsOnComplete')
+          list = t['skipsOnComplete']
+          if list.is_a?(Array) && list.all?(String)
+            list.reject { |id| ids.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', which is not a task in the scenario") }
+            out << err("DL33: task '#{t['taskId']}' skipsOnComplete names itself") if list.include?(t['taskId'])
+          else
+            out << err("DL33: task '#{t['taskId']}' skipsOnComplete must be a list of task ids")
+          end
+        end
+        out
       end
     end
 

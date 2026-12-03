@@ -1834,7 +1834,9 @@
             "properties": {
               "id": {"type": "string"},
               "label": {"type": "string"},
-              "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]}
+              "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]},
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the column header icon, a file name (no extension) in assets/icons/deduction/. One per slot in a case"},
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -1854,7 +1856,9 @@
               "count": {"type": "integer", "minimum": 1},
               "countLine": {"type": "string"},
               "clause": {"type": "string"},
-              "notClause": {"type": "string"}
+              "notClause": {"type": "string"},
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+(/none)?$", "description": "Icon board: the clue's icon, a file name (no extension) in assets/icons/deduction/. A /none suffix adds the in-tile slash, for authored negative clues only. One per clue in a case"},
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: plain text, at most 16 characters, for the Words caption; falls back to label"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -1872,6 +1876,7 @@
               "rule": {"type": "object", "x-free-data": true, "description": "The rule language of deduction plan 4.3, checked by the deduction lints."},
               "parts": {
                 "type": "object",
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the key line's badge. Default suspect-guilty"},
                 "required": ["join", "items"],
                 "properties": {
                   "join": {"type": "string", "enum": ["any", "all"]},
@@ -1991,7 +1996,9 @@
           }
         },
         "tamperText": {"type": "string"},
-        "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary"]}], "description": "true: a per-card nudge (opt-in); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\""},
+        "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
+        "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
+        "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid", "list"], "description": "Clue counts view: \"grid\" is pips and found names only; \"list\" is the sentence view (opt-in, names whose clue is hidden). Absent means \"grid\""},
         "strings": {
@@ -2022,7 +2029,22 @@
             "headingHeld": {"type": "string", "minLength": 1, "description": "The debrief heading over the clues the player held on a suspect"},
             "headingWhy": {"type": "string", "minLength": 1, "description": "The debrief heading over the profile lines from the whole evidence (not only what was held)"},
             "heldNone": {"type": "string", "minLength": 1, "description": "The debrief line under headingHeld when nothing was held on a suspect; <name> is the suspect"},
-            "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"}
+            "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"},
+            "keyHeading": {"type": "string", "minLength": 1, "description": "Icon board: the key's heading (default \"Key\")"},
+            "keyGuilty": {"type": "string", "minLength": 1, "description": "Icon board: the guilty-count chip line; <n> is the number to find"},
+            "readyChip": {"type": "string", "minLength": 1, "description": "Icon board: the ready chip line (the nameless nudge in icon form); <n> is the count"},
+            "wordsToggle": {"type": "string", "minLength": 1, "description": "Icon board: the Words toggle's label"},
+            "tileUnknown": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue is not found; <slot> is the slot label"},
+            "tileDestroyed": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue was destroyed; <slot> is the slot label"},
+            "fitsStamp": {"type": "string", "minLength": 1, "description": "Icon board: the Fits stamp word"},
+            "byCount": {"type": "string", "minLength": 1, "description": "Icon board: the badge on a key term that holds only by counting"},
+            "noneFit": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line when no key line fit what the player had found"},
+            "settledByCount": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line for a call the count settled; <n> is the number to find"},
+            "holdNow": {"type": "string", "minLength": 1, "description": "Icon board: the label on a result strip rebuilt after a reload (\"with what you hold now\")"},
+            "rowFull": {"type": "string", "minLength": 1, "description": "Icon board: a full row's accessible name and caption; <k> is the number of tiles"},
+            "allFound": {"type": "string", "minLength": 1, "description": "Icon board: the tick on a header icon whose pips are all filled"},
+            "countTip": {"type": "string", "minLength": 1, "description": "Icon board: the one-time count tip's text"},
+            "readyLive": {"type": "string", "minLength": 1, "description": "Icon board: the live-region line when the ready chip first appears"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
