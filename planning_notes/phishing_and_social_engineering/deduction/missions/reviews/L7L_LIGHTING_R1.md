@@ -175,3 +175,18 @@ matches how other missions treat empty or private rooms. No concern.
 3. Apply F4 to F7 in the same edit; the rest are tour checks already in §7.
 4. After applying, run the plan's §7 tour with `--close-intro --restore-off --check` and look at undercroft shots
    with the player at (1,3) and at the room centre, as well as the stair foot.
+
+## Response to R1 (plan rev 2)
+
+| Finding | Response | Where in the plan |
+|---|---|---|
+| F1 (undercroft under-lit) | Accepted. Undercroft is now `mode: on`, `panels: false`, ambient `#4a526e`; three pools added (middle (4.6,5.4), south-west (2.4,7.0), south-east (6.8,7.2)) so doormen, figures, backfire figures and the Dreamer are lit; variants restate all six pools. The "hostiles carry their own glow" sentence is corrected (only the Dreamer does). The `motion` fallback is removed and replaced by "lift ambient or add a pool". | 3.3, 4.2 undercroft, 7, 9 |
+| F2 (torches) | Accepted. `torch-` prefix `fire` emitter added to the vestry, sea steps and undercroft (largest in the undercroft). The tour checks whether the sprites already draw a flame. The reader emitter was dropped (F8). | 3.3, 4.2, 7 |
+| F3 (table and text) | Accepted. Office row now says Siobhan is placed there, the room is lit while she is in it, and no `startOn` is set. Real doormen positions given (fb_sea_hold is true: (2.0,6.2), (1.6,7.8); the false-case posts noted). Hook pool y unified at 3.6. Header says eight room blocks. | header, 3 table, 3.3 |
+| F4 (sea steps panels) | Accepted. `panels: false` added; the pool is visible through the door before entry and that is noted as wanted. | 3 table, 4.2, 7 |
+| F5 (vestry ambient) | Accepted. Raised to `#a8b0c0`. | 3 table, 4.2 |
+| F6 (hall window) | Accepted. First attempt is an `above` + `floorTint` emitter on `lodge_tide_clock` (stepped down by variants), with the `lights` entry kept for the sag; the pool moved to (1.2,7.3) clear of the door gap (alternative (1.2,2.7)). | 3.2, 4.2 hall, 7 |
+| F7 (bar fridge) | Accepted. `above: true` and `floorTint: 0.15` added. | 3 table, 4.2 bar |
+| F8 (small points) | Terrace `startOn` dropped and wording corrected (P2 has only the `lights` entry; mode and ambient are new). `lodge_vestry_reader` emitter dropped. The dip restart behaviour (a second dip restarts at full light) is noted with a live look in the tour. Port workaround and candle wording kept as they were. | 1, 3 table, 4.2, 7 |
+
+Every fenced JSON block in rev 2 was re-parsed (9 blocks, all valid).

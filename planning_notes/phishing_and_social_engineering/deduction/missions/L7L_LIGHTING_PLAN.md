@@ -1,8 +1,8 @@
 # L7l: the lodge's lighting pass (plan only)
 
-Status: PLAN. Nothing here is applied. `scenarios/eh_lodge/scenario.json.erb` is untouched (a live run uses it and
-another agent may write it). The pass lands as one commit that adds the top-level `lighting` block and ten room
-`lighting` blocks below, plus one data tidy (section 6). Method: the mission-room-lighting skill (lookup, mood,
+Status: PLAN, **rev 2** (answers every finding in `reviews/L7L_LIGHTING_R1.md`; the table at the end of that file maps each finding to the change). Nothing here is applied. `scenarios/eh_lodge/scenario.json.erb` is untouched (a live run uses it and
+another agent may write it). The pass lands as one commit that adds the top-level `lighting` block and eight room
+`lighting` blocks (foyer and library take none) below, plus one data tidy (section 6). Method: the mission-room-lighting skill (lookup, mood,
 modes, emitters, render, record). Inputs read: `EH_LODGE_PLAN.md` (§3 line 224, §10.1 the `stirs` mark, §14, §19
 L7l row), `L6_R1.md` M1, `scripts/lighting_lookup.rb` on the lodge, `systems/lighting.js` (header, `EMITTERS`,
 `dip()`), `docs/agents/LIGHTING_LOG.md`.
@@ -13,7 +13,8 @@ L7l row), `L6_R1.md` M1, `scripts/lighting_lookup.rb` on the lodge, `systems/lig
   Adding the block is what makes the existing dips in the ERB work (they are already authored; section 5).
 - `dip()` (`lighting.js:1256`): level clamped 0.2 to 1, `ms` clamped 800 to 4000, skipped under
   `prefers-reduced-motion`, waits for any open minigame or conversation, one pending dip at a time (a second call
-  before the first plays replaces it). It sags **ceiling panels, ambient and extra `lights`** in every room
+  before the first plays replaces it; the replacing dip restarts at full light and sags again, so two dips close
+  together show a one-off jump back up, inside the WCAG limit but worth one live look). It sags **ceiling panels, ambient and extra `lights`** in every room
   (`:1384-1395`); **emitters (screens, candles, glows) hold**. So a dip is only visible where the room's light comes
   from panels, ambient or `lights`.
 - A room with people in it starts lit even in `motion`. NPCs walking in trip the sensor. Rooms load only when
@@ -39,15 +40,15 @@ except for the stated reason.
 | Room (type) | People | Role | Mode and feel | Source |
 |---|---|---|---|---|
 | foyer (`room_reception`) | Gwen | start room, reading desk items | **on**, no block. The map's lamp and laptop glows are enough; m01's phone-blink emitter is skipped (the lodge phone is `lodge_phone`, `phone3`, and its ring is not a lighting beat) | m02 reception also unblocked |
-| hall (`room_meeting`) | members, Menon | lecture, window | **on**, slightly dimmer (`ambient` `#b6b2b8`, a lecture evening) plus **the green sea-window glow** as a `lights` entry with `deduction_right` variants (§14) | new; m01's conference room was `motion`, a different role (no people) |
-| bar (`room_ca20_cafe`) | Kwame, Oduya, Wrona | warm bar, fridge | **on**, warm. Copy ca20's open-cafe lights `(7,3)` and `(3,6)`, its `#d6d0c4` ambient (a lit bar, brighter than the rest), drop its AP emitters and alarm-point entry (no such objects here). Add a cool fridge glow (`undercounter_fridge1` is on the lookup's "light-looking, not in EMITTERS" list, and the fridge is the lever, so it should read). The harbour lamp (`m10_caged_lamp1`) matches `/lamp/` and glows warm by itself | ca20 cafe, role "open and busy" |
-| terrace (`room_lw_kitchen`) | Wrona's pipe visits | outdoors at dusk, bench pickup | **motion**, `startOn` false, cool `#a8b2c8` ambient (outside, not a kitchen), P2's single cool light copied as it stands (`(6.5,1.5)`, a window in the kitchen, here the last of the sky). Not dark: the bench pickup needs reading | lab_physical_pentest P2 |
+| hall (`room_meeting`) | members, Menon | lecture, window | **on**, slightly dimmer (`ambient` `#b6b2b8`, a lecture evening) plus **the green sea-window glow**: an `above` + `floorTint` emitter on `lodge_tide_clock` (hue kept on the pale floor; first attempt) with a `lights` entry for the dip sag, both stepped down by `deduction_right` variants (§14) | new; m01's conference room was `motion`, a different role (no people) |
+| bar (`room_ca20_cafe`) | Kwame, Oduya, Wrona | warm bar, fridge | **on**, warm. Copy ca20's open-cafe lights `(7,3)` and `(3,6)`, its `#d6d0c4` ambient (a lit bar, brighter than the rest), drop its AP emitters and alarm-point entry (no such objects here). Add a cool fridge glow with `above` and a small `floorTint` (`undercounter_fridge1` is on the lookup's "light-looking, not in EMITTERS" list, and the fridge is the lever; the bar is the brightest room, so a plain glow would fade to about a quarter under the map and not read). The harbour lamp (`m10_caged_lamp1`) matches `/lamp/` and glows warm by itself | ca20 cafe, role "open and busy" |
+| terrace (`room_lw_kitchen`) | Wrona's pipe visits | outdoors at dusk, bench pickup | **motion**, cool `#a8b2c8` ambient (outside, not a kitchen; mode and ambient are new here), P2's single cool light (its only entry) copied as it stands (`(6.5,1.5)`, a window in the kitchen, here the last of the sky). No `startOn`: no NPC is placed here, so it would do nothing. Not dark: the bench pickup needs reading | lab_physical_pentest P2 |
 | library (`room_break`) | Quayle, Hargreaves | reading room | **on**, no block (m01's break room: the same, people in it). The lamp glow is the feel | m01 break room |
-| office (`room_office`) | none by default (Siobhan's post is private) | locked; the player breaks in | **motion** (plan §3: "motion-sensor office"), with the desk-lamp light from demo_ops_passwords/recon (`(2.3,5.5)`, `#ffd9a0`, 70, 0.8). The `#8f96b0` ambient from that variant is not copied: the drawer note and the roll are read here, so the room takes the scenario ambient | demo_ops office (lamp), m01 main office (motion) |
+| office (`room_office`) | Siobhan (`ded_l_secretary`, placed at (4.0,4.4), ERB 2083 to 2092, not hidden) | locked; the player breaks in | **motion** (plan §3: "motion-sensor office"). A room with a present NPC starts lit and stays lit while she is in it (lighting.js:746), so the dark break-in beat happens only once she has walked off (she has needs and `needsRooms`); `startOn` has no effect while she is there, so none is set. Accepted: lit while Siobhan is at her desk, dark and striking when she is away. The desk-lamp light is from demo_ops_passwords/recon (`(2.3,5.5)`, `#ffd9a0`, 70, 0.8). The `#8f96b0` ambient from that variant is not copied: the drawer note and the roll are read here, so the room takes the scenario ambient | demo_ops office (lamp), m01 main office (motion) |
 | cloakroom (`room_archive_1x2gu`) | none | locked hatch, errand items, no evidence | **motion**, plain. Not lit elsewhere, no map lights beyond a lamp and a PC. No flicker (see the flicker budget) | new |
-| vestry (`room_closet`) | none (private) | prints, reader panel, robing chest | **motion** with a **cold ambient** and **one faulty tube** (plan §3), candles as `fire` emitters | new |
-| sea steps (`room_closet`) | none | wet stair, opened only by the close | **motion**, no panels glow: dark through the door, a cold sea-blue pool on the stair | new |
-| undercroft (`room_closet`) | hidden hostiles at the close | the rite, the font, the tide gate | **dark** by design (see 3.3), lit by candles, the font and the player's lamp | new |
+| vestry (`room_closet`) | none (private) | prints, reader panel, robing chest | **motion** with a **cold ambient** (`#a8b0c0`, the readability floor, luma about 175) and **one faulty tube** (plan §3), candles and the wall torches as `fire` emitters | new |
+| sea steps (`room_closet`) | none | wet stair, opened only by the close | **motion**, `panels:false`: no tube strike, the room switches on instantly when entered. Off, it is not black: its `lights` pool still draws at 0.6 (lighting.js:1395), so the sea-blue stair pool is visible through the door before entry, which is wanted. Candles and a wall torch as `fire` emitters | new |
+| undercroft (`room_closet`) | hidden hostiles at the close | the rite, the font, the tide gate | **on**, `panels:false`, a low ambient (`#4a526e`), lit by pools spread over the whole floor, candles, the three wall torches, the font and the player's lamp (see 3.3) | new |
 
 ### 3.1 Flicker budget
 
@@ -58,37 +59,66 @@ print, read the reader log, the robing chest). It uses a gentler custom flicker 
 
 ### 3.2 Hall window glow (§14)
 
-`lodge_tide_clock` is on the west wall at tile `(3.2, 5.2)` "by the sea window" (plan §3), so the window light sits
-on the same wall, about `(1.2, 5.0)`. It is a `lights` entry (sags in a dip: the sea dimming with the room is the
-right read), green `#4fbf9a` (the colour the lodge's own `spriteStyle` glow uses for the manifestations), and
-`variants` keyed on the server-mirrored `deduction_right` (declared at ERB line 4631) step it down: there are two
-cultists, so the right-call count is 0, 1 or 2 (the plan's `>= 1`, `>= 2`). Variants list the highest first (the
-first match wins). It does not fade a window to black at 2: the sea does not leave, it loses interest.
+`lodge_tide_clock` is on the west wall at tile `(3.2, 5.2)` "by the sea window" (plan §3). The west wall's door gap
+(to the library) is rows 3 to 6 of the doors layer, so a pool at y 5.0 would read as door spill. The window pool goes
+on the west wall below the gap, at `(1.2, 7.3)` (alternative `(1.2, 2.7)`; the tour decides). Two parts, both
+green `#4fbf9a` (the colour the lodge's own `spriteStyle` glow uses for the manifestations):
 
-A green `lights` entry cannot strongly colour a near-white lit floor (skill, known limits), so the hall's ambient
-is set a little lower (`#b6b2b8`) and the light is generous (radius 120). The render check decides; the fallback
-is in section 7.
+- **First attempt: an `above` emitter with `floorTint` on `lodge_tide_clock`.** A green `lights` entry cannot colour
+  a near-white lit floor (skill, known limits), but an `above` glow keeps its hue and `floorTint` tints the floor in
+  front of the object, so the hue (the point of the beat) is carried by the emitter. Emitters hold in a dip.
+- **A `lights` entry at the window**, kept so the glow sags with the room in a dip (the sea dimming with the lodge is
+  the right read).
 
-### 3.3 Undercroft: why dark, and how it stays playable
+`variants` keyed on the server-mirrored `deduction_right` (declared at ERB line 4631) step both down: there are two
+cultists, so the right-call count is 0, 1 or 2 (`>= 1`, `>= 2`; variants list the highest first, the first match
+wins, and a missing `deduction_right` compares false so the base block applies). Emitters merge by key and `lights`
+are replaced wholesale. It does not fade to black at 2: the sea does not leave, it loses interest.
 
-The plan: "undercroft lit by the rite and the player's lamp". `dark` is allowed with a reason the player
-understands (a rite held by candlelight) and when no puzzle needs fine reading. The gate is a pushbutton
-(`lodge_tide_gate`, `emergency-button`, red glow built in) and the font; the circle's hostiles carry their own
-`#4fbf9a` glow and a telegraphed ring. The light comes from, in order of strength:
+The hall's ambient is set a little lower (`#b6b2b8`) so the tint shows. The render check decides; the fallback is in
+section 7.
 
-1. **`lights`** (these sag in a dip, so the finale dip is visible): a teal pool over the font `(6, 3.5)`
-   (radius 110), a warm pool over the hook row `(1.8, 3.4)` (the stair foot, where the player arrives and the
-   doormen stand), a dimmer red-amber pool over the gate `(7.4, 3.4)`.
-2. **Candle emitters** (`spooky-candles`, `spooky-candles2` from the map, `fire`, hold in a dip).
-3. The font and gate as emitters (hold).
-4. The player's phone torch.
+### 3.3 Undercroft: `on` with no panels, a low ambient and pools through the middle
 
-`variants` change it with the tiers: `doom_threshold_rite === true` drives the font light stronger and the room
-colder (the Dreamer stands); `deduction_solved === true` weakens the font and warms the candles (the chant is
-thin; the circle has gaps). Because variants replace `lights` wholesale, each variant restates the full list.
+R1 F1 showed the earlier `dark` design did not work: a `dark` room is never on, so `lights` draw at 0.6 of their
+intensity (lighting.js:1395); every pool sat on the top wall (y 3.4 to 3.6) while the hostiles stand at y 4.6 to 8.4;
+and a `dark` room does not sag its ambient in a dip. Of the hostiles, **only the Dreamer carries its own glow**
+(`spriteStyle` `#4fbf9a`, ERB 2639, 2658, 2677, 2696); the doormen, the circle's figures and the backfire figures are
+plain hooded sprites, so they must be lit by the room. The ring tell is drawn at `overlayDepth` above the light map
+(`npc-area-attack.js:74`) and is readable however dark the room is.
 
-Fallback if the render shows the doormen or gate lost in the dark: `"mode": "motion"` with `ambient` `#6a7390`
-on the undercroft (a ritual hall that is simply dim, still moody). Never lift the font or candles to "fix" it.
+Baseline: `"mode": "on"`, `"panels": false`, `"ambient": "#4a526e"` (luma about 82: dim, but the whole floor and the
+south half carry some light; tune in the tour). With no panels the room is simply on (no strike), the ambient sags
+fully in a dip, and `lights` draw at full intensity. Where the hostiles stand (ERB, `fb_sea_hold` is `true`):
+
+| Who | Position | Lit by |
+|---|---|---|
+| doormen (patrol up towards (2.4,3.4) and (2.2,4.4)) | (2.0,6.2) and (1.6,7.8) (fb_sea_hold false: (4.6,4.6) and (3.6,6.0)) | south-west pool (2.4,7.0), hook pool, torch-left |
+| circle figures | (5.2,4.2) and (5.6,2.4) | middle pool (4.6,5.4), font pool |
+| backfire figures | (3.4,7.2) and (3.4,8.4) | south-west pool, middle pool edge |
+| the Dreamer | (7.0,7.6) | south-east pool (6.8,7.2), its own glow, torch-right |
+
+The light comes from, in order of strength:
+
+1. **`lights`** (sag in a dip, so the finale dip is visible): a teal pool over the font `(6, 3.5)` (radius 110), a
+   warm pool over the hook row `(1.8, 3.6)` (the stair foot, where the player arrives), a dimmer red-amber pool over
+   the gate `(7.4, 3.4)`, and three new pools through the room: middle `(4.6, 5.4)`, south-west `(2.4, 7.0)` and
+   south-east `(6.8, 7.2)`.
+2. **Wall torches** (F2): `room_closet` places `torch-1` (about (4.9,1.5)), `torch-left` ((0.5,5.0), at the stair the
+   player arrives by) and `torch-right` ((9.1,5.0)) in every closet room, and `EMITTERS` has no `torch` entry, so
+   they are unlit props today. A `torch-` prefix `fire` emitter lights all three (hold in a dip).
+3. **Candle emitters** (`spooky-candles`, `spooky-candles2`; map positions about (4.2,6.0), (5.9,3.5), (2.6,3.4);
+   `fire`, hold). The candle at (5.9,3.5) sits on the font and (2.6,3.4) beside the hooks, so those spots already
+   stack; the new pools are what lights the rest of the room.
+4. The font and gate as emitters (hold), and the player's phone torch.
+
+`variants` change it with the tiers: `doom_threshold_rite === true` drives the font and the Dreamer's pool stronger
+and the room colder (the Dreamer stands); `deduction_solved === true` weakens the font and warms the candles (the
+chant is thin; the circle has gaps). Because variants replace `lights` wholesale, each variant restates the full list.
+
+Fallback if the tour still shows a hostile lost: lift the ambient (`#5a6482`-ish) or add a pool. Never lift the font
+or candles to "fix" it, and do not go back to `motion` with panels: that would strike fluorescent tubes in a candlelit
+rite hall (R1 F1.5).
 
 ## 4. The block, ready to paste
 
@@ -112,12 +142,17 @@ on the undercroft (a ritual hall that is simply dim, still moody). Never lift th
 ```json
 "lighting": {
   "ambient": "#b6b2b8",
-  "lights": [ { "x": 1.2, "y": 5.0, "color": "#4fbf9a", "radius": 120, "intensity": 0.75 } ],
+  "lights": [ { "x": 1.2, "y": 7.3, "color": "#4fbf9a", "radius": 120, "intensity": 0.75 } ],
+  "emitters": {
+    "lodge_tide_clock": [ { "color": "#4fbf9a", "radius": 70, "intensity": 0.6, "above": true, "floorTint": 0.3 } ]
+  },
   "variants": [
     { "condition": "globalVars.deduction_right >= 2",
-      "lights": [ { "x": 1.2, "y": 5.0, "color": "#4fbf9a", "radius": 70, "intensity": 0.25 } ] },
+      "lights": [ { "x": 1.2, "y": 7.3, "color": "#4fbf9a", "radius": 70, "intensity": 0.25 } ],
+      "emitters": { "lodge_tide_clock": [ { "color": "#4fbf9a", "radius": 44, "intensity": 0.25, "above": true, "floorTint": 0.12 } ] } },
     { "condition": "globalVars.deduction_right >= 1",
-      "lights": [ { "x": 1.2, "y": 5.0, "color": "#4fbf9a", "radius": 95, "intensity": 0.5 } ] }
+      "lights": [ { "x": 1.2, "y": 7.3, "color": "#4fbf9a", "radius": 95, "intensity": 0.5 } ],
+      "emitters": { "lodge_tide_clock": [ { "color": "#4fbf9a", "radius": 56, "intensity": 0.42, "above": true, "floorTint": 0.2 } ] } }
   ]
 }
 ```
@@ -132,7 +167,7 @@ on the undercroft (a ritual hall that is simply dim, still moody). Never lift th
     { "x": 3, "y": 6, "color": "#fff1d6", "radius": 100, "intensity": 0.4 }
   ],
   "emitters": {
-    "undercounter_fridge": [ { "color": "#e0f0ff", "radius": 46, "intensity": 0.5 } ]
+    "undercounter_fridge": [ { "color": "#e0f0ff", "radius": 46, "intensity": 0.5, "above": true, "floorTint": 0.15 } ]
   }
 }
 ```
@@ -142,7 +177,6 @@ on the undercroft (a ritual hall that is simply dim, still moody). Never lift th
 ```json
 "lighting": {
   "mode": "motion",
-  "startOn": false,
   "ambient": "#a8b2c8",
   "lights": [ { "x": 6.5, "y": 1.5, "color": "#d6e6ff", "radius": 100, "intensity": 0.85 } ]
 }
@@ -168,28 +202,31 @@ on the undercroft (a ritual hall that is simply dim, still moody). Never lift th
 ```json
 "lighting": {
   "mode": "motion",
-  "ambient": "#9aa6c0",
+  "ambient": "#a8b0c0",
   "flicker": { "dips": 2, "dipMs": [120, 180], "gapMs": [4000, 9000], "depth": 0.4 },
   "emitters": {
     "spooky-candles": [ { "color": "#ffb066", "radius": 38, "intensity": 0.6, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.1 } ],
-    "lodge_vestry_reader": [ { "color": "#9fd4ff", "radius": 44, "intensity": 0.65, "offsetY": 6, "effect": "screen" } ]
+    "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.5, "effect": "fire", "flames": 3 } ]
   }
 }
 ```
 
-(The `spooky-candles` key is a prefix, so it also catches `spooky-candles2`. The reader entry only restates the
-stock `ops_log_terminal` glow by id so it can be tuned in the tour; drop it if the stock glow reads fine.)
+(The `spooky-candles` key is a prefix, so it also catches `spooky-candles2`; `torch-` catches `torch-1`,
+`torch-left` and `torch-right`. The `lodge_vestry_reader` entry of rev 1 is dropped: it only restated the stock
+screen glow. If the tour shows the torch sprites already draw their own flame, keep the glow small.)
 
 `lodge_sea_steps`:
 
 ```json
 "lighting": {
   "mode": "motion",
+  "panels": false,
   "ambient": "#7e8aa8",
   "darkAmbient": "#0c1424",
   "lights": [ { "x": 5, "y": 5, "color": "#6fa8c8", "radius": 90, "intensity": 0.45 } ],
   "emitters": {
-    "spooky-candles": [ { "color": "#ffb066", "radius": 30, "intensity": 0.45, "effect": "fire", "flames": 3 } ]
+    "spooky-candles": [ { "color": "#ffb066", "radius": 30, "intensity": 0.45, "effect": "fire", "flames": 3 } ],
+    "torch-": [ { "color": "#ffb066", "radius": 36, "intensity": 0.4, "effect": "fire", "flames": 3 } ]
   }
 }
 ```
@@ -198,30 +235,43 @@ stock `ops_log_terminal` glow by id so it can be tuned in the tour; drop it if t
 
 ```json
 "lighting": {
-  "mode": "dark",
-  "darkAmbient": "#151b2e",
+  "mode": "on",
+  "panels": false,
+  "ambient": "#4a526e",
   "lights": [
     { "x": 6.0, "y": 3.5, "color": "#4fbf9a", "radius": 110, "intensity": 0.6 },
     { "x": 1.8, "y": 3.6, "color": "#ffb066", "radius": 80, "intensity": 0.4 },
-    { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.3 }
+    { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.3 },
+    { "x": 4.6, "y": 5.4, "color": "#ffc080", "radius": 100, "intensity": 0.4 },
+    { "x": 2.4, "y": 7.0, "color": "#ffb066", "radius": 90, "intensity": 0.4 },
+    { "x": 6.8, "y": 7.2, "color": "#4fbf9a", "radius": 100, "intensity": 0.35 }
   ],
   "emitters": {
     "spooky-candles": [ { "color": "#ffb066", "radius": 42, "intensity": 0.7, "effect": "fire", "flames": 5 } ],
+    "torch-": [ { "color": "#ffb066", "radius": 56, "intensity": 0.6, "effect": "fire", "flames": 4 } ],
     "lodge_font": [ { "color": "#4fbf9a", "radius": 54, "intensity": 0.55, "effect": "breathe" } ],
     "lodge_tide_gate": [ { "color": "#ff6a4a", "radius": 28, "intensity": 0.5, "effect": "pulse" } ]
   },
   "variants": [
     { "condition": "globalVars.doom_threshold_rite === true && globalVars.deduction_solved !== true",
+      "ambient": "#444e72",
       "lights": [
         { "x": 6.0, "y": 3.5, "color": "#5fe0b0", "radius": 140, "intensity": 0.85 },
         { "x": 1.8, "y": 3.6, "color": "#9ab8e0", "radius": 70, "intensity": 0.3 },
-        { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.35 }
+        { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.35 },
+        { "x": 4.6, "y": 5.4, "color": "#9ab8e0", "radius": 100, "intensity": 0.4 },
+        { "x": 2.4, "y": 7.0, "color": "#9ab8e0", "radius": 90, "intensity": 0.35 },
+        { "x": 6.8, "y": 7.2, "color": "#5fe0b0", "radius": 120, "intensity": 0.55 }
       ] },
     { "condition": "globalVars.deduction_solved === true",
+      "ambient": "#4e5470",
       "lights": [
         { "x": 6.0, "y": 3.5, "color": "#4fbf9a", "radius": 80, "intensity": 0.3 },
         { "x": 1.8, "y": 3.6, "color": "#ffc080", "radius": 90, "intensity": 0.45 },
-        { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.3 }
+        { "x": 7.4, "y": 3.4, "color": "#ff8a5c", "radius": 50, "intensity": 0.3 },
+        { "x": 4.6, "y": 5.4, "color": "#ffc080", "radius": 100, "intensity": 0.4 },
+        { "x": 2.4, "y": 7.0, "color": "#ffc080", "radius": 90, "intensity": 0.4 },
+        { "x": 6.8, "y": 7.2, "color": "#4fbf9a", "radius": 90, "intensity": 0.25 }
       ] }
   ]
 }
@@ -229,7 +279,8 @@ stock `ops_log_terminal` glow by id so it can be tuned in the tour; drop it if t
 
 All coordinates for the closet-type rooms (vestry, sea steps, undercroft) and the hall window are **provisional**:
 the closet map is shared, the objects are placed by scenario positions (font `(6,3.5)`, hooks `(1.8,3.4)`, gate
-`(7.4,3.4)` come from the ERB; the sea-steps pool and the hall window are guesses to be fixed in the tour).
+`(7.4,3.4)` come from the ERB; the sea-steps pool, the three new undercroft pools and the hall window are guesses to
+be fixed in the tour; the sea steps have no stair art in the map).
 `spooky-candles` positions come from the map, which the lookup lists for all three closet rooms.
 
 ## 5. The dips: stirs, the finale, the stage beats
@@ -240,8 +291,8 @@ What "good" looks like, given section 1 (one slow dip, no flash, never under 800
 |---|---|---|---|
 | `stirs` mark (50) | top-level trigger, `lighting_dip` 0.6, 2500 ms (line 4875) | every lit room sags to 60% over about 0.6 s, holds, recovers: "the lodge breathes in". In the hall the green window light sags too. No flash. Must be visible in the room the player is in at the mark (any room: it is global) | Keep as authored. It lands with this block |
 | Close, case solved | `onClose` dip 0.5, 3000 ms, `deduction_solved` (line 3984) | the lodge dims at the close and the player is told "below" | Keep |
-| Gate closed (the ending) | `completionActions` dip 0.2, **6000 ms** (line 2763) | engine clamps `ms` to 4000: it plays a 4 s deep sag. In the dark undercroft the sag is carried by the `lights` pools (font, hooks, gate), so the circle goes near black while the candles hold: right for "the sea comes through" | Keep the level. **Tidy**: write `ms` 4000 so the data says what plays (section 6) |
-| Dread ring wind-up | `t_lodge_dread_dip`, 0.5, 1500 ms, every wave (line 5906) | a short sag as the ring winds up (2 s wind-up, 7 s cooldown, so dips are at least 7 s apart: no flash concern) | Keep. It reads because the `lights` pools sag while the candles hold |
+| Gate closed (the ending) | `completionActions` dip 0.2, **6000 ms** (line 2763) | engine clamps `ms` to 4000: it plays a 4 s deep sag. In the undercroft the whole ambient and the `lights` pools sag (it is an `on` room), so the circle goes near black while the candles and torches hold: right for "the sea comes through" | Keep the level. **Tidy**: write `ms` 4000 so the data says what plays (section 6) |
+| Dread ring wind-up | `t_lodge_dread_dip`, 0.5, 1500 ms, every wave (line 5906) | a short sag as the ring winds up (2 s wind-up, 7 s cooldown, so dips are at least 7 s apart: no flash concern) | Keep. It reads because the ambient and pools sag while the candles and torches hold |
 | Staging dips | 0.6, 1200 ms, twice (lines 5856, 5888) | a quick sag as the circle then the favours' figures step out | Keep. They are deliberately shorter than the `stirs` breath |
 
 Two things to confirm in the live look (not blockers): (a) a dip never plays while a conversation or minigame is
@@ -276,13 +327,16 @@ skill's default):
    - **Hall variants**: the green steps down visibly at 1 and at 2 right calls.
    - **Motion rooms (terrace, office, cloakroom, vestry, sea steps)**: `-a` shot dark but doorway findable, `-b`
      strike lit. Terrace bench readable when lit. Office lamp pool on the desk, the drawer and the PC legible.
-   - **Vestry**: cold, candles flame under `above`, the reader panel glows, the faulty tube dips are gentle
+   - **Vestry**: cold, candles flame under `above`, the wall torches glow, the reader panel glows (stock), the faulty tube dips are gentle
      (watch a few seconds live: dips under 3 a second, the panel pool only, not the whole room).
-   - **Sea steps**: the stair is readable by its pool, the door back to the terrace and the door to the
-     undercroft are findable. Candles do not look like a second source out of place.
-   - **Undercroft**: with the player's torch at the stair foot `--player lodge_undercroft:1,3:right`, the font,
-     hooks, gate and doors are findable; the gate's red pulse reads; a hostile standing at the stair foot (the
-     doormen post, `(2.0,6.2)` and `(1.6,7.8)`) is visible when revealed; the tier variants look different (rite:
+   - **Sea steps**: the pool shows through the door before entry, no tube strike on entry, the stair is readable by
+     its pool, the door back to the terrace and the door to the undercroft are findable. Candles and the torch do not
+     look like a second source out of place.
+   - **Undercroft**: shoot with the player at `(1,3)` (`--player lodge_undercroft:1,3:right`), at the room centre
+     and at the stair foot. The font, hooks, gate and doors are findable; the gate's red pulse reads; the doormen
+     `(2.0,6.2)` and `(1.6,7.8)`, the figures `(5.2,4.2)` and `(5.6,2.4)`, the backfire figures `(3.4,7.2)` and
+     `(3.4,8.4)` and the Dreamer `(7.0,7.6)` are each visible when revealed (show them with `--show-npc`); the three
+     torches glow; the tier variants look different (rite:
      colder and brighter font; solved: weak font, warm candles).
    - **Neighbours**: the dark undercroft does not bleed over the lit vestry wall and vice versa; the lit hall does
      not wash the vestry's south wall (the known two-tile overlap fix applies).
@@ -301,26 +355,26 @@ skill's default):
    lighting).
 
 Fallbacks, in order, if a check fails:
-- Hall window too weak on the pale floor: put the glow on `lodge_tide_clock` as an `emitters` entry with
-  `"above": true`, `"floorTint": 0.3` (hue kept above the map) alongside the `lights` entry.
-- Undercroft too dark for the doormen or gate: the motion fallback in 3.3.
+- Undercroft too dark for the doormen, figures or Dreamer: lift the ambient or add or move a pool (3.3). Not `motion`.
+- Hall tint too weak even with the emitter: raise `floorTint`, or move the window pool to `(1.2, 2.7)`.
 - Vestry flicker annoying on a replay: set `"flicker": false` and keep the cold ambient.
 
 ## 8. Record (after the pass)
 
 - Add the lodge's room modes and moods to `docs/agents/LIGHTING_LOG.md` and the `#c2bcbc` row to the mood table in
   `.claude/skills/mission-room-lighting/SKILL.md` (the lodge: "evening members' night", `#c2bcbc`).
-- Note the lookup gap: `spooky-candles*` (room_closet map) and `undercounter_fridge1` are not in `EMITTERS`. The
+- Note the lookup gap: `spooky-candles*` and `torch-*` (room_closet map) and `undercounter_fridge1` are not in `EMITTERS`. The
   lodge handles them with room emitters, so there is no engine edit. If another mission lights `room_closet`,
-  promote the candles to `EMITTERS` (a separate engine commit first, checking one other lit mission).
+  promote the candles and torches to `EMITTERS` (a separate engine commit first, checking one other lit mission).
 - Commit the config on its own; commit only the scenario paths (`git reset -q`, `git diff --cached --name-only`,
   then `git commit -- <paths>`). No spoken line changes (lighting touches no ink or audio).
 - Re-point §10.1 of `EH_LODGE_PLAN.md`: the `stirs` dip is live once this lands, and L6 R1 M1 can be closed.
 
 ## 9. Owner-visible choices
 
-1. Undercroft `dark` (candles, font, torch) against a dim `motion` room: the plan says "lit by the rite and the
-   player's lamp", so `dark` is the default here, with the fallback ready.
+1. Undercroft: `on` with `panels:false` and a low ambient, pools through the middle, wall torches (rev 2). It is not
+   `dark`: R1 F1 showed `dark` left the doormen, figures and Dreamer unlit and sagged only the pools.
 2. One flickering room only (the vestry). The cloakroom is a plain motion room.
 3. The terrace is a motion room at dusk, not dark, so Wrona's bench pickup can be read.
-4. The window glow ends at 25% intensity after two right calls, not zero.
+4. The office is lit while Siobhan is at her desk (she is a present NPC); it strikes only when she is away.
+5. The window glow ends at about 25% intensity after two right calls, not zero.
