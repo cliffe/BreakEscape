@@ -3131,7 +3131,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": 5, "maxHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
+              "startHostile": true, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }

@@ -42,7 +42,14 @@ function recordHostility(npcId, state) {
 
 // The combat numbers a scenario can set per NPC in behavior.hostile (7.1e).
 // Missing values fall back to combat-config.js in createHostileState.
-const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'attackRange'];
+// startHP (opt-in, owner pick lodge_solved_finale): the HP the NPC starts a fight with when that is below maxHP, so its
+// health bar opens part-full ("starts weakened"). Ignored unless it is a positive number below maxHP.
+const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'attackRange', 'startHP'];
+
+/** The HP a fresh (unhurt) NPC begins with: startHP when it is a positive number below maxHP, else maxHP. */
+function startingHP(maxHP, startHP) {
+  return (typeof startHP === 'number' && startHP > 0 && startHP < maxHP) ? startHP : maxHP;
+}
 
 /**
  * The NPC's configured combat numbers: its behavior's hostile config first
@@ -78,18 +85,25 @@ function applyHostileStats(state, stats) {
   if (stats.attackDamage) state.attackDamage = stats.attackDamage;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (stats.attackRange) state.attackRange = stats.attackRange;
+  if (stats.startHP) state.startHP = stats.startHP;
   if (stats.maxHP && stats.maxHP !== state.maxHP && !state.isKO) {
     const unhurt = state.currentHP >= state.maxHP;
     state.maxHP = stats.maxHP;
-    state.currentHP = unhurt ? stats.maxHP : Math.min(state.currentHP, stats.maxHP);
+    state.currentHP = unhurt ? startingHP(stats.maxHP, stats.startHP) : Math.min(state.currentHP, stats.maxHP);
+  } else if (stats.startHP && !state.isKO && state.currentHP >= state.maxHP && !state.startApplied) {
+    // maxHP already matches (the state was built from this config): an unhurt NPC takes the starting HP
+    state.currentHP = startingHP(state.maxHP, stats.startHP);
   }
+  if (stats.startHP) state.startApplied = true;
 }
 
 function createHostileState(npcId, config = {}) {
   return {
     isHostile: false,
-    currentHP: config.maxHP || COMBAT_CONFIG.npc.defaultMaxHP,
+    currentHP: startingHP(config.maxHP || COMBAT_CONFIG.npc.defaultMaxHP, config.startHP),
     maxHP: config.maxHP || COMBAT_CONFIG.npc.defaultMaxHP,
+    startHP: config.startHP > 0 ? config.startHP : undefined,
+    startApplied: config.startHP > 0,
     isKO: false,
     attackDamage: config.attackDamage || COMBAT_CONFIG.npc.defaultPunchDamage,
     attackRange: config.attackRange || COMBAT_CONFIG.npc.defaultPunchRange,
@@ -138,7 +152,7 @@ export function resetHostilesForRespawn() {
     if (!state.isHostile || state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
     state.isHostile = behavior?.config?.hostile?.startHostile === true;
-    state.currentHP = state.maxHP;
+    state.currentHP = startingHP(state.maxHP, state.startHP);
     if (behavior) behavior.hostile = state.isHostile;
     if (!state.isHostile) {
       window.eventDispatcher?.emit(CombatEvents.NPC_HOSTILE_CHANGED, { npcId, isHostile: false, reset: true });
