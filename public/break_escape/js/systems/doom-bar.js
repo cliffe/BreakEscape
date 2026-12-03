@@ -11,7 +11,7 @@
  * The view (DB-D2) reads `window.doomBar.getView()` and these events on the dispatcher:
  *   doom_changed   { level, previous, delta, entries, initial }   the level or the recent list moved
  *   doom_threshold { id, at, label, toast, held }                 a mark was passed (once per id)
- *   doom_shown     { level }                                      showWhen turned true (or none was set)
+ *   doom_shown     { level }                                      showWhen turned true (never fires with no showWhen)
  * Answers reach the runtime only through StateSync#applyServerWrites (its one doom line), so
  * `serverGlobals` and the clientTs ordering always run first.
  */
@@ -40,8 +40,8 @@ function defaultApi() {
     };
 }
 
-/** A failure the queue retries: the request never got an answer (no HTTP status). Any status is final. */
-const isNetworkFailure = (e) => !(typeof e?.status === 'number' && e.status > 0);
+/** A failure the queue retries with back-off: no answer (no HTTP status) or a 5xx (a deploy, a proxy). A 4xx is final. */
+const isNetworkFailure = (e) => !(typeof e?.status === 'number' && e.status > 0) || e.status >= 500;
 
 /** Entries of `next` appended since `prev` (the recent list keeps the last three, oldest first). */
 export function newEntries(prev, next) {
@@ -100,6 +100,13 @@ export function installDoomBar({
         crossed: saved && Array.isArray(saved.crossed) ? saved.crossed.slice() : [],
         recent: saved && Array.isArray(saved.recent) ? clone(saved.recent) : []
     };
+    // The server's count of applied sends per source: the highest seen (saved game, then every answer's doom.applied).
+    const appliedSeen = {};
+    const noteApplied = (map) => {
+        if (!isObj(map)) return;
+        for (const [k, v] of Object.entries(map)) if (Number(v) > (appliedSeen[k] || 0)) appliedSeen[k] = Number(v);
+    };
+    noteApplied(saved && saved.applied);
     let appliedTs = -Infinity;           // the highest clientTs a view was taken from (m3)
     const announced = new Set(view.crossed); // thresholds already shown passed: a load shows them with no toast
 
@@ -123,11 +130,14 @@ export function installDoomBar({
         if (!text && !title) return;
         try { window.gameAlert?.(text || title, type, text ? title : '', ms); } catch (e) { /* a toast never stops the runtime */ }
     }
+    /** Rises and falls get separate toasts (a +10 and a -10 inside the fold window must not read as one "rises"). */
     function foldRises(list) {
-        const amount = list.reduce((s, r) => s + (Number(r.amount) || 0), 0);
-        const reasons = list.map((r) => r.reason).filter((r) => typeof r === 'string' && r);
-        if (!list.length) return;
-        alertText(reasons.join(' '), fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label }), 'info');
+        for (const group of [list.filter((r) => !((Number(r.amount) || 0) < 0)), list.filter((r) => (Number(r.amount) || 0) < 0)]) {
+            if (!group.length) continue;
+            const amount = group.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+            const reasons = group.map((r) => r.reason).filter((r) => typeof r === 'string' && r);
+            alertText(reasons.join(' '), fillDoom(amount >= 0 ? S.riseTitle : S.fallTitle, { label }), 'info');
+        }
     }
     function flushRises() {
         if (riseTimer) { clearTimeout(riseTimer); riseTimer = null; }
@@ -194,6 +204,7 @@ export function installDoomBar({
                 if (typeof clientTs === 'number') appliedTs = clientTs;
                 const previous = view.level;
                 const entries = newEntries(view.recent, d.recent);
+                noteApplied(d.applied);
                 view = {
                     level: typeof d.level === 'number' ? d.level : view.level,
                     crossed: Array.isArray(d.crossed) ? d.crossed.slice() : view.crossed,
@@ -202,7 +213,8 @@ export function installDoomBar({
                 if (view.level !== previous || entries.length) {
                     emit('doom_changed', { level: view.level, previous, delta: view.level - previous, entries: clone(entries), initial: false });
                 }
-                if (entries.length) queueRise(entries);
+                const loud = entries.filter((e) => e && e.quiet !== true); // a quiet source gives no toast, but still emits doom_changed
+                if (loud.length) queueRise(loud);
             }
         }
         // A mark is passed once. It is read from this answer's view, or from an effect that names it (a
@@ -275,7 +287,9 @@ export function installDoomBar({
     function addSource(source) {
         if (!installed) return false;
         if (typeof source !== 'string' || !source) { console.warn('[doom] doom_add without a source'); return false; }
-        const n = (Number(readG(PREFIX.sent + source)) || 0) + 1;
+        // Sends are numbered past both the saved count and what the server says it applied: doom_sent is only
+        // queued for sync before the POST, so after a reload in that window it can lag the server (D-M1).
+        const n = Math.max(Number(readG(PREFIX.sent + source)) || 0, appliedSeen[source] || 0) + 1;
         writeState(PREFIX.sent + source, n);
         enqueue(source, n);
         return true;
@@ -290,7 +304,9 @@ export function installDoomBar({
             if (!key.startsWith(PREFIX.sent)) continue;
             const source = key.slice(PREFIX.sent.length);
             const sent = Number(readG(key)) || 0;
-            for (let n = (Number(applied[source]) || 0) + 1; n <= sent; n++) { enqueue(source, n); count++; }
+            const done = Number(applied[source]) || 0;
+            if (done > sent) writeState(key, done); // the count lagged the server (D-M1): catch it up
+            for (let n = done + 1; n <= sent; n++) { enqueue(source, n); count++; }
         }
         return count;
     }

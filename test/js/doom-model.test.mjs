@@ -51,10 +51,11 @@ for (const c of FILE.cases) {
     });
 }
 
-test('the vector file is at least the frozen size', () => {
-    assert.equal(FILE.cases.length, 23);
-    assert.ok(FILE.cases.reduce((n, c) => n + c.steps.reduce((m, s) => m + Object.keys(s.expect || {}).length, 0)
-        + Object.keys(c.initExpect || {}).length, 0), 212);
+test('the vector file is the frozen size (25 cases, 234 checks)', () => {
+    assert.equal(FILE.cases.length, 25);
+    const checks = FILE.cases.reduce((n, c) => n + c.steps.reduce((m, s) => m + Object.keys(s.expect || {}).length, 0)
+        + Object.keys(c.initExpect || {}).length, 0);
+    assert.equal(checks, 234);
 });
 
 test('readout formats', () => {
@@ -63,6 +64,8 @@ test('readout formats', () => {
     assert.equal(readout({ format: 'value' }, 7, 10), '7');
     assert.equal(readout({ format: 'unit', scale: 0.5, unit: 'ft', decimals: 1 }, 5, 10), '2.5 ft');
     assert.equal(readout({ format: 'unit', unit: 'ft' }, 2, 10), '2 ft');
+    assert.equal(readout({ format: 'unit', scale: 0.5, unit: 'ft' }, 5, 10), '3 ft'); // 2.5, half up
+    assert.equal(readout({ format: 'unit', scale: 0.125, decimals: 2 }, 1, 10), '0.13');
     const bands = [{ from: 0, label: 'Calm' }, { from: 40, label: 'Rising' }];
     assert.equal(readout({ format: 'band', bands }, 39, 100), 'Calm');
     assert.equal(readout({ format: 'band', bands }, 40, 100), 'Rising');
@@ -75,4 +78,12 @@ test('aria value text names the next mark, and stops at the last', () => {
     assert.equal(ariaValueText(view, 3), 'Tide: 3 ft. Next: the rite at 8 ft.');
     assert.equal(ariaValueText(view, 9), 'Tide: 9 ft');
     assert.equal(ariaValueText(view, 2, { cardNext: 'Then {threshold} ({at})' }), 'Tide: 2 ft. Then the circle stirs (3 ft).');
+});
+
+test('aria value text does not name a mark that hideLabelsUntilNear hides', () => {
+    const view = { label: 'Tide', max: 100, hideLabelsUntilNear: true, display: { format: 'value' },
+        thresholds: [{ id: 'a', at: 50, label: 'the circle stirs' }] };
+    assert.equal(ariaValueText(view, 10), 'Tide: 10. Next: ? at 50.');
+    assert.equal(ariaValueText(view, 35), 'Tide: 35. Next: the circle stirs at 50.'); // within 15 % of max
+    assert.equal(ariaValueText({ ...view, hideLabelsUntilNear: false }, 10), 'Tide: 10. Next: the circle stirs at 50.');
 });

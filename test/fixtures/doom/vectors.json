@@ -1566,6 +1566,260 @@
      }
     }
    ]
+  },
+  {
+   "id": "drift_past_max_applies_from_clamped_level",
+   "about": "A-m1 (DOOM_BUILD_R1): an apply starts from the clamped level, not the raw sum. Drift pushes start + added + drift to 105 while the shown level is 100; a -10 then reads 90 (added 75), with no hidden reserve.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "drift": {
+     "perMinute": 1
+    },
+    "sources": {
+     "big": {
+      "amount": 90,
+      "repeat": 1,
+      "reason": "Big"
+     },
+     "ward": {
+      "amount": -10,
+      "repeat": 1,
+      "reason": "Ward"
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "init": {
+    "activeMs": 0,
+    "lastTickAt": 0
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "big",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 90,
+      "level": 90
+     }
+    },
+    {
+     "do": "tick",
+     "now": 60000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 120000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 180000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 240000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 300000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 360000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 420000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 480000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 540000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 600000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 660000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 720000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 780000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 840000,
+     "expect": {}
+    },
+    {
+     "do": "tick",
+     "now": 900000,
+     "expect": {
+      "level": 100,
+      "drift": 15
+     }
+    },
+    {
+     "do": "add",
+     "source": "ward",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "added": 75,
+      "level": 90
+     }
+    }
+   ]
+  },
+  {
+   "id": "tuple_sources_reason_quiet_default_repeat",
+   "about": "A-M1 (DOOM_BUILD_R1): the memo's tuple form is [amount, repeat, reason, quiet?]. recent carries the reason, and quiet: true only when set; a two-element tuple has repeat 1 in both models; the object form with quiet behaves the same.",
+   "config": {
+    "start": 0,
+    "max": 100,
+    "sources": {
+     "bell": [
+      10,
+      2,
+      "Bell rung"
+     ],
+     "hush": [
+      5,
+      1,
+      "Hushed",
+      true
+     ],
+     "two": [
+      7
+     ],
+     "obj": {
+      "amount": 3,
+      "repeat": 1,
+      "reason": "Object form",
+      "quiet": true
+     }
+    },
+    "thresholds": [],
+    "serverOnly": []
+   },
+   "steps": [
+    {
+     "do": "add",
+     "source": "bell",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 10,
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "Bell rung",
+        "level": 10
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "hush",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 15,
+      "recent": [
+       {
+        "source": "bell",
+        "amount": 10,
+        "reason": "Bell rung",
+        "level": 10
+       },
+       {
+        "source": "hush",
+        "amount": 5,
+        "reason": "Hushed",
+        "level": 15,
+        "quiet": true
+       }
+      ]
+     }
+    },
+    {
+     "do": "add",
+     "source": "two",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 22
+     }
+    },
+    {
+     "do": "add",
+     "source": "two",
+     "n": 2,
+     "expect": {
+      "applied": false,
+      "reason": "used",
+      "level": 22
+     }
+    },
+    {
+     "do": "add",
+     "source": "obj",
+     "n": 1,
+     "expect": {
+      "applied": true,
+      "level": 25,
+      "recent": [
+       {
+        "source": "hush",
+        "amount": 5,
+        "reason": "Hushed",
+        "level": 15,
+        "quiet": true
+       },
+       {
+        "source": "two",
+        "amount": 7,
+        "reason": null,
+        "level": 22
+       },
+       {
+        "source": "obj",
+        "amount": 3,
+        "reason": "Object form",
+        "level": 25,
+        "quiet": true
+       }
+      ]
+     }
+    }
+   ]
   }
  ]
 }

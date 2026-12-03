@@ -250,3 +250,22 @@ unsuppressible (design `:543`).
 ## Outcomes
 
 To be filled by the orchestrator after the fix round.
+
+### Outcomes, fix round (Sonnet 5.5, 2026-12-03)
+
+| # | Outcome |
+|---|---|
+| A-M1 | Fixed. The memo tuple is `[amount, repeat, reason, quiet?]` (CONTRACT §5, §6, §6 `recent`; design §3.5). Both models read it, copy `reason`, and write `quiet: true` into the `recent` entry only when set; the object form takes `quiet` too. Vector `tuple_sources_reason_quiet_default_repeat` pins it. DB-C must build the memo in this form |
+| A-m1 | Fixed. Vector `drift_past_max_applies_from_clamped_level` (level 100, raw 105, then -10 reads 90, added 75). Vectors are now 25 cases, 234 checks |
+| A-m2 | Fixed (design `:730`) |
+| B-m1 | Fixed. Both tests compare exactly: 25 cases, 234 checks |
+| B-m2 | Fixed. Ruby rounds `unit` readouts with `Float#round` first; tests for 2.5 and 0.125 in both languages |
+| B-m3 | Fixed in both twins: `hideLabelsUntilNear` reads `?` while `at - level > 0.15 * max`; tests in both |
+| B-m4 | Fixed. A two-element tuple has `repeat` 1 in both; pinned by the tuple vector |
+| B-m5 | Fixed. `fill` uses `hasOwnProperty` |
+| D-M1 | Fixed. `addSource` sends `n = max(doom_sent, applied seen) + 1`; `applied seen` starts from `savedDoom.applied` and rises with every answer's `doom.applied`; `replayLost` catches `doom_sent` up when it lags. Two tests (reload window; answer's `applied`) |
+| D-m1 | Fixed. 5xx answers are retried with back-off; 4xx stays final. Unbounded at the 30 s cap (a deterministic 500 retries forever) |
+| D-m2 | Half fixed. Rises and falls are separate toasts. The summed amount is not in the text (needs a §1.5 strings row); left |
+| D-m3, D-m5, D-m6 | Left: D-m3 is a contract change (`rev`); D-m5 is DB-E's file; D-m6 is a design table row |
+| D-m4 | Docblock corrected: `doom_shown` never fires with no `showWhen`. DB-D2 must not wait for it |
+| `quiet` toasts | `applyAnswer` drops `quiet: true` entries before the toast, still emits `doom_changed` with them. Test added |

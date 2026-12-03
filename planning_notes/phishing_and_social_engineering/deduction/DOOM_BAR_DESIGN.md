@@ -475,6 +475,23 @@ zoom above the dock; every horizontal bar and strip within 120 × zoom. Layouts:
 anchor already over the objectives) and the 4 strip-low rows (844x390, zoom 2). Fonts fall back to Courier, so
 text widths are approximate; boxes come from borders, padding and the fixed cap.
 
+**Render check with the built view (DB-D2, 3 Dec).** `tools/playtest/doom-hud/rows.mjs` runs the real
+`ui/doom-bar-ui.js`, `css/doom-bar.css` and `ui/hud-lanes.js` in headless Chromium with the skins' fonts loaded
+(`general` and `cyberpunk`; the timer shown, `.hidden` and absent; Punch and Block and the VM button on and off;
+900x600 to 1920x1080 at zoom 1, 1.5, 2 and 3; compact 390x844, 800x600 and 844x390 at zoom 1, 1.5 and 2):
+**696 rows, 0 failures outside the baselines** for (a) to (i) and the relayout call (n1). Layouts: V 312, W2 84,
+W3 28, W3-under 56, strip 200, strip-low 16. **Baselines, by name:** W3 (28 rows: the pill meets the objectives,
+and in 4 + 4 of them Punch and Block or the strip); W3-under (56 rows: also over 120 x zoom, and, because the pill
+sits below the half-height line that `measureHud` reads, the notify lane cannot go under it, so (c) is a baseline
+there too); and the 844x390 zoom 2 phone rows (24: `strip` 8 and `strip-low` 16, which meet the strip or Punch and
+Block, the HUD being degenerate before the bar arrives). `tools/playtest/doom-hud/extra.mjs`: the cap-fit row
+(percent, `unit` and band labels of 8 characters, in all seven skins at zoom 1 and 2: the cap is 64 to 128 px
+wide, fits every readout and does not change) and the dynamic row (Punch and Block shown and hidden with the rail
+placed: the rail's bottom follows `dockTop` and `hudLanesRelayout` is called), 43 rows, 0 failing. Two rules the
+render found: the strip ignores an open objectives sheet on a phone (it covers the screen and is not the pill), so
+opening or closing it never changes the layout (DT4 (d)); the cap is measured only after `doom-bar.css` and the
+heading font have loaded.
+
 **Proof (DT4, rev 5):** a recorded HUD at 900x600, 1000x700, 1100x700, 1280x720, 1920x1080, 390x844 and 844x390,
 with the timer shown, `.hidden` and absent, the objectives panel expanded and collapsed, at `--hud-zoom` 1, 2
 and 3 (compact 1 and 2), the VM button on and off, **Punch and Block on and off**, in the default (`general`)
@@ -727,7 +744,7 @@ reseed it (m6). It is never accepted from a sync body.
 
 | Key | Value | Bound |
 |---|---|---|
-| `added` | sum of applied source amounts (integer, may be negative) | the level (`start + added + drift`) clamped to `0..max` at each apply: `added = clamp(level + amount, 0, max) - start - drift` (R1 M2) |
+| `added` | offset: after each apply, the level then minus `start` and the drift then (an integer, may be negative) | the level (`start + added + drift`) clamped to `0..max` at each apply: `added = clamp(level + amount, 0, max) - start - drift` (R1 M2) |
 | `applied` | `{ source_id => count }` | one key per declared source, each `<= repeat` |
 | `recent` | the last three `{ source, amount, reason, level }` | 3 (reason copied at apply, so the card needs no scenario read) |
 | `activeMs` | server-measured play time counting toward drift (§3.3) | `<= MAX_SCENARIO_CLOCK_ELAPSED_MS` |
@@ -897,7 +914,7 @@ Seeded in `initialize_player_state` only for a doom scenario (beside `game.rb:83
   (`completed_only_task_ids_in`, `game.rb:425-445`, gains `doom_task_ids_in` as it gained
   `deduction_task_ids_in` at `:443`).
 - **`player_state['serverDoom']`** (M8): `start`, `max`, the drift config with `fromDefault`, the thresholds'
-  `[id, at]`, the `serverOnly` source ids and each source's `[amount, repeat]`. Bounded by authoring.
+  `[id, at]`, the `serverOnly` source ids and each source's `[amount, repeat, reason, quiet?]` (`quiet: true` for a `toast: false` source; both are copied into the `recent` entry at apply). Bounded by authoring.
 - **`serverOnly` (n3)** is **every source named in any deduction list**
   (`deduction_actions_of_type(config, 'doom_add')`, `deduction_case.rb:314-316`, which flattens the case's
   lists). It is not "named only in deduction lists". The server memo is built from `scenario_data` and cannot

@@ -339,6 +339,46 @@ test('a network failure retries with back-off and holds the queue; the same n is
     h.uninstall();
 });
 
+test('D-M1: a reload before doom_sent synced (sent behind applied) never re-uses an n the server answered "done"', async () => {
+    reset();
+    wired();
+    // The POST for n = 2 landed (applied 2), but the reload came before the count of 2 was saved.
+    globalsOf()['doom_sent:wrong_call'] = 1;
+    const api = stubApi();
+    const h = install(DOOM, { api, scenario: { savedDoom: { level: 10, crossed: [], recent: [], effects: [], applied: { wrong_call: 2, right_call: 1 } } } });
+    assert.equal(h.addSource('right_call'), true, 'a source with no doom_sent at all is numbered past applied too');
+    dispatcher.emit('game_loaded', {});
+    assert.equal(globalsOf()['doom_sent:wrong_call'], 2, 'replay catches the saved count up to applied');
+    assert.equal(h.addSource('wrong_call'), true);
+    await sleep(60);
+    assert.deepEqual(api.log.calls.map(([, b]) => `${b.source}:${b.n}`).sort(), ['right_call:2', 'wrong_call:3']);
+    assert.equal(globalsOf()['doom_sent:wrong_call'], 3);
+    h.uninstall();
+});
+
+test('D-M1: an answer\'s doom.applied raises the next n even when doom_sent is behind', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    sync.applyServerWrites({ doom: { level: 20, crossed: [], recent: [], applied: { wrong_call: 4 } } }, 1);
+    h.addSource('wrong_call');
+    await sleep(40);
+    assert.equal(globalsOf()['doom_sent:wrong_call'], 5);
+    h.uninstall();
+});
+
+test('a 5xx answer is retried with back-off like a network failure; a 4xx stays final', async () => {
+    reset();
+    wired();
+    const api = stubApi({ failFirst: 2, status: 503 });
+    const h = install(DOOM, { api });
+    h.addSource('wrong_call');
+    await sleep(120);
+    assert.deepEqual(api.log.calls.map(([, b]) => b.n), [1, 1, 1]);
+    assert.equal(h.queueLength(), 0);
+    h.uninstall();
+});
+
 test('an HTTP error (a 4xx, and any status) is final: the request is dropped and the queue moves on', async () => {
     reset();
     wired();
@@ -525,6 +565,32 @@ test('rises within the fold window share one toast with the summed reasons', asy
     await sleep(60);
     assert.equal(alerts.length, 1);
     assert.equal(alerts[0].text, 'One. Two.');
+    h.uninstall();
+});
+
+test('a quiet entry gives no toast but still emits doom_changed with it', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    const changed = [];
+    dispatcher.on('doom_changed', (e) => changed.push(e));
+    sync.applyServerWrites(verdictAnswer(15, [], [{ source: 'a', amount: 5, reason: 'Hush.', level: 15, quiet: true }]), 1);
+    await sleep(60);
+    assert.equal(alerts.length, 0);
+    assert.equal(changed.length, 1);
+    assert.equal(changed[0].entries.length, 1);
+    h.uninstall();
+});
+
+test('a rise and a fall in one fold window are two toasts, each titled by its own sign', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    sync.applyServerWrites(verdictAnswer(20, [], [{ source: 'a', amount: 10, reason: 'Up.', level: 20 }, { source: 'b', amount: -10, reason: 'Down.', level: 10 }]), 1);
+    await sleep(60);
+    assert.equal(alerts.length, 2);
+    assert.deepEqual(alerts.map((a) => a.text).sort(), ['Down.', 'Up.']);
+    assert.notEqual(alerts[0].title, alerts[1].title);
     h.uninstall();
 });
 

@@ -51,12 +51,12 @@ module BreakEscape
       end
     end
 
-    test 'the vector file is at least the frozen size' do
-      assert_equal 23, FILE['cases'].length
+    test 'the vector file is the frozen size (25 cases, 234 checks)' do
+      assert_equal 25, FILE['cases'].length
       checks = FILE['cases'].sum do |c|
         c['steps'].sum { |s| (s['expect'] || {}).length } + (c['initExpect'] || {}).length
       end
-      assert_equal 212, checks
+      assert_equal 234, checks
     end
 
     test 'readout formats' do
@@ -65,6 +65,8 @@ module BreakEscape
       assert_equal '7', DoomModel.readout({ 'format' => 'value' }, 7, 10)
       assert_equal '2.5 ft', DoomModel.readout({ 'format' => 'unit', 'scale' => 0.5, 'unit' => 'ft', 'decimals' => 1 }, 5, 10)
       assert_equal '2 ft', DoomModel.readout({ 'format' => 'unit', 'unit' => 'ft' }, 2, 10)
+      assert_equal '3 ft', DoomModel.readout({ 'format' => 'unit', 'scale' => 0.5, 'unit' => 'ft' }, 5, 10) # 2.5, half up
+      assert_equal '0.13', DoomModel.readout({ 'format' => 'unit', 'scale' => 0.125, 'decimals' => 2 }, 1, 10)
       bands = [{ 'from' => 0, 'label' => 'Calm' }, { 'from' => 40, 'label' => 'Rising' }]
       assert_equal 'Calm', DoomModel.readout({ 'format' => 'band', 'bands' => bands }, 39, 100)
       assert_equal 'Rising', DoomModel.readout({ 'format' => 'band', 'bands' => bands }, 40, 100)
@@ -79,6 +81,15 @@ module BreakEscape
       assert_equal 'Tide: 9 ft', DoomModel.aria_value_text(view, 9)
       assert_equal 'Tide: 2 ft. Then the circle stirs (3 ft).',
                    DoomModel.aria_value_text(view, 2, { 'cardNext' => 'Then {threshold} ({at})' })
+    end
+
+    test 'aria value text does not name a mark that hideLabelsUntilNear hides' do
+      view = { 'label' => 'Tide', 'max' => 100, 'hideLabelsUntilNear' => true, 'display' => { 'format' => 'value' },
+               'thresholds' => [{ 'id' => 'a', 'at' => 50, 'label' => 'the circle stirs' }] }
+      assert_equal 'Tide: 10. Next: ? at 50.', DoomModel.aria_value_text(view, 10)
+      assert_equal 'Tide: 35. Next: the circle stirs at 50.', DoomModel.aria_value_text(view, 35)
+      assert_equal 'Tide: 10. Next: the circle stirs at 50.',
+                   DoomModel.aria_value_text(view.merge('hideLabelsUntilNear' => false), 10)
     end
   end
 end

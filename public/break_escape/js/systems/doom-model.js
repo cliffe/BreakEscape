@@ -6,8 +6,9 @@
  * (test/fixtures/doom/vectors.json). A change goes through doom/CONTRACT.md first.
  *
  * config: { start, max, drift: { perMinute, until, from, fromDefault } | null,
- *           sources: { id: { amount, repeat, reason } | [amount, repeat] },
+ *           sources: { id: { amount, repeat, reason, quiet? } | [amount, repeat, reason, quiet?] },
  *           thresholds: [[id, at]] ascending, serverOnly: [id] }
+ *           (a missing `repeat` is 1; `quiet: true` copies onto the `recent` entry so the toast is skipped)
  * state:  { added, applied, recent, activeMs, lastTickAt, driftFromMs, crossed } (mutated in place)
  */
 
@@ -39,8 +40,10 @@ export function levelOf(config, state) {
 }
 
 function sourceParts(src) {
-    if (Array.isArray(src)) return { amount: src[0], repeat: src[1], reason: null };
-    return { amount: src.amount, repeat: src.repeat == null ? 1 : src.repeat, reason: src.reason == null ? null : src.reason };
+    if (Array.isArray(src)) {
+        return { amount: src[0], repeat: src[1] == null ? 1 : src[1], reason: src[2] == null ? null : src[2], quiet: src[3] === true };
+    }
+    return { amount: src.amount, repeat: src.repeat == null ? 1 : src.repeat, reason: src.reason == null ? null : src.reason, quiet: src.quiet === true };
 }
 
 /** Append the ids of thresholds now at or below the level, in `at` order; returns them. */
@@ -73,7 +76,9 @@ export function applySource(config, state, sourceId, n) {
     const lvl = levelOf(config, state);
     state.added = Math.min(config.max, Math.max(0, lvl + src.amount)) - config.start - driftOf(config, state);
     state.applied[sourceId] = done + 1;
-    state.recent.push({ source: sourceId, amount: src.amount, reason: src.reason, level: levelOf(config, state) });
+    const entry = { source: sourceId, amount: src.amount, reason: src.reason, level: levelOf(config, state) };
+    if (src.quiet) entry.quiet = true;
+    state.recent.push(entry);
     while (state.recent.length > 3) state.recent.shift();
     return { applied: true, newlyCrossed: crossings(config, state) };
 }
@@ -121,7 +126,7 @@ export function nextMark(thresholds, level) {
 
 const NEXT_DEFAULT = 'Next: {threshold} at {at}';
 
-function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)); }
+function fill(tpl, vars) { return tpl.replace(/\{(\w+)\}/g, (m, k) => (Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m)); }
 
 /** aria-valuetext: "Tide: 2 ft. Next: the circle stirs at 3 ft." (nothing after the stop when none is left). */
 export function ariaValueText(view, level, strings) {
@@ -130,5 +135,7 @@ export function ariaValueText(view, level, strings) {
     const t = nextMark(view.thresholds, level);
     if (!t) return head;
     const tpl = (strings && strings.cardNext) || NEXT_DEFAULT;
-    return `${head}. ${fill(tpl, { threshold: t.label, at: readout(view.display, t.at, view.max) })}.`;
+    // hideLabelsUntilNear: the bar shows "?" until the level is within 15 % of max, so the aria text must not name it either.
+    const hidden = view.hideLabelsUntilNear && t.at - level > 0.15 * view.max;
+    return `${head}. ${fill(tpl, { threshold: hidden ? '?' : t.label, at: readout(view.display, t.at, view.max) })}.`;
 }

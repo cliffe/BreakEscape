@@ -94,7 +94,7 @@ deduction globals. A doom-free scenario has none of them (DT1, DT5).
 ## 5. Model semantics (what the vectors pin)
 
 Config (the server memo, section 6): `start`, `max`, `drift` (`perMinute`, `until`, `from`, `fromDefault`)
-or none, `sources` (`id → amount, repeat, reason`), `thresholds` (`[id, at]` ascending), `serverOnly` (ids).
+or none, `sources` (`id → amount, repeat, reason, quiet?`; the memo's tuple is `[amount, repeat, reason, quiet?]`), `thresholds` (`[id, at]` ascending), `serverOnly` (ids).
 State (the record): `added`, `applied`, `recent`, `activeMs`, `lastTickAt`, `driftFromMs`, `crossed`.
 A fresh record is `added 0`, `applied {}`, `recent []`, `activeMs 0`, `lastTickAt` absent, `driftFromMs`
 absent, `crossed []`.
@@ -126,7 +126,7 @@ the first that holds answers:
 before the checks. Apply (R1 M2, clamp the level, drift included): `added = clamp(level + amount, 0, max) - start - drift`, with
 `level` and `drift` as stored before the apply (so a fall is never lost to drift, and a rise past `max` leaves no
 hidden reserve; only the 0 and `max` walls lose amount); `applied[source] += 1` (once, whatever `n` was); append
-`{ source, amount, reason, level }` to `recent` with the **authored** amount and the level after, keeping the
+`{ source, amount, reason, level, quiet? }` to `recent` (`quiet: true` only for a `toast: false` source; the client shows no toast for it but still emits `doom_changed`) with the **authored** amount and the level after, keeping the
 last three, oldest first.
 
 **Tick** (`doom/tick`, at server time `now` = `OpsLog.clock` ms):
@@ -157,7 +157,9 @@ drift (including below `start`), a rise at `max` under drift, clamping, crossing
 - **Record** `player_state['doom']`: `added`, `applied`, `recent`, `activeMs`, `lastTickAt`, `driftFromMs`,
   `crossed`, `effects` (`[{ token, actions, toast? }]`, pending only), `missionFailed` (design §3.1).
 - **Memos:** `player_state['serverDoom']` = `{ start, max, drift: { perMinute, until, from, fromDefault } | null,
-  thresholds: [[id, at]], serverOnly: [id], sources: { id: [amount, repeat] } }`;
+  thresholds: [[id, at]], serverOnly: [id], sources: { id: [amount, repeat, reason, quiet?] } }` (R1 A-M1: `reason` is copied into `recent` at apply, so a
+  client-run apply, which reads only this memo, keeps it; `quiet` is `true` for a `toast: false` source and is
+  omitted otherwise; a missing `repeat` is 1);
   `player_state['serverDoomGlobals']` = the read-only names of section 4 (design §3.5).
 - **Routes** (design §3.6): `POST /games/:id/doom/add` body `{ source, n }`; `POST /games/:id/doom/tick`
   body `{}`. Both `404 { error: "no doom" }` without a record.

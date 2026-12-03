@@ -6,7 +6,7 @@ module BreakEscape
   # planning_notes/.../deduction/doom/CONTRACT.md first.
   #
   # config: { 'start', 'max', 'drift' => { 'perMinute', 'until', 'from', 'fromDefault' } | nil,
-  #           'sources' => { id => { 'amount', 'repeat', 'reason' } | [amount, repeat] },
+  #           'sources' => { id => { 'amount', 'repeat', 'reason', 'quiet' } | [amount, repeat, reason, quiet?] },
   #           'thresholds' => [[id, at]] ascending, 'serverOnly' => [id] }
   # state (string keys, mutated in place): added, applied, recent, activeMs, lastTickAt, driftFromMs, crossed
   module DoomModel
@@ -49,9 +49,11 @@ module BreakEscape
     end
 
     def source_parts(src)
-      return { amount: src[0], repeat: src[1], reason: nil } if src.is_a?(Array)
+      if src.is_a?(Array)
+        return { amount: src[0], repeat: src[1].nil? ? 1 : src[1], reason: src[2], quiet: src[3] == true }
+      end
 
-      { amount: src['amount'], repeat: src['repeat'] || 1, reason: src['reason'] }
+      { amount: src['amount'], repeat: src['repeat'] || 1, reason: src['reason'], quiet: src['quiet'] == true }
     end
 
     def crossings(config, state)
@@ -83,8 +85,10 @@ module BreakEscape
       lvl = level_of(config, state)
       state['added'] = [config['max'], [0, lvl + src[:amount]].max].min - config['start'] - drift_of(config, state)
       state['applied'][source_id] = done + 1
-      state['recent'] << { 'source' => source_id, 'amount' => src[:amount], 'reason' => src[:reason],
-                           'level' => level_of(config, state) }
+      entry = { 'source' => source_id, 'amount' => src[:amount], 'reason' => src[:reason],
+                'level' => level_of(config, state) }
+      entry['quiet'] = true if src[:quiet]
+      state['recent'] << entry
       state['recent'].shift while state['recent'].length > 3
       { applied: true, reason: nil, newly_crossed: crossings(config, state) }
     end
@@ -115,7 +119,8 @@ module BreakEscape
       case d['format']
       when 'value' then level.to_s
       when 'unit'
-        text = format("%.#{d['decimals'].to_i}f", level * (d['scale'] || 1))
+        decimals = d['decimals'].to_i
+        text = format("%.#{decimals}f", (level * (d['scale'] || 1)).round(decimals)) # round half up, as toFixed
         d['unit'].to_s.empty? ? text : "#{text} #{d['unit']}"
       when 'band'
         (d['bands'] || []).select { |b| b['from'] <= level }.last&.fetch('label', '').to_s
@@ -133,7 +138,9 @@ module BreakEscape
       return head unless mark
 
       tpl = (strings && strings['cardNext']) || NEXT_DEFAULT
-      vars = { 'threshold' => mark['label'], 'at' => readout(view['display'], mark['at'], view['max']) }
+      # hideLabelsUntilNear: the bar shows "?" until the level is within 15 % of max; the aria text must not name it either.
+      hidden = view['hideLabelsUntilNear'] && mark['at'] - level > 0.15 * view['max']
+      vars = { 'threshold' => hidden ? '?' : mark['label'], 'at' => readout(view['display'], mark['at'], view['max']) }
       "#{head}. #{tpl.gsub(/\{(\w+)\}/) { vars.fetch(Regexp.last_match(1), Regexp.last_match(0)) }}."
     end
   end
