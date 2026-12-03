@@ -378,3 +378,25 @@ puts JSON.generate(cases.map { |a| JSON::Validator.fully_validate({ 'definitions
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [0, 0, 0]);
 });
+
+// Cult penalty plan E-A1: the opt-in task keys, the set_global syncSoon, the conclusionScreen deferToMusic and the
+// music event caseClosedLine are declared once in the schema and read by the engine (the music-event key is covered
+// by the reader check above). None is a retired key.
+test('the E-A1 task, action and conclusionScreen keys are declared in the schema and read by the engine', () => {
+  const schema = schemaJson();
+  const task = schema.definitions.objective?.properties?.tasks?.items?.properties
+    || JSON.stringify(schema).includes('"requireServerGlobal"');
+  assert.ok(task, 'the task keys are declared');
+  const text = JSON.stringify(schema);
+  const serverText = stripComments(readFileSync(join(root, 'app/models/break_escape/game.rb'), 'utf8').replace(/^\s*#.*$/gm, ''));
+  const clientText = readerText(['public/break_escape/js/systems/objectives-manager.js', 'public/break_escape/js/systems/ending-check.js',
+    'public/break_escape/js/systems/apply-actions.js']);
+  for (const key of ['requireServerGlobal', 'refuseWhenServerGlobal', 'skipsOnComplete', 'scored', 'conclusionCredit']) {
+    assert.ok(text.includes(`"${key}"`), `${key} is declared`);
+    assert.ok(serverText.includes(`'${key}'`), `${key} is read by game.rb`);
+  }
+  assert.ok(text.includes('"endingCheck"') && /task\.endingCheck/.test(clientText), 'endingCheck is read on a task');
+  assert.ok(text.includes('"syncSoon"') && /action\.syncSoon/.test(clientText), 'syncSoon is read by applyActions');
+  assert.ok(text.includes('"deferToMusic"') && /screen\.deferToMusic/.test(clientText), 'deferToMusic is read by handleMissionConcluded');
+  assert.ok(Object.keys(schema.properties?.music?.properties?.events?.items?.properties || {}).includes('caseClosedLine'));
+});

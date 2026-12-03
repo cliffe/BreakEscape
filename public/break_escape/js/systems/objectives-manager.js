@@ -891,6 +891,10 @@ export class ObjectivesManager {
         return;
       }
 
+      // skipsOnComplete: the server closed these tasks as this one completed. Mirror them (no POST);
+      // _completeTaskLocally below runs the aim check once they are marked.
+      this.applyServerSkippedTasks(response.skippedTasks);
+
       // Server confirmed conclusion — trigger end screen if configured
       if (response.missionConcluded) {
         const aim = this.aimIndex[task.aimId];
@@ -939,6 +943,24 @@ export class ObjectivesManager {
     }
 
     this._completeTaskLocally(task, taskId);
+  }
+
+  /**
+   * Tasks the server skipped by itself (skipsOnComplete, answered as skippedTasks). The server holds
+   * them already, so this only marks them here: no POST, no aim check (the caller's completion runs
+   * it). Unknown ids and settled tasks are left alone. A skipped task shows struck through, with its
+   * skippedLabel; a task still locked stays hidden whatever its status.
+   * @param {string[]} ids
+   */
+  applyServerSkippedTasks(ids) {
+    for (const id of Array.isArray(ids) ? ids : []) {
+      const t = this.taskIndex[id];
+      if (!t || this.isTaskSettled(t) || t.status === 'completing') continue;
+      t.status = 'skipped';
+      t.skippedAt = new Date().toISOString();
+      this.eventDispatcher.emit('objective_task_skipped', { taskId: id, aimId: t.aimId, task: t });
+    }
+    this.notifyListeners();
   }
 
   /**
@@ -1451,6 +1473,24 @@ export class ObjectivesManager {
     const screen = aim.conclusionScreen;
     if (!screen) return;
 
+    // conclusionScreen.deferToMusic (opt-in): a music ending carries the screen. Skip this one only on
+    // a live conclude (replay false) while an ending entry can still fire; otherwise it opens as always,
+    // so a refused /conclude or a "Keep going" never leaves the player without a screen.
+    if (screen.deferToMusic === true && !replay && window.musicEndingCanFire?.(window.gameScenario)) {
+      this._deferredScreenAim = aim;
+      return;
+    }
+    this._openConclusionScreen(aim, screen, replay);
+  }
+
+  /** deferToMusic: the music ending will not show (refused, or held by "Keep going"), so open the aim's own screen. */
+  openDeferredConclusionScreen() {
+    const aim = this._deferredScreenAim;
+    this._deferredScreenAim = null;
+    if (aim?.conclusionScreen) this._openConclusionScreen(aim, aim.conclusionScreen, false);
+  }
+
+  _openConclusionScreen(aim, screen, replay) {
     if (screen.type === 'end_screen') {
       // Trigger the generic end-screen overlay
       if (window.showEndScreen) {
@@ -1466,7 +1506,14 @@ export class ObjectivesManager {
         // On reload nothing re-fires the music event that carried the credits, so
         // rebuild them from the saved globals (F22) unless the aim brings its own.
         if (replay && !opts.credits?.length) {
-          Object.assign(opts, window.endingReplayOptions?.(window.gameScenario) || {});
+          const replayOpts = window.endingReplayOptions?.(window.gameScenario) || {};
+          if (screen.deferToMusic === true) {
+            // the one matching entry (the win or the lost ending) fills header, status and outcome;
+            // a key it does not set keeps the aim's own
+            for (const [key, value] of Object.entries(replayOpts)) if (value !== undefined) opts[key] = value;
+          } else {
+            Object.assign(opts, replayOpts);
+          }
           // ...and play the ending's own track with them. The credits wait for it
           // (creditsAfter), since a fresh page may hold audio until the first click.
           if (opts.credits?.length) {

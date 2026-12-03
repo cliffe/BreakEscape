@@ -188,8 +188,9 @@ function runtimeCall(fn, type) {
  * side-effects in the game world without duplicating the dispatch logic.
  *
  * Supported action types:
- *   set_global     { key, value }    — patches gameState.globalVariables and fires
- *                                      global_variable_changed:<key>
+ *   set_global     { key, value, syncSoon? } — patches gameState.globalVariables and fires
+ *                                      global_variable_changed:<key>; syncSoon: true also asks
+ *                                      stateSync.requestSoon()
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
  *   emit_event     { event_name }    — fires a raw eventDispatcher event
@@ -320,6 +321,11 @@ export function applyActions(actions, options = {}) {
                     // left as before (openChat: false).
                     writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
+                    // syncSoon (opt-in): ask for a sync soon, so the server holds the value before the
+                    // next step reads it (the periodic sync would take up to 30 s). No state is added.
+                    if (action.syncSoon === true) {
+                        try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+                    }
                 }
                 break;
 
