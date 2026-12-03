@@ -302,7 +302,7 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     social.deduction.nudge = false;
     assert.equal(M.buildDeductionModel(social, globals, {}).suspects[3].nudge, false);
     // no how string holds a noun, a profile label, "guilty", "clear" or "innocent"
-    for (const how of [STR.deductionStrings().nudgeHowCount, STR.deductionStrings().nudgeHowCountClue, STR.deductionStrings().nudgeHowGuiltyCount, STR.deductionStrings().nudgeHowCard]) {
+    for (const how of [STR.deductionStrings().nudgeHowCount, STR.deductionStrings().nudgeHowGuiltyCount, STR.deductionStrings().nudgeHowCard]) {
         assert.ok(!/guilty|clear|innocent|insider|agent/i.test(how), how);
     }
     // a card-decided suspect says card; a count-decided one says count
@@ -310,13 +310,13 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     const mc = M.buildDeductionModel(...Object.values(pub('B', countHeld)), {});
     assert.equal(mc.suspects[2].nudgeHow, 'count');
     assert.equal(mc.suspects[2].decidable, true);
-    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts for went in outside their role.', 'R1-F3: the count names the clue it rests on');
+    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts.', 'PM2-1: the count never names a clue');
 });
 
-test('R1-F3: nudgeHowLine names the held clue, the guilty count or the card; with no trace it falls back', () => {
+test('R1-F3 / PM2-1: nudgeHowLine says check the counts (no clue), the guilty count or the card', () => {
     const S = STR.deductionStrings();
     const clues = { c1: { label: 'Keycard log' }, c2: {} };
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts for Keycard log.');
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts.', 'PM2-1: no clue label');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: null, how: 'guiltyCount' }] }, clues), 'Check how many there are.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against the profiles.");
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c2', how: 'count' }] }, clues), 'Check the counts.');
@@ -331,21 +331,9 @@ test('PM-1: the nudge line never names a marked clue or a pigeonhole / markedFor
     }
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'u1', how: 'pigeonhole' }] }, clues), 'Check the counts.');
     // a marked entry is skipped for the unmarked count behind it
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'm1', how: 'count' }, { clue: 'u1', how: 'count' }] }, clues), 'Check the counts for Keycard log.');
-    // every fixture, every held set: no suspect's nudge lines name a marked clue label
-    for (const k of Object.keys(FX)) {
-        const fx = FX[k];
-        if (!fx.deduction || !fx.intelFacts) continue;
-        const marked = Object.values(fx.deduction.clues || {}).filter((c) => c.marked === true && c.label).map((c) => c.label);
-        if (!marked.length) continue;
-        const all = Object.keys(fx.intelFacts);
-        for (let n = 0; n <= all.length; n++) {
-            const m = M.buildDeductionModel(...Object.values(pub(k, all.slice(0, n))), {});
-            for (const sus of m.suspects) for (const line of sus.nudgeLines || []) {
-                for (const label of marked) assert.ok(!line.includes(label), `${k} n=${n}: "${line}" names marked "${label}"`);
-            }
-        }
-    }
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'm1', how: 'count' }, { clue: 'u1', how: 'count' }] }, clues), 'Check the counts.', 'PM2-1: no clue label');
+    // a count entry never names its clue, marked or not
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'u1', how: 'count' }] }, clues), 'Check the counts.', 'PM2-1');
 });
 
 test('footer line, clearsByDefault, the board intro and the knockout line', () => {
@@ -921,4 +909,51 @@ test('R1-F1 debrief: a line under Finish says whether Finish ends the mission; a
     r.social.deduction.debrief = Object.assign({}, r.social.deduction.debrief, { finishGoesOnLine: 'Finish closes the file. Head to the altar.', finishEndsLine: 'Finish closes the mission.' });
     assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: false }).finishLine, 'Finish closes the file. Head to the altar.');
     assert.equal(M.buildDebriefModel(r.social, r.globals, cv, { finishEnds: true }).finishLine, 'Finish closes the mission.');
+});
+
+// PM2-3: every JSON fixture plus the rendered case and showcase scenarios (deduction-cases.json, from
+// scripts/validate_scenario.rb's render_erb_to_json on scenarios/{test_social_deduction_*,showcase_deduction_*}),
+// over many held sets (every subset up to 14 cells, else every prefix plus 3000 seeded random sets). Per
+// nudged suspect: the nudge text is the same for guilty and for innocent suspects with the same how, and
+// no line holds any clue label, so the wording cannot tell the player which way to call.
+test('PM2-1 / PM2-3: the nudge text depends only on its how, never on guilt or a clue name (every case, many held sets)', () => {
+    const CASES = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-cases.json'), 'utf8'));
+    const all = { ...FX, ...CASES };
+    let rnd = 12345; const rand = () => (rnd = (rnd * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const seen = {};   // how -> { lines: Set, statuses: Set }
+    let nudged = 0;
+    for (const [k, fx] of Object.entries(all)) {
+        if (!fx.deduction || !fx.intelFacts) continue;
+        const ded = clone(fx.deduction); ded.nudge = true; delete ded.solution;
+        const cells = D.cellsOf(fx.deduction, fx.intelFacts);
+        const facts = cells.map((c) => c.fact);
+        ded.skeleton = Object.fromEntries(cells.map((c) => [c.fact, { suspect: c.suspect, slot: c.slot }]));
+        const labels = Object.values(fx.deduction.clues || {}).map((c) => c && c.label).filter(Boolean);
+        const sets = [];
+        if (facts.length <= 14) { for (let m = 0; m < (1 << facts.length); m++) sets.push(facts.filter((_, i) => m & (1 << i))); }
+        else {
+            for (let n = 0; n <= facts.length; n++) sets.push(facts.slice(0, n));
+            for (let i = 0; i < 3000; i++) sets.push(facts.filter(() => rand() < 0.3 + 0.6 * rand()));
+        }
+        for (const held of sets) {
+            const social = { deduction: ded, people: fx.people, intelFacts: clone(fx.intelFacts) };
+            const globals = {}; for (const f of held) globals[`se_intel_${f}`] = true;
+            const evs = D.evaluateAll(held, fx.deduction, fx.intelFacts);
+            const m = M.buildDeductionModel(social, globals, {});
+            for (const sus of m.suspects) {
+                if (!sus.nudge || !sus.nudgeLines || sus.nudgeLines.length < 2) continue;
+                nudged++;
+                const line = sus.nudgeLines[1];
+                const gc = evs[sus.id] && (evs[sus.id].byCount || []).some((t) => t && t.how === 'guiltyCount');
+                const how = gc ? 'guiltyCount' : sus.nudgeHow;
+                const rec = (seen[how] = seen[how] || { lines: new Set(), statuses: new Set() });
+                rec.lines.add(line);
+                if (evs[sus.id]) rec.statuses.add(evs[sus.id].status);
+                for (const label of labels) assert.ok(!line.toLowerCase().includes(label.toLowerCase()), `${k}: "${line}" names "${label}"`);
+            }
+        }
+    }
+    assert.ok(nudged > 1000, `swept ${nudged} nudges`);
+    for (const [how, rec] of Object.entries(seen)) assert.equal(rec.lines.size, 1, `how ${how}: one text for ${[...rec.statuses]}: ${[...rec.lines]}`);
+    assert.ok(seen.count && seen.count.statuses.has('guilty') && seen.count.statuses.has('clear'), 'the sweep sees both guilty and clear count decisions');
 });
