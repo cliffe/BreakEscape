@@ -662,8 +662,8 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
     assert.equal(lineOf(withRec({ via: 'object', id: 'o', place: 'the agreement in the briefcase' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the agreement in the briefcase would have shown it directly.');
     assert.match(lineOf(withRec({ via: 'npc', id: 'ded_a_venn' })), /No record showed it: counting was the only way\.$/);
     // BF-E2 R1 m1: osint and mail routes are records the player reads, named by kind when they have no place; item is no via
-    assert.equal(lineOf(withRec({ via: 'osint', id: 'p' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; their public profile would have shown it directly.');
-    assert.equal(lineOf(withRec({ via: 'mail', id: 'm' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the message would have shown it directly.');
+    assert.equal(lineOf(withRec({ via: 'osint', id: 'p' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; your research would have shown it directly.');
+    assert.equal(lineOf(withRec({ via: 'mail', id: 'm' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; your mail would have shown it directly.');
     assert.equal(lineOf(withRec({ via: 'osint', id: 'p', place: 'the staff page' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the staff page would have shown it directly.');
     assert.match(lineOf(withRec({ via: 'item', id: 'i', place: 'a bag' })), /No record showed it/);
     assert.deepEqual(lines[0], { label: 'brass key', how: 'count', line: lines[0].line });

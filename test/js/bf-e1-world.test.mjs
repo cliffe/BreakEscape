@@ -148,7 +148,7 @@ test('E1-a (m3): the panel shows the observationVariants text that applies, not 
 
 // A real interactions.js over stand-ins for its imports (the pattern of interactions-dropped-locked-pickup.test.mjs)
 async function interactionsHarness() {
-    const { writeFileSync, mkdtempSync } = await import('node:fs');
+    const { writeFileSync, mkdtempSync, rmSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
     const { pathToFileURL } = await import('node:url');
     const url = (src) => 'data:text/javascript,' + encodeURIComponent(src).replace(/'/g, '%27');
@@ -190,6 +190,11 @@ async function interactionsHarness() {
         gameScenario: {}, player: { x: 0, y: 0 }, inventory: { items: [] }, MinigameFramework: { currentMinigame: null },
         gameAlert: (...a) => alerts.push(a), startCoverageDecisionFormMinigame: (s) => started.push(s)
     });
-    const { handleObjectInteraction } = await import(pathToFileURL(join(dir, 'interactions.mjs')).href);
+    let handleObjectInteraction;
+    try {
+        ({ handleObjectInteraction } = await import(pathToFileURL(join(dir, 'interactions.mjs')).href));
+    } finally {
+        rmSync(dir, { recursive: true, force: true }); // the module is loaded; the temp folder is not needed after the import
+    }
     return { handleObjectInteraction, started, alerts };
 }

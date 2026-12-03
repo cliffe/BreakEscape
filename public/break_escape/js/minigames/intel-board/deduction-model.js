@@ -567,7 +567,7 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         }
 
         // E2-d: what a pigeonholed cell's first record route (trigger, object, osint or mail) would have shown, from the
-        // reveal's facts: its place when it names one, else the kind of record ("their public profile", "the message")
+        // reveal's facts: its place when it names one, else the kind of record ("your research", "your mail")
         const recordPlace = (clue) => {
             const cell = cellList.find((c) => c.suspect === s && c.clue === clue);
             const routes = cell && ctx.intel[cell.fact] && ctx.intel[cell.fact].deduction && Array.isArray(ctx.intel[cell.fact].deduction.routes) ? ctx.intel[cell.fact].deduction.routes : [];
