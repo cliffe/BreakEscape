@@ -241,9 +241,12 @@ test('install: a second install uninstalls the first; one pair of announcement n
     assert.equal(ons - offs, 10, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
+    // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime
+    assert.equal(window.deductionStrings.clueAlreadyHeld, 'Noted: already in your case file.');
     rt2.uninstall();
     assert.equal(doc.children.length, 0);
     assert.equal(window.deductionRuntime, undefined);
+    assert.equal(window.deductionStrings, undefined);
 });
 
 // ---- claim table -------------------------------------------------------------------------------------------

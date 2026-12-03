@@ -306,7 +306,7 @@ test('mark buttons: a radio group with aria-checked; the profile picker after a 
     await tick();
     const fs = card(scene, 'ded_a_okafor').querySelector('fieldset.ded-reasons');
     assert.ok(fs);
-    assert.equal(fs.querySelector('legend').textContent, 'What rules them out? (optional)');
+    assert.equal(fs.querySelector('legend').textContent, 'Which clues clear them? (optional: your debrief checks them)');
     const boxes = fs.querySelectorAll('input[type="checkbox"]');
     assert.equal(boxes.length, 2);
     boxes[0].checked = true;

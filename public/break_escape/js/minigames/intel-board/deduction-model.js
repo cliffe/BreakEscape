@@ -285,7 +285,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
             notesLabel: S.notesLabel, profilePicker: S.profilePicker, clearReasons: S.clearReasons, markedWord: ded.markedLabel || S.markedWord,
             cellNew: S.cellNew, makeCall: S.makeCall, confirmCall: S.confirmCall, goBack: S.goBack, viewDebrief: S.viewDebrief
         },
-        introLine: anyMarked ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
+        introLine: (anyMarked || closed) ? null : (notesMode ? S.boardIntroNotes : S.boardIntro),
         notesMode,
         notesLine: notesMode ? fillString(S.notesLine, { how: notesHow }).trim() : null,
         notesMarkedLine: notesMode && anyMarked && !anyVerdict ? fillString(S.notesMarked, { how: notesHow }).trim() : null,
@@ -426,7 +426,7 @@ function whyEntries(ctx, s, status, allHeld, rctx) {
     return [];
 }
 
-function byCountLine(ctx, entry, s, name, truthStatus, held) {
+function byCountLine(ctx, entry, s, name, truthStatus, held, record) {
     const S = ctx.S;
     const def = entry.clue ? ctx.clues[entry.clue] : null;
     const Label = cap((def && def.label) || '');
@@ -434,7 +434,10 @@ function byCountLine(ctx, entry, s, name, truthStatus, held) {
         const key = def.count === 1 ? S.countOne : def.count === 2 ? S.countTwo : S.countMany;
         return fillString(key, { Label, name, n: def.count });
     }
-    if (entry.how === 'pigeonhole') return fillString(held === false ? S.pigeonholeUnfound : S.pigeonhole, { Label, label: Label.toLowerCase(), name });
+    if (entry.how === 'pigeonhole') {
+        if (held === false) return fillString(record ? S.pigeonholeUnfound : S.pigeonholeNoRecord, { Label, label: Label.toLowerCase(), name, place: record || '' });
+        return fillString(S.pigeonhole, { Label, label: Label.toLowerCase(), name });
+    }
     if (entry.how === 'markedForced') return fillString(S.markedForced, { name });
     if (entry.how === 'guiltyCount') {
         const kk = ctx.ded.guiltyCount;
@@ -563,10 +566,17 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             };
         }
 
+        // E2-d: the place of a pigeonholed cell's first record route (trigger, object or item), from the reveal's facts
+        const recordPlace = (clue) => {
+            const cell = cellList.find((c) => c.suspect === s && c.clue === clue);
+            const routes = cell && ctx.intel[cell.fact] && ctx.intel[cell.fact].deduction && Array.isArray(ctx.intel[cell.fact].deduction.routes) ? ctx.intel[cell.fact].deduction.routes : [];
+            const r = routes.find((x) => x && ['trigger', 'object', 'item'].includes(x.via) && typeof x.place === 'string' && x.place.trim());
+            return r ? r.place : null;
+        };
         const byCount = (Array.isArray(rvS.byCount) ? rvS.byCount : []).map((e) => ({
             label: e.clue && clues[e.clue] ? clues[e.clue].label || '' : null,
             how: e.how,
-            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true)
+            line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true, e.clue ? recordPlace(e.clue) : null)
         })).filter((e) => e.line);
 
         return {
@@ -596,7 +606,8 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         reasonedClears: cards.filter((c) => c.outcome === 'right_clear' && c.mark && c.mark.mark === 'clear' && c.mark.because.length > 0).length,
         rightGuilty, guiltyTotal: rightGuilty + missed, wrongGuilty: count('wrong_guilty'), rightClear: count('right_clear')
     };
-    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear, reasoned: summary.reasonedClears })
+    summary.line = fillString(S.summary, { right_guilty: summary.rightGuilty, 'guilty total': summary.guiltyTotal, wrong_guilty: summary.wrongGuilty, right_clear: summary.rightClear })
+        + (summary.reasonedClears > 0 ? fillString(S.summaryReasoned, { reasoned: summary.reasonedClears }) : '')
         + (summary.early > 0 ? fillString(S.summaryEarly, { early: summary.early }) : '') + '.';
 
     // favours done for a guilty suspect

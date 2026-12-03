@@ -124,6 +124,9 @@ export function installDeductionRuntime({
     const events = dispatcher || window.eventDispatcher || null;
     const transport = api || defaultApi();
     const S = deductionStrings(deduction.strings);
+    // BF-E1 reads the re-click line from here (apply-actions.js); the runtime owns the install and uninstall below
+    window.deductionStrings = S;
+    const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
     const verdictsCfg = isObj(deduction.verdicts) ? deduction.verdicts : {};
@@ -1255,6 +1258,7 @@ export function installDeductionRuntime({
             for (const n of nodes) { try { n.remove ? n.remove() : n.parentNode?.removeChild(n); } catch (e) { /* gone */ } }
             nodes.length = 0;
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
+            if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });

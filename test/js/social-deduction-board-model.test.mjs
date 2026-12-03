@@ -193,7 +193,7 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
 
 test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
     // sixteen with EP1's four (fightConfirm, its two buttons, debriefNamedByFight), which A does not set
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 16, 'a new overridable row updates this count');
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 19, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
@@ -649,9 +649,18 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         'Brass key: the only one was found on someone else, so Luc Delacroix could not have it.',
         'In the Archive: both were found elsewhere, so Luc Delacroix could not have one.',
         'Wants the Codex: all 3 were found elsewhere, so Luc Delacroix could not have one.',
-        'Brass key: only Luc Delacroix had room left for it. You worked this out by count; the brass key would have shown it directly.',
+        'Brass key: only Luc Delacroix had room left for it. No record showed it: counting was the only way.',
         'Only Luc Delacroix had room left for the remaining marked clues.'
     ]);
+    // E2-d: with a record route (trigger, object or item) the unearned cell's place is named; an npc route is no record
+    const withRec = (route) => revealed('A', { suspects: { ded_a_delacroix: { held: [], outcome: 'right_clear' } } }, (sc) => {
+        sc.deduction.reveal.suspects.ded_a_delacroix.byCount = [{ clue: 'lecture_hall', how: 'pigeonhole' }];
+        const f = Object.keys(sc.intelFacts).find((k) => sc.intelFacts[k].deduction && sc.intelFacts[k].deduction.suspect === 'ded_a_delacroix' && sc.intelFacts[k].deduction.clue === 'lecture_hall');
+        sc.intelFacts[f].deduction.routes = [route];
+    });
+    const lineOf = (r) => card(M.buildDebriefModel(r.social, r.globals, { verdicts: {}, disclosed: true }), 'ded_a_delacroix').byCount[0].line;
+    assert.equal(lineOf(withRec({ via: 'object', id: 'o', place: 'the agreement in the briefcase' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the agreement in the briefcase would have shown it directly.');
+    assert.match(lineOf(withRec({ via: 'npc', id: 'ded_a_venn' })), /No record showed it: counting was the only way\.$/);
     assert.deepEqual(lines[0], { label: 'brass key', how: 'count', line: lines[0].line });
     // a pigeonhole line reads as plain deduction only when the suspect's own cell is held; otherwise it says it was never found
     const held = revealed('A', { suspects: { ded_a_delacroix: { held: [], outcome: 'right_clear' } }, heldNow: ['a_delacroix_pass'] }, (sc) => {
@@ -663,7 +672,7 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
         sc.deduction.reveal.suspects.ded_b_okoro.byCount = [{ clue: 'personal_device', how: 'pigeonhole' }];
     });
     const bLine = card(M.buildDebriefModel(b.social, b.globals, { verdicts: {}, disclosed: true }), 'ded_b_okoro').byCount[0].line;
-    assert.match(bLine, /^Personal device: only .+ had room left for it\. You worked this out by count; the personal device would have shown it directly\.$/);
+    assert.match(bLine, /^Personal device: only .+ had room left for it\. (You worked this out by count; .+ would have shown it directly|No record showed it: counting was the only way)\.$/);
     assert.ok(!/never found|settled it/.test(bLine), bLine);
     // the stated count, for a clear and for a guilty suspect
     const stated = (id, k) => {
@@ -712,6 +721,10 @@ test('marks and reasons: a clear mark lists its reasons by cell label', () => {
     assert.equal(c.mark.text, 'Not an agent, because of Lindqvist: no personal device');
     assert.deepEqual(c.held, ['Lindqvist: server room, outside his role', 'Lindqvist: no personal device']);
     assert.equal(d.summary.reasonedClears, 1);
+    assert.match(d.summary.line, /with a reason/);
+    const none = revealed('B', { suspects: { ded_b_lindqvist: { held, outcome: 'right_clear' } }, heldNow: held, globals: {} });
+    const dn = M.buildDebriefModel(none.social, none.globals, { verdicts: { ded_b_lindqvist: { value: 'clear', kind: 'final' } }, disclosed: true });
+    assert.ok(!/with a reason/.test(dn.summary.line), dn.summary.line);
 });
 
 test('the five no-blame cases, in order', () => {
@@ -860,7 +873,16 @@ test('notes mode: where the board cannot make the call, the marks are notes and 
     assert.equal(fm.notesMode, false);
     assert.equal(fm.notesLine, null);
     assert.equal(fm.notesMarkedLine, null);
-    assert.equal(fm.introLine, 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.');
+    assert.equal(fm.introLine, 'Check each suspect against what to look for. Mark everyone, then make the call below.');
+    // BF-E2 E2-a: a closed board shows no intro line, and makeCall / confirmCall can be renamed
+    assert.equal(M.buildDeductionModel(f.social, f.globals, { closed: true }, { allowSubmit: true }).introLine, null);
+    assert.equal(STR.deductionStrings({}).clueAlreadyHeld, 'Noted: already in your case file.');
+    assert.equal(STR.deductionStrings({ clueAlreadyHeld: 'Seen it.' }).clueAlreadyHeld, 'Seen it.', 'a mission can override it');
+    const ren = pub('B', [], (s) => { finalB(s); s.deduction.strings = { makeCall: 'Name the poisoner', confirmCall: 'Give Dace the names' }; });
+    const rm = M.buildDeductionModel(ren.social, ren.globals, {}, { allowSubmit: true });
+    assert.equal(rm.labels.makeCall, 'Name the poisoner');
+    assert.equal(rm.labels.confirmCall, 'Give Dace the names');
+    assert.equal(fm.labels.makeCall, 'Make the call', 'default unchanged');
     // a closed case: no notes line
     assert.equal(M.buildDeductionModel(a.social, a.globals, { closed: true }).notesLine, null);
 });

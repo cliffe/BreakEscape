@@ -4,7 +4,7 @@
  * Pure: no imports, no DOM, no side effects at load. The board model, the runtime and the board
  * view read the one table, so every player-facing engine string lives here. The text is neutral: the
  * framing comes from the mission (`verdictNoun`, `markedLabel`, authored lines and the optional
- * `deduction.strings` map). Sixteen rows may be overridden; a key that is not one of them is ignored.
+ * `deduction.strings` map). Nineteen rows may be overridden; a key that is not one of them is ignored.
  *
  * Placeholders are `<name>`-style; `fillString(template, vars)` replaces the ones it is given.
  * Every string is rendered with `textContent` by the view (§6.4).
@@ -17,7 +17,9 @@ export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
-    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight'
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight',
+    // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
+    'makeCall', 'confirmCall', 'clueAlreadyHeld'
 ];
 
 const TABLE = {
@@ -67,7 +69,7 @@ const TABLE = {
     markedWord: 'marked',
     markUndecided: 'Undecided',
     profilePicker: 'Which profile?',
-    clearReasons: 'What rules them out? (optional)',
+    clearReasons: 'Which clues clear them? (optional: your debrief checks them)',
     clearsByDefault: 'Leaving someone unnamed clears them.',
     lockedMark: 'Verdict given: <noun> (<kind word>)',
     lockedNone: 'Verdict given: Not named',
@@ -118,7 +120,8 @@ const TABLE = {
     toastRightClear: 'Rightly cleared: <name> matched no profile.',
     toastRightEarly: "Right call, but the evidence hadn't decided it yet.",
     verdictRecorded: "Verdict recorded: <name>, <kind word>. You'll see how it stood when the case closes.",
-    boardIntro: 'Check each suspect against what to look for. Your marks are notes; nothing counts until you act on it.',
+    boardIntro: 'Check each suspect against what to look for. Mark everyone, then make the call below.',
+    clueAlreadyHeld: 'Noted: already in your case file.',
     // truth and early calls (debrief)
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
@@ -136,7 +139,8 @@ const TABLE = {
     toastFinishStopped: 'The case file could not be closed yet. Open the case file to try again.',
     toastFinishStays: "The case file stays open on the debrief. Finish it when you're ready.",
     toastLoading: 'Opening the case file…',
-    summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>, <reasoned> with a reason',
+    summary: 'Named and matched a profile: <right_guilty> of <guilty total>. Named but matched no profile: <wrong_guilty>. Rightly left alone: <right_clear>',
+    summaryReasoned: ', <reasoned> with a reason',
     summaryEarly: '; <early> named before the evidence decided it',
     otherProfile: 'Right call, but they matched <truth profile label>, not <marked profile label>.',
     noteBecause: ', because of <labels>',
@@ -192,7 +196,8 @@ const TABLE = {
     countTwo: '<Label>: both were found elsewhere, so <name> could not have one.',
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
-    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; the <label> would have shown it directly.',
+    pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; <place> would have shown it directly.',
+    pigeonholeNoRecord: '<Label>: only <name> had room left for it. No record showed it: counting was the only way.',
     guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
     guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',
     guiltyCountGuilty: 'The case has <k> guilty, and only <name> was left who could be.',

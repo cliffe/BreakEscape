@@ -324,7 +324,7 @@ function suspectCard(s, model, social, handlers, pop) {
                 });
                 fs.appendChild(h('label', { class: 'ded-reason' }, box, h('span', { text: c.label })));
             }
-            extra.appendChild(fs);
+            if (held.length) extra.appendChild(fs);
         }
         if (extra) { row.appendChild(extra); card.classList.add('ded-card-pop'); }
         card.appendChild(row);
