@@ -209,6 +209,26 @@ export function withScoreLine(credits, score) {
     return [...lines, line];
 }
 
+/** The line a deduction mission's credits end on: the case is closed and EXIT MISSION is the way out (FUN_AUDIT item 11). */
+export const CASE_CLOSED_LINE = "Case closed. Exit when you're ready.";
+
+/**
+ * The credits with the case-closed line added for a scenario that has a deduction case (social.deduction),
+ * before a closing teaser like the score line. Other scenarios are returned unchanged. Idempotent.
+ * @param {Array} credits - the credits lines
+ * @param {object|null} scenario - the scenario (window.gameScenario)
+ * @returns {Array}
+ */
+export function withCaseClosedLine(credits, scenario) {
+    const lines = Array.isArray(credits) ? credits : [];
+    if (!scenario?.social?.deduction) return lines;
+    if (lines.some((l) => l && l.text === CASE_CLOSED_LINE)) return lines;
+    const line = { text: CASE_CLOSED_LINE, style: 'entry' };
+    const last = lines[lines.length - 1];
+    if (last && last.style === 'teaser') return [...lines.slice(0, -1), line, last];
+    return [...lines, line];
+}
+
 /** The one score format, in the credits and in the STATUS row: "SCORE 89 / 100". */
 export function scoreLabel(score) {
     return `SCORE ${Math.round(score)} / 100`;

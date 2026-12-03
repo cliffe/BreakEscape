@@ -23,7 +23,7 @@ async function play(result) {
 export const offlineEndingOptions = (o) => ({ ...o, kind: 'offline' });
 export const refusedEndingOptions = (o) => ({ ...o, kind: 'refused' });
 export const queueConcludeRetry = (id) => { globalThis.__retries.push(id); };
-export const withScoreLine = (c) => c; export const scoreStatusNote = () => undefined;`);
+export const withScoreLine = (c) => c; export const withCaseClosedLine = (c) => c; export const scoreStatusNote = () => undefined;`);
     writeFileSync(join(dir, 'scenario-music-events.js'), readFileSync(join(jsRoot, 'music/scenario-music-events.js'), 'utf8'));
     const { initScenarioMusicEvents } = await import(pathToFileURL(join(dir, 'scenario-music-events.js')).href);
     globalThis.__result = result;

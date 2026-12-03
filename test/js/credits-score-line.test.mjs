@@ -79,6 +79,20 @@ test('withScoreLine appends "SCORE n / 100", rounded, without touching the input
     assert.deepEqual(out, [...credits, { text: 'SCORE 89 / 100', style: 'entry' }], 'no spacer line');
 });
 
+test('withCaseClosedLine: a deduction scenario gets the closing line, before a teaser; others and repeats are unchanged', () => {
+    const ded = { social: { deduction: { clues: {} } } };
+    const credits = [{ text: 'THE END', style: 'entry' }];
+    const out = cm.withCaseClosedLine(credits, ded);
+    assert.deepEqual(out.map(l => l.text), ['THE END', "Case closed. Exit when you're ready."]);
+    assert.equal(credits.length, 1, 'input untouched');
+    assert.equal(cm.withCaseClosedLine(credits, { social: {} }), credits, 'no deduction: unchanged');
+    assert.equal(cm.withCaseClosedLine(credits, null), credits);
+    assert.equal(cm.withCaseClosedLine(out, ded).length, 2, 'idempotent');
+    const t = cm.withCaseClosedLine([{ text: 'END' }, { text: 'NEXT', style: 'teaser' }], ded);
+    assert.deepEqual(t.map(l => l.text), ['END', "Case closed. Exit when you're ready.", 'NEXT']);
+    assert.deepEqual(cm.withScoreLine(out, 70).map(l => l.text).slice(-2), ["Case closed. Exit when you're ready.", 'SCORE 70 / 100']);
+});
+
 test('withScoreLine puts the score before a closing teaser', () => {
     const out = cm.withScoreLine([{ text: 'END', style: 'entry' }, { text: 'NEXT TIME', style: 'teaser' }], 50);
     assert.deepEqual(out.map(l => l.text), ['END', 'SCORE 50 / 100', 'NEXT TIME']);
