@@ -382,3 +382,19 @@ FP-B: R2-1 (condition the `hint`), R2-6 (the grep), R2-7 (two conditions). FP-D:
 `VAR sc3_pass_off` to both askers' inks. Plan owner: R2-4's summary wording and one sentence on why the favour route
 does not set `sc3_drawer_open`. None of this reopens the design, so no round 3 is needed unless FP-R2 finds a
 new problem in the build.
+
+## FP-P live run
+
+HEAD 95bdeef0a (keyless server on :3101, one job at a time, fresh game per job). Logs in
+/data/tmp/scratch/sc3-fp-live/. Run stopped after job 1 failed, per the run order.
+
+| # | Job | Pass count | First failure | LANE_TIMES (door to book / door to call) |
+|---|---|---|---|---|
+| 1 | sc3-favours-checked | 28/29 FAIL | line 139 (seq 139): the "Where do I start" hub check (bridge line 69) returned false; no DIAG line is emitted by the harness or check-bridge | door_to_book_ms=54335 door_to_call_ms=133673 |
+| 2 | sc3-favours-late | not run (stopped after job 1 failed) | - | - |
+| 3 | sc3-favours-backfire | not run | - | - |
+| 4 | sc3-favours-backfire-checked | not run | - | - |
+| 5 | sc3-favours-declined | not run | - | - |
+| 6 | sc3-favours-lost | not run | - | - |
+| 7 | sc3-favours | not run | - | - |
+| 8 | sc3-favours-release | not run | - | - |
