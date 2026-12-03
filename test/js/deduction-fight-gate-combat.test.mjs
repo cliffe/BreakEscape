@@ -37,7 +37,7 @@ window.npcHostileSystem = sys;
 
 const combatSrc = readFileSync(join(js, 'systems/player-combat.js'), 'utf8')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {}')}'`)
+    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'))}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { PlayerCombat, punchOrigin } = await import(dataUrl(combatSrc));

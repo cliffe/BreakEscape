@@ -4,7 +4,7 @@
  */
 
 import { COMBAT_CONFIG } from '../config/combat-config.js';
-import { applyKnockback } from '../utils/knockback.js';
+import { applyKnockback, punchKnockbackFor } from '../utils/knockback.js';
 import { wallClearFrom, playerFeet } from './interaction-walls.js';
 import { nextComboStep, PUNCH_COMBO, directionToward, blockedDamage } from './fight-styles.js';
 
@@ -835,7 +835,9 @@ export class PlayerCombat {
 
     // Knockback (only if NPC is not KO, nor armoured in its windup)
     if (npcSprite && window.player && !isKO && !armoured) {
-      applyKnockback(npcSprite, window.player.x, window.player.y);
+      const kb = punchKnockbackFor(window.gameScenario);
+      if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
+      else applyKnockback(npcSprite, window.player.x, window.player.y);
     }
 
     // Screen shake (light)

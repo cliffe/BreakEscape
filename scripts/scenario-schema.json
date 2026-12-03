@@ -576,6 +576,16 @@
         }
       ]
     },
+    "combat": {
+      "type": "object",
+      "description": "Opt-in combat tuning (systems/player-combat.js). Absent: unchanged behaviour.",
+      "properties": {
+        "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
+        "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." }
+      },
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} }
+    },
     "npcNeedsSeed": {
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."

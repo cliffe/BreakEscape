@@ -28,7 +28,7 @@ const configUrl = dataUrl(read('config/combat-config.js'));
 const fightUrl = dataUrl(read('systems/fight-styles.js'));
 const swap = (src) => src
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
-    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {}')}'`)
+    .split("'../utils/knockback.js'").join(`'${dataUrl('export function applyKnockback() {} export function punchKnockbackFor() { return null; }')}'`)
     .split("'./fight-styles.js'").join(`'${fightUrl}'`)
     .split("'./interaction-walls.js'").join(`'${wallsUrl}'`)
     .split("'../events/combat-events.js'").join(`'${dataUrl(read('events/combat-events.js'))}'`)
