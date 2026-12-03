@@ -1,10 +1,33 @@
 # Doom bar: design (owner decision lodge d7=b)
 
-Status: **design only, nothing built. Rev 4** (2026-12-03), fixing review round 3 (`reviews/DOOM_R1.md`,
-"Round 3 (delta)", `6bbe6f524`). Rev 3 was `a4702cb59`, rev 2 `576c02b6f`, rev 1 `7f8e0e192`. For the deduction
-build (worktree `/data/be-deduction`, branch `build/deduction`). Line numbers were read at `6bbe6f524` plus the
-tree's unstaged edits on that day; re-read before building. Two questions remain for the owner (§8: Q7 sound
-and art, Q12 when the bar first appears); everything else is settled here.
+Status: **design only, nothing built. Rev 5** (2026-12-03), for the owner's Q7 answer
+(`missions/OWNER_ANSWERS_2026-12-03.md`) and the four round 4 minors (`reviews/DOOM_R1.md`, "Round 4 (delta)",
+`bf97d2fdd`; the review loop closed there). Rev 4 was `9a21495e2`, rev 3 `a4702cb59`, rev 2 `576c02b6f`, rev 1
+`7f8e0e192`. For the deduction build (worktree `/data/be-deduction`, branch `build/deduction`). Line numbers were
+read at `bf97d2fdd` plus the tree's unstaged edits on that day; re-read before building. The owner has answered
+Q7 and Q12 (§8); nothing is left open.
+
+**What changed in rev 5.** **Owner Q7 = (a)**, with the note "Use the art ui skin for the bar -- similar to the
+health bar, but longer maybe vertically along the right hand side." So v1 has no new art or sound, and the bar
+is drawn in the **health bar's skin** (§1.1 "The look"): the theme's thin 9-slice frame (`--ui-square-*`), the
+`--ui-bar-track` track and the two-tone fill with a 2 px highlight on its leading edge, stepped as the health
+fill is (`css/ui-themes.css:614-649`), and the theme's heading font for its one line of text. The fill takes the
+theme's `--ui-accent`, not the health red, so it is never read as a second health bar. Threshold markers are
+CSS diamonds or **existing** icons (§1.2). **The default place is now a long vertical rail on the right-hand
+side (V)**: right edge on the music anchor's, from 8 × zoom below the anchor to 8 × zoom above the dock (the
+inventory strip and Punch/Block), at most 480 × zoom long, 64 × zoom wide with its readout cap. It fills
+upwards. The notify and message lanes keep clear of it (one new measured value in `hud-lanes.js`), and the
+timer never moves for it. **Fallbacks:** when the rail would be shorter than 120 × zoom of track (wide screens at
+a raised HUD zoom: 900 to 1100 px wide at zoom 2 or more, 1280x720 at zoom 3), the bar is horizontal under the
+music button, beside the timer (W2), or the anchor-width pill (W3); phones keep rev 4's strip. **Rev 4's W1 (top
+centre) is dropped.** On wide screens nothing moves the timer now, so round 4's **n2 and n3 vanish** there; the
+timer moves only under the phone strip, unconditionally, where n3's "measure the timer unmoved" rule is kept
+(§1.1). The render was re-run with the real CSS and a real rail element
+(`/data/tmp/scratch/ded-doom5/render5.mjs`): **392 rows, 0 failures outside the listed baselines**, every bar
+inside the screen; DT4's assertions are rewritten for the rail. **Round 4 minors:** n1, DB20's `rfid` case is
+turned round (§3.2, §3.5, DB20); n2 and n3, as above; n4, the dependency is T517 at `72ddf5a4f`, DB-C's start
+gate is `git merge-base --is-ancestor 72ddf5a4f HEAD`, and four unlock log lines print a secret today, not one
+(§3.5, §7, DT14). Q12 = (a) is recorded (§8). §9.5 maps all of it.
 
 **What changed in rev 4.** **R3-M1:** a locked `pin` or `password` lock with no `requires` opens today to a
 hand-made `POST unlock` with an empty or missing attempt, because the server compares `"" == ""`
@@ -84,7 +107,8 @@ Related answers (`missions/EH_LODGE_OWNER_ANSWERS_2026-12-02.md:15-22`, BE0's re
 **In one paragraph.** A scenario opts in with a top-level `doom` block. The server owns the level: the start
 value, plus the authored rises (each a named `source` with a fixed amount, applied a bounded number of times),
 plus a slow drift computed from server-measured play time and capped on its own. The browser shows it as a
-labelled bar at the top of the HUD with a marker for each threshold. When the level reaches a threshold the
+long vertical bar down the right-hand side, in the health bar's art skin, with a marker for each threshold
+(a horizontal bar under the music button on short screens, a strip on phones). When the level reaches a threshold the
 server latches it, writes `doom_threshold_<id>`, runs its server actions and issues its browser effects once;
 it writes `doom_level` on every change. Those globals, and every `set_global` a threshold runs, are read-only
 to a browser sync, so ink, door gates, timers, encounters and the finale can read them as ordinary globals.
@@ -108,7 +132,37 @@ SAFETYNET can use the same block as an "Exposure" meter or a time-pressure meter
   buttons, `:1047-1056`) and toggle `body.hud-compact` (`:1058-1061`). A MutationObserver on `body` picks up
   new nodes (`:1217-1224`), so an absent `#doom-bar` changes nothing.
 - **Health** (`ui/health-ui.js:48-53`, `:112-113`): the one accessible meter, `role="meter"` with
-  `aria-valuemin/max/now`.
+  `aria-valuemin/max/now`. It is hearts (`assets/icons/heart.png`, `heart-half.png`, `health-ui.js:37-44`) or a
+  bar, chosen in the menu's Display page (`html[data-health-style]`, `ui/display-settings.js:38`, `:74-75`;
+  default hearts), mounted beside the player portrait at the bottom left (`health-ui.js:65-73`).
+- **The art UI skin (rev 5).** `<html data-ui-theme>` picks one of seven skins (`general`, `spy`, `cyberpunk`,
+  `crt`, `eldritch`, `circuit`, `secops`; `css/ui-themes.css:1-26`). Each skin only sets variables
+  (`:29-72` for `general`, `:122-164` for `cyberpunk`); the rules draw the HUD from them. The art is 2x
+  PixelLab 9-slices under `assets/ui/themes/<theme>/`: `frame.png` (`--ui-frame-*`, panels and the timer,
+  rule `:748-765`), `button.png` (`--ui-button-*`, Punch and Block, `:530-545`) and the thin set `thin/frame.png`
+  (`--ui-square-*`, 8 px, 10 in `cyberpunk`: inventory slots, HUD buttons and **the health bar**). The gauge
+  colours `--ui-bar-outline`, `--ui-bar-frame`, `--ui-bar-track`, `--ui-bar-fill`, `--ui-bar-fill-hi`
+  (`:66-71`) are shared with the NPC bars in the world (`ui/theme-colours.js:31-37`). Text tokens: `--ui-text`,
+  `--ui-text-dim`, `--ui-text-glow`, `--ui-accent`, `--ui-heading-font` (`'GNF'`), `--ui-heading-transform`,
+  `--ui-heading-spacing` (`:52-63`).
+- **The health bar** (`[data-ui-theme][data-health-style="bar"] .health-bar`, `ui-themes.css:614-628`): 154 x 28
+  px, a `--ui-square-*` border image (the thin frame), `--ui-bar-track` behind, `image-rendering: pixelated`. Its
+  fill (`:635-640`) is `linear-gradient(var(--ui-bar-fill-hi) 0 2px, var(--ui-bar-fill) 2px)` with
+  `transition: width 0.25s steps(8, end)`; notches every fifth are a 2 px `--ui-bar-track` line drawn by
+  `.health-bar-track::after` (`:642-649`). At a quarter health it pulses with a `--ui-danger` drop shadow
+  (`:651-658`). There is no text on it.
+- **The right-hand side today.** Top: the music anchor (`top: 14px; right: 14px`, a flex row of the VM button
+  when shown, the music button and the menu button, `music-widget.css:6-11`, `hud.css:581-586`, `#hud-menu-button`
+  `ui-themes.css:412-422`), ending at 76 × zoom; its panel opens under it (`#music-widget-panel`, `top: 82px;
+  right: 14px`, 300 px wide, z-index 9999, `music-widget.css:55-67`). The notify lane: `#notification-container`
+  `right: 20px`, 600 px wide (`notifications.css:5-15`), placed by `computeLanes` with `DESKTOP_RIGHT = 20`
+  (`hud-lanes.js:30`, `:177-183`) from `max(topBarBottom, 78 × zoom) + 8` down. Bottom right: Punch and Block
+  (`#combat-buttons`, `right: 24px`, two 68 px themed buttons and labels, `hud.css:142-171`,
+  `ui-themes.css:524-528`), above the inventory strip (108 px themed, `ui-themes.css:579`), both in the lanes'
+  `DOCK` (`hud-lanes.js:462`). `#toggle-buttons-container` (`panels.css:470-478`) is empty in the page
+  (`app/views/break_escape/games/show.html.erb:142-145`) and `.phone-access-button` (`npc-barks.css:255-263`) is
+  not created by any script (grep of `public/break_escape/js`), so neither has a box today. The objectives column
+  is on the left on wide screens.
 - **The scenario timer** (`ui/scenario-timer.js:24-137`): a countdown box, amber under 5 minutes, red under 1.
   A countdown, not a level; nothing can hasten it.
 - **Toasts and sounds.** `systems/notifications.js` (the notify lane; toasts hold while a panel is open,
@@ -229,123 +283,192 @@ SAFETYNET can use the same block as an "Exposure" meter or a time-pressure meter
 
 ## 1. Player experience
 
-### 1.1 What it looks like and where it sits (M6)
+### 1.1 What it looks like and where it sits (M6; rev 5, owner Q7)
 
-A slim labelled bar: the label left ("Tide", "Exposure"), the track, a short readout right. Its full box is
-**240 x 26 CSS px** (2 px border, 4 px padding, a 14 px track), on the shared `zoom: var(--hud-zoom)` (its
-selector joins the list at `css/hud.css:8-24`, in the doom stylesheet, not by editing that list; positions are
-zoomed too, `hud.css:5-7`). The UI picks one layout on every HUD relayout. It tries them in order and takes
-the first whose measured rect is 8 px clear of the **shown** rects (`shownRect`, `hud-lanes.js:466-473`) of
-`.objectives-panel`, `#music-widget-btn-anchor` (which also holds the VM button, `vm-controls-widget.js:63-65`)
-and `#scenario-timer-display`. The timer's `.hidden` is `opacity: 0` (`hud.css:523-526`), so a hidden timer
-still counts. That is harmless and makes the layout stable when the timer shows.
+**The look: the health bar's art skin (Q7 (a), rev 5).** No new art and no new sound in v1. The bar is built
+the way the health bar is (§0.1, `css/ui-themes.css:614-649`), from the active skin's own variables, so it
+matches all seven skins with no per-skin rule:
+- **Frame and track.** A `--ui-square-image` border image (`--ui-square-slice`, `--ui-square-px`: the thin
+  9-slice, 8 px, 10 in `cyberpunk`) with `image-rendering: pixelated`, over `--ui-bar-track` clipped to the
+  padding box. The channel inside the frame is 12 px, so the track is `calc(12px + 2 * var(--ui-square-px))`
+  thick: **28 px (32 in `cyberpunk`)**, the health bar's own 28 px.
+- **Fill.** The health fill's two-tone gradient with a 2 px highlight on its leading edge,
+  `linear-gradient(var(--doom-fill-hi) 0 2px, var(--doom-fill) 2px)`. On the vertical rail the fill grows
+  from the bottom, so the gradient is the health fill's unchanged (highlight on top, the leading edge); on a
+  horizontal bar it is turned `to left`. Changes step like the health fill (`steps(8, end)`; 0.6 s for a
+  rise, §1.3). The colours are `--doom-fill: var(--ui-accent)` and `--doom-fill-hi: color-mix(in srgb,
+  var(--ui-accent) 55%, #fff)`, **not** `--ui-bar-fill`: the health bar (red in every skin) can show at the
+  same time, and a second red bar would read as health. The health bar's quarter-health pulse is not copied
+  (§1.3: no nagging).
+- **Styles** (`plain`, `tide`, `doom`, `exposure`, §2.1) set only `--doom-fill` and `--doom-fill-hi`, as CSS
+  colours under the bar's root class; the frame and track always come from the skin. `plain` uses the skin's
+  accent. v1 builds `plain` and `tide`.
+- **Typography.** One line of text on the bar, the **readout cap**: the same thin frame, `--ui-heading-font`
+  (`'GNF'`) at 12 px, `--ui-text`, `--ui-text-glow`, `--ui-heading-transform` and `--ui-heading-spacing`, as
+  the HUD's other theme-font labels (`.combat-button-label`, `hud.css:220-226`, `ui-themes.css:551-554`). The
+  cap is a fixed 64 px wide, so the bar's box never changes with its text; a readout that does not fit is cut
+  with an ellipsis and is whole in the tooltip, the card and the accessible name (DB11 ⚠️ over 7 characters).
+  The mission's `label` ("Tide") is not drawn on the rail: it is in the tooltip, the card and the accessible
+  name (§1.4). The horizontal forms draw the label left of the track, as rev 1, in the same font.
+- **Tooltip and card** use the skin's panel frame (`--ui-frame-*` and `--ui-surface`, the rule at
+  `ui-themes.css:748-765`, which the doom stylesheet's selectors join by their own rule, not by editing that
+  list), and open to the rail's left.
+- **Zoom.** The bar's selector takes `zoom: var(--hud-zoom)` in the doom stylesheet, as the HUD list does
+  (`css/hud.css:8-24`; positions are zoomed too, `hud.css:5-7`), so every number below is CSS px × zoom.
 
-**Wide screens (not `body.hud-compact`).** Here the objectives panel is a **column** at the left: 280 px, or
-240 px between 769 and 1100 px wide or at 820 px tall or less, and up to 46vh or 38vh tall
-(`css/objectives.css:5-10`, `:414-419`). `measureHud` treats it as a side limit, not a top
-(`hud-lanes.js:491`). So on a wide screen the bar is only ever limited by the objectives column's **right
-edge**, never by its height, and it never jumps when the panel collapses or expands (R2-M2).
+**The rail's box.** `#doom-bar.doom-bar--rail` is a column **64 px wide**: the cap at the top (64 x 32 px, 36 in
+`cyberpunk`), a 4 px gap, then the track, right-aligned, with a 12 px gutter to its left for the marker glyphs
+(§1.2). The box is fixed, so the lanes it pushes never move with the readout.
 
-- **W1, top slot.** `position: fixed; top: 14px; left: 50%; transform: translateX(-50%)` (the timer's own
-  centring, `hud.css:500-505`, so the two stack on one axis), z-index **1030** (under the timer's 1040 and
-  the objectives' 1300). In W1 (and in W3 and the strip when they move the timer, below) the UI adds `body.has-doom-top`, and one rule in the doom stylesheet moves the
-  timer under the bar: `body.has-doom-top #scenario-timer-display { top: var(--doom-top-clear, 46px); }`.
-  The UI sets `--doom-top-clear` on `body` to the bar's measured bottom divided by the timer's zoom, plus 6, as `setPx` does (`hud-lanes.js:519-521`). So a themed frame (`[data-ui-theme]`
-  borders of `var(--ui-frame-px)`, `ui-themes.css:748-760`), the `tide` style or a long label cannot overlap
-  the timer (n2). The selector outranks `[data-ui-theme] #scenario-timer-display` (`ui-themes.css:749`),
-  which sets no `top`, and nothing writes the timer's `style.top`. The class is added only by the installer,
-  so without `doom` the timer never moves (D3). W1 is taken only if the bar **and the moved timer** are both
-  clear. The bar ends at 40 × zoom px; the moved timer ends at 134 × zoom (154 in `cyberpunk`), 26 × zoom
-  lower than today's 108, so the notify lane moves down by that much (DT4 (g)).
-- **The timer's real box (R3-M2).** The timer is always themed: the default theme applies to `:root` and
-  gives it an 18 px frame (`ui-themes.css:29-33`, frame rule `:748-760`), so from `top: 20px`
-  (`hud.css:500-521`) it ends at 108 × zoom px (128 in `cyberpunk`, a 28 px frame, `ui-themes.css:125`). The
-  music anchor ends at 76 × zoom (`top: 14px` plus a 62 px box, `css/music-widget.css:6-16`). **No layout puts
-  the bar under the timer**: W2 goes beside it, and W1, W3 and the strip move it under the bar.
-- **W2, right column, beside the timer.** When W1 touches something (a raised `--hud-zoom` just above 900 px
-  wide: at 1000x700 and zoom 2 the 480 px bar spans 260 to 740, and the objectives column reaches 592), the
-  bar goes under the music button. Its `top` is **always** the music anchor's bottom + 4 × zoom (80 × zoom).
-  Its **right edge** is the anchor's right edge. Its **left limit** is `max(objectivesRight, timerRight) + 8`
-  when the timer's shown rect reaches below `top − 8` (it always does while a timer element exists), else
-  `objectivesRight + 8`. Its **width** is `min(240 × zoom, anchorRight − leftLimit)`. Under 160 × zoom the
-  label is dropped (class `doom-bar--nolabel`: readout and track only, the label stays in the accessible
-  name). The timer does not move, and the bar ends at 106 × zoom px. Worked numbers (render below): at
-  1000x700 and zoom 2 the timer spans 350 to 650 and the anchor ends at 972, so the bar is 314 px wide (no
-  label), from 160 to 212; with no timer it is 372 px wide (592 + 8 to 972), with the label. In `cyberpunk`
-  the timer reaches 670 and the bar is 294 px wide.
-- **W3, music-column pill.** When W2's width would be under 96 × zoom px, the bar takes the collapsed pill
-  form (icon and readout, §1.1 "Collapsed form") at W2's `top`, **exactly the anchor's width** (a flex row of
-  the music, menu and, when shown, VM buttons: 132 or 202 × zoom px, `hud.css:580-586`,
-  `ui-themes.css:412-421`, `game-menu.js:109-112`, `vm-controls-widget.js:63-65`), right edge on the
-  anchor's (n2). If the pill would come within 8 px of the timer, the timer moves under the pill
-  (`body.has-doom-top`, `--doom-top-clear` from the pill's bottom, as W1). W3 arises **only** when the
-  anchor already overlaps the objectives: a W2 width under 96 × zoom with an anchor at least 132 × zoom wide
-  means an overlap of at least 28 × zoom. So the pill hangs below the anchor into the objectives column,
-  whose z-index (1300) is above the bar's (1030), and is partly hidden. That is a degenerate HUD (zoom about
-  3 at 1100 px wide or less); DT4 records it as a **baseline** for (a), and it is not designed around.
-- **The timer move's limit.** W1, W3 and the strip move the timer only if the moved timer still ends at
-  least 8 px above the viewport's bottom. If not (only the 844x390 phone at zoom 2 in the render, where the
-  unmoved timer already reaches 217 of 390 px), the bar goes 4 × zoom under the timer as in rev 3, and DT4
-  records that case as a baseline for (b).
+**The layout.** The UI picks one on every HUD relayout from the **shown** rects (`shownRect`,
+`hud-lanes.js:466-473`) of `.objectives-panel`, `#music-widget-btn-anchor` (which also holds the VM button,
+`vm-controls-widget.js:63-65`, and the menu button), `#scenario-timer-display` and the dock's top (`dockTop`
+from `measureHud`, `hud-lanes.js:494-498`: the inventory strip, the portrait group, Punch and Block, the hearts).
+The timer's `.hidden` is `opacity: 0` (`hud.css:523-526`), so a hidden timer still counts. **Every decision reads
+the timer's unmoved rect** (round 4 n3): its rect with `body.has-doom-top` off, or its own height placed at its
+CSS `top`. A layout that moved the timer and then measured the moved timer could undo itself on the next
+relayout (relayouts fire on toasts, captions and resizes, `hud-lanes.js:1196-1226`).
 
-**Compact (`body.hud-compact`, `hud-lanes.js:87-93`, `:1058-1061`).** The objectives element is the pill, not a
-column, so the strip is used here and **only** here. `left: 8px; right: 8px` (zoomed), 22 px tall with the
-label and readout inside the track. Its `top` is 4 × zoom px below the lower bottom of the objectives pill and
-the music anchor (their shown rects), so 80 to 102 × zoom. **With a timer element** (shown or `.hidden`), the
-UI adds `body.has-doom-top` and the W1 rule moves the timer to the strip's bottom + 6 (`--doom-top-clear`),
-so the timer ends at 196 × zoom (216 in `cyberpunk`); there is no compact-only timer rule to outrank (the
-timer's only rules are `hud.css:500-526` and `ui-themes.css:749`). z-index 1030, so the objectives sheet
-(1300) covers it while it is open.
+**V, the right-hand rail (the default; wide screens, not `body.hud-compact`).**
+- `position: fixed; right: 14px` (the anchor's right edge), z-index **1030** (under the timer's 1040 and the
+  objectives' 1300, over the music anchor's 1010, which it never meets).
+- **Top:** the anchor's bottom + 8 × zoom (84 × zoom). **Bottom:** `dockTop` − 8 × zoom. **Length:** `min(bottom
+  − top, 480 × zoom)`, hung from the top, so a tall window gets a long bar and not a pole.
+- **Taken when** (1) the track (length − cap − 4 × zoom) is at least **120 × zoom** long, which leaves room for
+  six markers (DB13); (2) the rail's left edge (anchor right − 64 × zoom) is at least 8 px right of the
+  objectives column's **right edge** (only its right edge, never its height, as rev 3, so a collapse or expand
+  never changes the layout); and (3) the rail is 8 px clear of the timer's unmoved rect (the timer is centred,
+  so this never fails in the render; it is a cheap guard).
+- **The timer never moves** under V, and `body.has-doom-top` is not set. The notify lane's top is unchanged.
+- **What else is on the right, checked.** The music anchor is above the rail by construction. Punch and Block
+  (bottom right) and the inventory strip are in `dockTop`, so the rail ends 8 × zoom above the higher of them,
+  and follows them when they appear or the tray gains a scrollbar (`--tray-scrollbar`), through the existing
+  relayout (MutationObserver and resize, `hud-lanes.js:1217-1224`). `#toggle-buttons-container` and
+  `.phone-access-button` have no box today (§0.1); if either gains one, it is in `TOP_BAR` or the bubbles'
+  list already, and DT4 (a) catches a meeting. The music panel, when open, covers the rail's top (`top: 82px`,
+  z-index 9999 over 1030); that is a transient panel the player opened, and nothing is lost under it.
+  Minigames, dialogs and the laptop and VM popups (z-index 2000 and up) cover it as they cover the HUD.
+- **The lanes keep clear of the rail** (the one change in `hud-lanes.js` beyond the selector). The notify lane
+  runs down the right from under the top bar, where the rail is, and toasts are above everything (z-index 2001),
+  so a toast would hide the rail. `measureHud` measures `#doom-bar.doom-bar--rail` on its own (it is **not** in
+  `TOP_BAR`, so it never enters `topBarBottom`) and returns `rightRailLeft`, its shown rect's left, or `vw` when
+  there is none. `computeLanes` gains that one optional input: on a wide screen the notify lane's right edge is
+  `min(vw − DESKTOP_RIGHT, rightRailLeft − LANE_GAP)` and its width `min(notifyWidth, that edge − clearLeft)`
+  (today `:177-183`); the message lane's side margin is `max(SIDE_GUTTER, vw − rightRailLeft + LANE_GAP)` on
+  both sides, so it stays centred (`:184-186`). With no rail both are today's numbers (D5, DT4 (i)). The
+  narrowest notify lane in the render is 285 px (900x600, zoom 1.5), against 600 at zoom 1 on a 1280 px window.
+- **NPC bubbles** keep their own HUD avoid list (`HUD_SELECTORS`, `systems/npc-world-bubbles.js:92-101`).
+  `#doom-bar` joins it, so bubbles never draw under the bar in any layout. Without the bar the selector
+  matches nothing (D9, DT4 (f); owner DB-D2) (rev 3 n1).
 
-- **The lanes.** `#doom-bar` joins `TOP_BAR` (`hud-lanes.js:459`). In every layout the bar's top is under
-  `vh / 2`, so `measureHud` (`:485-493`) takes its bottom into `topBarBottom`, and the notify lane
-  (`computeLanes`, `:148`: `max(topBarBottom, 78 × zoom) + LANE_GAP`) sits just under the lowest of the bar and
-  the timer (moved or not), never lower. The **bar** ends within the top 120 × zoom px in every layout except
-  the recorded baselines (DT4 (b)); the **notify lane** may sit lower when a timer exists, because it goes
-  under the timer (DT4 (g)). The bar's own place depends only on the objectives, the timer and the music
-  anchor, never on `topBarBottom`, so there is no measuring loop. Without the bar, `shownRect(null)` is
-  `null` and the lanes are unchanged (D5).
-- **Render check (rev 4).** `/data/tmp/scratch/ded-doom4/render4.mjs` re-runs the round 3 reviewer's
-  headless render (`/data/tmp/scratch/ded-doomR3/page.html`: the real `ui-themes.css`, `hud.css`,
-  `objectives.css`, `music-widget.css`) with this section's rule, for `general` and `cyberpunk`, the timer
-  present and absent, the VM button on and off, 900x600 to 1920x1080 at zoom 1, 1.5, 2 and 3, and compact
-  390x844, 800x600 and 844x390 at zoom 1, 1.5 and 2: **196 rows, 0 bars over 120 × zoom and 0 intersections
-  with the objectives, the timer or the anchor**, outside the baselines (W3, where the anchor already overlaps
-  the objectives; the 844x390 zoom 2 phone). W1 bars end at 40 × zoom, W2, W3 and strip bars at 106 or 102 ×
-  zoom. Fonts fall back to Courier, so widths are approximate; heights come from borders and padding.
-- **NPC bubbles** keep their own HUD avoid list (`HUD_SELECTORS`, `systems/npc-world-bubbles.js:92-100`, which
-  lists `#scenario-timer-display`). `#doom-bar` joins it, so bubbles never draw under the bar. Without the bar
-  the selector matches nothing and the list is unchanged in effect (D9, DT4; owner DB-D2) (n1).
-- **Proof (DT4):** a recorded HUD at 900x600, 1000x700, 1100x700, 1280x720, 1920x1080, 390x844 and 844x390,
-  with the timer shown, `.hidden` and absent, the objectives panel expanded and collapsed, at `--hud-zoom` 1,
-  2 and 3 (compact 1 and 2), the VM button on and off, in the default (`general`) theme, plus one row per size
-  in `cyberpunk` (the 28 px frame). It asserts:
-  - (a) zero intersections between `#doom-bar` and the objectives panel, the timer (moved or not) and the music
-    anchor, except in a W3 case where the anchor itself already intersects the objectives (baseline);
-  - (b) the **bar's own box** ends within the top 120 × zoom px, except where the timer move's limit applies
-    (baseline);
-  - (c) the notify lane's top is no lower than `max(bar bottom, timer bottom) + LANE_GAP`;
-  - (d) the layout (W1, W2, W3 or strip) does not change when the objectives panel collapses or expands;
-  - (e) the timer's top is unchanged when `doom` is absent;
-  - (f) a bubble placed under the bar is moved off it;
-  - (g) with a timer, the notify lane's top is no lower than the (moved) timer's bottom + `LANE_GAP`.
-  Each baseline row is listed in the test by size, zoom and theme, so a new one fails.
+**Fallback for short wide screens: horizontal, under the music button.** When V is refused (in the render
+only for a raised HUD zoom on a short window: 900x600, 1000x700 and 1100x700 at zoom 2 and 3, and 1280x720 at
+zoom 3; never at zoom 1 or 1.5, never at 1920x1080), the bar is horizontal, in the same skin: label left, the
+28 px track, readout right, at most 240 × zoom wide, the fill growing to the right with the markers above it.
+`#doom-bar:not(.doom-bar--rail)` is in `TOP_BAR` (`hud-lanes.js:459`), so these forms enter `topBarBottom` and
+the notify lane goes under them, as in rev 4.
+- **W2, beside the timer** (rev 4, unchanged but for the thickness). Top = the anchor's bottom + 4 × zoom (80 ×
+  zoom); right edge = the anchor's; left limit = `max(objectivesRight, timerRight) + 8` when the timer's unmoved
+  rect reaches below `top − 8`, else `objectivesRight + 8`; width = `min(240 × zoom, anchorRight − leftLimit)`.
+  Under 160 × zoom the label is dropped (`doom-bar--nolabel`; it stays in the accessible name). It ends at 108 ×
+  zoom (112 in `cyberpunk`). The timer does not move.
+- **W3, the anchor-width pill**, when W2 would be under 96 × zoom wide: the collapsed form (icon and readout),
+  exactly the anchor's width (132 or 202 × zoom), right edge on the anchor's, at W2's top. **It no longer moves
+  the timer** (rev 5): if the pill would come within 8 px of the timer's unmoved rect, it goes 4 × zoom below the
+  lower of the anchor and the timer instead ("W3-under"). W3 arises **only** when the anchor already overlaps the
+  objectives column (a W2 width under 96 × zoom with an anchor at least 132 × zoom wide), so the pill is partly
+  under the objectives (z-index 1300 over 1030). That is a degenerate HUD (zoom 3 at 1100 px wide or less, and
+  1280x720 at zoom 3 in `cyberpunk`); DT4 records W3 rows as baselines for (a), and W3-under rows for (a) and
+  (b) (the pill ends below 120 × zoom). They are not designed around.
+- **W1 is dropped.** Rev 4's top-centre bar moved the timer and sat in the middle of the screen, the opposite of
+  the owner's note; every size and zoom that took W1 in rev 4's render takes V in rev 5's.
+- So **on a wide screen nothing moves the timer.** Round 4's n2 (the W3 timer move leaving a 900x600 screen
+  at zoom 3) and n3 (W3's conditional move flip-flopping) **vanish**: both were about W3 moving the timer.
 
-The rest is as rev 1:
+**Phones (`body.hud-compact`, `hud-lanes.js:87-93`, `:1058-1061`): the strip, as rev 4.** The objectives element
+is the pill, not a column. The strip is `left: 8px; right: 8px` (zoomed), in the same skin, **28 px tall** (32
+in `cyberpunk`; rev 4's 22 px had no room for the thin frame's text channel), the label and readout in 10 px
+theme font inside the track. Its `top` is 4 × zoom below the lower bottom of the objectives pill and the music
+anchor: 80 × zoom in every render row, so it ends at 108 × zoom (112 in `cyberpunk`). A vertical rail is not used on phones: the right edge there holds the anchor and
+Punch and Block, and the notify lane is full width.
+- **With a timer element** (shown or `.hidden`) the UI adds `body.has-doom-top`, and one rule in the doom
+  stylesheet moves the timer under the strip: `body.has-doom-top #scenario-timer-display { top:
+  var(--doom-top-clear, 46px); }`, with `--doom-top-clear` on `body` set to the strip's measured bottom divided
+  by the timer's zoom, plus 6, as `setPx` does (`hud-lanes.js:519-521`). The selector outranks
+  `[data-ui-theme] #scenario-timer-display` (`ui-themes.css:749`), which sets no `top`, and nothing writes the
+  timer's `style.top`. The class is added only by the installer, so without `doom` the timer never moves (D3).
+  The timer's real box is themed (an 18 px frame in the default skin, 28 in `cyberpunk`, `ui-themes.css:29-33`,
+  `:125`), 88 × zoom tall (108).
+- **The move is unconditional** when a timer element exists, and its one condition, **the move's limit**, reads
+  the timer's unmoved rect (n3): the timer moves only if the moved timer still ends at least 8 px above the
+  viewport's bottom. If not (only 844x390 at zoom 2 in the render), the strip goes 4 × zoom under the unmoved
+  timer, and DT4 records that row as a baseline for (b). DT4 (h) checks that two relayouts in a row give the
+  same layout and timer top.
+- z-index 1030, so the objectives sheet (1300) covers the strip while it is open.
+
+**Render check (rev 5).** `/data/tmp/scratch/ded-doom5/render5.mjs` (adapted from rev 4's
+`ded-doom4/render4.mjs`; page `ded-doom5/page5.html`) loads the real `ui-themes.css`, `hud.css`, `objectives.css`,
+`music-widget.css` and `notifications.css`, with the objectives panel, the timer, the anchor (VM, music, menu),
+the inventory strip, Punch and Block, and a **real rail element** styled from the skin's variables as above. It
+places the rail by this section's rule and measures it; it takes the lanes from the real `computeLanes`
+(imported from `hud-lanes.js`) with the rail clearance above; the horizontal forms and the strip are computed
+from measured rects as in rev 4, at the 28 px thickness. Rows: `general` and `cyberpunk`, the timer present and
+absent, Punch and Block on and off, the VM button on and off, 900x600 to 1920x1080 at zoom 1, 1.5, 2 and 3, and
+compact 390x844, 800x600 and 844x390 at zoom 1, 1.5 and 2 (output `ded-doom5/out5-rev5.txt`): **392 rows, 0
+failures outside the baselines**: no intersection with the objectives, the timer, the anchor, Punch and Block,
+the inventory strip, the notify lane or the message lane; every bar inside the screen; every rail ending 8 ×
+zoom above the dock; every horizontal bar and strip within 120 × zoom. Layouts: V 208, W2 56, W3 28, W3-under
+28, strip 68, strip-low 4. Rail tracks run from 240 to 666 px. Baselines: the 56 W3 and W3-under rows (the
+anchor already over the objectives) and the 4 strip-low rows (844x390, zoom 2). Fonts fall back to Courier, so
+text widths are approximate; boxes come from borders, padding and the fixed cap.
+
+**Proof (DT4, rev 5):** a recorded HUD at 900x600, 1000x700, 1100x700, 1280x720, 1920x1080, 390x844 and 844x390,
+with the timer shown, `.hidden` and absent, the objectives panel expanded and collapsed, at `--hud-zoom` 1, 2
+and 3 (compact 1 and 2), the VM button on and off, **Punch and Block on and off**, in the default (`general`)
+skin, plus one row per size in `cyberpunk` (the 28 px frame, 10 px thin frame). It asserts:
+- (a) zero intersections between `#doom-bar` and the objectives panel, the timer (moved or not), the music
+  anchor, `#combat-buttons` and `#inventory-container`, except the W3 baseline rows;
+- (b) the bar's box is inside the viewport; a rail ends at least 8 × zoom above `dockTop` and is at least 120 ×
+  zoom of track; a horizontal bar or strip ends within the top 120 × zoom px, except the W3-under and the
+  844x390 zoom 2 baselines;
+- (c) with a rail, the notify lane's top equals its value without `doom`, its right edge is at most the rail's
+  left − `LANE_GAP`, and the message lane does not meet the rail; with a horizontal bar, the notify lane's top
+  is no lower than the bar's bottom + `LANE_GAP`;
+- (d) the layout (V, W2, W3 or strip) does not change when the objectives panel collapses or expands;
+- (e) the timer's top is unchanged when `doom` is absent, **and in every wide layout** (V, W2, W3);
+- (f) a bubble placed under the bar is moved off it;
+- (g) on a phone with a timer, the notify lane's top is no lower than the moved timer's bottom + `LANE_GAP`;
+- (h) two relayouts in a row give the same layout and the same timer top (round 4 n3);
+- (i) with no `doom`, `measureHud` returns `rightRailLeft = vw` and `computeLanes` gives today's lanes.
+Each baseline row is listed in the test by size, zoom and theme, so a new one fails.
+
+The rest is as rev 1, placed for the rail:
 - **The readout is words or a number the mission chooses** (`display`, §2.1): a percentage, a value with a
-  unit ("2 ft") or the band's name ("Rising"). Never a countdown.
-- **Style** from a short list (`plain`, `tide`, `doom`, `exposure`), as CSS custom properties under the bar's
-  root class, light and dark. v1 builds `plain` and `tide`.
+  unit ("2 ft") or the band's name ("Rising"). Never a countdown. On the rail it is the cap.
 - **The card** (activate the bar's button): label, readout, the mission's one-line description, each
-  threshold with its label and passed state, the last three rises with their reasons. Closes on Escape, a
-  second activation or a tap outside.
-- **Collapsed form** (Q9): a pill (icon and readout), from the card or the Display menu. Never hidden.
+  threshold with its label and passed state, the last three rises with their reasons. It opens to the rail's
+  left, top-aligned with the cap (under a horizontal bar, below it). Closes on Escape, a second activation or a
+  tap outside.
+- **Collapsed form** (Q9): from the card or the Display menu. On the rail it is the cap alone, in place (the
+  track hides); in the horizontal forms it is the pill (icon and readout). Never hidden.
 
 ### 1.2 Threshold markers
 
-- A notch at each threshold's level with a small shape above it (diamond by default; `bell`, `skull`, `door`,
-  `eye`, `wave`, `alarm`). A passed marker changes shape (outline to filled, with a tick) as well as colour.
-- Hover or focus shows the label ("50: the circle stirs"). With the mission-level boolean
+- A notch at each threshold's level: a 2 px `--ui-bar-track` line across the fill, the health bar's notch
+  technique (`.health-bar-track::after`, `ui-themes.css:642-649`), but at the thresholds' levels, not every
+  fifth. Beside it, a small glyph: on the rail in the 12 px gutter to the track's **left**; on a horizontal bar
+  above the track.
+- **Glyphs use existing art only (Q7 (a), rev 5).** The default is a CSS diamond (8 px, a `--ui-bar-frame`
+  outline, filled with `--doom-fill` once passed). A threshold's `icon` (and the bar's own, for the pill) maps to
+  an icon that already exists in `assets/icons/`: `skull` to `ransom_skull.png` (24 px), `alarm` to
+  `mark-exclamation.png` (16), `eye` to `visible.png` (8), `door` to `padlock_32.png` (32), each drawn at most
+  12 px, `image-rendering: pixelated`. `bell` and `wave` have no existing art, so they draw the diamond in v1
+  (the key stays valid; new art is Q7 (b), later). A passed marker changes shape as well as colour: the diamond
+  fills, an icon is shown at full opacity instead of 0.45, and `mark-tick.png` (16 px, drawn at 8) sits on it.
+- **Labels sit to the rail's left, in a tooltip, never on the bar:** hover a marker for its label ("50: the
+  circle stirs") in the skin's panel frame, left of the rail at the marker's height; focusing the bar shows the
+  next mark's tooltip (the markers are inside the bar's button, so they take no focus of their own); every label
+  is in the card and the next one in the meter's `aria-valuetext` (§1.4). With the mission-level boolean
   `doom.hideLabelsUntilNear: true` (§2.1; default false), every not-yet-passed marker's label reads "?" until
   the level is within 15 % of `max` below it (Q10). The label is a spoiler, not a secret: the bootstrap
   still carries it and the browser hides it. One key per mission, no per-threshold form (n7).
@@ -359,14 +482,16 @@ means, and nothing nags.
 | What happened | Bar | Sound | Toast (notify lane) | Screen reader |
 |---|---|---|---|---|
 | **Drift** | the fill creeps; no pulse | none | none | none (the value is there on focus) |
-| **A rise** (a source) | the fill grows over about 0.6 s, the edge glows once, "+N" for 2 s | `playUISound('alert')`, quieter (Q7) | "**The tide rises.** <reason>", unless the source has `toast: false` | the same text, polite |
-| **A threshold passed** | the marker fills with a tick and pulses once; the bar shakes 2 px once | the same swell | "**<threshold label>**" plus the threshold's `toast` line; **always shown**, also when drift crossed it | the toast text, polite |
+| **A rise** (a source) | the fill grows over about 0.6 s in 8 steps (up the rail), the frame glows once with the skin's `--ui-glow-filter`, "+N" for 2 s beside the cap | `playUISound('alert')`, quieter (Q7 (a), settled) | "**The tide rises.** <reason>", unless the source has `toast: false` | the same text, polite |
+| **A threshold passed** | the marker fills with a tick and pulses once; the bar shakes 2 px once (sideways on the rail) | the same swell | "**<threshold label>**" plus the threshold's `toast` line; **always shown**, also when drift crossed it | the toast text, polite |
 | **A fall** (Q1) | the fill shrinks over 0.6 s; "−N" | `confirm` | "**The tide slackens.** <reason>" (unless `toast: false`) | polite |
 
 - **`toast: false` per source (m9):** the bar pulses and the live region speaks, but no toast. For a
   SAFETYNET "Exposure" meter with many small sources. Threshold toasts are never suppressed.
-- No flashing red, no ticking, no heartbeat. **Reduced motion** (`prefers-reduced-motion: reduce`): no glow,
-  pulse or shake; the fill jumps.
+- No flashing red, no ticking, no heartbeat; the health bar's quarter-health pulse is not copied. **Reduced
+  motion** (`prefers-reduced-motion: reduce`): no glow, pulse or shake, and no stepped transition; the fill
+  jumps. One `@media (prefers-reduced-motion: reduce)` block in the doom stylesheet, as
+  `ui-themes.css:1623-1628` does for the desktop wipe, plus the JS check before adding an animation class.
 - Rises within 1.5 s share one toast with both reasons and the summed amount.
 - Toasts wait for a chat or minigame to close (the notify lane's hold rule); the bar updates at once.
 - **Before `showWhen` (n11).** While the bar is not yet shown, levels still change and crossings still run
@@ -382,10 +507,13 @@ means, and nothing nags.
   is "<label>: <readout>, details" ("Tide: 2 ft, details"). The meter is a **child** `<div role="meter">`
   with `aria-label` the mission's `label`, `aria-valuemin="0"`, `aria-valuemax` = `max`, `aria-valuenow` the
   level, and `aria-valuetext` the readout plus the next mark ("Tide: 2 ft. Next: the circle stirs at 3 ft."),
-  the `health-ui.js:48-53` pattern. No element has two roles.
+  the `health-ui.js:48-53` pattern. No element has two roles. The rail is drawn vertically but its roles,
+  name and values are the same in every layout (`role="meter"` takes no orientation).
 - Rises and passed thresholds are announced in one polite live region; drift never.
 - Every marker has a text label (DB11 ❌); the passed state is a shape change too.
-- Contrast: fill against track 3:1; readout 4.5:1, both themes. UK English in engine strings.
+- Contrast: fill (`--doom-fill`) against `--ui-bar-track` 3:1; the readout (`--ui-text`) against
+  `--ui-bar-track` 4.5:1; checked in all seven skins for `plain` and `tide` (DB-D2). UK English in engine strings.
+- The cap's cut readout (ellipsis) is never the only copy: the whole readout is in the accessible name.
 
 ### 1.5 Engine-owned strings
 
@@ -403,7 +531,7 @@ means, and nothing nags.
   "label": "Tide",
   "description": "The tide is rising in the undercroft. Mistakes bring it in sooner.",
   "style": "tide",                       // plain | tide | doom | exposure (default plain)
-  "icon": "wave",
+  "icon": "wave",                       // v1 draws existing icons only: skull, alarm, eye, door; others the diamond (§1.2)
   "max": 100,                            // positive integer, at most 1000; the level is an integer 0..max
   "start": 10,                           // integer, 0 <= start < max (default 0)
   "showWhen": "eh_briefing_done",        // optional (Q12): the bar draws once this global is true; default shown
@@ -585,7 +713,7 @@ fall-under-drift case to the vectors.
 | speed the drift (spam ticks) | no effect | each tick adds at most the server time since the last, capped at the 90 s grace |
 | pass a threshold without its level | impossible | crossings come only from the server's level |
 | open a threshold's door before its level with a hand-made `POST unlock` (`method: "pin"` or `"password"`, empty or missing attempt) | refused, **once main's blank-`requires` fix has landed** (a dependency, §3.5; R3-M1) | today `requires.to_s == attempt.to_s` passes `"" == ""` (`game.rb:5313-5316`, objects `:5438-5441`); after the fix a blank `requires` never validates. DT14 and bridge step 6 check it |
-| open a threshold's door by another method | refused for `pin`/`password` (`unlock_method_matches_lock?`, `game.rb:5159-5161`, `:5283`) | DB20 ⚠️ a threshold-only room whose lock type opens without an answer (`key` to a lockpick, client-trusted `rfid`, `biometric`, `bluetooth`, `ble`) |
+| open a threshold's door by another method | refused for `pin`/`password` (`unlock_method_matches_lock?`, `game.rb:5159-5161`, `:5283`) | DB20 ⚠️ a threshold-only room whose lock type opens without its answer (`key` to a lockpick; `rfid` **with** an `access` list, which any held card the list admits opens, `game.rb:4507-4510`; client-trusted `biometric`, `bluetooth`, `ble`). An `rfid` lock with a blank `requires` and **no** `access` list refuses everything (`:4504-4505`, `rfid_requires_card` nil for an empty `requires`, `:4530-4531`), so it is safe (round 4 n1) |
 | run a threshold's server actions twice | no | `crossed` is checked under the lock |
 | run a threshold's client effect twice | no (at most once) | the browser marks `doom_ran:<token>` before running, as the case does (§3.4) |
 
@@ -744,18 +872,27 @@ Seeded in `initialize_player_state` only for a doom scenario (beside `game.rb:83
   refuses every attempt at a blank secret. Today it does not: the door branch's `pin`/`password` case is
   `room['requires'].to_s == attempt.to_s` (`game.rb:5313-5316`) and the object branch's is the same
   (`:5438-5441`), so an empty or missing `attempt` opens it (`games_controller.rb:1244`, `:1257-1258`). The
-  gap exists on main too. **BE0 is landing the fix on main as its own train**: one helper used by the door
-  path and the object path, covering combination, cryptex and the other lock types, and removing the
-  plain-text log of the required secret (`:5440`). The doom build does **not** re-implement it. The build
-  merges main once that fix has landed and **before DB-C starts** (§7), and DB-C's DT14 verifies it. If the
-  fix has not landed when DB-C is due, DB-C waits; a threshold's door is not safe without it.
+  gap exists on main too. **The fix is T517, commit `72ddf5a4f`** (round 4 n4), landed on main by BE0 as its
+  own train: "a blank `requires` never validates" for `pin` and `password`, on the door path and the object
+  path (the other lock types already refuse a blank; see below), and **unlock logs print no secret**. Today four
+  lines print a secret or an attempt: `game.rb:5253` (every attempt), `:5265` (a room's `requires`), `:5376` (an
+  object's `requires`) and `:5440` (the object password check, required and attempt). The doom build does
+  **not** re-implement any of it. The build merges main once T517 has landed and **before DB-C starts**; DB-C's
+  start gate is `git merge-base --is-ancestor 72ddf5a4f HEAD` (§7), and DB-C's DT14 verifies the behaviour. If
+  the gate fails when DB-C is due, DB-C waits; a threshold's door is not safe without it. (`72ddf5a4f` was in
+  no local clone when round 4 and rev 5 were written; the gate is the check.)
   - **Other lock types, checked (rev 4).** `key`: `requires.present? &&` (`:5291`, object `:5417`), refuses a
     blank. `combination`, `cryptex`: `lock_answer_matches?` gives nil for a blank secret or attempt
     (`:5164-5181`), refuses. `flag` (objects): `actual_flag.present? &&` (`:5435`), refuses; a door with
     `flag` falls to the `else` refusal (`:5322-5324`). So `pin` and `password` are the only blank-answer
-    holes. The other types have **no answer at all** to blank: `lockpick` opens any key lock
-    (`:5294-5299`); `rfid` without an access list, `biometric`, `bluetooth` and `ble` trust the client
-    (`:5301-5312`). They are not part of the fix, and a threshold's door must not rely on them (DB20 ⚠️).
+    holes. Some types open **without their answer**: `lockpick` opens any key lock the server sees as held
+    (`:5294-5299`, `has_lockpick_in_inventory?`, `:920-933`); `rfid` **with** an `access` list opens to any held
+    card the list admits (`rfid_lock_passes?`, `:4507-4510`); `biometric`, `bluetooth` and `ble` trust the client
+    (`:5307-5312`, objects `:5424-5427`). They are not part of the fix, and a threshold's door must not rely on
+    them (DB20 ⚠️). **`rfid` without an `access` list is safe** (round 4 n1, rev 4 had it backwards): it goes to
+    `rfid_requires_held?` (`:4504-4505`), and `rfid_requires_card` returns nil for an empty `requires`
+    (`:4530-4531`), so a blank-`requires` `rfid` lock with no `access` refuses every attempt. (The code comment
+    at `:5300-5301`, "client-trusted as before", is stale; that is for the code's owner, not this design.)
   - **Object note for BE0's helper.** The object `pin`/`password` case has no `return true unless
     lock_in_force` (unlike `key`, `lockpick`, `rfid`, `combination` and `cryptex`, `:5414-5450`), so an unlocked object with a
     blank `requires` passes today only by `"" == ""`. DT14 checks that such an object (`locked: false`) still
@@ -907,7 +1044,7 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
 | DT1 Grep over `scenarios/` for `doom`, `doom_add`, `#doom_add`, `statsWhen`, `doom_level`, `doom_threshold_`, `doom_ran:`, `doom_sent:`, excluding the showcase: empty | D4 | DB-A, again at DB-G |
 | DT2 Node boot, no `doom`: zero listeners, `window` keys, DOM nodes, `body` classes, intervals, fetches and `writeGlobal` calls; the same with a saved game | D1, D7 | DB-D1 |
 | DT3 Import every new module in a bare context: no side effects | D2 | DB-D1 |
-| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar`; bubble placement equal with and without it (`HUD_SELECTORS`); **the recorded HUD of §1.1 (seven sizes with 844x390, timer shown, `.hidden` and absent, objectives expanded and collapsed, zoom 1, 2 and 3, VM button on and off, `general` plus a `cyberpunk` row per size): asserts (a) to (g), with the baseline rows listed by name**; the action key table test green | D4, D5, M6, R2-M2, R3-M2, n1 | DB-D2 |
+| DT4 `computeLanes`/`measureHud` equal with and without an absent `#doom-bar` (`rightRailLeft = vw`); bubble placement equal with and without it (`HUD_SELECTORS`); **the recorded HUD of §1.1, rev 5 (seven sizes with 844x390, timer shown, `.hidden` and absent, objectives expanded and collapsed, zoom 1, 2 and 3, VM button on and off, Punch and Block on and off, `general` plus a `cyberpunk` row per size): asserts (a) to (i): no intersection with the objectives, the timer, the anchor, Punch and Block or the inventory strip; the bar inside the viewport, a rail 8 × zoom above the dock with at least 120 × zoom of track, horizontal forms within 120 × zoom; the notify lane's top unchanged and its right edge clear of the rail, the message lane clear of it; layout stable on collapse; the timer's top unchanged in every wide layout; bubbles; the phone strip's moved timer; two relayouts equal; no-doom lanes unchanged; with the baseline rows (W3, W3-under, 844x390 zoom 2) listed by name**; the action key table test green | D4, D5, M6, R2-M2, R3-M2, n1, Q7, round 4 n3 | DB-D2 |
 | DT5 Rails: bootstrap and `player_state` byte-identical for `test_simple_success`, m01, sis01 and one deduction fixture; no `doom` key in their sync, door, verdict and finish answers; routes 404; deduction route answers and `player_state` unchanged after the extraction | D5, D6, D7, D9 | DB-C |
 | DT6 CSS: not linked by the layout; every selector under the D3 list | D3 | DB-D2 |
 | DT7 Corpus diff: DT0's runs repeated; zero changed lines outside the showcase | D8, D9 | DB-E |
@@ -917,7 +1054,7 @@ else is dormant until a scenario names it: the `doom_add` case, the `#doom_add` 
 | DT11 Node: `#doom_add:x` in a chat with no `doom` block does nothing but warn (no request, no global) | D4 | DB-D1 |
 | DT12 Node: `applyServerWrites` with an answer lacking `doom` calls nothing new; with `doom` and no `window.doomBar` it does not throw | D5 | DB-D1 |
 | DT13 Rails: `reset` and `new_session` on a doom game leave a fresh record (level `start`, nothing crossed, no effects) and the memos reseeded; on a doom-free game no doom keys appear | D6, m7 | DB-C |
-| DT14 Rails, **dependency check only** (R3-M1): with main's blank-`requires` fix merged, a locked `pin` door and a locked `pin` object with no `requires` refuse `method: "pin"` with a missing attempt and with `attempt: ""`; the same for `password`; a `pin` door with a `requires` still opens to its PIN and refuses a wrong one; an unlocked (`locked: false`) object with a blank `requires` still opens through `method: "unlocked"`; a threshold's `unlock_door` still opens the culvert. It calls `validate_unlock` and the `unlock` route as they are and re-implements nothing; if main's own tests already cover a row, DT14 names that test instead of repeating it | §3.2, §3.5 | DB-C |
+| DT14 Rails, **dependency check only** (R3-M1): with main's blank-`requires` fix merged, a locked `pin` door and a locked `pin` object with no `requires` refuse `method: "pin"` with a missing attempt and with `attempt: ""`; the same for `password`; a `pin` door with a `requires` still opens to its PIN and refuses a wrong one; an unlocked (`locked: false`) object with a blank `requires` still opens through `method: "unlocked"`; a threshold's `unlock_door` still opens the culvert; T517's refusal of a blank reaches the pad as a **wrong PIN**, not a scope refusal (a scope refusal sets `cancelled: true` and shows no hint, `pin-minigame.js:508-519`; bridge step n5's "first toast carries the hint" catches it in the browser), and no unlock log line prints a `requires` or an attempt (round 4 n4). It starts only once `git merge-base --is-ancestor 72ddf5a4f HEAD` passes. It calls `validate_unlock` and the `unlock` route as they are and re-implements nothing; if main's own tests already cover a row, DT14 names that test instead of repeating it | §3.2, §3.5 | DB-C |
 
 **Behaviour tests (feature on):** the model vectors (DB-B), including M1's example (`start 0`, `until 25`,
 drift 20, +30 gives 50) and a fall under drift; `doom/add` applies once per `n`, refuses `n <= applied`
@@ -964,7 +1101,7 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB8 | ❌ / ⚠️ | ❌ anything but the server writes a server doom global: a `set_global` of `doom_level`, `doom_threshold_*` or a threshold's top-level `set_global` key elsewhere, an ink assignment of one, either in `exportGlobals`' import side; any authored use of `doom_ran:`/`doom_sent:`. ⚠️ a `set_global` inside a threshold's `confirm_action.onConfirm` (client-written) read by a door gate, a server-run condition or `concludeRequires` (M5) |
 | DB9 | ❌ | a threshold's `actions` (or its confirm's `onConfirm`) hold a type outside §2.1's list: in particular `give_item`, `doom_add`, `grant_fact`, `grant_facts`, `deduction_tamper`, `verdict`, `lose_ally` (M4, m11); an action key outside `action_key_table.json` |
 | DB10 | ❌ / ⚠️ | under `reveal: "end"`, an `at: "verdict"` `doom_add` whose amount differs between twin outcome lists (shared or per-suspect): ❌, or ⚠️ when the action sets `"revealsOutcome": true` (m5) |
-| DB11 | ❌ | a threshold with no `label`; `display: band` with no bands or a first band not at 0 |
+| DB11 | ❌ / ⚠️ | ❌ a threshold with no `label`; `display: band` with no bands or a first band not at 0. ⚠️ (rev 5) a readout that can be longer than 7 characters (a band label, or a `unit` readout at `max`): the rail's 64 px cap cuts it with an ellipsis (§1.1); the whole text stays in the tooltip, card and accessible name |
 | DB12 | ⚠️ / ❌ | ⚠️ a source never used; a threshold nothing can reach (`start + sum(positive amount x repeat) + (until - start) < at`). ❌ when that unreachable threshold is the only opener of a room ("only opener" as defined in DB20) |
 | DB13 | ⚠️ | more than six thresholds; two closer than 4 % of `max` |
 | DB14 | ❌ | `drift.perMinute` not a positive number; `drift.until` not an integer in `start..max`; `drift.from` not a declared global; `pauseIn` holding a value outside `vm`, `conversation`, `minigame` |
@@ -973,17 +1110,19 @@ It returns `[]` at once unless the scenario has a `doom` key, a `doom_add` actio
 | DB17 | ⚠️ | `driftBelowMarks: true` and `drift.until >= ` the first threshold's `at` (the lodge's D18: patience alone never reaches a mark) (m11) |
 | DB18 | ❌ | a source named both in a deduction list and in a client-run list **or an ink `#doom_add:` tag** (n3). The server refuses it from the browser (`serverOnly` is "named in any deduction list", §3.5), and a server-run apply would make the next client `n` read as a replay. Use two sources |
 | DB19 | ⚠️ | `statsWhen` present while the engine does not read it (until DB-J lands): "statsWhen is ignored in v1; use a hidden variant (§4.1)" |
-| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `rfid` without an `access` list, `biometric`, `bluetooth` or `ble` (client-trusted, `:5301-5312`); use `pin` or `password` with no `requires`, which main's fix refuses (§3.5, R3-M1) |
+| DB20 | ❌ / ⚠️ / credit | **A threshold's door (R2-M1).** *Credit:* a threshold's **top-level** `unlock_door` counts as an opener of its `room_id`. `check_pin_locks`' "locked PIN lock with no PIN" warning (`validate_scenario.rb:2650-2653`) is skipped for that room, through the guarded line in D9. When the graph is drawn (without `--no-graph`), `generate_dungeon_graph.rb` draws the threshold as the room's opener, and with no `doom` the graph is unchanged. ❌ `room_id` missing or naming no room. ❌ the room is a server-split gated room (mirror of `gate_splits?`). The existing split check reads only `target_room`, `roomId`, `room` and `connectedRoom` (`validate_scenario.rb:7832`) and so misses `room_id`, which is `unlock_door`'s only key (`validate_social/deduction.rb:3023`). ❌ `unlock_door` or `unlock_object` inside a threshold's `confirm_action.onConfirm`: that runs in the browser only, so the server never unlocks and refuses the room. ❌ the threshold is the room's only opener and DB12 finds it unreachable. ⚠️ the room is not locked, so the action does nothing. **"Only opener" (n3)** means the room's opener set, computed by DB-E, holds this threshold's `unlock_door` and nothing else. The set is: (1) the lock's own non-blank `requires` (a PIN, password, key, combination or cryptex answer, or an `rfid` lock's `requires` card ids), **and an `rfid` lock's `access` list**, which admits any held card it names (`game.rb:4507-4510`; round 4 n1); (2) every `unlock_door` with that `room_id` anywhere outside `doom.thresholds` (triggers, `eventMappings` actions, item and object action lists, `confirm_action.onConfirm`s, the deduction lists, so DL routes count); (3) every ink `#unlock_door:<room>` tag (the scan `validate_social/deduction.rb:2292`, `:1233` already does); (4) every NPC `eventMappings[].unlockDoor` naming the room (`npc_mapping_unlocks_door?`, `game.rb:5717-5724`) and every NPC `unlockable` list holding it (`:5745-5746`); (5) every flag reward that opens it (`flagRewards`, the opener `check_pin_locks` names). Other thresholds' `unlock_door`s count as openers too, each with its own reach. ⚠️ a threshold's `unlock_door` carrying a `condition`: the runner evaluates it once at the crossing (`deduction_case.rb:563-565`) and the crossing is latched, so a condition false at that moment means the room never opens from this threshold (n3). ⚠️ the threshold is the room's only opener and the room's `lockType` opens without its answer: `key` (a lockpick opens it, `game.rb:5294-5299`), or `rfid` **with** an `access` list (any held card the list admits, `:4507-4510`), or `biometric`, `bluetooth` or `ble` (client-trusted, `:5307-5312`); use `pin` or `password` with no `requires`, which T517 refuses, or `rfid` with no `requires` and no `access`, which refuses everything (`:4504-4505`, `:4530-4531`) (§3.5, R3-M1, round 4 n1). Optionally (DB-E's call) the `key` case warns only when a lockpick can be held: a start item, a placed item or an NPC's `itemsHeld` |
 
 ## 7. The build in packets (m12)
 
 Each packet follows `docs/agents/DEDUCTION_BUILD_BRIEF.md`. Order: **A; B; C, D1, E in parallel; D2 after
 D1; H (Opus review of the server) after C; C's fixes; then F; then G; then I; J optional any time after D1.**
-**Before DB-C (R3-M1):** main's blank-`requires` fix (BE0's own train, §3.5) must have landed, and the
-orchestrator merges main into `build/deduction` after it lands and before DB-C starts. DB-C does not change
+**Before DB-C (R3-M1, round 4 n4):** T517 (`72ddf5a4f`, BE0's own train, §3.5) must have landed on main, and
+the orchestrator merges main into `build/deduction` after it lands and before DB-C starts. **DB-C's start gate:**
+`git merge-base --is-ancestor 72ddf5a4f HEAD` succeeds in the worktree; otherwise DB-C waits. DB-C does not change
 `validate_unlock`; its DT14 only verifies the fix is present. A, B, D1 and E do not depend on it.
 Shared files and their one owner: `core/game.js` (DB-D1, one install line), `state-sync.js` (DB-D1, one
-line), `ui/hud-lanes.js` (DB-D2, one selector), `apply-actions.js`, `chat-helpers.js` and
+line), `ui/hud-lanes.js` (DB-D2: the `TOP_BAR` selector `#doom-bar:not(.doom-bar--rail)`, the rail's
+`rightRailLeft` in `measureHud` and the one optional `computeLanes` input, §1.1), `apply-actions.js`, `chat-helpers.js` and
 `action_key_table.json` (DB-D1), `npc-world-bubbles.js` (DB-D2, one selector, n1), `game.rb` and
 `deduction_case.rb` (DB-C), `games_controller.rb` and `config/routes.rb` (DB-C), `scripts/validate_social.rb`
 (DB-E, the one `Doom.check` line), `scripts/validate_scenario.rb` (DB-E, the one guarded `check_pin_locks`
@@ -996,10 +1135,10 @@ unchanged, and any change goes back through DB-A's contract.
 |---|---|---|---|
 | **DB-A** Contract freeze | **Opus** (`opus55`) | the schema fragment for `doom` and the action; the `action_key_table.json` row text; the vectors `test/fixtures/doom/vectors.json` (start, sources, ticks with gaps, `from`, `until`, falls, crossings in order, M1's example, `n` replays); DT0; DT1 | vectors reviewed; DT0 numbers in the build log |
 | **DB-B** Pure model, JS and Ruby | **Sonnet** | `systems/doom-model.js`, `lib/break_escape/doom_model.rb` (level, drift, crossings, readout, aria text) over the vectors | both test files green; the two agree on every vector |
-| **DB-C** Server | **Sonnet**; **delta rounds after DB-H on Opus** (AGENTS.md: a delta touching access checks goes to Opus) | `app/models/break_escape/doom.rb` (record, `apply_doom_source!`, `doom_tick!`, crossings, `prune_doom_effects!`, `doom_client_view`); the runner extraction with a record getter and the `doom_add` branch; memos, unions, the sticky check, `serverCompletedOnly`; `add_server_writes_to_answer!`'s branch; the bootstrap strip and `savedDoom`; two routes (tick on the narrow row) | `test/models/break_escape/doom_test.rb`, `test/controllers/break_escape/doom_routes_test.rb` (§3.2 rows, the §5 behaviour list), DT5, DT10, DT13, **DT14 (verifies main's blank-`requires` fix; no change to `validate_unlock`)**; deduction Rails tests unchanged; rubocop clean |
+| **DB-C** Server | **Sonnet**; **delta rounds after DB-H on Opus** (AGENTS.md: a delta touching access checks goes to Opus) | `app/models/break_escape/doom.rb` (record, `apply_doom_source!`, `doom_tick!`, crossings, `prune_doom_effects!`, `doom_client_view`); the runner extraction with a record getter and the `doom_add` branch; memos, unions, the sticky check, `serverCompletedOnly`; `add_server_writes_to_answer!`'s branch; the bootstrap strip and `savedDoom`; two routes (tick on the narrow row) | `test/models/break_escape/doom_test.rb`, `test/controllers/break_escape/doom_routes_test.rb` (§3.2 rows, the §5 behaviour list), DT5, DT10, DT13, **DT14 (verifies T517, `72ddf5a4f`; no change to `validate_unlock`; start gate `git merge-base --is-ancestor 72ddf5a4f HEAD`)**; deduction Rails tests unchanged; rubocop clean |
 | **DB-D1** Browser runtime | **Sonnet** | `systems/doom-bar.js` (installer, `applyAnswer`, ticker with visibility and `pauseIn`, the `doom_add` client path with `doom_sent:`, `n` and the one-at-a-time queue, retry on network failure only, the doom routes' answers through `applyServerWrites` with the dispatch `clientTs`, effects runner with `doom_ran:` mark then run, events, `showWhen` with held toasts), `doom-strings.js`, the `doom_add` case and tag, the `applyServerWrites` line, the install line, `window.__test.doom` (read level and record view, apply a source, send one real tick) | DT2, DT3, DT9, DT11, DT12; `test/js/doom-bar.test.mjs` (no-drift crossing from a verdict answer, mark-then-run, clientTs ordering, offline replay of two lost rises in order, the `pauseIn` and visibility cases of §3.3, held toasts before `showWhen`) |
-| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, markers with `hideLabelsUntilNear`, card, pill, the W1/W2/W3 and compact layouts with their measured order (W2 beside the timer; W1, W3 and the strip move the timer, within the move's limit), `body.has-doom-top` with `--doom-top-clear`, themes, reduced motion), the `TOP_BAR` selector, the `HUD_SELECTORS` selector | DT4 (with the §1.1 recorded HUD, (a) to (g), the listed baselines), DT6; `test/js/doom-bar-ui.test.mjs` (aria, readout per format, marker shapes, batching, `toast: false`, reduced motion, held toasts) |
-| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB20, the `Doom.check` line, the guarded `check_pin_locks` line and the graph edge (DB20), DB-A's frozen schema fragment landed in `scenario-schema.json`, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
+| **DB-D2** Browser UI | **Sonnet** | `ui/doom-bar-ui.js` and `css/doom-bar.css` (button and child meter, the health bar's skin from the theme variables with no new art (§1.1 "The look"), the readout cap, markers (CSS diamond or an existing icon) with `hideLabelsUntilNear`, tooltips to the left, card, collapsed form; **the layouts in order: V the right rail, then W2 and W3 (neither moves the timer), and the compact strip** (the only layout that sets `body.has-doom-top` with `--doom-top-clear`, within the move's limit); every decision reads the timer's unmoved rect (round 4 n3); themes, reduced motion), the `TOP_BAR` selector `#doom-bar:not(.doom-bar--rail)`, `rightRailLeft` in `measureHud` and the one `computeLanes` input (§1.1), the `HUD_SELECTORS` selector. **Round 4 n2 and n3:** n2 (the W3 timer move off a 900x600 screen at zoom 3) is gone, because W3 no longer moves the timer; n3 (W3 flip-flop) is gone for the same reason, and its rule (measure the timer unmoved) is kept for the strip's limit and tested by DT4 (h) |
+| **DB-E** Validator | **Sonnet** | `scripts/validate_social/doom.rb` DB1 to DB20 (DB20's `rfid` case as rev 5 has it, round 4 n1: ⚠️ `rfid` **with** an `access` list; its `access` list and `requires` card ids are openers; no warning for `rfid` without `access`; DB11's readout-length ⚠️), the `Doom.check` line, the guarded `check_pin_locks` line and the graph edge (DB20), DB-A's frozen schema fragment landed in `scenario-schema.json`, a good and bad fixture per rule | `test/js/validator-doom.test.mjs`; DT7 |
 | **DB-H** Adversarial review of the server | **Opus** (`opus55`, "review" in the description) | after DB-C, **before DB-F**: forging (§3.2), double runs, lock order with the deduction routes, the narrow tick, reload races, the bootstrap strip, the opt-in invariants | `reviews/DOOM_BUILD_R1.md`; fixes; delta rounds until clean |
 | **DB-F** Showcase | **Opus** (`opus55`) | `scenarios/showcase_doom_bar/` (below): scenario, ink, walkthrough, `tools/playtest/doom-bar-proof.mjs`, `tools/playtest/doom-age-game.rb` | validator clean (`--no-graph`), ink compile, dialoguelint, inkcheck, loopcheck, door alignment; DT1 still empty outside it |
 | **DB-G** Scripted runs | **Haiku** (Sonnet checks any "stuck") | the showcase bridge on the keyless server (port 3043): every bridge step below, with time moved only by `tools/playtest/doom-age-game.rb` (written by DB-F) and checked as ranges; a hidden tab for 3 minutes (no drift); the train check | step table pasted; train check GREEN; DT8 |
@@ -1088,7 +1227,7 @@ proves the bar is not lodge-only; a variant file adds a two-suspect case. **Only
 - **Bridge steps (case variant):** one wrong call. `doom_level` +35 is in the verdict answer's
   `serverGlobals`; the gallery toast and the culvert unlock come from that answer with the ticker off.
 
-## 8. Decisions (Q1 to Q11 settled; Q7 and Q12 for the owner)
+## 8. Decisions (Q1 to Q12 settled; Q7 and Q12 by the owner, 3 Dec)
 
 The review (R1, "Revised owner questions") marked Q1 to Q6 and Q8 to Q11 as design or lodge balance; they are
 settled here and the build follows them.
@@ -1101,22 +1240,24 @@ settled here and the build follows them.
 | Q4 | At `max` | **Settled: the engine does nothing; a threshold decides. A close or an ending at a threshold is an offer ("Not yet"), never forced, and the mission keeps a second route (DB16).** There is no hard-ending key in v1 (`atMaxEnds` is cut in rev 3, n7) | d19 (a) and d21b; ask the owner only if a hard forced close is ever wanted |
 | Q5 | Do right calls raise it? | **Engine: either works. Lodge balance, set by the lodge planner** (rev 7 chose every naming, wrong ones more) | d4 is a balance call, not engine |
 | Q6 | When does a fight raise it? | **Settled: at the naming the fight makes** (one server-graded rise). Today that is the KO; the lodge's EP1 moves it to the first punch | d17; never doubled |
-| Q7 | Sound and art | **Owner (through BE0).** | new assets cost money (d20 rule) |
-| Q8 | Where on screen | **Settled by §1.1:** on wide screens top centre with the timer under it (W1), else the right column under the music button and beside the timer (W2), else a pill under the music button (W3); the strip only on phones (`body.hud-compact`); W1, W3 and the strip move the timer under the bar | M6, R2-M2, R3-M2 |
+| Q7 | Sound and art | **Owner: (a)** (3 Dec): v1 reuses `playUISound('alert')`, quieter, and **the art UI skin like the health bar, a longer bar vertically along the right-hand side** (the owner's note). No new art or sound in v1 (§1.1, §1.2) | new assets cost money (d20 rule) |
+| Q8 | Where on screen | **Settled by §1.1 (rev 5, from the owner's Q7 note):** on wide screens a long vertical rail on the right-hand side, under the music button and above the dock (V); on short wide screens a horizontal bar under the music button, beside the timer (W2), else the anchor-width pill (W3); the strip only on phones (`body.hud-compact`). Only the phone strip moves the timer | M6, R2-M2, R3-M2, Q7 |
 | Q9 | Can the player hide it? | **Settled: collapsible to a pill, never hidden** | |
 | Q10 | Labels in advance | **Settled: shown by default; `doom.hideLabelsUntilNear: true` per mission (one boolean, §1.2, DB1)** | knowing what is coming is the fun pressure |
 | Q11 | More than one meter | **Settled: one in v1**; `meters[]` later | |
-| Q12 | When does the bar first appear? (optional) | **Owner, optional.** | |
+| Q12 | When does the bar first appear? | **Owner: (a)** (3 Dec). The orchestrator's reading (`missions/OWNER_ANSWERS_2026-12-03.md`, "Readings"): a per-mission `showWhen`, shown from the start by default; the lodge uses `eh_briefing_done`. The engine is the same under either reading (the `showWhen` key, default shown); which global the lodge sets is DB-I's data | |
 
-**For the owner (two questions, each with a recommendation):**
+**The owner's answers (3 Dec, `missions/OWNER_ANSWERS_2026-12-03.md`, verbatim):**
 
-- **Q7. Sound and art for a rise.** (a) v1 reuses `playUISound('alert')` (quieter) and CSS-only bar styles;
-  (b) a new low swell sound and themed bar art (PixelLab), asked for through BE0. **Recommend (a) for v1**,
-  and (b) later if playtests say the rise does not land; nothing in the design depends on (b).
-- **Q12. When does the lodge's bar first appear?** (a) from the first frame; (b) once the story introduces the
-  tide, through `showWhen` (a global; the bar is not drawn and nothing is announced until it is true; drift
-  still counts from `drift.from`). **Recommend the `showWhen` key, default shown, and (b) for the lodge
-  (`showWhen: "eh_briefing_done"`)**, so the briefing explains the tide before the player sees it.
+> doom_q7_art: a. Owner note: "Use the art ui skin for the bar -- similar to the health bar, but longer maybe vertically along the right hand side."
+>
+> doom_q12_show: a
+
+- **Q7** was: (a) v1 reuses `playUISound('alert')` (quieter) and CSS-only bar styles; (b) a new swell sound and themed bar art
+  (PixelLab). (a) is taken, and the note sets the look and the place: rev 5's §1.1. (b) stays possible later; nothing depends on it.
+- **Q12** was: (a) from the first frame; (b) once the story introduces the tide, through `showWhen`. The recommendation was the
+  `showWhen` key, default shown, and (b) for the lodge. The orchestrator reads the answer as the key with default shown and the lodge
+  on `eh_briefing_done`; if the owner meant the lodge's bar from the first frame, DB-I leaves `showWhen` out. The engine does not change.
 
 ## 9. Reviews: where each finding is fixed
 
@@ -1224,3 +1365,20 @@ queue's owner adds it):**
 
 **Not changed:** everything outside §1.1, §3.2, §3.5, §6 DB12/DB20, §7 and the DT table. Round 4 should be an
 **Opus** delta on those (R3-M1 touches an access check, even though its fix lands on main).
+
+### 9.5 Rev 5: the owner's Q7 and round 4 (delta, `bf97d2fdd`)
+
+| Item | Change (code checked) | Section |
+|---|---|---|
+| **Owner Q7 (a) and note** | The bar uses the health bar's skin: the thin 9-slice frame (`--ui-square-*`), `--ui-bar-track`, the two-tone stepped fill (`ui-themes.css:614-649`), the theme's heading font; fill `--ui-accent`, not the health red; markers are CSS diamonds or existing icons; no new art or sound. The default place is a long vertical rail on the right (V): from the anchor's bottom + 8 × zoom to `dockTop` − 8 × zoom, at most 480 × zoom, 64 × zoom wide, clear of the objectives column's right edge and the timer. The notify and message lanes keep clear of it through `rightRailLeft` (`measureHud`) and one `computeLanes` input. Fallbacks: W2, then W3, on short wide screens (neither moves the timer); the strip on phones. W1 dropped | §0.1, §1.1 to §1.4, §2.1, §8 |
+| Render | `/data/tmp/scratch/ded-doom5/render5.mjs` (real CSS, a real rail element, the real `computeLanes`): 392 rows, 0 failures outside the baselines (56 W3 and W3-under rows where the anchor already overlaps the objectives; 4 strip rows at 844x390 zoom 2). Every rev 4 W1 case takes V | §1.1 |
+| DT4 | (a) adds Punch and Block and the inventory strip; (b) is "inside the viewport", with a rail rule and the 120 × zoom rule for horizontal forms; (c) the lanes clear the rail; (e) the timer still in every wide layout; (h) two relayouts equal; (i) no-doom lanes unchanged; Punch and Block on and off in the matrix | §1.1, §7 DT table |
+| **n1** DB20 `rfid` inverted | `rfid` **with** `access` is the answerless case and an opener; without `access` and with a blank `requires` it refuses everything (`game.rb:4504-4505`, `:4507-4510`, `:4530-4531`) | §3.2, §3.5, §6 DB20, §7 DB-E |
+| **n2** W3 timer move off screen | Vanishes: no wide layout moves the timer | §1.1, §7 DB-D2 |
+| **n3** W3 flip-flop | Vanishes for W3; the rule "every decision reads the timer's unmoved rect" is kept for the phone strip's limit, and DT4 (h) tests it | §1.1, §7 DB-D2 |
+| **n4** T517 dependency | Named: T517, `72ddf5a4f`; DB-C's start gate `git merge-base --is-ancestor 72ddf5a4f HEAD`; "unlock logs print no secret", with the four lines (`game.rb:5253`, `:5265`, `:5376`, `:5440`); DT14 adds the pad's wrong-PIN (not `cancelled`) check (`pin-minigame.js:508-519`) | §3.5, §7, DT14 |
+| Owner Q12 (a) | Recorded with the orchestrator's reading; the engine is the same either way | §8 |
+
+**Not changed:** §2 (except the `icon` comment), §3 (except the lock text), §4, §5, DB1 to DB19 (except DB11's
+⚠️), the showcase, and DB-A's scope. The review loop closed at round 4; rev 5 changes the HUD's placement and look,
+so a short Sonnet delta on §1.1 and DT4 is enough if the orchestrator wants one.
