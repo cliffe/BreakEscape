@@ -720,9 +720,9 @@ export function applyActions(actions, options = {}) {
                 // the sync grants are counted (closed) and no claim is still open (R2-1).
                 const place = (typeof action.place === 'string' && action.place.trim()) ? action.place : null;
                 const batch = {
-                    open: 0, count: 0, ready: [], closed: false, shown: false,
+                    open: 0, count: 0, ready: [], closed: false, shown: false, limit: false,
                     flush() {
-                        if (!this.closed || this.open > 0 || this.shown) return;
+                        if (!this.closed || (this.open > 0 && !this.limit) || this.shown) return;
                         this.shown = true;
                         if (this.count > 0) {
                             const clues = this.count === 1 ? '1 clue' : `${this.count} clues`;
@@ -731,6 +731,12 @@ export function applyActions(actions, options = {}) {
                         if (this.ready.length) window.gameAlert?.(readyToastText(this.ready), 'success', readyToastTitle(), 6000);
                     },
                     add(granted) {
+                        if (this.shown) { // a claim that settled after the flush limit: its own toast
+                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
+                            const late = granted?.readiness?.newlyReady || [];
+                            if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
+                            return;
+                        }
                         this.count++;
                         for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
                     },
@@ -744,6 +750,8 @@ export function applyActions(actions, options = {}) {
                 }
                 batch.closed = true;
                 batch.flush();
+                // A claim that never answers must not hold the toast for ever (PM-2).
+                if (!batch.shown) setTimeout(() => { batch.limit = true; batch.flush(); }, 6000);
                 break;
             }
 

@@ -433,3 +433,13 @@ Per-cell "Noted" toasts for cells that a `grant_facts` now batches (one "Noted: 
 Already in the batch form, so they pass (SC6, being fixed): `tools/playtest/showcase/bridge-sc6.jsonl:75`, `:119`; `bridge-sc6-quick.jsonl:75`; `bridge-sc6-overlap.jsonl:75`; `bridge-sc6-noreferral.jsonl:75`; `bridge-sc6-uncalled.jsonl:75`; `bridge-sc6-reload.jsonl:75`; and `bridge-sc4-recover.jsonl:16` (`Noted: 4 clues from the draft in the vestry shredder`).
 
 No other `tools/playtest/se/` or `showcase/` step asserts "Noted" or the old nudge text. The non-case SE bridges (`bridge-1b.jsonl:118`, `bridge-2.jsonl:9`, `:10`, `:29`) mention "Case file" as the board, not the toast, and are unaffected.
+
+### Pre-mission delta outcomes
+
+- PM-1 fixed: `nudgeHowLine` names only a `how: 'count'` clue that is not `marked`; a pigeonhole or markedForced entry, or a marked clue, gets the generic "Check the counts." Tests: unit cases for marked and pigeonhole/markedForced entries, plus a sweep of every fixture and every held set that no nudge line names a marked clue label (`social-deduction-board-model.test.mjs`).
+- PM-2 fixed: the grant_facts batch has a 6 s flush limit; a claim that answers after it toasts on its own ("Noted: <label>"). Test with mock timers in `social-apply-actions-deduction.test.mjs`.
+- PM-3 fixed: `deduction_finish_ends?` ignores optional tasks unless every task is optional, as `check_aim_completion` does; test in `deduction_finish_test.rb`.
+- PM-4 fixed: the line reads "Check the counts for <clue label>."
+- PM-5 fixed: tests for a refused claim and an errored claim in a batch (`social-deduction-runtime.test.mjs`): both flush with nothing added.
+- PM-6 left as is.
+- Bridges: `deduction-b` 75/75, `deduction-d-end` 76/76, `sc1-board` 59/59 (port 3044). They match the batch toast by text ("Noted: N clues from <place>") and held facts, and the nudge by pattern. The vacuous B5 device-count steps now count the batch toast. SC1 Thorne's nudge is "Check how many there are." (a guilty-count decision). One d-end run failed on a missing Sato nudge under load 36 and passed on rerun (not reproduced).

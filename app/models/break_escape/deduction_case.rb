@@ -764,7 +764,10 @@ module BreakEscape
       statuses = {} unless statuses.is_a?(Hash)
       settled = ->(id) { finish_tasks.include?(id) || %w[completed skipped].include?(statuses.dig(id, 'status')) }
       closes_aim = deduction_conclusion_aims.any? do |aim|
-        ids = Array(aim['tasks']).map { |t| t.is_a?(Hash) ? t['taskId'].to_s : nil }.compact
+        tasks = Array(aim['tasks']).select { |t| t.is_a?(Hash) }
+        # Optional tasks do not hold an aim open unless every task is optional (game.rb check_aim_completion).
+        tasks = tasks.reject { |t| t['optional'] == true } if tasks.any? { |t| t['optional'] != true }
+        ids = tasks.map { |t| t['taskId'].to_s }
         ids.any? { |id| finish_tasks.include?(id) } && ids.all?(&settled)
       end
       return true if closes_aim

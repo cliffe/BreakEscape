@@ -310,17 +310,42 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     const mc = M.buildDeductionModel(...Object.values(pub('B', countHeld)), {});
     assert.equal(mc.suspects[2].nudgeHow, 'count');
     assert.equal(mc.suspects[2].decidable, true);
-    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts: went in outside their role.', 'R1-F3: the count names the clue it rests on');
+    assert.equal(mc.suspects[2].nudgeLines[1], 'Check the counts for went in outside their role.', 'R1-F3: the count names the clue it rests on');
 });
 
 test('R1-F3: nudgeHowLine names the held clue, the guilty count or the card; with no trace it falls back', () => {
     const S = STR.deductionStrings();
     const clues = { c1: { label: 'Keycard log' }, c2: {} };
-    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts: Keycard log.');
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c1', how: 'count' }] }, clues), 'Check the counts for Keycard log.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: null, how: 'guiltyCount' }] }, clues), 'Check how many there are.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'card', byCount: [] }, clues), "Check what's on their card against the profiles.");
     assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'c2', how: 'count' }] }, clues), 'Check the counts.');
     assert.equal(STR.nudgeHowLine(S, { decidedBy: null, byCount: [] }, clues), null);
+});
+
+test('PM-1: the nudge line never names a marked clue or a pigeonhole / markedForced entry', () => {
+    const S = STR.deductionStrings();
+    const clues = { m1: { label: 'Sigil ring', marked: true }, u1: { label: 'Keycard log' } };
+    for (const how of ['count', 'pigeonhole', 'markedForced']) {
+        assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'm1', how }] }, clues), 'Check the counts.', `marked, ${how}`);
+    }
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'u1', how: 'pigeonhole' }] }, clues), 'Check the counts.');
+    // a marked entry is skipped for the unmarked count behind it
+    assert.equal(STR.nudgeHowLine(S, { decidedBy: 'count', byCount: [{ clue: 'm1', how: 'count' }, { clue: 'u1', how: 'count' }] }, clues), 'Check the counts for Keycard log.');
+    // every fixture, every held set: no suspect's nudge lines name a marked clue label
+    for (const k of Object.keys(FX)) {
+        const fx = FX[k];
+        if (!fx.deduction || !fx.intelFacts) continue;
+        const marked = Object.values(fx.deduction.clues || {}).filter((c) => c.marked === true && c.label).map((c) => c.label);
+        if (!marked.length) continue;
+        const all = Object.keys(fx.intelFacts);
+        for (let n = 0; n <= all.length; n++) {
+            const m = M.buildDeductionModel(...Object.values(pub(k, all.slice(0, n))), {});
+            for (const sus of m.suspects) for (const line of sus.nudgeLines || []) {
+                for (const label of marked) assert.ok(!line.includes(label), `${k} n=${n}: "${line}" names marked "${label}"`);
+            }
+        }
+    }
 });
 
 test('footer line, clearsByDefault, the board intro and the knockout line', () => {

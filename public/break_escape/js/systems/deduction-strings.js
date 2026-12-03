@@ -71,7 +71,7 @@ const TABLE = {
     lockedNone: 'Verdict given: Not named',
     nudge: 'You have enough to decide about <name>.',
     nudgeHowCount: 'Check the counts.',
-    nudgeHowCountClue: 'Check the counts: <clue label>.',
+    nudgeHowCountClue: 'Check the counts for <clue label>.',
     nudgeHowGuiltyCount: 'Check how many there are.',
     nudgeHowCard: "Check what's on their card against the profiles.",
     nudgeMarked: 'Check your mark against the profiles.',
@@ -231,14 +231,16 @@ export function possessive(name) {
 /**
  * The nudge's "how" line (R1-F3), from an evaluation's `decidedBy` and `byCount`: a count names the clue it
  * rests on, a guilty-count decision says to check how many there are, a card says to check it against the
- * profiles. Everything it names is a held clue, so nothing leaks. `clues` is `deduction.clues`.
+ * profiles. It names only an unmarked clue counted out (`how: 'count'`, every copy held), never a marked
+ * (guilt-bearing) one or a pigeonhole/markedForced one, which may be unfound and would lean to guilt (PM-1). `clues` is `deduction.clues`.
  */
 export function nudgeHowLine(S, ev, clues) {
     if (!ev || !ev.decidedBy) return null;
     if (ev.decidedBy === 'card') return S.nudgeHowCard;
     const trace = Array.isArray(ev.byCount) ? ev.byCount : [];
     if (trace.some((t) => t && t.how === 'guiltyCount')) return S.nudgeHowGuiltyCount;
-    const hit = trace.find((t) => t && t.clue && clues && clues[t.clue] && typeof clues[t.clue].label === 'string' && clues[t.clue].label);
+    const hit = trace.find((t) => t && t.how === 'count' && t.clue && clues && clues[t.clue] && clues[t.clue].marked !== true
+        && typeof clues[t.clue].label === 'string' && clues[t.clue].label);
     return hit ? fillString(S.nudgeHowCountClue, { 'clue label': clues[hit.clue].label }) : S.nudgeHowCount;
 }
 

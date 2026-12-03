@@ -514,6 +514,34 @@ test('R2-1: a claim given a grant_facts batch holds it open until the answer lan
     t.rt.uninstall();
 });
 
+// PM-5: a claim that settles without a grant (refused, or the request errors) still closes its hold on the
+// batch: the batch flushes, nothing was added, so N does not count it.
+test('PM-5: a refused claim in a batch flushes with nothing added', async () => {
+    const t = setup({ stub: { cells: {} } });
+    const batch = { open: 0, count: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    t.rt.grantFact('y_debt', { source: 'osint', batch });
+    assert.equal(batch.open, 1, 'held open while the claim is out');
+    await settle();
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0], 'flushed once, no claim left open');
+    assert.equal(t.ran.length, 0, 'nothing granted, so nothing added to the batch');
+    assert.equal(t.g.se_intel_y_debt, undefined);
+    t.rt.uninstall();
+});
+
+test('PM-5: an errored claim in a batch flushes with nothing added', async () => {
+    const t = setup();
+    const batch = { open: 0, count: 0, flushes: [], flush() { this.flushes.push(this.open); } };
+    t.stub.fail('fact', 503);
+    t.rt.grantFact('y_debt', { source: 'osint', batch });
+    await settle();
+    assert.equal(batch.open, 0);
+    assert.deepEqual(batch.flushes, [0]);
+    assert.equal(t.ran.length, 0);
+    assert.equal(t.g.se_intel_y_debt, undefined);
+    t.rt.uninstall();
+});
+
 test('cells: one claim per row; a refused claim grants nothing; a non-cell fact takes the old path', async () => {
     const rows = [
         [{ source: 'ink', npcId: 'n1' }, { via: 'npc', id: 'n1' }],

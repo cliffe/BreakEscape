@@ -219,6 +219,35 @@ test('grant_facts: three withheld cells give one batch toast, after the last cla
     delete window.__pending;
 });
 
+// PM-2: a claim that never answers must not hold the toast for ever. After the flush limit the batch shows
+// what it has; a claim that answers later toasts on its own.
+test('grant_facts: a claim that never settles is cut off by the flush timeout; a late answer toasts alone', async () => {
+    reset();
+    const { mock } = await import('node:test');
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        window.__pending = new Set(['w1']);
+        let late = null;
+        window.deductionRuntime.claimCell = (id, claim, o) => {
+            o.batch.open += 1;
+            late = () => {
+                window.__pending.delete(id);
+                applyActions([{ type: 'grant_fact', fact: id }], { source: 'deduction_claim', batch: o.batch });
+                o.batch.open -= 1; o.batch.flush();
+            };
+        };
+        applyActions([{ type: 'grant_facts', facts: ['held', 'w1'], place: 'desk' }], { source: 'object_interact', objectId: 'o1' });
+        assert.equal(toasts.length, 0, 'held while the claim is out');
+        mock.timers.tick(6500);
+        assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk']);
+        late();
+        assert.deepEqual(toasts.map(t => t.msg), ['Noted: 1 clue from desk', 'L:w1'], 'the late cell toasts on its own');
+    } finally {
+        mock.timers.reset();
+        delete window.__pending;
+    }
+});
+
 test('grant_facts: a mix of a held fact and a withheld cell is still one toast', () => {
     reset();
     window.__pending = new Set(['w1']);
