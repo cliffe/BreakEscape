@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":["^Desk line. Nobody is in.","\n","done",null],"desk_call":["^Saltgate lodge desk. How can I help?","\n","#","^exit_conversation","/#","done",null],"no_answer":["^The line rings out.","\n","#","^exit_conversation","/#","done",null]}],"listDefs":{}}
