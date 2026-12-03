@@ -1,0 +1,67 @@
+// Look-up discoverability, slice 3a, ca20: the "attacker's morning" aim shows from spawn and its
+// optional task is settled (done or skipped) on every trap route before defend completes.
+// Run with: node test/js/ca20-attacker-morning-routes.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderScenario, makeSim, npcsOf } from './helpers/mapping-sim.mjs';
+
+const { scenario, error } = renderScenario('ca20_remote_and_mobile_working');
+const skip = error || false;
+const ep = scenario?.social?.awarenessEpisode;
+
+test('aim is active first, one optional task, says when it starts', { skip }, async () => {
+    const aim = scenario.objectives.find((a) => a.aimId === 'attacker_morning_aim');
+    assert.equal(aim.status, 'active');
+    assert.equal(aim.title, "The attacker's morning");
+    assert.ok(aim.order < scenario.objectives.find((a) => a.missionConclusion).order);
+    assert.equal(aim.tasks.length, 1);
+    assert.equal(aim.tasks[0].optional, true);
+    assert.match(aim.tasks[0].title, /^When the kiosk sends you:/);
+    const sim = await makeSim(scenario);
+    assert.deepEqual(sim.open(), ['plant_the_box']);
+});
+
+test('beat data: trap is attack, cafe is scene, labels and the skip label are set', { skip }, () => {
+    const trap = ep.stepAways.find((b) => b.id === 'set_trap');
+    const cafe = ep.stepAways.find((b) => b.id === 'cafe_day');
+    assert.equal(trap.role, 'attack');
+    assert.equal(cafe.role, 'scene');
+    assert.equal(ep.strings.worldBeatTrapGo, 'Plant the box');
+    assert.equal(ep.strings.worldBeatTrapSkip, "Skip the attacker's side");
+    assert.equal(ep.strings.worldBeatCafeGo, 'Go to the café');
+    assert.match(ep.strings.worldBeatTrap, /What will Jun's laptop give up\?$/);
+    for (const k of ['Time', 'Back']) {
+        assert.ok(ep.strings[`worldBeatTrap${k}`] && ep.strings[`worldBeatCafe${k}`]);
+    }
+});
+
+test('conclusion body is true on every route', { skip }, () => {
+    const aim = scenario.objectives.find((a) => a.missionConclusion);
+    assert.equal(aim.conclusionScreen.body, "That's this episode finished. The debrief goes through each choice and each network.");
+});
+
+test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Zainab', { skip }, () => {
+    const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
+    const st = z.find((m) => m.targetKnot === 'set_trap');
+    assert.deepEqual(st.setGlobal, { ca20_trap_on: true });
+    assert.equal(z[z.length - 2].completeTask, 'plant_the_box');
+    assert.equal(z[z.length - 1].skipTask, 'plant_the_box');
+    assert.equal(z.length - 2, 31, 'new mappings are appended after the 31 that were there');
+});
+
+async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
+const routes = {
+    'skip': [async (s) => { await s.set('ca20_trap_done', true); }, 'skipped'],
+    'go and catch (clone joins, then done)': [async (s) => { await go(s); await s.set('ca20_twin_guest', true); await s.set('ca20_trap_caught', true); await s.set('ca20_trap_done', true); }, 'completed'],
+    'go and leave early (done, no clone)': [async (s) => { await go(s); await s.set('ca20_trap_done', true); }, 'skipped'],
+    'go, dud page (no clone), Back on the waiting card': [async (s) => { await go(s); await s.set('ca20_trap_dud', true); await s.set('ca20_trap_done', true); }, 'skipped'],
+    'go, clone planted then Back before anyone joins': [async (s) => { await go(s); await s.set('ca20_twin_guest', true); await s.set('ca20_trap_done', true); }, 'completed'],
+};
+for (const [name, [run, want]] of Object.entries(routes)) {
+    test(`route: ${name}`, { skip }, async () => {
+        const sim = await makeSim(scenario);
+        await run(sim);
+        assert.equal(sim.status('plant_the_box'), want);
+        assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
+    });
+}

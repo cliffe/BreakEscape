@@ -8,14 +8,14 @@ Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high stree
 
 | Metric | Value |
 |---|---|
-| Story aims | 1 |
-| Total tasks | 1 (0 optional) |
+| Story aims | 2 |
+| Total tasks | 2 (1 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 7 / 6 |
-| Story graph nodes / edges | 1 / 0 |
+| Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
 
@@ -111,10 +111,11 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
+  aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
 
 
-  class aim_tell_them_apart_aim aim
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -149,6 +150,7 @@ flowchart TD
   net_beanbarrow_copy("BeanBarrow Guest<br/>Network")
   training_room("Training Room")
   cafe_porch("BeanBarrow porch")
+  aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
 
   cafe --> wifiap_cafe_guest_ap
@@ -160,7 +162,7 @@ flowchart TD
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
-  class aim_tell_them_apart_aim aim
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
   class node_start start
 ```
 
