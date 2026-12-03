@@ -82,3 +82,42 @@ Each re-run should use a fresh game (`swap-scenario-game.rb`) on a keyless serve
 - SC7: `sc7-doom` FAIL at 05:37 (harness reload race). Not re-run.
 - SC1: m2 (engine), m3 (screenshot) and m9 (schema X20) carried from R1.
 - Optional, not blocking: SC3 hub-cue gate (BC3 F2).
+
+## Regression sweep
+
+Run on the keyless server on port 3096 (the sweep ran on 3096 only). Logs in `/data/tmp/scratch/ded-sweep2/`
+(earlier results: `/data/tmp/scratch/ded-sweep/`). HEAD at start: `8041127367aaff6ab8a9f1b95749cb1f797048fc`.
+HEAD moved to `1c08f826dd2a0f9859a9f5977b0413ec391df5b5` during the sweep (78 files, including favour-pull and
+lodge changes). Jobs marked "1c08f826" ran at that HEAD.
+
+| Job | HEAD | Game | Assertions | Result |
+|---|---|---|---|---|
+| sc1-decline | 3baf6d8 (earlier) | - | - | pass |
+| sc1-reload | 8041127 | 1611 | 32/32 | pass (re-run after 72a0246b3; first run failed) |
+| sc1-retry | 3baf6d8 (earlier) | - | - | pass |
+| sc2-kindled | 3baf6d8 (earlier) | - | - | pass |
+| sc2-ko | 3baf6d8 (earlier) | - | - | pass |
+| sc2-wrong | 3baf6d8 (earlier) | - | - | pass |
+| sc3-favours-release | 3baf6d8 (earlier) | - | - | pass |
+| sc3-favours-cardholder | 8041127 | - | 9/9 | pass |
+| sc4-compromised | 8041127 | 1615 | 19/19 | pass |
+| sc5-kit | 8041127 | 1616 | 60/60 | pass |
+| sc5-forced | 8041127 | 1617 | 18/18 | pass |
+| sc5-cleanup | 8041127 | 1618 | 32/32 | pass |
+| sc5-cleanup-b | 8041127 | 1619 | 15/15 | pass (suite script exited 2: syntax error from a mid-run uncommitted edit to `tools/playtest/se/run-suite.sh`; the bridge itself passed) |
+| sc5-isolate | 8041127 | 1621 | 21/21 | pass |
+| sc5-isolate-b | 8041127 | 1624 | 16/16 | pass |
+| sc5-reload | 8041127 | 1625 | 26/26 | pass |
+| sc7-doom | 1c08f826 | 1628 | 0/24 | FAIL (`window.__test` never appeared; first attempt) |
+| sc7-doom | 1c08f826 | 1637 | 24/24 | pass (re-run on a fresh swapped game) |
+| sc7-fall | 1c08f826 | 1630 | 14/14 | pass |
+| sc7-forged | 1c08f826 | 1631 | 9/9 | pass |
+| sc7-age-1 | 1c08f826 | 1635 | 6/6 | pass |
+| sc7-age-2 | 1c08f826 | 1635 | 5/5 | pass |
+| sc7-age-3 | 1c08f826 | 1635 | 5/5 | pass |
+| sc7-age-4 | 1c08f826 | 1635 | 8/8 | pass |
+| sc7c-right | 1c08f826 | 1632 | 18/18 | pass |
+| sc7c-wrong | 1c08f826 | 1633 | 13/14 | FAIL (line 83: the close does not grade Rowe as a missed guilty suspect) |
+
+The SC7 jobs could not use `new-game.rb`: the showcase Mission rows do not exist on this server. They ran on
+games made by `tools/playtest/swap-scenario-game.rb` (host `test_seating`), one game per job.
