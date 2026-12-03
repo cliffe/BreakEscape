@@ -328,7 +328,7 @@
             {
               "_why": "BOARD_HINT_R1 M3: the plain reading is offered, never applied. lodge_hint_offered is a client global (the 20-minute timer or a wrong call sets it); stakes never write it (M1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
-              "condition": "value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
+              "condition": "globalVars.eh_briefing_done === true && value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 6000,
@@ -339,14 +339,14 @@
             {
               "_why": "A wrong name (server-written deduction_wrong_calls) makes the offer at once.",
               "eventPattern": "global_variable_changed:deduction_wrong_calls",
-              "condition": "value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             },
             {
               "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
               "eventPattern": "global_variable_changed:deduction_missed",
-              "condition": "value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             }
