@@ -525,7 +525,7 @@
           },
           "creds": {
             "username": "r.menon",
-            "password": "tidewrack"
+            "password": "stand-in-av-pw"
           },
           "captureProof": [
             {
@@ -702,11 +702,11 @@
           "sprite": "laptop1",
           "locked": true,
           "lockType": "password",
-          "requires": "tidewrack",
+          "requires": "stand-in-av-pw",
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_keyloan_log",
+              "id": "lodge_item_07",
               "name": "Key-loan log",
               "takeable": true,
               "readable": true,
@@ -775,7 +775,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_menon_keys",
+              "id": "lodge_item_06",
               "name": "Ring of keys",
               "takeable": true,
               "readable": true,
@@ -1160,7 +1160,7 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_oduya_selfie",
+              "id": "lodge_item_08",
               "name": "Selfie",
               "takeable": true,
               "readable": true,
@@ -1924,10 +1924,13 @@
           "contents": [
             {
               "type": "notes",
-              "id": "lodge_robe",
+              "id": "lodge_item_09",
               "name": "Officer's robe",
               "takeable": true,
               "readable": true,
+              "revealsFacts": [
+                "lodge_quayle_have_2"
+              ],
               "text": "A folded robe."
             }
           ]
@@ -1983,6 +1986,14 @@
       "events": [
         "badge_swipe"
       ],
+      "where": {
+        "rooms": [
+          "lodge_hall",
+          "lodge_terrace",
+          "lodge_vestry",
+          "lodge_sea_steps"
+        ]
+      },
       "seedRows": []
     },
     "vestry_reader": {
@@ -2061,14 +2072,14 @@
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_door_quayle",
+              "id": "t_lodge_01",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office",
               "closedBy": "deduction_faded_lodge_quayle_where"
             },
             {
               "via": "trigger",
-              "id": "t_lodge_vestry_quayle",
+              "id": "t_lodge_05",
               "place": "the vestry reader's panel",
               "room": "lodge_vestry"
             }
@@ -2139,7 +2150,7 @@
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_door_menon",
+              "id": "t_lodge_02",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office"
             }
@@ -2188,14 +2199,14 @@
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_menon_keys",
+              "id": "t_lodge_06",
               "place": "the laptop bag at Menon's AV desk",
               "room": "lodge_hall",
               "closedBy": "deduction_faded_lodge_menon_have_1"
             },
             {
               "via": "trigger",
-              "id": "t_lodge_menon_keylog",
+              "id": "t_lodge_07",
               "place": "the key-loan log on the AV laptop",
               "room": "lodge_hall"
             }
@@ -2213,14 +2224,14 @@
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_door_oduya",
+              "id": "t_lodge_03",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office",
               "closedBy": "deduction_faded_lodge_oduya_where"
             },
             {
               "via": "trigger",
-              "id": "t_lodge_oduya_selfie",
+              "id": "t_lodge_08",
               "place": "the selfie on Oduya's phone",
               "room": "lodge_bar"
             }
@@ -2290,7 +2301,7 @@
             },
             {
               "via": "trigger",
-              "id": "t_lodge_door_wrona",
+              "id": "t_lodge_04",
               "place": "the door controller in the secretary's office",
               "room": "lodge_office"
             }
@@ -2408,7 +2419,7 @@
         "source": "lodge_siobhan_pc"
       },
       "lodge_gate_tip": {
-        "text": "Prof. Quayle let slip that the tide gate panel is behind the font in the undercroft.",
+        "text": "Prof. Quayle says the tide gate panel is behind the font in the undercroft.",
         "label": "The tide gate panel",
         "subject": "ded_l_quayle",
         "source": "ded_l_quayle"
@@ -2751,16 +2762,11 @@
           "onBackfire": [
             {
               "type": "set_global",
-              "key": "eh_focus_restored",
+              "key": "eh_end_a",
               "value": true
-            },
-            {
-              "type": "hint",
-              "title": "The cane",
-              "message": "The head of her cane is the circle's focus. It is back in their hands."
             }
           ],
-          "debriefLine": "You fetched Prof. Quayle's cane before clearing her: its head is the focus of the rite, and now the circle has it back."
+          "debriefLine": "You fetched a cultist's cane, Prof. Quayle's: its head is the focus of the rite, and now the circle has it back."
         },
         "ded_l_menon": {
           "unlockFact": "lodge_menon_where",
@@ -2787,16 +2793,11 @@
           "onBackfire": [
             {
               "type": "set_global",
-              "key": "eh_buyer_paid",
+              "key": "eh_end_b",
               "value": true
-            },
-            {
-              "type": "hint",
-              "title": "The envelope",
-              "message": "The envelope in her umbrella was a buyer's cash. With it she can slip down to the vestry."
             }
           ],
-          "debriefLine": "You fetched Delphine Oduya's umbrella before clearing her: the envelope tucked in it was a buyer's cash, and it paid for one more voice at the rite."
+          "debriefLine": "You fetched a cultist's umbrella, Delphine Oduya's: the envelope tucked in it was a buyer's cash, and it paid for one more voice at the rite."
         },
         "ded_l_wrona": {
           "unlockFact": "lodge_wrona_online",
@@ -2889,6 +2890,9 @@
     "se_intel_lodge_wrona_sea_door_tip": false,
     "se_intel_lodge_hargreaves_ward_tip": false,
     "deduction_closed": false,
+    "deduction_wrong_calls": 0,
+    "deduction_missed": 0,
+    "deduction_right": 0,
     "deduction_verdict_ded_l_quayle": "",
     "deduction_verdict_ded_l_menon": "",
     "deduction_verdict_ded_l_oduya": "",
@@ -2916,8 +2920,8 @@
     "eh_gate_known": false,
     "eh_sea_door_known": false,
     "eh_player_warded": false,
-    "eh_focus_restored": false,
-    "eh_buyer_paid": false,
+    "eh_end_a": false,
+    "eh_end_b": false,
     "lodge_door_log_done": false,
     "lodge_vestry_log_done": false,
     "lodge_av_dock_set": false,
@@ -2951,7 +2955,7 @@
   ],
   "triggers": [
     {
-      "id": "t_lodge_door_quayle",
+      "id": "t_lodge_01",
       "on": "global_variable_changed:lodge_door_log_done",
       "where": {
         "value": true
@@ -2966,7 +2970,7 @@
       ]
     },
     {
-      "id": "t_lodge_door_menon",
+      "id": "t_lodge_02",
       "on": "global_variable_changed:lodge_door_log_done",
       "where": {
         "value": true
@@ -2980,7 +2984,7 @@
       ]
     },
     {
-      "id": "t_lodge_door_oduya",
+      "id": "t_lodge_03",
       "on": "global_variable_changed:lodge_door_log_done",
       "where": {
         "value": true
@@ -2995,7 +2999,7 @@
       ]
     },
     {
-      "id": "t_lodge_door_wrona",
+      "id": "t_lodge_04",
       "on": "global_variable_changed:lodge_door_log_done",
       "where": {
         "value": true
@@ -3009,7 +3013,7 @@
       ]
     },
     {
-      "id": "t_lodge_vestry_quayle",
+      "id": "t_lodge_05",
       "on": "global_variable_changed:lodge_vestry_log_done",
       "where": {
         "value": true
@@ -3023,10 +3027,10 @@
       ]
     },
     {
-      "id": "t_lodge_menon_keys",
+      "id": "t_lodge_06",
       "on": "item_picked_up:notes",
       "where": {
-        "itemId": "lodge_menon_keys"
+        "itemId": "lodge_item_06"
       },
       "once": true,
       "condition": "!globalVars.deduction_faded_lodge_menon_have_1",
@@ -3038,10 +3042,10 @@
       ]
     },
     {
-      "id": "t_lodge_menon_keylog",
+      "id": "t_lodge_07",
       "on": "item_picked_up:notes",
       "where": {
-        "itemId": "lodge_keyloan_log"
+        "itemId": "lodge_item_07"
       },
       "once": true,
       "actions": [
@@ -3052,10 +3056,10 @@
       ]
     },
     {
-      "id": "t_lodge_oduya_selfie",
+      "id": "t_lodge_08",
       "on": "item_picked_up:notes",
       "where": {
-        "itemId": "lodge_oduya_selfie"
+        "itemId": "lodge_item_08"
       },
       "once": true,
       "actions": [

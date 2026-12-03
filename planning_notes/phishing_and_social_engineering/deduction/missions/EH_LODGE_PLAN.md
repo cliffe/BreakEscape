@@ -956,9 +956,9 @@ favours for anyone you haven't cleared." Items are given in the hand-over ink (D
 
 | Suspect | `unlockFact` | Errand (cloakroom) | Reward (always) | Backfire (guilty, server-held) |
 |---|---|---|---|---|
-| Quayle | online | Her cane | Intel: "the tide gate panel is behind the font" (`eh_gate_known`: the "Stop the rite" aim names it at once, §8.2) | `eh_focus_restored`: the cane head is the rite's focus; the end game is stronger |
+| Quayle | online | Her cane | Intel: "the tide gate panel is behind the font" (`eh_gate_known`: the "Stop the rite" aim names it at once, §8.2) | `eh_end_a`: the cane head is the rite's focus; the end game is stronger |
 | Menon | where | The spare projector cable in his coat | Intel, a print hint (n5): "Kwame never washes my cup till closing, and my print's on the vestry reader. Don't ask why." A direct way into the vestry once the office has given his `where` | none |
-| Oduya | where | Her umbrella, a buyer's envelope tucked in it | Intel: "Ravi's laptop password is his band's name; he told the whole bar": opens the AV laptop (M15: a real route, it clears Menon) | `eh_buyer_paid` (n9): the envelope was the buyer's cash; with it in hand she slips down to the vestry, one more voice at the rite; the end game is stronger |
+| Oduya | where | Her umbrella, a buyer's envelope tucked in it | Intel: "Ravi's laptop password is his band's name; he told the whole bar": opens the AV laptop (M15: a real route, it clears Menon) | `eh_end_b` (n9): the envelope was the buyer's cash; with it in hand she slips down to the vestry, one more voice at the rite; the end game is stronger |
 | Wrona | online | His tobacco tin in his coat | `eh_sea_door_known` (a second way down, behind the circle, §8.2) and a harbour lamp item | none |
 | Hargreaves | online | Her notebook of transcriptions, confiscated by Siobhan and left with Gwen (M9) | A ward charm item and `eh_player_warded` (blocks the first dread wave) | none |
 
@@ -1274,7 +1274,8 @@ close runs). Both are checked in L6's Haiku run.
 |---|---|---|---|
 | A wrong call (an innocent named by any kind: accuse, report, act, a fight) | `wrong_call` +27 | `stakes.onWrongGuilty: [{ "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }]`, server-run at the verdict | The headline cost |
 | Vouching for a cultist | `vouched` +27 | `stakes.onMissedGuilty`, `at: "verdict"`, the same condition (and on the hint "Whoever you just spoke for went straight to the vestry. Watch the tide.") | Hastened, as the owner asked, and as costly as a wrong call (a vouched cultist is a wrong outcome, dc:285). It counts toward no forced close: nothing forces the close (d19 a, below) |
-| A right call (a cultist named, an innocent vouched for) | `right_call` +1 | `stakes.onRightGuilty` and `onRightClear`, the same condition | Per DOOM_BAR_DESIGN Q5 (lodge balance): every naming moves the tide a little; DB15 holds (27 > 1) |
+| A right call: a cultist named | `right_call` +1 | `stakes.onRightGuilty`, the same condition | Per DOOM_BAR_DESIGN Q5 (lodge balance): a naming moves the tide a little; DB15 holds (27 > 1) |
+| A right call: an innocent vouched for | an authored fall of 3 (orchestrator, R2-m8; `doom_add` with amount -3 and the same condition) | `stakes.onRightClear` | Clearing an innocent is worth doing (doom Q1 allows authored falls; passed thresholds stay passed). **L6 re-runs the tide table in the simulator** with this -3 before it lands |
 | Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, never doubled |
 | Pressing Kwame to his report threshold (T1, §9) | `word_out` +3 | Kwame's single `eventMapping` on his `reports` beat, `onceOnly: true`, holding both the T1 tamper and `{ "type": "doom_add", "source": "word_out" }` (client-run; `repeat: 1` and the `doom_sent:` replay guard make a second firing a no-op, doom §3.6) (rev 8, m14) | Word gets round |
 | Drift | 0.25 a counted minute from the briefing, its own rise capped at 15 | `drift` | Atmosphere: the bar is never quite still, but patience alone never reaches a mark (D18, DB17) |
@@ -1371,7 +1372,7 @@ them as they stand at Finish.
 | `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_risen` with the full-tide pattern (most HP; the area attack and a second wave) |
 | `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each (two actions), whatever the tide |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
-| `globalVars.eh_focus_restored`; `globalVars.eh_buyer_paid` | Each backfire adds HP or an attack pattern |
+| `globalVars.eh_end_a`; `globalVars.eh_end_b` | Each backfire adds HP or an attack pattern |
 | `globalVars.eh_player_warded`; `globalVars.eh_by_sea`; `globalVars.eh_gate_known` | Rewards: the first dread wave is blocked; first strike from behind the circle (`eh_by_sea` is set on entering the sea steps, so it is read by the encounter, not by `onClose`); the gate is marked. The harbour lamp is an item and needs no condition |
 
 Exactly one manifestation row matches any level and `deduction_solved` value (a solved case cannot reach 100:
@@ -1828,7 +1829,7 @@ Doom rev 2's own Q12 (`showWhen`) is pending with the owner already; the lodge u
   influence gates nothing (m10); the live print row sits on the reader's display (m11); revision notes moved
   here (m12); a DL8 prose fix (m13); doom rev 3 (a4702cb59) cited, DB18 is an error, `pauseIn` pauses on blur,
   threshold doors use `unlock_door` (m14); routing (m15). **R2-m8** (vouching for an innocent is a dominated
-  choice) is not applied: it is a design-balance decision for the orchestrator and would move the tide table.
+  choice): not applied in rev 8.1; the orchestrator then decided a right vouch lowers the tide by 3, and §10.1's table now says so (L2 R1, m5).
 - **Rev 8** (review R7 R1 and doom rev 2, 576c02b6f): the tide re-tuned to wrong +27, vouched +27, right +1,
   Kwame +3 under drift capped at 15 (M1); the close moves no tide and no engine packet is needed (M2); the
   gossip ring redrawn (M3); keyloggers on separate unlocked docks (M4); gossip opens after one small-talk
