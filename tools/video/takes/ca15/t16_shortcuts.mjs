@@ -9,6 +9,7 @@
 // and the two key sentences, and the height of each consequence page.
 // Marks: kiosk-open, c1_shown, c1_pick, c2_pick, c3_shown, c3_pick, c4_pick, reveal_email, reveal_stick, m18-measure (rects), frame:*, end.
 import { sleep, prepare, openKiosk, pressButton, pressEl, waitButton, buttons, hideCss, hideText } from './_ca15.mjs';
+import { pressSel, hasSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) { await prepare(page, bridge); await sleep(500); }
 
@@ -57,7 +58,7 @@ export default async (page, bridge, mark) => {
   for (let i = 0; i < 20; i++) {
     if (await page.evaluate(() => !!document.querySelector('li.aw-montage-beat'))) break;
     const bs = await buttons(page);
-    if (bs.some(b => /^Carry on/i.test(b))) { await pressButton(page, /^Carry on/); mark('stepaway_dismissed'); }
+    if (await hasSel(page, '.epr-carry-on')) { await pressSel(page, '.epr-carry-on'); mark('stepaway_dismissed'); }
     await sleep(500);
   }
   if (!(await page.evaluate(() => !!document.querySelector('li.aw-montage-beat')))) throw new Error('reveal page never showed; buttons ' + JSON.stringify(await buttons(page)));

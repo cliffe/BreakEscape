@@ -8,6 +8,7 @@
 // Marks: player-sprite, bubbles-hidden-on, darren-muted-on, kiosk-open, frame:panel, look_up, press, out (kit_ca19_out, +s from press), niamh-pos (each 0.5 s), there (kit_ca19_there, +s),
 //   bark_start (Niamh's audio start, +s), darren_first_sound (his audio start, +s and vs bark_start), bark_minus_press, frame:t+N every 1 s, mute-log, tts, globals-end, end.
 import { css, sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, watchBarkAudio, watchTts2, sprite } from './_ca19.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 const NIAMH = 'kit_niamh_doherty', DARREN = 'kit_darren_price';
 export async function setup(page, bridge) {
@@ -49,9 +50,9 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = watchTts2(page, mark); const aw = await watchBarkAudio(page, mark);
   await sprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons ' + JSON.stringify(await buttons(page)));
   await sleep(1500); mark('frame:panel');
-  mark('look_up'); const tp = Date.now(); await pressButton(page, /Look up/); mark('press');
+  mark('look_up'); const tp = Date.now(); await pressSel(page, '.epr-look-up'); mark('press');
   const norm = (s) => s.replace(/\s+/g, ' ');
   let out = false, there = false, bark = null, dsound = null, nextF = 1, nextP = 0.5; const pos = [];
   while (Date.now() - tp < 26000) {

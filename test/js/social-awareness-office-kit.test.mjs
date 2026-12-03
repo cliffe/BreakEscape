@@ -990,7 +990,7 @@ test('wave 3: the kiosk carries the hand-authored finished variant, and the quie
     assert.ok(ov.length === 1 && ov[0].condition === KIOSK_FINISHED, `${name}: kiosk finished condition`);
     assert.ok(typeof ov[0].value === 'string' && ov[0].value.length > 0, `${name}: kiosk finished text`);
     const sa = sc.social.awarenessEpisode.strings;
-    assert.ok(typeof sa.stepAway === 'string' && /^Look up from the kiosk/.test(sa.stepAway), `${name}: strings.stepAway is the on-screen look-up line`);
+    assert.ok(typeof sa.stepAway === 'string' && sa.stepAway.length > 0 && typeof sa.stepAwayGo === 'string', `${name}: strings.stepAway is the on-screen step-away line, with its own go verb`);
     assert.ok(Object.keys(sa)[0] === 'stepAway', `${name}: stepAway is the first strings key`);
     const host = hostOf(sc);
     assert.ok(w3Maps(host).some((m) => m.eventPattern === 'episode_step_away' && m.condition === 'globalVars.kit_defend_done === true' &&
@@ -1328,7 +1328,7 @@ test('wave 4: each shell has its set piece, a tier E stepAway row that matches t
     const tsc = w4Shell(`${name}_defend`);
     assert.ok(tsc.social.awarenessEpisode.stepAway !== true && !Object.keys(tsc.globalVariables).some((k) => /^kit_ca\d\d_(out|there|done|asked)$/.test(k)), `${name}_defend: untouched`);
     assert.ok(!Object.keys(tsc.resources || {}).some((k) => /^kit_ca\d\d_signin$/.test(k)), `${name}_defend: no sign-in resource`);
-    assert.ok(!/Look up from the kiosk and carry on in the room/.test(JSON.stringify(tsc.social)), `${name}_defend: no step-away line`);
+    assert.ok(!/"stepAway(Go)?"/.test(JSON.stringify(tsc.social)), `${name}_defend: no step-away line`);
   }
 });
 
@@ -1337,7 +1337,7 @@ test('wave 4: strings.stepAway is the shared line and the first key; the kiosk a
     const sc = w4Shell(name);
     const sa = sc.social.awarenessEpisode.strings;
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway first`);
-    assert.equal(sa.stepAway, 'Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.', `${name}: stepAway text`);
+    assert.ok(/^Go and see /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
     assert.ok(!('stepAwayHeading' in sa), `${name}: no stepAwayHeading`);
     const panel = sa.conceptPanel;
     assert.ok(Array.isArray(panel), `${name}: conceptPanel is an array`);
@@ -1863,7 +1863,7 @@ test('wave 5: kiosk: the last variant is the finished one, every earlier one rea
     assert.ok(typeof ov[ov.length - 1].value === 'string' && ov[ov.length - 1].value.length > 0, `${name}: kiosk finished text`);
     for (const v of ov.slice(0, -1)) assert.ok(/!globalVars\.episode_\w+_defend_complete/.test(v.condition), `${name}: earlier variant reads !defend_complete (${v.condition})`);
     const sa = sc.social.awarenessEpisode.strings;
-    assert.equal(sa.stepAway, 'Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.', `${name}: stepAway text`);
+    assert.ok(/^Go and see /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway is the first strings key`);
     const host = hostOf(sc);
     assert.ok(w3Maps(host).some((m) => m.eventPattern === 'episode_step_away' && m.condition === 'globalVars.kit_defend_done === true' &&
@@ -2121,7 +2121,7 @@ test('wave 6: kiosk: the last variant is the finished one, every earlier one rea
     for (const v of ov.slice(0, -1)) assert.ok(v.condition.includes(`!globalVars.episode_${w.ep}_defend_complete`) || v.condition.includes(`!globalVars.episode_`), `${name}: earlier variants read !defend_complete`);
     const sa = sc.social.awarenessEpisode.strings;
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway is the first key`);
-    assert.equal(sa.stepAway, 'Look up from the kiosk and carry on in the room for a minute. Someone may ask you something. Your place is saved.', `${name}: stepAway text`);
+    assert.ok(/^Go and see /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
   });
 });
 

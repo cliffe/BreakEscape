@@ -14,6 +14,7 @@
 //   learner-walk-start, learner-at-door, muted, tts (every POST /tts with status), bark-release, toast (any child of #npc-speech-container with its display), lag (line-end to chat-closed, pick to hidden/gate-closed),
 //   frame:visitor-in, frame:ask, frame:portrait, frame:chat-closed, frame:learner-start, frame:at-door, end.
 import fs from 'node:fs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sleep, prepare, openKiosk, pressButton, waitButton, interactRetry, watchBubbles, waitNpcPortrait } from './_ca12b.mjs';
@@ -38,8 +39,8 @@ export async function setup(page, bridge, mark = () => {}) {
   if (g.kit_quiet !== true) throw new Error('entry state wrong: kit_quiet is not true (--set kit_quiet=true); got ' + JSON.stringify(g.kit_quiet));
   mark('kit_quiet', { reading: 1, value: g.kit_quiet });
   await openKiosk(page, bridge, () => {});
-  if (!(await waitButton(page, /Look up/, 12000))) throw new Error('step-away panel never showed');
-  await sleep(800); await pressButton(page, /Look up/);
+  if (!(await waitSel(page, '.epr-look-up', 12000))) throw new Error('step-away panel never showed');
+  await sleep(800); await pressSel(page, '.epr-look-up');
   // Thandiwe: A1, leaves, sits (kit_ca12_sat), then asks "Anything I should know?" (a bark with targetKnot ca12_screen). Open it and answer it, off camera.
   const t0 = Date.now(); let asked = false;
   while (Date.now() - t0 < 120000) {

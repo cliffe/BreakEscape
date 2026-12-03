@@ -11,6 +11,7 @@
 //   BE_SPRITE=female_office_worker_v2 tools/video/takes/run-take.sh ca03_helpdesk_reset t05_step_away \
 //     "--set episode_e3_helpdesk_reset_state={\"done\":[\"brief\",\"osint\",\"write\",\"mfa\",\"flip\",\"defend\"]} --set episode_e3_helpdesk_reset_defend_complete=true --set kit_defend_done=true --set kit_attack_done=true --set episode_e3_helpdesk_reset_defend_percent=60" "--hide-hud --zoom-step 1"
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchBarkAudio, watchTts2 as watchTts } from './_ca03.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export async function setup(page, bridge) {
   await prepare(page, bridge);
@@ -53,9 +54,9 @@ export default async (page, bridge, mark) => {
   const bw = await watchBubbles(page, mark); const tw = watchTts(page, mark); const aw = await watchBarkAudio(page, mark);
   await spriteCheck(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   await sleep(1500); mark('frame:step-away-panel');
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let out = false, there = false, e1 = null, e2 = null, next = 1, f3 = false, f58 = false;
   const norm = (s) => s.replace(/\s+/g, ' ');
   while (Date.now() - t0 < 30000) {

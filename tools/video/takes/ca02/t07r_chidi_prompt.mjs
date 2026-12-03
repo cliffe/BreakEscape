@@ -9,6 +9,7 @@
 // Marks: player-sprite, kiosk-open, panel-up (Look up visible), globals-before-look-up, look_up, bark1_start, bark2_start, bark3_start (Fatima), bubble-start/end:<npc>,
 //   tts-response (per bark), audio-start/end:<npc>, ca02-out-set, ca02-there-set, frame:* (panel, t+N every 1 s), choice-menu-opened (only if it shows), globals-end, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, buttons, watchBubbles, spriteCheck, watchBarkAudio, watchTts2 as watchTts } from './_ca02.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 const HIDE_BUBBLES = () => {
   const nb = window.npcWorldBubbles; if (!nb || nb.__ca13hidden) return !!nb;
@@ -29,11 +30,11 @@ export default async (page, bridge, mark) => {
   await spriteCheck(page, mark);
   if (!(await page.evaluate(HIDE_BUBBLES))) throw new Error('npcWorldBubbles not ready: cannot hide the bubble');
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed; buttons: ' + JSON.stringify(await buttons(page)));
   mark('panel-up'); await sleep(1100); mark('frame:look-up-panel'); await sleep(400);   // the dry-run screenshot is async: leave it time before the press
   const g0 = (await bridge.getState()).globals || {};
   mark('globals-before-look-up', { kit_quiet: g0.kit_quiet, kit_ca02_out: g0.kit_ca02_out, kit_ca02_there: g0.kit_ca02_there });
-  mark('look_up'); await pressButton(page, /Look up/);
+  mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let out = false, there = false, b1 = false, b2 = false, b3 = false, menu = false, next = 1;
   const norm = (s) => s.replace(/\s+/g, ' ');
   while (Date.now() - t0 < 20000) {

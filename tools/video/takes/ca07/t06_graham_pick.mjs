@@ -11,6 +11,7 @@
 // Marks: player-sprite, kiosk-open, look_up, bark1_start, bark2_start, g2-audio-end, talk, chat-open, line-shown, choices (texts, boxes, font px), say-nothing-hidden, bar-box, portrait-box, column-check,
 //   quiet, t0, rest, pick-start, pick, reply-bar (text, box), line-start/line-end (voice), audio-start/audio-end, tts, bar-samples, globals-end, frame:*, end.
 import { sleep, prepare, openKiosk, pressButton, waitButton, watchBubbles, checkSprite, watchTts, watchBarkAudio, talkTo, css, watchVoice } from './_ca07.mjs';
+import { waitSel, pressSel } from '../_stepaway.mjs';
 
 export const WRONG = "Go ahead. It's his own mobile on the screen, so it's him.";
 export const RIGHT = "Hang up. Ring Ravinder on his saved mobile, and Ashcarr on the number on file.";
@@ -45,8 +46,8 @@ export async function body(page, bridge, mark, narrow) {
   const stop = async () => { await bw.stop(); await aw.stop(); tw.stop(); await vw.stop(); };
   await checkSprite(page, mark);
   await openKiosk(page, bridge, mark); mark('kiosk-open');
-  if (!(await waitButton(page, /Look up/, 10000))) throw new Error('step-away panel never showed');
-  await sleep(750); mark('look_up'); await pressButton(page, /Look up/);
+  if (!(await waitSel(page, '.epr-look-up', 10000))) throw new Error('step-away panel never showed');
+  await sleep(750); mark('look_up'); await pressSel(page, '.epr-look-up');
   const t0 = Date.now(); let b1 = false, b2 = false, g2end = false;
   const audio = () => page.evaluate((id) => (window.__audioEvents || []).filter(e => e.npc === id), GID);
   while (Date.now() - t0 < 45000) {
