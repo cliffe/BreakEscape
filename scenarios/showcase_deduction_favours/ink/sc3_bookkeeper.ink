@@ -18,6 +18,7 @@ Mabel Osei: Hello again. Don't mind me, I'm just losing an argument with a sprea
 === ask_shelf ===
 Mabel Osei: Why do you ask? Has something gone missing?
 Mabel Osei: I only look at the shelf when my stationery's late. Which it always is.
+Mabel Osei: When reception's empty I sign parcels in myself. It all goes in the book.
 -> hub.topics
 
 === ask_own ===

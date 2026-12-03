@@ -21,7 +21,7 @@ login means one handle match is never proof: verify first.*
 | Features (plan §4, §9 rows) | favours with `unlockFact`, errand `item`, guilt-blind `reward` (route, intel, item) and guilty-only `onBackfire`; `#deduction_favour` and the live `deduction/favour` route; `remove_item` (the server's, from `item`); `deduction_tamper` from a favour; per-cell pickup triggers with `closedBy` and a one-batch recovery; a `#give_item` held item (the guest card); an `osint` route as a second route; a shared handle on an innocent (SO-S16); a one-way release with a `debrief.notes` line; hidden stakes with `twistNote`; light rigidity; nudge off; final call with `requiresAll`; `solvedTask` |
 | Cast | 4 suspects, 1 phone handler (HaX); no witness |
 | Rooms | 4 |
-| Critical path | 14 interactions (§13.0) plus the lockpick minigame; target play time 7 min |
+| Critical path | about 15 interactions (§13.0, §17); no lockpick (BF-SC3); target play time 7 min |
 | Combat | none: `"disableAttacks": true` |
 | Prefixes | every id, global, task and trigger in this case starts `sc3_` or `t_sc3_` |
 
@@ -108,7 +108,7 @@ handover. Run `python3 scripts/check_door_alignment.py` and `python3 scripts/pre
   `"opens_lock": "sc3_master_lock"`, `"keyPins": [40, 55, 30, 50]`, `"observations": "The building's master key, from a hook marked 'Drawers'."`.
 
 The only locks: the locker-room door (PIN), the IT cupboard door (RFID), the reception drawer and the corner
-pedestal (one key; both also take the start lockpick: P-d). Locker 3 and lost property are unlocked.
+pedestal. **BF-SC3 (§17):** the drawer takes the master key; the pedestal has its own lock (`sc3_pedestal_lock`) and Ezra Lunt carries the only key. There is no start lockpick. Locker 3 and lost property are unlocked.
 
 **`social.osint`** (fixture A's shape, `test_social_deduction_a/scenario.json.erb:702-726`):
 
@@ -176,8 +176,7 @@ osint post author, as fixture A's `a_handle_antiquarius`). Order: the four suspe
 
 Top level: `"player": { "id": "player", "displayName": "Day member", "spriteSheet": "female_hacker_hood_v2" }`;
 `"narrator": { "id": "narrator", "skipTextValidation": true }`; `"show_scenario_brief": "once"`;
-`"disableAttacks": true`; `"startItemsInInventory"`: `{ "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["sc3_hax"], "observations": "HaX is on speed dial." }` and
-`{ "type": "lockpick", "name": "Lockpick", "takeable": true, "observations": "Standard SAFETYNET kit. Good on old desk locks." }`.
+`"disableAttacks": true`; `"startItemsInInventory"`: `{ "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone", "npcIds": ["sc3_hax"], "observations": "HaX is on speed dial." }` (**BF-SC3: the start lockpick is removed**; see §17).
 
 ## 4. The `social.deduction` block
 
@@ -526,7 +525,7 @@ VARs: `sc3_briefed` false, `deduction_closed` false.
 | `start` | Router: `{deduction_closed: -> after_close}`, `{start > 1: -> hub}`. Briefing: you're in as a day member; four names; the board on his laptop in the meeting pod holds the Collector profile; match the records, not the faces; **"Don't do favours for anyone you haven't cleared."** (fixed text); one call, and he acts on every name (P-l) → `hub` | none | the 1 s timed call |
 | `hub` | `{deduction_closed: -> after_close}` → `choices` | — | — |
 | `hub.choices` | "Where do I start?" → `start_tip`; "Read me the profile again." → `profile`; "Show me the case file." → `board`; "Talk later." → `bye` | none | first three `{not deduction_closed}`; `bye` ungated |
-| `start_tip` | The floor plan first; then the members' PC (R1); then anything locked at reception; your kit has a pick that likes old desk locks. Nothing about who | none | → `hub.choices` |
+| `start_tip` | (BF-SC3, §17) The floor plan first; then the members' PC; the key to those records is behind the IT cupboard door; building IT can send a pass in a minute or two, or someone will open it for a favour. No pick line. Nothing about who | none | → `hub.choices` |
 | `profile` | The Collector text in his words, all three parts | none | → `hub.choices` |
 | `board` | "Go on, open it" on a line tagged `#trigger_minigame:case-file|mode=deduction`, then a resume line | `#trigger_minigame:case-file|mode=deduction` | → `hub.choices` |
 | `bye` | Short reply | `#exit_conversation` | → `hub.choices` |
@@ -576,7 +575,7 @@ DL8 opening-room list and the full finding list into its handover, and stops if 
 
 ## 13. Bridge-script outline
 
-### 13.0 Critical path (R1: 10 interactions, plus the lockpick minigame)
+### 13.0 Critical path (R1; superseded by §17.5 for BF-SC3: no lockpick, the pass or a favour opens the cupboard)
 
 The "verify first" path that HaX's advice points to (his start tip, R1: floor plan, members' PC, reception):
 1 floor plan (Lunt clear; both asks appear); 2 members' PC; 3 select `pub_src_front` (Halloway's front desk login);
@@ -678,7 +677,7 @@ Files: `tools/playtest/se/bridge-showcase-favours.jsonl` (job 1), `bridge-showca
 2. **Lunt's scanner moves from locker 5 to his corner-desk pedestal on the open-plan floor** (the same master key).
    In the locker room it would trip DL14's "errand is no detour" warning for both favours
    (`deduction.rb:1766-1780`). Locker 5 is dropped.
-3. **A start lockpick; the drawer and pedestal take it.** Without it the IT cupboard opens only through a favour,
+3. **(Superseded by BF-SC3, §17: the lockpick is gone.)** Rev 1 had a start lockpick; the drawer and pedestal took it. Without it the IT cupboard opens only through a favour,
    so nobody can be cleared before a favour and HaX's "Don't do favours for anyone you haven't cleared" could not
    be followed. The pick gives the "verify first" path (pick the drawer, clear Halloway, then take her favour),
    which is the lesson. DL8 is unchanged. The critical path is 14 (plan 13).
@@ -758,3 +757,96 @@ Ids kept: every fact, trigger, global, object, room and ink knot id. Changed or 
   bacon roll. Don't tell the other couriers." (SC3-R1-9). HaX's `start_tip` names the members' PC between the floor
   plan and reception.
 
+## 17. Blind-run fixes (BF-SC3; `showcase/BLIND_FIXES.md` rev 2.2 section 2, round 4 minors R4-m1 and R4-m2)
+
+The blind run lockpicked the drawer at once, so no favour ever mattered. BF-SC3 makes the favour a real gamble, and
+keeps both askers identical in everything the browser receives.
+
+### 17.1 What changed (data)
+
+- **No lockpick.** `startItemsInInventory` is the phone only. The drawer opens with the master key (IT cupboard hook);
+  the pedestal's `requires` is `sc3_pedestal_lock`, opened only by Ezra Lunt's `sc3_pedestal_key` (own `keyPins`).
+- **Three ways into the cupboard** (`requires: sc3_it_card`): Halloway's guest card, Pike's server `unlock_door` reward,
+  and HaX's **temporary IT pass**: timer `sc3_it_pass_timer` (`startOnGlobal: sc3_hax_cupboard_asked`, 90 s,
+  `cancelOnGlobal: deduction_closed`) gives a `keycard` (`id` `sc3_it_pass`, `card_id` `sc3_it_card`: a declared grant;
+  `opens_lock` would collide with the guest card's identity, a validator ERROR). A second timer
+  `sc3_it_pass_notice` (90.5 s) sets `sc3_it_pass_sent` (the validator wants the give in a timer of its own). HaX's
+  phone messages on `sc3_it_pass_sent` come in three disjoint mappings (no favour; manager's favour; developer's
+  favour only), because the condition parser has no `||`. The 90 s wait is client-enforced (a declared grant can be
+  claimed early): accepted under the cheat policy (validator warning on the grant stays).
+- **The favour's price is told, not the asker.** HaX's opening warning adds: "A favour for the Collector costs you.
+  They'll use it to clean up: pages go missing, and the drop walks out the door." Both confirms read "Hand it over and
+  you'll see everything about <Name>. If <Name> is the Collector, this helps the drop. Hand it over now?" with "Not
+  yet." first. Both asks add "the master key for the drawers hangs there too".
+- **Who leaves is server-set and role-keyed.** Pike's server-only `onBackfire` sets `sc3_drop_away`,
+  `sc3_developer_left` and the two tampers. **Halloway gets a mirror `onBackfire`** (`sc3_drop_away`,
+  `sc3_manager_left`; it never runs, she is clear) so both role globals are server-written names and a forged sync
+  write cannot tell the askers apart (R4-m1). No client ink decides who leaves: both `favour_done` knots only differ
+  in the reward line.
+- **The farewell is on the close** (R4-m2): each asker has a `conversation_closed:<role>` mapping, condition
+  `globalVars.sc3_<role>_left === true`, `onceOnly`, bark "Cheers. I'll be off, then.", `walkOut: {}`; plus a
+  `room_entered:sc3_floor` `setVisible: false` with the same condition. No mapping on the global change (a bark that
+  fires with the chat open is held, then dropped if its NPC was hidden meanwhile). **Accepted gap:** if the favour
+  answer lands after the chat has closed, Pike stands on the floor until the next `room_entered:sc3_floor`; the
+  reward sends the player to the cupboard, so the gap is short.
+- **HaX's text on a `_left` global** (two mappings, same condition and text, neutral): "The member you helped has just
+  walked out, and pages are missing from the parcel book. Ezra's scanner keeps its own record, if he's still about."
+  Credits: "Every call was right." only without `sc3_drop_away`; with it, "You named the Collector. The parcel was
+  already gone." and, in both endings, "The drop parcel left the building with a member you helped." (no item named).
+- **Lunt.** Before the drop (`not sc3_drop_away`), "Can I see your scanner?" refuses with a reason: "Company kit. It
+  stays docked unless something goes missing on my watch." After the drop (and `not sc3_courier_released and not
+  sc3_pedestal_key_given`), "Someone I helped just walked out, and the book's torn. Can I see your scanner?" gives
+  his pedestal key, once. Both choices are conditioned and grant nothing, so DL8 is unchanged. His `ask_shelf` ends
+  on "My scanner logs every signature. It's docked in my pedestal; I keep the key." Halloway and Pike say the same
+  pointer line (the parcel book, the drawer, the master key); Osei's points at the book too. Lunt now offers four
+  choices on the first talk (the refusal), not three: the one listed hub difference, conditioned, no cell.
+- **The floor plan opens as a panel** (`display: "panel"`; BF-E1, DL42), so its clue is readable and a second click
+  adds "Noted: already in your case file." Drawer, pedestal and noticeboard text now say where the key is.
+- **Hidden stakes** read "The stakes are not known. HaX is keeping them quiet until the end. One thing he did say: a
+  favour for the Collector costs you evidence." (begins with the engine default, DL9). `strings.noBlameAllRight` is
+  dropped (the engine default shows). `twistNote` and `closingLine` as the plan.
+- **Debrief notes** (server-only, post-close): Pike "too late" (drop away and `right_guilty`), Pike "before the parcel
+  moved" (no drop away and `right_guilty`), the dodged bullet for each asker (`sc3_<role>_asked` and no favour), and
+  Lunt's release note unchanged.
+
+### 17.2 DL8 and the validator
+
+`ruby scripts/validate_scenario.rb scenarios/showcase_deduction_favours/scenario.json.erb --strict-social --no-graph`:
+**0 errors**, 5 warnings: the two accepted DL8 one-place warnings (reception drawer, corner pedestal; the same two
+as §12), the pass grant's cheat-policy warning, the missing narrator voice, and the `timedConversation` delay. DL9,
+DL42, DL43, DL44 quiet. The opening table of §12 stands: the lockpick never counted (`lock_open?` reads codes and
+held keys; timers are outside `opening_items`), so Lunt clear, Osei clear by count, Halloway and Pike open at 2 of 3.
+
+### 17.3 Tell audit (what ships to the browser, both askers)
+
+Checked with `ruby` over the rendered JSON (scratch audit, not committed) and by diffing the two ink files with
+names, role and item swapped:
+
+| Shipped field | Halloway (`sc3_manager`) | Pike (`sc3_developer`) | Same shape? |
+|---|---|---|---|
+| NPC keys | `currentKnot displayName eventMappings id npcType position spriteSheet spriteTalk spriteVisemes storyPath` (+ `itemsHeld`) | the same without `itemsHeld` | yes, except the guest card (reward differs by NPC, not guilt; R3-m1; listed) |
+| `eventMappings` | `conversation_closed` farewell with `walkOut`, `room_entered` `setVisible` (keyed `sc3_manager_left`) | the same keyed `sc3_developer_left` | identical after the role swap |
+| Declared globals | `sc3_manager_left`, `sc3_manager_asked` false | `sc3_developer_left`, `sc3_developer_asked` false | yes |
+| Public favour keys (`unlockFact room item`) | present | present | yes (`onBackfire`, `reward`, `debriefLine` are server-only: `PUBLIC_FAVOUR_KEYS`) |
+| Server-only `onBackfire` set_global names | `sc3_drop_away`, `sc3_manager_left` | `sc3_drop_away`, `sc3_developer_left` (+ tampers) | both role globals are server-written (R4-m1) |
+| Ink: asks, hand-over confirms, hub choices | same lines and conditions, names swapped | | yes (only the reward line, the item and the locker hint differ) |
+| HaX's `_left` mappings | one text, one condition, two events | | yes |
+| Credits, `music.events`, `strings` | no item named; no condition on a role | | yes |
+| Tell words (`box charger taped keycard`) in shipped mappings, credits, Lunt, HaX | none | none | yes |
+
+### 17.4 Bridges
+
+All under `tools/playtest/showcase/`, `PLAYTEST_PORT=3073`, one at a time (`run-suite.sh` JOBS lists all five):
+`bridge-sc3-favours` (careful: HaX's pass asked at the first tip and waited out in real time, the parity probe, the
+panel and its repeat line, Lunt's pointer and refusal, the master key, the drawer, the win), `-backfire` (Pike
+first: the price confirm, the reward, the backfire globals, HaX's text, the farewell then Pike gone, the master key,
+Lunt's key line once only, the pedestal on his key, the drop-away note and credits), `-release` (pass first, Lunt let
+go, reload, the drawer on the key, no pedestal), `-lost` (Lunt gone, then Pike's backfire, Lunt's key unobtainable,
+Halloway's favour still clears her), `-declined` (both ask, neither fetches: the two dodged-bullet notes).
+
+### 17.5 Critical path
+
+Careful route, about 15 interactions by the every-confirm rule: ask HaX for the pass (call, pick, bye: 3), floor plan,
+members' PC, two field picks, cupboard door, master key, reception drawer, take the book, meeting pod case file,
+mark, call, confirm, Finish; the pass wait (90 s) overlaps the reading. A favour route replaces the pass wait with a
+locker trip.

@@ -31,6 +31,7 @@ Wren Halloway: Back again? The kettle's on. It's always on. I'm not sure it has 
 === ask_shelf ===
 Wren Halloway: Everything is booked in the parcel book. Ask the book, not me. That's what it's for.
 Wren Halloway: I do the booking, not the watching. Shelves look after themselves.
+Wren Halloway: Ask the parcel book. It's in the reception drawer, and the master key's on the IT cupboard hook.
 -> hub.topics
 
 === ask_own ===
@@ -42,9 +43,11 @@ Wren Halloway: The landlord says the lease is the hard part. I say it's the milk
 ~ sc3_manager_asked = true
 Wren Halloway: Actually, yes. The spare keycard has wandered off to lost property again. #set_global:sc3_manager_asked:true
 { sc3_has_spare_keycard:
-    Wren Halloway: Oh, you've found it already! Hand it over and keep a guest card. It opens the IT cupboard. The forum console lives in there.
+    Wren Halloway: Oh, you've found it already! Hand it over and keep a guest card. It opens the IT cupboard.
+    Wren Halloway: The forum console lives in there, and the master key for the drawers hangs there too.
 - else:
-    Wren Halloway: Bring it back and you can keep a guest card for the day. It opens the IT cupboard. The forum console lives in there.
+    Wren Halloway: Bring it back and you can keep a guest card for the day. It opens the IT cupboard.
+    Wren Halloway: The forum console lives in there, and the master key for the drawers hangs there too.
 }
 { sc3_manager_asked:
     Wren Halloway: The locker-room code is 4417. Lost property is the crate by the lockers.
@@ -59,7 +62,7 @@ Wren Halloway: Actually, yes. The spare keycard has wandered off to lost propert
 
 === hand_over ===
 Narrator: You take it out. HaX's rule: no favours for anyone you haven't cleared.
-Narrator: Hand it over now?
+Narrator: Hand it over and you'll see everything about Wren Halloway. If Wren Halloway is the Collector, this helps the drop. Hand it over now?
 + [Not yet.] -> hub.topics
 + {sc3_manager_asked and sc3_has_spare_keycard and not deduction_favour_sc3_manager and not deduction_closed} [Hand it over. I can't take this back.] -> favour_done
 
