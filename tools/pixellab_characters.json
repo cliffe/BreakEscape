@@ -260,6 +260,16 @@
       "use": "42ee87f3-4209-48b2-ba59-a1d7911870d1"
     }
   },
+  "craig_pickering": {
+    "character_id": "327e8caa-1f90-4be1-a551-feab162f866a",
+    "name": "Make portrait for Craig Pickering\nA white man in h...",
+    "size": {
+      "width": 60,
+      "height": 60
+    },
+    "imported": "2026-12-03",
+    "sit_from": "5fbc5b17-5462-47bb-8f29-e1070926d79f"
+  },
   "dani_okonkwo": {
     "character_id": "767f499f-074f-4067-bdb4-6f2b84789e48",
     "name": "Make portrait for Dani Okonkwo\nA lean British-Nige...",
