@@ -475,6 +475,17 @@ test('showView switches between the three views; the retry panel names nobody an
     assert.equal(scene.showView('nonsense'), false);
 });
 
+// BF-E2 R1 m4: the sticky intro is for an open board only
+test('the intro line is not kept once the case has closed', async () => {
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const cv = { verdicts: {} };
+    const { scene } = await open({ social, globals, caseView: cv });
+    assert.ok(scene.container.querySelector('.ded-intro'), 'open board: the intro shows');
+    cv.closed = true; cv.disclosed = false;
+    scene.showView('board');
+    assert.equal(scene.container.querySelector('.ded-intro'), null, 'closed board: no "Mark everyone" intro');
+});
+
 test('"View the debrief" is absent while a retry is due', async () => {
     const { social, globals } = pub('B', ALL('B'));
     const { scene } = await open({ social, globals, caseView: { closed: true, retry: 'due' }, params: { view: 'board' } });

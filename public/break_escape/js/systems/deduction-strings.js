@@ -197,6 +197,8 @@ const TABLE = {
     countMany: '<Label>: all <n> were found elsewhere, so <name> could not have one.',
     pigeonhole: '<Label>: only <name> had room left for it.',
     pigeonholeUnfound: '<Label>: only <name> had room left for it. You worked this out by count; <place> would have shown it directly.',
+    routeOsint: 'their public profile',
+    routeMail: 'the message',
     pigeonholeNoRecord: '<Label>: only <name> had room left for it. No record showed it: counting was the only way.',
     guiltyCountClear: 'The case has <k> guilty, and they were already settled, so <name> could not be one.',
     guiltyCountClearOne: 'The case has one guilty, already settled, so <name> could not be it.',

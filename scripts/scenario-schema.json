@@ -1939,7 +1939,7 @@
         "nudge": {"type": "boolean"},
         "strings": {
           "type": "object",
-          "description": "The mission's own text for the twelve overridable engine rows (deduction plan 6.3; notesHow from the blind playtests).",
+          "description": "The mission's own text for the overridable engine rows (deduction plan 6.3; notesHow from the blind playtests).",
           "properties": {
             "stakesStrict": {"type": "string", "minLength": 1},
             "stakesCostly": {"type": "string", "minLength": 1},
@@ -1952,6 +1952,13 @@
             "noBlameRuleMisread": {"type": "string", "minLength": 1},
             "noBlameAllRight": {"type": "string", "minLength": 1},
             "noBlameWorkedOut": {"type": "string", "minLength": 1},
+            "fightConfirm": {"type": "string", "minLength": 1},
+            "fightConfirmFight": {"type": "string", "minLength": 1},
+            "fightConfirmNotYet": {"type": "string", "minLength": 1},
+            "debriefNamedByFight": {"type": "string", "minLength": 1},
+            "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
+            "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
+            "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"}
           },
           "patternProperties": {"^_": {}},

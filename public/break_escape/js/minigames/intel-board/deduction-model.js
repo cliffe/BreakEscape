@@ -566,12 +566,15 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             };
         }
 
-        // E2-d: the place of a pigeonholed cell's first record route (trigger, object or item), from the reveal's facts
+        // E2-d: what a pigeonholed cell's first record route (trigger, object, osint or mail) would have shown, from the
+        // reveal's facts: its place when it names one, else the kind of record ("their public profile", "the message")
         const recordPlace = (clue) => {
             const cell = cellList.find((c) => c.suspect === s && c.clue === clue);
             const routes = cell && ctx.intel[cell.fact] && ctx.intel[cell.fact].deduction && Array.isArray(ctx.intel[cell.fact].deduction.routes) ? ctx.intel[cell.fact].deduction.routes : [];
-            const r = routes.find((x) => x && ['trigger', 'object', 'item'].includes(x.via) && typeof x.place === 'string' && x.place.trim());
-            return r ? r.place : null;
+            const placed = (x) => typeof x.place === 'string' && x.place.trim();
+            const r = routes.find((x) => x && ['trigger', 'object', 'osint', 'mail'].includes(x.via) && (placed(x) || x.via === 'osint' || x.via === 'mail'));
+            if (!r) return null;
+            return placed(r) ? r.place : (r.via === 'osint' ? ctx.S.routeOsint : ctx.S.routeMail);
         };
         const byCount = (Array.isArray(rvS.byCount) ? rvS.byCount : []).map((e) => ({
             label: e.clue && clues[e.clue] ? clues[e.clue].label || '' : null,

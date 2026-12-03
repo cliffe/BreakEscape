@@ -192,7 +192,7 @@ test('stakes line for each rigidity, hidden, the retry rule and the score suffix
 });
 
 test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; every other row is byte-identical', () => {
-    // sixteen with EP1's four (fightConfirm, its two buttons, debriefNamedByFight), which A does not set
+    // nineteen: twelve, EP1's four (fightConfirm, its two buttons, debriefNamedByFight) and BF-E2's three (makeCall, confirmCall, clueAlreadyHeld)
     assert.equal(STR.OVERRIDABLE_KEYS.length, 19, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
@@ -661,6 +661,11 @@ test('byCount: the count lines for one, two and more than two, the pigeonhole, f
     const lineOf = (r) => card(M.buildDebriefModel(r.social, r.globals, { verdicts: {}, disclosed: true }), 'ded_a_delacroix').byCount[0].line;
     assert.equal(lineOf(withRec({ via: 'object', id: 'o', place: 'the agreement in the briefcase' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the agreement in the briefcase would have shown it directly.');
     assert.match(lineOf(withRec({ via: 'npc', id: 'ded_a_venn' })), /No record showed it: counting was the only way\.$/);
+    // BF-E2 R1 m1: osint and mail routes are records the player reads, named by kind when they have no place; item is no via
+    assert.equal(lineOf(withRec({ via: 'osint', id: 'p' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; their public profile would have shown it directly.');
+    assert.equal(lineOf(withRec({ via: 'mail', id: 'm' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the message would have shown it directly.');
+    assert.equal(lineOf(withRec({ via: 'osint', id: 'p', place: 'the staff page' })), 'In the lecture hall: only Luc Delacroix had room left for it. You worked this out by count; the staff page would have shown it directly.');
+    assert.match(lineOf(withRec({ via: 'item', id: 'i', place: 'a bag' })), /No record showed it/);
     assert.deepEqual(lines[0], { label: 'brass key', how: 'count', line: lines[0].line });
     // a pigeonhole line reads as plain deduction only when the suspect's own cell is held; otherwise it says it was never found
     const held = revealed('A', { suspects: { ded_a_delacroix: { held: [], outcome: 'right_clear' } }, heldNow: ['a_delacroix_pass'] }, (sc) => {

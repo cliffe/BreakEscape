@@ -568,7 +568,7 @@ export class DeductionBoard {
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, { allowSubmit: this.scene.params.allowSubmit === true, hideScore: this.hideScore() });
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.
         if (this.model.introLine) this._intro = this.model.introLine;
-        else if (this._intro) this.model.introLine = this._intro;
+        else if (this._intro && !this.model.closed) this.model.introLine = this._intro;
         this.dmodel = null;
         this.progress.textContent = txt(this.model.progress.line);
         if (this.view === 'debrief') {

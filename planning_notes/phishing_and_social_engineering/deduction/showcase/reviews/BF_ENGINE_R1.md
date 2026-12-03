@@ -177,3 +177,22 @@ Counts: 0 blockers, 1 major, 4 minors, 4 nits.
 Opt-in holds for every shipped mission, T10 holds (the new debrief lines are post-disclosure only), and the three
 lints match the plan's expected lists exactly, eh_lodge quiet. One major (M1) must be fixed before BF-SC1, which
 relies on the renamed buttons. Not clean: a round 2 (delta) is needed after the fixes.
+
+## Fix outcomes (round 1)
+
+- **M1 fixed.** `scenario-schema.json` `deduction.strings` now lists `makeCall`, `confirmCall`, `clueAlreadyHeld` and EP1's four
+  fight keys (and the description no longer says "twelve"). Test: `validator-social-deduction` F15, every `OVERRIDABLE_KEYS`
+  row passes the schema (it follows the code's list, so a future key cannot drift again).
+- **m1 fixed.** `deduction-model.js` `recordPlace`: `osint` and `mail` count as records; with no `place` the line names the
+  kind (`routeOsint` "their public profile", `routeMail` "the message", new rows in `deduction-strings.js`); `item` dropped (not
+  a `via`). `npc`, `favour` and `timer` routes still read "No record showed it". Test in `social-deduction-board-model` (four cases).
+- **m2 fixed.** E1-d is now a behaviour test over the real `interactions.js` (stubbed imports, as in
+  `interactions-dropped-locked-pickup`): global unset gives the `lockedMessage` alert and no start; global true starts; no
+  `requiresGlobal` starts.
+- **m3 fixed.** `apply-actions.js` panel reads `resolveObjectField(objectData, 'observations')`. Test: variant on and off.
+- **m4 fixed.** `deduction-view.js` keeps the sticky intro only while `!model.closed`. Test in `social-deduction-board` (fails on revert).
+- **n2 fixed** (model-test comment now "nineteen" with the breakdown). n1, n3, n4 left as recorded.
+- **Fixture DL42 hits cleared** (trivial): a `display: "panel"` hint (message = the object's own observation, so the panel shows it once)
+  added to `a_camera`, `a_reading_desk` (fixture A) and the seven fixture D objects. DL42 no longer fires on A or D. D keeps its
+  DL43 (`d_last_stop`, no `notesHow`), a known warning for that fixture's owner.
+- Tests: bf-e1-world, board-model, board, runtime, validator-social-deduction (+eval): 6 files passed, 0 failed.

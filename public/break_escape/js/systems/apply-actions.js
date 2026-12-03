@@ -1,6 +1,7 @@
 import { displayDashes } from '../utils/display-dashes.js';
 import { authorHtml } from '../utils/author-html.js';
 import { writeGlobal } from './global-writer.js';
+import { resolveObjectField } from '../utils/conditional-text.js';
 import { grantFact, readyToastText, readyToastTitle } from './social-intel.js';
 
 /**
@@ -398,7 +399,8 @@ export function applyActions(actions, options = {}) {
                     if (action.display === 'panel' && typeof window.gameDisplay === 'function') {
                         // The examine layout (interactions.js gameDisplayParts): title, the object's
                         // observations in <em>, the message, and a line when the clues were already held.
-                        const obs = objectData && typeof objectData.observations === 'string' ? objectData.observations : '';
+                        const obsRaw = objectData ? resolveObjectField(objectData, 'observations') : '';
+                        const obs = typeof obsRaw === 'string' ? obsRaw : '';
                         const msg = String(action.message);
                         const held = clueHeld
                             ? (window.deductionStrings?.clueAlreadyHeld || CLUE_ALREADY_HELD) : '';

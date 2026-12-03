@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1165,6 +1165,19 @@ test('F15: the small fixtures pass the schema under social; deduction action key
   names.forEach((n, i) => assert.deepEqual(out[i], [], `${n}: ${out[i].join('\n')}`));
   assert.deepEqual(out[names.length], [], 'deduction action shapes are schema-valid');
   assert.deepEqual(out[names.length + 1], [], 'no unknown-key warning on deduction action keys or commandBoard');
+});
+
+// BF-E2 R1 M1: every key the engine lets a mission override is a key the schema accepts
+test('F15: every OVERRIDABLE_KEYS row of deduction.strings passes the schema', { skip }, async () => {
+  const { OVERRIDABLE_KEYS } = await import(pathToFileURL(join(root, 'public/break_escape/js/systems/deduction-strings.js')).href);
+  const out = rubyEval(`
+    schema = ${JSON.stringify(join(root, 'scripts/scenario-schema.json'))}
+    j = JSON.parse(File.read(File.join(${JSON.stringify(join(root, FIX))}, 'good', 'scenario.json')))
+    j.delete('_comment')
+    j['social']['deduction']['strings'] = ${JSON.stringify(Object.fromEntries(OVERRIDABLE_KEYS.map((k) => [k, 'Text for ' + k])))}
+    puts JSON.generate(validate_json(j, schema).grep(%r{#/social}))`);
+  assert.ok(OVERRIDABLE_KEYS.includes('makeCall') && OVERRIDABLE_KEYS.includes('clueAlreadyHeld'));
+  assert.deepEqual(out, [], out.join('\n'));
 });
 
 test('F15 invariant 8: top-level triggers [] with no social, and social {} with no deduction', { skip }, () => {
