@@ -42,7 +42,7 @@
     { "tasks": { "closing_debrief": false } },
     { "expect": { "engagement_closed": false } },
     { "talk": "debrief", "picks": ["File it"] },
-    { "said": ["Melanie too, the third of them", "left every lid shut", "and you kept it clean"], "notSaid": ["lifted a deed-box lid"] },
+    { "said": ["Melanie too, the third of them", "left every lid shut", "and you kept it clean"], "notSaid": ["lifted a deed-box lid", "Today was easy", "nobody challenged you"] },
     { "tasks": { "closing_debrief": true } },
     { "expect": { "engagement_closed": true } },
     { "maxRun": 9 }
