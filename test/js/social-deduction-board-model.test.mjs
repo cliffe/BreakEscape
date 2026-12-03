@@ -1062,8 +1062,11 @@ test('EP1-R1: the board\'s locked line and verdict line say "started a fight" fo
 
 const HELD_B4 = ['b_okoro_grievance', 'b_lindqvist_grievance', 'b_haddad_grievance', 'b_morgan_grievance', 'b_haddad_access', 'b_morgan_access'];
 
-test('countsView grid: pips and found names only; absent keeps the sentence view', () => {
+test('countsView grid: pips and found names only; absent is grid, list keeps the sentence view', () => {
     const held = ['b_okoro_grievance', 'b_haddad_grievance'];
+    // FUN_AUDIT 1(c): absent now means grid; "list" is the opt-in sentence view (the fixtures pin it)
+    const dflt = pub('B', held, (s) => { delete s.deduction.countsView; });
+    assert.equal(M.buildDeductionModel(dflt.social, dflt.globals, {}).countsView, 'grid', 'absent countsView is the grid');
     const plain = pub('B', held);
     const mp = M.buildDeductionModel(plain.social, plain.globals, {});
     assert.equal(mp.countsView, null);
@@ -1091,6 +1094,18 @@ test('countsView grid: pips and found names only; absent keeps the sentence view
     // the heading is overridable
     const o = pub('B', held, (s) => { s.deduction.countsView = 'grid'; s.deduction.strings = { countsHeadingGrid: 'Tally' }; });
     assert.equal(M.buildDeductionModel(o.social, o.globals, {}).labels.countsHeading, 'Tally');
+});
+
+test('nudge default: absent nudge is the summary form, true stays the opt-in per-card form (FUN_AUDIT 1c)', () => {
+    const a = pub('B', HELD_B4, (s) => { delete s.deduction.nudge; });
+    const ma = M.buildDeductionModel(a.social, a.globals, {});
+    assert.equal(ma.nudgeOn, false);
+    assert.ok(ma.nudgeSummary && /^You could settle \d+ more of them now\.$/.test(ma.nudgeSummary));
+    for (const x of ma.suspects) assert.deepEqual(x.nudgeLines, []);
+    const f = pub('B', HELD_B4, (s) => { s.deduction.nudge = false; });
+    assert.equal(M.buildDeductionModel(f.social, f.globals, {}).nudgeSummary, null, 'false stays none');
+    const t = pub('B', HELD_B4, (s) => { s.deduction.nudge = true; });
+    assert.equal(M.buildDeductionModel(t.social, t.globals, {}).nudgeOn, true);
 });
 
 test('nudge summary: no per-card lines, no guessLine, one nameless line for unmarked decidable suspects', () => {
