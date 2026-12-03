@@ -568,3 +568,34 @@ test('R3 n2: a chaser that leaves chase and returns in the same run is not count
     cx = 500; c.currentState = 'chase';                       // c comes back from far away
     assert.equal(sample(d, start + I.COMBAT_CHASE_CAP_MS - 500, start + I.COMBAT_CHASE_CAP_MS + 2000), false, 'its first sample is no progress');
 });
+
+// ---- playerInFight: the waiting confirm's fight term (live run 1, finding 1) -------------------------------
+const hb = (id, x, extra = {}) => ({ npcId: id, currentState: 'attack', roomId: 'hall', sprite: { x, y: 0 }, config: {}, ...extra });
+const inFightDeps = (list, hostile = ['h'], ko = [], extra = {}) => (globalThis.window.player = { x: 0, y: 0 }, {
+    behaviors: list, hostileSystem: { ...hostileSystem(hostile, ko), getState: () => ({ attackRange: 40 }) },
+    playerRoom: 'hall', now: 1e9, ...extra
+});
+
+test('playerInFight: a hostile within its attack range counts, in any behaviour state (not only chase)', () => {
+    I.resetCombatState();
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30, { currentState: 'idle' })])), true);
+    assert.equal(I.playerInFight(inFightDeps([hb('h', 30)])), true);
+});
+
+test('playerInFight: out of range, calm, knocked out, hidden or in another room do not count', () => {
+    I.resetCombatState();
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 200, { currentState: 'idle' })])), false, 'far');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], [])), false, 'calm');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], ['h'], ['h'])), false, 'KO');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30)], ['h'], [], { npcManager: { isHiddenByMapping: () => true } })), false, 'hidden');
+    assert.equal(I.hostileInRangeOfPlayer(inFightDeps([hb('h', 30, { roomId: 'cellar' })])), false, 'other room');
+});
+
+test('playerInFight: a recent hit on the player counts, an old one does not', () => {
+    I.resetCombatState();
+    const t0 = 5e9;
+    I.closeMinigameOnDamage(5, { now: Date.now(), perfNow: t0 });
+    const calm = inFightDeps([], [], [], { now: t0 + 1000 });
+    assert.equal(I.playerInFight(calm), true, 'hit one second ago');
+    assert.equal(I.playerInFight({ ...calm, now: t0 + I.COMBAT_QUIET_MS + 500 }), false, 'hit long ago');
+});

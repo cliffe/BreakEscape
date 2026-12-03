@@ -241,6 +241,43 @@ export function playerInCombat(deps = {}) {
 }
 
 /**
+ * Is any live hostile NPC within its own attack range of the player? Any state counts (a hostile
+ * that is mid-swing or resting between swings is not in `chase`), but it has to be awake, not hidden
+ * by a mapping and in the player's room. The doom confirm wait reads it through playerInFight.
+ * @param {object} [deps] - overridable for tests: behaviors, hostileSystem, npcManager, playerRoom,
+ *   inAttackRange(behavior)
+ */
+export function hostileInRangeOfPlayer(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const hostile = deps.hostileSystem ?? w.npcHostileSystem;
+  const behaviors = deps.behaviors ?? w.npcBehaviorManager?.behaviors;
+  if (!hostile || !behaviors) return false;
+  const manager = deps.npcManager ?? w.npcManager;
+  const playerRoom = deps.playerRoom ?? w.currentPlayerRoom;
+  const list = typeof behaviors.values === 'function' ? behaviors.values() : behaviors;
+  for (const behavior of list) {
+    if (!behavior) continue;
+    const id = behavior.npcId;
+    try {
+      if (!hostile.isNPCHostile?.(id) || hostile.isNPCKO?.(id)) continue;
+      if (manager?.isHiddenByMapping?.(id)) continue;
+      if (typeof playerRoom === 'string' && behavior.roomId && behavior.roomId !== playerRoom) continue;
+      if (inAttackRange(behavior, deps)) return true;
+    } catch (err) { continue; }
+  }
+  return false;
+}
+
+/**
+ * The fight term of a waiting confirm (player-idle.js `combat`): a hostile NPC is within its attack
+ * range of the player, or the player is in combat by playerInCombat's measure (a chaser closing in, or a
+ * hit taken in the last COMBAT_QUIET_MS).
+ */
+export function playerInFight(deps = {}) {
+  return hostileInRangeOfPlayer(deps) || playerInCombat(deps);
+}
+
+/**
  * True if the player was hit within the last `ms` milliseconds (performance clock).
  * @param {number} ms
  * @param {number} [now] - test seam
@@ -396,6 +433,7 @@ if (typeof window !== 'undefined') {
   window.playerHitWithin = playerHitWithin;
   window.playerInCombat = playerInCombat;
   window.playerHasChaser = playerHasChaser;
+  window.playerInFight = playerInFight;
   window.playerIsKnockedOut = playerIsKnockedOut;
   window.closeMinigameForKnockout = closeMinigameForKnockout;
   window.dismissPhoneHitNotice = dismissPhoneHitNotice;

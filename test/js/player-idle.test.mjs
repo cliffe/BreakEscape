@@ -84,3 +84,16 @@ test('fights term counts only when asked', () => {
     setup({ deductionRuntime: { fightBusy: () => { throw new Error('x'); } } });
     assert.equal(playerBusy({ fights: true }), false);
 });
+
+test('combat term (opt-in): a fight in progress is busy only when asked for', () => {
+    setup({ playerInFight: () => true });
+    assert.equal(playerBusy(), false, 'off by default');
+    assert.equal(playerBusy({ confirms: true, fights: true }), false, 'not part of the other terms');
+    assert.equal(playerBusy({ combat: true }), true);
+    setup({ playerInFight: () => false });
+    assert.equal(playerBusy({ combat: true }), false);
+    setup({ playerInFight: () => { throw new Error('x'); } });
+    assert.equal(playerBusy({ combat: true }), false, 'a throwing probe reads as calm');
+    setup({});
+    assert.equal(playerBusy({ combat: true }), false, 'no combat system: idle');
+});
