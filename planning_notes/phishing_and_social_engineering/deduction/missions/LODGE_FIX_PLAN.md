@@ -680,3 +680,52 @@ Run at HEAD 7630533c5 (includes c7b5648ae and 7630533c5), keyless server on :310
 | 8 | Screenshots and readability | DONE | `01-board-start.png`, `02b-board-cards-before-plain-reading.png` (star before plain reading, reads wrong), `03-board-after-reload-plain-taken.png`, `04-board-closed-stars.png`, `07-handler-plain-reading-thread.png`. Readability: the plain reading says "I've starred the circle's signs on your board" when the stars were already there (follows from the gating bug). The sign-off line replays when the thread is reopened. |
 
 Not fixed, as asked. The failing gate is item 4's star gating (`PUBLIC_KEYS` missing `showMarked`).
+
+## Reckless fix live proof (L)
+
+Packet L of `LODGE_RECKLESS_FIX_PLAN.md` (R1 L row). Run at HEAD 97f0ea971 (includes 2992d0a56). Keyless server on **:3110** (PID 566329, started and stopped by this run; no other server touched). `swap-scenario-game.rb test_seating eh_lodge`, headless Chromium through `tools/playtest/session-start.sh` (`window.__test`). Two games: **1661** (reckless replay, finale, board hint, rite) and **1662** (fresh, the careful regression). Evidence in `/data/tmp/scratch/lodge-live-L/`: session logs `session-1661.jsonl`, `session-1661b.jsonl`, `session-1662.jsonl`; server log `server-3110.log`; debrief dumps `debrief-1661.json`, `debrief-1662.json`; screenshots `01`-`13` (board before and after the plain reading: `06`, `08`; rite prompt: `05`; KO card: `10`; Dreamer approach: `13`). Disk stayed at 2.8 GB free on /data.
+
+Harness notes: the browser page crashed once in 1661 (after a hand-written `window.__test.minigame.close()` eval); the session was restarted and the game resumed with its progress. Board close works with `{"cmd":"mg","action":"close"}`.
+
+### Results
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| A1 | Hint fix: no cult-sign star before the plain reading | PASS | Game 1661, board open after one notice-board clue (1 of 17). The found cell `Wrona: a wave tattoo` has no star icon and no "cult sign" text (DOM, `06-board-before-plain-reading.png`). Only one signed clue was held, so this is a real but narrow test. |
+| A2 | Stars appear after the plain reading | PASS | Handler hub offered "Read me the profiles plainly." after the Wrona call; after choosing it the same cell reads `Wrona: a wave tattoo, cult sign` with `star.png` (`08-board-after-plain-reading.png`). |
+| B1 | Vouch Oduya: confirm says final | PASS | "Vouching is your call on Delphine, and it's final. You can't name her later. If she's one of the circle, she walks into it, and the tide comes in hard." |
+| B1 | Vouch Oduya: named beat in the chat | PASS | "Delphine Oduya is one of the circle, and you've just vouched for her. The tide comes in hard.", then "There's no getting every call right now. The rest still count." |
+| B1 | Vouch Oduya: no late outcome toast | PASS | `toasts` empty after the chat and again after it closed (three reads). |
+| B1 | "Get every call right" shows lost | PASS | Objectives panel: "Get every call right / LOST". |
+| B2 | Name Wrona wrongly: one beat, few toasts | PASS, with a note | Beat: "Tomasz Wrona was never one of them. The circle has heard someone's asking, and the tide comes in hard. He won't help you again." Toasts: 3 (mark "The circle stirs", mark "Robes on the stairs", tamper "Case file"), down from about seven. R1 asked for at most two on screen; the tamper toast makes it three. |
+| B3 | Vouch Quayle: rite prompt | PASS (everyone-judged variant) | At doom 100 the prompt read "The water's in the undercroft. Every member has a verdict. Nothing up here can change now." with "Go below" / "One moment" (`05-rite-prompt-one-moment.png`). |
+| B3 | Rite prompt: "Name someone first" variant | NOT RUN | Needs the tide at 100 with an unjudged suspect. Every suspect was judged before the tide reached 100 (the only other +3 source is the barman report, see E5). |
+| B3 | No forced close | PASS | After "One moment", `deduction_closed` stayed false for about two minutes (checked at 15:01:22 and again after the handler call). |
+| C1 | Arrival lines name the missed cultists; no innocent robed | PASS | "Prof. Harriet Quayle steps out of the circle in a robe. You spoke for them upstairs." read verbatim. The Oduya line fired in the same batch, but its text was not captured (the toast buffer was read and cleared). Only `ded_l_robed_figure_1` and `_2` exist; the three innocents have no robe rows (their conditions need `missed_guilty`). |
+| C1 | Figure names on the world label | FAIL vs the live-check text | The label reads "Robed figure" and the KO card reads "Knocked out by Robed figure." R1 cut `displayName`, so this is the cut, not a regression, but live check 2's "KO card names a robed member" cannot pass. |
+| C2 | Dreamer's ring (radius 2) fits the undercroft corner | NOT RUN | The robed figures at the stair foot blocked the route to the Dreamer (544,-300) and KO'd the player twice on the way. The player retreated and did not reach the ring. `13-dreamer-approach.png` shows the room but no ring. |
+| C3 | Health regenerates out of combat on the stair | PASS upstairs; FAIL at the stair foot | Upstairs in the vestry: 36 to 64 in about 15 s (about 2 HP/s), and 76 to 80 then stopped at the 80% cap. At the undercroft stair foot, a robed figure 30 px away took the player from 92 to 0 twice; no regen there. |
+| C4 | KO and respawn land at the stair | PASS | KO by the figure, "Respawn", landed at `lodge_undercroft` (362,-415), the stair foot, `10-ko-card.png`, `11`, `12`. |
+| C4 | No Mission Brief popup after respawn | PASS | No dialogue or blocking UI after bootstrap. |
+| C4 | Respawn is safe | FAIL | Respawn put the player back in the figure's reach; KO'd again within about 40 s. See E3. |
+| C | Doormen land no hit in the first 1.5 s | NOT RUN | `openingGraceMs` was cut in R1. |
+| C | "Members' Night" shows a dash when a task is lost | NOT RUN | `markGaps` was cut in R1. The aim showed ◆ (open) with no dash. |
+| C | "At 5.0 ft" the rite prompt appears | PASS | HUD read 5.0 ft when the prompt fired. |
+| D1 | Right clear gives the "clean" beat | PASS | "Ravi Menon is not one of the circle. The water draws back a little." Same shape for Wrona and Hargreaves (game 1662). Wording differs from the plan's "is clean". |
+| D2 | Right guilty gives the "one of the circle" beat | PASS | Game 1662, accuse Oduya: "Delphine Oduya is one of the circle. One fewer voice at the rite. She won't help you again." Toasts: none. |
+| D3 | Debrief names the sigil as Quayle's settling clue after a wrong vouch | PASS | Game 1662 (and 1661): "The clue that would have settled it / Quayle: the Drowned Star sigil, from Quayle's handbag, by the library armchair." |
+| D | Careful run had evidence | NOT an evidence run | Game 1662 made the right calls by outcome only. It picked up no clues, so "right calls" here are not evidence-based. |
+
+Summary: A PASS (2 of 2). B: 7 PASS (B2 with a note), 1 NOT RUN (B3 "Name someone first"). C: 2 PASS, 1 FAIL (KO card does not name the robed member, cut key), 1 NOT RUN (ring), regen PASS upstairs and FAIL at the stair foot, respawn location PASS but unsafe. D PASS (3 of 3, but no evidence was gathered).
+
+### E. Reads badly or feels unfair
+
+1. **The stair foot is not safe.** The plan says the stair is "out of their reach" (3c). In 1661 a robed figure stood 30 px from the foot and took the player from 92 to 0 twice. Respawn lands on the same spot, so the second KO came within about 40 s. A player who retreats and respawns is hit again straight away.
+2. **Respawn reloads to the title screen** each time (`bootstrap` needed). The player sees the title, then "Continue".
+3. **The barman is a second tide source.** Three pushes (-20, -40 "refuses", -60 "reports") give +3 to the tide and a tamper. At -40 he refuses, but the chat can be reopened and pushed a third time. A player who never names anyone can still reach the rite this way, and the prompt then reads "Every member has a verdict", though nothing was judged by then. Consider whether the report should be a clue, not a tide rise.
+4. **Oduya's debrief line** reads "The evidence says: Cultist (you named them by the count, before a profile was met)". For a no-evidence accusation that is accurate but odd wording.
+5. **Quayle's debrief**: under "What you held" nothing is listed, and the Sworn profile line sits under "Why". A player who held nothing may read it as holding the sigil.
+6. **The KO card** says "Knocked out by Robed figure", not the person. The plan had wanted the name.
+7. **Wrona's wrong call still gives three toasts** (two mark warnings and the tamper), which is less than seven but more than the plan's two.
+
+Not fixed, as asked. No code or scenario file changed. Open: the ring check (C2), the "Name someone first" variant (B3), and the stair-foot safety (E1) need a follow-up run.
