@@ -995,11 +995,11 @@ module ValidateSocial
           next if !%w[< <=].include?(op) && drift_only > st && passes.call(drift_only)
 
           reachable = case op
-                      when '<', '<=' then lo < st && passes.call(lo)
-                      when '>', '>=' then hi > st && passes.call(hi)
-                      when '==', '===' then n.between?(lo, hi) && (lo < st || hi > st)
-                      else lo < st || hi > st
-                      end
+          when '<', '<=' then lo < st && passes.call(lo)
+          when '>', '>=' then hi > st && passes.call(hi)
+          when '==', '===' then n.between?(lo, hi) && (lo < st || hi > st)
+          else lo < st || hi > st
+          end
           next unless reachable
 
           dir = %w[< <=].include?(op) ? "falls (low #{lo})" : %w[> >=].include?(op) ? "rises (high #{hi})" : "falls or rises (#{lo} to #{hi})"
