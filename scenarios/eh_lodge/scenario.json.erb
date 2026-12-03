@@ -50,10 +50,11 @@
 <% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <% fb_ring_windup_ms = 2000 %>  <%# every tier's ring wind-up (was 1500): room for a slower reader to step out (an agent polls about once a second) %>
-<% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, the ring's radius) at which every Dreamer tier wakes (was the engine's 160) %>
+<% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
+<% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
-<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
+<% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
 {
   "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who belongs to the circle. Then go below and stop the rite.\n\nThe handler's field brief says what marks one of the circle:\nSworn: The Drowned Star is given only to the sworn. Whoever carries one has taken the circle's oath.\nScribe: The circle's scribe writes as DeepOne and keeps a leaf of the Codex, or a copy of one. That login has passed through other hands, so the name alone damns nobody: the scribe holds the leaf too.\nTidemarked: Whoever wears the wave tattoo and stood at the vestry door when the bell rang at 21:13 belongs to the tide. One without the other is not enough.\n\nSome things here are signs the circle leaves. Hold each person up against the whole profile: most profiles need more than one sign.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and what rises will be stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
   "show_scenario_brief": "on_resume",
@@ -319,7 +320,7 @@
               "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": {
-                "delay": 1500,
+                "delay": 8000,
                 "message": "Word's got round that someone's asking questions. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
               }
@@ -2740,7 +2741,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 5, "maxHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
         },
@@ -2759,7 +2760,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         },
@@ -2778,7 +2779,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         },
@@ -2797,7 +2798,7 @@
             "initiallyHidden": true,
             "hostile": {
               "startHostile": true, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
-              "areaAttack": { "radius": 3, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
         }
@@ -3941,15 +3942,7 @@
           { "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }
         ],
         "onMissedGuilty": [
-          { "type": "doom_add", "source": "vouched", "condition": "globalVars.deduction_closed !== true" },
-          {
-            "type": "hint",
-            "title": "The tide",
-            "message": "Whoever you just spoke for went straight to the vestry. Watch the tide.",
-            "at": "verdict",
-            "condition": "globalVars.deduction_closed !== true",
-            "_why": "a vouched cultist is felt at once, in the same breath as the call"
-          }
+          { "type": "doom_add", "source": "vouched", "condition": "globalVars.deduction_closed !== true" }
         ],
         "onRightClear": [
           { "type": "doom_add", "source": "right_clear", "condition": "globalVars.deduction_closed !== true" }
@@ -3961,8 +3954,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_quayle",
                 "leave": false,
-                "global": "ded_l_quayle_named",
-                "text": "Prof. Harriet Quayle has been named, and will not help you again."
+                "global": "ded_l_quayle_named"
               }
             ],
             "onWrongGuilty": [
@@ -3970,8 +3962,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_quayle",
                 "leave": false,
-                "global": "ded_l_quayle_named",
-                "text": "Prof. Harriet Quayle has been named, and will not help you again."
+                "global": "ded_l_quayle_named"
               }
             ]
           },
@@ -3981,8 +3972,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_menon",
                 "leave": false,
-                "global": "ded_l_menon_named",
-                "text": "Ravi Menon has been named, and will not help you again."
+                "global": "ded_l_menon_named"
               }
             ],
             "onWrongGuilty": [
@@ -3990,8 +3980,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_menon",
                 "leave": false,
-                "global": "ded_l_menon_named",
-                "text": "Ravi Menon has been named, and will not help you again."
+                "global": "ded_l_menon_named"
               }
             ]
           },
@@ -4001,8 +3990,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_oduya",
                 "leave": false,
-                "global": "ded_l_oduya_named",
-                "text": "Delphine Oduya has been named, and will not help you again."
+                "global": "ded_l_oduya_named"
               }
             ],
             "onWrongGuilty": [
@@ -4010,8 +3998,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_oduya",
                 "leave": false,
-                "global": "ded_l_oduya_named",
-                "text": "Delphine Oduya has been named, and will not help you again."
+                "global": "ded_l_oduya_named"
               }
             ]
           },
@@ -4021,8 +4008,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_wrona",
                 "leave": false,
-                "global": "ded_l_wrona_named",
-                "text": "Tomasz Wrona has been named, and will not help you again."
+                "global": "ded_l_wrona_named"
               }
             ],
             "onWrongGuilty": [
@@ -4030,8 +4016,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_wrona",
                 "leave": false,
-                "global": "ded_l_wrona_named",
-                "text": "Tomasz Wrona has been named, and will not help you again."
+                "global": "ded_l_wrona_named"
               }
             ]
           },
@@ -4041,8 +4026,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_hargreaves",
                 "leave": false,
-                "global": "ded_l_hargreaves_named",
-                "text": "Mei Lin Hargreaves has been named, and will not help you again."
+                "global": "ded_l_hargreaves_named"
               }
             ],
             "onWrongGuilty": [
@@ -4050,8 +4034,7 @@
                 "type": "lose_ally",
                 "npc": "ded_l_hargreaves",
                 "leave": false,
-                "global": "ded_l_hargreaves_named",
-                "text": "Mei Lin Hargreaves has been named, and will not help you again."
+                "global": "ded_l_hargreaves_named"
               }
             ]
           }
@@ -4107,13 +4090,13 @@
           { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "globalVars.deduction_missed === 0" },
           { "type": "hint", "title": "Below", "message": "Something below is waking.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
           { "type": "hint", "title": "Below", "message": "Something below has risen. The stairs are wet.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
-          { "type": "hint", "title": "Below", "message": "Something below is standing, and the whole circle is with it.", "condition": "globalVars.doom_threshold_rite === true" },
+          { "type": "hint", "title": "Below", "message": "Something below is standing. The water is at the top of the gauge, and every bad call that brought it there is down here with it.", "condition": "globalVars.doom_threshold_rite === true" },
 
 <% unless fb_staged %><% if fb_figures >= 1 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
 <% end %><% end %><% if fb_doormen >= 1 %>          { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "globalVars.doom_threshold_robes === true" },
           { "type": "set_global", "key": "lodge_stair_held", "value": true, "condition": "globalVars.doom_threshold_robes === true" },
-          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair.", "condition": "globalVars.doom_threshold_robes === true" },
+          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. The stair is out of their reach: catch your breath there.", "condition": "globalVars.doom_threshold_robes === true" },
           { "type": "hint", "title": "The sea door", "message": "The doormen face the stair. The sea door comes in behind them.", "condition": "globalVars.doom_threshold_robes === true && globalVars.eh_sea_door_known" },
 <% end %><% unless fb_staged %>          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "globalVars.eh_end_a" },
           { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" },
@@ -4135,7 +4118,7 @@
         ]
       },
       "closeRoute": "How this case closes: message your handler when you're ready to go below. Any of the circle you haven't named will be standing in it.",
-      "closeHint": "Every member has a verdict. Message your handler when you're ready to go below.",
+      "closeHint": "Every member has a verdict. The case is decided: nothing you find now changes a call. Message your handler when you're ready to go below.",
       "onEarn": {
         "lodge_menon_where": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true } ],
         "lodge_oduya_where": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true } ]
@@ -4660,32 +4643,37 @@
     "driftBelowMarks": true,
     "expectMinutes": 45,
     "sources": {
-      "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3 },
-      "vouched": { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2 },
+      "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3, "toast": false },
+      "vouched": { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2, "toast": false },
       "right_call": { "amount": 1, "reason": "Word gets round that someone is asking", "repeat": 5, "toast": false },
-      "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3 },
+      "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3, "toast": false },
       "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
     },
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
-        "actions": [
-          { "type": "hint", "condition": "globalVars.deduction_closed !== true && globalVars.eh_briefing_done === true", "title": "Handler", "message": "Handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"" }
-        ]
+        "toast": "Your handler: \"The tide's turned early. They know someone's asking, and they've moved the rite up.\"",
+        "actions": []
       },
       {
         "id": "robes", "at": 70, "label": "Robes on the stairs", "icon": "eye",
-        "actions": [
-          { "type": "hint", "condition": "globalVars.deduction_closed !== true", "title": "Handler", "message": "Handler: \"Another foot. There are robes on the vestry stairs now.\"" }
-        ]
+        "toast": "Your handler: \"Another foot. There are robes on the vestry stairs now.\"",
+        "actions": []
       },
       {
         "id": "rite", "at": 100, "label": "The rite begins", "icon": "skull",
         "actions": [
           {
-            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true",
-            "text": "The water's in the undercroft. Go down now? Any of the circle you haven't named will be standing in it.",
-            "cancelLabel": "Not yet",
+            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_menon === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_oduya === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_wrona === '' || globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_hargreaves === ''",
+            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Anyone of the circle you haven't named will be standing in it.",
+            "cancelLabel": "Name someone first",
+            "confirmLabel": "Go below",
+            "onConfirm": [ { "type": "verdict_close" } ]
+          },
+          {
+            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle !== '' && globalVars.deduction_verdict_ded_l_menon !== '' && globalVars.deduction_verdict_ded_l_oduya !== '' && globalVars.deduction_verdict_ded_l_wrona !== '' && globalVars.deduction_verdict_ded_l_hargreaves !== ''",
+            "text": "The water's in the undercroft. Every member has a verdict. Nothing up here can change now.",
+            "cancelLabel": "One moment",
             "confirmLabel": "Go below",
             "onConfirm": [ { "type": "verdict_close" } ]
           }
@@ -6199,11 +6187,16 @@
       "_why": "Plan 10.2 staging, beat 2: the circle's own figures (one per unnamed cultist) step out only once the stair foot is clear. The dip is the telegraph that shows at once (a hint can wait behind the two toasts on screen).",
       "actions": [
 <% if fb_figures >= 1 %>        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.deduction_missed >= 1" },
-        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty'" },
-        { "type": "hint", "title": "The circle", "message": "Ravi Menon's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty'" },
-        { "type": "hint", "title": "The circle", "message": "Delphine Oduya's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty'" },
-        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty'" },
-        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves's voice is in the chant.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty'" },
+        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Prof. Harriet Quayle steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty' && globalVars.deduction_verdict_ded_l_quayle === ''" },
+        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Ravi Menon steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty' && globalVars.deduction_verdict_ded_l_menon === ''" },
+        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Delphine Oduya steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty' && globalVars.deduction_verdict_ded_l_oduya === ''" },
+        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Tomasz Wrona steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty' && globalVars.deduction_verdict_ded_l_wrona === ''" },
+        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. You spoke for them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves === 'clear'" },
+        { "type": "hint", "title": "The circle", "message": "Mei Lin Hargreaves steps out of the circle in a robe. Nobody named them upstairs.", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty' && globalVars.deduction_verdict_ded_l_hargreaves === ''" },
         { "type": "hint", "title": "The circle", "message": "The chant breaks. The circle turns from the font and comes for you.", "condition": "globalVars.deduction_missed >= 1" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
 <% end %><% if fb_figures >= 2 %>        { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
