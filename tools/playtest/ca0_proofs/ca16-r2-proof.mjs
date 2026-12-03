@@ -498,8 +498,8 @@ await closeAll();
 await L.page.evaluate(() => window.__test.enterRoom('open_plan')).catch(() => {});
 const tRe = Date.now();
 // After a reload with the cooler exchange heard, the re-ask mapping waits 45 s (delayMs 45000), so wait up to 75 s (the 4 s re-ask is only for the not-yet-heard case).
-const reAsk = await waitBark('craig_pickering', /reckon/i, 75);
-await sleep(8000);
+const reAsk = await waitBark('craig_pickering', /reckon/i, process.env.SKIPD ? 2 : 75);
+await sleep(process.env.SKIPD ? 500 : 8000);
 const reBarks = (await barks()).filter(b => b.npc === 'craig_pickering' && /reckon/i.test(b.text));
 await shot('q6_after_reload_ask');
 step('d2-craig-asks-again-once', !!reAsk && reBarks.length === 1, { secs: reAsk ? Math.round((reAsk.t - 0) / 1000) : null, barks: reBarks, sinceEnterSecs: Math.round((Date.now() - tRe) / 1000) });
