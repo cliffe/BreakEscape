@@ -359,3 +359,238 @@ the context budget. The order needs M9's fixes.
 | m7 | Accepted. Osei's choice is once-only (`sc3_osei_week_told`), and the case sheet's tell audit records the accepted exception |
 | m8 | Accepted. The trigger is top-level (no HaX mapping). Bridges use the harness's timer advance where it has one and keep one real-time run |
 | Q1-Q4 | The reviewer's views are folded in: Q1 (a) on B1, M3 and M4, all met; Q2 (a) with m1's guard, and (b) adds a SHOWCASE_PLAN line; Q3 (a) with the one-step send; Q4 (a), now started correctly for every player. Q5 is new (SC6 chip gating) |
+
+---
+
+# Review round 2 (delta review of rev 2)
+
+Reviewer: Opus, read-only. Plan: `showcase/BLIND_FIXES_R3.md` rev 2 at `9529681e3`. Every engine and data claim
+below was checked against the tree at that head (file:line from that head). Nothing was run live and nothing was
+edited. The yardstick is the plan's own: smart, tempted, in control, no red herrings, "fun, not hard".
+
+**Verdict: REVISE (0 blockers, 2 majors, 9 minors).** Rev 2 resolves R1 well. B1, M1, M2, M3, M4, M6 (board half),
+M9 (data half) are fixed as the plan says, and the planner is right about M5 (R1 was wrong, see below). The two
+majors are both the M6 class again, this time in the SC6 half: the plan's R3-6.3 would fail the validator as
+written, and R3-E2's new form keys have no schema or validator owner. Both are small, and no design change is
+needed to clear them.
+
+## R1 findings: does rev 2 really resolve them?
+
+| R1 | Resolved? | Evidence |
+|---|---|---|
+| B1 | Yes, with one minor left (m2-1) | The answer no longer seats Osei at the front desk PC; the plan states the rule and puts it in R3-D's brief. See "Osei's answer" below |
+| M1 | Yes | `door_unlock_failed` fires only on refusals (`unlock-system.js:1169-1176`; reasons at `:1312`, `:1661`, `:1666`, `:1730`, `:1742`). The payload is `{...doorAttemptData, reason}` (`:1158-1164`), and `doorAttemptData.connectedRoom` is `doorProperties.connectedRoom`, so it carries `connectedRoom`. `door_unlock_failed:<room>` is also emitted (`:1173`). The cupboard is `lockType: rfid`, `requires: sc3_it_card` (`scenario.json.erb:807-809`), with no access list and no cloner in SC3, so the held-wrong-card and no-card cases both reach `:1742` |
+| M2 | Yes | Every favour path now goes through a refused door try (see "Door-first flow") |
+| M3 | Yes | HaX bark, Wren and Pike's week lines, and the choice opens on `sc3_cupboard_tried` for any visit after the door |
+| M4 | Yes, client-side only (as the plan says) | `finalCall.requireGlobal` is read at `deduction-runtime.js:634` and `deduction-model.js:248`. No server code reads it (grep of `app/` and `lib/` finds no deduction use), so it shapes the experience only. DL43 (`validate_social/deduction.rb:3623-3630`) demands `strings.notesHow`, which the plan sets |
+| M5 | **The planner is right; R1 was wrong** | See below |
+| M6 | Board half yes; form half **no** (M-A, M-B) | `PUBLIC_KEYS` `deduction_case.rb:25-26`, schema `:1938`, DL1 `:381-384`, DL13 `:513`, DL12 `:3189-3194`, `OVERRIDABLE_KEYS` `deduction-strings.js:16` are all listed and correct |
+| M7 | Design yes; plumbing not complete | `feedback` and `requireNoConclusion` as designed. Per-chip `feedback` is new engine work and is counted in R3-E2, but its schema and validator pieces are not (M-B) |
+| M8 | Design yes; same plumbing gap | `showIf` is new engine work, counted in R3-E2 (`concern-form-model.js` has no `showIf` or `feedback`; confirmed by grep). Same gap (M-B) |
+| M9 | Mostly | R3-M is folded, R3-D is text only, each ink file has one writer. Three shared files have no single owner (M-B) |
+| m1 to m8 | Yes | Citations re-checked: `confirm_action` `apply-actions.js:674-696` (per-action `condition` also exists, `:290-292`, so the notice split works); labels withheld `deduction_case.rb:180-189` and `earned_facts.rb:68-74`; DL8 `npc_grant_open?` `:2212-2219`; trigger `once` default `scenario-triggers.js:108-110` |
+
+### M5 settled: the planner is right
+
+`deduction_case.rb:497` runs `earn_cells!(cells, fade_check: false)` for **all** of Pike's cells (every cell whose
+`deduction.suspect` is `sc3_developer`, which includes `sc3_developer_parcel`, `scenario.json.erb:1050`) before
+`onBackfire` is appended and run (`:501-504`). The server answer carries those cells as `facts`. The client grants
+them first (`grantFavourFacts`, `deduction-runtime.js:1197-1201`, which writes the held global synchronously via
+`grantFact` -> `writeGlobal`, `social-intel.js:229`) and only then `await runEffects(answer.effects)` (`:1203`).
+`tamper()` computes `ids.find((x) => !isHeld(x) && !isFaded(x))` (`:1145`) and `isHeld` is the intel global
+(`:1125`), so `sc3_developer_parcel` is held and is never chosen. The list order is
+`[manager, bookkeeper, developer, courier]` (`scenario.json.erb:1434-1452`). With the manager cell held, tamper 1
+fades bookkeeper (Mon) and tamper 2 fades courier (Wed). That pair has a book variant (`:634`, second entry). Without
+it held, the pair is manager (Thu) and bookkeeper (Mon), variant one (`:630`). R1 forgot that Pike's own cell is
+earned by the same request. The plan's three-row table is correct, and the bridge assertions (Mon and Wed torn, Tue
+intact, `deduction_faded_sc3_developer_parcel` false) are right. No new variant is needed.
+
+### Osei's new answer (B1)
+
+- **Fair and findable.** Yes. HaX's bark ("whoever minds the post when reception's empty") points at a line Osei
+  already says (`sc3_bookkeeper.ink:21`), her choice opens on `sc3_cupboard_tried` so it exists on any visit after
+  the door, and Wren's own line gives the player the claim to check.
+- **Clears only who it should.** The granted cell is `sc3_manager_parcel` (`no_drop`, Wren). It routes through
+  `deduction_claim_ok?` -> `npc_encountered?` (`deduction_case.rb:1019`), which a talked-to Osei satisfies, and the
+  `#grant_fact` tag pattern is the shipped one (`eh_lodge/ink/ded_l_secretary.ink:40`). It also reaches DL8 as the
+  plan says (`npc_grant_open?`, `:2212-2219`). Counts after it: `no_drop` has 2 places and `signed_drop` 2
+  (`scenario.json.erb:1294-1307`), so Pike's parcel cell stays open until the book or scanner, and the opening table
+  is unchanged. The Wren cell's `closedBy` is on the book route only, so the new route is not closed by a tear.
+- **Red herrings.** No line seats Osei in the chair. One residual implication is m2-1 below.
+
+## Door-first flow
+
+- **Every order works, because no card can exist before the door.** The asks are gated on `sc3_cupboard_tried`
+  (small-talk fallback) or fire from it (triggers), the HaX pass choice is removed, and Pike's reward and Wren's
+  guest card both come after an ask. So "a player who opens the door with a card first" cannot happen in play; the
+  `-cardholder` bridge is a harness-only guard, and that is fine. A door try before the floor plan sets the global
+  and starts both clocks; the asks then open by the small-talk fallback. A door try after the floor plan sets
+  `*_asked` through the triggers (the desk fact is the favour's `unlockFact`, `deduction_case.rb:485-490`).
+- **Both clocks.** `startOnGlobal` timers listen for `global_variable_changed:<name>` (`scenario-timer.js:59-65`), so
+  a trigger-written global starts them. The van clock runs for every player, including a Pike-first gambler.
+- **Missed bark.** A bark dropped because the player walked off leaves `*_asked` true and the small-talk ask hidden;
+  the plan's `[What was it you needed?]` restates item, place, code and reward, so nothing is lost. Good.
+- **Remaining gaps are minor** (m2-3, m2-4).
+
+## Findings
+
+| # | Sev | Area | One line |
+|---|---|---|---|
+| M-A | Major | SC6 R3-6.3(a) | `verdict_close` outside a `confirm_action` is a validator ERROR (DL12), and the plan lists no validator change |
+| M-B | Major | R3-E2, §4 ownership | The form keys have no schema or validator owner: `minigame-data-schemas.json` rejects the coverage-form keys, `socialConcernForm` is closed to `showIf`/`feedback`, and the "hand text to R3-E1" route races in wave 1 |
+| m2-1 | Minor | SC3 Osei | Residual implication: Wren away, "reception empty", login "open all week", and only Osei minding the post |
+| m2-2 | Minor | SC3 debrief | `sc3_manager_checked_at_favour` is read after the favour tag; the ink VAR can already be true for everyone |
+| m2-3 | Minor | SC3 HaX bark | The door bark says "take one of them up on it" when no offer exists yet (floor plan not read) |
+| m2-4 | Minor | SC3 inks | The three inks need new synced `VAR`s that the plan does not name |
+| m2-5 | Minor | SC6 chip | "Joss and Callum fell for the test" singles out two of four who all opened the pack |
+| m2-6 | Minor | SC6 debrief | The "nothing HR could act on" note has no `sc6_concern_done` guard |
+| m2-7 | Minor | SC1 | Leftover `deduction_decidable_*` VARs and globals will trip DL12's widened nudge-read warning |
+| m2-8 | Minor | SC3 text | `notesHow` reads oddly when the player is standing at the laptop; HaX's door bark nearly hands over the lane |
+| m2-9 | Minor | SC1 Dace | The static `[Any advice?]` names the whole method from the first minute |
+
+**Counts: 0 blockers, 2 majors, 9 minors.**
+
+---
+
+### M-A (Major). R3-6.3(a) fails DL12
+
+**Plan.** R3-6.3: `t_sc6_review_done` "runs `verdict_close` directly; its `confirm_action` goes." Proof lists only
+form tests and bridges; "DL25 and DL26 stay quiet" is the only validator remark.
+
+**Code.** `validate_social/deduction.rb:3088-3108`: every `verdict_close` action must be inside a
+`confirm_action`'s `onConfirm`, else `err('DL12: a verdict_close action must sit in a confirm_action\'s onConfirm')`.
+The engine comment says the same (`apply-actions.js:740`). The ink form has its own twin (a `#verdict_close` needs a
+"Not yet" choice beside it, `:3073`). The rule is deliberate: closing is irreversible.
+
+**Failure scenario.** R3-SC6 follows the plan, runs `--strict-social --no-graph`, and gets a hard error. The packet
+either keeps the confirm (and the "one step" fix is lost, so the close-length finding returns in blind check 3), or
+edits `validate_social/deduction.rb`, which only R3-E1 owns, mid-wave, with no brief to do so.
+
+**Fix.** Pick one in the plan. (a) Keep the single confirm and drop the second one by making the form's submit the
+confirm: the form's own submit button already says "Sent to HR when you submit", and the confirm opens on the same
+click while the form is open, which is the z-order fix the plan names as its fallback. (b) Keep the plan's design and
+add a counted validator change (an exemption for a `verdict_close` run by a trigger on a form's submit global, with a
+test), owned by R3-E1 or a named packet. (a) is cheaper and keeps the irreversible-act confirm, which the "every
+confirm" rule in the plan's own critical-path count relies on.
+
+### M-B (Major). R3-E2's keys have no schema or validator owner
+
+**Plan.** R3-E2 owns "concern-form model and minigame, coverage form JS, their tests" and "if it needs
+`scenario-schema.json`, it hands the exact text to R3-E1, the owner". R3-E1 and R3-E2 are both wave 1.
+
+**Code.**
+- The coverage form's `minigameData` is checked key by key against `scripts/minigame-data-schemas.json`
+  (`coverage_decision_form`: `required` `sections`, `completionActions`; `optional` `headerRef`, `claimsManager`,
+  `openVar`, `requiresGlobal`, `lockedMessage`, `formTitle`, `outcomeSpeaker`, `outcomeQuoteSection`,
+  `outcomeQuotes`, `submittedVar`, `headerOrg`). `validate_scenario.rb:1050-1054` turns any other key into
+  `❌ ERROR ... undeclared field`. R3-6.3(b) and R3-6.4 add `sectionDefaults`, `refLabel`, `managerLabel`,
+  `submitLabel` and `submittedLabel`, all top-level keys. The file is in neither packet's owned list.
+- `socialConcernForm` in `scenario-schema.json` (about `:3375-3430`) closes both chip item objects
+  (`additionalProperties: false` after `id`, `label`, `kind`, `required`; and `id`, `label` for conclusion chips), so
+  a chip `showIf` or `feedback` is an unknown key for any `social.exercises` concern form (checked at
+  `validate_social/exercises.rb:78`). SC6 uses an inline `minigameData.config`, which `concern_form_config_checks`
+  (`awareness.rb:2853-2910`) reads without a key check, so SC6 itself may pass, but E16 and any future user of the
+  shared form cannot use the new keys, and the validator never checks that a `showIf` global exists. The same
+  applies to the new `factsNone` string.
+- Wave 1 runs E1 and E2 at once. E1 cannot apply text E2 produces at the end of its own run, so the hand-off is
+  either a second E1 pass or a silent edit by E2 to a file it does not own.
+
+**Failure scenario.** R3-E2 finishes with green form tests. R3-SC6 sets `refLabel` and the validator errors, which
+blocks the train check. Nobody owns the fix, which is the R1 M6 failure again.
+
+**Fix.** Name the writers. Give R3-E2 `scripts/minigame-data-schemas.json`, the `socialConcernForm` block of
+`scenario-schema.json` (both chip item schemas gain `showIf` and `feedback`, `strings` gains `factsNone`), and a
+small `awareness.rb` check that a chip's `showIf` names a global the scenario declares; R3-E1 keeps the
+`socialDeduction` block. The two edits are in different blocks of one JSON file, so say so and run E2's schema edit
+as an index-only patch after E1's, or put both in E1 (E1 is the one with the schema rights) with the text fixed in
+this plan now rather than handed over later.
+
+## Minors
+
+**m2-1. Osei's answer, residual implication (SC3 step 3).** The plan removes Osei from the chair, but the set of
+lines still leaves her as the only person who could have used Wren's login on Monday: Wren away, "reception sat
+empty", "Wren's login sits open all week", Dario "at desk 7 every day", Ezra "out on the van runs", and Osei "signs
+parcels in myself when reception's empty" (shipped, `sc3_bookkeeper.ink:21`; the scanner has her at the front door
+Monday 10:12, `scenario.json.erb:698`). A player who asks "who posted from the front desk on Monday?" and has no
+count in mind is steered to Osei by elimination. The count clears her (both `drop_handle` places go to the front
+desk login and desk 7), so this is Minor, but it is the exact reading B1 was about. Fix: drop "reception sat empty"
+(say only that Wren was at the landlord's Monday and Tuesday) and move "my login's open on the front desk PC, it
+always is" to Wren's own small talk, so the shared-login lesson stays and Osei's testimony is a plain alibi for one
+person. Parity with Pike's line is unaffected.
+
+**m2-2. `sc3_manager_checked_at_favour` timing (SC3 1.3).** The plan sets it in `favour_done`
+(`sc3_manager.ink:69`) as `~ x = se_intel_sc3_manager_parcel`. `#deduction_favour` fires on that knot's first line
+and the server's answer grants Wren's parcel cell (every cell of the suspect is earned, `deduction_case.rb:497`)
+asynchronously. If the global is written and synced into the ink before the `~` line runs, every helper reads
+"checked". Capture it in `hand_over` (before the confirm) instead.
+
+**m2-3. HaX's door bark with no offers.** The bark has no condition, but the asker barks need the desk fact. A
+player who tries the door first (before the floor plan) is told "take one of them up on it" with no offer to take.
+Condition the "or take one of them up on it" half on the desk fact, or write the bark so it reads true without it.
+
+**m2-4. Named ink variables.** `sc3_bookkeeper.ink` declares only `deduction_closed`. The new choice needs
+`sc3_cupboard_tried` and `sc3_osei_week_told` as synced `VAR`s (the "Synced scenario global" form, as
+`sc3_manager.ink:8-14`), and `sc3_manager.ink`, `sc3_developer.ink` need `sc3_cupboard_tried` too. Add them to the
+packet row so the validator's ink-var checks pass.
+
+**m2-5. The "fell for the test" chip.** `closingLine` says "Everyone opened the pack" (`scenario.json.erb:1411`);
+the device check logs all four (`:1135-1190`). The chip names only Joss and Callum, because their phones are
+unenrolled. A careful player will say "but Fern and Ollie opened it too". Word it as the judgement that is wrong in
+itself: "Anyone who opened the pack is a risk" with the same feedback. The chip's `showIf` (`se_intel_sc6_designer_device`)
+is fine, and the rest of the form's design stands. Also note that the gateway log grants all four `*_sent` facts in
+one batch (`:1079-1082`), so after the log the form shows three chips, two of them irrelevant, and picking all of
+them still gets "Good": the only real temptation is the conclusion chip, and the debrief note is the only cost.
+That is acceptable, but blind check 3 should expect the "checklist" complaint to shrink, not vanish.
+
+**m2-6. Debrief note guard (SC6 3.2 item 6).** The condition as written
+(`!sc6_concern_picked_designer_sent && !sc6_concern_picked_phones_unenrolled`) is also true for a player who never
+filed. Add `sc6_concern_done`; the existing "not filed" note (`:1420`) would otherwise show beside it.
+
+**m2-7. SC1 leftovers.** `sc1_inspector.ink:14-17` declares four `deduction_decidable_*` VARs and
+`scenario.json.erb:179-182` four globals. With `nudge: "summary"` the runtime writes none, and DL12's widened
+`dl12_nudge_reads` (`:3189-3194`) greps the story source for `deduction_decidable_`, so leaving the declarations
+warns. R3-SC1 should delete the VARs and the globals with the `:66-85` block.
+
+**m2-8. Text details.** `notesHow` says "HaX makes the call on his laptop in the meeting pod" and it is shown on that
+laptop's own board when the gate is shut; "once you've seen who signed for the parcel, come back here" reads better.
+HaX's door bark ("check their story first: whoever minds the post...") is close to an instruction; R3-D should keep
+it a nudge (the riddle is fine, naming "the person who signs parcels in" is not).
+
+**m2-9. Dace's static advice (R3-1.3).** "Where the profile says how many did something and you've placed the rest,
+whoever's left is your answer. Count it." is available from the first minute and states the whole method. It is
+optional, which is why this is Minor, but it undoes some of what the grid is for. Make it a hint about the
+profile ("Read what the profile says about how many") rather than the rule.
+
+## Packet waves: one writer per file?
+
+Data and ink files: yes. R3-D writes only `handovers/R3-D_lines.md`; each scenario folder, ink pair and case sheet has
+one writer; R3-SC1 and R3-SC6 wait for the engine packet they use. Not yet single-writer: `scripts/minigame-data-schemas.json`
+(unowned), the `socialConcernForm` block of `scripts/scenario-schema.json` (R3-E1 owns the file, R3-E2 needs the
+edit, both in wave 1; M-B), `scripts/validate_social/deduction.rb` DL12 (M-A), `scripts/validate_social/awareness.rb`
+(unowned), and `SHOWCASE_PLAN.md` §2 if Q2 (b) is taken (unowned). Bridge scripts and `bridge-e11-coverage` are
+named but their path is not; give each to the packet that runs it.
+
+## Is it fun?
+
+The shape is right and the cost is now felt. The strongest new beat is the Wren lane: the player reads a
+suspect's own claim, finds the one person who can check it, and the board answers. The near-miss label "(a small
+box)" and the backfire tears land well. Three honest worries for blind check 3:
+
+1. **The gamble may be dominated.** The check lane costs one short talk with Osei, and it clears Wren but never
+   Pike. A player who checks both ends up with three cleared members and one name, so "help Pike unchecked" is no
+   longer tempting; it is knowingly helping the last suspect. The temptation survives only for a player who skips
+   the check, and HaX's door bark and the confirm's "Have you checked?" both nag that player. The 120 s wait and the
+   45 s gamble are close in cost to a 60-90 s check. That is a fine teaching shape, but it is "smart" more than
+   "tempted"; blind check 3's question "do they say the temptation unprompted" is the right test, and Q4's one-number
+   switch (a longer wait, or a sweeter Pike reward) is the lever.
+2. **Elimination now names Pike before the book.** The M4 gate stops the call, not the knowledge. The book becomes
+   confirmation rather than discovery for a player who clears three members. If blind check 3 reads that flat,
+   the cheapest lever is to let Osei's answer clear Wren only after the forum is read, not at the door. I would not
+   change it before the check.
+3. **SC6** gains real choices (post the notice, conclusion chips) and one fewer click at the close, which are the
+   right things. The "checklist" feel only shrinks (m2-5).
+
+## Verdict
+
+**REVISE.** Fix M-A and M-B in the plan (a few lines each, no redesign), fold m2-1 to m2-9 into R3-D and the packet
+rows, and the plan is a GO without another full round; a one-pass confirmation of those edits is enough.
