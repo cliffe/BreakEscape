@@ -6,10 +6,17 @@
 import { CombatEvents } from '../events/combat-events.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import { markRespawn } from '../systems/player-health.js';
+import { respawnCheckpointFor } from '../core/respawn-checkpoint.js';
 
 export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
 export const RESPAWN_NOTE = 'Your progress is kept. You wake at the start.';
+export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
+
+/** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
+export function respawnNote(scenario, globals) {
+  return respawnCheckpointFor(scenario, globals, true) ? RESPAWN_NOTE_CHECKPOINT : RESPAWN_NOTE;
+}
 
 /**
  * "Knocked out by <name>." when the cause names someone, else the generic line. A role label that opens
@@ -169,6 +176,8 @@ export class GameOverScreen {
 
   show() {
     if (!this.isShowing) {
+      const note = this.overlay.querySelector('#game-over-respawn-note');
+      if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
       this.overlay.style.display = 'flex';
       this.isShowing = true;
 
