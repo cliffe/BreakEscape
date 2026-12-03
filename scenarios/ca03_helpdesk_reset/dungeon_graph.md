@@ -2,7 +2,7 @@
 
 # ca03_helpdesk_reset — Scenario Graph Reference
 
-Awareness episode E3. You're on an authorised exercise at Quayholt Insurance, a fictional insurer. First you're on the red team: research the company, then ring the IT service desk as a locked-out manager and try to talk the agent into a password reset, and watch an account get worn down by sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.
+Awareness episode E3. One of Quayholt Insurance's claims managers is away at a conference. First you try to get his account: answer the IT service desk's questions from what the company has put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then you swap seats and cover the service desk the same kind of call lands in. Only the service desk queue is scored.
 
 ## Scenario Statistics
 
@@ -98,7 +98,7 @@ flowchart TD
   classDef critical  fill:#2a1500,stroke:#ffaa00,color:#ffdd88
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
-  aim_red_team_aim{{"Place the vishing call"}}
+  aim_red_team_aim{{"Get a reset you have no right to"}}
   aim_service_desk_aim{{"Cover the service desk"}}
 
 
@@ -130,7 +130,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> training_room
 
-  aim_red_team_aim{{"Place the vishing call"}}
+  aim_red_team_aim{{"Get a reset you have no right to"}}
   aim_service_desk_aim{{"Cover the service desk"}}
   training_room("Training Room")
 
@@ -205,6 +205,10 @@ flowchart TD
   rc_npc_leila_nassar_5("Leila Nassar")
   rc_npc_anjali_rao_6("Anjali Rao")
   rc_npc_niamh_doherty_7("Niamh Doherty")
+  rc_npc_gordon_mcleish_8("Gordon McLeish")
+  rc_npc_the_caller_9("The caller")
+  rc_npc_vanteq_systems_switchboard_10("Vanteq Systems switchboard")
+  rc_npc_marcus_hale_11("Marcus Hale")
 
   training_room --> rc_training_kiosk_1
   training_room --> rc_kit_cooler_2
@@ -213,9 +217,13 @@ flowchart TD
   training_room --> rc_npc_leila_nassar_5
   training_room --> rc_npc_anjali_rao_6
   training_room --> rc_npc_niamh_doherty_7
+  training_room --> rc_npc_gordon_mcleish_8
+  training_room --> rc_npc_the_caller_9
+  training_room --> rc_npc_vanteq_systems_switchboard_10
+  training_room --> rc_npc_marcus_hale_11
 
   class training_room room
   class rc_training_kiosk_1,rc_kit_cooler_2,rc_kit_ca03_spare_pc_3 item
-  class rc_npc_darren_price_4,rc_npc_leila_nassar_5,rc_npc_anjali_rao_6,rc_npc_niamh_doherty_7 npc
+  class rc_npc_darren_price_4,rc_npc_leila_nassar_5,rc_npc_anjali_rao_6,rc_npc_niamh_doherty_7,rc_npc_gordon_mcleish_8,rc_npc_the_caller_9,rc_npc_vanteq_systems_switchboard_10,rc_npc_marcus_hale_11 npc
   class node_start start
 ```
