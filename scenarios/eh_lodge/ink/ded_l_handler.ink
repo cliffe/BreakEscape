@@ -92,7 +92,7 @@ VAR call_is_callback = false
 - As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast. #delivery: slow, dry
+The tide's coming in slowly on its own, and the circle's rite rides it. Every wrong name brings it in fast. #delivery: slow, dry
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -111,7 +111,7 @@ The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
-The tide's coming in slowly on its own, and their rite rides it. Every wrong name brings it in fast.
+The tide's coming in slowly on its own, and the circle's rite rides it. Every wrong name brings it in fast.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -154,12 +154,12 @@ Fine. I'll be here. Not panicking. #exit_conversation
 
 === tips ===
 { stopping:
-- Start by talking. Ask members about themselves first; once they're chatting, they'll tell you about each other.
+- Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
   Kwame and Gwen see everything. Barmen and stewards always do.
 - The catalogue PC in the library has the forum. Who posts, and under what name.
   Ask people to show you things. What you see counts. What they claim doesn't.
 - Bags, phones and the secretary's office hold the rest. Each takes a little work.
-  Read the profiles on the board closely. Some signs are shared; check exactly what each profile asks for.
+  Read the profiles on the board closely. Some signs are shared, so check exactly what each profile asks for.
 - Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
   Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
   Hold each of them up against the profiles. What you've seen beats what you've heard. That's all my wisdom.
@@ -227,7 +227,7 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 
 === tool_office_text ===
 The office takes a staff card. There's a spare in the key safe. The safe wants a code. Siobhan set it.
-People do tell callers things. Contractors leave their names on everything; try the notice board.
+People do tell callers things. Contractors leave their names on everything. Try the notice board.
 -> hub.choices
 
 === print_row ===
@@ -246,7 +246,7 @@ That row's you, under someone else's name. A print row says whose print, not who
 { wrong_said:
     That wrong name has done the rounds. Expect them to be tidier from here.
 - else:
-    Word's out. The circle knows someone's asking. Mind how you go.
+    So they'll start tidying up after themselves. Mind how you go.
 }
 -> hub.choices
 

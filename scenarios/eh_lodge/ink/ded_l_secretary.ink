@@ -14,7 +14,7 @@ VAR siobhan_met = false
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { siobhan_met: -> hub }
 ~ siobhan_met = true
-Siobhan Doyle: Secretary's office. If you're after the loo, it's back through the foyer and second left.
+Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 -> hub.topics
 
 === hub ===

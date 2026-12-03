@@ -24,7 +24,7 @@ VAR gwen_met = false
 ~ gwen_met = true
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight. Help yourself, and put some out where folk are sitting, and you'll soon see who comes.
-Gwen Pryce: And I keep everyone's lost property, love. Folk come for their own things.
+Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 Gwen Pryce: If you take something back, leave it well inside their room, not in a doorway, and they'll fetch it themselves.
 -> hub.topics
 

@@ -59,7 +59,7 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 + [I'll leave you to it.] -> kwame_leave
 
 === kwame_talk_bar ===
-Kwame Mensah: Busy enough. Members drink like the sea's coming for them. Which, the way tonight's speaker talks, it might be.
+Kwame Mensah: As for tonight, they are drinking like the sea is coming for them. The way the speaker talks, it might be.
 Kwame Mensah: The fridge is full, too. Gwen's orders. Cake or pizza, help yourself.
 -> hub.topics
 

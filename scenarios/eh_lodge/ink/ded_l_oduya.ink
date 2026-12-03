@@ -134,7 +134,7 @@ Delphine Oduya: Have a catalogue too, with my card. Every good customer starts s
 -> hub.topics
 
 === oduya_worry ===
-Delphine Oduya: A buyer of mine is coming by later. He's nervous about paperwork, and about me.
+Delphine Oduya: A buyer of mine may come by. He's nervous about paperwork, and about me.
 Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 -> oduya_trust_ask
 

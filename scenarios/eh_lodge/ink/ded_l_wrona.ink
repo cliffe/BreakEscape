@@ -71,7 +71,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 === wrona_talk_job ===
 ~ ded_l_wrona_questions += 1
 Tomasz Wrona: A ship comes to the bar, I climb up a rope ladder, I tell the captain where the rocks are. Then I climb down.
-Tomasz Wrona: Thirty years. The rocks have not moved. The captains still argue.
+Tomasz Wrona: Thirty years I do this. The rocks have not moved. The captains still argue.
 -> hub.topics
 
 === wrona_talk_night ===
@@ -134,7 +134,7 @@ Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I 
 -> hub.topics
 
 === wrona_worry ===
-Tomasz Wrona: The harbour office may ring to check on me. On call, you understand. They worry I've had a drink.
+Tomasz Wrona: The harbour office might ring to check on me. Tonight I am on call, you understand. They worry I have had a drink.
 Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 -> wrona_trust_ask
 

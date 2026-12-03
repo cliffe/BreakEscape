@@ -143,7 +143,7 @@ Prof. Harriet Quayle: And take this, a Society badge. Members look after their o
 -> hub.topics
 
 === quayle_worry ===
-Prof. Harriet Quayle: Since you ask. I'm standing down as chair, after the vote of thanks tonight. Don't spread it about, or Gwen will bake.
+Prof. Harriet Quayle: Since you ask. I'm standing down as chair at the end of the night. Don't spread it about, or Gwen will bake.
 Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind word from the floor would mean a great deal.
 -> quayle_trust_ask
 
