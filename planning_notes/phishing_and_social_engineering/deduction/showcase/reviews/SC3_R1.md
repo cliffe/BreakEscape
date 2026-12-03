@@ -497,3 +497,20 @@ Watch items:
 - The hub choice "Who's been in this week..." is missing in both the `checked` and `backfire-checked` runs (lines 69 and 49). Shared cause likely; not diagnosed here.
 
 Nothing was edited, committed or trimmed: no bridge, scenario or code change; logs stayed under the size limit.
+
+## R3 live run diagnosis (2026-12-03; logs and code only, no live game)
+
+All three failures are stale bridge assertions, not engine, ink or scenario bugs. No scenario or ink file changed.
+
+| Failure | Cause | Class | Evidence | Action |
+|---|---|---|---|---|
+| `sc3-favours-checked` seq 69 and `sc3-favours-backfire-checked` seq 49 ("Who's been in this week?" "missing") | The choice was offered and picked: the eval took 3.5 s (seq 68 to 69, 06:22:41.6 to 06:22:45.2), which is `hub`, `pick`, `hub` and the 2.5 s sleep; a missing choice returns false at once. The false came from the answer-wording regex `landlord's Monday and Tuesday`. f579c886c (Osei red herring, Tuesday only) changed the line to "She was at the landlord's Tuesday, sorting the café lease" (`sc3_bookkeeper.ink:28`, `sc3_bookkeeper.json` recompiled in the same commit) and did not update the two bridges. The choice condition (`sc3_cupboard_tried`, `sc3_osei_week_told`, `deduction_faded_sc3_manager_parcel`, `deduction_closed`; all declared in `scenario.json.erb:180-201`) is fine. The earlier notes' reading "choice missing" was the bridge returning a bare false. | Stale bridge | log seq 68-69; `git show f579c886c` ink diff | Regex now `landlord's Tuesday` in both bridges. New `test/js/sc3-osei-week-ink.test.mjs` runs the real compiled ink: offered after the door, answer text, once only, absent before the door, after the answer, when Wren's parcel is torn, when closed |
+| `sc3-favours` seq 309 (bridge line 154) and `sc3-favours-declined` seq 147 (bridge line 73) | fd633d05a added `pk.label === "Pike: signed for Tuesday's ..."` on the board test state. `getTestState().board.deduction.suspects[].cells` carries only `fact, state, marked, isNew, recovered` (`deduction-view.js:725`), so `label` is always undefined and the conjunct can never be true. Not a race: `waitBoard` returned true in 2 ms (seq 307) and the board was already built; the 1 ms gap was just the next command. The other conjuncts (found 11 of 12, decidable, profiles) held on the earlier 39/39 and 24/24 runs, which lacked this conjunct | Stale bridge (field the test state does not expose) | `deduction-view.js:723-728`; `git show fd633d05a` bridge diff | The label is read from the board DOM text; the whole conjunction is polled for up to 10 s (no one-shot after `waitBoard`) |
+
+Race check on the bridge: `waitBoard` only waits for `view` and `suspects`, so a one-shot check right after it can in principle see a half-filled board; both board evals now poll the full condition.
+
+Checks: validator `--strict-social --no-graph` on `showcase_deduction_favours`: 0 errors, 6 warnings (the narrator-voice one is old); ink compiled files unchanged; `bin/test-js test/js/sc3-osei-week-ink.test.mjs` passes.
+
+### Re-run list (port 3091)
+
+`sc3-favours`, `sc3-favours-declined`, `sc3-favours-checked`, `sc3-favours-backfire-checked` (the last two by hand with `/data/tmp/scratch/ded-r3live/run-unlisted.sh`). Not needed: cardholder, backfire, lost, release (passed).

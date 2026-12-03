@@ -21,7 +21,7 @@
 {"cmd": "moveToNear", "id": "sc3_bookkeeper"}
 {"cmd": "interact", "id": "sc3_bookkeeper"}
 {"cmd": "waitFor", "kind": "minigame", "timeoutMs": 20000}
-{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c=window.__s.choices(); if(!c.some(x=>/Who's been in this week\\?/.test(x))) return false; window.__lines=[]; if(!(await window.__s.pick(\"Who's been in this week\"))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); const H=window.deductionRuntime.getState().held; const G=window.__s.g(); return /Not Wren, for a start\\. She was at the landlord's Monday and Tuesday/.test(L) && !/reception|front desk|register/.test(L.replace(/I don't keep a register/, '')) && H.includes('sc3_manager_parcel') && G.sc3_osei_week_told===true && !window.__s.choices().some(x=>/Who's been in/.test(x)); }"}
+{"cmd": "eval", "fn": "async () => { await window.__s.hub(); const c=window.__s.choices(); if(!c.some(x=>/Who's been in this week\\?/.test(x))) return false; window.__lines=[]; if(!(await window.__s.pick(\"Who's been in this week\"))) return false; await window.__s.hub(); const L=window.__s.lines().join(' | '); const H=window.deductionRuntime.getState().held; const G=window.__s.g(); return /Not Wren, for a start\\. She was at the landlord's Tuesday/.test(L) && !/reception|front desk|register/.test(L.replace(/I don't keep a register/, '')) && H.includes('sc3_manager_parcel') && G.sc3_osei_week_told===true && !window.__s.choices().some(x=>/Who's been in/.test(x)); }"}
 {"cmd": "mg", "action": "close"}
 {"cmd": "waitFor", "kind": "minigameClosed", "timeoutMs": 10000}
 {"cmd": "moveToNear", "id": "sc3_members_pc"}
