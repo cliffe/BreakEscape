@@ -307,6 +307,38 @@ module BreakEscape
       assert_equal true, @game.client_visible_globals(globals)['lure_forum_landed']
     end
 
+    def drop_memo!
+      @game.reload.player_state.delete('serverLureGlobals')
+      @game.save!
+    end
+
+    test 'L2: a game stored without the memo gets it on its next load, so the narrow sync path guards the landed global' do
+      build(holding_host)
+      assert_equal %w[lure_collector_landed lure_forum_landed lure_odd_landed lure_vault_landed],
+                   @game.reload.player_state['serverLureGlobals']
+      drop_memo!
+      assert_nil @game.reload.player_state['serverLureGlobals']
+      get scenario_game_url(@game) # any set_game route loads the game (ensure_current_format!)
+      assert_equal 4, @game.reload.player_state['serverLureGlobals'].size
+      put sync_state_game_url(@game), params: { globalVariables: { 'lure_forum_landed' => true } }, as: :json
+      assert_nil globals['lure_forum_landed'], 'the narrow sync path must drop a write of the landed global'
+    end
+
+    test 'L2: a game reset seeds the memo again' do
+      build(holding_host)
+      drop_memo!
+      @game.reload.reset_player_state!
+      assert_equal 4, @game.reload.player_state['serverLureGlobals'].size
+    end
+
+    test 'L2: a game with no serverJudge target never gets a memo written' do
+      s = lure_scenario
+      s['social']['phishTargets'].each { |t| t.delete('serverJudge') }
+      build({}, s)
+      get scenario_game_url(@game)
+      assert_nil @game.reload.player_state['serverLureGlobals']
+    end
+
     test 'a client-judged target stays client-writable (the server change is inert for it)' do
       build(holding_host)
       put sync_state_game_url(@game), params: { globalVariables: { 'client_only_landed' => true } }, as: :json

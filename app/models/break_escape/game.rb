@@ -2632,7 +2632,10 @@ module BreakEscape
       stored = BreakEscape::FormatUpgrade.version_of(scenario_data)
       cur = BreakEscape::FormatUpgrade.current
       raise BreakEscape::FormatUpgrade::TooNew.new(stored, cur) if stored > cur
-      return if stored == cur
+      if stored == cur
+        memoise_lure_globals!
+        return
+      end
 
       with_lock do
         reload
@@ -2643,6 +2646,7 @@ module BreakEscape
 
         result = BreakEscape::FormatUpgrade.upgrade!(scenario_data, player_state)
         prepare_scenario_data! if result[:scenario_changed]
+        seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
         save!
       end
     end

@@ -56,6 +56,22 @@ module BreakEscape
       found
     end
 
+    # L2: sync_state's narrow load has no scenario_data, so a game stored without the memo (created before
+    # LJ-B, or whose memo was lost) would read [] there and leave its landed global sync-writable. Called
+    # from ensure_current_format! (scenario loaded): writes the memo once, under the row lock, only when a
+    # serverJudge target exists and the memo is absent. A scenario with no lures never writes anything.
+    def memoise_lure_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverLureGlobals'].is_a?(Array)
+      return if self.class.lure_global_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_lure_globals!(scenario_data) unless player_state['serverLureGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
     def seed_lure_globals!(data)
       found = self.class.lure_global_names_in(data)
       player_state['serverLureGlobals'] = found unless found.empty?
