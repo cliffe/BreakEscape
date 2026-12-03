@@ -503,3 +503,9 @@ through `run-suite.sh` on port 3051. Assisted steps, each noted in the job: the 
 when the foes have not landed it in 40-60 s (jobs 2, 3), and `npc_attacked` emitted if no real punch lands (job 4).
 Timing: job 1 plays the 25-step path plus bridge-only beats (members' talk, sign-in sheet, coats) in 283 s of game time at 20 fps
 (run under heavy machine load); well under 10 minutes, so HaX's briefing is not trimmed.
+
+## Door-lane fix: the undercroft's map (3 Dec 2026)
+
+`scripts/check_door_lanes.py` flagged `sc2_undercroft` on `room_m09_restricted`: its south door to `sc2_reading_room` had 0 px of free lane (DOOR_LANE_REPORT.md). The room is now `room_m09_cage`, the same 10x10 size and the same m09 stacks kit (shelf bays, crates), clear on N, S, E and W in `check_door_lanes.py --maps`; only the south door is used. `scenario.json.erb`: the room `type`, and `sc2_role_acolyte_1` moved from (2, 7) to (3, 7) because its old tile overlapped a small crate on the cage map (map rectangle 56,236 16x14; no collision rectangle was hit). The other acolyte (7, 8), the lamplighter (6, 5) and the lantern (5, 3) sit clear of the cage map's collision rectangles and prop graphics. Proof: `check_door_alignment.py` all doors OK, `check_door_lanes.py` 8 doors clear, 0 blocked, validator `--strict-social --no-graph --skip-ink` 0 errors. Not looked at in a render: the lantern against the cage map's shelf bays (a screenshot is worth a look).
+
+Bridges that may need a re-run: those that enter the undercroft or touch the foes (`bridge-sc2-verdicts`, `-wrong`, `-photo`, `-kindled`, `-novouch`, `-ko`; each names `sc2_undercroft`). Most likely to notice: `sc2-ko` and `sc2-kindled` (foe reach and the lantern distance on the new floor) and `sc2-verdicts`/`sc2-wrong` (the south approach). Each on a fresh game from `swap-scenario-game.rb`.
