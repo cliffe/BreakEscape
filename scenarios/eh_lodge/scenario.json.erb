@@ -61,6 +61,18 @@
       "sprite": "keylogger_flat",
       "takeable": true,
       "observations": "An inline hardware keylogger. Clip it behind a desk keyboard while the owner is away; it records the password they type when they come back and unlock the screen."
+    },
+    {
+      "type": "page-builder",
+      "id": "captures_terminal",
+      "name": "Capture log",
+      "sprite": "tablet",
+      "takeable": true,
+      "observations": "Your capture tablet: the passwords and PINs the night has recorded, each shown in full. Check it after a raffle card is scanned or a keylogger is collected.",
+      "minigameData": {
+        "view": "captures",
+        "landingPageId": "lodge_captures"
+      }
     }
   ],
   "rooms": {
@@ -290,7 +302,33 @@
           "observations": "The lodge's guest terminal, signed out.",
           "minigameData": {
             "accountIds": [
-              "lodge_guest"
+              "lodge_guest",
+              "lodge_menon_mail",
+              "lodge_oduya_mail"
+            ]
+          }
+        },
+        {
+          "type": "pc",
+          "id": "lodge_portal_pc",
+          "name": "Members' portal PC",
+          "host": "RLYEH-PORTAL",
+          "takeable": false,
+          "position": {
+            "x": 8.6,
+            "y": 3
+          },
+          "sprite": "pc_desktop",
+          "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile.",
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "people": [
+              "ded_l_quayle",
+              "ded_l_menon",
+              "ded_l_oduya",
+              "ded_l_wrona",
+              "ded_l_hargreaves"
             ]
           }
         },
@@ -300,8 +338,8 @@
           "name": "Lodge phone",
           "takeable": false,
           "position": {
-            "x": 7.6,
-            "y": 4.6
+            "x": 7.4,
+            "y": 5.8
           },
           "observations": "The lodge's desk phone."
         },
@@ -339,7 +377,10 @@
             "y": 5.2
           },
           "observations": "The lodge notice board.",
-          "triggerOnInteract": [{"type": "grant_fact", "fact": "lodge_wrona_have_1"}],
+          "triggerOnInteract": [
+            {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake."}
+          ],
           "sprite": "notice_board1",
           "readable": true,
           "readDisplay": "gameDisplay",
@@ -597,6 +638,11 @@
               "decayPerMin": 2,
               "urgentAt": 30,
               "initial": 70
+            }
+          },
+          "onUse": {
+            "lodge_copier": {
+              "revealOutput": "lodge_copier"
             }
           },
           "needsRooms": [
@@ -1077,7 +1123,7 @@
           },
           "creds": {
             "username": "d.oduya",
-            "password": "Codex-and-Cargo"
+            "password": "Ledger-and-Cargo"
           },
           "captureProof": [
             {
@@ -1684,7 +1730,7 @@
           },
           "creds": {
             "username": "m.hargreaves",
-            "password": "Folklore-Thesis"
+            "password": "Chapter-Four-Draft"
           },
           "captureProof": [
             {
@@ -1889,6 +1935,22 @@
               "dy": -1.5
             }
           }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_item_35",
+          "name": "Printout",
+          "takeable": true,
+          "readable": true,
+          "addToNotes": false,
+          "position": {
+            "x": 4.9,
+            "y": 7.0
+          },
+          "text": "FORUM MODERATION LOG, printed from the admin page.\n\n21:02 pinned by DeepOne (administrator login): Members' Night thread.\n21:30 posted by DeepOne from DELPHINE-PHONE: antiquarian stock, first editions and leaves.",
+          "observations": "A page on the copier tray.",
+          "outputOf": "lodge_copier",
+          "revealOnGlobal": "lodge_printout_shown"
         }
       ]
     },
@@ -2732,7 +2794,8 @@
             "id": "t_lodge_19",
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
-          }
+          },
+            {"via": "trigger", "id": "t_lodge_20", "place": "Prof. Quayle's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
         ]
         }
       },
@@ -2833,7 +2896,9 @@
               "room": "lodge_foyer",
               "place": "Menon's mailbox, after the forum host's renewal lure on the guest PC",
               "_why": "the mailbox is read on the foyer guest PC; DL8 infers no room for mail"
-            }
+            },
+            {"via": "trigger", "id": "t_lodge_21", "place": "Ravi Menon's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
+            {"via": "trigger", "id": "t_lodge_25", "place": "the moderation printout on the library copier", "room": "lodge_library"}
           ]
         }
       },
@@ -2913,7 +2978,9 @@
               "via": "osint",
               "room": "lodge_library",
               "place": "the live post's device details, on the catalogue PC"
-            }
+            },
+            {"via": "trigger", "id": "t_lodge_22", "place": "Delphine Oduya's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"},
+            {"via": "trigger", "id": "t_lodge_25", "place": "the moderation printout on the library copier", "room": "lodge_library"}
           ]
         }
       },
@@ -2989,7 +3056,8 @@
             "id": "t_lodge_19",
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
-          }
+          },
+            {"via": "trigger", "id": "t_lodge_23", "place": "Tomasz Wrona's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
         ]
         }
       },
@@ -3086,7 +3154,8 @@
             "id": "t_lodge_19",
             "place": "the membership roll on Siobhan's PC",
             "room": "lodge_office"
-          }
+          },
+            {"via": "trigger", "id": "t_lodge_24", "place": "Mei Lin Hargreaves's profile on the members' portal PC, after a raffle card is scanned", "room": "lodge_foyer"}
         ]
         }
       },
@@ -3129,6 +3198,34 @@
         "label": "Oduya: her private address",
         "subject": "ded_l_oduya",
         "source": "lodge_siobhan_pc"
+      },
+      "lodge_forum_host": {
+        "text": "The members' forum is on a hosting plan that renews on Friday, and the webmaster confirms it.",
+        "label": "The forum's hosting renewal",
+        "subject": "ded_l_menon",
+        "source": "lodge_h_hosting",
+        "provides": [
+          {
+            "type": "project",
+            "value": "lodge_forum_hosting",
+            "label": "the forum's hosting plan",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "lodge_oduya_trade": {
+        "text": "Delphine Oduya takes collectors' enquiries about her antiquarian stock.",
+        "label": "Oduya: her antiquarian stock",
+        "subject": "ded_l_oduya",
+        "source": "lodge_h_collectors",
+        "provides": [
+          {
+            "type": "project",
+            "value": "lodge_antiquarian_stock",
+            "label": "her antiquarian stock",
+            "kind": "distinctive"
+          }
+        ]
       },
       "lodge_gate_tip": {
         "text": "Prof. Quayle says the tide gate panel is behind the font in the undercroft.",
@@ -3587,15 +3684,400 @@
           "displayName": "Guest account",
           "kind": "given",
           "person": null,
-          "mailbox": "lodge_guest"
+          "mailbox": "lodge_guest",
+          "spoofsFrom": false
+        },
+        {
+          "id": "lodge_menon_mail",
+          "address": "webmaster@rlyeh-society.example",
+          "displayName": "Ravi Menon",
+          "kind": "found",
+          "person": "ded_l_menon",
+          "unlockedBy": "acct_lodge_menon",
+          "mailbox": "lodge_menon",
+          "spoofsFrom": false
+        },
+        {
+          "id": "lodge_oduya_mail",
+          "address": "delphine@oduya-rare-books.example",
+          "displayName": "Delphine Oduya",
+          "kind": "found",
+          "person": "ded_l_oduya",
+          "unlockedBy": "acct_lodge_oduya",
+          "mailbox": "lodge_oduya",
+          "spoofsFrom": false
         }
       ],
       "mailboxes": [
         {
           "id": "lodge_guest"
+        },
+        {
+          "id": "lodge_menon",
+          "owner": "ded_l_menon"
+        },
+        {
+          "id": "lodge_oduya",
+          "owner": "ded_l_oduya"
         }
-      ]
-    }
+      ],
+      "contacts": [
+        {
+          "id": "lodge_c_webmaster",
+          "name": "R. Menon (forum webmaster)",
+          "addresses": [
+            "webmaster@rlyeh-society.example"
+          ],
+          "role": "Runs the members' forum",
+          "targetId": "lodge_lure_forum"
+        },
+        {
+          "id": "lodge_c_oduya",
+          "name": "D. Oduya (private address)",
+          "addresses": [
+            "delphine@oduya-rare-books.example"
+          ],
+          "role": "Antiquarian book dealer",
+          "revealedBy": "se_intel_oduya_address",
+          "targetId": "lodge_lure_collector"
+        }
+      ],
+      "seededMessages": [
+        {
+          "id": "lodge_g_hosting",
+          "mailbox": "lodge_guest",
+          "from": {
+            "name": "Tidewater Web Hosting",
+            "address": "billing@tidewater-hosting.example"
+          },
+          "to": "guest@rlyeh-society.example",
+          "subject": "Hosting renewal for the members' forum",
+          "body": "Hello,\n\nThe hosting plan for the Society's members' forum renews on Friday. Renewals are confirmed by the forum's webmaster, webmaster@rlyeh-society.example. This notice came to the guest address by mistake.\n\nTidewater Web Hosting",
+          "time": "19:05",
+          "unread": true,
+          "folder": "inbox",
+          "highlights": [
+            {
+              "id": "lodge_h_hosting",
+              "text": "hosting plan for the Society's members' forum renews on Friday",
+              "grants": "lodge_forum_host"
+            }
+          ]
+        },
+        {
+          "id": "lodge_g_newsletter",
+          "mailbox": "lodge_guest",
+          "from": {
+            "name": "Rlyeh Society",
+            "address": "news@rlyeh-society.example"
+          },
+          "to": "guest@rlyeh-society.example",
+          "subject": "Members' Night: who to ask",
+          "body": "Welcome to Members' Night.\n\nOur benefactor, Delphine Oduya, takes collectors' enquiries about her antiquarian stock, so ask her about a first edition. Refreshments are at the bar.\n\nThe Committee",
+          "time": "19:20",
+          "unread": true,
+          "folder": "inbox",
+          "highlights": [
+            {
+              "id": "lodge_h_collectors",
+              "text": "takes collectors' enquiries about her antiquarian stock",
+              "grants": "lodge_oduya_trade"
+            }
+          ]
+        },
+        {
+          "id": "lodge_m_reader",
+          "mailbox": "lodge_menon",
+          "from": {
+            "name": "Tideline Access Systems",
+            "address": "support@tideline-access.example"
+          },
+          "to": "webmaster@rlyeh-society.example",
+          "subject": "Reader enrolment confirmed",
+          "body": "Hello,\n\nThe vestry door reader now has three prints enrolled: H. Quayle, R. Menon and S. Doyle. Anyone else must use the keypad.\n\nTideline Access Systems",
+          "time": "17:40",
+          "unread": false,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_m_digest",
+          "mailbox": "lodge_menon",
+          "from": {
+            "name": "Forum software",
+            "address": "noreply@rlyeh-forum.example"
+          },
+          "to": "webmaster@rlyeh-society.example",
+          "subject": "Weekly digest for the administrator",
+          "body": "Weekly digest.\n\nThis week 14 posts went out under the DeepOne handle, the administrator login. Two threads are awaiting moderation.\n\nForum software",
+          "time": "08:00",
+          "unread": false,
+          "folder": "inbox",
+          "highlights": [
+            {
+              "id": "lodge_h_digest",
+              "text": "14 posts went out under the DeepOne handle",
+              "grants": "lodge_menon_online"
+            }
+          ]
+        },
+        {
+          "id": "lodge_o_cover",
+          "mailbox": "lodge_oduya",
+          "from": {
+            "name": "Harbour and Fenn Fine Art Insurance",
+            "address": "cover@harbourfenn.example"
+          },
+          "to": "delphine@oduya-rare-books.example",
+          "subject": "Cover note for tonight",
+          "body": "Dear Ms Oduya,\n\nYour cover applies while the item is in transit. Leaf 213 of the Codex is covered while it travels with you tonight.\n\nHarbour and Fenn",
+          "time": "16:10",
+          "unread": false,
+          "folder": "inbox",
+          "highlights": [
+            {
+              "id": "lodge_h_cover",
+              "text": "Leaf 213 of the Codex is covered while it travels with you tonight",
+              "grants": "lodge_oduya_have_1"
+            }
+          ]
+        }
+      ],
+      "payloadKit": [],
+      "checklistTiming": "onSend",
+      "bodyMode": "templates",
+      "freeTextFlavour": false,
+      "showRedFlagMeter": false
+    },
+    "templates": {
+      "lodge_from_own": {
+        "part": "from",
+        "text": "{account_name} <{account_address}>",
+        "slots": []
+      },
+      "lodge_greet_ravi": {
+        "part": "greeting",
+        "text": "Hello Ravi,",
+        "slots": []
+      },
+      "lodge_greet_delphine": {
+        "part": "greeting",
+        "text": "Dear Ms Oduya,",
+        "slots": []
+      },
+      "lodge_pre_hosting": {
+        "part": "pretext",
+        "text": "The {plan} renews on Friday and needs confirming.",
+        "slots": [
+          {
+            "id": "plan",
+            "type": "project",
+            "label": "which plan"
+          }
+        ],
+        "urgency": "low"
+      },
+      "lodge_pre_prize": {
+        "part": "pretext",
+        "text": "Your name has been drawn in the Members' Night raffle.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "lodge_pre_enquiry": {
+        "part": "pretext",
+        "text": "I would like to ask about {stock} for a collection.",
+        "slots": [
+          {
+            "id": "stock",
+            "type": "project",
+            "label": "which stock"
+          }
+        ],
+        "urgency": "low"
+      },
+      "lodge_pre_tide": {
+        "part": "pretext",
+        "text": "Your tide tables for next season are ready.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "lodge_ask_host": {
+        "part": "ask",
+        "text": "Please confirm it on the host's page with your forum login.",
+        "slots": [],
+        "urgency": "low"
+      },
+      "lodge_ask_dealers": {
+        "part": "ask",
+        "text": "Please reply on the dealers' board, signing in with your usual login.",
+        "slots": [],
+        "urgency": "low"
+      }
+    },
+    "phishTargets": [
+      {
+        "id": "lodge_lure_forum",
+        "address": "webmaster@rlyeh-society.example",
+        "displayName": "Ravi Menon",
+        "role": "Forum webmaster",
+        "subjects": [
+          {
+            "id": "lodge_subj_renewal",
+            "text": "Forum hosting renewal",
+            "topic": "forum",
+            "requiresTemplate": "lodge_pre_hosting"
+          },
+          {
+            "id": "lodge_subj_raffle",
+            "text": "You have won",
+            "topic": "general",
+            "requiresTemplate": "lodge_pre_prize"
+          },
+          {
+            "id": "lodge_subj_note",
+            "text": "A note",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "forum"
+          ]
+        },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": [
+            "lodge_from_own"
+          ],
+          "greeting": [
+            "lodge_greet_ravi"
+          ],
+          "pretext": [
+            "lodge_pre_hosting",
+            "lodge_pre_prize"
+          ],
+          "ask": [
+            "lodge_ask_host"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "lodge_forum_hosting"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ],
+          "story": "the forum's hosting renewal, due on Friday"
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "factorStrings": {
+          "pretextRelevant": {
+            "pass": "The renewal is on his list this week.",
+            "fail": "Nothing about that is on his list.",
+            "redFlag": null
+          }
+        },
+        "replies": {
+          "landed": "Auto-reply: renewal confirmed on the host's page. Thank you.",
+          "missed": "Auto-reply: this is not something the webmaster is waiting on. Try a different reason to write."
+        },
+        "hints": [
+          "Something about the forum itself is due on Friday. A notice in the guest mailbox says what."
+        ],
+        "outcome": {
+          "setGlobal": {
+            "acct_lodge_menon": true
+          }
+        }
+      },
+      {
+        "id": "lodge_lure_collector",
+        "address": "delphine@oduya-rare-books.example",
+        "displayName": "Delphine Oduya",
+        "role": "Antiquarian book dealer",
+        "requiresIntelToAttempt": [
+          "oduya_address"
+        ],
+        "subjects": [
+          {
+            "id": "lodge_subj_enquiry",
+            "text": "Enquiry about a first edition",
+            "topic": "books",
+            "requiresTemplate": "lodge_pre_enquiry"
+          },
+          {
+            "id": "lodge_subj_tides",
+            "text": "Your tide tables",
+            "topic": "general",
+            "requiresTemplate": "lodge_pre_tide"
+          },
+          {
+            "id": "lodge_subj_hello",
+            "text": "Hello",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "books"
+          ]
+        },
+        "emailReplyDelay": 5,
+        "redFlagMeter": false,
+        "templateSets": {
+          "from": [
+            "lodge_from_own"
+          ],
+          "greeting": [
+            "lodge_greet_delphine"
+          ],
+          "pretext": [
+            "lodge_pre_enquiry",
+            "lodge_pre_tide"
+          ],
+          "ask": [
+            "lodge_ask_dealers"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "lodge_antiquarian_stock"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "*"
+          ],
+          "story": "a collector asking about her antiquarian stock"
+        },
+        "requiredFactors": [
+          "pretextRelevant"
+        ],
+        "advisoryFactors": [],
+        "factorStrings": {
+          "pretextRelevant": {
+            "pass": "A collector's enquiry is her kind of mail.",
+            "fail": "She is not expecting that.",
+            "redFlag": null
+          }
+        },
+        "replies": {
+          "landed": "Auto-reply: enquiry noted on the dealers' board. I will reply tonight.",
+          "missed": "Auto-reply: I deal in antiquarian books only. Try a reason that fits."
+        },
+        "hints": [
+          "She is known for one trade. The Society's newsletter in the guest mailbox names it."
+        ],
+        "outcome": {
+          "setGlobal": {
+            "acct_lodge_oduya": true
+          }
+        }
+      }
+    ]
   },
   "globalVariables": {
     "se_intel_lodge_quayle_where": false,
@@ -3616,6 +4098,8 @@
     "se_intel_lodge_hargreaves_online": false,
     "se_intel_lodge_hargreaves_have_1": false,
     "se_intel_oduya_address": false,
+    "se_intel_lodge_forum_host": false,
+    "se_intel_lodge_oduya_trade": false,
     "se_intel_lodge_gate_tip": false,
     "se_intel_lodge_menon_print_tip": false,
     "se_intel_lodge_oduya_laptop_tip": false,
@@ -3692,6 +4176,16 @@
     "lodge_vestry_log_done": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
+    "acct_lodge_menon": false,
+    "acct_lodge_oduya": false,
+    "phish_lodge_lure_forum_attempts": 0,
+    "phish_lodge_lure_collector_attempts": 0,
+    "lodge_portal_quayle": false,
+    "lodge_portal_menon": false,
+    "lodge_portal_oduya": false,
+    "lodge_portal_wrona": false,
+    "lodge_portal_hargreaves": false,
+    "lodge_printout_shown": false,
     "lodge_away_ded_l_oduya": false,
     "lodge_away_ded_l_wrona": false,
     "lodge_pair_bar_said": false,
@@ -3701,6 +4195,118 @@
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
     "lodge_pair_office_said": false
+  },
+  "accountProfiles": {
+    "lodge_portal_quayle": {
+      "for": {
+        "people": [
+          "ded_l_quayle"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "lodge_item_30",
+          "name": "Members' portal profile",
+          "takeable": false,
+          "readable": true,
+          "onRead": {
+            "setVariable": {
+              "lodge_portal_quayle": true
+            }
+          },
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."
+        }
+      ]
+    },
+    "lodge_portal_menon": {
+      "for": {
+        "people": [
+          "ded_l_menon"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "lodge_item_31",
+          "name": "Members' portal profile",
+          "takeable": false,
+          "readable": true,
+          "onRead": {
+            "setVariable": {
+              "lodge_portal_menon": true
+            }
+          },
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived for the webmaster."
+        }
+      ]
+    },
+    "lodge_portal_oduya": {
+      "for": {
+        "people": [
+          "ded_l_oduya"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "lodge_item_32",
+          "name": "Members' portal profile",
+          "takeable": false,
+          "readable": true,
+          "onRead": {
+            "setVariable": {
+              "lodge_portal_oduya": true
+            }
+          },
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Benefactor's circle."
+        }
+      ]
+    },
+    "lodge_portal_wrona": {
+      "for": {
+        "people": [
+          "ded_l_wrona"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "lodge_item_33",
+          "name": "Members' portal profile",
+          "takeable": false,
+          "readable": true,
+          "onRead": {
+            "setVariable": {
+              "lodge_portal_wrona": true
+            }
+          },
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Tide table service ticked."
+        }
+      ]
+    },
+    "lodge_portal_hargreaves": {
+      "for": {
+        "people": [
+          "ded_l_hargreaves"
+        ]
+      },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "lodge_item_34",
+          "name": "Members' portal profile",
+          "takeable": false,
+          "readable": true,
+          "onRead": {
+            "setVariable": {
+              "lodge_portal_hargreaves": true
+            }
+          },
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nNew member, on trial. Subscription paid to March."
+        }
+      ]
+    }
   },
   "objectives": [
     {
@@ -4233,6 +4839,7 @@
     },
     {
       "id": "t_lodge_19",
+      "_why": "Two award paths on purpose (plan 5.1): the membership roll (R) and the forum posts or directory (O) are different systems for the same three opening cells, and every cell needs two routes through different systems. The validator warns once per cell; accepted, not merged.",
       "on": "item_picked_up:notes",
       "where": {
         "itemId": "lodge_item_28"
@@ -4254,6 +4861,95 @@
         {
           "type": "grant_fact",
           "fact": "oduya_address"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_20",
+      "on": "global_variable_changed:lodge_portal_quayle",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_quayle_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_21",
+      "on": "global_variable_changed:lodge_portal_menon",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_menon_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_22",
+      "on": "global_variable_changed:lodge_portal_oduya",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_23",
+      "on": "global_variable_changed:lodge_portal_wrona",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_wrona_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_24",
+      "on": "global_variable_changed:lodge_portal_hargreaves",
+      "where": {
+        "value": true
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_hargreaves_online"
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_25",
+      "_why": "The printout (R) is a second route beside the portal profile (Q) for Menon's cell, and beside the post metadata (O) for Oduya's; two award paths on purpose (plan 5.1).",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "lodge_item_35"
+      },
+      "once": true,
+      "actions": [
+        {
+          "type": "grant_fact",
+          "fact": "lodge_menon_online"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_online"
         }
       ]
     },
