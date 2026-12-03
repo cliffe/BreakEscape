@@ -659,7 +659,7 @@ LINES = {
         'Thanks, Anjali.', 'Any time.'),
     # E14: the brief's drafted lines ran over the dialoguelint 30-word cap, so they are trimmed here.
     ('e14', 'defend'): (
-        "You're on a training day. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
+        "You're on a training exercise. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.",
         {'catch': ("You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.",
                    "A senior name on a days-old account is the classic fake. Her real profile is the one you already follow."),
          'miss': ("That second account in a partner's name, new this week with three connections, was the one to doubt.",
