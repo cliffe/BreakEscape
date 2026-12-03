@@ -970,3 +970,30 @@ test('marks held before showWhen stay silent when the case has closed by the tim
     assert.equal(alerts.filter((a) => a.type === 'warning').length, 0, 'no mark card after close');
     h.uninstall();
 });
+
+// toast:false sources (the lodge's right_call): the server marks each entry quiet, and the sliding three-entry window
+// must never turn an old quiet entry into a toast, whatever else arrives (LODGE_PERSONA_CAREFUL_2).
+test('quiet entries stay silent as the three-entry window slides past loud and quiet ones', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM);
+    const rc = (level) => ({ source: 'right_call', amount: 1, reason: 'Word gets round.', level, quiet: true });
+    const loud = (level) => ({ source: 'word_out', amount: 3, reason: 'Kwame has been talking', level });
+    const window3 = [];
+    const push = (e) => { window3.push(e); while (window3.length > 3) window3.shift(); return window3.map((x) => ({ ...x })); };
+    let t = 1;
+    sync.applyServerWrites(verdictAnswer(11, [], push(rc(11))), t++);
+    sync.applyServerWrites(verdictAnswer(12, [], push(rc(12))), t++);
+    sync.applyServerWrites(verdictAnswer(13, [], push(rc(13))), t++);
+    await sleep(60);
+    assert.equal(alerts.length, 0, 'three quiet right calls: no toast');
+    sync.applyServerWrites(verdictAnswer(16, [], push(loud(16))), t++);
+    await sleep(60);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].text, 'Kwame has been talking', 'only the loud entry speaks');
+    sync.applyServerWrites(verdictAnswer(17, [], push(rc(17))), t++);
+    sync.applyServerWrites(verdictAnswer(17, [], window3.map((x) => ({ ...x }))), t++);   // a later sync repeats the view
+    await sleep(60);
+    assert.equal(alerts.length, 1, 'a quiet entry after a loud one stays silent, and a repeated view adds nothing');
+    h.uninstall();
+});
