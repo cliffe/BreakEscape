@@ -129,7 +129,7 @@ influence, who refuses what) must learn nothing a clue would not tell them. Ever
 | Mechanic | Every suspect (same shape, same numbers) |
 |---|---|
 | Ink beats | An opener; **three small-talk topics, all free, none grants**; one **"show me"** (free the first time, grants exactly one cell: a true thing you see); one **gossip topic** about another member (rev 7, d16; rev 8, M5: offered once the player has asked that member one small-talk topic, with no influence number, and still offered when the member is wary; grants exactly one true cell about that member, always one already in the opening set, §5.1); one **refusal** of the same shape ("What's in the bag?" → a polite no); a favour ask; a trust beat; an accusation knot (ask, then a confirm with "Not yet" first); a wary branch |
-| Influence | Same starting influence (50); caught snooping −15 for any of them. Influence gates no topic and no cell (M5), so a fumbled approach never shuts a route; it only sets the tone of the member's lines (the wary branch). The same for all five |
+| Influence | Same starting influence (50); caught snooping sets that member's wary flag, with no influence cost (nobody here has an influence global). Influence gates no topic and no cell (M5), so a fumbled approach never shuts a route; it only sets the tone of the member's lines (the wary branch). The same for all five |
 | Wary path | Each turns wary when caught at their post (`npc_caught_at_post`, all five fire it) and has the same wary lines count; a wary suspect still shows, still gossips and still asks the favour |
 | Witness topics about them | **Exactly one** witness topic per suspect, charged the same, granting one cell (Kwame → Quayle's tattoo, Kwame → Wrona's terrace, Gwen → Hargreaves's vestry corridor, Siobhan → Menon's DeepOne, Siobhan → Oduya's DeepOne) |
 | Bag | One bag each, the **same brass luggage lock** (lockpick), at the owner's post in an open room, reachable in that owner's window (§5.2) |
@@ -365,7 +365,7 @@ printed post, a handle someone admitted to, a thing carried), one `#grant_fact`.
 - **The gate (M5).** The topic is offered once the player has asked that member any one of their three
   small-talk topics (an ink visit count, the same for all five), with no influence number, and it stays
   offered when the member is wary. Rev 7's "influence 55 from a start of 50" could never be met (no small-talk
-  topic grants influence), and being caught (−15) would have shut it for good. DL8 counts the route, because
+  topic grants influence), and being caught would have shut it for good, had it cost influence. DL8 counts the route, because
   its grant is gated only on that NPC's own questions (§5.3).
 - **After a naming (R2-m10).** `lose_ally` closes a member's show-me and favour (§8.1), and **not their gossip
   topic**: it stays offered after any naming, the same for all five. Every gossip cell is an opening fact with
@@ -458,7 +458,7 @@ day and month from one of the owner's Tidings posts: Oduya's shop anniversary, H
 birthday) and the same lock-screen hint, "PIN: day and month" (DDMM), so a careful player never guesses
 the order. Both set `maxAttempts: 3`, which counts per opening of the pad (`pin-minigame.js:4-7`); there
 is **no lockout** (r1: the engine has none, and nothing resets a lock on `npc_left_post`). The window is
-the soft one every bag has: the owner catches you (`npc_caught_at_post`, −15, wary). Neither PIN appears
+the soft one every bag has: the owner catches you (`npc_caught_at_post`: a bark and wary, no influence cost). Neither PIN appears
 as digits in any text: the post gives a date ("Twenty years of Oduya Books today!", posted 9 June), the
 player writes the PIN (§5.3). **A second route to the digits:** the fingerprint kit dusts a PIN pad and
 returns its distinct digits, unordered (`pin-minigame.js:19-23`); with a four-digit date that is at most 24
@@ -873,8 +873,9 @@ each would do again.
 No lever needs an engine change; the drop lines for food wait on G19 (§15). The engine fixes for EQ16 and EQ17
 would bring back the hand-over and lever triggers by id (§15). Wrona's whisky and a per-person magnet stay cut (§18).
 
-**Caught snooping.** All five suspects and Siobhan fire `npc_caught_at_post`: a short bark, −15 influence
-with that NPC, the wary branch. Never a lost clue, never a tamper, never a verdict, and never tide (d21b:
+**Caught snooping.** All five suspects and Siobhan fire `npc_caught_at_post`: a short bark and the wary branch (no influence cost; the stopped pick is the cost).
+A caught owner also counts as back (`lodge_away_<id>` set false), so a parked player cannot hold a dock window open.
+Phones: `object_interacted` on Oduya's or Hargreaves's phone while its owner is at their post sets the same bark and wary (the PIN pad has no attempt event). Never a lost clue, never a tamper, never a verdict, and never tide (d21b:
 little punishment for a fumbled approach).
 
 ### 6.2 The physical kit

@@ -173,7 +173,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 === caught_bag ===
 // Caught picking the duffel in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_wrona_wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_wrona_named: -> hub.topics }
+{ ded_l_wrona_named: -> hub }
 { not wrona_caught:
     Tomasz Wrona: That is my bag, friend. Pilots do not like hands in their kit. #delivery: low, steady
 - else:

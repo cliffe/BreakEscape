@@ -183,7 +183,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It has opinions. #ex
 === caught_bag ===
 // Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_quayle_wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_quayle_named: -> hub.topics }
+{ ded_l_quayle_named: -> hub }
 { not quayle_caught:
     Prof. Harriet Quayle: That is my handbag. Whatever you think you are doing with it, stop. #delivery: cold, precise
 - else:

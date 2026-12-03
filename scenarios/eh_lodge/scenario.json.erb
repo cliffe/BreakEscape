@@ -379,7 +379,7 @@
           "observations": "The lodge notice board.",
           "triggerOnInteract": [
             {"type": "grant_fact", "fact": "lodge_wrona_have_1"},
-            {"type": "hint", "title": "Notice board", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
+            {"type": "hint", "title": "Notice board", "display": "panel", "message": "ALARM SERVICE: Saltgate Security Systems, 24-hour line. Pinned beside it: the harbour pilots' annual dinner, T. Wrona front row with his sleeves pushed up for the cake, a wave tattooed along his forearm."}
           ],
           "sprite": "notice_board1",
           "readable": true,
@@ -911,7 +911,7 @@
             "lodge_keylogger_b"
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
-          "requiresItemCondition": "globalVars.lodge_av_dock_owner_away",
+          "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
           "requiresItemConditionHint": "Ravi is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
           "consumesItem": true,
           "triggerOnInteract": [
@@ -1147,6 +1147,15 @@
               },
               "onceOnly": false,
               "cooldown": 250
+            },
+            {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === \"Oduya's phone\" && !globalVars.lodge_away_ded_l_oduya",
+              "cooldown": 30000,
+              "bark": "That's my phone. Please leave it be.",
+              "setGlobal": {
+                "ded_l_oduya_wary": true
+              }
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_oduya",
@@ -1782,6 +1791,15 @@
               "cooldown": 250
             },
             {
+              "eventPattern": "object_interacted",
+              "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
+              "cooldown": 30000,
+              "bark": "That's my phone. Please leave it be.",
+              "setGlobal": {
+                "ded_l_hargreaves_wary": true
+              }
+            },
+            {
               "eventPattern": "npc_caught_at_post:ded_l_hargreaves",
               "cooldown": 30000,
               "bark": "Um, that's my tote you're next to. Could you not?",
@@ -2167,7 +2185,7 @@
             "lodge_keylogger_b"
           ],
           "requiresItemHint": "You need one of the hardware keyloggers from your kit in hand to clip behind this keyboard.",
-          "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away",
+          "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
           "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
           "consumesItem": true,
           "triggerOnInteract": [
@@ -4281,7 +4299,7 @@
               "lodge_portal_menon": true
             }
           },
-          "text": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived for the webmaster."
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived. Member since 2016."
         }
       ]
     },
@@ -4303,7 +4321,7 @@
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2009."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2012."
         }
       ]
     },
@@ -4325,7 +4343,7 @@
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Tide table service ticked."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."
         }
       ]
     },
@@ -4347,7 +4365,7 @@
               "lodge_portal_hargreaves": true
             }
           },
-          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nNew member, on trial. Subscription paid to March."
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nSubscription paid to March. Member since this spring."
         }
       ]
     }
@@ -4510,6 +4528,18 @@
       ]
     },
     {
+      "id": "t_lodge_caught_ded_l_oduya",
+      "on": "npc_caught_at_post:ded_l_oduya",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_oduya",
+          "value": false
+        }
+      ]
+    },
+    {
       "id": "t_lodge_away_ded_l_wrona",
       "on": "npc_left_post:ded_l_wrona",
       "once": false,
@@ -4524,6 +4554,18 @@
     {
       "id": "t_lodge_back_ded_l_wrona",
       "on": "npc_returned_post:ded_l_wrona",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_wrona",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_caught_ded_l_wrona",
+      "on": "npc_caught_at_post:ded_l_wrona",
       "once": false,
       "actions": [
         {
@@ -4594,6 +4636,18 @@
       ]
     },
     {
+      "id": "t_lodge_caught_ded_l_quayle",
+      "on": "npc_caught_at_post:ded_l_quayle",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_quayle",
+          "value": false
+        }
+      ]
+    },
+    {
       "id": "t_lodge_away_ded_l_hargreaves",
       "on": "npc_left_post:ded_l_hargreaves",
       "once": false,
@@ -4608,6 +4662,18 @@
     {
       "id": "t_lodge_back_ded_l_hargreaves",
       "on": "npc_returned_post:ded_l_hargreaves",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_hargreaves",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_caught_ded_l_hargreaves",
+      "on": "npc_caught_at_post:ded_l_hargreaves",
       "once": false,
       "actions": [
         {
@@ -4678,6 +4744,18 @@
       ]
     },
     {
+      "id": "t_lodge_caught_ded_l_secretary",
+      "on": "npc_caught_at_post:ded_l_secretary",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_secretary",
+          "value": false
+        }
+      ]
+    },
+    {
       "id": "t_lodge_away_ded_l_menon",
       "on": "npc_left_post:ded_l_menon",
       "once": false,
@@ -4692,6 +4770,18 @@
     {
       "id": "t_lodge_back_ded_l_menon",
       "on": "npc_returned_post:ded_l_menon",
+      "once": false,
+      "actions": [
+        {
+          "type": "set_global",
+          "key": "lodge_away_ded_l_menon",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "t_lodge_caught_ded_l_menon",
+      "on": "npc_caught_at_post:ded_l_menon",
       "once": false,
       "actions": [
         {

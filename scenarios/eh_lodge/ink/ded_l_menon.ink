@@ -172,7 +172,7 @@ Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
 === caught_bag ===
 // Caught picking the laptop bag in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_menon_wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_menon_named: -> hub.topics }
+{ ded_l_menon_named: -> hub }
 { not menon_caught:
     Ravi Menon: Oi, that's my laptop bag. There's a lot of cabling in there and none of it is for sale. #delivery: sharp, then trying to laugh it off
 - else:

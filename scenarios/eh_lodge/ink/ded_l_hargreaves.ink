@@ -173,7 +173,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === caught_bag ===
 // Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this and sets ded_l_hargreaves_wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_hargreaves_named: -> hub.topics }
+{ ded_l_hargreaves_named: -> hub }
 { not hargreaves_caught:
     Mei Lin Hargreaves: Um, that's my tote! Please don't. There's nothing in it, I mean there's a lot in it, but it's mine! #delivery: flustered
 - else:
