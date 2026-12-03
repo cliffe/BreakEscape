@@ -117,6 +117,21 @@
 #doom-bar.doom-bar--rail .doom-notch { left: 0; right: 0; top: -1px; height: 2px; }
 #doom-bar.doom-bar--rail .doom-glyph { left: calc(50% - 8px); top: -8px; }
 #doom-bar.doom-bar--rail.doom-bar--collapsed .doom-track-wrap { display: none; }
+/* owner pick doom_bar_look (3 Dec): the rail's threshold icons are larger (24 px, the skull 28 px), and the bar's name
+   runs sideways up the track's left edge, so the rail says what it is as the phone strip does. The label sits over the
+   track on the strip's 1 px outline for contrast; the glyph sits at the track's middle, clear of it. */
+#doom-bar.doom-bar--rail .doom-glyph[data-icon] { width: 24px; height: 24px; left: calc(50% - 12px); top: -12px; }
+#doom-bar.doom-bar--rail .doom-glyph[data-icon="skull"] { width: 28px; height: 28px; left: calc(50% - 14px); top: -14px; }
+#doom-bar.doom-bar--rail .doom-glyph[data-icon]::before { left: 1px; top: 1px; width: calc(100% - 2px); height: calc(100% - 2px); border-width: 2px; }
+#doom-bar.doom-bar--rail .doom-glyph[data-icon]::after { inset: 4px; }
+#doom-bar.doom-bar--rail .doom-label {
+  display: block; position: absolute; z-index: 2; pointer-events: none;
+  left: calc(var(--ui-square-px) + 3px); top: calc(var(--doom-cap-h) + 12px); max-height: calc(100% - var(--doom-cap-h) - 20px);
+  writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--ui-text); font-size: 12px; line-height: 14px;
+  text-shadow: 1px 0 var(--ui-bar-outline), -1px 0 var(--ui-bar-outline), 0 1px var(--ui-bar-outline), 0 -1px var(--ui-bar-outline);
+}
+#doom-bar.doom-bar--rail.doom-bar--collapsed .doom-label { display: none; }
 
 /* ---- W2, W3 (horizontal) and the phone strip ---- */
 #doom-bar.doom-bar--h { flex-direction: row; align-items: center; gap: 6px; }
