@@ -171,6 +171,7 @@ export function normaliseGate(raw) {
         noHold: Array.isArray(raw.noHold) ? raw.noHold.filter(s => typeof s === 'string') : [],
         // The held-up cap in ms; null for none (heldUpCapMs: false)
         heldUpCapMs: raw.heldUpCapMs === false ? null
+            : raw.heldUpCapMs === true ? HELD_UP_CAP_MS
             : (Number.isFinite(Number(raw.heldUpCapMs)) && raw.heldUpCapMs !== null && raw.heldUpCapMs !== '' && Number(raw.heldUpCapMs) >= 0
                 ? Number(raw.heldUpCapMs) : HELD_UP_CAP_MS),
         // The live window: a condition string, or null for a gate that is always live
@@ -971,12 +972,14 @@ export class DoorGates {
 
     /**
      * Held-up clock, once per tick: how long the undisguised player has kept this gate barred
-     * (playerMayPassIf false, not a careful guard's refusal). A bar that lapses for more than
+     * (playerMayPassIf false, not a careful guard's refusal) with a guard waiting. A bar that lapses for more than
      * HELD_UP_GAP_MS starts over.
      */
-    _trackHeldUp(g, barred, now) {
+    _trackHeldUp(g, barred, now, guardNear = true) {
         const name = g.cfg?.playerMayPassIf;
-        const byDisguise = barred && !!name && !W().gameState?.globalVariables?.[name];
+        // The clock times a guard being held, not the player loitering: it only runs while an
+        // openFor guard is within the radius
+        const byDisguise = barred && guardNear && !!name && !W().gameState?.globalVariables?.[name];
         if (!byDisguise) {
             if (g.barredSince >= 0 && now - g.barredLastSeen > HELD_UP_GAP_MS) g.barredSince = -1;
             return;
@@ -1088,7 +1091,7 @@ export class DoorGates {
             if (g.open) for (const id of this.nearGuardIds(g)) g.lastGuards.add(id);
             // Once per tick; both branches below read this one value
             const playerBarred = this._playerBarred(g);
-            this._trackHeldUp(g, playerBarred, now);
+            this._trackHeldUp(g, playerBarred, now, npcNear);
             // Past the held-up cap the bar no longer keeps the gate shut for a guard (the bodies
             // still stop the player: _applyBodies and blocksPlayer read the bar itself)
             const capped = playerBarred && this._heldUpCapped(g, now);
