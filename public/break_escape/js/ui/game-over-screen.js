@@ -5,6 +5,7 @@
 
 import { CombatEvents } from '../events/combat-events.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
+import { markRespawn } from '../systems/player-health.js';
 
 export const DEFEATED_TEXT = 'You have been defeated';
 export const RESPAWN_LABEL = 'Respawn';
@@ -190,6 +191,8 @@ export class GameOverScreen {
     if (window.playerHealth) {
       window.playerHealth.reset();
     }
+    // ...and marked, so the reload is full health even if that sync is late (player-health.js)
+    markRespawn();
 
     // Hostile NPCs that aren't knocked out calm down and go back to their posts
     // (7.1d): the reset is saved before the reload, so the player doesn't wake

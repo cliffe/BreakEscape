@@ -29,6 +29,7 @@ put('events/combat-events.js', 'export const CombatEvents = {};\n');
 put('music/music-controller.js', 'export default { getState() { return {}; } };\n');
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');
+put('systems/player-health.js', 'export function markRespawn() { return false; }\n');
 put('ui/display-settings.js',
     'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [];\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');

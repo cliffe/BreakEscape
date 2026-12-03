@@ -376,7 +376,8 @@ test('onClose at Finish, over every reachable run: one Dreamer tier, doormen on 
         const tier = r.globals.deduction_solved ? 'dim' : r.crossed.includes('rite') ? 'stands' : r.crossed.includes('robes') ? 'risen' : 'waking';
         assert.deepEqual(dreamers, [MANIFEST[tier]]);
         assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_doorman')).length, r.crossed.includes('robes') ? 2 : 0);
-        assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_figure')).length, Math.min(r.globals.deduction_missed, 2));
+        assert.equal(revealed.filter((id) => id.startsWith('ded_l_robed_figure')).length, 0, 'staged: the circle\'s figures wait for the stair foot (t_lodge_stage_circle)');
+        assert.equal(g.lodge_stair_held === true, r.crossed.includes('robes'));
         assert.equal(g.eh_lodge_solved, r.globals.deduction_solved ? true : sc.globalVariables.eh_lodge_solved);
         assert.equal(g.eh_lodge_tide, r.crossed.includes('rite') ? 3 : r.crossed.includes('robes') ? 2 : r.crossed.includes('stirs') ? 1 : 0);
         assert.equal(g.eh_lodge_wrong_calls, Math.min(r.globals.deduction_wrong_calls, 3));
@@ -391,8 +392,7 @@ test('onClose at Finish, over every reachable run: one Dreamer tier, doormen on 
     assert.equal(runOnClose({ ...fell, doom_threshold_stirs: false }).g.eh_lodge_tide, 0);
     // the backfires (eh_end_a, eh_end_b) and the sea door
     const base = { ...all[0].globals };
-    assert.deepEqual(runOnClose({ ...base, eh_end_a: true, eh_end_b: true }).revealed.filter((id) => id.startsWith('ded_l_backfire')), ['ded_l_backfire_a', 'ded_l_backfire_b']);
-    assert.deepEqual(runOnClose(base).revealed.filter((id) => id.startsWith('ded_l_backfire')), []);
+    assert.deepEqual(runOnClose({ ...base, eh_end_a: true, eh_end_b: true }).revealed.filter((id) => id.startsWith('ded_l_backfire')), [], 'staged: the backfire figures come after the circle (t_lodge_stage_sent)');
     const unlocks = (g) => runOnClose(g).order.filter((a) => a.type === 'unlock_door').map((a) => a.room_id);
     assert.deepEqual(unlocks(base), ['lodge_vestry', 'lodge_undercroft']);
     assert.deepEqual(unlocks({ ...base, eh_sea_door_known: true }), ['lodge_vestry', 'lodge_undercroft', 'lodge_sea_steps']);
@@ -463,7 +463,10 @@ test('the Dreamer variants: hidden, one KO global, EP3 numbers within the caps, 
     assert.deepEqual([a('stands').damage, a('stands').cooldownMs, a('stands').rings], [15, 7000, 1]);
     for (const k of Object.keys(dreamer)) {
         const ar = a(k);
-        assert.equal(ar.radius, 3); assert.equal(ar.windUpMs, 1500); assert.equal(ar.blockedBy, 'lodge_ward_up');
+        assert.equal(ar.radius, 3); assert.equal(ar.windUpMs, 2000); assert.equal(ar.blockedBy, 'lodge_ward_up');
+        // the engine floor for a 3-tile ring is 96 px / 150 px/s + 0.5 s = 1140 ms; 2000 leaves a slower reader most of a second more
+        assert.ok(ar.windUpMs >= 3 * 32 / 150 * 1000 + 500 + 800);
+        assert.equal(dreamer[k].behavior.hostile.aggroDistance, 96, `${k} wakes within its ring's radius, not at the engine's 5 tiles`);
         assert.ok(ar.damage <= 15 && ar.damage * (ar.rings || 1) <= 30);
         assert.ok(ar.cooldownMs === undefined || ar.cooldownMs >= 6000);
     }
@@ -484,17 +487,20 @@ test('O1 flip: solved_wave = false drops the dim tier\'s areaAttack and nothing 
     assert.deepEqual(cut, withWave);
     assert.ok(dreamer.dim.behavior.hostile.areaAttack, 'the shipped default is one wave (owner O1 a, 3 Dec)');
 });
-test('every hostile in the undercroft is hidden, named by role, and revealed only by an onClose row', () => {
+test('every hostile in the undercroft is hidden, named by role, and revealed only by an onClose row or a finale stage trigger', () => {
     const hostiles = npcsOf('lodge_undercroft');
     assert.equal(hostiles.length, 10);
-    const revealable = new Set(onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs));
+    const STAGE = /^t_lodge_stage_/;
+    const fromClose = new Set(onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs));
+    const fromStage = new Set(sc.triggers.filter((t) => STAGE.test(t.id)).flatMap((t) => t.actions).filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs));
     for (const n of hostiles) {
         assert.equal(n.behavior.initiallyHidden, true, n.id);
-        assert.ok(revealable.has(n.id), `${n.id} has an onClose row`);
+        assert.ok(fromClose.has(n.id) !== fromStage.has(n.id), `${n.id} has exactly one way in (onClose or a stage)`);
+        assert.equal(fromStage.has(n.id), /robed_figure|backfire/.test(n.id), `${n.id}: the figures are staged, the doormen and the Dreamer come at Finish`);
         assert.match(n.displayName, /^(Robed doorman|Robed figure|The Dreamer)$/, 'no suspect name on a hostile (DL32(b))');
     }
     // nothing else reveals them: no ink tag, no other list
-    const rest = JSON.stringify({ ...sc, social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
+    const rest = JSON.stringify({ ...sc, triggers: sc.triggers.filter((t) => !STAGE.test(t.id)), social: { ...sc.social, deduction: { ...sc.social.deduction, stakes: { ...sc.social.deduction.stakes, onClose: [] } } } });
     assert.ok(!/reveal_hostiles/.test(rest));
     // the tide gate and the aim
     const gate = sc.rooms.lodge_undercroft.objects.find((o) => o.id === 'lodge_tide_gate');
@@ -658,22 +664,38 @@ test('the handler keeps a second close route: the hub offers verdict_close', () 
     assert.match(ink, /doom_threshold_rite/);
 });
 
-// L7 R1 M2: the worst-case fallbacks are one switch each at the top of the ERB, and each one renders valid JSON that changes only its own number.
+// L7 R1 M2, then Part 5 run 1 and live run 3 (3 Dec): the finale's choices are one switch each at the top of the ERB, and each one renders valid JSON
+// that changes only its own part.
+const rowsOf = (x) => x.social.deduction.stakes.onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs);
+const npcOf = (x, id) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === id);
+const one = (from, to) => { assert.ok(erbSource.includes(from), `the ERB has ${from}`); return renderLodge([from, to]); };
 test('worst-case fallbacks: every switch renders, defaults match the plan, and each flips one thing', () => {
-    const rows = (x) => x.social.deduction.stakes.onClose.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs);
-    const stands = (x) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === 'ded_l_manifest_stands').behavior.hostile;
-    assert.equal(stands(sc).maxHP, 160);
-    assert.equal(stands(sc).attackDamage, 8);
-    assert.equal(stands(sc).areaAttack.rings, 1);
-    assert.deepEqual(rows(sc).filter((id) => /doorman|figure_/.test(id)).sort(), ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']);
-    const one = (from, to) => renderLodge([from, to]);
+    const stands = (x) => npcOf(x, 'ded_l_manifest_stands').behavior.hostile;
+    assert.deepEqual([stands(sc).maxHP, stands(sc).attackDamage, stands(sc).areaAttack.rings, stands(sc).areaAttack.windUpMs, stands(sc).aggroDistance], [160, 6, 1, 2000, 96]);
+    assert.deepEqual(rowsOf(sc).filter((id) => /doorman|figure_|backfire/.test(id)).sort(), ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], 'staged: only the doormen come at Finish');
     assert.equal(stands(one('<% fb_stands_hp = 160 %>', '<% fb_stands_hp = 200 %>')).maxHP, 200);
-    assert.equal(stands(one('<% fb_stands_damage = 8 %>', '<% fb_stands_damage = 12 %>')).attackDamage, 12);
+    assert.equal(stands(one('<% fb_stands_damage = 6 %>', '<% fb_stands_damage = 12 %>')).attackDamage, 12);
     assert.equal(stands(one('<% fb_stands_rings = 1 %>', '<% fb_stands_rings = 2 %>')).areaAttack.rings, 2);
-    assert.deepEqual(rows(one('<% fb_figures = 2 %>', '<% fb_figures = 1 %>')).filter((id) => /figure_/.test(id)), ['ded_l_robed_figure_1']);
-    assert.deepEqual(rows(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>')).filter((id) => /doorman/.test(id)), []);
+    const slow = one('<% fb_ring_windup_ms = 2000 %>', '<% fb_ring_windup_ms = 1500 %>');
+    assert.ok(Object.values(MANIFEST).every((id) => (npcOf(slow, id).behavior.hostile.areaAttack || { windUpMs: 1500 }).windUpMs === 1500));
+    const near = one('<% fb_dreamer_aggro = 96 %>', '<% fb_dreamer_aggro = 160 %>');
+    assert.ok(Object.values(MANIFEST).every((id) => npcOf(near, id).behavior.hostile.aggroDistance === 160));
+    assert.deepEqual(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>').triggers.filter((t) => /stage_door/.test(t.id)), []);
+    assert.deepEqual(rowsOf(one('<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>')).filter((id) => /doorman/.test(id)), []);
     const crowd = one('<% fb_crowd_damage = 2 %>', '<% fb_crowd_damage = 5 %>').rooms.lodge_undercroft.npcs.filter((n) => /doorman|robed_figure/.test(n.id));
     assert.ok(crowd.length === 4 && crowd.every((n) => n.behavior.hostile.attackDamage === 5));
+    const fired = one('<% fb_backfire_damage = 3 %>', '<% fb_backfire_damage = 6 %>');
+    assert.deepEqual(['ded_l_backfire_a', 'ded_l_backfire_b'].map((id) => npcOf(fired, id).behavior.hostile.attackDamage), [6, 6]);
+    const fast = one('<% fb_crowd_speed = 100 %>', '<% fb_crowd_speed = 145 %>');
+    assert.ok(fast.rooms.lodge_undercroft.npcs.filter((n) => !/manifest/.test(n.id)).every((n) => n.behavior.hostile.chaseSpeed === 145));
+    assert.deepEqual(sc.playerRegen, { delayMs: 6000, tickMs: 1000, hpPerTick: 1, capFraction: 0.6 });
+    assert.equal(one("<% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %>", '<% fb_regen = nil %>').playerRegen, undefined);
+    // fb_staged = false is the old shape: every figure at Finish by its onClose row, no stage triggers, the old wake distance
+    const old = one('<% fb_staged = true %>', '<% fb_staged = false %>');
+    assert.deepEqual(rowsOf(old).filter((id) => /doorman|figure_|backfire/.test(id)).sort(),
+        ['ded_l_backfire_a', 'ded_l_backfire_b', 'ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']);
+    assert.deepEqual(old.triggers.filter((t) => /^t_lodge_stage_/.test(t.id)), []);
+    assert.ok(old.rooms.lodge_undercroft.npcs.filter((n) => !/manifest/.test(n.id)).every((n) => n.behavior.hostile.aggroDistance === 112));
 });
 
 test('worst-case fallback fb_free_ward adds one ward action for the rite tier and nothing else', () => {
@@ -683,33 +705,143 @@ test('worst-case fallback fb_free_ward adds one ward action for the rite tier an
     assert.ok(acts(on).some((a) => a.key === 'lodge_ward_up' && a.condition === 'globalVars.doom_threshold_rite === true'));
 });
 
-// ---- L7 live run 2 fixes (3 Dec): arrival room, the leash, and the worst-case arithmetic -----------------------------------------
+// ---- the staged finale (Part 5 run 1 and live run 3, 3 Dec) -----------------------------------------------------------------
+// A small model of the client triggers (scenario-triggers.js): an event runs every matching trigger that has not fired (once), whose `where` matches and
+// whose condition holds; set_global writes and emits global_variable_changed:<key> at once (writeGlobal, emitAlways), which can run the next stage.
+function stageSim(x, globals) {
+    const g = { ...globals }; const fired = new Set(); const shown = []; const hints = [];
+    const npc = (id) => x.rooms.lodge_undercroft.npcs.find((n) => n.id === id);
+    const emit = (event, data = {}) => {
+        for (const t of x.triggers) {
+            if (t.on !== event || (t.once !== false && fired.has(t.id))) continue;
+            if (t.where && !Object.entries(t.where).every(([k, v]) => data[k] === v)) continue;
+            if (t.condition && !evaluateActionCondition(t.condition, g)) continue;
+            fired.add(t.id);
+            for (const a of t.actions) {
+                if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
+                if (a.type === 'reveal_hostiles') shown.push(...a.npcs.filter((id) => !shown.includes(id)));
+                if (a.type === 'hint') hints.push(a.message);
+                if (a.type === 'set_global') { g[a.key] = a.value; emit(`global_variable_changed:${a.key}`, { name: a.key, value: a.value }); }
+            }
+        }
+    };
+    return {
+        g, shown, hints,
+        enter(room) { emit(`room_entered:${room}`, {}); },
+        ko(id) { const k = npc(id).globalVarOnKO; if (k) { g[k] = true; emit(`global_variable_changed:${k}`, { name: k, value: true }); } },
+    };
+}
+// Finish (onClose, server), then the walk in, then the fight in the order the staging allows: returns the groups the player met, in order.
+function playFinale(x, globals, { bySea = false } = {}) {
+    const close = (() => { const g = { ...globals }; const shown = []; for (const a of x.social.deduction.stakes.onClose) {
+        if (a.condition && !evaluateActionCondition(a.condition, g)) continue;
+        if (a.type === 'set_global') g[a.key] = a.value;
+        if (a.type === 'reveal_hostiles') shown.push(...a.npcs);
+    } return { g, shown }; })();
+    const sim = stageSim(x, { ...close.g, eh_by_sea: bySea });
+    sim.shown.push(...close.shown);
+    sim.enter('lodge_undercroft');
+    const crowd = () => sim.shown.filter((id) => !/manifest/.test(id));
+    const down = new Set(); const groups = [];
+    for (let guard = 0; guard < 6; guard++) {
+        // the doormen are met only by the stair; by sea the player never goes to them
+        const up = crowd().filter((id) => !down.has(id) && !(bySea && /doorman/.test(id)));
+        if (!up.length) break;
+        groups.push(up);
+        up.forEach((id) => { down.add(id); sim.ko(id); });
+    }
+    return { groups, sim, dreamers: sim.shown.filter((id) => /manifest/.test(id)) };
+}
+const CASES = [];
+for (const r of all) for (const missedFix of [null]) for (const ends of [[false, false], [true, false], [false, true], [true, true]]) {
+    CASES.push({ r, globals: { ...r.globals, eh_end_a: ends[0], eh_end_b: ends[1] } });
+}
+test('staged finale: the doormen first, then the circle\'s figures, then the backfire figures, never more than two at once; one Dreamer, met alone', () => {
+    let n = 0;
+    for (const { r, globals } of CASES) for (const bySea of [false, true]) {
+        const { groups, dreamers } = playFinale(sc, globals, { bySea });
+        const robes = r.crossed.includes('robes');
+        const figures = Math.min(globals.deduction_missed, 2);
+        const sent = [globals.eh_end_a, globals.eh_end_b].filter(Boolean).length;
+        const want = [];
+        if (robes && !bySea) want.push(['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2']);
+        if (figures) want.push(['ded_l_robed_figure_1', 'ded_l_robed_figure_2'].slice(0, figures));
+        if (sent) want.push(['ded_l_backfire_a', 'ded_l_backfire_b'].filter((id, i) => [globals.eh_end_a, globals.eh_end_b][i]));
+        assert.deepEqual(groups, want, `${r.name} sea ${bySea} ends ${globals.eh_end_a},${globals.eh_end_b}`);
+        assert.ok(groups.every((grp) => grp.length <= 2));
+        assert.equal(dreamers.length, 1);
+        n++;
+    }
+    assert.ok(n > 100, `${n} runs`);
+    // Live run 3 finding 4 (the stands tier showed no figure): the rite case with both cultists unnamed brings both figures, once the doormen are down
+    const rite = all.find((r) => r.crossed.includes('rite'));
+    const p5 = playFinale(sc, { ...rite.globals, deduction_missed: 2, eh_end_a: true, eh_end_b: true });
+    assert.deepEqual(p5.groups.map((grp) => grp.length), [2, 2, 2]);
+    // the doormen of a robes case that went by the sea steps are never met, and the circle turns on arrival
+    const sea = playFinale(sc, { ...rite.globals, deduction_missed: 2 }, { bySea: true });
+    assert.deepEqual(sea.groups, [['ded_l_robed_figure_1', 'ded_l_robed_figure_2']]);
+});
+test('staged finale with fewer switches: one doorman and one figure still chain, and no doormen opens the circle on arrival', () => {
+    const x = renderLodge(['<% fb_doormen = 2 %>', '<% fb_doormen = 1 %>']);
+    const rite = all.find((r) => r.crossed.includes('rite'));
+    assert.deepEqual(playFinale(x, { ...rite.globals, deduction_missed: 2 }).groups, [['ded_l_robed_doorman_1'], ['ded_l_robed_figure_1', 'ded_l_robed_figure_2']]);
+    const y = renderLodge(['<% fb_figures = 2 %>', '<% fb_figures = 1 %>']);
+    assert.deepEqual(playFinale(y, { ...rite.globals, deduction_missed: 2, eh_end_a: true }).groups, [['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], ['ded_l_robed_figure_1'], ['ded_l_backfire_a']]);
+    const z = renderLodge(['<% fb_doormen = 2 %>', '<% fb_doormen = 0 %>']);
+    assert.deepEqual(playFinale(z, { ...rite.globals, deduction_missed: 1 }).groups, [['ded_l_robed_figure_1']]);
+});
+test('staged finale: each stage has an immediate tell (a light dip) and a line; the stage globals are declared and client-written', () => {
+    for (const id of ['t_lodge_stage_circle', 't_lodge_stage_sent']) {
+        const t = sc.triggers.find((x) => x.id === id);
+        assert.ok(t.actions.some((a) => a.type === 'lighting_dip') && t.actions.some((a) => a.type === 'hint'), id);
+    }
+    for (const k of ['lodge_stair_held', 'lodge_stair_clear', 'lodge_circle_clear', 'lodge_ko_doorman_1', 'lodge_ko_doorman_2', 'lodge_ko_figure_1', 'lodge_ko_figure_2']) assert.equal(sc.globalVariables[k], false, k);
+    // lodge_stair_held is the one server-written stage global (onClose); the triggers never write it
+    const writes = sc.triggers.flatMap((t) => t.actions).filter((a) => a.type === 'set_global').map((a) => a.key);
+    assert.ok(!writes.includes('lodge_stair_held'));
+    // signposts: the doormen at Finish, the sea door's advantage when it is known, the ward on arrival
+    const hint = (g) => runOnClose(g).hints;
+    const rite = all.find((r) => r.crossed.includes('rite'));
+    assert.ok(hint(rite.globals).includes('Two robed doormen hold the foot of the vestry stair.'));
+    assert.ok(!hint(rite.globals).some((h) => /comes in behind them/.test(h)));
+    assert.ok(hint({ ...rite.globals, eh_sea_door_known: true }).some((h) => /comes in behind them/.test(h)));
+    assert.ok(sc.triggers.find((t) => t.id === 't_lodge_go_down').actions.some((a) => a.condition === 'globalVars.eh_player_warded' && a.type === 'hint'));
+});
+
+// ---- L7 live run 2 and 3 fixes (3 Dec): arrival room, the leash, and the worst-case arithmetic -----------------------------------------
 const UNDER = sc.rooms.lodge_undercroft;
 const HOSTILES = UNDER.npcs.filter((n) => n.behavior && n.behavior.hostile);
 const TILE_PX = 32;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-test('undercroft arrival: every hostile is at least 4 tiles from the vestry stair arrival, the Dreamer wakes only past the arrival, nothing sits in a door lane', () => {
+test('undercroft arrival: every hostile is at least 4 tiles from the vestry stair arrival, nothing wakes on arrival, the Dreamer sleeps while the hooks, font and gate are read', () => {
     const arrive = { x: 1, y: 2.5 }; // the west door row, one tile in (door sprite at tile (0.5, 2.5))
     assert.equal(HOSTILES.length, 10);
     for (const n of HOSTILES) {
         const d = dist(n.position, arrive);
         assert.ok(d >= 4, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
-        // the east door row (the sea steps) and the west one stay clear for the player's body and a sprite's width
         for (const door of [{ x: 0, y: 2.5 }, { x: 10, y: 2.5 }]) assert.ok(dist(n.position, door) >= 3, `${n.id} too near a door`);
+        // the ones there at Finish (the doormen and the Dreamer) are asleep on arrival by either door
+        if (/robed_figure|backfire/.test(n.id)) continue;
         const aggro = (n.behavior.hostile.aggroDistance || 160) / TILE_PX;
-        if (d >= aggro) continue; // asleep on arrival
-        assert.fail(`${n.id} (aggro ${aggro} tiles) would wake on arrival at ${d.toFixed(1)} tiles`);
+        for (const at of [arrive, { x: 9, y: 2.5 }]) assert.ok(dist(n.position, at) > aggro, `${n.id} (aggro ${aggro} tiles) would wake on arrival at ${dist(n.position, at).toFixed(1)} tiles`);
     }
-    // the crowd wakes later than the Dreamer's 5 tiles, so the first thing the player meets is a 30 HP doorman, not the Dreamer
-    for (const n of HOSTILES.filter((x) => !/manifest/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 112);
-    for (const n of HOSTILES.filter((x) => /manifest/.test(x.id))) assert.ok(dist(n.position, arrive) >= 6, `${n.id} at least 6 tiles out`);
-    // no two bodies on one spot, and none on the font, hooks or tide gate
+    for (const n of HOSTILES.filter((x) => /doorman/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 112);
+    for (const n of HOSTILES.filter((x) => /robed_figure|backfire/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 192, `${n.id} comes for the player when its stage opens`);
+    for (const n of HOSTILES.filter((x) => /manifest/.test(x.id))) {
+        assert.ok(dist(n.position, arrive) >= 6, `${n.id} at least 6 tiles out`);
+        // live run 3 finding 1: reading hook B (3.9 tiles from the old spot) woke the Dreamer. Every object is read from within a tile of it.
+        const wake = n.behavior.hostile.aggroDistance / TILE_PX;
+        for (const o of UNDER.objects.filter((x) => x.position)) assert.ok(dist(n.position, o.position) >= wake + 1, `${o.id} is ${dist(n.position, o.position).toFixed(1)} tiles from ${n.id}`);
+        // and the stair-foot fight (the doormen's posts plus their 3.5-tile wake) stays out of its wake range
+        for (const d of HOSTILES.filter((x) => /doorman/.test(x.id))) assert.ok(dist(n.position, d.position) >= wake, `${d.id} is fought out of the Dreamer's reach`);
+    }
     const spots = [...HOSTILES.filter((n) => /manifest_dim/.test(n.id) || !/manifest/.test(n.id)), ...UNDER.objects.filter((o) => o.position)];
     for (let i = 0; i < spots.length; i++) for (let j = i + 1; j < spots.length; j++) {
         assert.ok(dist(spots[i].position, spots[j].position) >= 0.9, `${spots[i].id} and ${spots[j].id} overlap`);
     }
-    // the four Dreamer tiers share one spot (only one is ever revealed)
     assert.equal(new Set(Object.values(dreamer).map((n) => JSON.stringify(n.position))).size, 1);
+    // every foe is slower than the player (MOVEMENT_SPEED 150): a player can always walk out of a fight or a ring
+    for (const n of HOSTILES) assert.ok(n.behavior.hostile.chaseSpeed < 150, n.id);
 });
 test('undercroft leash: every hostile is leashed to its room (stepping out to the vestry is safe), within the chase range of any floor spot', () => {
     for (const n of HOSTILES) {
@@ -728,36 +860,47 @@ test('undercroft leash: every hostile is leashed to its room (stepping out to th
         assert.equal(hostileMayChase({ playerPos: doorway, playerRoomId: 'lodge_vestry', anchor, ...cfg }), false, `${n.id} gives up once the player is in the vestry`);
     }
 });
-// The arithmetic in the plan's "Worst-case fallbacks" table, from the rendered data. Player: 100 HP, punch 20 a second (combat-config.js), 70 % of
-// punches landing in a real fight; every NPC swings once per 2 s (defaultAttackCooldown 2000); the Dreamer's wave costs damage / cooldown while it lasts.
-test('worst-case arithmetic: the risen and stands tiers cost at most 100 HP in the all-hit case for the Dreamer and crowd of their run, and at most 200 with every figure engaged at once', () => {
-    const PLAYER_HP = 100, PUNCH = 20, UPTIME = 0.7, SWING_MS = 2000;
-    const hostile = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
-    const ttk = (hp) => (Math.ceil(hp / PUNCH) / UPTIME); // seconds, one punch a second
-    const crowdCost = (ids) => {
-        // all engage at once, killed one by one, weakest-damage last (the worst order): cost = sum of each one's swings while alive
-        const list = ids.map((id) => ({ dps: hostile(id).attackDamage / (SWING_MS / 1000), t: ttk(hostile(id).maxHP) }))
-            .sort((a, b) => a.dps - b.dps); // kill the hardest hitters last: worst case
-        let clock = 0, cost = 0;
-        for (const f of list) { clock += f.t; cost += f.dps * clock; }
-        return cost;
-    };
-    const dreamerCost = (id) => {
-        const h = hostile(id); const t = ttk(h.maxHP); const a = h.areaAttack;
-        const waves = 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
-        return (h.attackDamage / (SWING_MS / 1000)) * t + waves * a.damage * (a.rings || 1);
-    };
-    const riser = dreamerCost('ded_l_manifest_risen') + crowdCost(['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1']);
-    assert.ok(riser < PLAYER_HP, `risen worst case ${riser.toFixed(0)} HP`);
-    const all = crowdCost(['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2', 'ded_l_backfire_a', 'ded_l_backfire_b']);
-    const standsAll = dreamerCost('ded_l_manifest_stands') + all;
-    assert.ok(standsAll < 2 * PLAYER_HP, `stands worst case ${standsAll.toFixed(0)} HP is under two health bars (at most one KO)`);
-    assert.ok(standsAll > 0.5 * PLAYER_HP, 'and it still costs something (not trivial)');
-    // the live run 2 figure: 100 to 38 HP in 4 s (about 15.5 HP a second) came from the old numbers, 12 melee plus 15 waves plus three crowd at 5
-    const oldBurst = 12 / 2 + 15 / 7 + 3 * (5 / 2);
-    assert.ok(oldBurst > 15, `old burst ${oldBurst.toFixed(1)} HP/s`);
-    const newBurst = hostile('ded_l_manifest_risen').attackDamage / 2 + hostile('ded_l_manifest_risen').areaAttack.damage / 7 + 3 * (hostile('ded_l_robed_doorman_1').attackDamage / 2);
-    assert.ok(newBurst < 11, `new burst ${newBurst.toFixed(1)} HP/s`);
+// The arithmetic in the plan's "Worst-case fallbacks" table, from the rendered data. Player: 100 HP; a press throws the combo (combat-config.js
+// interactionModes: jab 10, jab 10, cross 25, then again), about one press a second for a player who steps back in after each knockback, and 70 % of
+// presses land. Every NPC swings once per 2 s (defaultAttackCooldown 2000). The Dreamer's wave lands at the start and then once per (cooldown + wind-up).
+// The ceiling assumes every wave hits (no ward, no stepping out) and no blocking; the stages are fought in order, each pair killed weakest-hitter first.
+const COMBO = [10, 10, 25];
+const pressesFor = (hp) => { let d = 0, n = 0; while (d < hp) { d += COMBO[n % 3]; n++; } return n; };
+const ttk = (hp) => pressesFor(hp) / 0.7;
+const hostileOf = (id) => UNDER.npcs.find((n) => n.id === id).behavior.hostile;
+function groupCost(ids) { // all of the group at once, killed one by one, the hardest hitter last
+    const list = ids.map((id) => ({ dps: hostileOf(id).attackDamage / 2, t: ttk(hostileOf(id).maxHP) })).sort((a, b) => a.dps - b.dps);
+    let clock = 0, cost = 0;
+    for (const f of list) { clock += f.t; cost += f.dps * clock; }
+    return cost;
+}
+function dreamerCost(id, { dodge = false } = {}) {
+    const h = hostileOf(id); const t = ttk(h.maxHP); const a = h.areaAttack;
+    const waves = a.maxWaves ? a.maxWaves : 1 + Math.floor(t / ((a.cooldownMs + a.windUpMs) / 1000));
+    return (h.attackDamage / 2) * t + (dodge ? 0 : waves * a.damage * (a.rings || 1));
+}
+const STAGES = { doormen: ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'], figures: ['ded_l_robed_figure_1', 'ded_l_robed_figure_2'], sent: ['ded_l_backfire_a', 'ded_l_backfire_b'] };
+test('worst-case arithmetic: no stage alone is a KO; the stands worst case is under two bars (at most one KO, KO\'d foes stay down) and still costs most of one', () => {
+    assert.deepEqual([pressesFor(30), pressesFor(40), pressesFor(80), pressesFor(140), pressesFor(160)], [3, 3, 6, 10, 12]);
+    const stages = Object.values(STAGES).map(groupCost);
+    for (const c of stages) assert.ok(c < 30, `a stage costs ${c.toFixed(1)} HP at most`);
+    const dreamer = dreamerCost('ded_l_manifest_stands');
+    assert.ok(dreamer < 100, `the stands Dreamer alone ${dreamer.toFixed(0)} HP`);
+    const standsAll = stages.reduce((x, y) => x + y, 0) + dreamer;
+    assert.ok(standsAll < 2 * 100, `stands worst case ${standsAll.toFixed(0)} HP`);
+    assert.ok(standsAll > 100, 'and it is hard: every wave taken and nothing blocked is one KO');
+    // a careful player who steps out of every ring: under one bar
+    const careful = stages.reduce((x, y) => x + y, 0) + dreamerCost('ded_l_manifest_stands', { dodge: true });
+    assert.ok(careful < 100, `careful stands ${careful.toFixed(0)} HP`);
+    // the risen tier (doormen, one figure, its Dreamer) is under one bar even with every wave taken
+    const risen = groupCost(STAGES.doormen) + groupCost(['ded_l_robed_figure_1']) + dreamerCost('ded_l_manifest_risen');
+    assert.ok(risen < 100, `risen worst case ${risen.toFixed(0)} HP`);
+    assert.ok(dreamerCost('ded_l_manifest_waking') < 60 && dreamerCost('ded_l_manifest_dim') < 40);
+    // Part 5 run 1, the old shape: seven at once (the burst the persona met)
+    const oldBurst = [...STAGES.doormen, ...STAGES.figures].length * (2 / 2) + 2 * (6 / 2) + 8 / 2;
+    assert.ok(oldBurst >= 14, `old pile-up ${oldBurst} HP/s`);
+    const worstStageBurst = Math.max(...Object.values(STAGES).map((ids) => ids.reduce((s, id) => s + hostileOf(id).attackDamage / 2, 0)), hostileOf('ded_l_manifest_stands').attackDamage / 2);
+    assert.ok(worstStageBurst <= 3, `the most that hits at once now is ${worstStageBurst} HP/s`);
 });
 test('the credits status row does not say COMPLETE: the cyber theme default is overridden in both places the lodge opens the credits', () => {
     const ev = sc.music.events.find((e) => e.trigger === 'global_variable_changed:lodge_ending');
