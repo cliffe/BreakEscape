@@ -680,9 +680,24 @@ export class DeductionBoard {
 
     // ── leaving ──
     finish() {
-        const rt = this.runtime;
         this.scene.close();
-        try { const p = rt?.finishDebrief?.(); p?.catch?.(() => {}); } catch (e) { /* the runtime reports its own failures */ }
+        this.runFinish();
+    }
+
+    /** The runtime's Finish, once per board (F-093): its client effects (reveal_hostiles, lose_ally) live here. */
+    runFinish() {
+        if (this._finishRun) return;
+        this._finishRun = true;
+        try { const p = this.runtime?.finishDebrief?.(); p?.catch?.(() => {}); } catch (e) { /* the runtime reports its own failures */ }
+    }
+
+    /**
+     * The scene is going away by any route (F-093): a close that never reached requestClose (the framework's own
+     * Esc, a forced close, a harness dismiss) still has to run Finish, or the finish effects are skipped. Only a
+     * debrief that is still showing; the runtime refuses it when the case is not closed and disclosed.
+     */
+    leaving() {
+        if (this.view === 'debrief') this.runFinish();
     }
 
     /** × and Esc (when no layer is open) reach here through the scene's requestClose(). */

@@ -551,6 +551,39 @@ test('the debrief: cards with Why lines, notes under the outcome words, Finish; 
     assert.equal(third.rt.calls.filter((c) => c[0] === 'finishDebrief').length, 1);
 });
 
+// F-093: every way of leaving the debrief runs the full Finish, exactly once.
+test('the debrief: every dismissal route runs Finish once (F-093)', async () => {
+    const r = revealed('B', { ded_b_okoro: 'right_guilty', ded_b_lindqvist: 'wrong_guilty', ded_b_haddad: 'right_clear', ded_b_morgan: 'right_clear' });
+    const cv = { closed: true, disclosed: true, retry: 'used', verdicts: { ded_b_okoro: { value: 'guilty', kind: 'final' } } };
+    const finishes = (rt) => rt.calls.filter((c) => c[0] === 'finishDebrief').length;
+    const routes = {
+        'Escape (document keydown)': (scene) => esc(),
+        'Escape then Escape again': (scene) => { esc(); esc(); },
+        'the x button': (scene) => scene.closeButton.click(),
+        'Enter on the focused Finish button': (scene) => {
+            const f = ctl(scene, 'finish');
+            f.focus();
+            f.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+            f.click();   // a browser turns Enter on a button into this click
+        },
+        'the base close (closeByPlayer, as the framework Esc handler does)': (scene) => scene.closeByPlayer(),
+        'a forced close (complete(false), a hit or a displacing minigame)': (scene) => scene.complete(false),
+        'a harness dismiss that goes straight to cleanup': (scene) => scene.cleanup()
+    };
+    for (const [name, go] of Object.entries(routes)) {
+        const { scene, rt } = await open({ ...r, caseView: cv });
+        assert.equal(scene.getTestState().board.deduction.view, 'debrief', name);
+        go(scene);
+        scene.cleanup();   // the framework runs cleanup after any close; it must not run Finish twice
+        assert.equal(finishes(rt), 1, `${name}: finishDebrief ran exactly once`);
+    }
+    // not in the debrief: leaving the board runs no Finish
+    const { social, globals } = pub('B', ['b_okoro_access']);
+    const b = await open({ social, globals });
+    b.scene.cleanup();
+    assert.equal(finishes(b.rt), 0, 'the plain board never runs Finish on leaving');
+});
+
 test('getTestState().board.deduction carries every §6.8 key and no truth before disclosure', async () => {
     const { social, globals } = pub('B', ['b_okoro_access']);
     const { scene } = await open({ social, globals });
