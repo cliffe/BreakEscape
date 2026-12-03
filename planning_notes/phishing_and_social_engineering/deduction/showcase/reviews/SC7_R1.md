@@ -469,3 +469,20 @@ None of these needs another review round: R2-M1 is proven by the validator, and 
 - **R2-m4:** A3 now accepts 31 to 39 (27 + 5 aged + gap up to 7; 40 would cross). The lower bound is 31, not 32, because of the restage.
 - **Nits:** n1 fact reworded, n2 plate "Hallam and Pike" (Hesketh's `ask_pump` matches), n3 "weir hut".
 - **Proof:** inklecate compiles both changed stories; dialoguelint "Totals by rule: none"; inkcheck and loopcheck on Rowe and Hesketh: 0 runaway, 0 failing, no runtime errors; the five edited bridges parse (every `eval` body).
+
+## DB-G live results
+
+Run on the keyless server at :3081 (2026-12-03). `showcase_doom_bar` and `showcase_doom_bar_case` have no Mission row, so `new-game.rb` aborts ("No mission"). Each game was made with `tools/playtest/swap-scenario-game.rb test_social_deduction_d scenarios/<dir>` (no refusal), and the bridge was then run with the same harness and `check-bridge.mjs --expect` as the suite job. `run-suite.sh` itself was not changed. Disk: 4.5 GB free at the start, 1.6 GB at the end.
+
+| Job | Stage | Passed/expected | Result | First failing step |
+|---|---|---|---|---|
+| `bridge-sc7-doom` | suite | 16/24 | FAIL | D5 (line 51): `pin()` errors, `reading 'container'` of null (no pad open). D6 to D14 also fail. |
+| `bridge-sc7-fall` | suite, run 1 | 2/14 | FAIL | Browser closed at seq 15 (harness). Re-run once as the packet asks. |
+| `bridge-sc7-fall` | suite, re-run | 10/14 | FAIL | F1 (line 51): exactly 75 after bell and two wrong valves. F3, F4, F5 also fail. |
+| `bridge-sc7-forged` | suite | 9/9 | PASS | none |
+| `bridge-sc7c-wrong` | suite | 5/14 | FAIL | route step "accuse to their face" (line 39), so C3 to C8 do not run cleanly. |
+| `bridge-sc7c-right` | suite | 8/18 | FAIL | R1 (line 43): the pump house gives three of the four clues. |
+| `sc7-age-1` | aging | 5/6 | FAIL | A2 (line 37): half a minute, then a forced tick, level not within 26 to 30. |
+| `sc7-age-2` to `sc7-age-4` | aging | not run | n/a | The wrapper stops at the first failing stage. |
+
+Notes: H-m7 (a167cd08d) is an ancestor of HEAD, but D7 is not the first failure, so its effect is not isolated here. The logs are under `/data/tmp/scratch/ded-dbg/` (suite jobs and `sc7-aging/`).
