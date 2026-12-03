@@ -1,19 +1,22 @@
-// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §6.1, §6.2, §8, §10.1; LODGE_FIX_PLAN rev 3 P1-P4, P6).
+// Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §6.1, §6.2, §8, §10.1; LODGE_FIX_PLAN rev 3 P1-P4, P6-P8).
 // The handler, a phone contact in the player's phone. Deep, slow, dry and deadpan (d12): a man in his
 // fifties whom nothing uncanny impresses. No speaker prefix on a phone contact's lines; each at most 25 words.
 // An opening-room NPC for DL8: he grants no fact and gives no code.
 // - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Six lines,
-//   one fact each (P1 part 2): the hook, who you are, the five and the case board, how to name, the tide, and
-//   the board's marks are only notes. Ends #exit_conversation then -> DONE; never reaches the hub.
+//   one fact each (P1 part 2): the hook first (a callback or a slow answer prefixes it, it adds no line), who you
+//   are, the five and the case board, how to name, the tide, and the board's marks are only notes. The joke is
+//   the "Go on." reply (LODGE_WAVE1_R1 m3). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set
 //   eh_briefing_done (the tide bar's showWhen and drift start) by tag and by ~.
-// - hub: a status line (how many members are unnamed, and the notes reminder while any are), then the
+// - hub: a status line on each change of who has a verdict, with no count (budget rule 2), and the notes
+//   reminder while anyone has none, then the
 //   choices, the safe one first, then the sigil and the close (F-028). "Where do I start?" is the nudge; it says
 //   how to look, never who is ready (P2). "How does the kit work?" re-asks every tool line. "I want to name
 //   someone." reports (a confirm per member, "Not yet" first).
 // - sigil: offered once the sigil cell is held and Harriet has no verdict (§8.3, d15=b: the knot names her).
 // - close_check: "I'm ready to go below." shows whenever the case is open (F-033); with no call made and the
 //   rite mark not passed it answers one line; else warned, "Not yet" first; #verdict_close last on its line.
+//   The warning is true of the circle only (F-045): an innocent left alone is a fair call, and it says so.
 // - Tool knots (tool_*), print_row and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads deduction_closed first.
 // Verdicts reach the chat on reopen, so the report sets a local named_<s> with ~ as well.
@@ -72,16 +75,16 @@ VAR call_is_callback = false
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You rang back. Good. Listen.
-- call_answer_seconds > 10: Took your time. The tide didn't.
-- else: Cultists, a rising tide and a bar. I've had worse evenings.
+- call_is_callback: You rang back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
+- call_answer_seconds > 10: Took your time. The tide bell didn't: it rang at 21:13, and my sensor saw the vestry door open.
+- else: The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
 }
-The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
-As far as the lodge knows, you're a hopeful new member. Somebody here is readying a rite below.
 + [Who opened it?]
     That's what you're for.
 + [Go on.]
-- Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
+    Cultists, a rising tide and a bar. I've had worse evenings.
+- As far as the lodge knows, you're a hopeful new member.
+Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in. Slowly, on its own. Every wrong name brings it in fast. #delivery: slow, dry
 ~ eh_briefing_done = true
@@ -98,8 +101,8 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 { eh_briefing_done:
     -> hub
 }
-Evening. The tide bell rang at 21:13, and my sensor saw the vestry door open the same minute.
-As far as the lodge knows, you're a hopeful new member. Somebody here is readying a rite below.
+The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
+As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks one of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in. Slowly, on its own. Every wrong name brings it in fast.
@@ -118,9 +121,8 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
     ~ last_unnamed = unnamed_count()
     { last_unnamed:
     - 0: Every member has a verdict.
-    - 1: One member is still unnamed.
     - 5: Nobody's named yet.
-    - else: {last_unnamed} members are still unnamed.
+    - else: Some faces on the board still have no verdict.
     }
     { last_unnamed > 0:
         Marks on the board are only notes. Only what you say to someone, or report to me, counts.
@@ -148,7 +150,8 @@ Fine. I'll be here. Not panicking. #exit_conversation
   Ask people to show you things. What you see counts. What they claim doesn't.
 - Bags, phones and the secretary's office hold the rest. Each takes a little work.
   Read the profiles on the board closely. Some signs are shared; check exactly what each profile asks for.
-- Members will ask favours. Don't do one for anyone you haven't cleared.
+- Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
+  Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
   Hold each of them up against the profiles. What you've seen beats what you've heard. That's all my wisdom.
 }
 -> hub.choices
@@ -180,7 +183,8 @@ Gwen and Kwame keep lost property if you need another go. Or put Kwame's fridge 
 -> tool_devices_text
 
 === tool_devices_text ===
-Phones want a PIN, and people use dates. The print kit shows which keys get pressed.
+Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them. Day, then month.
+The print kit shows which keys get pressed.
 For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
 -> hub.choices
 
@@ -359,11 +363,10 @@ Your call, then.
     Name someone first. Anyone you leave alone tonight stands where they stand.
     -> hub.choices
 }
-Once you go below, there's no coming back up to ask questions. Anyone you haven't named stands in the circle.
+Once you go below, there's no coming back up to ask questions. Any of the circle you haven't named will be down there.
 { unnamed_count():
 - 0: Every member has a verdict.
-- 1: One member is still unnamed.
-- else: {unnamed_count()} members are still unnamed.
+- else: Some faces on the board still have no verdict. Leaving someone alone can be the right call.
 }
 + [Not yet.]
     Take your time. The tide is taking its.
