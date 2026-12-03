@@ -21,6 +21,7 @@ const copy = (rel, fix = (s) => s) => put(rel, fix(readFileSync(join(js, rel), '
 
 copy('utils/desktop-app.js');
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
+put('utils/conditional-text.js', 'export function resolveObjectField(o, k) { return o && o[k]; }\n');
 copy('utils/escape-html.js');
 copy('utils/author-html.js');
 put('systems/global-writer.js', 'export function writeGlobal() {}\n');
