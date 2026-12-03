@@ -1241,7 +1241,6 @@ export function installDeductionRuntime({
         let ev = null;
         try { ev = D.evaluateSuspect(s, heldIds(), deduction, intelFacts()); } catch (e) { ev = null; }
         const parts = [fillString(S.nudge, { name: nameOf(s) }), nudgeHowLine(S, ev, deduction.clues) || S.nudgeHowCount];
-        if (['guilty', 'clear'].includes(markOf(s).mark)) parts.push(S.nudgeMarked);
         return parts.join(' ');
     }
     function showNudge(s) {

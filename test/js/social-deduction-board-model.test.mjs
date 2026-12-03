@@ -295,10 +295,11 @@ test('the nudge: on for a decidable, unjudged suspect only; nudgeHow is count or
     assert.equal(haddad.nudgeLines[0], 'You have enough to decide about Samira Haddad.');
     assert.match(haddad.nudgeLines[1], /^Check (the counts(: .+)?|what's on their card against the profiles|how many there are)\.$/);
     assert.equal(haddad.nudgeLines.length, 2);
-    // a marked suspect gets the third line
+    // R3-1.4: a marked suspect gets no third line (nudgeMarked is gone)
     globals['ded_mark:ded_b_haddad'] = { mark: 'clear', because: [] };
     const m2 = M.buildDeductionModel(social, globals, {});
-    assert.equal(m2.suspects[2].nudgeLines[2], 'Check your mark against the profiles.');
+    assert.equal(m2.suspects[2].nudgeLines.length, 2);
+    assert.ok(!m2.suspects[2].nudgeLines.includes('Check your mark against the profiles.'));
     // judged: no nudge; closed: no nudge; nudge off: no nudge
     const judged = M.buildDeductionModel(social, globals, { verdicts: { ded_b_haddad: { value: 'clear', kind: 'final' } } });
     assert.equal(judged.suspects[2].nudge, false);

@@ -375,12 +375,12 @@ test('nudge: one toast when a suspect first becomes decidable, with the card how
     t.rt.uninstall();
 });
 
-test('nudge: the count how line, and the marked line when the suspect is already marked', () => {
+test('nudge: the count how line, and no marked line when the suspect is already marked (R3-1.4)', () => {
     const t = setup({ deduction: { nudge: true }, globals: { se_intel_x_badge: true, 'ded_mark:ded_y': { mark: 'clear', because: [] } } });
     earn(t, 'x_debt');
     assert.deepEqual(t.toasts.map((x) => x[0]), [
         "You have enough to decide about Ada Okafor. Check what's on their card against the profiles.",
-        'You have enough to decide about Ben Venn. Check the counts. Check your mark against the profiles.'
+        'You have enough to decide about Ben Venn. Check the counts.'
     ]);
     assert.equal(t.g.deduction_decidable_ded_y, true);
     t.rt.uninstall();

@@ -264,6 +264,8 @@ function suspectCard(s, model, social, handlers, pop) {
                 h('h3', { class: 'ded-name', text: s.name }),
                 s.role ? h('p', { class: 'ded-role', text: s.role }) : null,
                 h('p', { class: 'ded-card-progress', text: s.progressLine }))));
+    // R3-1.4: the nudge sits under the name, above the clues
+    for (const line of s.nudgeLines || []) card.appendChild(h('p', { class: 'ded-nudge', text: line }));
     for (const y of s.slots) {
         const ul = h('ul', { class: 'ded-cells', 'aria-label': y.label });
         for (const c of y.cells) {
@@ -337,7 +339,6 @@ function suspectCard(s, model, social, handlers, pop) {
         if (extra) { row.appendChild(extra); card.classList.add('ded-card-pop'); }
         card.appendChild(row);
     }
-    for (const line of s.nudgeLines || []) card.appendChild(h('p', { class: 'ded-nudge', text: line }));
     if (s.verdictLine) card.appendChild(h('p', { class: 'ded-verdict', text: s.verdictLine }));
     if (s.outcome && OUTCOME_KEY[s.outcome]) card.appendChild(outcomeRow(handlers.S[OUTCOME_KEY[s.outcome]], GOOD.has(s.outcome)));
     return card;
