@@ -5352,14 +5352,14 @@
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
                     "areaAttack": {
                       "type": "object",
-                      "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms.",
+                      "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Walls stop it; it reaches through an open doorway; furniture does not block it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms. The validator checks blockedBy and the room fit.",
                       "required": ["radius", "damage"],
                       "properties": {
                         "radius": {"type": "number", "minimum": 1, "maximum": 6, "description": "Tiles."},
-                        "damage": {"type": "number", "minimum": 1, "maximum": 40, "description": "Per ring (player max HP is 100)."},
+                        "damage": {"type": "number", "minimum": 1, "maximum": 15, "description": "Per ring (player max HP is 100): at most 15, so a missed two-ring cycle costs at most 30."},
                         "windUpMs": {"type": "number", "minimum": 1000, "maximum": 5000, "description": "The telegraph (default 1500)."},
                         "windupMs": {"type": "number", "minimum": 1000, "maximum": 5000, "description": "Another spelling of windUpMs."},
-                        "cooldownMs": {"type": "number", "minimum": 1500, "maximum": 60000, "description": "From one wave landing to the next wind-up (default 9000)."},
+                        "cooldownMs": {"type": "number", "minimum": 6000, "maximum": 60000, "description": "From one wave landing to the next wind-up (default 9000, at least 6000)."},
                         "rings": {"type": "integer", "minimum": 1, "maximum": 2, "description": "2: a second ring winds up as soon as the first lands."},
                         "maxWaves": {"type": "integer", "minimum": 0, "maximum": 50, "description": "0 (default): no limit; 1: one wave only."},
                         "blockedBy": {"type": "string", "description": "A global variable: while true it blocks one ring that would hit, then is set false."},

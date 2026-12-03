@@ -13,8 +13,10 @@ globalThis.window = globalThis.window || {};
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const {
-    NPCAreaAttacks, normaliseAreaAttack, insideArea, minimumWindUpMs, AREA_ATTACK_LIMITS
+    NPCAreaAttacks, normaliseAreaAttack, insideArea, minimumWindUpMs, AREA_ATTACK_LIMITS,
+    AreaTellView, areaTellDepth, spriteGone, hitPlayer, defaultAreaDeps, AREA_SOUNDS, AREA_TELL_COLOUR
 } = await import(join(js, 'systems/npc-area-attack.js'));
+const { LIGHT_DEPTH } = await import(join(js, 'utils/constants.js'));
 
 const TILE = 32;
 
@@ -38,6 +40,7 @@ function rig({ player = { x: 0, y: 0 }, globals = {}, reaches = () => true, npcA
         clearGlobal: (n) => { globals[n] = false; log.push(['clear', n]); },
         hitPlayer: (id, c, amount) => log.push(['hit', id, amount]),
         emit: (name, data) => log.push(['emit', name, data]),
+        sound: (key) => log.push(['sound', key]),
         view: {
             tell: (id, s, c, spec, r) => log.push(['tell', id, spec.radiusPx, r]),
             impact: (id) => log.push(['impact', id]),
@@ -57,9 +60,10 @@ function rig({ player = { x: 0, y: 0 }, globals = {}, reaches = () => true, npcA
     return { deps, log, advance, rigState, globals, sys: new NPCAreaAttacks(deps) };
 }
 
-const sprite = () => ({ x: 0, y: 0, roomId: 'circle', destroyed: false });
+const sprite = () => ({ x: 0, y: 0, roomId: 'circle', active: true, scene: {} });
 const SPEC = { radius: 3, windUpMs: 1500, cooldownMs: 9000, damage: 15 };
-const kinds = (log) => log.map(e => e[0] === 'emit' ? e[1] : e[0]);
+const kinds = (log) => log.filter(e => e[0] !== 'sound').map(e => e[0] === 'emit' ? e[1] : e[0]);
+const sounds = (log) => log.filter(e => e[0] === 'sound').map(e => e[1]);
 
 test('normalise: absent or unusable blocks are null; values are kept in range', () => {
     assert.equal(normaliseAreaAttack(undefined), null);
@@ -71,6 +75,9 @@ test('normalise: absent or unusable blocks are null; values are kept in range', 
     assert.deepEqual([s.radius, s.radiusPx, s.windUpMs, s.cooldownMs, s.damage, s.rings, s.maxWaves, s.blockedBy],
         [3, 96, 1500, 9000, 15, 1, 0, null]);
     const wild = normaliseAreaAttack({ radius: 99, damage: 500, windUpMs: 10, cooldownMs: 1, rings: 9, maxWaves: -3, blockedBy: '  ward ' });
+    assert.equal(AREA_ATTACK_LIMITS.damage[1], 15, 'the cap: 15 per ring');
+    assert.equal(AREA_ATTACK_LIMITS.cooldownMs[0], 6000, 'the cap: at least 6 s between waves');
+    assert.ok(AREA_ATTACK_LIMITS.damage[1] * AREA_ATTACK_LIMITS.rings[1] <= 30, 'at most 30 per missed cycle');
     assert.equal(wild.radius, AREA_ATTACK_LIMITS.radius[1]);
     assert.equal(wild.damage, AREA_ATTACK_LIMITS.damage[1]);
     assert.equal(wild.windUpMs, minimumWindUpMs(AREA_ATTACK_LIMITS.radius[1]), 'never shorter than the walk out of the ring');
@@ -186,13 +193,13 @@ test('rings 2: a second ring winds up as the first lands, then one cooldown', ()
 test('blockedBy: the ward stops one ring that would hit, and is then cleared', () => {
     const r = rig({ player: { x: 10, y: 0 }, globals: { eh_player_warded: true } });
     const s = sprite();
-    const warded = { ...SPEC, cooldownMs: 2000, blockedBy: 'eh_player_warded' };
+    const warded = { ...SPEC, cooldownMs: 6000, blockedBy: 'eh_player_warded' };
     r.sys.tryStart('dreamer', s, warded);
     r.advance(1500);
     assert.ok(!r.log.some(e => e[0] === 'hit'));
     assert.equal(r.globals.eh_player_warded, false);
     assert.equal(r.log.find(e => e[1] === 'hostile_area_wave')[2].outcome, 'blocked');
-    r.advance(2000);
+    r.advance(6000);
     r.sys.tryStart('dreamer', s, warded);
     r.advance(1500);
     assert.ok(r.log.some(e => e[0] === 'hit'), 'the next wave lands');
@@ -250,8 +257,11 @@ test('wiring: parseConfig keeps areaAttack (undefined without it); the hostile u
     assert.match(block, /areaAttack: config\.hostile\?\.areaAttack && typeof config\.hostile\.areaAttack === 'object'\s*\? \{ \.\.\.config\.hostile\.areaAttack \} : undefined/);
     const update = behavior.slice(behavior.indexOf('updateHostileBehavior(playerPos, delta) {'));
     assert.match(update.slice(0, 1500), /if \(this\.config\.hostile\.areaAttack && window\.npcAreaAttacks &&/);
+    assert.match(update.slice(0, 1500), /window\.npcAreaAttacks\.holding\(this\.npcId, this\.sprite\)/);
     const game = readFileSync(join(js, 'core/game.js'), 'utf8');
     assert.match(game, /window\.npcAreaAttacks = new NPCAreaAttacks\(defaultAreaDeps\(this\)\)/);
+    assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/, 'cancel is wired to KO, calm and hide');
+    assert.match(game, /window\.npcAreaAttacks\.watch\(window\.eventDispatcher,/);
 });
 
 test('parseConfig really keeps the key (run on the method itself)', async () => {
@@ -265,4 +275,185 @@ test('parseConfig really keeps the key (run on the method itself)', async () => 
     assert.deepEqual(withKey.hostile.areaAttack, { radius: 3, damage: 10 });
     const without = parse({ hostile: { attackDamage: 5 } }, (v, d) => v ?? d, cfg);
     assert.equal(without.hostile.areaAttack, undefined);
+});
+
+// ---- review R1 additions ------------------------------------------------------------------
+
+test('every landing has a sound: hit, miss and ward block; the wind-up too', () => {
+    const r = rig({ player: { x: 10, y: 0 }, globals: { w: true } });
+    const s = sprite();
+    const spec = { ...SPEC, cooldownMs: 6000, blockedBy: 'w' };
+    r.sys.tryStart('d', s, spec); r.advance(1500);              // blocked
+    r.advance(6000); r.sys.tryStart('d', s, spec); r.advance(1500); // hit
+    r.advance(6000); r.sys.tryStart('d', s, spec);
+    r.rigState.player = { x: 300, y: 0 }; r.advance(1500);    // miss
+    assert.deepEqual(sounds(r.log), [AREA_SOUNDS.windup, AREA_SOUNDS.blocked, AREA_SOUNDS.windup, AREA_SOUNDS.hit, AREA_SOUNDS.windup, AREA_SOUNDS.miss]);
+});
+
+test('the wave is also emitted per NPC (hostile_area_wave:<npcId>)', () => {
+    const r = rig({ player: { x: 10, y: 0 } });
+    r.sys.tryStart('dreamer', sprite(), SPEC);
+    r.advance(1500);
+    assert.equal(r.log.find(e => e[1] === 'hostile_area_wave:dreamer')[2].outcome, 'hit');
+});
+
+test('spriteGone: destroyed, inactive or off its scene', () => {
+    assert.equal(spriteGone(null), true);
+    assert.equal(spriteGone({ active: true, scene: {} }), false);
+    assert.equal(spriteGone({ active: false, scene: {} }), true);
+    assert.equal(spriteGone({ active: true, scene: undefined }), true);
+    assert.equal(spriteGone({ destroyed: true }), true);
+});
+
+test('a despawned sprite: no second ring, and holding() calls the wave off', () => {
+    const r = rig({ player: { x: 10, y: 0 } });
+    const s = sprite();
+    r.sys.tryStart('d', s, { ...SPEC, rings: 2 });
+    s.scene = undefined; s.active = false;
+    r.advance(1500);
+    assert.equal(r.sys.isWindingUp('d'), false);
+    assert.equal(r.log.filter(e => e[0] === 'tell').length, 1);
+    const r2 = rig({ player: { x: 10, y: 0 } });
+    const s2 = sprite();
+    r2.sys.tryStart('d', s2, SPEC);
+    assert.equal(r2.sys.holding('d', s2), true);
+    s2.active = false;
+    assert.equal(r2.sys.holding('d', s2), false);
+    assert.ok(r2.log.some(e => e[0] === 'clear-view'));
+    r2.advance(1500);
+    assert.ok(!r2.log.some(e => e[0] === 'hit'));
+});
+
+test('watch(): a KO, a calm turn or a hide cancels the wind-up at once', () => {
+    for (const [ev, data] of [['npc_ko', { npcId: 'd' }], ['npc_hostile_state_changed', { npcId: 'd', isHostile: false }], ['npc_hidden', { npcId: 'd' }]]) {
+        const handlers = {};
+        const r = rig({ player: { x: 10, y: 0 } });
+        r.sys.watch({ on: (n, fn) => { handlers[n] = fn; } }, () => null);
+        r.sys.tryStart('d', sprite(), SPEC);
+        handlers[ev](data);
+        assert.equal(r.sys.isWindingUp('d'), false, ev);
+        assert.ok(r.log.some(e => e[0] === 'release'), ev);
+        r.advance(1500);
+        assert.ok(!r.log.some(e => e[0] === 'hit'), ev);
+    }
+});
+
+test('the cooldown runs on the scene clock (a paused scene does not count it down)', () => {
+    const scene = { time: { now: 5000 } };
+    assert.equal(defaultAreaDeps(null).now() > 1e12, true, 'no scene: wall clock');
+    const deps = defaultAreaDeps({ ...scene, add: {}, tweens: {} });
+    assert.equal(deps.now(), 5000);
+});
+
+// A fake Phaser scene that records what the view draws
+function fakeScene() {
+    const made = [], tweens = [], timers = [];
+    const obj = (kind, args) => {
+        const o = { kind, args, depth: 0, scale: 1, active: true, fill: args[4], setDepth(d) { this.depth = d; return this; },
+            setStrokeStyle() { return this; }, setScale(v) { this.scale = v; return this; },
+            setFillStyle(c, a) { this.fill = a; return this; }, destroy() { this.active = false; } };
+        made.push(o); return o;
+    };
+    return {
+        made, made_tweens: tweens, timers,
+        add: { circle: (...a) => obj('circle', a) },
+        tweens: { add: (cfg) => { const t = { cfg, removed: false, remove() { this.removed = true; } }; tweens.push(t); return t; } },
+        time: { delayedCall: (ms, fn) => { const t = { ms, fn, remove() { this.gone = true; } }; timers.push(t); return t; } }
+    };
+}
+const fakeSprite = () => ({ active: true, scene: {}, isTinted: false, tintTopLeft: 0xffffff,
+    setTint(c) { this.isTinted = true; this.tintTopLeft = c; }, clearTint() { this.isTinted = false; this.tintTopLeft = 0xffffff; } });
+const SPEC_N = normaliseAreaAttack(SPEC);
+
+test('B1: the ring draws above floors and NPCs, and above the light map in a lit room', () => {
+    delete globalThis.window.lightingSystem;
+    assert.equal(areaTellDepth(), LIGHT_DEPTH - 10);
+    assert.ok(areaTellDepth() > 64.1 + 5000, 'above any floor or NPC depth');
+    globalThis.window.lightingSystem = {};
+    assert.ok(areaTellDepth() > LIGHT_DEPTH, 'above the light map');
+    const sc = fakeScene();
+    new AreaTellView(sc, () => {}).tell('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, false);
+    assert.ok(sc.made.every(o => o.depth > LIGHT_DEPTH), sc.made.map(o => o.depth).join(','));
+    delete globalThis.window.lightingSystem;
+    const sc2 = fakeScene();
+    const v2 = new AreaTellView(sc2, () => {});
+    v2.impact('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, false);
+    assert.equal(sc2.made[0].depth, LIGHT_DEPTH - 10, 'the flash too');
+});
+
+test('the full view: the disc grows by tween; the tint is set and the old one restored', () => {
+    const sc = fakeScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = fakeSprite();
+    sp.setTint(0x334455);
+    v.tell('d', sp, { x: 0, y: 0 }, SPEC_N, false);
+    assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR);
+    assert.ok(sc.made_tweens.some(t => t.cfg.scaleX === 1 && t.cfg.duration === SPEC_N.windUpMs));
+    sp.clearTint();                 // a punch's flash wipes it
+    v.keepTint('d', sp);
+    assert.equal(sp.tintTopLeft, AREA_TELL_COLOUR, 'put back');
+    v.clear('d', sp);
+    assert.equal(sp.tintTopLeft, 0x334455, 'the earlier tint comes back');
+    assert.ok(sc.made_tweens.every(t => t.removed));
+    assert.ok(sc.made.every(o => !o.active));
+});
+
+test('reduced motion: no tweens; the disc jumps a third at a time, each with a tick', () => {
+    const sc = fakeScene();
+    const ticks = [];
+    const v = new AreaTellView(sc, (k) => ticks.push(k));
+    v.tell('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, true);
+    assert.equal(sc.made_tweens.length, 0, 'nothing moves');
+    const fill = sc.made[1];
+    assert.equal(fill.scale, 1 / 3);
+    assert.deepEqual(sc.timers.map(t => t.ms), [500, 1000]);
+    sc.timers[0].fn();
+    assert.equal(fill.scale, 2 / 3);
+    sc.timers[1].fn();
+    assert.equal(fill.scale, 1);
+    assert.deepEqual(ticks, [AREA_SOUNDS.tick, AREA_SOUNDS.tick]);
+    const sc2 = fakeScene();
+    new AreaTellView(sc2, () => {}).impact('d', fakeSprite(), { x: 0, y: 0 }, SPEC_N, true);
+    assert.equal(sc2.made_tweens.length, 0, 'the flash is static too');
+});
+
+test('hitPlayer: damage and flash; no camera shake under reduced motion', () => {
+    const calls = [];
+    const w = globalThis.window;
+    Object.assign(w, {
+        player: { x: 0, y: 0 },
+        playerHealth: { damage: (a) => calls.push(['damage', a]) },
+        screenEffects: { flashDamage: () => calls.push(['flash']), shakePlayerHit: () => calls.push(['shake']) },
+        matchMedia: () => ({ matches: true })
+    });
+    hitPlayer('d', { x: 0, y: 0 }, 12);
+    assert.deepEqual(calls, [['damage', 12], ['flash']]);
+    calls.length = 0;
+    w.matchMedia = () => ({ matches: false });
+    hitPlayer('d', { x: 0, y: 0 }, 12);
+    assert.deepEqual(calls, [['damage', 12], ['flash'], ['shake']]);
+    for (const k of ['player', 'playerHealth', 'screenEffects', 'matchMedia']) delete w[k];
+});
+
+test('the hostile update holds the NPC still (velocity 0) while it winds up, whatever pauseToAttack says', () => {
+    const src = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    const start = src.indexOf('    updateHostileBehavior(playerPos, delta) {');
+    const cut = src.indexOf('        const pathfindingManager = this.pathfindingManager', start);
+    const body = src.slice(start + '    updateHostileBehavior(playerPos, delta) {'.length, cut) + '\n return "past";';
+    const fn = new Function('playerPos', 'delta', 'window', body);
+    const vel = [];
+    const self = (area) => ({ npcId: 'd', isMoving: true, chasePath: [1], chasePathIndex: 1,
+        config: { hostile: { pauseToAttack: false, areaAttack: area } },
+        sprite: { body: { setVelocity: (x, y) => vel.push([x, y]) } } });
+    const winding = { npcAreaAttacks: { holding: () => true, tryStart: () => false } };
+    const me = self({ radius: 3, damage: 10 });
+    assert.equal(fn.call(me, { x: 0, y: 0 }, 16, winding), true);
+    assert.deepEqual(vel, [[0, 0]]);
+    assert.equal(me.isMoving, false);
+    assert.deepEqual(me.chasePath, []);
+    vel.length = 0;
+    const plain = self(undefined);
+    assert.equal(fn.call(plain, { x: 0, y: 0 }, 16, { npcAreaAttacks: { holding: () => { throw new Error('asked'); } } }), 'past',
+        'an NPC without the key never asks');
+    assert.deepEqual(vel, []);
 });

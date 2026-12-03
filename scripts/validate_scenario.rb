@@ -30,6 +30,7 @@ require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
+require_relative 'validate_area_attack'
 require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
@@ -9659,6 +9660,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }

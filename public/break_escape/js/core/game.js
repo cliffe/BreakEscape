@@ -2214,6 +2214,7 @@ export async function create() {
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
     window.npcAreaAttacks = new NPCAreaAttacks(defaultAreaDeps(this));
+    window.npcAreaAttacks.watch(window.eventDispatcher, (id) => window.npcBehaviorManager?.getBehavior?.(id)?.sprite || null);
 
     // Initialize UI systems
     window.healthUI = new HealthUI();

@@ -9,8 +9,8 @@
  *   areaAttack: {
  *     radius: 3,          // tiles (1 to 6)
  *     windUpMs: 1500,     // the telegraph; never shorter than the time to walk out of the ring
- *     cooldownMs: 9000,   // from one wave landing to the next wind-up
- *     damage: 15,         // per ring (1 to 40)
+ *     cooldownMs: 9000,   // from one wave landing to the next wind-up (at least 6000)
+ *     damage: 15,         // per ring (1 to 15, so a missed two-ring cycle costs at most 30 of 100 HP)
  *     rings: 1,           // 2: a second ring winds up as soon as the first lands
  *     maxWaves: 0,        // 0: no limit; 1: one wave only
  *     blockedBy: "var",   // a global: while true it blocks one ring that would hit, then is cleared
@@ -19,18 +19,37 @@
  *
  * An NPC without the key is untouched: npc-behavior.js only calls tryStart when its
  * parsed hostile config has areaAttack. Under prefers-reduced-motion the ring does not
- * grow or pulse (its fill steps darker instead) and the landing does not shake the camera.
+ * grow or pulse: the inner disc jumps to a third, two thirds and the full ring, each with a
+ * tick, and the landing does not shake the camera. Every landing has a sound (hit, miss,
+ * ward block), so the rhythm can be learnt by ear.
+ *
+ * The ring and the flash draw above the floors and the NPCs and, in a lit room, above the
+ * light map (areaTellDepth), so the tell can be read in the darkest room.
+ *
+ * The NPC is held through npcCombat.npcAttacking for the wind-up, as a punch's wind-up is,
+ * and that is deliberate: it cannot punch meanwhile, a guarding style drops its guard
+ * (npc-combat.js isGuarding), an armouredWindup style shrugs off hit stagger, and the
+ * landing opens the style's recovery window (endAttack): the punish window after a wave.
+ *
+ * Events: hostile_area_windup and hostile_area_wave (also hostile_area_wave:<npcId>), with
+ * { npcId, ring, outcome: 'hit' | 'miss' | 'blocked', damage }. A mapping on them must not
+ * open a conversation or cutscene: those pause attacks, so every wave would fizzle. Use a
+ * bark or a lighting_dip.
+ *
+ * Not kept across a reload (EP3 v1, plan G21 deferral): the wave count and the cooldown are
+ * in memory only, so a reload re-arms a maxWaves: 1 wave once. A used ward stays used (it is
+ * a synced global).
  */
 
-import { TILE_SIZE, MOVEMENT_SPEED } from '../utils/constants.js';
+import { TILE_SIZE, MOVEMENT_SPEED, LIGHT_DEPTH, overlayDepth } from '../utils/constants.js';
 import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks } from './npc-attack-guard.js';
 import { feetClear, playerFeet } from './interaction-walls.js';
 
 export const AREA_ATTACK_LIMITS = {
   radius: [1, 6],
   windUpMs: [1000, 5000],
-  cooldownMs: [1500, 60000],
-  damage: [1, 40],
+  cooldownMs: [6000, 60000],
+  damage: [1, 15],
   rings: [1, 2],
   maxWaves: [0, 50]
 };
@@ -41,6 +60,21 @@ export const AREA_TRIGGER_MARGIN_TILES = 1;
 // Stand-in tell colours (until the A1/A2 art): a sickly violet ring
 export const AREA_TELL_COLOUR = 0x9b3dff;
 export const AREA_IMPACT_COLOUR = 0xd8b4ff;
+
+// Sounds: the wind-up, the reduced-motion countdown tick, and one per landing outcome
+export const AREA_SOUNDS = { windup: 'ui_alert_1', tick: 'keypad_beep', hit: 'hit_impact', miss: 'ui_reject', blocked: 'ui_confirm' };
+// Above the floors and NPCs; in a lit room above the light map too (as damage numbers are)
+export const AREA_TELL_BASE_DEPTH = 890;
+export function areaTellDepth() {
+  return globalThis.window?.lightingSystem ? overlayDepth(AREA_TELL_BASE_DEPTH) : LIGHT_DEPTH - 10;
+}
+
+/** A sprite that is gone: destroyed, inactive, or taken off its scene (Phaser clears scene on destroy). */
+export function spriteGone(sprite) {
+  return !sprite || sprite.destroyed === true || sprite.active === false || ('scene' in sprite && !sprite.scene);
+}
+
+const playSound = (key) => { try { globalThis.window?.soundManager?.play?.(key); } catch (e) { /* no sound */ } };
 
 const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
@@ -100,7 +134,8 @@ function npcCentre(sprite) {
 export function defaultAreaDeps(scene) {
   const w = () => globalThis.window || {};
   return {
-    now: () => Date.now(),
+    // The scene clock, so a paused scene does not count down the cooldown either
+    now: () => (Number.isFinite(scene?.time?.now) ? scene.time.now : Date.now()),
     delay: (ms, fn) => {
       const t = scene?.time?.delayedCall?.(ms, fn);
       return { cancel: () => t?.remove?.(false) };
@@ -128,19 +163,19 @@ export function defaultAreaDeps(scene) {
       w().stateSync?.requestSoon?.();
     },
     hitPlayer: (npcId, centre, amount) => hitPlayer(npcId, centre, amount),
+    sound: playSound,
     emit: (name, data) => w().eventDispatcher?.emit?.(name, data),
     view: scene ? new AreaTellView(scene) : null
   };
 }
 
-/** The player is caught by a wave: damage, the hit feedback, a knockback away from the centre. */
-function hitPlayer(npcId, centre, amount) {
+/** The player is caught by a wave: damage and the hit feedback (no knockback; no shake under reduced motion). */
+export function hitPlayer(npcId, centre, amount) {
   const w = globalThis.window;
   if (!w?.playerHealth) return;
   const npc = w.npcManager?.getNPC?.(npcId);
   w.playerHealth.damage(amount, { npcId, name: npc?.displayName || null });
   w.spriteEffects?.flashDamage?.(w.player);
-  w.soundManager?.play?.('hit_impact');
   w.damageNumbers?.show?.(w.player.x, w.player.y - 30, amount, 'damage');
   w.screenEffects?.flashDamage?.();
   if (!prefersReducedMotion()) w.screenEffects?.shakePlayerHit?.();
@@ -148,24 +183,32 @@ function hitPlayer(npcId, centre, amount) {
 
 /** Stand-in drawing (until the A2 art): a ring on the floor that fills in, then a flash. */
 export class AreaTellView {
-  constructor(scene) {
+  constructor(scene, sound = playSound) {
     this.scene = scene;
+    this.sound = sound;
     this.tells = new Map();
   }
 
   tell(npcId, sprite, centre, spec, reduced) {
     this.clear(npcId, sprite);
     const s = this.scene;
+    const depth = areaTellDepth();
     const edge = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_TELL_COLOUR, 0.12);
     edge.setStrokeStyle(3, AREA_TELL_COLOUR, 0.9);
-    edge.setDepth(2);
-    const fill = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_TELL_COLOUR, 0.28);
-    fill.setDepth(2);
-    const parts = { edge, fill, tweens: [], timers: [] };
+    edge.setDepth(depth);
+    const fill = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_TELL_COLOUR, 0.4);
+    fill.setDepth(depth);
+    const parts = { edge, fill, tweens: [], timers: [], sprite };
     if (reduced) {
-      // No growth or pulse: the fill steps darker in three even steps
-      for (const [i, a] of [[1, 0.36], [2, 0.46]]) {
-        parts.timers.push(s.time.delayedCall((spec.windUpMs * i) / 3, () => fill.active && fill.setFillStyle(AREA_TELL_COLOUR, a)));
+      // No growth or pulse: the inner disc jumps to a third, two thirds, then the full ring
+      // (the landing), each with a tick. Discrete steps, not animation.
+      fill.setScale(1 / 3);
+      for (const i of [1, 2]) {
+        parts.timers.push(s.time.delayedCall((spec.windUpMs * i) / 3, () => {
+          if (fill.active === false) return;
+          fill.setScale((i + 1) / 3);
+          this.sound(AREA_SOUNDS.tick);
+        }));
       }
     } else {
       // The inner disc grows to the edge: when it meets it, the wave lands
@@ -182,11 +225,18 @@ export class AreaTellView {
     this.tells.set(npcId, parts);
   }
 
+  /** Put the tell tint back if something else (a punch's flash) cleared it mid-wind-up. */
+  keepTint(npcId, sprite) {
+    const parts = this.tells.get(npcId);
+    if (!parts || spriteGone(sprite) || !sprite.setTint) return;
+    if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
+  }
+
   impact(npcId, sprite, centre, spec, reduced) {
     this.clear(npcId, sprite);
     const s = this.scene;
     const flash = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_IMPACT_COLOUR, 0.5);
-    flash.setDepth(2);
+    flash.setDepth(areaTellDepth());
     if (reduced) {
       s.time.delayedCall(250, () => flash.destroy());
     } else {
@@ -201,7 +251,7 @@ export class AreaTellView {
     parts.timers.forEach(t => t?.remove?.(false));
     parts.edge?.destroy?.();
     parts.fill?.destroy?.();
-    if (sprite && !sprite.destroyed && sprite.setTint) {
+    if (!spriteGone(sprite) && sprite.setTint) {
       if (parts.prevTint !== null && parts.prevTint !== undefined) sprite.setTint(parts.prevTint);
       else sprite.clearTint?.();
     }
@@ -227,7 +277,6 @@ export class NPCAreaAttacks {
   /** The authored block, range-checked once per object (tryStart runs every frame). */
   specFor(raw) {
     if (!raw || typeof raw !== 'object') return null;
-    if (raw.radiusPx) return raw;
     this.specs ??= new WeakMap();
     if (!this.specs.has(raw)) this.specs.set(raw, normaliseAreaAttack(raw));
     return this.specs.get(raw);
@@ -238,13 +287,38 @@ export class NPCAreaAttacks {
   }
 
   /**
+   * The hostile update's per-tick question: is this NPC winding up (hold it still)? A gone
+   * sprite calls the wave off; a tell tint wiped by a punch's flash is put back.
+   */
+  holding(npcId, sprite) {
+    if (!this.isWindingUp(npcId)) return false;
+    if (spriteGone(sprite)) { this.cancel(npcId, sprite); return false; }
+    this.deps.view?.keepTint?.(npcId, sprite);
+    return true;
+  }
+
+  /**
+   * Call wind-ups off on a KO, a hostile NPC turning calm, or a hidden NPC, so the ring
+   * and the tint go at once rather than at the end of the wind-up.
+   * @param {object} dispatcher - window.eventDispatcher
+   * @param {(npcId: string) => object} spriteOf
+   */
+  watch(dispatcher, spriteOf = () => null) {
+    if (!dispatcher?.on) return;
+    const off = (npcId) => { if (npcId && this.isWindingUp(npcId)) this.cancel(npcId, spriteOf(npcId)); };
+    dispatcher.on('npc_ko', (d) => off(d?.npcId));
+    dispatcher.on('npc_hostile_state_changed', (d) => { if (d?.isHostile === false) off(d.npcId); });
+    dispatcher.on('npc_hidden', (d) => off(d?.npcId));
+  }
+
+  /**
    * Start a wave if it may: hostile and standing, not mid-punch, the player close (the ring
    * plus a tile) with no wall between, nothing pausing attacks, the cooldown over and waves
    * left. Returns true when a wind-up started (the caller stops the NPC moving).
    */
   tryStart(npcId, sprite, rawSpec) {
     const spec = this.specFor(rawSpec);
-    if (!spec || !sprite || sprite.destroyed) return false;
+    if (!spec || spriteGone(sprite)) return false;
     const d = this.deps;
     const st = this.stateFor(npcId);
     if (st.winding) return false;
@@ -268,7 +342,7 @@ export class NPCAreaAttacks {
     d.holdNpc(npcId);
     const reduced = d.reducedMotion();
     d.view?.tell(npcId, sprite, centre, spec, reduced);
-    globalThis.window?.soundManager?.play?.('ui_alert_1');
+    d.sound?.(AREA_SOUNDS.windup);
     d.emit('hostile_area_windup', { npcId, ring, radius: spec.radius, windUpMs: spec.windUpMs });
     st.timer = d.delay(spec.windUpMs, () => this.land(npcId, sprite, spec));
   }
@@ -283,7 +357,7 @@ export class NPCAreaAttacks {
     const centre = st.centre;
     d.releaseNpc(npcId);
     // Knocked out, gone, or a conversation/cutscene opened: the wave fizzles, uncounted
-    if (!sprite || sprite.destroyed || !d.npcAble(npcId) || !d.strikeAllowed()) {
+    if (spriteGone(sprite) || !d.npcAble(npcId) || !d.strikeAllowed()) {
       d.view?.clear(npcId, sprite);
       return 'cancelled';
     }
@@ -300,7 +374,10 @@ export class NPCAreaAttacks {
         outcome = 'hit';
       }
     }
-    d.emit('hostile_area_wave', { npcId, ring: st.ring, outcome, damage: outcome === 'hit' ? spec.damage : 0 });
+    d.sound?.(AREA_SOUNDS[outcome]);
+    const wave = { npcId, ring: st.ring, outcome, damage: outcome === 'hit' ? spec.damage : 0 };
+    d.emit('hostile_area_wave', wave);
+    d.emit(`hostile_area_wave:${npcId}`, wave);
     if (st.ring < spec.rings) {
       this.windUp(npcId, sprite, spec, npcCentre(sprite), st.ring + 1);
       return outcome;

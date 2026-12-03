@@ -2976,7 +2976,7 @@ export class NPCBehavior {
         // An NPC with an area attack (EP3) stops to wind it up when the player comes near
         // and holds still through it, whatever pauseToAttack says
         if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
-            (window.npcAreaAttacks.isWindingUp(this.npcId) ||
+            (window.npcAreaAttacks.holding(this.npcId, this.sprite) ||
              window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
             this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
