@@ -32,7 +32,11 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 === hub ===
 {
 - ded_l_wrona_named:
-    Tomasz Wrona: You named me. I have nothing more to show you. #delivery: slow, hard
+    { deduction_outcome_ded_l_wrona == "right_guilty":
+        Tomasz Wrona: So. You think you read me right. I have nothing more to show you. #delivery: slow, hard
+    - else:
+        Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
+    }
 - deduction_verdict_ded_l_wrona == "trust":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
@@ -110,6 +114,7 @@ Tomasz Wrona: Bring it, and I'll show you another way down to the water. Not man
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot keeps his word. Listen.
+Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 -> hub.topics

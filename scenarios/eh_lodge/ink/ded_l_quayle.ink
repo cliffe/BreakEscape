@@ -22,6 +22,7 @@ VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_cane = false
+VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
@@ -39,7 +40,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 {
 - ded_l_quayle_named:
     { deduction_outcome_ded_l_quayle == "right_guilty":
-        Prof. Harriet Quayle: So. You think you know what I am. How tiresome of you to be right. You'll get nothing more from me. #delivery: icy, unbothered
+        // The sigil 'act' (handler) has her stopped at the vestry, not named to her face: an inline branch, so the
+        // line count stays equal across the five (P13).
+        Prof. Harriet Quayle: {lodge_sigil_taken:Someone has been through my things tonight. I expect I have you to thank.|So. You think you know what I am. How tiresome of you to be right.} You'll get nothing more from me. #delivery: icy, unbothered
     - else:
         Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
     }
@@ -97,7 +100,7 @@ Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
 -> hub.topics
 
 === quayle_show_refused ===
-Prof. Harriet Quayle: Certainly not. You've made your view of me quite clear. #delivery: cold
+Prof. Harriet Quayle: Certainly not. I know what you think of me. #delivery: cold
 -> hub.topics
 
 === quayle_gossip ===
@@ -120,6 +123,7 @@ Prof. Harriet Quayle: Fetch it, and I'll tell you something about the undercroft
 ~ quayle_given = true
 Narrator: You hand her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. A promise is a promise, so here it is.
+Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:id_badge:lodge_keepsake_quayle
 Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
 -> hub.topics

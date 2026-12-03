@@ -32,7 +32,11 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 === hub ===
 {
 - ded_l_hargreaves_named:
-    Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
+    { deduction_outcome_ded_l_hargreaves == "right_guilty":
+        Mei Lin Hargreaves: You think you're right about me. Fine. No more showing. #delivery: quiet, guarded
+    - else:
+        Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
+    }
 - deduction_verdict_ded_l_hargreaves == "trust":
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:
@@ -109,9 +113,10 @@ Mei Lin Hargreaves: Could you get it back for me? I'll give you something for lu
 === hargreaves_favour_done ===
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
-Mei Lin Hargreaves: You absolute star. My transcriptions! Thank you.
+Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, a promise is a promise.
+Narrator: She leans in and tells you, low, about her grandmother's charm. It goes on your board.
 #give_item:key-ring:lodge_ward_charm
-Mei Lin Hargreaves: Here, my grandmother's lucky charm, as promised. It's only a keepsake, but it's my favourite.
+Mei Lin Hargreaves: Here it is. It's only a keepsake, but it's my favourite.
 -> hub.topics
 
 === hargreaves_worry ===

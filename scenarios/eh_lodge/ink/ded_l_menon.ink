@@ -31,7 +31,11 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 === hub ===
 {
 - ded_l_menon_named:
-    Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
+    { deduction_outcome_ded_l_menon == "right_guilty":
+        Ravi Menon: Oh. You. Got me, apparently. I'm still not showing you anything. #delivery: flat, bitter
+    - else:
+        Ravi Menon: Oh. You. I'm not showing you anything else, just so we're clear. #delivery: cold, hurt
+    }
 - deduction_verdict_ded_l_menon == "trust":
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
@@ -109,6 +113,7 @@ Ravi Menon: Grab it before slide nine dies, and I'll tell you something useful a
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, as promised. Keep this to yourself.
+Narrator: He leans in and tells you, low. It goes on your board.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 -> hub.topics

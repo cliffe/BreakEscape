@@ -113,7 +113,8 @@ Delphine Oduya: Bring it, and I'll tell you what Ravi's laptop wants for a passw
 === oduya_favour_done ===
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
-Delphine Oduya: Wonderful. Fair's fair; here's what I promised.
+Delphine Oduya: Wonderful. Fair's fair, so here's what I promised.
+Narrator: She leans in and tells you, low. It goes on your board.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 -> hub.topics
