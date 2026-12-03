@@ -454,3 +454,19 @@ Fix: the runtime keeps the cells each settled route claim earned (`routeHeld(opt
 - Now: `sc3-favours-backfire` (the helper fix; the gate steps after the key are the door/favour rework, so only the one line matters), `sc3-favours-declined` (one step, with DIAG).
 - Now, if a quick check is wanted: `sc3-favours` up to line 119 only. The rework will rewrite the door, favours and final call, so the full run is better after R3.
 - After R3: `sc3-favours` (full), then the other SC3 jobs.
+
+## Bridge re-run 2 (2026-12-03, port 3088, logs in `/data/tmp/scratch/ded-scbr3/`)
+
+Start: HEAD `48c288e2b26c8f3062fcd80954d16025503ddb44`; `git status --short` showed 13 lines (other agents' edits, not touched). Keyless server on :3088 started at that HEAD and stopped after the last job. Driver: `/data/tmp/scratch/ded-scbr3/run-bridges.sh` (the ded-scbr2 driver with port 3088, one job at a time, `df -B1` check before each job; no job stopped). Disk before each job: /data 4.05 GB, 3.90 GB, 4.04 GB, 4.10 GB free; / about 1.14 GB free throughout (under 0.8 GB would have stopped the run).
+
+| Job | Result | First failure | DIAG | Log |
+|---|---|---|---|---|
+| `sc3-favours-backfire` | 35/35 PASS | none | none printed (the step passed; line 169 returned `true`) | `/data/tmp/scratch/ded-scbr3/sc3-favours-backfire/sc3-favours-backfire.log` |
+| `sc3-favours-declined` | 24/24 PASS | none | none printed (the step returned `true`; the DIAG is only on failure) | `/data/tmp/scratch/ded-scbr3/sc3-favours-declined/sc3-favours-declined.log` |
+| `sc3-favours` (full, not only to 119) | 39/39 PASS | none | none | `/data/tmp/scratch/ded-scbr3/sc3-favours/sc3-favours.log` |
+
+Notes:
+
+- The line 169 backfire check now passes on the helper fix from 48c288e2b (the key is seen in the ring). The first key-held check ran and returned `true` before the 15 s wait.
+- The floor-plan stall did not recur. The move to `sc3_floor_plan` arrived at (188,88), `interact` returned ok (seq 113), and the courier-desk wait returned `true` (seq 115). `roomContents('sc3_floor')` was not recorded because there was no stall to read.
+- The "Noted: already in your case file" check at line 119 (seq 118) passed in the full run.

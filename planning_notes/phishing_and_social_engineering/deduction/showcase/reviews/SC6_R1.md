@@ -431,3 +431,16 @@ Port note: the re-run above used 3085, which AGENTS.md reserves. Any re-run uses
 | lines 317 and 321 (referral list) | Not touched; another agent owns the referral list (see the diagnosis above) | | | |
 
 Re-run: `sc6`. Wait for the R3 plan? The concern form and the close are what R3 rewrites; the run's gateway and pinboard steps are not, so a run now settles lines 125 and 132, but its results after the concern form will move. Worth running now only to confirm the engine fix; the full pass is after R3.
+
+## Bridge re-run 2 (2026-12-03, port 3088, log in `/data/tmp/scratch/ded-scbr3/sc6/`)
+
+Start: HEAD `48c288e2b26c8f3062fcd80954d16025503ddb44`; `git status --short` 13 lines (other agents' edits, not touched). Same driver and disk checks as the SC3 section (`/data/tmp/scratch/ded-scbr3/run-bridges.sh`).
+
+Result: `sc6` 58/61 FAIL. Failing checks: line 265 (contract pinboard), 317 and 321 (referral list). First failure: line 265.
+
+- Gateway "already in your case file": the gateway-again step (seq 250, the step the review called line 125) returned `true`, so the line showed on the second click. This is the route-form fix from 48c288e2b working in a real run.
+- `panelsSeen`: the DIAG that prints it (inside the seq 250 eval) only prints on failure, and that step passed, so no `panelsSeen` value was logged. Not recorded; the next run needs the value added to a passing step to read it.
+- Line 265 DIAG (seq 265): `{"r":false,"snap":{"room":"sc6_it_room","mg":null,...,"g":{"pv":true,"att":4,"note":true,"cd":false,"closed":false},"held":8,"dec":["sc6_designer","sc6_intern","sc6_lead","sc6_admin"]}}`. The pinboard step ran in the IT room with the lead already held; the check did not match the pinboard's "already" wording. Not diagnosed further here.
+- Lines 317 and 321 (referral list, HR office): not touched, per the diagnosis above; they fail with the same DIAG shape in `sc6.log` (seq 317, 321).
+
+Log: `/data/tmp/scratch/ded-scbr3/sc6/sc6.log`.
