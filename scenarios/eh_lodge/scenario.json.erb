@@ -4043,6 +4043,7 @@
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
           { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door swings on its chain.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "globalVars.deduction_solved === true" },
           { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_waking"], "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
@@ -4085,9 +4086,9 @@
         "lodge_menon_where": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true } ],
         "lodge_oduya_where": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true } ]
       },
+      "favourGrants": "reward",
       "favours": {
         "ded_l_quayle": {
-          "unlockFact": "lodge_quayle_online",
           "room": "lodge_cloakroom",
           "item": "lodge_fav_cane",
           "reward": [
@@ -4111,7 +4112,6 @@
           "debriefLine": "You fetched a cultist's cane, Prof. Quayle's: its head is the focus of the rite, and now the circle has it back."
         },
         "ded_l_menon": {
-          "unlockFact": "lodge_menon_where",
           "room": "lodge_cloakroom",
           "item": "lodge_fav_cable",
           "reward": [
@@ -4123,7 +4123,6 @@
           "debriefLine": "You fetched Ravi Menon's spare projector cable. He is no cultist, and the tip he gave you was an honest one."
         },
         "ded_l_oduya": {
-          "unlockFact": "lodge_oduya_where",
           "room": "lodge_cloakroom",
           "item": "lodge_fav_umbrella",
           "reward": [
@@ -4142,7 +4141,6 @@
           "debriefLine": "You fetched a cultist's umbrella, Delphine Oduya's: the envelope tucked in it was a buyer's cash, and it paid for one more voice at the rite."
         },
         "ded_l_wrona": {
-          "unlockFact": "lodge_wrona_online",
           "room": "lodge_cloakroom",
           "item": "lodge_fav_tin",
           "reward": [
@@ -4159,7 +4157,6 @@
           "debriefLine": "You fetched Tomasz Wrona's tobacco tin. He is no cultist, and he showed you a second way down."
         },
         "ded_l_hargreaves": {
-          "unlockFact": "lodge_hargreaves_online",
           "room": "lodge_cloakroom",
           "item": "lodge_fav_notebook",
           "reward": [
