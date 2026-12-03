@@ -1461,6 +1461,20 @@ test('P8 favourGrants: "reward" drops the favour route, relaxes DL14 for no unlo
   assert.ok(r[5].some((x) => rule(x) === 30 && x.includes('has a favour route for')), r[5].join('\n'));
 });
 
+test('DL8 walk (F-002): an opening fact whose onEarn opens a mailbox reaches that mailbox\'s grants; without the onEarn it does not', { skip }, () => {
+  const mail = (withOnEarn) => (j) => {
+    j.globalVariables.acct_b_okoro = false;
+    j.social.mailClient = { accounts: [{ id: 'b_okoro_mail', address: 'o@x.example', displayName: 'Okoro', kind: 'found', person: null, unlockedBy: 'acct_b_okoro', mailbox: 'b_okoro_box', spoofsFrom: false }],
+      mailboxes: [{ id: 'b_okoro_box' }],
+      seededMessages: [{ id: 'm1', mailbox: 'b_okoro_box', from: { name: 'A', address: 'a@x.example' }, to: 'o@x.example', subject: 's', body: 'one two', time: '09:00', unread: true, folder: 'inbox',
+        highlights: [{ id: 'h1', text: 'one', grants: 'b_okoro_access' }, { id: 'h2', text: 'two', grants: 'b_okoro_device' }] }] };
+    if (withOnEarn) ded(j).onEarn = { b_okoro_grievance: [{ type: 'set_global', key: 'acct_b_okoro', value: true }] };
+  };
+  const r = lintAll([{ json: mut(mail(true), B) }, { json: mut(mail(false), B) }]);
+  assert.ok(r[0].some((x) => rule(x) === 8 && x.includes('make') && x.includes('guilty')), r[0].filter((x) => rule(x) === 8).join('\n'));
+  assert.ok(!r[1].some((x) => rule(x) === 8 && x.includes('guilty')), r[1].filter((x) => rule(x) === 8).join('\n'));
+});
+
 test('trust/ DL10: a markedAtLeast profile whose text the brief never explains', { skip }, () => {
   // personal_device marked, and a second profile that reads the mark. The variant changes the truth: Haddad (a personal
   // device, no other match) now matches 'carrier', so the solution says so (DL5 stays quiet), and the opening rooms make

@@ -2248,7 +2248,27 @@ module ValidateSocial
           held << f if d.routes_of(f).any? { |r| route_opens?(d, f, r, rooms, containers, open_ids, favours ? held : nil) }
         end
       end
-      held
+      onearn_mail_facts(d, held)
+    end
+
+    # DL8 walk (F-002): a held cell whose onEarn sets a global that is an account's `unlockedBy` opens that account's
+    # mailbox, so the cells its messages' highlights grant count as reached. Repeats until nothing new. A fact is
+    # reached only once held, so a fact granted by the mailbox it opens is never a route to itself.
+    def self.onearn_mail_facts(d, held)
+      mc = d.social['mailClient'].is_a?(Hash) ? d.social['mailClient'] : {}
+      accounts = Array(mc['accounts']).grep(Hash)
+      messages = Array(mc['seededMessages']).grep(Hash)
+      loop do
+        opened = held.flat_map do |f|
+          Array(d.hash_at('onEarn')[f]).grep(Hash).select { |a| a['type'] == 'set_global' && a['value'] != false }.map { |a| a['key'] }
+        end
+        boxes = accounts.select { |a| opened.include?(a['unlockedBy']) }.map { |a| a['mailbox'] }
+        grants = messages.select { |m| boxes.include?(m['mailbox']) }.flat_map { |m| Array(m['highlights']).grep(Hash).map { |h| h['grants'] } }
+        fresh = grants.select { |g| g.is_a?(String) && d.cells.key?(g) && !held.include?(g) }
+        break held if fresh.empty?
+
+        held.merge(fresh)
+      end
     end
 
     def self.route_opens?(d, fact, route, rooms, containers, open_ids, held)
