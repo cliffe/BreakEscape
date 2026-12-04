@@ -494,7 +494,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
         if (debriefDone && !this.facilitated && !this.rereading) {
-            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig }); } catch (e) { console.error('[episode] ending question failed:', e); }
+            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [], finished: isStr(this.strings.finished) ? this.strings.finished : undefined, ignore: this, reask: true }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
         if (rewatch) {
             try { this._startResumeWatch(rewatch); } catch (e) { console.error('[episode] could not restart the step-away watch:', e); }
@@ -1080,6 +1080,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * tells, or a call that did not land.
      */
     _flipProps() {
+        const props = this._flipPropsBase();
+        // CA R5: the attacker's haul (episode.flipHaul); the flip draws the rows whose condition holds.
+        if (Array.isArray(this.episode?.flipHaul)) props.haul = this.episode.flipHaul;
+        return props;
+    }
+
+    _flipPropsBase() {
         // flip.mode "montage" (ENG-04): every beat, with where the learner's choice led.
         if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, { globals: this.globals || {}, evaluate: evaluateActionCondition });
         const sent = this.state.sent;
@@ -1317,12 +1324,35 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // E15/E17 B2 finding: Finish must not drop the learner straight back to the world
                 // (two toasts and a narration line were the only end signal). Completing the last
                 // stage renders the clear "Episode finished" panel; the bar's Close then closes it.
+                // CA R5 E2b: in a Cyber Aware game world Finish closes the kiosk and the "Episode complete"
+                // question opens at once (its body carries the send-off), so there are two end surfaces, not three.
+                if (this._caWorld()) {
+                    this._caSendOff = this._sendOffLines();
+                    this._saveState(completeStage(this.episode, this._readState(), 'debrief'));
+                    this.pauseAfter = null;
+                    this.close();
+                    return;
+                }
                 this._sendOffDue = true; // the send-off shows under this fresh finish only
                 this._complete('debrief');
                 if (!this.gameState.isActive) this.close();
             }
         });
         this._prependPrompt('debrief');
+    }
+
+    /** CA R5 E2b: a Cyber Aware game world run (not facilitated, not a re-read of the debrief). */
+    _caWorld() {
+        return win().breakEscapeConfig?.missionTitleStyle === 'ca' && !this.facilitated && !this.rereading;
+    }
+
+    /** The send-off line and the optional replay line, as the Episode complete question shows them. */
+    _sendOffLines() {
+        const sendOff = typeof this.strings.sendOff === 'string' ? this.strings.sendOff : SEND_OFF_TEXT;
+        const lines = [];
+        if (sendOff.trim()) lines.push(sendOff);
+        if (isStr(this.strings.replayLine) && this.strings.replayLine.trim()) lines.push(this.strings.replayLine);
+        return lines;
     }
 
     /** X1: the in-world card in a Cyber Aware game, the plain "close this window" where there is no world. */
@@ -1931,7 +1961,8 @@ export function stopStepAwayWatch(episodeId) {
 /**
  * E3 (resumeOnDone): after Look up on a beat with a done global, wait for that global to turn
  * true. Then, once no minigame is open for the grace (RESUME_GRACE_MS, so a closing bark finishes;
- * a chat that opens restarts the grace), move the learner to the recorded spot (`returnToSpot`,
+ * a chat that opens restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
+ * resumeAfterGlobal holds the whole return until that global is true), move the learner to the recorded spot (`returnToSpot`,
  * which also forgets it) and reopen the runner at the next stage. Another open of the runner
  * (anything but `opener`, which is still closing) ends the watch with no move. Started by Look up
  * and, on a reload, by systems/episode-starter.js from the saved state. Gives up after four hours.
@@ -1959,10 +1990,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
             return;
         }
         const g = globals() || {};
-        const done = g[beat.doneGlobal] === true;
+        const done = g[beat.doneGlobal] === true && (!beat.resumeAfterGlobal || g[beat.resumeAfterGlobal] === true);
         if (done && !current) {
             if (graceAt === null) graceAt = now();
-            if (now() - graceAt >= graceMs) {
+            if (now() - graceAt >= (Number.isFinite(beat.resumeGraceMs) ? beat.resumeGraceMs : graceMs)) {
                 end();
                 const reopenNow = () => { fw?.startMinigame?.('episode-runner', null, { ...reopen }); };
                 Promise.resolve().then(() => (typeof returnToSpot === 'function' ? returnToSpot() : null))
