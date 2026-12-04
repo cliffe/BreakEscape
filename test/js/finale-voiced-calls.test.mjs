@@ -259,7 +259,7 @@ test('wiring: lines redrawn on a reopen are not voiced; close stops and teardown
     // Same request as person-chat: TTSManager.play → ApiClient.getTTS(npc_id, text) → POST /tts.
     // A call line sends its #delivery: note only when it has one (A1); with none the request is play(speakerId, text).
     assert.match(read('systems/tts-manager.js'), /blob = await ApiClient\.getTTS\(npcId, text, delivery\);/);
-    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /duration = await this\.tts\.play\(speakerId, text, delivery \? \{ delivery \} : undefined\);/);
+    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /return await this\.tts\.play\(speakerId, text, delivery \? \{ delivery \} : undefined\);/);
 });
 
 // ---- F20: a voiced call voices only its own knots, up to the contact's home knot ----

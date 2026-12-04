@@ -576,6 +576,112 @@ test('reply line waits for a running opening: one typewriter at a time, nothing 
     assert.ok(seen.indexOf(4) > seen.indexOf(3));
 });
 
+// ---- a held /tts fetch (review R2 major 1) and Back mid-opening (R2 minor 2)
+// A fake TTSManager whose play() waits on a promise the test resolves later: the request in flight.
+function heldTts() {
+    const t = { playing: false, stops: 0, plays: 0, started: 0, onStarts: [], release: null };
+    const gate = new Promise(r => { t.release = r; });
+    t.setVoiceFX = () => {}; t.onEnded = () => {}; t.destroy = () => {};
+    t.isPlaying = () => t.playing;
+    t.stop = () => { t.stops++; t.playing = false; };
+    t.play = async () => { t.plays++; const d = await gate; t.playing = true; t.started++; return d; };
+    return t;
+}
+
+test('PhoneCallVoice: a skip ends speak() while the clip is still being fetched, and the late clip is stopped', async () => {
+    const tts = heldTts();
+    const v = new V.PhoneCallVoice(tts);
+    let onStart = 0;
+    const p = v.speak('ghost', 'Hello.', null, { onStart: () => onStart++ });
+    await new Promise(r => setImmediate(r));
+    assert.equal(tts.plays, 1, 'the fetch is in flight');
+    v.skip();
+    assert.equal(await Promise.race([p, new Promise(r => setImmediate(() => r('still waiting')))]), 'skipped', 'speak() ended at once');
+    tts.release(1000);                          // the held response arrives afterwards
+    await new Promise(r => setImmediate(r));
+    assert.equal(onStart, 0, 'the typeout was never paced to the late clip');
+    assert.equal(tts.playing, false, 'the late clip is not left playing');
+});
+
+test('PhoneCallVoice: stop() also ends a speak() whose fetch is held', async () => {
+    const tts = heldTts();
+    const v = new V.PhoneCallVoice(tts);
+    const p = v.speak('ghost', 'Hello.');
+    await new Promise(r => setImmediate(r));
+    v.stop();
+    assert.equal(await Promise.race([p, new Promise(r => setImmediate(() => r('still waiting')))]), 'skipped');
+    tts.release(500);
+});
+
+function choiceRig(r) {
+    r.ui.elements.choicesContainer = document.createElement('div');
+    r.ui.elements.choicesContainer.innerHTML = '<button class="choice-button" data-text="Who is this?">1. Who is this?</button><button class="choice-button" data-text="Go away.">2. Go away.</button>';
+    document.body.appendChild(r.ui.elements.choicesContainer);
+    r.ui.clearChoices = () => {};
+    r.mg.playMessageSent = () => {}; r.mg._resetSkip = () => {}; r.mg._pace = async () => {};
+    r.mg._saveStoryStateFor = () => {};
+    const taken = [];
+    r.mg.conversation.makeChoice = (i) => { taken.push(i); throw new Error('stop here'); };
+    return taken;
+}
+
+test('choice while an opening clip is still being fetched: taken at once; two rapid clicks take one; the late clip plays nothing', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    const tts = heldTts();
+    r.mg._callVoice = new V.PhoneCallVoice(tts);   // the real voice over a fetch that never answers
+    r.open();
+    await c.advance(3000);                         // the > line typed; line 2 is typing and its clip is being fetched
+    assert.equal(tts.plays, 1, 'line 2 clip requested, not yet answered');
+    const taken = choiceRig(r);
+    const first = r.mg._chooseOnce(0).catch(e => e.message);
+    const second = r.mg._chooseOnce(1).catch(e => e.message);   // a second click straight after
+    await c.advance(20);                           // far less than the 25 s fetch timeout
+    assert.equal(await first, 'stop here', 'the choice proceeded without the fetch');
+    assert.equal(await second, undefined, 'the second click was ignored');
+    assert.deepEqual(taken, [0], 'exactly one choice taken');
+    assert.deepEqual(r.rows().slice(0, 3), ['> DEVICE ACTIVE', 'You found the channel.', 'Most people do not look.'], 'the opening finished on screen');
+    tts.release(1000);                             // the held response arrives afterwards
+    await c.advance(20);
+    c.restore();
+    assert.equal(tts.playing, false, 'the late clip is not audible');
+    assert.equal(tts.plays, 1, 'no later line was requested either');
+});
+
+test('a choice after the first has been handled is taken again (the re-entry guard releases)', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    r.open();
+    const taken = choiceRig(r);
+    await c.advance(20000);
+    await r.mg._chooseOnce(0).catch(() => {});
+    await r.mg._chooseOnce(1).catch(() => {});
+    c.restore();
+    assert.deepEqual(taken, [0, 1]);
+});
+
+test('Back mid-opening: the typewriter and the wait end, the cut-off line is not marked heard, the next contact does not wait', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    r.mg._callVoice = new V.PhoneCallVoice(heldTts());
+    r.open();
+    await c.advance(10);                           // > DEVICE ACTIVE is mid-typeout
+    assert.equal(r.store[0].read, false);
+    let done = false;
+    r.ui.openingDone().then(() => { done = true; });
+    assert.equal(done, false, 'the opening is running');
+    r.mg._flushPendingMessages = () => {};
+    r.mg._emitConversationClosed = () => {}; r.mg._endSocialRun = () => {};
+    try { r.mg.closeConversation(); } catch (_) { /* bare rig past the cleanup */ }
+    const waited = r.ui.openingDone();             // the next contact's wait
+    assert.equal(await Promise.race([waited.then(() => 'free'), new Promise(x => setImmediate(() => x('blocked')))]), 'free', 'not scoped to the old thread');
+    await c.advance(20000);
+    c.restore();
+    assert.equal(done, true);
+    assert.equal(r.store.filter(m => m.read).length, 0, 'a line cut off by Back is not marked heard');
+    assert.equal(r.rows().length, 1, 'nothing more typed after Back');
+});
+
 // ---- widescreen
 test('width: only the terminal theme gets the widescreen shell', () => {
     const css = readFileSync(join(here, '../../public/break_escape/css/phone-chat-minigame.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');

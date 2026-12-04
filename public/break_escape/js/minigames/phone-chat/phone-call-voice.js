@@ -214,14 +214,18 @@ export class PhoneCallVoice {
         this._token = token;
         if (fx) this.tts.setVoiceFX(speakerId, fx);
         let duration = null;
-        try {
-            duration = await this.tts.play(speakerId, text, delivery ? { delivery } : undefined);
-        } catch (_) {
-            duration = null;
-        }
+        // The clip's fetch (up to the /tts timeout) must not hold the line: a skip or stop ends speak()
+        // at once, and a clip that arrives afterwards is stopped, never heard (terminal voice R2 major 1).
+        const skipSignal = new Promise(resolve => { this._abortFetch = () => resolve(null); });
+        const played = (async () => {
+            try { return await this.tts.play(speakerId, text, delivery ? { delivery } : undefined); } catch (_) { return null; }
+        })();
+        duration = await Promise.race([played, skipSignal]);
+        this._abortFetch = null;
         if (this._token !== token) {
             // Skipped or stopped while the clip was being fetched: don't let it start late
             if (duration) this.tts.stop();
+            else played.then(d => { if (d && this._token === null) this.tts.stop(); });
             return 'skipped';
         }
         if (!duration) {
@@ -253,6 +257,7 @@ export class PhoneCallVoice {
         if (!this._token) return;
         this._token = null;
         this.tts.stop();
+        this._abortFetch?.();
         this._release();
     }
 

@@ -317,7 +317,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (choiceButton) {
                 const choiceIndex = parseInt(choiceButton.dataset.index);
                 // The "message sent" sound plays in handleChoice, once the choice is taken
-                this.handleChoice(choiceIndex);
+                this._chooseOnce(choiceIndex);
             }
         });
         
@@ -389,7 +389,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 const choiceIndex = choiceIndexFromKey(event.key, choices.length);
                 if (choiceIndex >= 0) {
                     event.preventDefault();
-                    this.handleChoice(choiceIndex);
+                    this._chooseOnce(choiceIndex);
                 }
                 break;
             }
@@ -1456,6 +1456,17 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * A click or key on a choice. One choice at a time: handleChoice's awaits (opening fast-forward,
+     * ending question) leave the buttons live, and a second click or key repeat must not take a
+     * second choice (terminal voice R2 major 1).
+     */
+    async _chooseOnce(choiceIndex) {
+        if (this._handlingChoice) return;
+        this._handlingChoice = true;
+        try { await this.handleChoice(choiceIndex); } finally { this._handlingChoice = false; }
+    }
+
+    /**
      * Handle player choice selection
      * 
      * UPDATED: Now reads one line at a time similar to person-chat.
@@ -2228,6 +2239,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
+        this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
         if (this._callEndedPending) return;   // a second End or Esc during the "Call ended" beat
         this._stopDial?.();        // End while dialling hangs up before anyone answers
         const ringer = !!this.params?.ringerCall;

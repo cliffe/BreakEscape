@@ -1512,6 +1512,16 @@ export default class PhoneChatUI {
     }
 
     /**
+     * The thread was left (Back) while the first-open typeout runs: cut the line off where it is
+     * (a cut-off line is not counted as typed) and let go of the run, so the next contact's lines
+     * never wait for this one. The run itself ends on its caller's shouldStop().
+     */
+    cancelOpening() {
+        if (typeof this._typewriterCancel === 'function') this._typewriterCancel();
+        this._openingRun = null;
+    }
+
+    /**
      * A choice was made while the first-open typeout still runs: the rest of the opening appears
      * at once instead of typing, and the line now typing is finished. The caller stops the clip.
      * Nothing is dropped, and the reply types only after openingDone().
