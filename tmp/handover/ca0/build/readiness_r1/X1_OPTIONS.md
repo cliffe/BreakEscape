@@ -31,3 +31,12 @@ C. Copy only. Drop the "before you leave" line from the debrief; the closing NPC
    after Close. Smallest, but gives up the closing beat the owner's convention asks for.
 
 My lean: B for episodes with a closing NPC, plus A only if the owner wants every episode held.
+
+## Extra evidence from CA0 (ca17, defend-only)
+Finish shows the runner's "Episode finished" card (episode-runner-minigame.js:142 FINISHED_TEXT, "You have
+finished this training. You can close this window.", generic for standalone/shell use). Closing it raises the
+mission success screen ("talk to Nilesh"). Two end screens disagree. Any option above also needs the finish card
+text to agree: under A or B, the card should read for the in-world case (e.g. "That's the episode done. Have a
+word with <NPC> if you like, then finish from the kiosk") and only keep "close this window" where there is no
+world (facilitated or shell-hosted runs). That wording is per-episode content or a new strings key; I did not
+guess it.
