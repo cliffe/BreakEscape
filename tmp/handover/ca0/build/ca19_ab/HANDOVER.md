@@ -15,3 +15,18 @@ Train B entire: kit set piece (quayholt_insurance.json, ledger), timers (t_there
 ## Gotchas
 - I ran a path-less `git reset -q` once after a `git add` (unstaged only, nothing lost). Don't repeat.
 - Full-suite proof hash not yet recorded; no live proofs run; no server started.
+
+## Update 2 (agent 2, 4 Dec): train A tests and takes done, live proof and suites NOT done
+
+Commit 2b9f159920 on design/ca19-attacker (on top of 3c73696779).
+
+Done:
+- Node tests added and green: reveal cases (8) plus model (marks, tally, recap, post-flip tally) plus debrief tally line in `test/js/social-episode-sandbox.test.mjs` (30 pass); new `test/js/validator-social-sandbox-reveal.test.mjs` (14 pass, uses clean_mistake.json mutated into a reveal episode); chip case in `test/js/sandbox-dark-skin-css.test.mjs` (13 pass). No new JS imports, so no harness copy list changes.
+- Engine tweak: `getTestState().sandbox.better` is now the approved LABEL (plan wording), the panel line is built from the `better` string separately.
+- Validator `--strict-social` on TWIN (_defend) and FULL: 0 errors, 10 warnings each (all pre-existing kit ink warnings). Working tree stayed clean (graphs unchanged by the run).
+- `docs/video/takes_ca19.md` t03 row rewritten for five beats, Check/Next, "Where they led"; `t03_choices_reveal.mjs` and `t03c_choices_narrow.mjs` edited (helpers check()/pass(); fake_update card hidden; new trim sentence). t03b imports t03. NOT re-run (VID2 re-shoots); the "Better:" line now shows the answer in filmed frames.
+
+Not done (next agent):
+1. Live proofs (plan 3.6 items 1-5 plus a restart_now + move_to_drive mixed run). Design: keyless server on a free port 3470-3479 via `tools/playtest/start-keyless-server.sh <port>`; fresh games with `BE_SPRITE=female_office_worker_v2 tools/playtest/new-game.sh ca19_malware_and_updates` (twin: ca19_malware_and_updates_defend); driver pattern from `tools/playtest/ca0_proofs/ca16-full-x-proof.mjs` + `_pl.mjs` `launch()`; kiosk id `training_kiosk`; sandbox selectors `.epr-sbx-radio`, `.epr-sbx-check`, `.epr-sbx-next`, `.epr-sbx-chip`, `.epr-sbx-better`, `.epr-sbx-tally`, `window.MinigameFramework.currentMinigame.getTestState().sandbox` (phase/mark/better). Plan: G1 mixed run + mid-reveal close/reopen (back to beat 1) + reload after flip + inbox + debrief count matches; G2 all-safe with restart_tonight (5/0/0, absent from recap) and a real Esc after the last Check (flip next); G3 restart_now+leave_on_desktop; G4 postpone+move_to_drive; G5 restart_now+move_to_drive with others unsafe (read the montage lines for truth); G6 twin (no count line). Wrap in `flock $SCR/ca0_browser_d.lock`, session close, stop own server by PID. Evidence to `tmp/handover/ca0/build/ca19_ab/proof_a/`.
+2. Commit ca19 graphs (none changed by validator now; the WIP commit already holds the FULL graph .md).
+3. Merge main, then bin/test-js, Rails full suite (flock tests.lock, BE_TEST_WORKERS=8), `ruby tools/check_mapping_index_drift.rb main`, rubocop on scripts/validate_social/awareness.rb, `python3 -I planning_notes/phishing_and_social_engineering/awareness/test_proof5.py`. Record the hash the suites ran on.
