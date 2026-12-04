@@ -224,14 +224,52 @@ module BreakEscape
       tasks_of(scenario).find { |t| t['taskId'].to_s == task_id.to_s }
     end
 
-    # Every room NPC (with its room id) and every top-level / headless record.
+    # The NPC records the server knows, as Game.scenario_npc_records lists them: each room's npcs (with
+    # the room id), then the headless email records (no room), a headless record whose id a room NPC
+    # already has dropped. Top-level `npcs` are not server records. A test keeps this equal to Game's.
+    # Account-only NPCs stay in (manifest: keep): an account can be named by unlockDoor/unlockable, so
+    # keeping it makes the unlock rule stricter, and an account is never met or KO'd.
     def npc_entries(scenario)
       out = []
       rooms_of(scenario).each do |room_id, room|
-        Array(room['npcs']).grep(Hash).each { |npc| out << { npc: npc, room: room_id } } if room.is_a?(Hash)
+        next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
+
+        room['npcs'].each { |npc| out << { npc: npc, room: room_id } if npc.is_a?(Hash) }
       end
-      Array(scenario.is_a?(Hash) ? scenario['npcs'] : nil).grep(Hash).each { |npc| out << { npc: npc, room: nil } }
+      ids = out.map { |e| e[:npc]['id'] }
+      headless_records(scenario).each { |rec| out << { npc: rec, room: nil } unless ids.include?(rec['id']) }
       out
+    end
+
+    # Game.headless_npc_records' ids and items, without ActiveSupport: a social.characters entry with an
+    # emailRecord (id = channels.email), then a social.mailClient.contacts entry with an npc id and an
+    # emailRecord whose id no character took.
+    def headless_records(scenario)
+      social = scenario.is_a?(Hash) ? scenario['social'] : nil
+      characters = social.is_a?(Hash) && social['characters'].is_a?(Hash) ? social['characters'] : {}
+      out = []
+      characters.each_value do |ch|
+        next unless ch.is_a?(Hash) && ch['emailRecord'].is_a?(Hash)
+
+        id = ch['channels'].is_a?(Hash) ? ch['channels']['email'] : nil
+        out << headless_record(ch['emailRecord'], id) if id.is_a?(String) && !id.empty?
+      end
+      mail = social.is_a?(Hash) ? social['mailClient'] : nil
+      contacts = mail.is_a?(Hash) ? mail['contacts'] : nil
+      taken = out.map { |r| r['id'] }
+      Array(contacts.is_a?(Array) ? contacts : nil).grep(Hash).each do |c|
+        id = c['npc']
+        next unless c['emailRecord'].is_a?(Hash) && id.is_a?(String) && !id.empty? && !taken.include?(id)
+
+        taken << id
+        out << headless_record(c['emailRecord'], id)
+      end
+      out
+    end
+
+    def headless_record(record, id)
+      record.merge('id' => id, 'npcType' => 'phone',
+                   'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : [])
     end
 
     # Each object under rooms.<id>.objects through contents, with its room and whether every

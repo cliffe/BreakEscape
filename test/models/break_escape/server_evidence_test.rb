@@ -419,6 +419,35 @@ module BreakEscape
       refute SE.met?(g, { 'task' => 't_unlock_vault' })
     end
 
+    # S4 m1: the validator's NPC list is the server's (room NPCs, then headless email records)
+    test 'npc_entries lists the records Game.scenario_npc_records lists, headless email records included' do
+      s = SCENARIO.deep_dup
+      s['social'] = {
+        'characters' => { 'pat' => { 'channels' => { 'email' => 'pat_mail' },
+                                     'emailRecord' => { 'eventMappings' => [{ 'eventPattern' => 'z', 'unlockDoor' => 'vault' }] } },
+                          'dup' => { 'channels' => { 'email' => 'guard' }, 'emailRecord' => {} },
+                          'nomail' => { 'emailRecord' => {} } },
+        'mailClient' => { 'contacts' => [{ 'npc' => 'ink_contact', 'emailRecord' => { 'unlockable' => ['safe'] } },
+                                         { 'npc' => 'pat_mail', 'emailRecord' => {} }, { 'npc' => 'bare' }] }
+      }
+      s['npcs'] = [{ 'id' => 'top_level_only' }]
+      ids = SE.npc_entries(s).map { |e| e[:npc]['id'] }
+      assert_equal Game.scenario_npc_records(s).map { |n| n['id'] }, ids
+      assert_includes ids, 'pat_mail'
+      assert_includes ids, 'ink_contact'
+      refute_includes ids, 'top_level_only'
+      assert_equal 1, ids.count('guard'), 'a room NPC wins over a headless record with its id'
+      %w[pat_mail ink_contact].each do |id|
+        assert_equal Game.scenario_npc_records(s).find { |n| n['id'] == id }.slice('itemsHeld', 'unlockable', 'eventMappings'),
+                     SE.npc_entries(s).find { |e| e[:npc]['id'] == id }[:npc].slice('itemsHeld', 'unlockable', 'eventMappings')
+      end
+      assert_includes SE.npc_unlock_targets(s), 'vault'
+      assert_includes SE.npc_unlock_targets(s), 'safe'
+      s['rooms']['lobby']['doors'] = []
+      assert(errors(check({ 'roomUnlocked' => 'vault' }, scenario: s)).any? { |m| m.include?('npcUnlockRequires') },
+             'a headless record that opens the vault blocks room evidence')
+    end
+
     # ---- M1: the split-gate exemption mirrors the runtime (Game#gated_route_room?) -------------
 
     # A vault behind a gate that opens for the guard; the guard's eventMapping opens it.
@@ -471,8 +500,9 @@ module BreakEscape
       assert splits
       assert_empty errs, 'the guard alone opens it, through the split'
 
-      s['npcs'] = [{ 'id' => 'boss', 'displayName' => 'Boss', 'npcType' => 'phone',
-                     'eventMappings' => [{ 'eventPattern' => 'y', 'unlockDoor' => 'vault' }] }]
+      s['social'] = { 'mailClient' => { 'contacts' => [{ 'npc' => 'boss', 'emailRecord' => {
+        'eventMappings' => [{ 'eventPattern' => 'y', 'unlockDoor' => 'vault' }]
+      } }] } }
       errs, = split_verdict(s)
       assert(errs.any? { |m| m.include?('npcUnlockRequires') }, 'the boss opens it outside the split')
       refute game({}, scenario: s).gated_route_room?('boss', 'vault'), 'runtime: the boss path is not split'
