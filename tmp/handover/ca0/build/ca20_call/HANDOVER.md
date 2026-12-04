@@ -17,3 +17,17 @@ Source of truth is scenarios/ca20_remote_and_mobile_working/scenario.json.erb + 
 
 ## Live-run notes
 Server: tools/playtest/start-keyless-server.sh 3440 (BUNDLE_PATH=/home/cliffe/.../BreakEscape/vendor/bundle). Game: BE_SPRITE=female_office_worker_v2 tools/playtest/new-game.sh ca20_remote_and_mobile_working (game 16148 exists on that DB). Session: hold lock with `setsid flock $SCR/ca0_browser_a.lock sleep 2400 &` (pgid kill to free), then tools/playtest/session-start.sh --url http://127.0.0.1:3440/break_escape/games/16148?skip_resume=1 (tag was 1). Helpers in this folder: c.sh (cmd), ev.sh (eval), ci.sh (click control by label). After session-open: title-screen closes via the `.title-screen-prompt` click, then the Mission Brief notes minigame opens; kiosk = __test.interact('training_kiosk') then mg Start. Session, server and lock are stopped now.
+
+## Session 2 (4 Dec, stopped at ~100k tokens)
+Committed: call fix (scenario + lorna_easton ink/json). Server 3440, session, lock all stopped.
+### Call root cause (diagnosed live)
+Ring DID fire (ca20_call_due at ~120 s) but as a plain 20 s ring (RING_TIMEOUT_MS) then phone_call_missed, so a learner busy in the portal/chat saw it for 20 s or not at all (ringBlocked only holds it behind an open conversation). The missed thread's call entry/"Call back" was gated on ca20_outside (false in the café), so the callback was hidden.
+### Fix
+ring {untilAnswered:true, ringWhile:"!globalVars.ca20_cafe_done", callbackWhen:"!globalVars.ca20_call_ended", onMissed:callback}; call[].when = owed && !ended (any room). lorna_easton.ink callback: if ca20_in_cafe -> pick read_it_out + overheard + reuse existing voiced line "Brilliant, thank you. That's them sorted."; else unchanged "nobody heard it but me" (pick call_back). No new voiced line.
+### Live proof so far (game 16163, port 3440)
+proof/ring_in_cafe.png (ring still showing 30+ s after due), proof/callback_button_in_cafe.png (Call back enabled in café after Decline); in-café callback -> pick read_it_out, overheard true, ended.
+### 403s (not reproduced in my run; analysed from b-ca-readiness/tmp/keyless-3410.log)
+- GET room/cafe_porch 403: server "Room not accessible" (not in unlockedRooms); seen in my run 1 s after entering the café (client neighbour preload before the door opens). Expected, client ignores it. Persona logs show it also 200s once the learner reaches the porch.
+- plant_the_box POST + sync_state {ca20_trap_done} 403s sit in the same second as the first GET room/cafe_porch: complete_task only 403s via Pundit (owner?) and sync via Pundit/refusal, so NOT cheat resistance by design (complete_task failures are 422). Unresolved: needs a real trap-stage run with the log open. Treat as OPEN.
+## Still to do
+3 portal fields check; 4 npc-dialog-review + TTS of the Zainab "You spotted the page after your work password..." line (ca20 only); 5 remaining proof items (unplayed call line, Zainab closer sign_in_fake vs not, alarm-code panel after read_it_out, logo 404, call choices feedback; use __test + emit episode_world_beat {beatId:'cafe_day'} to skip to the café; dismiss tutorial with document.getElementById('tutorial-no').click()); 6 merge main, validators, test-js, rails tests, drift, ink routes, rubocop, test_proof5, dungeon graph (twin has no Lorna).

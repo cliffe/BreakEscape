@@ -989,7 +989,7 @@
           "call": [
             {
               "knot": "callback",
-              "when": "globalVars.ca20_call_owed === true && globalVars.ca20_outside === true",
+              "when": "globalVars.ca20_call_owed === true && !globalVars.ca20_call_ended",
               "unavailable": "hidden"
             }
           ],
@@ -1002,7 +1002,9 @@
               "targetKnot": "incoming",
               "ring": {
                 "onMissed": "callback",
-                "callbackWhen": "globalVars.ca20_outside === true"
+                "untilAnswered": true,
+                "ringWhile": "!globalVars.ca20_cafe_done",
+                "callbackWhen": "!globalVars.ca20_call_ended"
               }
             },
             {
