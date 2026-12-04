@@ -5308,6 +5308,10 @@ module BreakEscape
 
         located = login_scope_of(target_id)
         return nil if located && !path_unlocked?(located[:path])
+
+        # R2-m1: nor one in an ordinary locked room the player has not opened (never served)
+        room = located&.[](:room_id)
+        return nil if room.present? && room_data(room).is_a?(Hash) && room_data(room)['locked'] && !room_unlocked?(room)
       end
 
       { reason: 'not_pickable', message: lock['wardedMessage'].presence || WARDED_REFUSAL_MESSAGE }

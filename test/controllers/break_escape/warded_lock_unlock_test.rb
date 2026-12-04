@@ -35,6 +35,11 @@ module BreakEscape
                             'objects' => [{ 'id' => 'route_warded', 'type' => 'safe', 'name' => 'Route box', 'locked' => true,
                                             'lockType' => 'key', 'requires' => 'loft_key', 'pickable' => false,
                                             'wardedMessage' => 'Route secret line.' }] },
+          'cellar' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '2',
+                        'connections' => {},
+                        'objects' => [{ 'id' => 'cellar_warded', 'type' => 'safe', 'name' => 'Cellar box', 'locked' => true,
+                                        'lockType' => 'key', 'requires' => 'loft_key', 'pickable' => false,
+                                        'wardedMessage' => 'Cellar secret line.' }] },
           'loft' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'loft_key',
                       'pickable' => false, 'connections' => { 'south' => 'hall' }, 'objects' => [] }
         }
@@ -106,13 +111,21 @@ module BreakEscape
       assert_answers_as_invented('pc_warded', 'PC secret line.')
     end
 
-    test 'a warded object in an unpromoted route room gives no not_pickable reason' do
+    test 'a warded object in an unpromoted route room answers as an invented id' do
       @game.player_state['npcRouteRooms'] = ['route_room']
       @game.save!
-      unlock('object', 'route_warded', 'lockpick')
-      assert_not_equal 'not_pickable', response.parsed_body['reason']
-      assert_not_includes response.body, 'Route secret line.'
+      assert_answers_as_invented('route_warded', 'Route secret line.')
       assert_not_includes @game.reload.player_state['unlockedObjects'], 'route_warded'
+    end
+
+    test 'a warded object in a locked room not yet opened answers as an invented id, then not_pickable once open' do
+      assert_answers_as_invented('cellar_warded', 'Cellar secret line.')
+      @game.player_state['unlockedRooms'] << 'cellar'
+      @game.save!
+      unlock('object', 'cellar_warded', 'lockpick')
+      assert_response :forbidden
+      assert_equal 'not_pickable', response.parsed_body['reason']
+      assert_includes response.body, 'Cellar secret line.'
     end
 
     test 'the nested warded object is refused with its reason once the container above is open' do
