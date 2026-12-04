@@ -13,12 +13,29 @@
       "label": "Vault",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "s7_room",
+      "label": "S7 Test",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "s7_annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
     {
       "from": "door_s7_vault",
       "to": "s7_vault",
+      "soft": false
+    },
+    {
+      "from": "s7_room",
+      "to": "s7_annex",
       "soft": false
     }
   ]

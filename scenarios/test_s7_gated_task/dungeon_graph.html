@@ -143,8 +143,8 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
-      <tr><th>Rooms</th><td class="val">1</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">2 / 1</td></tr>
+      <tr><th>Rooms</th><td class="val">3</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">4 / 2</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -175,12 +175,14 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
 
   door_s7_vault["Vault<br/>PIN lock"]
   s7_vault("Vault")
-  s7_room("S7 Room")
+  s7_room("S7 Test")
+  s7_annex("Annex")
 
   door_s7_vault --> s7_vault
+  s7_room --> s7_annex
 
   class door_s7_vault lock
-  class s7_vault,s7_room room
+  class s7_vault,s7_room,s7_annex room
   class node_start start`,
       story:      `flowchart TD
 
@@ -225,13 +227,15 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
 
   door_s7_vault["Vault<br/>PIN lock"]
   s7_vault("Vault")
+  s7_room("S7 Test")
+  s7_annex("Annex")
   aim_s7_aim{{"Claim the vault"}}
-  s7_room("S7 Room")
 
   door_s7_vault --> s7_vault
+  s7_room --> s7_annex
 
   class door_s7_vault lock
-  class s7_vault,s7_room room
+  class s7_vault,s7_room,s7_annex room
   class aim_s7_aim aim
   class node_start start`,
       rooms:      `flowchart TD
@@ -255,11 +259,13 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
   node_start --> s7_room
 
   s7_room("S7 Test")
+  s7_annex("Annex")
   s7_vault["Vault<br/>(locked)"]
 
   s7_room --> s7_vault
+  s7_room --> s7_annex
 
-  class s7_room room
+  class s7_room,s7_annex room
   class s7_vault lock
   class node_start start`,
       contents:   `flowchart TD
@@ -283,17 +289,19 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
   node_start --> s7_room
 
   s7_room("S7 Test")
+  s7_annex("Annex")
   s7_vault["Vault<br/>(locked)"]
   rc_claim_switch_1{"Claim switch"}
   rc_obj2_2{"Instructions"}
   rc_npc_claim_clerk_3("Claim Clerk")
 
   s7_room --> s7_vault
+  s7_room --> s7_annex
   s7_room --> rc_claim_switch_1
   s7_room --> rc_obj2_2
-  s7_room --> rc_npc_claim_clerk_3
+  s7_annex --> rc_npc_claim_clerk_3
 
-  class s7_room room
+  class s7_room,s7_annex room
   class s7_vault lock
   class rc_claim_switch_1,rc_obj2_2 item
   class rc_npc_claim_clerk_3 npc

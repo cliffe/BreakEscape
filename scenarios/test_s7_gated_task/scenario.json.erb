@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_s7_gated_task",
   "scenario_name": "Test: Gated Task (S7)",
-  "scenario_brief": "SERVER TRUST S7 TEST\n\nThe task 'claim_vault' needs the vault room to be unlocked on the server (completeRequires roomUnlocked). The CLAIM SWITCH sets the global that completes it, whatever the vault's state.\n\nA. Forge: throw the claim switch BEFORE opening the vault. The server refuses (Not yet, retryable) and the client queues it. The task stays open.\nB. Evidence: unlock the vault door (PIN 1234). The queued completion succeeds.\nC. Reload: throw the switch, unlock the vault by a plain request, then reload. The reconcile completes the task.",
+  "scenario_brief": "SERVER TRUST S7 TEST\n\nThe task 'claim_vault' needs the vault room to be unlocked on the server (completeRequires roomUnlocked). The CLAIM SWITCH sets the global that completes it, whatever the vault's state.\n\nA. Forge: throw the claim switch BEFORE opening the vault. The server refuses (Not yet, retryable) and the client queues it. The task stays open.\nB. Evidence: unlock the vault door (PIN 1234). The queued completion succeeds.\nC. Reload: visit the Annex (the Claim Clerk, whose mapping completes the task, lives there), return, throw the switch, unlock the vault by a plain request, then reload. The reconcile completes the task once the Annex loads again.",
   "endGoal": "Claim the vault.",
   "startRoom": "s7_room",
 
@@ -32,7 +32,34 @@
     "s7_room": {
       "type": "room_office",
       "door_sign": "S7 Test",
-      "connections": { "north": "s7_vault" },
+      "connections": { "north": "s7_vault", "east": "s7_annex" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "aes_elec_cabinet1",
+          "id": "claim_switch",
+          "name": "Claim switch",
+          "position": { "x": 6, "y": 5 },
+          "takeable": false,
+          "interactable": true,
+          "triggerOnInteract": [ { "type": "set_global", "key": "s7_claimed", "value": true } ],
+          "observations": "Claims the vault, whether or not you opened it."
+        },
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST S7: the vault door (north) takes PIN 1234. The Claim switch completes the task, but the server only accepts it once the vault is unlocked.",
+          "observations": "Test instructions."
+        }
+      ]
+    },
+    "s7_annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "west": "s7_room" },
       "npcs": [
         {
           "id": "s7_npc",
@@ -55,27 +82,7 @@
           ]
         }
       ],
-      "objects": [
-        {
-          "type": "aes_elec_cabinet1",
-          "id": "claim_switch",
-          "name": "Claim switch",
-          "position": { "x": 6, "y": 5 },
-          "takeable": false,
-          "interactable": true,
-          "triggerOnInteract": [ { "type": "set_global", "key": "s7_claimed", "value": true } ],
-          "observations": "Claims the vault, whether or not you opened it."
-        },
-        {
-          "type": "notes",
-          "name": "Instructions",
-          "position": { "x": 2, "y": 2 },
-          "takeable": false,
-          "readable": true,
-          "text": "TEST S7: the vault door (north) takes PIN 1234. The Claim switch completes the task, but the server only accepts it once the vault is unlocked.",
-          "observations": "Test instructions."
-        }
-      ]
+      "objects": []
     },
     "s7_vault": {
       "type": "room_office",

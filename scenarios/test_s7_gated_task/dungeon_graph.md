@@ -8,7 +8,7 @@ The task 'claim_vault' needs the vault room to be unlocked on the server (comple
 
 A. Forge: throw the claim switch BEFORE opening the vault. The server refuses (Not yet, retryable) and the client queues it. The task stays open.
 B. Evidence: unlock the vault door (PIN 1234). The queued completion succeeds.
-C. Reload: throw the switch, unlock the vault by a plain request, then reload. The reconcile completes the task.
+C. Reload: visit the Annex (the Claim Clerk, whose mapping completes the task, lives there), return, throw the switch, unlock the vault by a plain request, then reload. The reconcile completes the task once the Annex loads again.
 
 ## Scenario Statistics
 
@@ -19,8 +19,8 @@ C. Reload: throw the switch, unlock the vault by a plain request, then reload. T
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 1 |
-| Puzzle graph nodes / edges | 2 / 1 |
+| Rooms | 3 |
+| Puzzle graph nodes / edges | 4 / 2 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -77,12 +77,14 @@ flowchart TD
 
   door_s7_vault["Vault<br/>PIN lock"]
   s7_vault("Vault")
-  s7_room("S7 Room")
+  s7_room("S7 Test")
+  s7_annex("Annex")
 
   door_s7_vault --> s7_vault
+  s7_room --> s7_annex
 
   class door_s7_vault lock
-  class s7_vault,s7_room room
+  class s7_vault,s7_room,s7_annex room
   class node_start start
 ```
 
@@ -141,13 +143,15 @@ flowchart TD
 
   door_s7_vault["Vault<br/>PIN lock"]
   s7_vault("Vault")
+  s7_room("S7 Test")
+  s7_annex("Annex")
   aim_s7_aim{{"Claim the vault"}}
-  s7_room("S7 Room")
 
   door_s7_vault --> s7_vault
+  s7_room --> s7_annex
 
   class door_s7_vault lock
-  class s7_vault,s7_room room
+  class s7_vault,s7_room,s7_annex room
   class aim_s7_aim aim
   class node_start start
 ```
@@ -178,11 +182,13 @@ flowchart TD
   node_start --> s7_room
 
   s7_room("S7 Test")
+  s7_annex("Annex")
   s7_vault["Vault<br/>(locked)"]
 
   s7_room --> s7_vault
+  s7_room --> s7_annex
 
-  class s7_room room
+  class s7_room,s7_annex room
   class s7_vault lock
   class node_start start
 ```
@@ -213,17 +219,19 @@ flowchart TD
   node_start --> s7_room
 
   s7_room("S7 Test")
+  s7_annex("Annex")
   s7_vault["Vault<br/>(locked)"]
   rc_claim_switch_1{"Claim switch"}
   rc_obj2_2{"Instructions"}
   rc_npc_claim_clerk_3("Claim Clerk")
 
   s7_room --> s7_vault
+  s7_room --> s7_annex
   s7_room --> rc_claim_switch_1
   s7_room --> rc_obj2_2
-  s7_room --> rc_npc_claim_clerk_3
+  s7_annex --> rc_npc_claim_clerk_3
 
-  class s7_room room
+  class s7_room,s7_annex room
   class s7_vault lock
   class rc_claim_switch_1,rc_obj2_2 item
   class rc_npc_claim_clerk_3 npc
