@@ -535,7 +535,7 @@ trip. The kitchen pair's walk-home stall (gotchas, "Pair walk-home stall") is re
 
 | Lever | Mapping (appended last on its NPC) | Opens | Notes |
 |---|---|---|---|
-| **L1 "don't keep you from your tea"** | the clerk's ink offers an honest choice, "Don't let me keep you from your tea.", shown only while `not lodge_clerk_tea_nudge`; it sets `lodge_clerk_tea_nudge = true` and ends the conversation. On the clerk: `conversation_closed:ded_l_clerk`, `condition: "globalVars.lodge_clerk_tea_nudge === true && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 120000, `needs: { set: { tea: 20 } }`, `setGlobal: { "lodge_clerk_tea_nudge": false }` | W1 (her tea trip, ~20 s use plus two walks across the room) | below |
+| **L1 "don't keep you from your tea"** | the clerk's ink offers an honest choice, "Don't let me keep you from your tea.", shown only while `not lodge_clerk_tea_nudge`, and while `lodge_clerk_tea_cool` is false (during the 120 s cooldown the choice instead gets a neutral reply, "I've only just had one, thanks.", sets nothing and does not send her); it sets `lodge_clerk_tea_nudge = true` and ends the conversation. On the clerk: `conversation_closed:ded_l_clerk`, `condition: "globalVars.lodge_clerk_tea_nudge === true && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 120000, `needs: { set: { tea: 20 } }`, `setGlobal: { "lodge_clerk_tea_nudge": false, "lodge_clerk_tea_cool": true }`, plus a second mapping on the same trigger with `delayMs` 120000 that sets `lodge_clerk_tea_cool` back to false | W1 (her tea trip, ~20 s use plus two walks across the room) | below |
 | **L2 the errand** | the clerk's ink sets `lodge_clerk_errand` on the pretext choice (which also ends the conversation); on the clerk: `global_variable_changed:lodge_clerk_errand`, `condition: "value === true && !globalVars.lodge_gone_below"`, `onceOnly: true`, `delayMs` 1500, `needs: { print: { producer: "lodge_sec_printer", fetchAfterSeconds: [1, 2], forget: false } }` | W1 (her walk to the far printer and back) | below |
 | **L3 the kitchen round** | on the treasurer: `room_entered:lodge_secretariat`, `condition: "data.previousRoom === 'lodge_kitchen' && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 150000, `needs: { set: { caffeine: 20 } }`; on the IT volunteer: `npc_use_started:lodge_kitchen_urn`, `condition: "data.npcId === 'ded_l_treasurer' && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 120000, `needs: { set: { caffeine: 20 } }` | W2 and W3 together | the kitchen is loaded by construction (the player has just left it). `npc_use_started` carries `npcId` (`npc-needs.js:3951`); `room_entered` carries `previousRoom` (`core/rooms.js:3245-3253`) |
 | **L5 wait in the kitchen** | on the treasurer: `room_entered:lodge_kitchen`, `condition: "!globalVars.lodge_gone_below"`, `delayMs` 3000, `cooldown` 240000, `needs: { set: { hunger: 25 } }` | W2 (his trays trip), and the trays talk | the caterer joins him by the coupling below |
@@ -559,7 +559,7 @@ one of them. A delayed mapping re-checks its condition when its delay is up and 
 close (`_scheduleDelayedMapping`, `nm:960-990`), and the needs layer freezes her while she is in a chat (`npc-needs.js:1557`).
 L1 carries an explicit `cooldown` of 120 s (an absent one is the engine's 5 s default, `nm:1590-1594`), so a player cannot
 keep her at the kettle; a second ask inside the 120 s sends her nowhere, and the next open's entry reset clears the unused
-nudge. The ink's own gate (`not lodge_clerk_tea_nudge`) and the clear on fire do the rest. P2 records the second-ask case.
+nudge. The ink's own gate (`not lodge_clerk_tea_nudge`) and the clear on fire do the rest. Inside the cooldown the tea choice does not promise a trip: the ink checks `lodge_clerk_tea_cool` (set when the mapping fires, cleared 120 s later) and answers "I've only just had one, thanks.", with no nudge set, so she is never told "Go on, then" and left sitting. P2 records the second-ask case.
 
 **What L1 teaches.** It is the honest version of getting someone away from a desk: being considerate works, and she goes. It
 is a lever, not a lesson in deception, and it sits next to L2, which is one.
@@ -574,7 +574,7 @@ the two walks only**, from her desk at the library end to the far west end and b
 (`:3863-3865`). Nothing in it depends on another room being loaded.
 - **What it is for:** a second, player-chosen way into W1, and the one place T1 teaches pretexting.
 - **Lead time.** Chat close to her standing: 1.5 s (`delayMs`) + 1 to 2 s (`fetchAfterSeconds`) + the next select +
-  0.7 s wind-up, so about 3.5 to 4.5 s, short enough that a player watching her sees her go. P2 records it.
+  0.7 s wind-up, so about 2 to 3.5 s, short enough that a player watching her sees her go. P2 records it.
 - **Measured alone.** Each P2 try starts with her tea level well above `urgentAt` (read from `__test.needs.state`), times
   from the `npc_left_post` whose job is the errand (`job.errand` true in `__test.needs.state`) to `npc_returned_post`, and
   discards a try where a tea trip came first.
@@ -639,9 +639,9 @@ a string field tests a substring (`:94`). `D` below stands for `data.playerDista
 | (setter, no bark) | `npc_left_post:ded_l_it_volunteer`, `setGlobal: { lodge_out_it: true }`, just before his bark | 0 | the "still away" term |
 | IT leaving | `npc_left_post:ded_l_it_volunteer`, `D && globalVars.lodge_out_it === true && !globalVars.lodge_away_ded_l_treasurer` | 60 s | as above, only when he goes alone (the pair's first bark covers both) |
 | (setter, no bark) | `npc_returned_post:ded_l_it_volunteer`, `setGlobal: { lodge_out_it: false }` | 0 | clears it |
-| clerk owner-return | `npc_caught_at_post:ded_l_clerk` | 30 s | the caught warning (redress Q5(a)); needs no distance term, the event already requires the player at the desk |
-| treasurer owner-return | `npc_caught_at_post:ded_l_treasurer` | 30 s | as above |
-| IT owner-return | `npc_caught_at_post:ded_l_it_volunteer` | 30 s | as above |
+| clerk owner-return | `npc_caught_at_post:ded_l_clerk` | 30 s | the caught warning (redress Q5(a)); plays at once if the player is merely at the desk, and when the screen closes if one is open; needs no distance term, the event already requires the player at the desk |
+| treasurer owner-return | `npc_caught_at_post:ded_l_treasurer` | 30 s | as above (plays when the screen closes, if one is open) |
+| IT owner-return | `npc_caught_at_post:ded_l_it_volunteer` | 30 s | as above (plays when the screen closes, if one is open) |
 | caterer welcome | `room_entered:lodge_kitchen`, `onceOnly` | once | the kitchen's first beat; a pool cannot play to a lone NPC. Slice 5 checks it plays on the first entry (the room's NPCs register as it loads); if not, `delayMs` 500 |
 
 Every bark's and setter's `condition` also includes `!globalVars.lodge_gone_below` (left out of the table for width), so no
@@ -883,10 +883,10 @@ clear of them:
 **Sync requests (writes, not keys).** Each `setGlobal` that changes a value calls `stateSync.requestSoon()` (`nm:1846`; one
 sync per burst, at most 1.5 s after the first). So every clerk and IT trip asks for two (the `lodge_out_*` set on leaving and
 the clear on return), the treasurer's trio for two, and the workstation layer's own writes ride the same bursts. At the §2
-rates (about 0.34 trips a minute across the five staff when every room is loaded and nobody pulls a lever, two bursts each)
+rates (about 0.34 trips a minute across the three staff when every room is loaded and nobody pulls a lever, two bursts each)
 that is about 0.7 requests a minute.
 
-**Total: 27 new global keys** (6 workstation, 3 heard, 1 reveal, 7 fired, 4 intel, 3 gate/lever, 3 other) **plus two
+**Total: 28 new global keys** (6 workstation, 3 heard, 1 reveal, 7 fired, 4 intel, 3 gate/lever, 4 other) **plus two
 `triggeredEvents` entries** (the `onceOnly` mappings), all booleans, all bounded. The non-monotonic ones (`lodge_out_*`,
 `lodge_clerk_tea_nudge`, `lodge_away_ded_l_treasurer`, the workstation pairs) are last-write-wins; a stale write can only
 show a leaving bark that would have shown anyway, drop one that would have been dropped, or show the blotter's away text a
@@ -961,7 +961,7 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
 10. Ink: compile, `dialoguelint.mjs`, inkcheck, loopcheck, `npc-dialog-review` on every new line; `tagdiff.mjs` shows no
     existing ink touched; the clerk's `lodge_clerk_tea_nudge = false` sits in the conversation's **entry knot** (the knot
     that runs once per open), not in a hub that choices return to; the tea choice shows only while it is false and ends the
-    conversation without passing the entry knot; the lever mappings' `cooldown` values are written out (L1 120000).
+    conversation without passing the entry knot; the choice's cooldown branch (`lodge_clerk_tea_cool`) gives the neutral reply and sets nothing; the lever mappings' `cooldown` values are written out (L1 120000).
 11. **Affordance and object fields** (a script over the rendered erb): every T1 affordance with `satisfies` has `restores`
     of at least `100 - urgentAt` for the lowest `urgentAt` among the needs it serves on T1 NPCs (60 for the kettles, the
     flask and the urn; 70 for the trays); `lodge_treasurer_ledger` has `readable: true`, a `text` and no `readDisplay`;
@@ -1003,15 +1003,15 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
     `stats` (`npc-needs.js:570`).
   - **Exclusions:** frames within 2 s after any `room_entered` or room load are left out of every figure.
   - **The baseline:** the T0 lodge (7 needs NPCs), on the same host in the same hour, read the same way. **Two baseline sets
-    of three runs each**; their medians and p95s must agree within 5%, or the baseline is retaken (with a rAF-capped loop the
-    median sits near 16.7 ms in both, so the p95 is the sensitive figure).
-  - **Pass:** three T1 runs; the median and the p95 frame time each within 15% of the baseline, the **p99 within 25%**, and
-    no frame over 100 ms outside the exclusion windows. The **worst frame that contained a needs tick** is recorded beside
-    them and compared with the baseline's. Ticks run every 250 ms, about one frame in 15, so a tick spike sits near the 93rd
+    of three runs each**; their medians and p95s must agree within 5% and their p99s within 10%, or the baseline is retaken
+    (with a rAF-capped loop the median sits near 16.7 ms in both, so the p95 is the sensitive figure; the p99 is the noisiest,
+    about 36 frames in a 60 s spot, so it gets the wider band).
+  - **Pass:** three T1 runs; every threshold applies to the **median of the three runs**: the median and the p95 frame time each within 15% of the baseline, the **p99 within 25%**, the **worst frame that contained a needs tick no more than 1.5x the baseline's worst tick frame**, and
+    no frame over 100 ms outside the exclusion windows. Ticks run every 250 ms, about one frame in 15, so a tick spike sits near the 93rd
     percentile and the frame p95 alone can miss it; the p99 and the worst tick frame are what catch it.
   - **Attribution:** the wrapped `tick` covers selection and needs bookkeeping only; path following, `moveTo` and behaviour
     updates run outside it. If the frame figures fail while the tick's p95 rose by less than 0.5 ms and the worst tick frame
-    did not rise, the cause is not needs bookkeeping, and the NPC behaviour update is read separately: the run repeats with
+    did not rise (stayed within 1.5x the baseline's), the cause is not needs bookkeeping, and the NPC behaviour update is read separately: the run repeats with
     the five staff's needs suspended (they stay at their posts), before rooms or lights are blamed. The build log says so
     before any cut. Otherwise the §15 cut order, one step at a time, re-measured.
   - The numbers go into §2 and the build log.
@@ -1030,8 +1030,8 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
   player stays at the desk (at once if merely standing there, on closing the screen if it is open), the note's toast on the first open, and `attended` once the owner is seated. Then:
   - **L1 alone:** a plain conversation with the clerk, closed, sends her nowhere (`__test.needs.state` shows no job for
     30 s); the tea choice sends her within about 3 s of the close; `lodge_clerk_tea_nudge` is false afterwards; a second tea choice
-    inside 120 s sends her nowhere, and the next open's entry reset clears the unused nudge.
-  - **L2 alone** (§7): the lead time from chat close to `npc_left_post` (expected 3.5 to 4.5 s), and the real time away of
+    inside 120 s gets the neutral reply ("I've only just had one, thanks.", not "Go on, then"), sends her nowhere and leaves `lodge_clerk_tea_nudge` false; after 120 s the choice offers the trip again.
+  - **L2 alone** (§7): the lead time from chat close to `npc_left_post` (expected 2 to 3.5 s), and the real time away of
     the errand job only; **the median is recorded against the 8 s floor**.
   - **Bark reach:** with the player on the quay, in the undercroft and in the bar while a staffer leaves: no toast. With the
     player in a 60 s conversation in the bar while the clerk takes a tea trip: no bark at any point (out of range). With the

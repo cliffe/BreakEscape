@@ -42,3 +42,4 @@ A short fix round; no lock, cell, decision or lever design moved.
   sync budget counts trigger fired-keys and the new globals; the archive key's ink gate follows PQ rev 5
   (`lodge_archive_signed`); the sim reads `lib/` and the erb from the pinned commit and shows the notes decide nothing; cites
   re-pinned to fc2be05939.
+- Lodge T1 plan rev 4.1: final minors. P0 perf gate adds a p99 stability check (10%), a 1.5x worst-tick-frame threshold and says thresholds apply to the median of three runs; L1's tea choice gets a neutral reply during the 120 s cooldown (`lodge_clerk_tea_cool`, ink-gated, P2 check, 28 keys); L2 lead time corrected to about 2 to 3.5 s; "three staff" in the sync-rate sentence; owner-return barks play when an open screen closes.
