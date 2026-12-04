@@ -1,0 +1,70 @@
+{
+  "scenario": "showcase_doom_bar_case",
+  "start_room": "sc7c_pump_house",
+  "nodes": [
+    {
+      "id": "door_sc7c_stair",
+      "label": "Stair<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc7c_stair",
+      "label": "Stair",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_sc7c_culvert",
+      "label": "Culvert<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "sc7c_culvert",
+      "label": "Culvert",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "doom_gallery",
+      "label": "Water: The culvert grate gives<br/>(threshold)",
+      "kind": "action",
+      "optional": false
+    },
+    {
+      "id": "sc7c_pump_house",
+      "label": "Pump house",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "sc7c_gallery",
+      "label": "Gallery",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_sc7c_stair",
+      "to": "sc7c_stair",
+      "soft": false
+    },
+    {
+      "from": "door_sc7c_culvert",
+      "to": "sc7c_culvert",
+      "soft": false
+    },
+    {
+      "from": "doom_gallery",
+      "to": "door_sc7c_culvert",
+      "soft": false
+    },
+    {
+      "from": "sc7c_pump_house",
+      "to": "sc7c_gallery",
+      "soft": false
+    }
+  ]
+}

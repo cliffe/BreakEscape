@@ -163,7 +163,7 @@ test('DL1: shape, suspects and names', { skip }, () => {
   expectOnly(r[3], 1, 'verdictNoun.clear must be a non-empty string');
   // R3-E1: "summary" is accepted, and DL13 asks for no decidable globals under it (the runtime writes none)
   assert.deepEqual(r[4].filter((x) => rule(x) === 1 || rule(x) === 13), [], `summary: ${r[4].join('\n')}`);
-  expectOnly(r[5], 1, 'must be true, false or "summary"');
+  expectOnly(r[5], 1, 'must be true, false, "summary", "afterTip" or "afterFull"');
 });
 
 test('DL12: a story reading deduction_decidable_* warns unless nudge is true (R3-E1)', { skip }, () => {
@@ -910,6 +910,26 @@ test('DL9: B mutations (rigidity, cost global, retry, reveal, disclosure, string
   expectOnly(r[8], 9, "disclosure 'hidden' needs a twistNote and no briefText");
   expectOnly(r[9], 9, "onWrongGuilty action 'set_global' runs at the verdict under reveal 'end'");
   assert.deepEqual(r[10], [], 'an at-verdict action with a _why is quiet');
+});
+
+test('DL14: reveal_hostiles accepts a hidden NPC with no hostile block (the cult penalty fed stage); a hostile block still needs startHostile', { skip }, () => {
+  const reveal = (j) => { ded(j).stakes.onWrongGuilty.push({ type: 'reveal_hostiles', npcs: ['ded_b_okoro'] }); };
+  const okoro = (j) => j.rooms.b_office.npcs.find((n) => n.id === 'ded_b_okoro');
+  const r = lintAll([
+    { json: mut((j) => { reveal(j); okoro(j).behavior = { initiallyHidden: true }; }) },
+    { json: mut((j) => { reveal(j); okoro(j).behavior = { initiallyHidden: true, hostile: { startHostile: false } }; }) },
+    { json: mut((j) => { reveal(j); okoro(j).behavior = { initiallyHidden: true, hostile: { maxHP: 40 } }; }) },
+    { json: mut((j) => { reveal(j); okoro(j).behavior = { initiallyHidden: true, hostile: { startHostile: true } }; }) },
+    { json: mut((j) => { reveal(j); okoro(j).behavior = { hostile: { startHostile: true } }; }) },
+    { json: mut((j) => { ded(j).stakes.onWrongGuilty.push({ type: 'reveal_hostiles', npcs: ['nobody_here'] }); }) },
+  ]);
+  const dl14 = (i) => r[i].filter((s) => s.includes('DL14: reveal_hostiles'));
+  assert.deepEqual(dl14(0), [], 'a hidden NPC with no hostile block is quiet');
+  assert.equal(dl14(1).length, 1, 'a hostile block with startHostile false is still an error');
+  assert.equal(dl14(2).length, 1, 'a hostile block with no startHostile is still an error');
+  assert.deepEqual(dl14(3), [], 'hidden and startHostile is quiet as before');
+  assert.equal(dl14(4).length, 1, 'visible from the start is still an error');
+  assert.equal(dl14(5).length, 1, 'an unknown NPC is still an error');
 });
 
 test('DL9: verdicts before the close need a wrong call that changes play; a gate on deduction_wrong_calls is costly', { skip }, () => {

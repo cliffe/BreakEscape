@@ -32,7 +32,7 @@ VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR lodge_got_notebook = false
-VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR hargreaves_asked = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
@@ -128,10 +128,8 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 ~ hargreaves_asked = true
 Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
 Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
-{ not lodge_favour_warned:
-    ~ lodge_favour_warned = true
-    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === hargreaves_favour_done ===
@@ -165,7 +163,7 @@ Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I r
 { doom_threshold_rite:
     Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Mei Lin, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
 }
 + [Not yet.] -> hargreaves_not_yet
 + [Vouch for her.] -> hargreaves_trust_go
@@ -187,7 +185,7 @@ Narrator: You tell her you'll vouch for her with Siobhan. #verdict:trust
 - deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
     Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_hargreaves == "missed_guilty":
-    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The tide comes in hard.
+    Narrator: Mei Lin Hargreaves is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
 }
 { deduction_outcome_ded_l_hargreaves == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.
@@ -228,7 +226,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty" and tide_capped:
     Narrator: Mei Lin Hargreaves was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
 - deduction_outcome_ded_l_hargreaves == "wrong_guilty":
-    Narrator: Mei Lin Hargreaves was never one of them, and the tide comes in hard. She won't help you again.
+    Narrator: Mei Lin Hargreaves was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
 }
 { deduction_outcome_ded_l_hargreaves == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.

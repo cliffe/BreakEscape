@@ -92,6 +92,24 @@ module BreakEscape
       assert_in_delta 33.3, o[:share], 0.05
     end
 
+    test "a scored:false task is out of every objectives count, as it is out of total_tasks and tasks_completed" do
+      scenario = SCENARIO.deep_dup
+      aim = scenario["objectives"].find { |a| a["tasks"].any? { |t| t["taskId"] == "t_custom" } }
+      aim["tasks"] << { "taskId" => "t_unscored", "title" => "Unscored", "type" => "custom", "status" => "active",
+                        "optional" => true, "scored" => false }
+      fresh = new_game(scenario: scenario).score_breakdown[:objectives]
+      assert_equal 9, fresh[:total], "the unscored task is not counted"
+      assert_equal 2, fresh[:optional_total]
+
+      game = new_game(scenario: scenario, tasks: done("t_custom", "t_unscored").merge("t_safe" => { "status" => "skipped" }))
+      o = game.score_breakdown[:objectives]
+      assert_equal 1, o[:done], "a completed unscored task adds nothing"
+      assert_equal 0, o[:optional_done]
+      assert_equal 1, o[:skipped]
+      assert_in_delta 11.1, o[:share], 0.05
+      assert_equal game.total_tasks, o[:total], "the display total agrees with the stored total_tasks"
+    end
+
     test "skipped tasks count as skipped, not done" do
       game = new_game(tasks: { "t_safe" => { "status" => "skipped" }, "t_custom" => { "status" => "completed" } })
       o = game.score_breakdown[:objectives]

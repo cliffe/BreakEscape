@@ -188,8 +188,9 @@ function runtimeCall(fn, type) {
  * side-effects in the game world without duplicating the dispatch logic.
  *
  * Supported action types:
- *   set_global     { key, value }    — patches gameState.globalVariables and fires
- *                                      global_variable_changed:<key>
+ *   set_global     { key, value, syncSoon? } — patches gameState.globalVariables and fires
+ *                                      global_variable_changed:<key>; syncSoon: true also asks
+ *                                      stateSync.requestSoon()
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
  *   emit_event     { event_name }    — fires a raw eventDispatcher event
@@ -272,6 +273,13 @@ function factsAlreadyHeld(actions, options = {}) {
     return ids.every(id => globals[id.startsWith('se_intel_') ? id : `se_intel_${id}`] === true);
 }
 
+/** The clue icon for a "Noted" toast under the icon view: { icon } or {} (the runtime knows the case). */
+function clueToastOptions(factId) {
+    try {
+        const icon = window.deductionRuntime?.clueIcon?.(factId);
+        return icon ? { icon } : {};
+    } catch (e) { return {}; }
+}
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
 
 // objectId: the scenario id of the object whose interaction runs these actions (its
@@ -313,6 +321,11 @@ export function applyActions(actions, options = {}) {
                     // left as before (openChat: false).
                     writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
+                    // syncSoon (opt-in): ask for a sync soon, so the server holds the value before the
+                    // next step reads it (the periodic sync would take up to 30 s). No state is added.
+                    if (action.syncSoon === true) {
+                        try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
+                    }
                 }
                 break;
 
@@ -332,7 +345,7 @@ export function applyActions(actions, options = {}) {
                     } else if (granted.granted) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
-                        window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
+                        window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                         // If this fact just made a target ready, point the player at the
                         // place to act on it (P1-T T8): the target's channel, or the
                         // scenario's intelBoard.readyToast.
@@ -778,7 +791,7 @@ export function applyActions(actions, options = {}) {
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
-                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000);
+                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
                             if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
                             return;

@@ -9,7 +9,14 @@
 //
 // It applies only to a resumed game (the server sent saved globals) and, when `whenGlobal` is
 // named, only once that global is set (true, a non-zero number, a non-empty string or list, or an
-// object with at least one key). The room is always `startRoom`. Without the key, or on a fresh
+// object with at least one key). The room is `startRoom` unless the entry names one:
+//
+//   "resumeSpawn": { "room": "lodge_foyer", "x": 2, "y": 6, "whenGlobal": "lodge_inside" }
+//
+// A reload then builds that room first (game.js boots it the way combat.respawnCheckpoint does:
+// a room the server refuses falls back to startRoom and startPosition, and the start room's NPCs
+// still register). `resumeSpawn` may also be a list of such entries: the last one whose
+// `whenGlobal` holds (no `whenGlobal` always holds) wins. Without the key, or on a fresh
 // game, nothing changes: missions m01-m10 never author it.
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -25,20 +32,42 @@ export function globalIsSet(value) {
     return false;
 }
 
+/** A spawn key's entries: a single object is a list of one; a list keeps its objects; else none. */
+export function spawnEntries(spec) {
+    if (Array.isArray(spec)) return spec.filter(isObj);
+    return isObj(spec) ? [spec] : [];
+}
+
 /**
- * The tile position to spawn at after a reload, or null for the usual spawn.
+ * Whether an entry's `whenGlobal` holds (an entry without one always does). The live globals win;
+ * the saved ones answer for a global the live state does not carry yet.
+ */
+export function whenGlobalHolds(entry, scenario, globals) {
+    if (typeof entry?.whenGlobal !== 'string' || !entry.whenGlobal) return true;
+    const saved = scenario?.savedGlobalVariables;
+    const value = isObj(globals) && entry.whenGlobal in globals ? globals[entry.whenGlobal]
+        : (isObj(saved) ? saved[entry.whenGlobal] : undefined);
+    return globalIsSet(value);
+}
+
+/**
+ * The tile position (and optional room) to spawn at after a reload, or null for the usual spawn.
+ * An entry naming a room the scenario does not have is skipped, so a typo never boots a blank game.
  * @param {object} scenario  the bootstrap scenario (resumeSpawn, savedGlobalVariables)
  * @param {object} globals   the live globals after the saved ones were merged in
- * @returns {{x:number, y:number} | null}
+ * @returns {{x:number, y:number, room?:string} | null}
  */
 export function resumeSpawnFor(scenario, globals) {
-    const spec = scenario?.resumeSpawn;
-    if (!isObj(spec) || !isNum(spec.x) || !isNum(spec.y)) return null;
+    const entries = spawnEntries(scenario?.resumeSpawn);
+    if (!entries.length) return null;
     const saved = scenario?.savedGlobalVariables;
     if (!isObj(saved) || Object.keys(saved).length === 0) return null; // a fresh game
-    if (typeof spec.whenGlobal === 'string' && spec.whenGlobal) {
-        const value = isObj(globals) && spec.whenGlobal in globals ? globals[spec.whenGlobal] : saved[spec.whenGlobal];
-        if (!globalIsSet(value)) return null;
+    let pick = null;
+    for (const e of entries) {
+        if (!isNum(e.x) || !isNum(e.y)) continue;
+        if (e.room !== undefined && (typeof e.room !== 'string' || !e.room || !isObj(scenario?.rooms) || !isObj(scenario.rooms[e.room]))) continue;
+        if (whenGlobalHolds(e, scenario, globals)) pick = e;
     }
-    return { x: spec.x, y: spec.y };
+    if (!pick) return null;
+    return pick.room !== undefined ? { room: pick.room, x: pick.x, y: pick.y } : { x: pick.x, y: pick.y };
 }

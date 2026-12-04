@@ -41,6 +41,16 @@
 #CLEAN_LOG_MAX_MB=200
 #CLEAN_LOG_KEEP_MB=10
 #CLEAN_LOG_IDLE_MIN=15
+# tools/clean-logs.sh: the only logs it may trim. CLEAN_LOG_FILES are exact paths;
+# CLEAN_LOG_GLOBS are globs (space separated, absolute, no spaces in paths). Each
+# match must be a regular file (no symlink in its path, nothing under .git). A file
+# over CLEAN_LOG_TRIM_OVER_MB is cut in place to its last CLEAN_LOG_KEEP_MB; the tail
+# is staged in CLEAN_LOG_TMP_DIR (must be a real folder, e.g. a scratch root) and
+# copied back with cat. Files written in the last CLEAN_LOG_IDLE_MIN minutes are skipped.
+#CLEAN_LOG_FILES=
+#CLEAN_LOG_GLOBS="/home/deploy/Hacktivity/log/*.log /home/deploy/Hacktivity/log/*.log.1"
+#CLEAN_LOG_TRIM_OVER_MB=20
+#CLEAN_LOG_TMP_DIR=/data/tmp/scratch
 # Train output: folders matching the glob in these roots, older than N days,
 # always keeping the newest K.
 #CLEAN_TRAIN_ROOTS=

@@ -1,6 +1,6 @@
 # Combat plan: fairer, harder, more readable fights (review before build)
 
-Status: PLAN, revision 3 (3 Dec 2026). Nothing here is built. Owner brief (punch_knockback,
+Status: PLAN, revision 4 (3 Dec 2026, dodge dropped per the owner; P0 is the first build). Nothing else here is built. Owner brief (punch_knockback,
 OWNER_ANSWERS_2026-12-03b): m01-m10 go to human playtest soon; combat is "on the easy side"; build on the
 per-NPC settings that exist; a mix of engine updates and scenario settings; Eldritch Hacker may want firearms
 and spells (TBC).
@@ -165,20 +165,13 @@ stagger it starts a windup within staggerMs + 1 s. The scripted test and fightPr
 - Parry: `combat.parry: true`. Pressing block from parryWindowMs before to 100 ms after the telegraph ends
   (the swing start, in scene time, not animationcomplete, which varies by sprite) makes the hit do 0 and
   staggers the attacker for staggerMs whatever its armour or poise. Window from E1's preset (fallback 300).
-- Dodge: `combat.dodge: true`. Key R (C as an alternative binding); Shift is run and Space is jump. A 64 px dash
-  in the move direction; standing still, away from the nearest hostile within 160 px, else the facing
-  direction. Works while Q is held and drops the guard. 250 ms of no damage, 900 ms cooldown, through NPCs but
-  not walls: the path is clamped by knockbackSafeRect and checked with feetClear (interaction-walls.js), so it
-  never ends behind a back wall or in a door frame. On touch, a Dodge button beside Block and Punch
-  (ui/hud.js:218-246) dashes away from the nearest hostile.
-- The no-damage gate is the first thing in damagePlayer (systems/player-health.js:79), before the HP change
-  and before closeMinigameOnDamage, and applies only when amount > 0: a dodged hit returns false.
-  utils/combat-debug.js (l.17-64) also calls damage(), including damage(-delta) to heal, and is unaffected. Both callers check it and skip the grunt, hit
-  animation, damage number, knockback and shake: npc-combat.js applyAttackDamage (blocked path from l.347,
-  hit path l.355-394 including the shake at 391-394) and npc-area-attack.js hitPlayer (l.202-206). These are
-  the only game callers of damage(). Nothing needs a dodge to be solvable.
-- A one-time tutorial prompt per enabled verb on the first hostile windup ("Block just as the ! ends to
-  parry", "R to dodge"), through the existing tutorial-prompt pattern.
+- No damage gate and no change to systems/player-health.js: the parry check sits in npc-combat.js applyAttackDamage, before
+  the blocked and hit paths, so a parried hit never reaches damage(). npc-area-attack.js is untouched (area attacks are
+  stepped out of, not parried). utils/combat-debug.js is unaffected.
+- Dodge was dropped (owner, 3 Dec: it would need a new animation for every character). No R or C key, no phone button, no
+  i-frame gate, no dash.
+- A one-time tutorial prompt on the first hostile windup when `combat.parry` is on ("Block just as the ! ends to
+  parry"), through the existing tutorial-prompt pattern (built in P2).
 
 **E5 Lunge.** `hostile.attacks: [{ kind: "lunge", range: 3, windUpMs: 900, damage, cooldownMs }]`. It aims a
 line for windUpMs (stock frames: idle facing plus the line tell; custom animations are on hold), dashes up to
@@ -191,7 +184,7 @@ hold at attackRange + 32, never in a door gap (checked against door gaps; m10's 
 proved live). Tokens release on landing, cancel, KO, leash return, calm and reload. Area attacks take no token
 (they have their own long tell and cooldown). Absent = unlimited (today).
 
-**Sync.** Poise, stagger, tokens, parry and dodge timers stay in the client, never saved or synced. Saved state
+**Sync.** Poise, stagger, tokens and parry timers stay in the client, never saved or synced. Saved state
 is unchanged (HP, hostile, KO); keepDamageOnRespawn's HP already round-trips.
 
 Out of scope: projectiles, touch run, picked-up weapons, stamina, NPC healing.
@@ -211,7 +204,7 @@ On the same `attacks` list and the consumables system, only after an owner yes a
 ## 6. m01-m10 rebalance (P6, modest, for the human playtest)
 
 All ten: `combat.punchKnockbackPx: 24`, `combat.committedSwing: true`, `combat.parry: true`,
-`combat.difficulty: "standard"`, `combat.maxAttackers: 2`; `combat.dodge` per owner question 1. Every chase
+`combat.difficulty: "standard"`, `combat.maxAttackers: 2`. Every chase
 speed stays at 145 or below. Every cower sets fleeSpeed 120 or less; the validator warns on a cower with
 fleeSpeed missing or 150 or more. **Staff** below means: leash-only or numbers-only blocks for people at work;
 they get `poise: 1` and otherwise keep what they have (defaults 10 at 145 when unset). NPCs with no hostile
@@ -297,9 +290,7 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
   attacking (area windups included); poise refilled at windup start and at stagger end, stagger on hit N+1,
   hits during a stagger do not extend it; committedSwing: in-swing hit does damage without push or animation,
   windup-end check at 1.5x, cooldown refunded on exactly the listed cancels and spent on the others; the timeline
-  and the approach case above as scripted tests; parry window edges and story width; dodge: damage() returns false inside the
-  window and both callers (npc-combat.js, npc-area-attack.js) skip their feedback; dodge direction standing
-  still and with Q held; dash clamp never behind a back wall; telegraph radius equals the checked range at each
+  and the approach case above as scripted tests; parry window edges and story width, and the parried hit never calls damage(); telegraph radius equals the checked range at each
   stage; lunge windUpMs floor, clamp and wall stagger; token release on every path, area attacks tokenless, no
   hold spot in a door gap; boss bar title by textContent and its lane at 360 px; keepDamageOnRespawn through
   resetHostilesForRespawn; validator cower fleeSpeed warning. New imports go into the copy lists of every test
@@ -315,23 +306,22 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
   fixes keys(); NO_READER does not apply. The new hostile keys pass both from P0's pass-through ((a) proves
   nothing for `attacks`, a name other code already reads; (b) is what pins it). `difficulty` stays off
   NO_READER: it is already declared and read elsewhere (schema l.343, 5464, 6748; game.rb:2704), so listing
-  it would fail (a). P0.5 puts npcScale, committedSwing, parry, dodge and maxAttackers on NO_READER, one line
-  each. Their readers: npcScale P1; committedSwing, parry and maxAttackers P2 (the token is in npc-combat.js);
-  dodge P3. Each packet deletes only its own lines, in the commit that adds the reader (one-line deletions, so
+  it would fail (a). P0.5 puts npcScale, committedSwing, parry and maxAttackers on NO_READER, one line
+  each. Their readers: npcScale P1; committedSwing, parry and maxAttackers P2 (the token is in npc-combat.js). Each packet deletes only its own lines, in the commit that adds the reader (one-line deletions, so
   parallel packets merge cleanly). P6's first commit, once NO_READER holds none of them, adds
   READER_BLOCKS['combat'] (receiver `combat|scenarioCombat`) so the new `combat.*` keys stay pinned as
   property accesses. Its files are the reader files of P1-P4 plus the readers of the existing combat keys:
   utils/knockback.js:163 (punchKnockbackPx), systems/npc-attack-guard.js:64 (holdWhileConfirm) and
   core/respawn-checkpoint.js:25 (respawnCheckpoint).
 - **Whole-word matches.** Check (a) matches a key's name anywhere in the scanned source, comments included.
-  Until the owning packet lands its reader, no other commit may write "parry", "dodge", "committedSwing",
+  Until the owning packet lands its reader, no other commit may write "parry", "committedSwing",
   "maxAttackers" or "npcScale" in a comment or string under public/break_escape/js, app, lib or scripts (other
   than the schema and validator). A packet that has to mention one deletes that key's NO_READER line in the same
   commit, which then must also add the reader.
 - **Validator:** P0.5 adds ranges (poise 0-3, staggerMs 300-1500, lunge range 1-4 tiles and windUpMs 800-3000,
   maxAttackers 1-4, npcScale 0.5-2) and checks in scripts/validate_scenario.rb, with a validator test.
   m01-m10 and eh_lodge stay at 0 errors.
-- **Harness:** test-bridge/combat.js adds `__test.combat`: punch, block, parry, dodge, hp(npcId), bossBar(),
+- **Harness:** test-bridge/combat.js adds `__test.combat`: punch, block, parry, hp(npcId), bossBar(),
   fightProbe.
 - **Combat scripts re-run after P2 and P6:** tools/playtest/m07-punch-pair.mjs, m10-hold-proof.mjs,
   m01-ol-attack.mjs and tools/video/takes/m07/t26_park_fight.mjs. Route baselines re-run for unchanged KO
@@ -347,10 +337,9 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
 |---|---|---|
 | P0 harness, hostile-config, baselines | systems/hostile-config.js (new, imports nothing), npc-behavior.js (move the parse out only), npc-hostile.js (move the resolvers out only), READER_BLOCKS and its hostile keys() in validator-schema-known-keys.test.mjs, the test/js harnesses that load npc-behavior.js or npc-hostile.js (up to 39 to triage; the exact list in P0's first commit), test-bridge/combat.js (new), test-bridge/index.js (one import), tools/combat-stats-dump.mjs, test/fixtures/combat_stats_golden.json, scenarios/test_combat_arena (after BE0's yes), their tests | - |
 | P0.5 schema and validator, keys frozen | scripts/scenario-schema.json (new keys, plus startHP), scripts/validate_scenario.rb, validator tests, NO_READER additions in validator-schema-known-keys.test.mjs | P0 |
-| P1 difficulty and readability | systems/hostile-config.js (E1 scaling, no imports), its own NO_READER lines, config/combat-config.js (presets incl. parryWindowMs), npc-hostile.js (keepDamageOnRespawn), attack-telegraph.js (show option, no scale pulse), ui/boss-bar.js (new), css/boss-bar.css (new) and its link in app/views/break_escape/games/show.html.erb, ui/hud-lanes.js (boss bar member) and ui-hud-lanes.test.mjs, ui/npc-health-bars.js, ui/game-over-screen.js, ui/display-settings.js (Story toggle) | P0.5 |
-| P2 poise, committed swing, parry, tokens | its own NO_READER lines, fight-styles.js, npc-combat.js (rules 1-4, refund, stale animationcomplete listener removed when an attack ends, passes radius and heavy to show, maxAttackers token take and release), player-combat.js, the Playwright Phaser 3.60 swing-replacement test | P0.5 (parallel with P1) |
-| P3 dodge and tutorial prompts | its own NO_READER line, systems/player-dodge.js (new), core/player.js (R and C keys), ui/hud.js (Dodge button), css/hud.css (#combat-buttons rules) and compact-hud-rule.test.mjs's pinned media queries if they move, systems/player-health.js (gate), npc-area-attack.js (return check only), combat-input.js | P2 (P2 owns npc-combat's return check, added in P2 against a stubbed false) |
-| P4 lunge and hold movement | systems/npc-attack-kinds.js (new), npc-behavior.js hostile tick (lunge, hold spot when no token) | P2 (parallel with P3) |
+| P1 difficulty and readability | systems/hostile-config.js (E1 scaling, no imports), its own NO_READER lines, config/combat-config.js (presets incl. parryWindowMs), npc-hostile.js (keepDamageOnRespawn), attack-telegraph.js (show option, no scale pulse), ui/boss-bar.js (new), css/boss-bar.css (new) and its link in app/views/break_escape/games/show.html.erb, ui/hud-lanes.js (boss bar member) and ui-hud-lanes.test.mjs, ui/npc-health-bars.js, ui/game-over-screen.js, ui/display-settings.js (Story toggle; DEFAULTS gets its key), ui/game-menu.js (the toggle sits near l.176-184 and Reset writes the defaults at l.204; note: the icon board's F1 lands after P1 and also edits game-menu.js and display-settings.js, for its casePopups toggle, so P1 goes first and F1 rebases onto it), css/hud.css and ui/hud.js (#combat-buttons: phone Punch and Block sit 12 px apart on narrow phones and their touch rings overlap, and Punch fires on touchstart, per FABLE_SIDE_NOTES.md (a); widen the gap so the rings do not overlap at 360 px, keep the pixel-art UI rule, add a ui test; move compact-hud-rule.test.mjs's pinned media queries if they change), the KO card hint (one line plus a button or link to the Story toggle, once the toggle exists) | P0.5 |
+| P2 poise, committed swing, parry, tokens, parry tutorial prompt | its own NO_READER lines, fight-styles.js, npc-combat.js (rules 1-4, refund, stale animationcomplete listener removed when an attack ends, passes radius and heavy to show, maxAttackers token take and release), player-combat.js, the Playwright Phaser 3.60 swing-replacement test, the parry tutorial prompt (existing tutorial-prompt pattern) | P0.5 (parallel with P1) |
+| P4 lunge and hold movement | systems/npc-attack-kinds.js (new), npc-behavior.js hostile tick (lunge, hold spot when no token) | P2 |
 | P6 m01-m10 rebalance | READER_BLOCKS['combat'] (first commit), the ten scenario.json.erb files (one agent per mission; m10's raid_copy override is erb-local), golden regen | P1-P4, NO_READER clear |
 | P7 eh_lodge finale | scenarios/eh_lodge/scenario.json.erb: Dreamer bossBar, poise, keepDamageOnRespawn, maxAttackers; the waking, risen, stands and fed forms raised from 5-6 punch damage so a stand-still KO takes 4-10 landed hits with ring landings counted (dim form exempt) | P1-P4; after the lodge redress and the cult-penalty fed Dreamer (400 HP) land |
 | P8 EH theme (TBC) | projectile pool and kinds, consumable abilities | owner yes, after P4 |
@@ -358,7 +347,7 @@ before_create generate_scenario_data), so P6 reaches only new games: playtesters
 P0 and P1 both touch hostile-config.js and npc-hostile.js, in sequence (P1 starts after P0.5). P1 and P2 share
 no files; P2 reads poise and staggerMs from the parsed config that P0 already passes through. P2 reads parryWindowMs from COMBAT_CONFIG.difficulty with a fallback of 300, so it
 does not wait for P1; a test after both land checks story gives 450. P2 calls show() with the option; until P1
-lands the telegraph ignores it. P3 and P4 share no files. Each packet: unit tests, golden and baseline
+lands the telegraph ignores it. P3 is retired (dodge dropped; its one remaining item, the parry tutorial prompt, is in P2; nothing needs hud.css, core/player.js, ui/hud.js or combat-input.js any more). Packet numbers are kept so other notes still resolve. Order: P0, P0.5, then P1 and P2 in parallel, then P4, P6, P7. Each packet: unit tests, golden and baseline
 unchanged (P0-P4), validator 0 errors, one live proof, a short report, commit by explicit path.
 
 ## 9. Owner questions
@@ -366,13 +355,12 @@ unchanged (P0-P4), validator 0 errors, one live proof, a short report, commit by
 Default-on for every mission (visual only): the punch warning circle shrinks from 60 px to the true reach
 (32 px, 48 px once the swing starts), stops growing and shrinking, and heavy attacks show "!!".
 
-1. **Parry and dodge in m01-m10 for the playtest?** Parry adds no key (timed block). Dodge adds R, a phone
-   button and a second tutorial prompt. With every chaser at 145 or below, walking escapes on any device, so
-   dodge is not needed to get away. Recommend **parry now, dodge after the playtest** (built in P3 either way,
-   switched on per scenario).
-2. **Difficulty: scenario-set or player-chosen?** Recommend **scenario-set `standard` for the playtest, plus
+1. **Parry and dodge in m01-m10 for the playtest?** ANSWERED (3 Dec): "Just Parry (dodge would require a new animation
+   for every character)". Dodge is dropped from the plan (E4, P3, the R key, the phone button, the NO_READER line);
+   parry stays and is switched on per scenario.
+2. **Difficulty: scenario-set or player-chosen?** ANSWERED a (3 Dec): Recommend **scenario-set `standard` for the playtest, plus
    the Story toggle in display settings** (P1) for a stuck player; a start-screen choice later, once KO counts
    are in.
-3. **Bystanders and speed.** Punched bystanders with no hostile block: keep 10 damage at 145, or turn cower?
+3. **Bystanders and speed.** ANSWERED a (3 Dec): keep defaults. Punched bystanders with no hostile block: keep 10 damage at 145, or turn cower?
    Recommend **keep 10 at 145** (striking a colleague should hurt). Bosses stay at 145 or below for the
    playtest, so phone players (no run) can always walk away; faster bosses wait for a touch run.

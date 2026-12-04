@@ -75,7 +75,7 @@ export function endingReplayOptions(scenario, globals, score) {
     const shown = score !== undefined ? score : (typeof window !== 'undefined' ? window.breakEscapeConfig?.missionScore : null);
     const num = Number.isFinite(shown) ? shown : null;
     return {
-        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario), num),
+        credits: withScoreLine(withCaseClosedLine(found.sequence, scenario, { caseClosedLine: found.entry.caseClosedLine }), num),
         endNote: scoreStatusNote(num),
         headerText: found.entry.headerText,
         statusText: found.entry.statusText,
@@ -85,6 +85,49 @@ export function endingReplayOptions(scenario, globals, score) {
     };
 }
 if (typeof window !== 'undefined') window.endingReplayOptions = endingReplayOptions;
+
+/**
+ * Can an ending entry still fire in this game (conclusionScreen.deferToMusic)? True when some music
+ * event that carries credits or a closing card has a `global_variable_changed:<name>` trigger whose
+ * global is set now and whose condition holds with the event's data. The same test replayEndingEntry
+ * applies, minus the credits it would build. An entry on any other trigger never counts: only a
+ * global trigger can be told to be set or setting from here.
+ * @param {Array} events - scenario.music.events
+ * @param {object} globals - window.gameState.globalVariables
+ * @param {(condition: string, data: object) => boolean} test
+ * @returns {boolean}
+ */
+export function endingEntryCanFire(events, globals, test) {
+    for (const entry of events || []) {
+        if (!entry || !(entry.credits?.length || entry.closingCard)) continue;
+        const m = /^global_variable_changed:(.+)$/.exec(entry.trigger || '');
+        if (!m) continue;
+        const data = { name: m[1], value: globals?.[m[1]] };
+        if (!data.value) continue;
+        if (entry.condition && !test(entry.condition, data)) continue;
+        return true;
+    }
+    return false;
+}
+
+/**
+ * conclusionScreen.deferToMusic: can a music ending still fire in this game? True when the credits
+ * already own the screen or the ending question is up, or when an ending entry's trigger global is
+ * set and its condition holds. False once the player chose "Keep going" (the entry is held), so the
+ * aim's own screen shows instead. (Opt-in; objectives-manager asks.)
+ * @param {object} scenario - window.gameScenario
+ * @param {object} [globals] - defaults to window.gameState.globalVariables
+ */
+export function endingCanFire(scenario, globals) {
+    if (_endingHeld) return false;
+    if (_endingOwnsMusic || _endingCheckPending) return true;
+    return endingEntryCanFire(
+        scenario?.music?.events,
+        globals || window.gameState?.globalVariables || {},
+        (cond, data) => evaluateCondition(cond, data)
+    );
+}
+if (typeof window !== 'undefined') window.musicEndingCanFire = endingCanFire;
 
 /**
  * The global that records which song the live ending played, so a reload of the
@@ -131,8 +174,10 @@ function rememberEndingTrack(entry) {
 // Once an ending's credits are up, the ending owns the music: no later event (a
 // game_loaded mood on reload, a global set after the credits) plays under or after it.
 let _endingOwnsMusic = false;
+// The ending was held by "Keep going": nothing shows until the player ends it, so a deferred aim screen must.
+let _endingHeld = false;
 export function endingOwnsMusic() { return _endingOwnsMusic; }
-export function _resetEndingMusicLock() { _endingOwnsMusic = false; }
+export function _resetEndingMusicLock() { _endingOwnsMusic = false; _endingHeld = false; }
 
 /**
  * Reload of a concluded game: play the track the live ending played with these
@@ -209,6 +254,7 @@ function anyHostilesAlive() {
  *   threatText     — visualiser THREAT row once the credits roll (default CONTAINED, ACTIVE for a failed ending)
  *   threatTone     — "red" | "green" | "cyan": the colour of threatText (known words pick their own)
  *   outcome        — "contained" | "active": the end state, when threatText is not set (a credit line may carry it too)
+ *   caseClosedLine — false: a deduction scenario's "Case closed" credits line is left out of this ending (a lost case)
  *
  * @param {object} entry - music event config entry
  * @param {object} data  - event payload
@@ -226,6 +272,8 @@ function switchIfConditionMet(entry, data) {
     // the player is asked first (systems/ending-check.js): the ending music and credits wait
     // for the answer, and "Keep going" holds the ending for the objectives panel's button.
     const hasEnding = !!(entry.credits?.length || entry.closingCard);
+    // deferToMusic: the ending has fired, so the aim's screen stops waiting for it and never opens beside it
+    if (hasEnding) { try { window.objectivesManager?.musicEndingTookOver?.(); } catch (e) { console.warn(`${TAG} takeover note failed:`, e); } }
     if (hasEnding && window.endingCheck?.needsAnswer?.()) {
         if (_endingCheckPending) return;
         _endingCheckPending = true;
@@ -235,7 +283,10 @@ function switchIfConditionMet(entry, data) {
             if (endNow) {
                 playEntry(entry, data);
             } else {
+                _endingHeld = true;
                 window.endingCheck.hold(() => playEntry(entry, data), { reason: 'credits', persist });
+                // deferToMusic: the aim's screen was held back for this ending; it shows now instead
+                try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }
             }
         }, () => {
             _endingCheckPending = false;
@@ -250,6 +301,7 @@ let _endingCheckPending = false;
 
 /** Play a music event's track and, for an ending, the credits and the conclude request. */
 function playEntry(entry, data) {
+    _endingHeld = false;
     const fade = entry.fade !== false; // default true
 
     // An entry carrying credits owns the visualiser itself, gated on the server
@@ -320,7 +372,7 @@ function playEntry(entry, data) {
         // server still calls in_progress -- which is exactly what used to
         // happen here, because this path opened the visualiser and never asked.
         const openCredits = (adjust = (o) => o, score = null) => window.BondVisualiser.open(adjust({
-            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario), score),
+            credits:      withScoreLine(withCaseClosedLine(filteredLines, window.gameScenario, { caseClosedLine: entry.caseClosedLine }), score),
             endNote:      scoreStatusNote(score),                 // stays in the STATUS row after the credits fade
             autoClose:    !!entry.stopAfterTrack,  // legacy: close when track ends
             autoStop:     !!entry.autoStop,         // new: stop music, keep vis open
@@ -367,6 +419,8 @@ function playEntry(entry, data) {
             // Say what is outstanding rather than rolling credits.
             console.warn(`${TAG} Conclusion refused; missing:`, result.missing);
             suspendRinger(false);
+            // deferToMusic: no credits will roll, so the aim's screen held back for them shows
+            try { window.objectivesManager?.openDeferredConclusionScreen?.(); } catch (e) { console.warn(`${TAG} deferred screen failed:`, e); }
             if (window.gameAlert) {
                 window.gameAlert(
                     'Not finished yet -- there is outstanding work on their network before this is over.',
