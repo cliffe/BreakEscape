@@ -22,7 +22,7 @@ import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } from './phone-call-lock.js';
-import { isVoicedCall, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot } from './phone-call-voice.js';
+import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot } from './phone-call-voice.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
@@ -1123,6 +1123,18 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._onSkipPress() || clip) { e.preventDefault(); e.stopPropagation(); }
     }
 
+    /**
+     * True when this terminal thread speaks its contact's lines though it is not a voiced call:
+     * the contact has a `voice` config and the player has not asked for reduced motion.
+     */
+    _terminalSpeaks() {
+        if (!this.ui?.isTerminalTheme) return false;
+        const contact = this.npcManager?.getNPC?.(this.currentNPCId);
+        let reduced = false;
+        try { reduced = globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { /* none */ }
+        return threadSpeaks(this.params, contact, reduced);
+    }
+
     /** The thread is showing and nothing sits over it (incoming-call panel, dialog, menu). */
     _threadIsTop() {
         if (!this.gameState?.isActive || this.ui?.getCurrentView?.() !== 'conversation') return false;
@@ -1178,13 +1190,30 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.hideTypingIndicator();
             if (!stillOurs()) return false;
         }
-        await this.ui.addMessage(line.type, line.text);
-        if (!stillOurs()) return false;
+        const speaks = line.type === 'npc' && (isVoicedCall(this.params) || !!this._terminalSpeaks?.());
+        // The terminal look speaks while the line types out: the clip starts with the typeout and
+        // the typeout is paced to it (ui.paceTypeout); the next line waits for both. A call
+        // screen and a voiced call elsewhere keep the clip after the line, as before.
+        const together = speaks && !!this.ui.isTerminalTheme && !this.ui.isCallMode;
+        const typed = this.ui.addMessage(line.type, line.text);
+        const clip = together
+            ? this._speakCallLine(line, raw, { delivery, together: true }).catch(e => console.warn('⚠️ terminal line voice failed:', e?.message))
+            : null;
+        await typed;
+        if (!stillOurs()) { if (clip) this._callVoice?.stop(); return false; }
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
-        // A voiced call speaks the line now and the next one waits for it (F17). Already
-        // in the history, so a close mid-line must not flush it again: always true here.
-        if (line.type === 'npc' && isVoicedCall(this.params)) await this._speakCallLine(line, raw, { delivery });
+        if (together) {
+            // In the history now: off the pending list while the clip finishes, as _speakCallLine does
+            const pending = this._pendingNpcMessages;
+            const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+            await clip;
+            if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
+        } else if (speaks) {
+            // A voiced call speaks the line now and the next one waits for it (F17). Already
+            // in the history, so a close mid-line must not flush it again: always true here.
+            await this._speakCallLine(line, raw, { delivery });
+        }
         return true;
     }
 
@@ -1241,12 +1270,13 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {{type: string, text: string}} line - from classifyPhoneLine
      * @param {string} raw - the line as printed (its entry in _pendingNpcMessages)
      */
-    async _speakCallLine(line, raw, { preloaded = false, delivery = null } = {}) {
+    async _speakCallLine(line, raw, { preloaded = false, delivery = null, together = false } = {}) {
         // Only the call's own lines: a hub reply or text after the call stays silent (F20).
         // A preloaded opening came from a throwaway story, so it was never noted as one.
         if (!preloaded && this.conversation?.callKnots && !this.conversation.isCallLine(raw)) return;
         const contact = this.npcManager.getNPC(this.currentNPCId);
-        const voice = phoneLineVoice(displayPhoneLine(line.type, line.text, contact), contact, this.npcManager.npcs);
+        const voice = phoneLineVoice(displayPhoneLine(line.type, line.text, contact), contact, this.npcManager.npcs,
+            { terminal: this.ui?.isTerminalTheme === true });
         if (!voice) return;
         if (!this._callVoice) {
             this._callVoice = new PhoneCallVoice(new TTSManager());
@@ -1254,13 +1284,16 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         // The line is in the history now, so a close while it plays must not flush it
         // again. Off the pending list while it plays; back after, for the caller's shift.
+        // (A terminal line that types out beside its clip is not in the history yet: the caller
+        // takes it off the pending list once it is.)
         const pending = this._pendingNpcMessages;
-        const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+        const mine = !together && pending && pending[0] === raw.trim() ? pending.shift() : null;
         const run = this._typeoutRun;
         await whenSessionOverlayClosed();
         this.ui?.setCallSpeaking?.(true);
         try {
-            await this._callVoice?.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null, { delivery });
+            await this._callVoice?.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null,
+                { delivery, onStart: together ? (ms) => this.ui?.paceTypeout?.(ms) : null });
         } finally {
             this.ui?.setCallSpeaking?.(false);
         }

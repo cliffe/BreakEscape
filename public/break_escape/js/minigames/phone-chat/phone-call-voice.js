@@ -27,6 +27,34 @@ export function isVoicedCall(params) {
     return !!params && params.voiced === true;
 }
 
+/** True for a terminal-look contact thread (phoneTheme "terminal"). */
+export function isTerminalThread(params) {
+    return !!params && params.theme === 'terminal';
+}
+
+/**
+ * Whether a thread speaks its NPC's lines: a voiced call, or a terminal-theme contact that has a
+ * `voice` config (it speaks every line it types, with its voice fx, whether or not the thread
+ * was opened as a voiced call). Reduced motion keeps an unvoiced terminal silent: the lines
+ * appear whole and nothing paces against a clip. A contact with no voice never speaks
+ * (phoneLineVoice also refuses it).
+ * @param {Object} params - the minigame's params (voiced, theme)
+ * @param {{voice?: Object}|null} contact - the thread's contact
+ * @param {boolean} [reducedMotion=false]
+ */
+export function threadSpeaks(params, contact, reducedMotion = false) {
+    if (isVoicedCall(params)) return true;
+    return isTerminalThread(params) && !!contact?.voice && typeof contact.voice === 'object' && !reducedMotion;
+}
+
+/**
+ * A terminal system line: it starts with the terminal's own prompt (`> DEVICE ACTIVE`). Never
+ * spoken. TtsLineExtractor skips the same lines for a terminal contact.
+ */
+export function isTerminalSystemLine(text) {
+    return typeof text === 'string' && /^\s*>/.test(text);
+}
+
 /*
  * Where a voiced call ends (F20). A call voices only the lines in its own knots: those
  * reachable from its start knots (the targetKnot of each voiced phone-chat mapping and of a
@@ -95,10 +123,12 @@ const STRIP_SPEAKER_PREFIX = /^(?:[A-Z][a-z]+ ){1,2}[A-Z][a-z]+:\s/;
  * @param {{type: string, text: string}} line - the line after displayPhoneLine (the contact's own prefix dropped)
  * @param {{id: string, displayName?: string, voice?: Object}} contact - the thread's contact
  * @param {Map|Object} characters - registered NPCs (npcManager.npcs), id → { id, displayName, voice }
+ * @param {{terminal?: boolean}} [options] - terminal: the thread is a terminal look, so its `>` system lines are not voiced
  * @returns {{speakerId: string, text: string}|null} null when the line isn't voiced
  */
-export function phoneLineVoice(line, contact, characters) {
+export function phoneLineVoice(line, contact, characters, { terminal = false } = {}) {
     if (!line || line.type !== 'npc' || typeof line.text !== 'string' || !contact?.id) return null;
+    if (terminal && isTerminalSystemLine(line.text)) return null;
     const list = !characters ? []
         : (typeof characters.values === 'function' ? Array.from(characters.values()) : Object.values(characters));
     const names = list.map(c => c?.displayName).filter(Boolean);
@@ -174,11 +204,12 @@ export class PhoneCallVoice {
      * @param {string} speakerId
      * @param {string} text
      * @param {string|Object|null} [fx] - the speaker's voice.fx, if any
-     * @param {{delivery?: string|null}} [options] - the line's #delivery: note (tts-delivery.js);
-     *   with none the request is exactly play(speakerId, text), so an untagged line keeps its clip
+     * @param {{delivery?: string|null, onStart?: Function}} [options] - delivery: the line's #delivery: note
+     *   (tts-delivery.js); with none the request is exactly play(speakerId, text), so an untagged line keeps
+     *   its clip. onStart(durationMs) runs once the clip is audible (the terminal paces its typeout to it).
      * @returns {Promise<'played'|'silent'|'skipped'>}
      */
-    async speak(speakerId, text, fx = null, { delivery = null } = {}) {
+    async speak(speakerId, text, fx = null, { delivery = null, onStart = null } = {}) {
         this._release();
         const token = {};
         this._token = token;
@@ -202,6 +233,7 @@ export class PhoneCallVoice {
             this._token = null;
             return 'played';
         }
+        try { onStart?.(duration); } catch (_) { /* a pacing hook must never break the call */ }
         await new Promise(resolve => {
             this._resolve = resolve;
             this._timer = setTimeout(() => this._release(), duration + this.graceMs);
