@@ -1216,14 +1216,14 @@ export class PhoneChatMinigame extends MinigameScene {
         // Tags are processed before the typeout, and one can close the phone (a
         // cutscene's set_global): nothing left to type into (m06 N-6-1)
         if (!stillOurs()) return false;
-        // Nothing types out under the session-resume overlay; it carries on after Resume
-        await whenSessionOverlayClosed();
-        if (!stillOurs()) return false;
         // A first-open typeout that is still running goes first: one typewriter and one voice at a time
         if (this.ui.openingDone) {
             await this.ui.openingDone();
             if (!stillOurs()) return false;
         }
+        // Nothing types out under the session-resume overlay; it carries on after Resume
+        await whenSessionOverlayClosed();
+        if (!stillOurs()) return false;
         const line = classifyPhoneLine('npc', raw.trim());
         if (line.type === 'npc') {
             this.ui.showTypingIndicator();
