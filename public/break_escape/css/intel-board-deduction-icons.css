@@ -4,7 +4,7 @@
    The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border). */
 
 .ded-root {
-    --ded-icon-size: 32px;
+    --ded-icon-size: 32px; /* the one icon size, matching the 32 px art at 1x; the 48 px art change (owner, 3 Dec) sets 48 */
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
     --ded-name-col: minmax(112px, 148px);
@@ -29,7 +29,7 @@
 }
 
 .ded-root .ded-words-on .ded-sr.ded-rowfull-text,
-.ded-root .ded-words-on .ded-radio-word {
+.ded-root .ded-icons.ded-words-on .ded-radio-word {
     position: static;
     width: auto;
     height: auto;
@@ -37,7 +37,7 @@
     clip: auto;
 }
 
-.ded-root .ded-radio-word {
+.ded-root .ded-icons .ded-radio-word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -182,9 +182,9 @@
 
 /* ---- supply pips ---- */
 .ded-root .ded-supply { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; }
-.ded-root .ded-pips { display: inline-flex; gap: 2px; }
-.ded-root .ded-pip { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: transparent; }
-.ded-root .ded-pip.ded-pip-on { background: var(--ded-ink); }
+.ded-root .ded-icons .ded-pips { display: inline-flex; gap: 2px; }
+.ded-root .ded-icons .ded-pip { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: transparent; }
+.ded-root .ded-icons .ded-pip.ded-pip-on { background: var(--ded-ink); }
 .ded-root .ded-supply .ded-badge { position: absolute; top: 0; right: 0; }
 .ded-root .ded-supply-done { outline: 2px solid var(--ded-edge); outline-offset: -2px; }
 .ded-root .ded-key-supply { display: none; }
@@ -217,7 +217,7 @@
 
 /* a full row: the lock drawn in its corner, and a heavier edge */
 .ded-root .ded-card-full { border-color: var(--ded-ink); }
-.ded-root .ded-rowfull { position: absolute; top: -2px; right: -2px; width: 32px; height: 32px; } /* the PNG is 32 px: shown at 1x, never scaled in between */
+.ded-root .ded-rowfull { position: absolute; top: -2px; right: -2px; width: var(--ded-icon-size); height: var(--ded-icon-size); } /* the PNG is shown at 1x, never scaled in between */
 .ded-root .ded-cards-icons .ded-card.is-pulse { animation: ded-flash 900ms steps(4) 1; outline: 2px solid var(--ded-accent); outline-offset: 2px; }
 
 /* ---- tiles ---- */
@@ -270,7 +270,7 @@
 .ded-root .ded-icons .ded-radio .ded-radio-icon { width: var(--ded-icon-size); height: var(--ded-icon-size); image-rendering: pixelated; }
 .ded-root .ded-icons .ded-radio.is-on { border-width: 2px; }
 .ded-root .ded-icons .ded-radio.is-on::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; background: var(--ded-accent); border: 2px solid var(--ded-paper); box-sizing: border-box; }
-.ded-root .ded-profile-pick { flex-wrap: wrap; }
+.ded-root .ded-icons .ded-profile-pick { flex-wrap: wrap; }
 .ded-root .ded-icons .ded-popover .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
 .ded-root .ded-icons .ded-reason .ded-glyph { flex: 0 0 auto; }
 
@@ -308,9 +308,9 @@
 .ded-root .ded-leaf-F { border-bottom: 2px solid var(--ded-accent); }
 .ded-root .ded-leaf .ded-badge { position: absolute; top: -4px; right: -4px; }
 .ded-root .ded-leaf-U .ded-keyframe { background-image: url('../assets/icons/deduction/tile-unknown.png'); }
-.ded-root .ded-bycount { display: inline-flex; align-items: center; gap: 2px; }
-.ded-root .ded-bycount .ded-badge { position: static; }
-.ded-root .ded-bycount .ded-cap { display: block; max-width: none; }
+.ded-root .ded-icons .ded-bycount { display: inline-flex; align-items: center; gap: 2px; }
+.ded-root .ded-icons .ded-bycount .ded-badge { position: static; }
+.ded-root .ded-icons .ded-bycount .ded-cap { display: block; max-width: none; }
 .ded-root .ded-broke { display: inline-flex; align-items: center; gap: 4px; }
 .ded-root .ded-tide-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ded-root .ded-chip-tide .ded-chip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
@@ -361,7 +361,7 @@
 
 /* ---- phone: the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
 @media (max-width: 699px) {
-    .ded-root .ded-body { padding: 8px 16px 16px; }
+    .ded-root .ded-body:has(> .ded-icons) { padding: 8px 16px 16px; }
     .ded-root .ded-colheads { display: none; }
     .ded-root .ded-key { padding: 0; border: 0; background: transparent; }
     .ded-root .ded-keybar {

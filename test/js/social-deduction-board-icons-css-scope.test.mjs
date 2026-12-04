@@ -14,17 +14,30 @@ const read = (f) => readFileSync(join(root, 'public/break_escape/css', f), 'utf8
 const text = read('intel-board-deduction.css');
 const icons = read('intel-board-deduction-icons.css');
 
-// the classes the text view draws (deduction-view.js), which the icon sheet must only touch inside .ded-icons
-const SHARED = ['ded-cell', 'ded-cell-shown', 'ded-cell-hidden', 'ded-cell-destroyed', 'ded-radio', 'ded-card', 'ded-outcome', 'ded-popover', 'ded-reason', 'ded-marks'];
+// the classes the text view draws, read from deduction-view.js itself so the list cannot drift (the icon-only classes live
+// in deduction-icon-view.js). The icon sheet must only touch these inside .ded-icons; .ded-root is the board's own root,
+// whose custom properties are harmless, and .ded-body is scoped with :has(> .ded-icons).
+const viewSrc = readFileSync(join(root, 'public/break_escape/js/minigames/intel-board/deduction-view.js'), 'utf8');
+const SHARED = [...new Set([...viewSrc.matchAll(/\bded-[a-z][\w-]*/g)].map((m) => m[0]))].filter((n) => n !== 'ded-root' && n !== 'ded-icons' && n !== 'ded-words-on');
 const selectors = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
   .map((m) => m[1].trim()).filter((x) => x && !x.startsWith('@') && !/^\d+%$/.test(x)).flatMap((x) => x.split(',').map((y) => y.trim()));
 
 test('every icon-sheet selector that names a class the text view also draws is scoped to the icon view', () => {
   for (const sel of selectors(icons)) {
-    const names = sel.match(/\.[\w-]+/g) || [];
-    const shared = names.filter((n) => SHARED.includes(n.slice(1)));
-    if (!shared.length) continue;
-    assert.ok(names.some((n) => ['.ded-icons', '.ded-words-on', '.ded-icon-row', '.ded-cards-icons', '.ded-key', '.ded-strip', '.ded-tilepop'].includes(n)), `unscoped: ${sel}`);
+    const names = (sel.match(/\.[\w-]+/g) || []).filter((n) => n !== '.ded-root');
+    if (!names.some((n) => SHARED.includes(n.slice(1)))) continue;
+    // scoped when it also names a class only the icon view draws (any class absent from deduction-view.js, such as
+    // .ded-icons, .ded-stamp or .ded-tip), or the body that holds .ded-icons
+    if (sel.includes(':has(> .ded-icons)')) continue;
+    assert.ok(names.some((n) => !SHARED.includes(n.slice(1))), `unscoped: ${sel}`);
+  }
+});
+
+test('the rules the review found leaking (pips, by-count, profile-pick, radio-word) name .ded-icons', () => {
+  for (const cls of ['.ded-pips', '.ded-pip', '.ded-bycount', '.ded-profile-pick', '.ded-radio-word']) {
+    const sels = selectors(icons).filter((x) => x.split(/[\s.:]/).includes(cls.slice(1)) || x.includes(`${cls} `) || x.endsWith(cls));
+    assert.ok(sels.length, `${cls} has icon rules`);
+    for (const sel of sels) assert.ok(sel.includes('.ded-icons'), `${cls} rule not under .ded-icons: ${sel}`);
   }
 });
 
@@ -49,6 +62,32 @@ test('in a real engine the text view looks the same with or without the icon she
       });
     };
     assert.deepEqual(await look(true), await look(false));
+  } finally { await p.close(); }
+});
+
+test('the pip, by-count, profile-pick and radio-word rules are icon-view only: a text-view board keeps its own look', { skip: why || false }, async () => {
+  const body = `<div class="ded-root"><div class="ded-body"><div class="ded-radios ded-profile-pick" id="pp"><button class="ded-radio" id="r">Guilty</button></div>
+    <span class="ded-pips" id="pips"><span class="ded-pip ded-pip-on" id="on">\u25cf</span><span class="ded-pip" id="off">\u25cb</span></span>
+    <p class="ded-line ded-bycount" id="bc">two of three</p></div></div>`;
+  const p = await browser.newPage({ viewport: { width: 390, height: 700 } });
+  try {
+    const look = async (withIcons) => {
+      await p.setContent(`<!doctype html><html><head><style>${text}\n${withIcons ? icons : ''}</style></head><body>${body}</body></html>`);
+      return p.evaluate(() => ['pp', 'pips', 'on', 'off', 'bc', 'r'].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [id, c.display, c.width, c.height, c.borderTopWidth, c.backgroundColor, c.flexWrap, c.alignItems, c.padding].join('|'); }));
+    };
+    assert.deepEqual(await look(true), await look(false));
+  } finally { await p.close(); }
+});
+
+test('the phone .ded-body padding applies only to a body that holds the icon board', { skip: why || false }, async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 700 } });
+  try {
+    await p.setContent(`<!doctype html><html><head><style>${text}\n${icons}</style></head><body><div class="ded-root"><div class="ded-body" id="t"><p>text</p></div><div class="ded-body" id="i"><div class="ded-icons"></div></div></div></body></html>`);
+    const [t, i] = await p.evaluate(() => ['t', 'i'].map((id) => getComputedStyle(document.getElementById(id)).paddingBottom));
+    await p.setContent(`<!doctype html><html><head><style>${text}</style></head><body><div class="ded-root"><div class="ded-body" id="t"><p>text</p></div></div></body></html>`);
+    const base = await p.evaluate(() => getComputedStyle(document.getElementById('t')).paddingBottom);
+    assert.equal(t, base);
+    assert.equal(i, '16px');
   } finally { await p.close(); }
 });
 
