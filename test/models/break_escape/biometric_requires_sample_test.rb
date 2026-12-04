@@ -111,6 +111,19 @@ module BreakEscape
       assert_in_delta 0.7, game.player_state['biometricSamples'].first['quality']
     end
 
+    test 'a hand-edited non-numeric stored quality counts as 0.0 and does not raise in biometric_sample_passes?' do
+      scenario = { 'startRoom' => 'lobby', 'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [
+        { 'type' => 'notes', 'id' => 'n', 'hasFingerprint' => true, 'fingerprintOwner' => 'Ann' }
+      ] } } }
+      lock = { 'requiresSample' => true, 'requires' => ['Ann'], 'biometricMatchThreshold' => 0.0 }
+      [true, [1], { 'a' => 1 }, 'high', nil].each do |bad|
+        game = Game.new(scenario_data: scenario, player_state: { 'biometricSamples' => [{ 'owner' => 'Ann', 'quality' => bad }] })
+        assert_nothing_raised { game.biometric_sample_passes?(lock) }
+      end
+      game = Game.new(scenario_data: scenario, player_state: { 'biometricSamples' => [{ 'owner' => 'Ann', 'quality' => 'high' }] })
+      assert_not game.biometric_sample_passes?(lock.merge('biometricMatchThreshold' => 0.1))
+    end
+
     test 'a stored non-string collectedAt does not raise when merged with a string (R3 MINOR 1)' do
       scenario = { 'startRoom' => 'lobby', 'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [
         { 'type' => 'notes', 'id' => 'n', 'hasFingerprint' => true, 'fingerprintOwner' => 'Ann' }

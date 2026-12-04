@@ -1224,7 +1224,7 @@ module BreakEscape
       threshold = self.class.biometric_threshold(lock)
       ok = Array(player_state['biometricSamples']).any? do |s|
         s.is_a?(Hash) && owners.include?(s['owner']) &&
-          s['quality'].to_f + BIOMETRIC_QUALITY_EPSILON >= threshold &&
+          (biometric_quality_number(s['quality']) || 0.0) + BIOMETRIC_QUALITY_EPSILON >= threshold &&
           fingerprint_source_reached?(s['owner'])
       end
       Rails.logger.info "[BreakEscape] requiresSample: no reached, matching sample for #{owners.inspect}" unless ok
