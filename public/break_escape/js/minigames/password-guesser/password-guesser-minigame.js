@@ -83,17 +83,14 @@ export class PasswordGuesserMinigame extends SocialOverlayScene {
 
     start() {
         super.start();
-        // Open at the top so the first view is the title, the "nothing real" note and the rows, not
-        // the Step/Run/Switch-off controls at the foot (F-E18-2). Focus the scroll region itself
-        // (preventScroll) rather than the first control, so moving focus into the overlay does not
-        // yank the view to the bottom; the live log only updates on a learner action, never on open.
+        // The framed shell scrolls, not this root, so a new run opens at the top by itself. Focus the root
+        // (preventScroll) so keyboard focus is inside the overlay without yanking the view to the foot controls.
         try {
             if (this.root) {
                 if (!this.root.hasAttribute('tabindex')) this.root.tabIndex = -1;
                 this.root.focus?.({ preventScroll: true });
-                this.root.scrollTop = 0;
             }
-        } catch (e) { /* focus and scroll are a nicety */ }
+        } catch (e) { /* focus is a nicety */ }
     }
 
     // ── drawing ────────────────────────────────────────────────────────────────

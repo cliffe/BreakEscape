@@ -1,0 +1,11 @@
+{
+  "_doc": "CA R5 E2: lines the debrief or flip may only say when the learner did something optional. Each entry: { episode (scenario dir), fragment (case-insensitive text), requires (a global condition), pending? (a note: the content batch that has not landed yet; the entry is listed but not enforced) }. test/js/ca-debrief-skip-path.test.mjs renders the real debrief and flip with the minimum-path globals (the scenario's declared defaults, nothing optional done) and fails if a fragment shows while its requires is false. Content batches add an entry as they make a line conditional.",
+  "claims": [
+    {
+      "episode": "ca07_voice_ceo",
+      "fragment": "voicemail",
+      "requires": "globalVars.ca07_voicemail_heard",
+      "pending": "C1 (brightwell): the content batch names the real global and makes the line conditional"
+    }
+  ]
+}

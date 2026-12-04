@@ -117,6 +117,12 @@
 .aw-tells { margin: 12px 0; padding-left: 20px; }
 .aw-tell { margin: 4px 0; }
 /* flip aftermath (ENG-01): the victim's seat, a short list of what turns up in their account */
+.aw-flip-haul { margin: 14px 0 0; padding-top: 6px; border-top: 2px solid var(--aw-line); }
+.aw-haul { margin: 0; }
+.aw-haul-row { margin: 0 0 8px; padding: 8px 12px; background: #fff; border: 2px solid var(--aw-line); border-radius: 0; }
+.aw-haul-label { margin: 0; font-weight: 600; }
+.aw-haul-value, .aw-haul-next { margin: 2px 0 0; }
+.aw-haul-next { color: var(--aw-accent); }
 .aw-flip-aftermath { margin: 14px 0 0; padding-top: 6px; border-top: 2px solid var(--aw-line); }
 .aw-aftermath-item { margin: 8px 0; padding: 8px 12px; background: #fff; border: 2px solid var(--aw-line); border-radius: 0; }
 .aw-aftermath-fields { display: grid; grid-template-columns: max-content 1fr; gap: 2px 10px; margin: 0; font-size: 16px; }
