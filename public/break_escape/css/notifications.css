@@ -556,3 +556,8 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     }
     .game-confirm-overlay.ending-check-overlay .ending-check-dialog { padding: 16px 20px; }
 }
+
+/* a clue toast's icon is 48 px art shown at 2x (the img's width/height); a phone shows it at 1x */
+@media (max-width: 699px) {
+    .notification .notification-icon { width: 48px; height: 48px; }
+}

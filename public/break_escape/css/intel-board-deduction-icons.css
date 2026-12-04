@@ -31,7 +31,7 @@
 }
 
 .ded-root .ded-words-on .ded-sr.ded-rowfull-text,
-.ded-root .ded-words-on .ded-radio-word {
+.ded-root .ded-icons.ded-words-on .ded-radio-word {
     position: static;
     width: auto;
     height: auto;
@@ -39,7 +39,7 @@
     clip: auto;
 }
 
-.ded-root .ded-radio-word {
+.ded-root .ded-icons .ded-radio-word {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -381,7 +381,7 @@
 
 /* ---- phone: the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
 @media (max-width: 699px) {
-    .ded-root .ded-body { padding: 8px 16px 16px; }
+    .ded-root .ded-body:has(> .ded-icons) { padding: 8px 16px 16px; }
     .ded-root .ded-colheads { display: none; }
     .ded-root .ded-key { padding: 0; border: 0; background: transparent; }
     .ded-root .ded-keybar {
