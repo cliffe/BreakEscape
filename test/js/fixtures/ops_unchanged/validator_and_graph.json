@@ -4046,7 +4046,7 @@
       "graphHtmlHash": "d20c35ad9dcf0139440cd3518077ec92e0dc58d3cf39d5309ad1f7c4a8eb8381"
     },
     "lab_physical_pentest": {
-      "sourceHash": "e3d014bf66c8790f01968aaf156cc6830559adca12d3f7f36ed4f41ccb8fee7d",
+      "sourceHash": "71fa4dcc13743d58abacd19a22ff83d6b19e4f739ff1b4628b7f287f42032eee",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/lab_physical_pentest/scenario.json.erb",
@@ -4121,7 +4121,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 45 issue(s) and suggestion(s):",
+        "⚠️ Found 46 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/open_plan/npcs[3]/eventMappings[1]' is a person-chat cutscene without 'onceOnly: true'. Cutscenes typically should only trigger once. Add 'onceOnly: true' unless you want the cutscene to repeat",
         "2. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 1 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
@@ -4160,14 +4160,15 @@
         "35. ℹ️ Identity reach: account 's.lord' (lord) signs in at 'hot_desk_pc'",
         "36. ℹ️ Identity reach: account 'm.pierce' (pierce) signs in at 'staff_pc_2', 'hot_desk_pc'",
         "37. ⚠️ WARNING: readable 'Key sign-out sheet' in split gated room 'secure_area' contains a server-enforced lock code (1 value) in its text, which leaks to an un-promoted client the moment the room is served. Keep real secrets out of a route room's readable text, or accept it where the leak only saves time.",
-        "38. ℹ️ Network reach: jack 'network_port' on 'office_lan' lists hosts 'hot_desk_pc', 'staff_pc_2', 'store_controller'; resources 'lw_fs01_records', 'lw_prn02'",
-        "39. ℹ️ Network reach: jack 'secured_port' on 'office_lan' lists hosts 'hot_desk_pc', 'staff_pc_2', 'store_controller'; resources 'lw_fs01_records', 'lw_prn02'",
-        "40. ℹ️ Network reach: jack 'voice_port' on 'lw_voice' lists no hosts; resources 'lw_callmgr', 'lw_ph_open1', 'lw_ph_recep'",
-        "41. ℹ️ Network reach: jack 'guest_port' on 'lw_guest' lists no hosts; no resources",
-        "42. ℹ️ Outage: resource 'lw_post_printer' is down while \"lw_post_printer_jammed\" holds; it starts up.",
-        "43. ℹ️ Reachable without a foothold: sign-in host 'hot_desk_pc' in open room 'open_plan'",
-        "44. ℹ️ Reachable without a foothold: sign-in host 'staff_pc_2' in open room 'open_plan'",
-        "45. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 23, above its cap of 10 (plan section 7). A plan that needs more must say why.",
+        "38. ⚠️ WARNING: objectives/mechanical_locks/tasks/store_picked/completeRequires: roomUnlocked:store_room: evidence costs one POST plus taking the key (startItemsInInventory)",
+        "39. ℹ️ Network reach: jack 'network_port' on 'office_lan' lists hosts 'hot_desk_pc', 'staff_pc_2', 'store_controller'; resources 'lw_fs01_records', 'lw_prn02'",
+        "40. ℹ️ Network reach: jack 'secured_port' on 'office_lan' lists hosts 'hot_desk_pc', 'staff_pc_2', 'store_controller'; resources 'lw_fs01_records', 'lw_prn02'",
+        "41. ℹ️ Network reach: jack 'voice_port' on 'lw_voice' lists no hosts; resources 'lw_callmgr', 'lw_ph_open1', 'lw_ph_recep'",
+        "42. ℹ️ Network reach: jack 'guest_port' on 'lw_guest' lists no hosts; no resources",
+        "43. ℹ️ Outage: resource 'lw_post_printer' is down while \"lw_post_printer_jammed\" holds; it starts up.",
+        "44. ℹ️ Reachable without a foothold: sign-in host 'hot_desk_pc' in open room 'open_plan'",
+        "45. ℹ️ Reachable without a foothold: sign-in host 'staff_pc_2' in open room 'open_plan'",
+        "46. ⚠️ WARNING: office life V8: sync budget office-life onceOnly mappings is 23, above its cap of 10 (plan section 7). A plan that needs more must say why.",
         "",
         "NPC habits report (for authors and regression testers; never shown to a tester playing blind):",
         "- hampshire: level high (its own awareness)",
@@ -4190,7 +4191,7 @@
         "ℹ Desk boxes: legacy in 10 map(s) (room_lw_archive, room_lw_comms, room_lw_front_desk, room_lw_hall, room_lw_kitchen, room_lw_kitroom, room_lw_postroom, room_lw_records_office, room_lw_riser, room_lw_store); footprint in 1 (room_lw_accounts)",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 22 warnings",
+        "Result: 0 errors (0 known), 23 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7163,6 +7164,13 @@
       ],
       "reason": "door lane check DOOR1 (b1e92b3fa)",
       "date": "2026-12-03"
+    },
+    {
+      "scenarios": [
+        "lab_physical_pentest"
+      ],
+      "reason": "S7 lab opt-in: store_picked and use_creds completeRequires add one free-key WARNING (d2d882b30e)",
+      "date": "2026-12-04"
     }
   ]
 }
