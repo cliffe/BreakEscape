@@ -1,0 +1,266 @@
+{
+  "result": {
+    "label": "ca16D13",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 27,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Open the inbox"
+      ]
+    },
+    {
+      "t": 27.7,
+      "k": "click",
+      "d": {
+        "re": "^Open the inbox",
+        "hit": "Open the inbox",
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Hana Novak\n14:10\nCall Incoming call\nEscalated",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ]
+      }
+    },
+    {
+      "t": 29.3,
+      "k": "eval:it0",
+      "d": "Report"
+    },
+    {
+      "t": 30.1,
+      "k": "eval:it1",
+      "d": "Confirm"
+    },
+    {
+      "t": 30.9,
+      "k": "eval:it2",
+      "d": "Confirm"
+    },
+    {
+      "t": 31.8,
+      "k": "eval:it3",
+      "d": "Next message"
+    },
+    {
+      "t": 32.6,
+      "k": "eval:it4",
+      "d": "Report"
+    },
+    {
+      "t": 33.4,
+      "k": "eval:it5",
+      "d": "Confirm"
+    },
+    {
+      "t": 34.2,
+      "k": "eval:it6",
+      "d": "Confirm"
+    },
+    {
+      "t": 35,
+      "k": "eval:it7",
+      "d": "Next message"
+    },
+    {
+      "t": 35.9,
+      "k": "eval:it8",
+      "d": "Deny and report"
+    },
+    {
+      "t": 36.7,
+      "k": "eval:it9",
+      "d": "Confirm"
+    },
+    {
+      "t": 37.5,
+      "k": "eval:it10",
+      "d": "Confirm"
+    },
+    {
+      "t": 38.4,
+      "k": "eval:it11",
+      "d": "Next message"
+    },
+    {
+      "t": 39.2,
+      "k": "eval:it12",
+      "d": "Report"
+    },
+    {
+      "t": 40,
+      "k": "eval:it13",
+      "d": "Confirm"
+    },
+    {
+      "t": 40.8,
+      "k": "eval:it14",
+      "d": "Confirm"
+    },
+    {
+      "t": 41.7,
+      "k": "eval:it15",
+      "d": "Next message"
+    },
+    {
+      "t": 42.5,
+      "k": "eval:it16",
+      "d": "Report"
+    },
+    {
+      "t": 43.3,
+      "k": "eval:it17",
+      "d": "Confirm"
+    },
+    {
+      "t": 44.1,
+      "k": "eval:it18",
+      "d": "Confirm"
+    },
+    {
+      "t": 45,
+      "k": "eval:it19",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 45.8,
+      "k": "eval:it20",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 46.6,
+      "k": "eval:it21",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 47.5,
+      "k": "eval:it22",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 48.3,
+      "k": "eval:it23",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 49.1,
+      "k": "eval:it24",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 49.9,
+      "k": "eval:it25",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 50.7,
+      "k": "eval:it26",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 51.5,
+      "k": "eval:it27",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 52.4,
+      "k": "eval:it28",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 53.2,
+      "k": "eval:it29",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 54,
+      "k": "eval:it30",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 54.9,
+      "k": "eval:it31",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 55.7,
+      "k": "eval:it32",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 56.5,
+      "k": "eval:it33",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 57.3,
+      "k": "eval:it34",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 58.2,
+      "k": "eval:it35",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 59,
+      "k": "eval:it36",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 59.8,
+      "k": "eval:it37",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 60.6,
+      "k": "eval:it38",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 61.4,
+      "k": "eval:it39",
+      "d": "idle: |×|Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported|Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported|Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported|Ross Garside\n11:05\nExpo"
+    },
+    {
+      "t": 62.4,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D13_concl.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 62.4,
+      "k": "log:concl",
+      "d": {
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported",
+          "Reuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported",
+          "Quayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nDenied and reported",
+          "Ross Garside\n11:05\nExport my accounts to my personal email for the handover, would you?\nReported",
+          "IT Service Desk\n16:20\nWe're migrating your account tonight\nReported",
+          "Hana Novak\n14:10\nCall Incoming call\nEscalated",
+          "See result"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nA leaver's week\n1 Brief\n(done)\n2 Sort\n3 Review\n4 Result\n×\n\nVerdict locked: Report.\n\n6 of 6 sorted\n\nRisks reported or checked: 5\n\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nReported\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nReported\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in r"
+      }
+    }
+  ]
+}

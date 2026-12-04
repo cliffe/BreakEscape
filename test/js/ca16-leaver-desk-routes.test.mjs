@@ -1,0 +1,83 @@
+// Look-up discoverability, slice 3b, ca16: the "Out in the office" aim is active from spawn, its
+// three optional tasks say when they start, and all are settled on every route of both world
+// beats (Ross's desk, the corner) before defend completes.
+// Run with: node test/js/ca16-leaver-desk-routes.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderScenario, makeSim, npcsOf } from './helpers/mapping-sim.mjs';
+
+const { scenario, error } = renderScenario('ca16_insider_risk');
+const skip = error || false;
+const ep = scenario?.social?.awarenessEpisode;
+const tasks = ['clear_ross_desk', 'answer_craig', 'deal_with_printout'];
+
+test('aim is active at spawn; three optional active tasks say when they start', { skip }, async () => {
+    const aim = scenario.objectives.find((a) => a.aimId === 'leaver_desk_aim');
+    assert.equal(aim.status, 'active');
+    assert.deepEqual(aim.tasks.map((t) => t.taskId), tasks);
+    for (const t of aim.tasks) {
+        assert.equal(t.status, 'active');
+        assert.equal(t.optional, true);
+        assert.match(t.title, /^When the kiosk sends you:/);
+    }
+    const sim = await makeSim(scenario);
+    assert.deepEqual(sim.open().sort(), [...tasks].sort());
+});
+
+test('beat data: both scene, labels and tag set, conclusion true on every route', { skip }, () => {
+    const ross = ep.stepAways.find((b) => b.id === 'ross_desk');
+    const corner = ep.stepAways.find((b) => b.id === 'corner');
+    assert.equal(ross.role, 'scene');
+    assert.equal(corner.role, 'scene');
+    assert.equal(ep.strings.worldBeatTag, "In Ross's chair");
+    assert.equal(ep.strings.worldBeatGo, 'Be Ross for a minute');
+    assert.equal(ep.strings.worldBeatSkip, "Skip Ross's desk");
+    assert.equal(ep.strings.worldBeatBack, "I'm done at the desk");
+    assert.ok(ep.strings.worldBeatTime && ep.strings.worldBeatCornerTime);
+    assert.equal(ep.strings.worldBeatCornerGo, 'Go out to the office');
+    assert.equal(ep.strings.worldBeatCornerSkip, 'Skip this part');
+    assert.match(ep.strings.worldBeatWaiting, /I'm done at the desk/);
+    const aim = scenario.objectives.find((a) => a.missionConclusion);
+    assert.doesNotMatch(aim.conclusionScreen.body, /played the week out/);
+});
+
+test('the two new skip mappings are last on Anjali', { skip }, () => {
+    const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
+    const [m1, m2] = a.slice(-2);
+    assert.equal(m1.eventPattern, 'global_variable_changed:ca16_w1_done');
+    assert.equal(m1.skipTask, 'clear_ross_desk');
+    assert.equal(m2.eventPattern, 'global_variable_changed:ca16_w2_done');
+    assert.deepEqual(m2.skipTask, ['answer_craig', 'deal_with_printout']);
+});
+
+const w1go = async (s) => { await s.fire('episode_world_beat', { beatId: 'ross_desk' }); };
+const w2go = async (s) => { await s.fire('episode_world_beat', { beatId: 'corner' }); };
+const routes = {
+    'skip both': [async (s) => { await s.set('ca16_w1_done', true); await s.set('ca16_w2_done', true); }, ['skipped', 'skipped', 'skipped']],
+    'skip Ross, go corner and finish': [async (s) => {
+        await s.set('ca16_w1_done', true); await w2go(s);
+        await s.set('ca16_craig_choice', 'route'); await s.set('ca16_list_to', 'folder');
+    }, ['skipped', 'completed', 'completed']],
+    'go Ross and clear, skip corner': [async (s) => {
+        await w1go(s); await s.set('ca16_w1_cleared', true); await s.set('ca16_w1_done', true);
+        await s.set('ca16_w2_done', true);
+    }, ['completed', 'skipped', 'skipped']],
+    'go Ross, leave early, skip corner': [async (s) => {
+        await w1go(s); await s.set('ca16_w1_done', true); await s.set('ca16_w2_done', true);
+    }, ['skipped', 'skipped', 'skipped']],
+    'go both and finish': [async (s) => {
+        await w1go(s); await s.set('ca16_w1_cleared', true); await s.set('ca16_w1_done', true);
+        await w2go(s); await s.set('ca16_craig_choice', 'join'); await s.set('ca16_list_to', 'waste');
+    }, ['completed', 'completed', 'completed']],
+    'go corner, then Back with nothing done': [async (s) => {
+        await s.set('ca16_w1_done', true); await w2go(s); await s.set('ca16_w2_done', true);
+    }, ['skipped', 'skipped', 'skipped']],
+};
+for (const [name, [run, want]] of Object.entries(routes)) {
+    test(`route: ${name}`, { skip }, async () => {
+        const sim = await makeSim(scenario);
+        await run(sim);
+        assert.deepEqual(tasks.map((t) => sim.status(t)), want);
+        assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
+    });
+}
