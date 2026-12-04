@@ -217,8 +217,10 @@ export class PhoneCallVoice {
         // The clip's fetch (up to the /tts timeout) must not hold the line: a skip or stop ends speak()
         // at once, and a clip that arrives afterwards is stopped, never heard (terminal voice R2 major 1).
         const skipSignal = new Promise(resolve => { this._abortFetch = () => resolve(null); });
+        // cancelled: TtsManager asks once the clip has loaded, so a late clip never sounds after skip()/stop()
+        const cancelled = () => this._token !== token;
         const played = (async () => {
-            try { return await this.tts.play(speakerId, text, delivery ? { delivery } : undefined); } catch (_) { return null; }
+            try { return await this.tts.play(speakerId, text, delivery ? { delivery, cancelled } : { cancelled }); } catch (_) { return null; }
         })();
         duration = await Promise.race([played, skipSignal]);
         this._abortFetch = null;

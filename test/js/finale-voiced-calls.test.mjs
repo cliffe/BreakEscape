@@ -257,9 +257,9 @@ test('wiring: lines redrawn on a reopen are not voiced; close stops and teardown
     // The one redraw that is voiced: a voiced contact's first call, whose opening the phone preloaded
     assert.match(mgSrc, /if \(onlyPreloaded && npc\.voiced === true && isVoicedCall\(this\.params\) && !this\._pretext\?\.resuming\) \{\n\s+this\._speakPreloadedOpening\(conversationHistory\);/);
     // Same request as person-chat: TTSManager.play → ApiClient.getTTS(npc_id, text) → POST /tts.
-    // A call line sends its #delivery: note only when it has one (A1); with none the request is play(speakerId, text).
+    // A call line sends its #delivery: note only when it has one (A1); with none the options are just { cancelled } (a late clip never sounds after a skip).
     assert.match(read('systems/tts-manager.js'), /blob = await ApiClient\.getTTS\(npcId, text, delivery\);/);
-    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /return await this\.tts\.play\(speakerId, text, delivery \? \{ delivery \} : undefined\);/);
+    assert.match(read('minigames/phone-chat/phone-call-voice.js'), /return await this\.tts\.play\(speakerId, text, delivery \? \{ delivery, cancelled \} : \{ cancelled \}\);/);
 });
 
 // ---- F20: a voiced call voices only its own knots, up to the contact's home knot ----
