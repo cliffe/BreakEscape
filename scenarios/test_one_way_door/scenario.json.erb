@@ -1,0 +1,69 @@
+{
+  "scenario_id": "test_one_way_door",
+  "scenario_name": "Test: One-way door",
+  "scenario_brief": "Throwaway engine test (lodge spike S0a). A porch and a foyer, both unlocked. The door between them lets you in and not back out. Nothing to solve.",
+  "endGoal": "Walk into the foyer.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "porch",
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": { "test_door_never_set": false, "test_inside": false },
+  "objectives": [
+    { "aimId": "enter", "title": "Go inside", "description": "Walk into the foyer. The door will not let you back out.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_foyer", "title": "Enter the foyer", "type": "enter_room", "targetRoom": "foyer", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [],
+  "rooms": {
+    "porch": {
+      "type": "room_lw_records",
+      "door_sign": "Porch",
+      "lockedHint": "The door is shut fast behind you. There is no going back out this way.",
+      "connections": { "north": "foyer" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "porch_notice", "name": "Notice", "position": { "x": 3, "y": 6 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "Go north. The door only opens inward." }
+      ]
+    },
+    "foyer": {
+      "type": "room_lw_ceo",
+      "door_sign": "Foyer",
+      "connections": { "south": "porch" },
+      <%# The one-way door. A gate sits on the door entry that leads INTO the secured room (here the
+          porch), and a player inside the secured room is never barred. From the foyer he is outside it,
+          so playerMayPassIf (a global nothing ever sets) bars him. openFor is empty: no NPC uses it. %>
+      "doors": [
+        { "connectedRoom": "porch", "direction": "south",
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_door_never_set" } }
+      ],
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "foyer_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You are in. Try the south door." }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "id": "t_test_door_booms",
+      "on": "room_entered:foyer",
+      "once": true,
+      "actions": [
+        { "type": "set_global", "key": "test_inside", "value": true },
+        { "type": "lighting_dip", "level": 0.2, "ms": 2500 },
+        { "type": "hint", "title": "The door", "message": "The door booms shut behind you." }
+      ]
+    }
+  ]
+}

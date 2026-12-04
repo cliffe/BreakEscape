@@ -32,7 +32,7 @@ VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
 VAR se_intel_lodge_quayle_online = false
 VAR lodge_got_tin = false
-VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR wrona_asked = false
 VAR wrona_given = false
 VAR wrona_met = false
@@ -128,10 +128,8 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 ~ wrona_asked = true
 Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
 Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
-{ not lodge_favour_warned:
-    ~ lodge_favour_warned = true
-    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === wrona_favour_done ===
@@ -165,7 +163,7 @@ Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
 { doom_threshold_rite:
     Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Tomasz, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
 }
 + [Not yet.] -> wrona_not_yet
 + [Vouch for him.] -> wrona_trust_go
@@ -187,7 +185,7 @@ Narrator: You tell him you'll vouch for him to the harbour office. #verdict:trus
 - deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
     Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_wrona == "missed_guilty":
-    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide comes in hard.
+    Narrator: Tomasz Wrona is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
 }
 { deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.
@@ -228,7 +226,7 @@ Narrator: You tell him what you've found. #verdict:accuse
 - deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
     Narrator: Tomasz Wrona was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
 - deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Narrator: Tomasz Wrona was never one of them, and the tide comes in hard. He won't help you again.
+    Narrator: Tomasz Wrona was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
 }
 { deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.

@@ -1,7 +1,7 @@
 <%# Showcase SC1, "The Last Course" (case sheet SC1_CASE_SHEET.md): a country-house poisoning, four guests, a strict final call.
     Built from the case sheet; the pigeonhole step decides Thorne. Not part of the campaign. %>
 {
-  "scenario_brief": "Sir Aubrey Fane collapsed at dinner at Hollowmere House. The port in his study was poisoned between the soup and the fish, and one of the four guests did it. A storm has cut the road. Inspector Dace is on her way and wants a name she can act on. You set up this house's smart locks and gadgets, so you know where its records are.\n\nPoisoner: Was not seen elsewhere at nine, had the study code, and either inherits under the will or gains from the business.\n\nName the wrong guest and the poisoner walks out with the storm.\n\nMake the call on the case file in the dining room once the inspector arrives. Mark every guest first.",
+  "scenario_brief": "Sir Aubrey Fane collapsed at dinner at Hollowmere House. The port in his study was poisoned between the soup and the fish, and one of the four guests did it. A storm has cut the road. Inspector Dace is on her way and wants a name she can act on. You set up this house's smart locks and gadgets, so you know where its records are.\n\nPoisoner: Was in the study corridor at nine, had the study code, and either inherits under the will or gains from the business.\n\nName the wrong guest and the poisoner walks out with the storm.\n\nMake the call on the case file in the dining room once the inspector arrives. Mark every guest first.",
   "show_scenario_brief": "once",
   "ambientConsumables": false,
   "startRoom": "sc1_dining",
@@ -1014,6 +1014,7 @@
     },
     "deduction": {
       "title": "The Last Course",
+      "boardView": "icons",
       "verdictNoun": {
         "guilty": "Poisoner",
         "clear": "Cleared"
@@ -1028,27 +1029,38 @@
       "slots": [
         {
           "id": "at_nine",
+          "icon": "slot-when",
+          "short": "At nine",
           "label": "Where at nine",
           "perSuspect": "exactlyOne"
         },
         {
           "id": "door_code",
+          "icon": "slot-access",
+          "short": "Code",
           "label": "The study code",
           "perSuspect": "exactlyOne"
         },
         {
           "id": "gain",
+          "icon": "slot-money",
+          "short": "Gain",
           "label": "Gains from the death",
           "perSuspect": "exactlyOne"
         }
       ],
       "clues": {
         "in_corridor": {
+          "icon": "corridor",
+          "short": "In corridor",
           "slot": "at_nine",
           "label": "in the study corridor",
-          "count": 2
+          "count": 2,
+          "clause": "was in the study corridor at nine"
         },
         "seen_elsewhere": {
+          "icon": "eye",
+          "short": "Seen elsewhere",
           "slot": "at_nine",
           "label": "seen elsewhere at nine",
           "count": 2,
@@ -1056,29 +1068,39 @@
           "notClause": "not seen elsewhere at nine"
         },
         "had_code": {
+          "icon": "keypad",
+          "short": "Had the code",
           "slot": "door_code",
           "label": "had the study code",
           "count": 2,
           "clause": "had the study code"
         },
         "no_code": {
+          "icon": "keypad/none",
+          "short": "No code",
           "slot": "door_code",
           "label": "no study code",
           "count": 2
         },
         "inherits": {
+          "icon": "will",
+          "short": "Inherits",
           "slot": "gain",
           "label": "inherits under the will",
           "count": 1,
           "clause": "inherits under the will"
         },
         "business_gain": {
+          "icon": "briefcase",
+          "short": "Business gain",
           "slot": "gain",
           "label": "gains from the business",
           "count": 1,
           "clause": "gains from the business"
         },
         "no_gain": {
+          "icon": "coin/none",
+          "short": "No gain",
           "slot": "gain",
           "label": "gains nothing",
           "count": 2
@@ -1088,11 +1110,11 @@
         {
           "id": "poisoner",
           "label": "Poisoner",
-          "text": "Was not seen elsewhere at nine, had the study code, and either inherits under the will or gains from the business.",
+          "text": "Was in the study corridor at nine, had the study code, and either inherits under the will or gains from the business.",
           "parts": {
             "join": "all",
             "items": [
-              "Was not seen elsewhere at nine",
+              "Was in the study corridor at nine",
               "had the study code",
               "inherits under the will or gains from the business"
             ]
@@ -1100,9 +1122,7 @@
           "rule": {
             "all": [
               {
-                "not": {
-                  "has": "seen_elsewhere"
-                }
+                "has": "in_corridor"
               },
               {
                 "has": "had_code"

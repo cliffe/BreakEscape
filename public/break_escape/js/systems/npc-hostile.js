@@ -3,6 +3,7 @@ import { roomIdAtFeet, roomFloorRect } from './interaction-walls.js';
 import { CombatEvents } from '../events/combat-events.js';
 import { getNPCDirection } from './npc-sprites.js';
 import { evaluateGlobalCondition } from '../utils/global-condition.js';
+import { startingHP, configuredHostileStats as resolveConfiguredHostileStats, createHostileState as buildHostileState } from './hostile-config.js';
 
 const npcHostileStates = new Map();
 const KO_FACINGS = new Set(['down', 'up', 'left', 'right', 'down-left', 'down-right', 'up-left', 'up-right']);
@@ -40,39 +41,13 @@ function recordHostility(npcId, state) {
   hostilityRecord.set(npcId, entry);
 }
 
-// The combat numbers a scenario can set per NPC in behavior.hostile (7.1e).
-// Missing values fall back to combat-config.js in createHostileState.
-// startHP (opt-in, owner pick lodge_solved_finale): the HP the NPC starts a fight with when that is below maxHP, so its
-// health bar opens part-full ("starts weakened"). Ignored unless it is a positive number below maxHP.
-const HOSTILE_STAT_KEYS = ['attackDamage', 'maxHP', 'attackCooldown', 'attackRange', 'startHP'];
-
-/** The HP a fresh (unhurt) NPC begins with: startHP when it is a positive number below maxHP, else maxHP. */
-function startingHP(maxHP, startHP) {
-  return (typeof startHP === 'number' && startHP > 0 && startHP < maxHP) ? startHP : maxHP;
-}
-
-/**
- * The NPC's configured combat numbers: its behavior's hostile config first
- * (npc-behavior.js parseConfig), then the config passed to setNPCHostile.
- * Only positive numbers count; anything else is left out.
- */
+// Pure resolvers live in hostile-config.js; these wrappers pass the engine's own dependencies.
 function configuredHostileStats(npcId, config) {
-  const fromBehavior = window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile || {};
-  // Optional statsWhen (doom DB-J): the first row whose condition holds now
-  // overrides the base numbers it names. Read each time stats are applied, so
-  // a reload re-reads it. No key, or no match, leaves the base numbers alone.
-  let matched = {};
-  if (Array.isArray(fromBehavior.statsWhen)) {
-    const globals = window.gameState?.globalVariables || {};
-    const row = fromBehavior.statsWhen.find(r => r && typeof r === 'object' && evaluateGlobalCondition(r.condition, globals));
-    if (row) matched = row;
-  }
-  const stats = {};
-  for (const key of HOSTILE_STAT_KEYS) {
-    const value = [matched[key], fromBehavior[key], config?.[key]].find(v => typeof v === 'number' && v > 0);
-    if (value !== undefined) stats[key] = value;
-  }
-  return stats;
+  return resolveConfiguredHostileStats(npcId, config, {
+    behaviorHostile: window.npcBehaviorManager?.getBehavior?.(npcId)?.config?.hostile,
+    globals: window.gameState?.globalVariables,
+    evaluateGlobalCondition
+  });
 }
 
 /**
@@ -98,18 +73,7 @@ function applyHostileStats(state, stats) {
 }
 
 function createHostileState(npcId, config = {}) {
-  return {
-    isHostile: false,
-    currentHP: startingHP(config.maxHP || COMBAT_CONFIG.npc.defaultMaxHP, config.startHP),
-    maxHP: config.maxHP || COMBAT_CONFIG.npc.defaultMaxHP,
-    startHP: config.startHP > 0 ? config.startHP : undefined,
-    startApplied: config.startHP > 0,
-    isKO: false,
-    attackDamage: config.attackDamage || COMBAT_CONFIG.npc.defaultPunchDamage,
-    attackRange: config.attackRange || COMBAT_CONFIG.npc.defaultPunchRange,
-    attackCooldown: config.attackCooldown || COMBAT_CONFIG.npc.defaultAttackCooldown,
-    lastAttackTime: 0
-  };
+  return buildHostileState(npcId, config, { combatConfig: COMBAT_CONFIG });
 }
 
 export function initNPCHostileSystem() {

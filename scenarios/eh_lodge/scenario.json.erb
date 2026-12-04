@@ -44,7 +44,7 @@
 <% fb_figures = 2 %>            <%# robed figures for unnamed cultists, 0 to 2 (one per cultist missed): figure_1 at deduction_missed >= 1, figure_2 at >= 2 %>
 <% fb_doormen = 2 %>            <%# doormen at the stair foot when the robes latch, 0 to 2 %>
 <% fb_crowd_damage = 2 %>       <%# attackDamage of every doorman and robed figure; was 5 before live run 2 %>
-<% fb_backfire_damage = 3 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1) %>
+<% fb_backfire_damage = 4 %>    <%# attackDamage of the two backfire figures (was 6; Part 5 run 1; 3 until the cult penalty, CULT_PENALTY_PLAN §2) %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
 <% fb_stands_hp = 160 %>        <%# maxHP of the strongest Dreamer tier (was 200; live run 2) %>
 <% fb_stands_damage = 6 %>      <%# its attackDamage (12 before live run 2, then 8; 6 is every waking tier's melee since Part 5 run 1) %>
@@ -55,9 +55,54 @@
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
 <% fb_free_ward = false %>      <%# true: the ward is up on entering the undercroft in the rite tier, whatever Hargreaves's favour did %>
 <% fb_regen = { 'delayMs' => 5000, 'tickMs' => 1000, 'hpPerTick' => 2, 'capFraction' => 0.8 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); nil keeps the engine default %>
+<%# The cult penalty (CULT_PENALTY_PLAN final, 24435d3fe; owner answers 3 Dec: route a, lost scoring a, right-name tide a, fed threshold a).
+    M = deduction_wrong_calls + deduction_missed + eh_end_a + eh_end_b (a cultist's favour). At M >= cp_fed_at the rite is complete when the player goes
+    below: onClose sets lodge_fed (server-written), no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth stage at
+    dagon_post, whose cutscene names every mistake and ends LOST. A vouch brings the tide in harder than a wrong name (cp_vouched); a right name moves
+    no tide; a backfire figure is tougher (cp_backfire_hp). cp_fed = false renders the pre-penalty data (vouch 27, the right_call source, backfire
+    40 HP / 3, no fed rows, stage or LOST ending); the sim (test/js/lodge-tide-sim.test.mjs) renders both. %>
+<% cp_fed = true %>
+<% cp_fed_at = 5 %>             <%# mistakes M at which the rite is complete below (owner cp_fed_threshold a) %>
+<% cp_vouched = cp_fed ? 30 : 27 %>  <%# the vouched source's rise (1.5 ft); a wrong name stays 27 %>
+<% cp_backfire_hp = cp_fed ? 50 : 40 %>
+<% fb_backfire_damage = 3 unless cp_fed %>
+<% fed_name = 'Father Dagon in full flood' %>  <%# the fifth stage's displayName and its ink speaker (owner lodge_fed_stage_name a; DAGON_STORY_PLAN §2.9 C1) %>
+<%# The fed stage's post. Until LODGE_REDRESS_PLAN T0 rebuilds the undercroft at 20x10, the 10x10 room's centre. T0 moves it, and then points
+    the four fought tiers at it too (CULT_PENALTY §3 "one ERB local shared with the four tiers"); today they keep their far-corner post, tier_post,
+    because the 10x10 centre is within their wake of the font, the hooks and the gate. %>
+<% dagon_post = { 'x' => 5.0, 'y' => 5.0 } %>
+<% tier_post = { 'x' => 7.0, 'y' => 7.6 } %>
+<%# The minimal (w, m, a, b) with w + m + a + b >= cp_fed_at, w <= 3 innocents named, m <= 2 cultists missed: one onClose row each (sim test (a)). %>
+<%
+  fed_rows = []
+  [[false, false], [true, false], [false, true], [true, true]].each do |a, b|
+    need = cp_fed_at - (a ? 1 : 0) - (b ? 1 : 0)
+    3.downto(0) do |w|
+      m = need - w
+      next if m < 0 || m > 2
+      terms = []
+      terms << "globalVars.deduction_wrong_calls >= #{w}" if w > 0
+      terms << "globalVars.deduction_missed >= #{m}" if m > 0
+      terms << 'globalVars.eh_end_a === true' if a
+      terms << 'globalVars.eh_end_b === true' if b
+      fed_rows << terms.join(' && ')
+    end
+  end
+  # fedgate(cond): cond with "globalVars.lodge_fed !== true && " before each || alternative (the grammar has no parentheses); nil gives the bare
+  # gate. With cp_fed false it returns cond unchanged. Every Dagon tier, "Below" hint, crowd, stair and stage row or trigger reads it (CULT_PENALTY §4).
+  fedgate = lambda { |cond|
+    next cond unless cp_fed
+    next 'globalVars.lodge_fed !== true' if cond.nil?
+    cond.split(' || ').map { |alt| "globalVars.lodge_fed !== true && #{alt}" }.join(' || ')
+  }
+  # a JSON "condition" member, with its leading comma, for an action or trigger that may have none
+  fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
+%>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe handler's field brief says what marks one of the circle:\nSworn: Anyone who carries the Drowned Star sigil is sworn to the circle.\nScribe: Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.\nTidemarked: Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.\n\nA clue shown as a cult sign (the sigil, the wave tattoo, the DeepOne handle) is a mark the circle leaves. A sign alone proves nothing unless a rule above says so.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.\n\nThe key on your board shows the circle's three signs:\nSworn: Carries the Drowned Star sigil.\nScribe: Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.\nTidemarked: Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).\nA member belongs to the circle only when their row shows a whole line of the key.\n\nStakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
   "show_scenario_brief": "on_resume",
+<% if cp_fed %>  "skip_brief_popup_if_global": "lodge_fed_below",
+<% end %>
   "lighting": {
     "enabled": true,
     "defaultMode": "on",
@@ -306,7 +351,7 @@
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback" },
+            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
             "callLabel": "Lodge desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
@@ -382,27 +427,26 @@
               }
             },
             {
-              "_why": "BOARD_HINT_R1 M3: the plain reading is offered, never applied. lodge_hint_offered is a client global (the 20-minute timer or a wrong call sets it); stakes never write it (M1).",
+              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
-              "condition": "globalVars.eh_briefing_done === true && value === true && !globalVars.lodge_hint_taken && globalVars.deduction_closed !== true",
+              "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
-                "message": "If the profiles read like scripture, ask me. I'll read them plainly.",
-                "targetKnot": "plain_offer"
+                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
               }
             },
             {
-              "_why": "A wrong name (server-written deduction_wrong_calls) makes the offer at once.",
+              "_why": "A wrong name (server-written deduction_wrong_calls) sends the how-to-look line.",
               "eventPattern": "global_variable_changed:deduction_wrong_calls",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             },
             {
               "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
               "eventPattern": "global_variable_changed:deduction_missed",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             }
@@ -3154,7 +3198,7 @@
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": 40, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_b",
@@ -3164,13 +3208,13 @@
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": 40, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_manifest_dim",
           "displayName": "The shadow of Dagon",
           "npcType": "person",
-          "position": { "x": 7.0, "y": 7.6 },
+          "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "male_spy_v2",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
@@ -3189,7 +3233,7 @@
           "id": "ded_l_manifest_waking",
           "displayName": "Dagon",
           "npcType": "person",
-          "position": { "x": 7.0, "y": 7.6 },
+          "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "male_spy_v2",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
@@ -3208,7 +3252,7 @@
           "id": "ded_l_manifest_risen",
           "displayName": "Dagon of the Deep",
           "npcType": "person",
-          "position": { "x": 7.0, "y": 7.6 },
+          "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "male_spy_v2",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
@@ -3227,7 +3271,7 @@
           "id": "ded_l_manifest_stands",
           "displayName": "Father Dagon",
           "npcType": "person",
-          "position": { "x": 7.0, "y": 7.6 },
+          "position": { "x": <%= tier_post['x'] %>, "y": <%= tier_post['y'] %> },
           "spriteSheet": "male_spy_v2",
           "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
@@ -3241,7 +3285,34 @@
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
-        }
+        }<% if cp_fed %>,
+        <%# The cult penalty's fifth stage (CULT_PENALTY §3, route a): not hostile, no KO global, so the tide gate stays "NOT ARMED". Shown only by
+            t_lodge_fed_scene; its one mapping opens the cutscene (knot fed) when lodge_fed_speaks is set. Stand-in art until the Dagon sprite lands
+            (CP-A swaps spriteSheet and spriteTalk). %>
+        {
+          "id": "ded_l_manifest_fed",
+          "displayName": "<%= fed_name %>",
+          "npcType": "person",
+          "position": { "x": <%= dagon_post['x'] %>, "y": <%= dagon_post['y'] %> },
+          "spriteSheet": "male_spy_v2",
+          "spriteTalk": "assets/characters/male_hacker_hood_v2_talk.png",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
+          "currentKnot": "fed",
+          "spriteStyle": { "glow": "#4fbf9a", "glowStrength": 4, "flicker": true },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:lodge_fed_speaks",
+              "condition": "value === true",
+              "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
+              "conversationMode": "person-chat",
+              "targetKnot": "fed",
+              "disableClose": true,
+              "endingCheck": false
+            }
+          ]
+        }<% end %>
       ],
       "objects": [
         {
@@ -3314,40 +3385,8 @@
   <%# L7 (plan 10.3, 11). The ending: the tide gate's completionActions set lodge_ending, and this cue rolls the credits. Nothing says MISSION COMPLETE (DL9(h)): a neutral
       header, the cyber credits theme and a neutral ticker (eh_credits: outside the campaign). Outcome parity (DL32(c)): the walked-free and thrown-out lines exist for all five
       members. Every line reads the exported mirrors (eh_lodge_tide, written at Finish by onClose), the outcome globals or the sigil choice, never a doom_threshold_ latch. %>
-  "creditsTheme": "cyber",
-  "creditsOverlay": {
-    "operation": "MEMBERS' NIGHT",
-    "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
-  },
-  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide"],
-  "music": {
-    "events": [
-      {
-        "trigger": "global_variable_changed:lodge_ending",
-        "condition": "value === true",
-        "playlist": "end",
-        "autoStop": true,
-        "disableClose": true,
-        "fade": true,
-        "headerText": "CASE CLOSED",
-        "statusText": "CLOSED",
-        "closingCard": {
-          "lines": [
-            { "text": "The tide went out the way it came in." },
-            { "text": "In the morning the harbour office logged a high water that nobody had forecast." }
-          ]
-        },
-        "credits": [
-          { "text": "CASE CLOSED", "style": "title" },
-          { "text": "MEMBERS' NIGHT", "style": "subtitle" },
-          { "text": "" },
-          { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
-          { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
-          { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
-          { "text": "What would have stopped the desk-line call: ringing back on a number you already know, never the one the caller gives.", "style": "entry", "condition": "globalVars.lodge_desk_code_given === true" },
-          { "text": "Slack water.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
-          { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
-          { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
+<%# The per-member credits lines, shared by the win and the LOST endings (DL32(c) parity in both). %>
+<% member_credits = <<-'CREDITS'.chomp
           { "text": "You faced Harriet Quayle, and named her.", "style": "entry", "condition": "globalVars.lodge_sigil_confront === true" },
           { "text": "You had Harriet Quayle taken before the rite.", "style": "entry", "condition": "globalVars.lodge_sigil_taken === true" },
           { "text": "Prof. Harriet Quayle walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty'" },
@@ -3374,11 +3413,75 @@
           { "text": "You fetched Delphine Oduya's umbrella, and the buyer's money paid for one more voice.", "style": "warning", "condition": "globalVars.eh_end_b === true" },
           { "text": "Tomasz Wrona showed you the sea door, and you knew the way in from the water.", "style": "entry", "condition": "globalVars.eh_sea_door_known === true" },
           { "text": "Mei Lin Hargreaves's charm went down the stair with you.", "style": "entry", "condition": "globalVars.eh_player_warded === true" },
+CREDITS
+%>
+  "creditsTheme": "cyber",
+  "creditsOverlay": {
+    "operation": "MEMBERS' NIGHT",
+    "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
+  },
+  "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide"],
+  "music": {
+    "events": [
+      {
+        "trigger": "global_variable_changed:lodge_ending",
+        "condition": "value === true<% if cp_fed %> && globalVars.lodge_lost !== true<% end %>",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "headerText": "CASE CLOSED",
+        "statusText": "CLOSED",
+        "closingCard": {
+          "lines": [
+            { "text": "The tide went out the way it came in." },
+            { "text": "In the morning the harbour office logged a high water that nobody had forecast." }
+          ]
+        },
+        "credits": [
+          { "text": "CASE CLOSED", "style": "title" },
+          { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "" },
+          { "text": "The circle was too few, and the sea took Dagon back.", "style": "entry", "condition": "globalVars.eh_lodge_missed === 0" },
+          { "text": "The circle still had voices to spare.", "style": "warning", "condition": "globalVars.eh_lodge_missed !== 0" },
+          { "text": "What would have stopped the forum lure: MFA on the forum host, and not sharing the admin login.", "style": "entry", "condition": "globalVars.lodge_lure_forum_landed === true" },
+          { "text": "What would have stopped the desk-line call: ringing back on a number you already know, never the one the caller gives.", "style": "entry", "condition": "globalVars.lodge_desk_code_given === true" },
+          { "text": "Slack water.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
+          { "text": "The tide came in early.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
+          { "text": "Full tide. It very nearly had you.", "style": "warning", "condition": "globalVars.eh_lodge_tide === 3" },
+<%= member_credits %>
           { "text": "Your handler: Dagon's gone back down. I'll file him under weather.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 0" },
           { "text": "Your handler: He's gone back down, at least. I'll write that down, and nobody will believe it.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 1 || globalVars.eh_lodge_tide === 2" },
           { "text": "Your handler: You walked away from Father Dagon. I'd rather not do that again.", "style": "entry", "condition": "globalVars.eh_lodge_tide === 3" }
         ]
-      }
+      }<% if cp_fed %>,
+      <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
+          win above (that one needs lodge_lost !== true; this one lodge_ending !== true and the server-written lodge_fed). THREAT ACTIVE in red
+          (outcome active), no "Case closed" line, and the aim's own screen defers to this one (conclusionScreen.deferToMusic). %>
+      {
+        "trigger": "global_variable_changed:lodge_lost",
+        "condition": "value === true && globalVars.lodge_fed === true && globalVars.lodge_ending !== true",
+        "playlist": "end",
+        "autoStop": true,
+        "disableClose": true,
+        "fade": true,
+        "outcome": "active",
+        "caseClosedLine": false,
+        "headerText": "THE RITE WAS FINISHED",
+        "statusText": "LOST",
+        "closingCard": {
+          "lines": [
+            { "text": "The rite was finished. Father Dagon took the lodge and everything in it." }
+          ]
+        },
+        "credits": [
+          { "text": "THE RITE WAS FINISHED", "style": "title" },
+          { "text": "MEMBERS' NIGHT", "style": "subtitle" },
+          { "text": "" },
+          { "text": "Dagon fed on every mistake.", "style": "warning" },
+<%= member_credits.sub(/,\z/, '') %>
+        ]
+      }<% end %>
     ]
   },
   "logSources": {
@@ -4219,7 +4322,7 @@
         "guilty": "Cultist",
         "clear": "Not a cultist"
       },
-      "markedLabel": "cult sign",
+      "boardView": "icons",
       "suspects": [
         "ded_l_quayle",
         "ded_l_menon",
@@ -4231,17 +4334,23 @@
         {
           "id": "where",
           "label": "Where they were when the vestry opened (21:13, the tide bell)",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-where",
+          "short": "Where"
         },
         {
           "id": "online",
           "label": "Who they are online",
-          "perSuspect": "exactlyOne"
+          "perSuspect": "exactlyOne",
+          "icon": "slot-online",
+          "short": "Online"
         },
         {
           "id": "have",
           "label": "What they have",
-          "perSuspect": "oneOrMore"
+          "perSuspect": "oneOrMore",
+          "icon": "slot-has",
+          "short": "Has"
         }
       ],
       "clues": {
@@ -4249,77 +4358,97 @@
           "slot": "where",
           "label": "At the vestry door",
           "count": 2,
-          "clause": "was at the vestry door when the tide bell rang"
+          "clause": "was at the vestry door when the tide bell rang",
+          "icon": "door-vestry",
+          "short": "Vestry door"
         },
         "in_hall": {
           "slot": "where",
           "label": "In the Great Hall",
           "count": 2,
-          "clause": "was in the Great Hall when the tide bell rang"
+          "clause": "was in the Great Hall when the tide bell rang",
+          "icon": "hall",
+          "short": "Great Hall"
         },
         "on_terrace": {
           "slot": "where",
           "label": "Out on the terrace",
           "count": 1,
-          "clause": "was out on the terrace when the tide bell rang"
+          "clause": "was out on the terrace when the tide bell rang",
+          "icon": "terrace",
+          "short": "Terrace"
         },
         "posts_as_deepone": {
           "slot": "online",
           "label": "Posts as DeepOne",
-          "marked": true,
           "count": 2,
-          "clause": "posts as DeepOne"
+          "clause": "posts as DeepOne",
+          "icon": "handle-fin",
+          "short": "DeepOne"
         },
         "own_name": {
           "slot": "online",
           "label": "Posts under their own name",
           "count": 2,
-          "clause": "posts under their own name"
+          "clause": "posts under their own name",
+          "icon": "name-tag",
+          "short": "Own name"
         },
         "not_on_forum": {
           "slot": "online",
           "label": "Not on the forum",
           "count": 1,
-          "clause": "is not on the forum"
+          "clause": "is not on the forum",
+          "icon": "forum/none",
+          "short": "Not on forum"
         },
         "drowned_sigil": {
           "slot": "have",
           "label": "The Drowned Star sigil",
-          "marked": true,
           "count": 1,
-          "clause": "carries the Drowned Star sigil"
+          "clause": "carries the Drowned Star sigil",
+          "icon": "sigil",
+          "short": "Drowned Star"
         },
         "wave_tattoo": {
           "slot": "have",
           "label": "Wave tattoo",
-          "marked": true,
           "count": 2,
-          "clause": "has a wave tattoo"
+          "clause": "has a wave tattoo",
+          "icon": "wave-tattoo",
+          "short": "Wave tattoo"
         },
         "codex_leaf": {
           "slot": "have",
           "label": "A leaf of the Codex, or a copy of one",
           "count": 2,
-          "clause": "holds a leaf of the Codex, or a copy of one"
+          "clause": "holds a leaf of the Codex, or a copy of one",
+          "icon": "leaf",
+          "short": "Codex leaf"
         },
         "hip_flask": {
           "slot": "have",
           "label": "Hip flask",
           "count": 1,
-          "clause": "carries a hip flask"
+          "clause": "carries a hip flask",
+          "icon": "flask",
+          "short": "Hip flask"
         },
         "spare_keys": {
           "slot": "have",
           "label": "Lodge spare keys",
           "count": 1,
-          "clause": "holds the lodge spare keys"
+          "clause": "holds the lodge spare keys",
+          "icon": "keyring",
+          "short": "Spare keys"
         }
       },
       "profiles": [
         {
           "id": "sworn",
           "label": "Sworn",
-          "text": "Anyone who carries the Drowned Star sigil is sworn to the circle.",
+          "text": "Carries the Drowned Star sigil.",
+          "parts": { "join": "all", "items": ["Carries the Drowned Star sigil"] },
           "rule": {
             "has": "drowned_sigil"
           }
@@ -4327,7 +4456,8 @@
         {
           "id": "scribe",
           "label": "Scribe",
-          "text": "Anyone who posts as DeepOne and holds a leaf of the Codex, or a copy of one. The DeepOne login has been shared, so the handle alone proves nothing.",
+          "text": "Posts as DeepOne, and holds a leaf of the Codex, or a copy of one.",
+          "parts": { "join": "all", "items": ["Posts as DeepOne", "holds a leaf of the Codex, or a copy of one"] },
           "rule": {
             "all": [
               {
@@ -4342,7 +4472,8 @@
         {
           "id": "tidemarked",
           "label": "Tidemarked",
-          "text": "Anyone with the wave tattoo who was at the vestry door when the tide bell rang at 21:13 and it was opened.",
+          "text": "Has a wave tattoo, and was at the vestry door when the tide bell rang (21:13).",
+          "parts": { "join": "all", "items": ["Has a wave tattoo", "was at the vestry door when the tide bell rang (21:13)"] },
           "rule": {
             "all": [
               {
@@ -4379,11 +4510,11 @@
       "stakes": {
         "rigidity": "costly",
         "disclosure": "brief",
-        "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in just as fast. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Watch the tide.",
+        "briefText": "Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.",
         "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
-        "onRightGuilty": [
+        "onRightGuilty": [<% unless cp_fed %>
           { "type": "doom_add", "source": "right_call", "condition": "globalVars.deduction_closed !== true" }
-        ],
+        <% end %>],
         "onWrongGuilty": [
           { "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }
         ],
@@ -4529,25 +4660,26 @@
           { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door swings on its chain.", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
-          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "globalVars.deduction_solved === true" },
-          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_waking"], "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
-          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_risen"], "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
-          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"], "condition": "globalVars.doom_threshold_rite === true" },
+<% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
+<% end %><% end %>          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
+          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_waking"], "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true') %>" },
+          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_risen"], "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
+          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_stands"], "condition": "<%= fedgate.call('globalVars.doom_threshold_rite === true') %>" },
           { "type": "lighting_dip", "level": 0.5, "ms": 3000, "condition": "globalVars.deduction_solved === true" },
-          { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "globalVars.deduction_missed === 0" },
-          { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up.", "condition": "globalVars.deduction_solved === true" },
-          { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true" },
-          { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet.", "condition": "globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true" },
-          { "type": "hint", "title": "Below", "message": "Father Dagon stands in the circle. The water is at the top of the gauge.", "condition": "globalVars.doom_threshold_rite === true" },
+          { "type": "hint", "title": "Below", "message": "The chant is thin and ragged. There are gaps in the circle.", "condition": "<%= fedgate.call('globalVars.deduction_missed === 0') %>" },
+          { "type": "hint", "title": "Below", "message": "Too few voices called. Only the shadow of Dagon came up.", "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
+          { "type": "hint", "title": "Below", "message": "Below, the font is brimming. Dagon is waking.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true') %>" },
+          { "type": "hint", "title": "Below", "message": "Dagon has risen out of the font. The stairs are wet.", "condition": "<%= fedgate.call('globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true') %>" },
+          { "type": "hint", "title": "Below", "message": "Father Dagon stands in the circle. The water is at the top of the gauge.", "condition": "<%= fedgate.call('globalVars.doom_threshold_rite === true') %>" },
 
-<% unless fb_staged %><% if fb_figures >= 1 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "globalVars.deduction_missed >= 1" },
-<% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "globalVars.deduction_missed >= 2" },
-<% end %><% end %><% if fb_doormen >= 1 %>          { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "globalVars.doom_threshold_robes === true" },
-          { "type": "set_global", "key": "lodge_stair_held", "value": true, "condition": "globalVars.doom_threshold_robes === true" },
-          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. They do not follow you up the stair: step back into the vestry to catch your breath.", "condition": "globalVars.doom_threshold_robes === true" },
-          { "type": "hint", "title": "The sea door", "message": "The doormen face the stair. The sea door comes in behind them.", "condition": "globalVars.doom_threshold_robes === true && globalVars.eh_sea_door_known" },
-<% end %><% unless fb_staged %>          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "globalVars.eh_end_a" },
-          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" },
+<% unless fb_staged %><% if fb_figures >= 1 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_1"], "condition": "<%= fedgate.call('globalVars.deduction_missed >= 1') %>" },
+<% end %><% if fb_figures >= 2 %>          { "type": "reveal_hostiles", "npcs": ["ded_l_robed_figure_2"], "condition": "<%= fedgate.call('globalVars.deduction_missed >= 2') %>" },
+<% end %><% end %><% if fb_doormen >= 1 %>          { "type": "reveal_hostiles", "npcs": [<%= (1..fb_doormen).map { |i| %Q("ded_l_robed_doorman_#{i}") }.join(', ') %>], "condition": "<%= fedgate.call('globalVars.doom_threshold_robes === true') %>" },
+          { "type": "set_global", "key": "lodge_stair_held", "value": true, "condition": "<%= fedgate.call('globalVars.doom_threshold_robes === true') %>" },
+          { "type": "hint", "title": "The stair", "message": "Two robed doormen hold the foot of the vestry stair. Every bad call tonight put robes on these steps. They do not follow you up the stair: step back into the vestry to catch your breath.", "condition": "<%= fedgate.call('globalVars.doom_threshold_robes === true') %>" },
+          { "type": "hint", "title": "The sea door", "message": "The doormen face the stair. The sea door comes in behind them.", "condition": "<%= fedgate.call('globalVars.doom_threshold_robes === true && globalVars.eh_sea_door_known') %>" },
+<% end %><% unless fb_staged %>          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "<%= fedgate.call('globalVars.eh_end_a') %>" },
+          { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "<%= fedgate.call('globalVars.eh_end_b') %>" },
 <% end %>
           { "type": "set_global", "key": "eh_lodge_wrong_calls", "value": 0, "condition": "globalVars.deduction_wrong_calls === 0" },
           { "type": "set_global", "key": "eh_lodge_wrong_calls", "value": 1, "condition": "globalVars.deduction_wrong_calls === 1" },
@@ -4659,15 +4791,15 @@
         }
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
-      "countsView": "grid",
-      "showMarked": "globalVars.lodge_hint_taken === true",
       "nudge": false,
+      "countTip": true,
       "strings": {
+        "keyHeading": "The circle's signs",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
-        "truthGuiltyCount": "The evidence says: <noun>. When you named them, nothing you held had shown it yet.",
+        "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
         "headingWhy": "What the full file shows",
         "heldNone": "Not a scrap on <name>."
       },
@@ -5083,7 +5215,7 @@
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "The tide is rising in the undercroft. At full tide, Dagon comes up through the font. Mistakes bring it in sooner.",
+    "description": "Wrong names and vouching for the circle bring the tide in; clearing an innocent draws it back. Each mark makes Dagon stronger. Click the gauge for the marks.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
@@ -5095,35 +5227,37 @@
     "expectMinutes": 45,
     "sources": {
       "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3, "toast": false },
-      "vouched": { "amount": 27, "reason": "You vouched for one of the circle", "repeat": 2, "toast": false },
-      "right_call": { "amount": 1, "reason": "You named one of the circle, and word gets round that someone is asking", "repeat": 5, "toast": false },
+      "vouched": { "amount": <%= cp_vouched %>, "reason": "You vouched for one of the circle", "repeat": 2, "toast": false },
+<% unless cp_fed %>      "right_call": { "amount": 1, "reason": "You named one of the circle, and word gets round that someone is asking", "repeat": 5, "toast": false },
+<% end %>
       "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3, "toast": false },
       "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
     },
     "thresholds": [
       {
-        "id": "stirs", "at": 50, "label": "The circle stirs", "icon": "wave",
-        "toast": "Your handler: \"The tide's turned early. They've moved the rite up.\"",
+        "id": "stirs", "at": 50, "label": "Wave: the circle stirs (Dagon wakes stronger)", "icon": "wave",
+        "toast": "Your handler: \"Past the wave on your gauge. The tide's turned early: Dagon wakes stronger.\"",
         "actions": []
       },
       {
-        "id": "robes", "at": 70, "label": "Robes on the stairs", "icon": "eye",
-        "toast": "Your handler: \"Another foot. There are robes on the vestry stairs now.\"",
+        "id": "robes", "at": 70, "label": "Eye: robes on the stair", "icon": "eye",
+        "toast": "Your handler: \"Past the eye: robes on the vestry stairs now.\"",
         "actions": []
       },
       {
-        "id": "rite", "at": 100, "label": "The rite begins", "icon": "skull",
+        "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
+        "toast": "Your handler: \"The skull: the rite has begun.\"",
         "actions": [
           {
             "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
-            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Any of the circle you haven't named will be down there.",
+            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Any of the circle you haven't named will be down there. Every mistake tonight is down there with Dagon.",
             "cancelLabel": "Name someone first",
             "confirmLabel": "Go below",
             "onConfirm": [ { "type": "verdict_close" } ]
           },
           {
             "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle && globalVars.deduction_verdict_ded_l_menon && globalVars.deduction_verdict_ded_l_oduya && globalVars.deduction_verdict_ded_l_wrona && globalVars.deduction_verdict_ded_l_hargreaves",
-            "text": "The water's in the undercroft. Every member has a verdict. Nothing up here can change now.",
+            "text": "The water's in the undercroft. Every member has a verdict. Nothing up here can change now. Every mistake tonight is down there with Dagon.",
             "cancelLabel": "One moment",
             "confirmLabel": "Go below",
             "onConfirm": [ { "type": "verdict_close" } ]
@@ -5132,19 +5266,8 @@
       }
     ]
   },
-  "timers": [
-    {
-      "id": "lodge_hint_offer_t",
-      "_why": "BOARD_HINT_R1 step 4: twenty minutes after the briefing the handler offers the plain reading, unless he already has or it was taken. Wall time, no HUD countdown.",
-      "startOnGlobal": "eh_briefing_done",
-      "delayMs": 1200000,
-      "condition": "!globalVars.lodge_hint_offered && !globalVars.lodge_hint_taken",
-      "setGlobal": { "lodge_hint_offered": true }
-    }
-  ],
   "globalVariables": {
     "lodge_hint_offered": false,
-    "lodge_hint_taken": false,
     "doom_level": <%= doom_start %>,
     "doom_threshold_stirs": false,
     "doom_threshold_robes": false,
@@ -5165,7 +5288,12 @@
     "lodge_gate_closed": false,
     "lodge_rite_ended": false,
     "lodge_ending": false,
-    "lodge_sigil_confront": false,
+<% if cp_fed %>    "lodge_fed": false,
+    "lodge_fed_below": false,
+    "lodge_fed_speaks": false,
+    "lodge_fed_chat_open": false,
+    "lodge_lost": false,
+<% end %>    "lodge_sigil_confront": false,
     "lodge_sigil_taken": false,
     "eh_lodge_wrong_calls": 0,
     "eh_lodge_missed": 0,
@@ -5455,11 +5583,14 @@
       "unlockCondition": { "globalVariable": "lodge_gone_below" },
       "missionConclusion": true,
       "concludeRequires": {},
-      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED", "statusText": "CLOSED" } },
+      "conclusionScreen": { "type": "bond_visualiser", "bondVisualiserOpts": { "headerText": "CASE CLOSED", "statusText": "CLOSED" }<% if cp_fed %>, "deferToMusic": true<% end %> },
       "tasks": [
         { "taskId": "lodge_go_down", "title": "Go down to the undercroft (the vestry stair, or the sea door if you know of it)", "type": "enter_room", "targetRoom": "lodge_undercroft", "status": "active" },
         { "taskId": "lodge_find_gate", "title": "Find the tide gate", "type": "manual", "status": "active" },
-        { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active" }
+        { "taskId": "lodge_close_gate", "title": "Close the tide gate", "type": "manual", "status": "active"<% if cp_fed %>, "refuseWhenServerGlobal": "lodge_fed"<% end %> }<% if cp_fed %>,
+        <%# CULT_PENALTY §4 (E-A1): the LOST path. Hidden (locked) unless the rite was fed; completed by t_lodge_fed_lost, which the server allows only
+            with the server-written lodge_fed; it skips the gate tasks so the aim concludes with gaps, and neither counts it nor credits the aim. %>
+        { "taskId": "lodge_rite_lost", "title": "Get out", "type": "manual", "status": "locked", "optional": true, "requireServerGlobal": "lodge_fed", "skipsOnComplete": ["lodge_find_gate", "lodge_close_gate"], "endingCheck": false, "scored": false, "conclusionCredit": false }<% end %>
       ]
     }
   ],
@@ -6575,9 +6706,18 @@
     {
       "id": "t_lodge_sea_hint",
       "on": "room_entered:lodge_sea_steps",
-      "once": true,
+      "once": true<%= fedcond.call(nil) %>,
       "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. The chanting is ahead of you, and it faces the other way." } ]
     },
+<% if cp_fed %>    {
+      "id": "t_lodge_sea_hint_fed",
+      "on": "room_entered:lodge_sea_steps",
+      "once": true,
+      "condition": "globalVars.lodge_fed === true",
+      "_why": "CULT_PENALTY §4: the sea hint's fed variant. Nobody is chanting below: the rite is complete.",
+      "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. Below, the chanting has stopped." } ]
+    },
+<% end %>
     {
       "id": "t_lodge_not_by_sea",
       "on": "room_entered:lodge_vestry",
@@ -6589,7 +6729,7 @@
       "id": "t_lodge_stair_wake",
       "on": "room_entered:lodge_undercroft",
       "once": false,
-      "condition": "globalVars.lodge_stair_held === true && globalVars.eh_by_sea !== true && globalVars.lodge_stair_clear !== true",
+      "condition": "<%= fedgate.call('globalVars.lodge_stair_held === true && globalVars.eh_by_sea !== true && globalVars.lodge_stair_clear !== true') %>",
       "_why": "L7 follow-ups S4: with fb_sea_hold the doormen sleep at the south-west stair foot, outside the 3.5-tile wake of the stair arrival, so a robes player who came down the vestry stair without passing the hooks would never meet them, the stair would never be clear and the circle would never turn. Coming in by the stair with the stair held starts the doormen's deferred patrol: they walk up from the foot into their own wake and chase. A sea-door arrival (eh_by_sea) leaves them asleep. The robes mark always costs the stair player its doormen.",
       "actions": [
 <% (1..fb_doormen).each do |i| %>        { "type": "start_patrol", "npc": "ded_l_robed_doorman_<%= i %>" }<%= i < fb_doormen ? ',' : '' %>
@@ -6601,18 +6741,18 @@
       "once": true,
       "actions": [
         { "type": "complete_task", "taskId": "lodge_find_gate", "condition": "globalVars.eh_gate_known" },
-        { "type": "set_global", "key": "lodge_ward_up", "value": true, "condition": "globalVars.eh_player_warded" },
-<% if fb_free_ward %>        { "type": "set_global", "key": "lodge_ward_up", "value": true, "condition": "globalVars.doom_threshold_rite === true" },
-<% end %>        { "type": "hint", "title": "The ward", "message": "Hargreaves's charm is warm in your hand. It will turn the first wave.", "condition": "globalVars.eh_player_warded" },
-        { "type": "hint", "title": "Behind the circle", "message": "They are all facing the stairs. You have come in behind them.", "condition": "globalVars.eh_by_sea && globalVars.doom_threshold_robes === true" },
-        { "type": "hint", "title": "Behind the circle", "message": "The shadow of Dagon has not seen you. It is watching the stairs.", "condition": "globalVars.eh_by_sea && globalVars.deduction_solved === true" }
+        { "type": "set_global", "key": "lodge_ward_up", "value": true, "condition": "<%= fedgate.call('globalVars.eh_player_warded') %>" },
+<% if fb_free_ward %>        { "type": "set_global", "key": "lodge_ward_up", "value": true, "condition": "<%= fedgate.call('globalVars.doom_threshold_rite === true') %>" },
+<% end %>        { "type": "hint", "title": "The ward", "message": "Hargreaves's charm is warm in your hand. It will turn the first wave.", "condition": "<%= fedgate.call('globalVars.eh_player_warded') %>" },
+        { "type": "hint", "title": "Behind the circle", "message": "They are all facing the stairs. You have come in behind them.", "condition": "<%= fedgate.call('globalVars.eh_by_sea && globalVars.doom_threshold_robes === true') %>" },
+        { "type": "hint", "title": "Behind the circle", "message": "The shadow of Dagon has not seen you. It is watching the stairs.", "condition": "<%= fedgate.call('globalVars.eh_by_sea && globalVars.deduction_solved === true') %>" }
       ]
     },
 <% if fb_staged %>    {
       "id": "t_lodge_stage_open",
       "on": "room_entered:lodge_undercroft",
       "once": true,
-      "condition": "globalVars.lodge_stair_held !== true || globalVars.eh_by_sea === true",
+      "condition": "<%= fedgate.call('globalVars.lodge_stair_held !== true || globalVars.eh_by_sea === true') %>",
       "_why": "Plan 10.2 staging: no doormen hold the stair (the robes never latched), or the player came in by the sea door behind them: the stair foot is no obstacle, so the circle turns at once.",
       "actions": [ { "type": "set_global", "key": "lodge_stair_clear", "value": true } ]
     },
@@ -6621,7 +6761,8 @@
       "on": "global_variable_changed:lodge_ko_doorman_1",
       "where": { "value": true },
       "once": true,
-<% if fb_doormen >= 2 %>      "condition": "globalVars.lodge_ko_doorman_2 === true",
+<% if fb_doormen >= 2 %>      "condition": "<%= fedgate.call('globalVars.lodge_ko_doorman_2 === true') %>",
+<% elsif cp_fed %>      "condition": "<%= fedgate.call(nil) %>",
 <% end %>      "actions": [ { "type": "set_global", "key": "lodge_stair_clear", "value": true } ]
     },
 <% end %><% if fb_doormen >= 2 %>    {
@@ -6629,14 +6770,14 @@
       "on": "global_variable_changed:lodge_ko_doorman_2",
       "where": { "value": true },
       "once": true,
-      "condition": "globalVars.lodge_ko_doorman_1 === true",
+      "condition": "<%= fedgate.call('globalVars.lodge_ko_doorman_1 === true') %>",
       "actions": [ { "type": "set_global", "key": "lodge_stair_clear", "value": true } ]
     },
 <% end %>    {
       "id": "t_lodge_stage_circle",
       "on": "global_variable_changed:lodge_stair_clear",
       "where": { "value": true },
-      "once": true,
+      "once": true<%= fedcond.call(nil) %>,
       "_why": "Plan 10.2 staging, beat 2: the circle's own figures (one per unnamed cultist) step out only once the stair foot is clear. The dip is the telegraph that shows at once (a hint can wait behind the two toasts on screen).",
       "actions": [
 <% if fb_figures >= 1 %>        { "type": "lighting_dip", "level": 0.6, "ms": 1200, "condition": "globalVars.deduction_missed >= 1" },
@@ -6662,7 +6803,8 @@
       "on": "global_variable_changed:lodge_ko_figure_1",
       "where": { "value": true },
       "once": true,
-<% if fb_figures >= 2 %>      "condition": "globalVars.deduction_missed < 2 || globalVars.lodge_ko_figure_2 === true",
+<% if fb_figures >= 2 %>      "condition": "<%= fedgate.call('globalVars.deduction_missed < 2 || globalVars.lodge_ko_figure_2 === true') %>",
+<% elsif cp_fed %>      "condition": "<%= fedgate.call(nil) %>",
 <% end %>      "actions": [ { "type": "set_global", "key": "lodge_circle_clear", "value": true } ]
     },
 <% end %><% if fb_figures >= 2 %>    {
@@ -6670,7 +6812,7 @@
       "on": "global_variable_changed:lodge_ko_figure_2",
       "where": { "value": true },
       "once": true,
-      "condition": "globalVars.lodge_ko_figure_1 === true",
+      "condition": "<%= fedgate.call('globalVars.lodge_ko_figure_1 === true') %>",
       "actions": [ { "type": "set_global", "key": "lodge_circle_clear", "value": true } ]
     },
 <% end %>    {
@@ -6678,11 +6820,11 @@
       "on": "global_variable_changed:lodge_circle_clear",
       "where": { "value": true },
       "once": true,
-      "condition": "globalVars.eh_end_a || globalVars.eh_end_b",
+      "condition": "<%= fedgate.call('globalVars.eh_end_a || globalVars.eh_end_b') %>",
       "_why": "Plan 10.2 staging, beat 3: a favour that backfired (eh_end_a, eh_end_b, server-written) sends its robed figure, after the circle's own are down. Read on the client from the mirrored globals.",
       "actions": [
         { "type": "lighting_dip", "level": 0.6, "ms": 1200 },
-        { "type": "hint", "title": "The favours", "message": "More robes step out of the dark. A favour you did tonight sent them.", "condition": "globalVars.eh_end_a || globalVars.eh_end_b" },
+        { "type": "hint", "title": "The favours", "message": "More robes step out of the dark. A favour you did tonight sent them, and each one weighs on the circle like a wrong name.", "condition": "globalVars.eh_end_a || globalVars.eh_end_b" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_a"], "condition": "globalVars.eh_end_a" },
         { "type": "reveal_hostiles", "npcs": ["ded_l_backfire_b"], "condition": "globalVars.eh_end_b" }
       ]
@@ -6713,6 +6855,40 @@
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. The gate's yours." } ]
-    }
-  ]
+    }<% if cp_fed %>,
+    <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
+        stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
+        Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.
+        TODO(LODGE_REDRESS_PLAN rev 6, T0): a trigger zone about 3 tiles into the room as a second writer of lodge_fed_speaks
+        (condition lodge_fed_below === true && lodge_fed_speaks !== true), once the zone engine key exists; until then the 6 s timer is the only one. %>
+    {
+      "id": "t_lodge_fed_scene",
+      "on": "room_entered:lodge_undercroft",
+      "once": false,
+      "condition": "globalVars.lodge_fed === true && globalVars.lodge_fed_below !== true",
+      "actions": [
+        { "type": "lighting_dip", "level": 0.3, "ms": 3000 },
+        { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_fed"] },
+        { "type": "set_global", "key": "lodge_fed_below", "value": true, "syncSoon": true }
+      ]
+    },
+    {
+      "id": "t_lodge_fed_lost",
+      "on": "global_variable_changed:lodge_lost",
+      "where": { "value": true },
+      "once": true,
+      "condition": "globalVars.lodge_fed === true",
+      "_why": "CULT_PENALTY §3 beat 5: the cutscene's last line (or a fallback timer) sets lodge_lost; the hidden LOST task completes (the server checks lodge_fed) and skips the gate tasks, so the aim concludes and the LOST music event takes the screen.",
+      "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
+    }<% end %>
+  ]<% if cp_fed %>,
+  <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
+      so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
+      line sets lodge_fed_chat_open; the fallback must not cut a voiced chat off); the 90 s backstop catches a chat that opened and never closed,
+      and is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. %>
+  "timers": [
+    { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
+    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_below", "delayMs": 90000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } }
+  ]<% end %>
 }

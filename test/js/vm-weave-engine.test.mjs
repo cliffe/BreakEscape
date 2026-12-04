@@ -321,11 +321,13 @@ test('R13: NPC behaviour updates stop and NPCs stand still while on the VM, then
     writeFileSync(join(dir, 'pathfinding-stub.mjs'), 'export class NPCPathfindingManager {}');
     writeFileSync(join(dir, 'combat-config.mjs'), readFileSync(join(js, 'config/combat-config.js'), 'utf8'));
     writeFileSync(join(dir, 'npc-chase-leash.mjs'), readFileSync(join(js, 'systems/npc-chase-leash.js'), 'utf8'));
+    writeFileSync(join(dir, 'hostile-config.mjs'), readFileSync(join(js, 'systems/hostile-config.js'), 'utf8'));
     writeFileSync(join(dir, 'fight-styles.mjs'), readFileSync(join(js, 'systems/fight-styles.js'), 'utf8'));
     writeFileSync(join(dir, 'npc-behavior.mjs'), readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8')
         .replace("'../utils/constants.js'", "'./constants-stub.mjs'")
         .replace("'./npc-pathfinding.js'", "'./pathfinding-stub.mjs'")
         .replace("'../config/combat-config.js'", "'./combat-config.mjs'")
+        .replace("'./hostile-config.js'", "'./hostile-config.mjs'")
         .replace("'./npc-chase-leash.js'", "'./npc-chase-leash.mjs'")
         .replace("'./fight-styles.js'", "'./fight-styles.mjs'"));
     const log = console.log; console.log = () => {};
