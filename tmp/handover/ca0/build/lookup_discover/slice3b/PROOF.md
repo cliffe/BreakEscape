@@ -63,3 +63,20 @@ Driver: scratchpad r8work/drive2.mjs (drive.mjs plus chat, key and auto steps), 
 Pre-defend seeds (done through defend, defend_complete true) show the existing "Before the debrief" step-away card ("Go to their desk" / "Straight to the debrief"); pressing "Straight to the debrief" in such a game would be the quick route to the ending check but the Ross, Craig and printout tasks are then open, not skipped.
 
 Other: corner card has no tag chip (already noted); inbox state does not survive a page reload except partially (message states restore oddly after reload), so run the whole inbox in one browser run.
+
+## 3c: ca16 defend, inbox, ending warning, conclusion (CA0 Haiku agent, 4 Dec, server :3467, slot f, branch head cad2951be6)
+
+Games (keyless server, BE_SPRITE=female_office_worker_v2, headless, no game rows edited):
+- 15956: seeded done [brief, mistake, flip, play, defend] plus defend_complete. Kiosk offers "Go to their desk" / "Straight to the debrief". Straight to the debrief, Finish: "Episode finished. You have finished this training." Reached, but the inbox tasks never ran, so the mission conclusion did not fire (see below).
+- 16000: seeded done [brief, mistake, flip, play]. Skip this part (corner), Open the form, six facts, Check my report, Done (kiosk "Open the inbox"), Start, six messages actioned (Reported x4, Denied and reported x1, Escalated x1). Then "See result". Result panel: "A leaver's week, 1 Brief, 2 Sort, 3 Review, 4 Result", "Score 67 percent". Screenshot proof/s11_3c_result.png.
+- 16000 continued, pressing through the loop: the modal "BEFORE THE MISSION ENDS. You have done what the mission needs. 1 optional objective is still open: clear Ross's desk ... End the mission now, or keep going? [Keep going] [End the mission now]". Screenshot proof/s11_3c_end.png. The objectives panel still shows "Handle the leaver week" as active (not ticked) at this point.
+- 16003: same route to the warning, then "End the mission now". Objectives: "Handle the leaver week" and "Handle the messages" both tick. Kiosk returns to "Before the debrief" (Go to their desk / Straight to the debrief). Screenshot proof/s12_3c_concl.png.
+
+Verdict: PARTIAL.
+- PASS: the inbox review has a "See result" button after the six messages are actioned. The earlier "no button" note in this file was a missed control: "See result" was not in the loop's button list. Result panel shows. Ending warning shows with Keep going / End the mission now.
+- PASS: "End the mission now" completes the aim ticks.
+- NOT SEEN: the conclusion text "That's this episode finished. The debrief goes through each choice and message." (scenario conclusionScreen body, scenarios/ca16_insider_risk/scenario.json.erb line 41, title "Insider risk episode done"). It was not in any captured DOM text after End the mission now, and not on screen in proof/s12_3c_concl.png. Either it shows briefly and closes, or it does not render for this route. Needs a check by the owner or a follow-up that captures every frame after End the mission now (a 300 ms poll).
+- Seeding artefact, not a bug: the Ross task (clear_ross_desk) stays open in seeded games and the warning lists it as an optional open objective, because the Ross beat was seeded past without being skipped.
+- Possible issue (owner's call): the seeded 15956 route reached the debrief with "Handle the messages" never completed, so "Finish" gave the episode-finished screen without the conclusion. Whether a player can skip the inbox and still reach the debrief is a design question.
+
+Not done: step 2 (merge main), step 3 (pre-hash checks), step 4 cleanup beyond stopping the server. See RESUME in the handover.
