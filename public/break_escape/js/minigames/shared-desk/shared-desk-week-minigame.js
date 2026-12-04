@@ -99,6 +99,19 @@ export class SharedDeskWeekMinigame extends SocialOverlayScene {
         this.shownKey = this._stripKey();
         this.renderCall();
         this.renderResults(result);
+        this._showResults();
+    }
+
+    /**
+     * CA0 R2 17-1: the results sit below the strip, which can be a scroll area's height or more away
+     * from the Run button, so a click appeared to do nothing. Bring the results to the top of the
+     * scroll area (scrollIntoView moves every scrolling ancestor, the monitor frame included).
+     * Reduced motion and test DOMs without scrollIntoView just skip it.
+     */
+    _showResults() {
+        const el = this.resultsEl;
+        if (!el || el.hidden || typeof el.scrollIntoView !== 'function') return;
+        try { el.scrollIntoView({ block: 'start', inline: 'nearest' }); } catch (e) { /* nothing to scroll */ }
     }
 
     /** Carry on: only after the model says a second Run on a changed strip has happened. */

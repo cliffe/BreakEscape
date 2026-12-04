@@ -278,6 +278,23 @@ test('Run unlocks only when all five are set; Run shows replies, two visits and 
     assert.equal(q('.shd-near').textContent, 'Both stopped. You held more than two.');
     scene.cleanup?.();
 });
+test('CA0 R2 17-1: Run scrolls the results into view (every Run, including a re-run)', async () => {
+    const { scene } = await open();
+    const calls = [];
+    window.HTMLElement.prototype.scrollIntoView = function (opts) { calls.push([this.className, opts]); };
+    try {
+        setUi(ALL);
+        assert.equal(calls.length, 0, 'setting calls does not scroll');
+        click('.shd-run');
+        assert.equal(calls.length, 1);
+        assert.match(calls[0][0], /shd-results/);
+        assert.equal(calls[0][1].block, 'start');
+        pick('screen', 'leave');
+        click('.shd-run');
+        assert.equal(calls.length, 2);
+    } finally { delete window.HTMLElement.prototype.scrollIntoView; }
+    scene.cleanup?.();
+});
 test('Carry on is absent after one Run, absent after a Run on an unchanged strip, present after a changed one', async () => {
     const { scene, results } = await open();
     setUi(ALL);
