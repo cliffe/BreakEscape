@@ -1,0 +1,89 @@
+require 'test_helper'
+require_relative '../../support/access_model_scenario'
+
+module BreakEscape
+  # S4b R2 N2: the three answers that told a real id from an invented one now match the
+  # invented-id answer byte for byte (status and body), with no side effects, while the honest
+  # routes keep their own answers: a reached sign-in PC, a remote sign-in over a named route,
+  # and an NPC give the player has earned.
+  class InventedIdParityR2Test < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    def build(unlocked: %w[lobby], encountered: [])
+      data = AccessModelScenario.routes_scenario
+      pc = data['rooms']['finance']['objects'].find { |o| o['id'] == 'jake_pc' }
+      pc['contents'] << { 'id' => 'jake_folder', 'type' => 'safe', 'name' => 'Folder',
+                          'contents' => [{ 'type' => 'notes', 'name' => 'Inside', 'text' => 'inside' }] }
+      data['rooms']['lobby']['npcs'].first['itemsHeld'] = []
+      data['rooms']['finance']['npcs'].find { |n| n['id'] == 'dana' }['itemsHeld'] =
+        [{ 'id' => 'dana_memo', 'type' => 'notes', 'name' => 'Memo', 'takeable' => true, 'text' => 'memo' }]
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: data,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => unlocked, 'unlockedObjects' => [],
+                        'inventory' => [], 'encounteredNPCs' => encountered, 'globalVariables' => {} }
+      )
+    end
+
+    def get_container(id, query = '')
+      get "/break_escape/games/#{@game.id}/container/#{id}#{query}", as: :json
+      [response.status, response.body]
+    end
+
+    def post_login(pc_id, extra = {})
+      post login_game_url(@game), params: { pc_id: pc_id, username: 'jbrooks', password: 'wrong' }.merge(extra), as: :json
+      [response.status, response.body]
+    end
+
+    def inventory_add(item)
+      post "/break_escape/games/#{@game.id}/inventory", params: { action_type: 'add', item: item }, as: :json
+      [response.status, response.body]
+    end
+
+    test 'a folder under a sign-in PC with no session answers as an invented id' do
+      build(unlocked: %w[lobby finance])
+      invented = get_container('no_such_folder')
+      assert_equal 404, invented.first
+      assert_equal invented[0], get_container('jake_folder')[0]
+      assert_equal invented[1].sub('no_such_folder', 'X'), get_container('jake_folder')[1].sub('jake_folder', 'X')
+    end
+
+    test 'a sign-in PC in an unreached room answers /container and /login as an invented id, with no side effects' do
+      build
+      before = @game.reload.player_state.deep_dup
+      invented = get_container('no_such_pc')
+      assert_equal 404, invented.first
+      assert_equal invented[1].sub('no_such_pc', 'X'), get_container('jake_pc')[1].sub('jake_pc', 'X')
+      invented_login = post_login('no_such_pc')
+      assert_equal 404, invented_login.first
+      assert_equal invented_login, post_login('jake_pc')
+      assert_equal before, @game.reload.player_state, 'nothing written'
+    end
+
+    test 'honest routes to a sign-in PC keep their own answers' do
+      build(unlocked: %w[lobby finance])
+      status, body = get_container('jake_pc')
+      assert_equal 403, status
+      assert_equal 'no_session', JSON.parse(body)['reason'], 'a reached PC with no session still asks to sign in'
+      assert_equal 'Incorrect username or password', JSON.parse(post_login('jake_pc').last)['message']
+
+      build # unreached room: a named route is judged as before, not as an invented id
+      assert_equal 403, get_container('jake_pc', '?foothold=no_such_foothold').first
+      assert_equal 403, post_login('jake_pc', foothold: 'no_such_foothold').first
+    end
+
+    test 'an unmet NPC holding an item in an unreached room answers as an invented item' do
+      build
+      invented = inventory_add(id: 'no_such_note', type: 'notes', name: 'Nope')
+      assert_equal 422, invented.first
+      assert_equal invented, inventory_add({ id: 'dana_memo', type: 'notes', name: 'Memo' }.merge(npc_id: 'dana')),
+                   'named NPC, unmet'
+      assert_equal invented, inventory_add(id: 'dana_memo', type: 'notes', name: 'Memo')
+    end
+
+    test 'an NPC the player has met keeps its give' do
+      build(encountered: %w[dana])
+      status, = inventory_add(id: 'dana_memo', type: 'notes', name: 'Memo')
+      refute_equal 422, status
+    end
+  end
+end
