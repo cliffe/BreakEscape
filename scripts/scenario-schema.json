@@ -5323,6 +5323,11 @@
               "type": "array",
               "items": { "type": "string" },
               "description": "Global variables that must be true. Client-reported, so the weaker form -- use for story state, not for gating technical work."
+            },
+            "evidence": {
+              "type": ["object", "array"],
+              "x-id-map": false,
+              "description": "SERVER_TRUST_FIX_PLAN.md S1/S3, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before it accepts the conclusion. Same grammar as a task's completeRequires: one kind key ({ \"roomUnlocked\": \"vault\" }), a list (all), or { \"anyOf\": [...] }. While unmet, POST /conclude refuses and the score is held at 99. Every listed record must be on every honest route."
             }
           },
           "additionalProperties": false

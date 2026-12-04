@@ -918,7 +918,13 @@
         "unlockCondition": {
           "aimCompleted": "restore_operations"
         },
-        "concludeRequires": {},
+        "concludeRequires": {
+          "evidence": [
+            {
+              "roomUnlocked": "it_security_office"
+            }
+          ]
+        },
         "missionConclusion": true
       }
     ],
