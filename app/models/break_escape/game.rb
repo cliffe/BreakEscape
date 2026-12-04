@@ -58,9 +58,9 @@ module BreakEscape
     before_create :set_started_at
     before_create :set_scoring_totals
     before_save :record_avatar_unlocks, if: :avatar_unlocks_changed?
-    after_commit :fire_completion_callback, if: :status_previously_changed_to_completed?
-    after_commit :fire_completion_callback, if: :task_progress_previously_changed?
-    after_commit :fire_completion_callback, if: :mission_conclusion_previously_changed?
+    # One declaration: Rails dedupes callbacks by method symbol, so three
+    # declarations with different conditions leave only the last one standing.
+    after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
     def has_progress?
@@ -2199,6 +2199,15 @@ module BreakEscape
       return false if saved_change_to_status?(to: 'completed')
 
       saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
+    end
+
+    # Each save fires the host hook at most once: a completion (status), a
+    # conclusion stamp or a task-progress change. The three predicates are
+    # mutually exclusive, so a save carrying several never double-fires.
+    def completion_callback_due?
+      status_previously_changed_to_completed? ||
+        task_progress_previously_changed? ||
+        mission_conclusion_previously_changed?
     end
 
     def fire_completion_callback
