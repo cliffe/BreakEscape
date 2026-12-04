@@ -45,6 +45,9 @@
 #                          into the new start room. Repeatable. It spawns at its
 #                          x/y in the new room, so use for position-free NPCs.
 #   --unlock ROOM_ID       also mark a room unlocked (the start room always is)
+#   --keep-gated-unlocked  a gated (tailgate) room such as lab_physical_pentest's secure_area is
+#                          demoted to a route room on first load (its world items then refuse
+#                          pickup: 422 "Room not unlocked"). This keeps it unlocked.
 #   --set name=value       set a global variable. value is parsed as JSON when it
 #                          can be (true, false, 3, "x"), else kept as a string. An NPC
 #                          setVisible mapping on global_variable_changed:<name> with a
@@ -118,6 +121,7 @@ require_relative 'lib/capture_seed'
 
 imports_opt = 'none'
 seed_full_cloner = false
+keep_gated_unlocked = false
 start_room_opt = nil
 unlock_opts = []
 carry_opts = []
@@ -136,6 +140,8 @@ until args.empty?
   name, inline = a.split('=', 2)
   if name == '--seed-full-cloner'
     seed_full_cloner = true
+  elsif name == '--keep-gated-unlocked'
+    keep_gated_unlocked = true
   elsif head_start.key?(name)
     val = inline || args.shift
     abort "#{name} needs a value (see --help)" if val.nil?
@@ -263,6 +269,13 @@ if [start_room_opt, unlock_opts, set_opts, give_opts, carry_opts, capture_opts].
   end
   ps['unlockedRooms'] = (Array(ps['unlockedRooms']) + [start_room_opt].compact + unlock_opts).uniq
   head_start_notes << "unlocked=#{ps['unlockedRooms'].join(',')}"
+  if keep_gated_unlocked
+    # Game#migrate_soft_locked_route_rooms! demotes a gated (tailgate) room from unlockedRooms to npcRouteRooms on the
+    # first load, so its world items 422 "Room not unlocked" on pickup. The flag marks that one-shot
+    # migration done, so the head-start room stays unlocked.
+    ps['routeRoomsMigrated'] = true
+    head_start_notes << 'routeRoomsMigrated (gated head-start rooms stay unlocked)'
+  end
   gv = (ps['globalVariables'] ||= {})
   set_opts.each do |kv|
     k, v = kv.split('=', 2)
