@@ -1,0 +1,16 @@
+{"steps":[
+{"note":"S9 recheck (game 16337): Sterling is KO'd, the same KO moves mission_phase to act2_infiltration, and the relay chat never opened (the held chat failed its re-check), so on_victoria_ko_card never ran. HaX still holds the card. The phone must not claim the card is in the kit, must offer the resend whatever the phase, and after the resend must claim it."},
+{"set":{"briefing_played":true,"victoria_ko":true,"victoria_fate":"ko","mission_phase":"act2_infiltration","has_keycard":true,"relay_card_received":false}},
+{"talk":"phone","picks":["Where do I stand","Thanks"]},
+{"said":["hasn't reached your kit","Ask me to send it again"],"notSaid":["is in your kit"]},
+{"talk":"phone","picks":["never reached my kit"]},
+{"said":["Sending the copy again","[0] Thanks."]},
+{"talk":"phone","picks":["Thanks"]},
+{"set":{"has_keycard":false}},
+{"talk":"phone","picks":["Where do I stand","Thanks"]},
+{"said":["is in your kit"],"notSaid":["hasn't reached your kit"]},
+{"set":{"has_keycard":true,"relay_card_received":true}},
+{"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},
+{"said":["is in your kit"],"notSaid":["never reached my kit"]},
+{"maxRun":9}
+]}

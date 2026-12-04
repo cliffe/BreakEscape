@@ -1,0 +1,16 @@
+{"steps":[
+{"note": "S9 R4 m2: the report_progress lines for the workshop card. Relay is down and HaX still holds her card (has_keycard true): while the relay_card_sent latch is clear the line says to ask for the copy; once the latch is set (hub hides the re-ask) it says to change room and ask again, never 'ask me for the copy'. Once the card is cloned or received the line says 'You've got Relay's'."},
+{"set": {"briefing_played": true, "guard_admitted": true, "vance_met": true, "vance_spoken": true, "greeted": true, "vance_provided_keycard": true, "anomaly_detected": true, "operative_relay_defeated": true, "has_keycard": true, "relay_card_received": false, "relay_card_sent": false}},
+{"talk": "phone", "picks": ["Where do I stand", "Nothing right now"]},
+{"said": ["fell where she did", "ask me for the copy"], "notSaid": ["You've got Relay's", "change room"]},
+{"set": {"relay_card_sent": true}},
+{"talk": "phone", "picks": ["Where do I stand", "Nothing right now"]},
+{"said": ["fell where she did", "change room and ask me again"], "notSaid": ["ask me for the copy", "[choice] Relay's card never reached"]},
+{"set": {"has_keycard": false, "relay_card_received": true}},
+{"talk": "phone", "picks": ["Where do I stand", "Nothing right now"]},
+{"said": ["You've got Relay's"], "notSaid": ["fell where she did"]},
+{"set": {"has_keycard": false, "relay_card_received": false, "relay_card_sent": true}},
+{"talk": "phone", "picks": ["Where do I stand", "Nothing right now"]},
+{"said": ["fell where she did", "change room and ask me again"], "notSaid": ["ask me for the copy"]},
+{"maxRun": 9}
+]}

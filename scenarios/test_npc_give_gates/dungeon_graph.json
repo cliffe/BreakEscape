@@ -1,0 +1,10 @@
+{
+  "scenario": "test_npc_give_gates",
+  "start_room": "office",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

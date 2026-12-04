@@ -713,6 +713,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   },
 
   "globalVariables": {
+    "relay_pass_received": false,
     "briefing_played": false,
     "player_name": "Agent 0x00",
     "player_approach": "",
@@ -986,6 +987,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "_comment": "KO safety net (m03/m04 pattern). dropNPCItems now finds the sprite in later-loaded rooms (npc-hostile.js:256-261), so Owen's office card and password note drop on a KO; but his staff badge is an rfidCard (PASS 3 P4), not an item, so nothing drops for the hallway. On npc_ko:owen_gallagher HaX pushes working copies of all three. A duplicate is harmless; the RFID lock needs one match on opens_lock (unlock-system.js:511-513).",
               "type": "keycard",
               "id": "relayed_server_badge",
+              "giveRequires": { "npcKo": "owen_gallagher" },
               "name": "Staff Badge (relayed copy)",
               "takeable": true,
               "opens_lock": "employee_badge",
@@ -994,6 +996,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "type": "keycard",
               "id": "relayed_torres_office_card",
+              "giveRequires": { "npcKo": "owen_gallagher" },
               "name": "Spare Office Card (relayed copy)",
               "takeable": true,
               "opens_lock": "office_keycard",
@@ -1003,6 +1006,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "_comment": "PASS 2 review M3: Patricia-KO fallback for obtain_security_badge (a collect_items task needs the item).",
               "type": "id_badge",
               "id": "relayed_contractor_pass",
+              "giveRequires": { "npcKo": "patricia_morgan" },
               "name": "Contractor Pass",
               "takeable": true,
               "observations": "A contractor pass SAFETYNET printed against QDC's visitor system after Patricia went down."
@@ -1010,6 +1014,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             {
               "type": "notes",
               "id": "relayed_server_password_note",
+              "giveRequires": { "npcKo": "owen_gallagher" },
               "name": "Server-Room Password (from IT's ticket queue)",
               "takeable": true,
               "readable": true,
@@ -1030,6 +1035,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "_comment": "PASS 4 (whodunnit): Owen-KO copy of the badge-reader log. Distinct name from Owen's (E18).",
               "type": "notes",
               "id": "relayed_door_log",
+              "giveRequires": { "npcKo": "owen_gallagher" },
               "name": "Badge-Reader Log (from IT's archive)",
               "takeable": true,
               "readable": true,
@@ -1607,7 +1613,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "find_upload_schedule"
-            }
+            },
+            { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:id_badge", "condition": "data.itemId === 'relayed_contractor_pass'", "onceOnly": true, "setGlobal": { "relay_pass_received": true } }
           ]
         },
         {

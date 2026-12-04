@@ -148,7 +148,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             if (ui) ui.showNotification(`📦 Received: ${giveResult.item.name}`, 'success');
                         } else {
                             console.warn('⚠️ Item give failed:', giveResult);
-                            if (ui) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
+                            // A refused repeat ask: the first give's own toast covers it
+                            if (ui && !giveResult.inFlight) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
                         }
                         result.success = giveResult.success;
                     } else {

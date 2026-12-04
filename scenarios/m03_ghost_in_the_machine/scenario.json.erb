@@ -923,6 +923,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Fallback for a KO before the clone. Since engine 18237332 a KO'd NPC in a later-loaded room keeps its sprite, so Victoria's physical keycard should drop too; this relay stays as the belt-and-braces route (authoring rule: required items held by an NPC get a fallback). HaX hands it over by phone (on_victoria_ko_card).",
               "type": "keycard",
               "id": "relayed_executive_keycard",
+              "giveRequires": { "npcKo": "victoria_sterling" },
               "card_id": "victoria_keycard_clone",
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard (Nightshade's copy)",
@@ -1280,9 +1281,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "completeTask": "clone_rfid_card"
             },
             {
-              "_comment": "D3: knocked out before her card was cloned. Her physical card should now drop (engine 18237332), but HaX still hands over a working copy by phone so the server room stays reachable whatever the drop does.",
+              "_comment": "S9 recheck: the condition reads victoria_card_cloned, not mission_phase. The sibling clone_rfid_card handler moves mission_phase to act2_infiltration in the same KO, and a phone chat held by the fight is re-checked against its condition when it opens, so a phase test dropped the relay. D3: knocked out before her card was cloned. Her physical card should now drop (engine 18237332), but HaX still hands over a working copy by phone so the server room stays reachable whatever the drop does.",
               "eventPattern": "npc_ko:victoria_sterling",
-              "condition": "globalVars.mission_phase !== 'act2_infiltration'",
+              "condition": "globalVars.victoria_card_cloned !== true",
               "onceOnly": true,
               "targetKnot": "on_victoria_ko_card",
               "conversationMode": "phone-chat"
@@ -1386,7 +1387,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "npc_ko:ffion_rees", "condition": "globalVars.mission_phase !== 'act2_infiltration' && globalVars.zainab_ko && !globalVars.yusuf_ko", "onceOnly": true, "setGlobal": { "wh_staff_witnessed": true },
               "sendTimedMessage": { "delay": 6500, "message": "Reception had company. Get the badge and get out." } },
             { "eventPattern": "global_variable_changed:wh_staff_attacked", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } }
+              "sendTimedMessage": { "delay": 2500, "message": "Leave the staff alone. You're here to clone cards, not start fights." } },
+              { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_executive_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } }
           ]
         },
         {
@@ -2200,6 +2202,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
                     "sterling_on_call_seen", "guard_knocked_out", "receptionist_ko"],
 
   "globalVariables": {
+    "relay_card_received": false,
     "mission_phase": "act1_meeting",
     "victoria_influence": 0,
     "victoria_suspicious": 0,

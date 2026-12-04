@@ -1172,7 +1172,14 @@ module BreakEscape
         end
 
         # Use strong parameters instead of to_unsafe_h
-        @game.update_npc_state!(room_id, npc_id, npc_state_params)
+        # Server trust S8 (review R2 m3): a KO also frees a gated entry whose gate is already met,
+        # which the client cannot tell from an unmet one; name those ids so it drops them now.
+        npc_updated = @game.update_npc_state!(room_id, npc_id, npc_state_params)
+        if npc_updated && (state_changes['isKO'] == true || state_changes[:isKO] == true)
+          ko_released = @game.npc_ko_gate_released_ids(npc_id)
+          ko_released_fields = @game.npc_ko_gate_released_fields(npc_id, ko_released) if ko_released.present?
+        end
+        npc_updated
 
       # NPC carried items (NPC_CARRIED_ITEMS_PLAN.md): the server tracks a carried
       # object as a held item of the carrying NPC. roomId is the origin room for a
@@ -1235,7 +1242,10 @@ module BreakEscape
       end
 
       if success
-        render json: { success: true }
+        answer = { success: true }
+        answer[:koReleased] = ko_released if ko_released.present?
+        answer[:koReleasedFields] = ko_released_fields if ko_released_fields.present?
+        render json: answer
       else
         render json: { success: false, message: 'Failed to update room state' }, status: :unprocessable_entity
       end
@@ -1555,6 +1565,16 @@ module BreakEscape
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
           answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          # Server trust S8 (review R2 M1): the room copy of a gated NPC item ships without its text
+          # until the gate is met. The gate has just passed, so the stored copy's content fields go back
+          # in the answer, and the client merges them into the item it holds.
+          client_withheld = item['textWithheld'] == true || (item['scenarioData'].respond_to?(:[]) && item['scenarioData']['textWithheld'] == true)
+          if @collectible_item.is_a?(Hash) &&
+             ((@collectible_location.is_a?(Hash) && @collectible_location[:type] == 'npc' && @collectible_item.key?('giveRequires')) ||
+              client_withheld)
+            released = BreakEscape::Game.released_text_fields(@game.item_for_answer(stored_item))
+            answer[:released] = released if released
+          end
           @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
           render json: answer
 
@@ -4089,8 +4109,19 @@ module BreakEscape
       if copy['locked'] && copy['id'].present? && @game.object_unlocked?(copy['id'])
         copy['locked'] = false
       end
+      # S8 gate keys are read from the scenario, never from the stored copy (review R1 nit), and
+      # they go before the filter so a gate that reads unmet later cannot strip the stored text
+      # (review R2 m4). The add answer's `released` fields come from this copy.
+      copy.delete('giveRequires')
+      copy.delete('koDrop')
+      copy.delete('textWithheld')
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
+    end
+
+    # Server trust S8: an NPC-held entry's gate is met, or it says koDrop and the NPC is KO'd
+    def npc_gate_open?(found_item, npc_id)
+      @game.npc_give_requires_met?(found_item) || (found_item['koDrop'] == true && @game.npc_defeated?(npc_id))
     end
 
     # S4b R1 M1: true when a take was refused and the item's lookup found it in a locked room the
@@ -4249,6 +4280,9 @@ module BreakEscape
           # which the mail runner (P1-J) runs on delivery, so that delivery IS first
           # contact: encounter it here (the runner records the same on the client).
           if headless_email_record?(npc_id)
+            # Review R2 n1: a gated give that the gate would refuse writes nothing (no encounter record)
+            return "Item not found in scenario: #{item_type}" unless npc_gate_open?(found_item, npc_id)
+
             @game.encounter_npc!(npc_id)
           else
             error_msg = "NPC not encountered: #{npc_id}"
@@ -4267,6 +4301,13 @@ module BreakEscape
           error_msg = "NPC does not give this item: #{npc_id}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
+        end
+        # Server trust S8 (Personal Quests E-GH): a held entry with giveRequires is handed over (a give or
+        # a pickpocket, from the named giver or any NPC) only once its evidence is on record; a koDrop
+        # entry also once the NPC is KO'd. Refused with the answer an item that is not there gets (no oracle).
+        unless npc_gate_open?(found_item, npc_id)
+          Rails.logger.warn "[BreakEscape] giveRequires unmet for #{npc_id}'s #{found_item['id']}"
+          return "Item not found in scenario: #{item_type}"
         end
       elsif location[:type] == 'flag_station'
         # A flag station's item is its reward for a flag: collectible only once

@@ -867,6 +867,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "_comment": "B1 fallback, kept after 18237332 fixed KO drops in later-loaded rooms. Relay carries the only Level 2 card (PASS 3 P3); on her KO HaX hands over a working copy by phone. A duplicate card is harmless: the RFID lock needs one match (unlock-system.js:511-513).",
               "type": "keycard",
               "id": "relayed_workshop_keycard",
+              "giveRequires": { "npcKo": "operative_relay" },
               "name": "Workshop Keycard (relayed copy)",
               "takeable": true,
               "opens_lock": "server_room_keycard",
@@ -1544,7 +1545,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true } },
             { "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true", "onceOnly": true, "setGlobal": { "aes_staff_off": true, "aes_staff_evacuated": true } },
             <%# Blind m04: Static is a live threat all the way to the button once he turns hostile, and the one-off fight text above is spent on an earlier fight. Appended last so no saved onceOnly index moves. %>
-            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_static' && data.isHostile === true && data.restored !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Static's turned on you, and he'll follow you to the button. Put him down first, or stay on your feet and block: Q for fists, then E or click.", "skipIfGlobal": "operative_static_defeated" } }
+            { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === 'operative_static' && data.isHostile === true && data.restored !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1500, "message": "Static's turned on you, and he'll follow you to the button. Put him down first, or stay on your feet and block: Q for fists, then E or click.", "skipIfGlobal": "operative_static_defeated" } },
+            { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:keycard", "condition": "data.itemId === 'relayed_workshop_keycard'", "onceOnly": true, "setGlobal": { "relay_card_received": true } },
+            { "_comment": "S9 recheck (review M2): clears the synced relay_card_sent latch on the next room change, once the give has landed (pickup sets relay_card_received) or failed (the re-ask returns). Appended last (index rule).", "eventPattern": "room_entered", "condition": "globalVars.relay_card_sent === true && globalVars.relay_card_received !== true", "setGlobal": { "relay_card_sent": false } }
           ]
         },
         {
@@ -3137,6 +3140,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
   ],
 
   "globalVariables": {
+    "relay_card_received": false,
+    "relay_card_sent": false,
     "player_name": "Agent 0x00",
     "briefing_played": false,
 
