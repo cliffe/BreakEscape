@@ -1,0 +1,65 @@
+{"t":191.6,"label":"clk-early","data":[{"real":1796360922998,"clk":"09:04:00","el":190},{"real":1796360924027,"clk":"09:04:03","el":1219},{"real":1796360924978,"clk":"09:04:06","el":2170}]}
+{"t":191.6,"label":"clk-now","data":"09:12:57"}
+{"t":192.9,"label":"kiosk-open-soon","data":null}
+{"t":193.1,"label":"player-sprite","data":{"key":"female_office_worker_v2"}}
+{"t":194.7,"label":"interact:training_kiosk","data":{"attempt":0,"ok":true}}
+{"t":196.5,"label":"start","data":null}
+{"t":198.1,"label":"browser-open","data":null}
+{"t":200.4,"label":"note-ceo","data":null}
+{"t":201.5,"label":"frame:note-ceo","data":null}
+{"t":202,"label":"ff-open","data":null}
+{"t":203.3,"label":"ff-profile","data":null}
+{"t":204.7,"label":"note-post","data":null}
+{"t":205.8,"label":"frame:note-post","data":null}
+{"t":209,"label":"note-tom","data":null}
+{"t":211.9,"label":"note-payment","data":null}
+{"t":213.2,"label":"browser-closed","data":null}
+{"t":214.3,"label":"mail-open","data":null}
+{"t":216.4,"label":"compose","data":null}
+{"t":216.4,"label":"frame:compose","data":null}
+{"t":216.4,"label":"redflags:4","data":null}
+{"t":220.6,"label":"slot1","data":{"options":["Ravinder Sandhu"]}}
+{"t":221.6,"label":"frame:slot1","data":null}
+{"t":224.1,"label":"slot2","data":{"options":["ravinder.sandhu@brightwellfoods.example"]}}
+{"t":224.1,"label":"scan:slot2","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["analyst@brightwell-foods.example","ravinder.
+{"t":224.1,"label":"redflags:3","data":null}
+{"t":225.7,"label":"pretext-set","data":null}
+{"t":225.7,"label":"redflags:4","data":null}
+{"t":225.7,"label":"frame:pretext","data":null}
+{"t":229.1,"label":"slot3","data":{"options":["the supplier payment due this week"]}}
+{"t":229.1,"label":"redflags:3","data":null}
+{"t":230.1,"label":"frame:slot3","data":null}
+{"t":231.3,"label":"build-held","data":null}
+{"t":232.1,"label":"send","data":null}
+{"t":232.1,"label":"landed","data":{"msAfterSend":14}}
+{"t":233.6,"label":"frame:landed","data":null}
+{"t":235.1,"label":"landed-held","data":null}
+{"t":235.1,"label":"scan:after-send","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["analyst@brightwell-foods.example","ravi
+{"t":235.1,"label":"clk-after-send","data":"09:15:08"}
+{"t":265.6,"label":"objectives","data":{}}
+{"t":265.6,"label":"notif-container","data":{"html":"","n":0}}
+{"t":267.2,"label":"scan:reply","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["analyst@brightwell-foods.example","ravinder.
+{"t":267.2,"label":"clk-reply","data":"09:16:44"}
+{"t":267.2,"label":"mail-buttons","data":["Inbox\n2","Sent","Contacts","Compose","×","Unread.\nTom Reilly\n09:15\nRe: Urgent payment","Unread.\nThe crew\n09:04\nThe Brightwell job","sender's name: Ravinder Sandhu","the address it comes from: ravinder.sandhu@brightwellfoods.example","which payment: t
+{"t":298.5,"label":"scan:sent-folder","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["analyst@brightwell-foods.example","rav
+{"t":298.7,"label":"mail-closed","data":null}
+{"t":300.7,"label":"clk-after-close","data":"09:18:25"}
+{"t":300.7,"label":"end","data":null}
+{"t":300.7,"label":"attack-done","data":{"clk":"09:18:25"}}
+{"t":300.8,"label":"scan:flip","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["ravinder.sandhu@brightwellfoods.example","tom
+{"t":300.8,"label":"globals","data":{"gv":[]}}
+{"t":300.8,"label":"btns","data":["×","Continue"]}
+{"t":302.7,"label":"btns","data":["×","Open the voicemail"]}
+{"t":302.7,"label":"clk-after-flip","data":"13:00:05"}
+{"t":304.2,"label":"scan:defend-panel","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":[],"times":[]}}
+{"t":304.2,"label":"defend-buttons","data":["×","Open the voicemail"]}
+{"t":307.1,"label":"scan:triage-list","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":[],"times":["13:05","14:48","15:20","15:
+{"t":307.1,"label":"triage-rows","data":5}
+{"t":308.3,"label":"scan:row0","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":[],"times":["13:05","14:48","15:20","15:31","15
+{"t":309.5,"label":"scan:row1","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":[],"times":["13:05","14:48","15:20","15:31","15
+{"t":310.7,"label":"scan:row2","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":[],"times":["13:05","14:48","15:20","15:31","15
+{"t":311.9,"label":"scan:row3","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["ravinder.sandhu.private@mailgrove.example","f
+{"t":313.1,"label":"scan:row4","data":{"banned":[],"bannedHiddenToo":["e/js/systems/examine.js?v=1.0.31\",\"/break_escape/js/systems/exercise-station-starter.js\":\"/break_escape/js/s","ystems/exercise-station-starter.js?v=1.0.31\",\"/break_es"],"addr":["adaeze.okafor@brightwellfoods.example","finan
+{"t":314.9,"label":"notif-after-close0","data":{"toasts":3,"c":"Task Complete\n✓ Send your message to accounts payable\n×\nObjective Complete!\n🏆 Write the message for the cloned-voice call\n×"}}
+{"t":316.5,"label":"notif-after-close1","data":{"toasts":3,"c":"Task Complete\n✓ Send your message to accounts payable\n×\nObjective Complete!\n🏆 Write the message for the cloned-voice call\n×"}}
+{"t":318,"label":"notif-after-close2","data":{"toasts":3,"c":"Task Complete\n✓ Send your message to accounts payable\n×\nObjective Complete!\n🏆 Write the message for the cloned-voice call\n×"}}

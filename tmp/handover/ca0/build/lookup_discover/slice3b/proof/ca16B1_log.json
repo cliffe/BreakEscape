@@ -1,0 +1,78 @@
+{
+  "result": {
+    "label": "ca16B1",
+    "url": "http://127.0.0.1:3467/break_escape/games/15905",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 19.2,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Be Ross for a minute",
+        "Skip Ross's desk"
+      ]
+    },
+    {
+      "t": 20.3,
+      "k": "click",
+      "d": {
+        "re": "^Be Ross for a minute",
+        "hit": "Be Ross for a minute",
+        "buttons": []
+      }
+    },
+    {
+      "t": 26.4,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16B1_after_go.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    },
+    {
+      "t": 26.4,
+      "k": "eval:globals_after_go",
+      "d": {
+        "ca16_w1_on": true,
+        "ca16_w2_on": false,
+        "ca16_w1_done": false,
+        "ca16_w1_live": true,
+        "ca16_w1_seen": false,
+        "ca16_w2_done": false,
+        "ca16_w2_live": false,
+        "ca16_w2_seen": false,
+        "ca16_w1_placed": false,
+        "ca16_w1_cleared": false
+      }
+    },
+    {
+      "t": 26.4,
+      "k": "eval:where",
+      "d": "{\"room\":null,\"player\":{\"x\":225.9,\"y\":151.9,\"room\":\"training_room\",\"direction\":\"up-right\",\"isMoving\":false,\"velocity\":{\"x\":0,\"y\":0},\"hp\":100,\"maxHp\":100,\"isKO\":false,\"interactionMode\":\"interact\",\"blocking\":false}}"
+    },
+    {
+      "t": 26.4,
+      "k": "log:after_go",
+      "d": {
+        "buttons": [],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier\nTraining kiosk: A touch-screen training kiosk for the Quayholt leaver-week training: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern."
+      }
+    },
+    {
+      "t": 29.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16B1_after_go2.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    }
+  ]
+}

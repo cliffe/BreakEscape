@@ -45,6 +45,9 @@ import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
+/** What the debrief percentage measures. The stored mission score is completion, a different number. */
+export const READ_RIGHT_LABEL = 'How much you read right';
+
 const DEFAULTS = Object.freeze({
     heading: 'What happened',
     mondayCard: "What to do on Monday: if something looks wrong, report it through your organisation's usual route. Reporting is never wrong.",
@@ -481,8 +484,11 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         band.tabIndex = -1; // the runner's focus lands here, so the headline and score are read first
         if (isStr(bandHeadline)) band.appendChild(el('p', 'aw-band-headline', bandHeadline));
         if (bigScore) {
+            // The figure measures how well the case was read, not the mission score (which is
+            // completion), so it carries its own plain-words label and is never called a "score".
+            band.appendChild(el('p', 'aw-band-score-label', READ_RIGHT_LABEL));
             const big = el('p', 'aw-band-score', `${result.percent}%`);
-            big.setAttribute('aria-label', `Score ${result.percent} percent`);
+            big.setAttribute('aria-label', `${READ_RIGHT_LABEL}: ${result.percent} percent`);
             band.appendChild(big);
         }
         // The payoff comes first in the DOM too, so reading order matches what sighted users see.
@@ -491,7 +497,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
 
     const summary = el('p', 'aw-summary');
     const bits = [];
-    if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`Round score: ${result.percent}%`);
+    if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`${READ_RIGHT_LABEL}: ${result.percent}%`);
     // F-E10-2: the triage result card above the debrief already shows the band headline as its
     // title, so the debrief summary does not repeat it ("Round score: N% — headline" alongside the
     // same headline read as a duplication). The summary keeps the score and the caught counts.
@@ -566,7 +572,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
-            const counts = `caught ${weak.caught} of ${weak.caught + weak.missed}`;
+            const counts = `spotted ${weak.caught} of ${weak.caught + weak.missed}`;
             const names = ids.map((id) => skillName(id, set));
             // batch-8: the "tell(s) most often missed" frame is overridable (strings.weakestTell /
             // weakestTells, with {names} and {counts}) for a non-phishing set where "tell" reads as

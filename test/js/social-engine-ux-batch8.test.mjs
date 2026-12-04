@@ -198,7 +198,7 @@ test('debrief weakest line: default "tell(s) most often missed", overridable per
     assert.match(debriefText({ result, set, strings: {}, variant: 'full', onFinish() {} }), /The tell most often missed:/);
     // override
     const text = debriefText({ result, set, strings: { weakestTell: 'The habit to build: {names} ({counts})' }, variant: 'full', onFinish() {} });
-    assert.match(text, /The habit to build: .+ \(caught 0 of 1\)/);
+    assert.match(text, /The habit to build: .+ \(spotted 0 of 1\)/);
     assert.doesNotMatch(text, /tell most often missed/);
 });
 
@@ -217,6 +217,6 @@ test('debrief weakest line (tie): the plural weakestTells frame is used', () => 
         ] };
     assert.match(debriefText({ result, set, strings: {}, variant: 'full', onFinish() {} }), /The tells most often missed:.*each\)/);
     const text = debriefText({ result, set, strings: { weakestTells: 'Both to watch: {names} ({counts} apiece)' }, variant: 'full', onFinish() {} });
-    assert.match(text, /Both to watch: .+ and .+ \(caught 0 of 1 apiece\)/);
+    assert.match(text, /Both to watch: .+ and .+ \(spotted 0 of 1 apiece\)/);
     assert.doesNotMatch(text, /tells most often missed/);
 });

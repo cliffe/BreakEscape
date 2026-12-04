@@ -102,14 +102,14 @@ VAR call_is_callback = false
 + [Go on.]
     Cultists, a sea god and a bar. I've had worse evenings.
 - As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
+Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
 Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
-Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_briefing_done:true
+Take the quay steps to the chapel door; it shuts behind you. Start at the board inside. Marks are only notes. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -122,14 +122,14 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 }
 The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
 As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
+Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
 Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
-Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_briefing_done:true
+Take the quay steps to the chapel door; it shuts behind you. Start at the board inside. Marks are only notes. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===
