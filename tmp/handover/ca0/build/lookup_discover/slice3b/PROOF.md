@@ -43,3 +43,23 @@ Game 15822, defend step. The kiosk is on "Raise a concern" with the "Open the fo
 ## Not done
 
 Step 3c (ending check and conclusion), step 4 (Go, both episodes), step 5, and all of ca08.
+
+## Resumed run (Sonnet agent, server :3467, slot f, main 75f59e165 merged, branch at 31c7419e5)
+
+Driver: scratchpad r8work/drive2.mjs (drive.mjs plus chat, key and auto steps), step files r8work/ca08*.json, ca16*.json. Games: ca08 15898 (A Skip), 15899 (B Go, finished), 15902 (C Go then Escape); ca16 15905, 15906 (Go at Ross), 15915 (Skip Ross, played through to the inbox review). Spare unused game 15933. Seeds were `episode_<id>_state={"done":[...]}` plus, for ca08 B, `kit_ca08_response="tell"`.
+
+### ca08 (all PASS)
+1. Spawn: aim "See the first hour" with both tasks, active. `proof/ca08B_spawn.png`.
+2. Card after seed done [brief, play]: tag "Try it in the room" (practice default), heading "Say it out loud", Go "Go to Anjali", Skip "Skip this part", time "About 1 minute". `proof/ca08A_card.png` (viewed).
+3. Game A Skip: "Say it to Anjali Rao" shows SKIPPED; globals ca08_said false, kit_ca08_reported true; kiosk moves on ("Back to three o'clock", Continue) with no warning. `proof/ca08A_after_skip.png`, `ca08A_log.json`. The final objectives shot has the aim collapsed (my click toggled it), the SKIPPED text is in the log.
+4. Game B Go: Anjali's rehearsal chat opens (line "Let's say it out loud..."), picks played to the end, both globals true, task shows tick and "Task Complete" toast. `proof/ca08B_after_go.png`, `ca08B_after_chat.png`. Said-before-reported order not logged by event; ink sets said first and the task completed rather than skipped, which only happens if said was true when reported fired.
+5. Game C Go, Escape, reopen kiosk: waiting card reads "Anjali is still waiting. Go back to her, or press I'm done with Anjali when you have finished." with Back "I'm done with Anjali"; pressing it gives SKIPPED, said false, reported true. `proof/ca08C_waiting_card.png`, `ca08C_after_back.png`.
+
+### ca16 additions
+4. Go at Ross (games 15905, 15906): player becomes Ross (costume), ca16_w1_on true, ca16_w1_live true. The room stays training_room in this seeded game, no separate open plan loaded (note). Waiting card: tag "In Ross's chair", heading "Ross's desk", text "Still at Ross's desk. Go back to it, or press I'm done at the desk when you have finished.", Back "I'm done at the desk" (`proof/ca16B2_waiting_card.png`, viewed). Back with nothing cleared: task SKIPPED, ca16_w1_done true, live false (w1_on stays true; timers cancel on done).
+3 (Skip path, game 15915): Skip Ross, Take the seat, played the seat and the replies, corner card shown, Skip corner: all three tasks SKIPPED and the aim "Out in the office" shows a tick. Corner Skip then moves to defend (form), form filled with six facts, Done, inbox opened, all six messages actioned (Report, Deny and report, Ring back, Escalate as offered, then Confirm and Next message).
+3c ending warning and conclusion: NOT REACHED. Stopped at the inbox review panel ("A leaver's week", steps Sort, Review, Result; "6 of 6 sorted"). My loop found no button to move on from the review panel (idle list showed only the six rows), so the next control is probably off-screen or needs a row click. See `proof/ca16D13_concl.png` (not viewed).
+
+Pre-defend seeds (done through defend, defend_complete true) show the existing "Before the debrief" step-away card ("Go to their desk" / "Straight to the debrief"); pressing "Straight to the debrief" in such a game would be the quick route to the ending check but the Ross, Craig and printout tasks are then open, not skipped.
+
+Other: corner card has no tag chip (already noted); inbox state does not survive a page reload except partially (message states restore oddly after reload), so run the whole inbox in one browser run.

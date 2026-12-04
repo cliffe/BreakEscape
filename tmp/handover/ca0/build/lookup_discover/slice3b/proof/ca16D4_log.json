@@ -1,0 +1,54 @@
+{
+  "result": {
+    "label": "ca16D4",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 17.5,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Take the seat"
+      ]
+    },
+    {
+      "t": 24.4,
+      "k": "auto",
+      "d": [
+        "Take the seat",
+        "Send to all eight",
+        "Send message 1 of 2",
+        "Send message 2 of 2",
+        "See what happened",
+        "Next",
+        "Finish",
+        "STOP Go out to the office|Skip this part"
+      ]
+    },
+    {
+      "t": 24.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D4_corner_card.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    },
+    {
+      "t": 24.5,
+      "k": "log:corner",
+      "d": {
+        "buttons": [
+          "×",
+          "Go out to the office",
+          "Skip this part"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n(done)\n5\nDefend\n6\nDebrief\nOut in the office\n\nBack to Friday afternoon. The office is busy. Have a look round before the next part.\n\nAbout 2 minutes\n\nGo out to the officeSkip this part"
+      }
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "result": {
+    "label": "ca16C2",
+    "url": "http://127.0.0.1:3461/break_escape/games/15822",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 20.2,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Go out to the office",
+        "Skip this part"
+      ]
+    },
+    {
+      "t": 21.6,
+      "k": "click",
+      "d": {
+        "re": "^Skip this part",
+        "hit": "Skip this part",
+        "buttons": [
+          "×",
+          "Open the form"
+        ]
+      }
+    },
+    {
+      "t": 23.6,
+      "k": "eval:globals_after_corner_skip",
+      "d": {
+        "ca16_w2_on": false,
+        "ca16_w1_done": false,
+        "ca16_w2_done": true,
+        "ca16_w2_live": false,
+        "ca16_w2_seen": false,
+        "ca16_cooler_done": false,
+        "ca16_craig_asked": false,
+        "ca16_craig_choice": "gone",
+        "ca16_craig_asked_bk": false,
+        "ca16_craig_asked_l5": false,
+        "ca16_craig_asked_re": false,
+        "ca16_craig_asked_rl": false,
+        "ca16_craig_asked_pre": false
+      }
+    },
+    {
+      "t": 23.6,
+      "k": "eval:expand_aim",
+      "d": true
+    },
+    {
+      "t": 24.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16C2_after_corner_skip_objectives.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 24.5,
+      "k": "log:after_corner_skip",
+      "d": {
+        "buttons": [
+          "×",
+          "Open the form"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n○\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n(done)\n5\nDefend\n6\nDebrief\nRaise a concern\n\nHere is the week as it stands: an unknown contact has offered you money for access, Samira has seemed to be having a hard week, and Craig says she and Ross, a leaver, are walking off with the client list. Build a short report of wh"
+      }
+    }
+  ]
+}
