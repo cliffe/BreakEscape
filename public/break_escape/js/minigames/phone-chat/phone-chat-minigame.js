@@ -606,7 +606,7 @@ export class PhoneChatMinigame extends MinigameScene {
             // Opened with no explicit knot (from the contact list) while the preloaded lines are
             // still unread is a first open too: it types and speaks the same way.
             const unreadNpc = new Set(history.filter(m => m.type === 'npc' && !m.read));
-            const speaking = !isVoicedCall(this.params) && this._terminalSpeaks();
+            const speaking = !isVoicedCall(this.params) && !!this._terminalSpeaks?.();
             const firstOpen = wasPreloadedFirstOpen ||
                 (speaking && conversationHistory.length > 0 && conversationHistory.every(m => m.preloaded) && unreadNpc.size > 0);
             const speakLine = firstOpen && speaking
