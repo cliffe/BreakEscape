@@ -1,4 +1,4 @@
-# Server trust fixes: implementation plan (rev 5)
+# Server trust fixes: implementation plan (rev 6)
 
 Status: plan, ready for review then build. Code base: branch be0/server-trust at 2328139359 (main merged in).
 Planning only; no code changed. Line numbers are approximate and will drift, so find each function by name.
@@ -422,6 +422,9 @@ POST, before the client's mapping fires (`process_flag_task_completions!`, game.
 **State:** none.
 
 **Tests**
+- Fixture: `test/js/fixtures/ops_unchanged/validator_and_graph.json` pins validator output and graphs for
+  lab_physical_pentest, m01 and m02. If this slice's opt-ins change those lines or graphs, re-record it with a dated
+  `rerecords` reason.
 - Model: mapping NPC not met: false; met: true; headless email record: true; room spec unmet: false even for a
   mapping NPC; spec met: true; `unlockable` path honours the spec.
 - Request, `test/controllers/break_escape/npc_door_evidence_test.rb` (fixture): hostile POST /unlock method npc
@@ -519,9 +522,10 @@ creditOnPass, not onComplete, so this is a regression check).
 - Order against the existing task keys `requireServerGlobal` and `refuseWhenServerGlobal`: `complete_task!` runs
   `task_global_key_refusal` first (refusal "Not available yet", not retryable), then the type check, then
   `completeRequires` (refusal "Not yet", retryable). `requireServerGlobal` and `refuseWhenServerGlobal` are left
-  as they are. They appear in scenarios only in eh_lodge (plus game.rb), and none of its tasks is client-triggered,
-  so no live mission combines them with `completeRequires`; the builder need only re-run the grep to confirm
-  nothing changed.
+  as they are. They appear in scenarios only in eh_lodge (plus game.rb). One lodge task, `lodge_close_gate`, is
+  completed by a client `complete_task` action, but no task carries `completeRequires` today, so no live
+  combination exists; do not add `completeRequires` to `lodge_close_gate`. The builder re-runs the grep to
+  confirm nothing changed.
 - Validator: WARNING when one task carries `completeRequires` together with `requireServerGlobal` or
   `refuseWhenServerGlobal` (two refusal paths with different retry behaviour). `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
   task with `completeRequires` has no `global_variable_changed` completeTask mapping (nothing would heal it after
@@ -543,6 +547,9 @@ the keylogger aim and with it the debrief.
 **State:** none (client Set in memory).
 
 **Tests**
+- Fixture: `test/js/fixtures/ops_unchanged/validator_and_graph.json` pins validator output and graphs for
+  lab_physical_pentest, m01 and m02. If this slice's opt-ins change those lines or graphs, re-record it with a dated
+  `rerecords` reason.
 - Model and request: hostile POST of `store_picked` before the unlock: refused, `retryable`, score unchanged;
   after a real lockpick unlock: completes; another player: 403.
 - Validator, one fixture per rule plus a clean fixture (as `test/js/validator-access-reactive.test.mjs` does):
@@ -643,8 +650,10 @@ branches of `validate_unlock`, when set, pass only if:
   a room `player_reached_room?` is true for. Where the node is carried or NPC-held, the builder confirms the
   honest sample still passes, or uses the NPC's room.
 The unlock request carries the one matching sample (`biometricSamples: [sample]`); the controller merges it with
-`merge_biometric_samples!` before validation (same sanitiser and cap; no growth), because sync_state can lag the
-unlock POST. Bluetooth stays as it is (no live mission uses it).
+`merge_biometric_samples!` before `validate_unlock`, inside `with_game_lock`, passing
+`scenario: @game.stored_scenario_data` (same sanitiser and cap; no growth), because sync_state can lag the
+unlock POST. The merge stands even when the unlock is then refused. Test: one request where the sample in the
+same POST satisfies the check with no earlier sync. Bluetooth stays as it is (no live mission uses it).
 
 **Opt-in:** m05 data_center (a two-owner lock: `requires` David Torres and Dr Ruth Halloran, but only torres_mug, in
 torres_office, a locked room, can be lifted, so it opens on Torres' print alone and the Halloran owner draws a
