@@ -353,6 +353,7 @@ export class ObjectivesManager {
     if (!gated.length) return;
     const triggers = this._gatedTaskTriggers();
     gated.forEach(task => {
+      if (this.retryQueue.has(task.taskId)) return; // the queue owns it (no duplicate POST)
       const names = triggers[task.taskId] || [];
       if (names.some(name => globals[name] === true)) {
         console.log(`📋 Reconciled ${task.taskId}: trigger global already true`);
@@ -363,33 +364,43 @@ export class ObjectivesManager {
 
   /**
    * Map taskId -> trigger global names, from every eventMappings array in the scenario
-   * (NPCs sit under rooms, but this walks the whole scenario so no holder is missed).
-   * Cached. Only `global_variable_changed:<name>` patterns whose condition is
+   * (the registered NPCs, plus any NPC still carried whole in the scenario). Only
+   * `global_variable_changed:<name>` patterns whose condition is
    * `value === true` count, the shape the validator requires for a gated task.
    */
   _gatedTaskTriggers() {
-    if (this._gatedTriggers) return this._gatedTriggers;
     const out = {};
+    const collect = (eventMappings) => {
+      const list = Array.isArray(eventMappings) ? eventMappings
+        : (eventMappings && typeof eventMappings === 'object'
+          ? Object.entries(eventMappings).map(([pattern, cfg]) => ({ eventPattern: pattern, ...(cfg && typeof cfg === 'object' ? cfg : {}) }))
+          : []);
+      list.forEach(m => {
+        const pat = typeof m?.eventPattern === 'string' ? m.eventPattern : '';
+        if (!pat.startsWith('global_variable_changed:')) return;
+        if (String(m.condition || '').replace(/\s+/g, '') !== 'value===true') return;
+        const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
+        ids.filter(id => typeof id === 'string').forEach(id => {
+          (out[id] = out[id] || []).push(pat.slice('global_variable_changed:'.length));
+        });
+      });
+    };
+    // Registered NPCs: the live holder of every mapping the client has loaded. The bootstrap
+    // strips room NPCs, so at init only the start room's (and phone) NPCs are here; the rest
+    // register as their rooms load, and npc-manager re-runs this reconcile on each registration.
+    const registered = window.npcManager?.npcs;
+    const regList = registered instanceof Map ? [...registered.values()]
+      : (registered && typeof registered === 'object' ? Object.values(registered) : []);
+    regList.forEach(npc => collect(npc?.eventMappings));
+    // Any NPC still carried whole in the scenario object (small test scenarios, static data).
     const seen = new Set();
     const walk = (node, depth) => {
       if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
       seen.add(node);
-      if (Array.isArray(node)) { node.forEach(n => walk(n, depth + 1)); return; }
-      if (Array.isArray(node.eventMappings)) {
-        node.eventMappings.forEach(m => {
-          const pat = typeof m?.eventPattern === 'string' ? m.eventPattern : '';
-          if (!pat.startsWith('global_variable_changed:')) return;
-          if (String(m.condition || '').replace(/\s+/g, '') !== 'value===true') return;
-          const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
-          ids.filter(id => typeof id === 'string').forEach(id => {
-            (out[id] = out[id] || []).push(pat.slice('global_variable_changed:'.length));
-          });
-        });
-      }
-      Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
+      if (Array.isArray(node.eventMappings)) collect(node.eventMappings);
+      (Array.isArray(node) ? node : Object.values(node)).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
     };
-    walk(window.gameScenario, 0);
-    this._gatedTriggers = out;
+    walk(window.gameScenario?.rooms, 0);
     return out;
   }
   

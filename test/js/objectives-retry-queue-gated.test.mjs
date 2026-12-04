@@ -198,3 +198,26 @@ test('reconcile: a still-refused gated task is queued, not lost', async () => {
     assert.ok(m.retryQueue.has('gated'));
     assert.equal(m.taskIndex.gated.status, 'active');
 });
+
+test('reconcile: the bootstrap strips room NPCs, so registered NPCs are read and a late registration re-runs it', async () => {
+    // Init sees no NPC (their rooms are not loaded yet): nothing posts.
+    const { m, posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: { rooms: { r1: {} } } });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, [], 'no mapping known at init, so no guess');
+    // The NPC registers as its room loads (npc-manager calls reconcileGatedTasks).
+    globalThis.window.npcManager = { npcs: new Map([['n1', { eventMappings: TRIGGER }]]) };
+    m.reconcileGatedTasks();
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+    assert.equal(m.taskIndex.gated.status, 'completed');
+});
+
+test('reconcile: a task the retry queue already owns is not posted a second time', async () => {
+    const { m, posts } = harness(() => REFUSE, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER) });
+    await new Promise(r => setTimeout(r, 30));
+    assert.ok(m.retryQueue.has('gated'));
+    const before = posts.length;
+    m.reconcileGatedTasks(); m.reconcileGatedTasks();
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(posts.length, before, 'queued tasks are left to the queue');
+});
