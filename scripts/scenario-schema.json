@@ -4202,6 +4202,7 @@
             "drillRecapHeading": {"type": "string", "description": "batch-10 (E17 B2): the heading over the debrief's sort-drill recap of cards placed in a wrong bin; default 'Cards to look at again'"},
             "sandboxRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of wrong everyday choices; default Choices worth a second look"},
             "sandboxRecapMove": {"type": "string", "description": "batch-11: line per recapped choice; {chosen} and {right} placeholders"},
+            "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
             "flipHeading": {"type": "string"},
@@ -4260,7 +4261,11 @@
               "properties": {
                 "intro": {"type": "string"}, "progress": {"type": "string"}, "legend": {"type": "string"},
                 "empty": {"type": "string"}, "next": {"type": "string"}, "finish": {"type": "string"},
-                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"}
+                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"},
+                "check": {"type": "string", "description": "ca19 (mistake.reveal): the button that checks a beat; default 'Check'"},
+                "better": {"type": "string", "description": "ca19 (mistake.reveal): the line after a half-shut or open pick; {label} is the approved option's label; default 'Better: {label}'"},
+                "markShut": {"type": "string"}, "markPartly": {"type": "string"}, "markOpen": {"type": "string"},
+                "tally": {"type": "string", "description": "ca19 (mistake.reveal): the count after the last beat, and the debrief's count line; {shut}, {partly}, {open}"}
               },
               "patternProperties": {"^_": {}},
               "additionalProperties": false
@@ -4405,9 +4410,10 @@
         },
         "mistake": {
           "type": "object",
-          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat, flipBeat is a beat, absent on a defendOnly shell",
+          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat (with reveal: at least one, and exactly one approvedRoute), flipBeat is a beat, absent on a defendOnly shell",
           "required": ["beats", "flipBeat"],
           "properties": {
+            "reveal": {"type": "string", "enum": ["perBeat"], "description": "ca19: opt in to a check after each beat showing a mark, a reason and the better option, then a count after the last beat. Never scored"},
             "scored": {"type": "boolean", "description": "Always false; the sandbox is never scored"},
             "beats": {
               "type": "array",
@@ -4433,8 +4439,10 @@
                       "properties": {
                         "id": {"type": "string"},
                         "label": {"type": "string"},
-                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat"},
-                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"}
+                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat, or with mistake.reveal at least one (every shut option), exactly one of them approvedRoute"},
+                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"},
+                        "mark": {"type": "string", "enum": ["shut", "partly", "open"], "description": "ca19 (mistake.reveal): how shut the door is; shut if and only if safe"},
+                        "why": {"type": "string", "description": "ca19 (mistake.reveal): one or two sentences shown after the check: the mechanism, nothing the learner has not seen"}
                       },
                       "patternProperties": {"^_": {}},
                       "additionalProperties": false

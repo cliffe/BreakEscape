@@ -1,6 +1,6 @@
 // Awareness episodes: the debrief (11 stage 6, packet P7-B).
 //
-// renderDebrief(container, { result, set, strings, variant, onFinish, globals, drillRecap, sandboxRecap, assistantRecap, concernRecap, showScore, readOnly }) -> { destroy, getState }
+// renderDebrief(container, { result, set, strings, variant, onFinish, globals, drillRecap, sandboxRecap, sandboxTally, assistantRecap, concernRecap, showScore, readOnly }) -> { destroy, getState }
 // `showScore` (optional, default true): when false, the score figures are dropped: the "Round score: N%"
 // summary, the per-message "Score for this message: N of 100" line, and the "Reported N% of the phish"
 // line. The item counts (Phish caught: N of M) stay. Set false in facilitated mode and when the host
@@ -452,7 +452,7 @@ function conceptEntryShown(entry, globals) {
 }
 
 export function renderDebrief(container, { result, set, strings = {}, variant = 'full', onFinish,
-    reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], assistantRecap = [],
+    reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
     concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null } = {}) {
     const root = el('section', 'aw-debrief');
     const heading = el('h2', 'aw-heading', DEFAULTS.heading);
@@ -641,6 +641,15 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         root.appendChild(box);
         return items.length;
     };
+    // ca19: the unscored afternoon count (shut / half shut / left open), above the recap. Null draws nothing.
+    if (isObj(sandboxTally)) {
+        const tmpl = isObj(strings) && isStr(strings.sandboxTallyLine) ? strings.sandboxTallyLine
+            : isObj(strings) && isObj(strings.sandbox) && isStr(strings.sandbox.tally) ? strings.sandbox.tally
+            : 'Your afternoon: {shut} shut, {partly} half shut, {open} left open.';
+        root.appendChild(el('p', 'aw-sandbox-tally',
+            tmpl.split('{shut}').join(String(sandboxTally.shut)).split('{partly}').join(String(sandboxTally.partly))
+                .split('{open}').join(String(sandboxTally.open))));
+    }
     const sandboxShown = recapSection(sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
         moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });

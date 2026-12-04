@@ -83,7 +83,7 @@ import {
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
     callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
-    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
+    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap, sandboxTallyOf,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
@@ -1295,6 +1295,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // wrong, so the debrief is not only about the inbox. Empty (and so not rendered) for a
             // defend-only variant, which runs neither stage.
             sandboxRecap: Array.isArray(this.state.sandbox) ? this.state.sandbox : [],
+            sandboxTally: sandboxTallyOf(this.episode, this.state),
             assistantRecap: Array.isArray(this.state.assistant) ? this.state.assistant : [],
             // batch 13: look back at the concern form's report (facts filed, required ones left
             // out, any conclusion left in). Null, and so not drawn, without a form record.
