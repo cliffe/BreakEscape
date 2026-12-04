@@ -2,7 +2,7 @@
 
 # ca07_voice_ceo_defend — Scenario Graph Reference
 
-You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.
+Phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.
 
 ## Scenario Statistics
 
