@@ -135,9 +135,9 @@ module BreakEscape
       when 'flag'
         flag_met?(game, scenario, state, value)
       when 'roomUnlocked'
-        room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
+        room?(scenario, value) && !awareness_world_room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
       when 'roomReached'
-        room?(scenario, value) && game.player_reached_room?(value) ? true : false
+        room?(scenario, value) && !awareness_world_room?(scenario, value) && game.player_reached_room?(value) ? true : false
       when 'objectUnlocked'
         game.object_unlocked?(value) ? true : false
       when 'foothold'
@@ -376,10 +376,22 @@ module BreakEscape
       !openers.empty? && openers.all? { |id| open_for.include?(id) }
     end
 
+    # Game#awareness_world_room? on scenario data: social.awarenessEpisode.world.room.
+    def awareness_world_room?(scenario, room_id)
+      social = scenario.is_a?(Hash) ? scenario['social'] : nil
+      episode = social.is_a?(Hash) ? social['awarenessEpisode'] : nil
+      world = episode.is_a?(Hash) ? episode['world'] : nil
+      world.is_a?(Hash) && world['room'].is_a?(String) && world['room'] == room_id
+    end
+
     # Why a room is not evidence (empty when it is). kind 'roomUnlocked' or 'roomReached'.
     def room_rule_errors(scenario, room_id, kind, owned)
       room = rooms_of(scenario)[room_id]
       return ["room '#{room_id}' does not exist"] unless room.is_a?(Hash)
+      if awareness_world_room?(scenario, room_id)
+        return ["room '#{room_id}' is the awareness episode's world room, which the server serves and counts as " \
+                'reached without any unlock']
+      end
 
       errors = []
       unless room['locked'] == true

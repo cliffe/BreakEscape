@@ -404,6 +404,21 @@ module BreakEscape
       assert(errors(check({ 'roomReached' => 'vault' }, scenario: s)).any? { |m| m.include?('npcUnlockRequires') })
     end
 
+    # m8: the awareness world room is reached (and auto-unlocked on GET) for free
+    test 'the awareness world room is never room evidence, in the validator or at runtime' do
+      s = SCENARIO.deep_dup
+      s['social'] = { 'awarenessEpisode' => { 'world' => { 'room' => 'vault' } } }
+      %w[roomUnlocked roomReached].each do |kind|
+        assert(errors(check({ kind => 'vault' }, scenario: s)).any? { |m| m.include?('awareness') }, kind)
+      end
+      assert(errors(check({ 'task' => 't_unlock_vault' }, scenario: s)).any? { |m| m.include?('awareness') })
+      g = game({ 'unlockedRooms' => %w[lobby vault], 'objectivesState' => done('t_unlock_vault') }, scenario: s)
+      assert g.player_reached_room?('vault')
+      refute SE.met?(g, { 'roomUnlocked' => 'vault' })
+      refute SE.met?(g, { 'roomReached' => 'vault' })
+      refute SE.met?(g, { 'task' => 't_unlock_vault' })
+    end
+
     # ---- M1: the split-gate exemption mirrors the runtime (Game#gated_route_room?) -------------
 
     # A vault behind a gate that opens for the guard; the guard's eventMapping opens it.
