@@ -88,8 +88,8 @@ Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake 
 
 === oduya_talk_lecture ===
 ~ ded_l_oduya_questions += 1
-Delphine Oduya: Front row, as a benefactor must. Reefs, coral, and a man very much in love with his boat.
-Delphine Oduya: I clapped at the right moments. I've had practice. I've sat through a great many lectures I paid for.
+Delphine Oduya: Front row, as a benefactor must. I clapped at the right moments.
+Delphine Oduya: I've had practice. I've sat through a great many lectures I paid for.
 -> hub.topics
 
 === oduya_talk_society ===
