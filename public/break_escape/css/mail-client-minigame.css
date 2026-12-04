@@ -675,6 +675,16 @@
 .mail-client--phone .mail-picker-list { width: 100%; min-width: 0; max-height: 60%; }
 .mail-client--phone .mail-account-select { width: 100%; }
 .mail-client--phone .mail-create-panel { inset: 8px; }
+/* X4: the phone frame narrows the composer at any viewport width, so the pinned flag meter covered
+   the Pretext and Ask fields as it does below 768px. Same rules as the max-width block above. */
+.mail-client--phone .mail-compose-foot { display: contents; }
+.mail-client--phone .mail-compose-foot > .mail-redflag-meter { max-height: none; overflow: visible; margin-top: 8px; }
+.mail-client--phone .mail-compose-foot > .mail-compose-send-bar {
+    position: sticky; bottom: -8px; margin-top: auto; padding: 8px 0 0;
+    background-color: #10152a;
+    background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1)));
+    border-top: 2px solid var(--ui-line, #4c5b80);
+}
 
 /* Addresses keep Source Sans 3 so look-alike letters read as a real mail client shows them. */
 .mail-reader .mail-from-address,
