@@ -1,7 +1,8 @@
 // Live proof (m06-tail m2): person-chat path. In test_social_deduction_a, pick up Marsh's phone, talk to Marsh,
 // close and reopen (and reload): has_marsh_phone stays true and "[Give Marsh her phone]" is offered.
 //   node tools/playtest/marsh-phone-resync-proof.mjs <gameId> <port> <outdir>
-// Drive only a game made with: tools/playtest/new-game.sh test_social_deduction_a --set se_intel_a_marsh_pass=true
+// Drive only a game made with: tools/playtest/new-game.sh test_social_deduction_a --set se_intel_a_marsh_pass=true --unlock a_cloakroom
+// (the phone hangs in a_cloakroom, which is key-locked; the key hunt is not what this proves)
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 const require = createRequire(import.meta.url);
@@ -39,34 +40,51 @@ const snap = () => page.evaluate(() => {
     ui: Array.from(document.querySelectorAll('button')).map(b => b.textContent.trim()).filter(Boolean) };
 });
 const closeChat = async () => { await page.evaluate(() => window.__test.minigame.close()).catch(() => {}); await page.waitForTimeout(1500); };
-const talk = async () => { await dismissBrief(); const r = await act(() => window.__test.interact('ded_a_marsh')); await page.waitForTimeout(3000); return r; };
-// Run a bridge call; while a late intro phone chat or overlay blocks it, clear that and retry.
-const act = async (fn, arg) => { let r = null; for (let i = 0; i < 12; i++) {
+const chatOpen = () => page.evaluate(() => window.MinigameFramework?.currentMinigame?.constructor?.name === 'PersonChatMinigame').catch(() => false);
+// Open Marsh's chat and wait for it (a slow machine, or the Mission Brief that returns after a reload, can swallow the first try).
+const talk = async () => { let r = null; for (let t = 0; t < 4; t++) {
+  await dismissBrief(); r = await act(() => window.__test.interact('ded_a_marsh'));
+  for (let i = 0; i < 15 && !(await chatOpen()); i++) await page.waitForTimeout(1000);
+  if (await chatOpen()) break; }
+  await page.waitForTimeout(2500); return r; };
+// Run a bridge call; if a late overlay or the intro chat blocks it, clear that and retry.
+const act = async (fn, arg) => { let r = null; for (let i = 0; i < 6; i++) {
   r = await page.evaluate(fn, arg);
   if (r?.ok !== false || !/minigame-active|blocking-ui/.test(r.reason || '')) return r;
-  if (r.activeMinigame?.id === 'phone-chat') {
-    await page.evaluate(() => window.__test.minigame.chooseMatching(/Nothing for now/i)).catch(() => {});
-    await page.waitForTimeout(1500);
-  }
   await dismissBrief(); } return r; };
 const offered = s => /Give Marsh her phone/.test(JSON.stringify(s.choices) + JSON.stringify(s.ui));
-// Clear the session overlay, title screen, Mission Brief and the HaX intro phone chat; calm = clear twice in a row.
-const dismissBrief = async () => { let calm = 0; for (let i = 0; i < 25 && calm < 3; i++) {
-  const ov = await page.evaluate(() => !!document.getElementById('session-resume-overlay')).catch(() => false);
-  if (ov) { calm = 0; await page.evaluate(() => window.__test.dismissBlockingUi('Resume')).catch(() => {}); await page.waitForTimeout(1500); continue; }
+// Clear what a player meets on opening the game, in the order it appears. Found by probing: the session-resume
+// overlay (Resume just hides it), then HaX's intro phone chat (timedConversation on game_loaded, once per game,
+// skipIfGlobal a_briefed) opens over the title screen; choosing "Nothing for now." ends it and the Mission Brief
+// (NotesMinigame, a Continue button) opens. After a reload only the Mission Brief returns. Calm = clear 3 times running.
+const overlayUp = () => page.evaluate(() => (document.getElementById('session-resume-overlay')?.style.display || 'none') !== 'none').catch(() => false);
+const dismissBrief = async () => { let calm = 0; for (let i = 0; i < 40 && calm < 3; i++) {
+  if (await overlayUp()) { calm = 0; await page.evaluate(() => document.getElementById('session-resume-btn')?.click()); await page.waitForTimeout(1500); continue; }
   const m = await page.evaluate(() => window.MinigameFramework?.currentMinigame?.constructor?.name).catch(() => null);
-  if (!m) { calm++; await page.waitForTimeout(1000); continue; }
+  if (!m) { calm++; await page.waitForTimeout(1500); continue; }
   calm = 0;
-  if (m === 'TitleScreenMinigame') { await page.keyboard.press('Space'); await page.waitForTimeout(1500); continue; }
-  if (m === 'PhoneChatMinigame') await page.evaluate(() => window.MinigameFramework.endMinigame?.(true)).catch(() => {});
-  else await page.evaluate(() => window.__test.minigame.close()).catch(() => {});
-  await page.waitForTimeout(1200); } };
+  if (m === 'TitleScreenMinigame') await page.keyboard.press('Space');
+  else if (m === 'PhoneChatMinigame') {
+    const r = await page.evaluate(() => window.__test.minigame.chooseMatching(/Nothing for now/i)).catch(() => null);
+    if (!r?.ok) await page.evaluate(() => window.__test.minigame.close()).catch(() => {});
+  } else if (m === 'NotesMinigame') {
+    const done = await page.evaluate(() => { const b = Array.from(document.querySelectorAll('button')).find(x => /^continue$/i.test(x.textContent.trim()) && x.offsetParent); if (b) b.click(); return !!b; });
+    if (!done) await page.evaluate(() => window.__test.minigame.close()).catch(() => {});
+  } else await page.evaluate(() => window.__test.minigame.close()).catch(() => {});
+  await page.waitForTimeout(1500); } };
 
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await ready();
 await dismissBrief();
 console.log('room', JSON.stringify(await page.evaluate(() => window.__test.getState?.()?.player?.room ?? null)));
 await dismissBrief();
+console.log('to door', JSON.stringify(await act(() => window.__test.moveToNear('door:a_hall->a_cloakroom'))).slice(0, 160));
+for (let i = 0; i < 3; i++) {
+  const er = await act(() => window.__test.enterRoom('a_cloakroom'));
+  console.log('enter', i, JSON.stringify(er).slice(0, 700));
+  if (er?.ok) break;
+  await dismissBrief();
+}
 console.log('mv', JSON.stringify(await act(() => window.__test.moveToNear('a_marsh_phone'))).slice(0, 200));
 const pk = await act(() => window.__test.interact('a_marsh_phone'));
 console.log('pickup', JSON.stringify(pk).slice(0, 300));
@@ -74,13 +92,19 @@ await page.waitForTimeout(2000);
 let g = await page.evaluate(() => window.gameState.globalVariables.has_marsh_phone);
 check(g === true, 'picking up the phone set has_marsh_phone (gameState)');
 await dismissBrief();
+console.log('back', JSON.stringify(await act(() => window.__test.enterRoom('a_hall'))).slice(0, 400));
 console.log('talk', JSON.stringify(await talk()).slice(0, 200));
 let s = await snap(); console.log('1 first open', JSON.stringify(s));
 check(s.mg === 'PersonChatMinigame', 'Marsh opened in person-chat');
 check(s.story === true && s.gameState === true, 'first open: story and gameState has_marsh_phone true');
 await page.screenshot({ path: `${outdir}/1-first-open.png` });
 // ask the favour so marsh_asked is set, the precondition for "[Give Marsh her phone]"
-const ask = await page.evaluate(() => window.__test.minigame.chooseMatching(/Do you need anything/i));
+let ask = null;
+for (let i = 0; i < 12; i++) {   // the choices only show once the greeting has finished typing
+  ask = await page.evaluate(() => window.__test.minigame.chooseMatching(/Do you need anything/i));
+  if (ask?.ok) break;
+  await page.waitForTimeout(2000);
+}
 console.log('ask', JSON.stringify(ask).slice(0, 200));
 await page.waitForTimeout(3000);
 s = await snap(); console.log('2 after ask', JSON.stringify(s));
