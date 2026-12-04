@@ -163,7 +163,7 @@ export function isCopyList(value) {
  * array handling (it hides entries, not the whole key). A voicePanel entry keeps its heading.
  * Returns `strings` itself when nothing needed resolving.
  */
-export function resolveCopyStrings(strings, globals, keep = ['conceptPanel']) {
+export function resolveCopyStrings(strings, globals, keep = ['conceptPanel', 'briefCards', 'defendIntro']) {
     if (!isObj(strings)) return strings;
     let out = null;
     for (const key of Object.keys(strings)) {

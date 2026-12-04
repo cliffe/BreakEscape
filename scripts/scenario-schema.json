@@ -4010,7 +4010,7 @@
         "flipHaul": {
           "type": "array",
           "minItems": 1,
-          "description": "CA R5 Act, Watch, Haul, Trace: the attacker's take, drawn in the flip before the victim's seat. Each entry whose condition holds (none = always) is one row: label and value, then an optional next line. label, value and next may be conditional copy lists. Shown only for a landed flip with something replayed",
+          "description": "CA R5 Act, Watch, Haul, Trace: the attacker's take, drawn in the flip before the victim's seat. Each entry whose condition holds (none = always) is one row: label and value, then an optional next line. label, value and next may be conditional copy lists. Shown for a landed flip with something replayed; in a montage it shows whenever a row's condition holds, straight after the montage intro",
           "items": {
             "type": "object",
             "required": ["label", "value"],

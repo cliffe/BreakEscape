@@ -238,6 +238,9 @@ test('a CA reopen of a finished episode still draws the finished card', () => {
     setup(ep, { [M.stateKey(ep.id)]: { v: 1, done: ['brief', 'osint', 'write', 'flip', 'defend', 'debrief'] } });
     open(ep);
     assert.ok(q('.epr-finished'));
+    // closing it asks the question (a finished debrief); settle that so it does not leak into the next test
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    EC._resetEndingCheck();
 });
 
 test('the question waits while a minigame is open and asks once it has closed', async () => {
@@ -293,4 +296,103 @@ test('a reload after the question restores the held button (endAfter does not ch
     assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), true);
     assert.equal(EC.hasHeldEnding(), true);
     window.MinigameFramework = FW;
+});
+
+// ── review R2 fixes (M-B / m-B) ───────────────────────────────────────────────────────
+
+const resetCaWorld = (extra = {}) => {
+    caOn();
+    EC._resetEndingCheck();
+    window.gameState = { globalVariables: {} };
+    window.gameScenario = { social: { awarenessEpisode: { id: 'ca_t', stages: ['brief', 'defend', 'debrief'], ...extra } } };
+};
+
+test('m-B1: the closing scene itself does not hold the question; a stray scene does, and the closed flag is set before the wait', async () => {
+    resetCaWorld();
+    const self = { _sceneType: 'episode-runner' };
+    window.MinigameFramework = { currentMinigame: self };
+    const asked = EC.confirmCaEpisodeEnd({ config: window.breakEscapeConfig, ignore: self, pollMs: 5 });
+    assert.ok(overlay(), 'opens at once, with no wait on itself');
+    document.getElementById('ending-check-end').click();
+    assert.equal(await asked, true);
+
+    resetCaWorld();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'person-chat', container: document.body } };
+    EC.confirmCaEpisodeEnd({ config: window.breakEscapeConfig, pollMs: 5 });
+    assert.equal(overlay(), null, 'waiting on a real conversation');
+    assert.equal(window.gameState.globalVariables.__ca_debrief_closed, true, 'closed is set before the wait');
+    const saved = { ...window.gameState.globalVariables };
+    EC._resetEndingCheck();
+    window.gameState = { globalVariables: { ...saved } };
+    assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), true, 'a reload during the wait keeps the held End the episode state');
+    assert.equal(EC.hasHeldEnding(), true);
+    window.MinigameFramework = FW;
+});
+
+test('m-B3: a scene whose container left the page does not hold the question; a stuck one is cut off by the cap', async () => {
+    resetCaWorld();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'x', container: { isConnected: false } } };
+    const asked = EC.confirmCaEpisodeEnd({ config: window.breakEscapeConfig });
+    assert.ok(overlay(), 'an orphaned scene is treated as closed');
+    document.getElementById('ending-check-keep').click();
+    await asked;
+
+    resetCaWorld();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'stuck', container: document.body } };
+    const queue = [];
+    let ticks = 0;
+    const asked2 = EC.confirmCaEpisodeEnd({ config: window.breakEscapeConfig, schedule: (fn) => queue.push(fn) });
+    while (queue.length && !overlay() && ticks < 10000) { ticks++; queue.shift()(); }
+    assert.ok(overlay(), 'the question opens over a stuck scene');
+    assert.ok(ticks <= EC.CA_WAIT_LIMIT + 1, `cut off after ${ticks} polls`);
+    assert.ok(EC.CA_WAIT_LIMIT * EC.CA_WAIT_MS <= 90000, 'the cap is 90 seconds or less');
+    document.getElementById('ending-check-end').click();
+    await asked2;
+    window.MinigameFramework = FW;
+});
+
+test('m-B4: the authored finished text leads the modal body, before the send-off', async () => {
+    resetCaWorld();
+    window.MinigameFramework = { currentMinigame: null };
+    const asked = EC.confirmCaEpisodeEnd({ config: window.breakEscapeConfig, finished: "That's this part of Tarrowby's training done.", lines: ['Send-off line.'] });
+    const paras = [...overlay().querySelectorAll('p')].map((n) => n.textContent);
+    assert.equal(paras[0], "That's this part of Tarrowby's training done.");
+    assert.equal(paras[1], 'Send-off line.');
+    document.getElementById('ending-check-end').click();
+    await asked;
+    window.MinigameFramework = FW;
+});
+
+test('m-B4 on the real runner: strings.finished reaches the Finish modal', async () => {
+    caOn();
+    const ep = plain({ strings: { brief: 'b', finished: 'Part one of the training is done.' } });
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    click('.stub-finish');
+    await tick(20);
+    assert.match(overlay().textContent, /Part one of the training is done\./);
+});
+
+test('m-B2: X on the debrief, Keep, reopen, Finish puts the end question again and End releases the hold', async () => {
+    caOn();
+    const ep = plain();
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    cur().close();                       // the X
+    await tick(20);
+    assert.ok(overlay(), 'the question opened on the X');
+    document.getElementById('ending-check-keep').click();
+    await tick(5);
+    assert.equal(EC.hasHeldEnding(), true, 'Keep leaves the held button');
+    assert.equal(EC.caEpisodeEnded(), false);
+    open(ep);                            // the kiosk again, still on the debrief
+    assert.ok(q('.stub-finish'), 'the debrief is back');
+    click('.stub-finish');
+    await tick(20);
+    assert.equal(scene(), null, 'the kiosk closed');
+    assert.ok(overlay(), 'the end question is put again');
+    document.getElementById('ending-check-end').click();
+    await tick(5);
+    assert.equal(EC.caEpisodeEnded(), true, 'End ends the episode');
+    assert.equal(EC.hasHeldEnding(), false, 'the hold is spent');
 });

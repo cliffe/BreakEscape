@@ -151,3 +151,20 @@ test('validator and schema: endAfter needs a line and a global; an undeclared gl
     assert.deepEqual(schemaErrors(withEp({ endAfter: [{ global: 'g_x', line: 'A word at the desk first.' }] })).filter((e) => /endAfter/.test(e)), []);
     assert.ok(schemaErrors(withEp({ endAfter: [{ global: 'g_x' }] })).some((e) => /endAfter/.test(e)));
 });
+
+test('n-B2: an endAfter global that is declared but never set warns; a setGlobal mapping clears it', { skip }, () => {
+    const j = withEp({ endAfter: [{ global: 'desk_word', line: 'A word at the desk first.' }] });
+    j.globalVariables = { ...(j.globalVariables || {}), desk_word: false };
+    assert.ok(lint(j).some((s) => /endAfter\[0\]\.global 'desk_word' is declared but nothing sets it/.test(s)));
+    const room = Object.values(j.rooms)[0];
+    room.eventMappings = [...(room.eventMappings || []), { eventPattern: 'npc_used:x', setGlobal: { desk_word: true } }];
+    assert.ok(!lint(j).some((s) => /desk_word/.test(s)));
+});
+
+test('n-B3: briefCards and defendIntro lists are left alone by the resolver', () => {
+    const s = { briefCards: [{ text: 'a' }, { text: 'b' }], defendIntro: [{ text: 'c' }], other: [{ text: 'd' }] };
+    const out = resolveCopyStrings(s, {});
+    assert.equal(out.briefCards, s.briefCards);
+    assert.equal(out.defendIntro, s.defendIntro);
+    assert.equal(out.other, 'd');
+});

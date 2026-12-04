@@ -658,6 +658,8 @@ module ValidateSocial
           issues << err("#{at}.global must be a global variable name")
         elsif !ctx.all_globals.key?(g)
           issues << warn_("#{at}.global '#{g}' is not declared in globalVariables; nothing is known to set it, so the line would always show")
+        elsif !g.start_with?('episode_') && !server_owned_globals(ctx).include?(g) && !ValidateSocial::Pretext.sets_global?(ctx, g)
+          issues << warn_("#{at}.global '#{g}' is declared but nothing sets it (no setGlobal, set_global action, ink tag or ink assignment); the line would always show")
         end
       end
       issues

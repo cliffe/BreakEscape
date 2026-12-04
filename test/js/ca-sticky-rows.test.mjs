@@ -78,3 +78,11 @@ for (const [file, selector] of [
         assert.doesNotMatch(r, /border-radius:\s*[1-9]/);
     });
 }
+
+test('a framed window holding a sticky row drops its bottom padding (m-B5), and a disabled sticky Next stays opaque (n-B5)', () => {
+    const er = readFileSync(join(css, 'episode-runner.css'), 'utf8');
+    const gs = readFileSync(join(css, 'password-guesser-minigame.css'), 'utf8');
+    assert.match(er, /\.minigame-framed > \.minigame-game-container:has\(\.epr-sbx-root[^)]*\)\s*\{\s*padding-bottom:\s*0/);
+    assert.match(gs, /\.minigame-framed > \.minigame-game-container:has\(\.epr-gs-root[^)]*\)\s*\{\s*padding-bottom:\s*0/);
+    assert.match(er, /\.epr-sbx-card > \.epr-sbx-confirm:disabled\s*\{\s*background:\s*var\(--ui-surface-opaque/);
+});

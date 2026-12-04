@@ -23,7 +23,8 @@
 //            Each entry whose condition holds (none = always) is one row: label and value, then the
 //            `next` line (what you would try next). label, value and next may be conditional copy
 //            lists. Drawn before the aftermath and the defender line, only for a landed flip with
-//            something replayed (or a montage); a missed or no-send flip shows no haul.
+//            something replayed; a missed or no-send flip shows no haul. In a montage it shows
+//            whenever a row's condition holds, straight after the montage intro (above the beat cards).
 //   guess    ENG-02: true after a landed password guess (the runner's guess stage). It shows
 //            strings.flipGuessIntro, then the aftermath; with `missed` it is ignored.
 //   noSpray  true when the guess landed but its spray never ran (no staff list was built): the view
@@ -215,6 +216,10 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
     const head = list.find((b) => b.id === flipBeat);
     const ordered = head ? [head, ...list.filter((b) => b !== head)] : list;
     root.appendChild(el('p', 'aw-lead aw-montage-intro', str(strings, 'flipMontageIntro')));
+    // M-B1: the haul comes straight after the intro, above the beat cards, so a learner sees the attacker's take
+    // before the sticky Continue however many cards follow. The defender line still closes the page.
+    const haulList = haulRows(haul, globals);
+    if (haulList.length) root.appendChild(haulSection(haulList, strings));
     const wrap = el('ol', 'aw-montage');
     wrap.setAttribute('aria-label', 'Where each choice led');
     for (const b of ordered) {
@@ -237,8 +242,6 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
         wrap.appendChild(item);
     }
     root.appendChild(wrap);
-    const haulList = haulRows(haul, globals);
-    if (haulList.length) root.appendChild(haulSection(haulList, strings));
     if (isStr(strings?.flipDefenderLine)) root.appendChild(el('p', 'aw-defender-line', strings.flipDefenderLine));
     const next = el('button', 'aw-button aw-continue', str(strings, 'continue'));
     next.type = 'button';
@@ -251,7 +254,7 @@ function renderMontage(root, container, { beats, flipBeat, strings, haul, global
     const ids = ordered.map((b) => b.id);
     return {
         destroy() { clearKindTimers(); root.remove(); },
-        getState() { return { shown: 'montage', parts: haulList.length ? ['montage', 'haul'] : ['montage'], tells: [], beats: [...ids] }; }
+        getState() { return { shown: 'montage', parts: haulList.length ? ['haul', 'montage'] : ['montage'], tells: [], beats: [...ids] }; }
     };
 }
 

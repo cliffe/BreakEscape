@@ -494,7 +494,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
         if (debriefDone && !this.facilitated && !this.rereading) {
-            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [] }); } catch (e) { console.error('[episode] ending question failed:', e); }
+            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [], finished: isStr(this.strings.finished) ? this.strings.finished : undefined, ignore: this, reask: true }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
         if (rewatch) {
             try { this._startResumeWatch(rewatch); } catch (e) { console.error('[episode] could not restart the step-away watch:', e); }

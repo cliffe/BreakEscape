@@ -4,7 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -14,10 +15,10 @@ const ruby = spawnSync('ruby', ['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 const env = { ...process.env, LANG: 'C.UTF-8' };
 
-function lint(json) {
+function lint(json, repoRoot = '.') {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
     json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
-    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: json['importGlobals'])
+    ctx = ValidateSocial::Context.new(json: json, repo_root: ${JSON.stringify(repoRoot)}, social: json['social'], imports: json['importGlobals'])
     puts JSON.generate(ValidateSocial::Awareness.check(ctx))`;
   const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
@@ -211,6 +212,18 @@ test('E1 m2: a resumeAfterGlobal nothing sets warns; a setGlobal mapping clears 
   assert.equal(hits(lint(j), /resumeAfterGlobal 'kit_x_out' is declared but nothing sets it/), 1);
   j.rooms.ep_room.eventMappings.push({ eventPattern: 'npc_used:darren', setGlobal: { kit_x_out: true } });
   assert.equal(hits(lint(j), /nothing sets it/), 0);
+});
+
+test('m-A1: an ink assignment `~ name = true` counts as a setter for resumeAfterGlobal (and a comparison does not)', { skip }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cue-ink-'));
+  const j = mk();
+  ep(j).stepAways[0].resumeAfterGlobal = 'kit_x_out';
+  j.social.characters = { darren: { storyPath: 'darren.json' } };
+  const hasWarn = () => hits(lint(j, dir), /resumeAfterGlobal 'kit_x_out' is declared but nothing sets it/);
+  writeFileSync(join(dir, 'darren.ink'), 'VAR kit_x_out = false\n=== start ===\n{ kit_x_out == true: done }\n-> END\n');
+  assert.equal(hasWarn(), 1, 'a comparison is not a setter');
+  writeFileSync(join(dir, 'darren.ink'), 'VAR kit_x_out = false\n=== start ===\nHello.\n~ kit_x_out = true\n-> END\n');
+  assert.equal(hasWarn(), 0, 'an assignment is');
 });
 
 test('E1 nits: place names match whole words, and cafe matches Cafe with an accent', { skip }, () => {
