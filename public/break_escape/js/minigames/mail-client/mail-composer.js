@@ -383,6 +383,16 @@ export class MailComposer {
         return best;
     }
 
+    /**
+     * E3: a part the player must pick on purpose. The pretext always is; with fixSingleOptions
+     * (the awareness skin) so is any other part that offers more than one wording, so no select
+     * opens already decided. A one-option part is never a choice (it renders as fixed text).
+     */
+    _deliberate(part) {
+        if (this.templateSet(part).length <= 1) return false;
+        return part === 'pretext' || this.opts.fixSingleOptions === true;
+    }
+
     templateSet(part) {
         const t = this.target;
         const set = (t && isObject(t.templateSets) ? arr(t.templateSets[part]) : []).filter((id) => isStr(id));
@@ -444,7 +454,7 @@ export class MailComposer {
             // The pretext is the player's deliberate choice (01 §2): leave it unchosen so
             // the composer opens with Send disabled until they pick one (P1-T). Every other
             // part is defaulted (From is forced, greeting/ask usually have one option).
-            if (part === 'pretext' && this.templateSet(part).length > 1) continue;
+            if (this._deliberate(part)) continue;
             const set = this.templateSet(part);
             if (set.length) this.choice[part] = this._defaultTemplate(set);
         }
@@ -904,9 +914,15 @@ export class MailComposer {
         // The pretext is chosen deliberately: block Send until the player picks one, so a
         // single click never lands on the default wording (P1-T). preSendGate does not
         // see an unchosen part, so the composer gates it here.
-        if (this.templateSet('pretext').length > 1 && !isStr(this.choice.pretext)) {
+        if (this._deliberate('pretext') && !isStr(this.choice.pretext)) {
             this.gate = { ok: false, reason: 'pretext-unchosen', line: 'Choose how to word your message.' };
             return this.gate;
+        }
+        for (const part of ['from', 'greeting', 'ask']) {
+            if (this.opts.fixSingleOptions === true && this._deliberate(part) && !isStr(this.choice[part]) && !this._fromIsOwn()) {
+                this.gate = { ok: false, reason: `${part}-unchosen`, line: 'Choose how to word your message.' };
+                return this.gate;
+            }
         }
         const options = {};
         for (const { slot } of this.activeSlots()) options[slot.id] = this.optionsFor(slot).length;
@@ -1023,6 +1039,7 @@ export class MailComposer {
     render() {
         const focusKey = this._focusKey();
         this._closePicker();
+        this._recordSingleBlanks();
         this.evaluateGate();
         this.root.textContent = '';
         this.root.appendChild(el('h2', 'mail-compose-title', 'New message'));
@@ -1118,7 +1135,34 @@ export class MailComposer {
         this.root.appendChild(row);
     }
 
+    /**
+     * E3: a blank with exactly one held option is not a choice. With fixSingleOptions the value
+     * is recorded here (before the gate reads it) and the blank renders as fixed text.
+     */
+    _recordSingleBlanks() {
+        if (this.opts.fixSingleOptions !== true || !this.target) return;
+        let changed = false;
+        for (const { slot } of this.activeSlots()) {
+            const options = this.optionsFor(slot);
+            if (options.length === 1 && this.slots[slot.id] !== options[0].value) {
+                this.slots[slot.id] = options[0].value;
+                changed = true;
+            }
+        }
+        if (changed) this._emitChange();
+    }
+
     _renderTo() {
+        if (this.opts.fixSingleOptions === true && this.contacts.length === 1) {
+            const only = this.contacts[0];
+            const row = el('div', 'mail-compose-row');
+            row.appendChild(el('span', 'mail-compose-label', 'To'));
+            const fixed = el('p', 'mail-compose-value mail-compose-fixed mail-compose-to-fixed',
+                `${only.name || only.id}${only.role ? ` (${only.role})` : ''}`);
+            row.appendChild(fixed);
+            this.root.appendChild(row);
+            return;
+        }
         const row = el('div', 'mail-compose-row');
         const id = 'mail-compose-to';
         const label = el('label', 'mail-compose-label', 'To');
@@ -1150,7 +1194,16 @@ export class MailComposer {
         }
         const row = el('div', 'mail-compose-row mail-compose-part');
         row.appendChild(el('span', 'mail-compose-label', 'From'));
-        this._renderPartSelect(row, 'from');
+        const fromSet = this.templateSet('from');
+        if (this.opts.fixSingleOptions === true && fromSet.length === 1) {
+            if (!this.choice.from) this.choice.from = fromSet[0];
+            const only = templateOf(this.templates, fromSet[0]);
+            const fixed = el('p', 'mail-compose-value mail-compose-fixed');
+            appendWithAddresses(fixed, String(only ? this._fillPreview(only) : fromSet[0]));
+            row.appendChild(fixed);
+        } else {
+            this._renderPartSelect(row, 'from');
+        }
         this.root.appendChild(row);
         this._renderPartBlanks('from');
     }
@@ -1298,6 +1351,21 @@ export class MailComposer {
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
                 if (isStr(slot.stuck) && slot.stuck.trim()) field.appendChild(this._stuckPointer(slot.stuck));
+            } else if (this.opts.fixSingleOptions === true && options.length === 1) {
+                // E3: one held option is no choice. Show it as fixed text; earned evidence
+                // (a found fact, not a person's address) keeps a small "found" tag so the
+                // evidence step still reads as earned.
+                const only = options[0];
+                const fixed = el('p', 'mail-blank-fixed');
+                fixed.dataset.slot = slot.id;
+                fixed.appendChild(el('span', 'mail-blank-fixed-label', `${blankLabel}: `));
+                const val = el('span', 'mail-blank-fixed-value');
+                appendWithAddresses(val, String(only.label ?? ''));
+                fixed.appendChild(val);
+                field.appendChild(fixed);
+                if (this.entries.some((e) => e.value === only.value || (e.type === 'name' && `${personOfName(e.value)}_address` === only.value))) {
+                    field.appendChild(el('span', 'mail-blank-found', `found: ${only.label ?? only.value}`));
+                }
             } else {
                 if (chosenOpt) {
                     // The label prefix stays in the readable pixel font; an address in the chosen
@@ -1418,6 +1486,18 @@ export class MailComposer {
         panel.setAttribute('role', 'status');
         panel.setAttribute('aria-live', 'polite');
         panel.setAttribute('aria-label', 'Red-flag check');
+        // E3/E2c: at 600px or narrower CSS collapses the meter to this one-line toggle; the list
+        // opens on tap. Wider screens hide it and show the whole meter as before.
+        const toggle = el('button', 'mail-redflag-toggle minigame-button', `Red flags: ${data.flags.length}`);
+        toggle.type = 'button';
+        toggle.setAttribute('aria-expanded', this._meterOpen ? 'true' : 'false');
+        toggle.addEventListener('click', () => {
+            this._meterOpen = !this._meterOpen;
+            panel.dataset.open = this._meterOpen ? 'true' : 'false';
+            toggle.setAttribute('aria-expanded', this._meterOpen ? 'true' : 'false');
+        });
+        panel.dataset.open = this._meterOpen ? 'true' : 'false';
+        panel.appendChild(toggle);
         const head = el('div', 'mail-redflag-head');
         head.appendChild(el('span', 'mail-redflag-title', 'Red flags'));
         head.appendChild(el('span', 'mail-redflag-count', String(data.flags.length)));
