@@ -34,7 +34,7 @@ Experiments drill `twoheld.shown` referenced "the sheet has five lines" (no visi
 - test_proof5.py: 3/3 OK. test_office_kit.py: 154/154 OK.
 - Mapping drift (`check_mapping_index_drift.rb main`): 16 scenarios, 0 failures (no new eventMappings added).
 - Validator (--skip-ink, ink unchanged) on ca09_passwords, ca09_passwords_defend, ca17_acceptable_use_defend: each 0 errors, 10 warnings (pre-existing baseline; no NEW warnings). Dungeon graphs regenerated and UNCHANGED (text-only edits) — nothing to commit.
-- **bin/test-js: NOT CONFIRMED THIS SESSION.** Background task output never flushed (tail pipe buffered); re-run task b1wgelbe9 was still running at handover. Changes are JSON-content-only (no JS source touched), so the s2 baseline (1344 passed / 0 failed) should hold. **Next agent: confirm bin/test-js green before sending the hash to AC0.**
+- **bin/test-js: 1345 passed, 0 failed, 1345 total (exit 0).** Confirmed green on this branch (after merging main).
 
 ## Live proof (:3451, fresh games, one browser at a time; server + my orphan browser killed)
 Driver: `/tmp/claude-1000/s/510681293983/scratchpad/c7s3-proof2.mjs` (scenario data read live, never a game-row edit).
