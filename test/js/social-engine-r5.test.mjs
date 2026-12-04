@@ -237,7 +237,7 @@ test('P5-7: a subject bound to a pretext is offered only with it, and choosing t
     document.body.appendChild(host);
     const c = new MailComposer(host, { templates, phishTargets: [target], account: { id: 'a', address: 'x@y.example', person: null },
         contacts: [{ id: 't', name: 'Tomás', addresses: [target.address], targetId: 't' }], globals: {}, pushLayer: () => () => {} });
-    const offered = () => [...host.querySelectorAll('.mail-compose-subject option')].map((o) => o.value);
+    const offered = () => [...host.querySelectorAll('.mail-compose-subject option, .mail-compose-subject-fixed')].map((o) => o.value || o.dataset.subject);
     assert.deepEqual(offered(), ['s_quick']); // no pretext chosen: only the unbound subject
     c.chooseTemplate('pretext', 'pre_expired');
     assert.deepEqual(offered(), ['s_quick', 's_action']);
