@@ -1,7 +1,7 @@
-# Server trust fixes: implementation plan (rev 2)
+# Server trust fixes: implementation plan (rev 3)
 
-Status: plan, ready for review then build. Code base: main 75f59e165 (branch be0/server-trust). Planning only;
-no code changed. Line numbers are from 75f59e165 and will drift, so find each function by name.
+Status: plan, ready for review then build. Code base: branch be0/server-trust at 2328139359 (main merged in).
+Planning only; no code changed. Line numbers are approximate and will drift, so find each function by name.
 
 This file is the whole brief for the builder and reviewers of each slice. It stands alone. The audit behind it
 is `planning_notes/security/P1P2_AUDIT.md`.
@@ -19,7 +19,7 @@ honest play has to pass.
 
 | Id | Severity | Gap |
 |---|---|---|
-| F7 | HIGH for sis01, sis02, lab_physical_pentest | Their missionConclusion aim declares `concludeRequires: {}`. `unmet_conclude_requirements` (game.rb:8678) returns [] for a blank hash, and `conclude_mission!` (POST /conclude, game.rb:8634) needs nothing else. `complete_task!` (game.rb:5903) has no branch for `manual` or `custom`, so those tasks complete on any POST. A short run of POSTs concludes the mission and puts a full score on the event board. |
+| F7 | HIGH for sis01, sis02, lab_physical_pentest | Their missionConclusion aim declares `concludeRequires: {}`. `unmet_conclude_requirements` (game.rb:8678) returns [] for a blank hash, and `conclude_mission!` (POST /conclude, game.rb:8634) needs nothing else. `complete_task!` (game.rb:5903) has no branch for `manual` or `custom`, so those tasks complete on any POST. A short run of POSTs concludes the mission and puts a full score on the event board. This plan narrows it for sis01 and the lab; sis02 needs a design change first (see below). |
 | F7s | HIGH, same three missions | The score half of F7. Each forged task POST runs GameScoringJob. sis01 and sis02 have no `scoring` key in mission.json, so mode `tasks` applies: raw 70/30 with no conclusion needed (game.rb:82-89). The lab is `partial_then_complete`: 99 without a conclusion. Under a listing policy of `objectives` or `task_completion`, a forger reaches 100 on sis01/sis02 with no conclusion at all. |
 | F2 | HIGH for m09, m10 | `validate_unlock` (game.rb:5278) for a locked door with `method: 'npc'` returns `npc_mapping_unlocks_door?(npc, room) \|\| validate_npc_unlock(...)` (:5304-5306). `npc_mapping_unlocks_door?` (:5749) only asks whether the NPC has an eventMapping whose `unlockDoor` names the room. agent_0x99 (a phone NPC in each start room) carries unlockDoor mappings for the m09/m10 story doors, so `POST /unlock {targetType:'door', targetId:'gallery', method:'npc', attempt:'agent_0x99'}` opens the m10 gallery at minute one. |
 | F1 | MED for m03 to m06 | An NPC's itemsHeld entry is handed over on `POST /inventory action_type=add` once the NPC is in `encounteredNPCs` (games_controller.rb `validate_item_collectible`, npc branch). Nothing checks that the conversation reached its `#give_item`. For KO-able holders a KO drop is the honest alternative. The real gap is the phone relays in m03 to m06, which honest play only gets after a named NPC is KO'd. |
@@ -39,14 +39,32 @@ lab). m10's `alarm_override` opens no lock and the engine never reads it.
 Not server evidence: `collect_items` (`validate_collection` trusts the client's `currentCount`),
 `npc_conversation` (met only), `custom` and `manual`.
 
-What these fixes can and cannot do for sis01 and sis02 (say this in any status report): these two missions have
-no flags and one or two locks each, and the card for each lock is reachable early. sis01's only locked room,
-it_security_office, opens with `ravi_rfid_card`, which Sarah (met in the start room ward_7) gives in her arrival
-briefing or drops on a KO. sis02's engineering_workshop opens with `workshop_rfid_key`, which sits in the
-unlocked `duty_officer_desk` in the start room scada_control_room (sis02 scenario.json.erb:1424-1437). So after
-this plan a forger needs a short scripted sequence (take or receive the card, one real rfid unlock, the task
-POSTs, the conclude) instead of one POST. The server cannot prove more without a design change to the missions.
-This is owner decision 3.
+What these fixes can and cannot do for the three F7 missions (say this in any status report). None of them has
+flags, and each has only a lock or two on the way to its debrief.
+- **sis01.** The only locked room, it_security_office, opens with `ravi_rfid_card`, which Sarah (met in the start
+  room ward_7) gives in her arrival briefing or drops on a KO. After this plan a forger needs a short scripted
+  sequence (receive the card, one real rfid unlock, the task POSTs, the conclude) instead of one POST.
+- **lab_physical_pentest.** Both evidence records are cheap. `kit_lockpick` is in `startItemsInInventory`
+  (lab scenario.json.erb:67) and store_room's neighbour `hall` is unlocked, so `roomUnlocked: store_room` costs one
+  POST (`/unlock {targetType:'door', targetId:'store_room', method:'lockpick'}` passes `has_lockpick_in_inventory?`
+  with no reach check, gap D). `tailgate_in` costs a few: `kit_cloner` is takeable in the start room, `open_plan`
+  is behind unlocked doors (gap D serves it, so Len is "met"), a `clone_card` naming Len needs only the cloner and
+  the encounter, and one rfid unlock of secure_area then runs `credit_via_credential!` and completes tailgate_in
+  as a trusted credit. So the lab also falls to a short scripted sequence, of about ten POSTs.
+- **sis02.** Not fixed by this plan. No server record lies on every honest route to its debrief. The
+  `h2_evacuation` timer (startOnGlobal `helen_briefed`, 43 minutes, cancelled by an ESD press) sets
+  `facility_evacuated`; a mapping then sets `priya_s_visible`, and Priya's `priya_s_visible` mapping runs
+  `unlockAim: post_incident_debrief`. The scenario intends this ending (its aim comment: the debrief unlocks "on the safe state, or after
+  the Hall 1 evacuation"), and Priya's ink offers the debrief with no workshop gate. A slow honest student can reach it without leaving the start
+  room. A second workshop-free route exists too: Marcus signs off the isolation on the dial or the historian alone
+  (npc_marcus_webb.ink, hub, `network_isolation_requested` branch), Tom then sets `castletech_contacted`, which sets
+  `network_isolated`; with the ESD pressed that sets `facility_safe_state`, then `priya_s_visible`. Every global on
+  these routes is client-written. Requiring `roomUnlocked: engineering_workshop` would refuse an honest
+  conclusion with "Not yet" and no hint of what to do, a soft-lock in a deployed student mission. So sis02 gets
+  no `concludeRequires.evidence` and, through that, no S2 cap. Its conclusion and score stay forgeable by a run of
+  POSTs until a design change gives every route, the evacuation included, a server-checked beat.
+
+The server cannot prove more for these missions without a design change. This is owner decision 3.
 
 ## 2. Rules for every slice
 
@@ -91,6 +109,16 @@ This is owner decision 3.
     Stage explicit paths and check `git diff --cached --stat`.
 13. **Handover.** At about 150k tokens or 80 tool calls, write a handover note under `tmp/handover/<stream>/`,
     commit, stop. Each slice below is sized to fit one agent.
+14. **Route enumeration before any gate.** Before a mission opts in to `concludeRequires.evidence`, list every way
+    the missionConclusion aim is unlocked or its concluding task completed, and prove the evidence is on each:
+    - the aim's `unlockCondition`, and every eventMapping anywhere in the scenario whose `unlockAim` names it;
+    - every `completeTask` mapping, ink `#complete_task` tag and NPC `taskOnKO` that completes one of its tasks;
+    - every timer whose `setGlobal` feeds one of those mappings or conditions, and every mapping chain from such a
+      global (global A sets global B, whose mapping unlocks the aim), followed to the end;
+    - where the concluding NPC stands, and which rooms an honest player must open to reach it.
+    The ink route runners exercise ink only. They do not fire timers or scenario `unlockAim` mappings, so they
+    cannot stand in for this list. Write the list into the slice notes. The same applies to `completeRequires`
+    (S7) for each route that completes the task, and to `npcUnlockRequires` (S4, S5) for each trigger of the door.
 
 ## 3. Shared vocabulary: server evidence
 
@@ -124,15 +152,22 @@ any of them.
 | `objectUnlocked` | `object_unlocked?` | unlockedObjects | ERROR unless the object is `locked: true` with a server-checked lockType (below) |
 | `signedIn` | any listed PC id is in `signed_in_pcs` | `signed_in_pcs` (relay and token sign-ins are never written there, game.rb:5073-5078) | ERROR unless each id is a sign-in PC |
 | `foothold` | id in `gained_footholds` | `gained_footholds` | ERROR unless a jack or AP |
-| `npcKo` | `npc_ko_record_present?(id) && npc_ko_claimable?(id)` | KO record | ERROR unless the NPC is KO-able (person, not koImmune, not a phone) |
+| `npcKo` | `npc_ko_record_present?(id) && npc_ko_claimable?(id)` | KO record. The record is a client claim (an `update_room` npc_states or hostility-sync POST); `npc_ko_claimable?` asks only "met, person, not koImmune, not a phone" | ERROR unless the NPC is KO-able; WARNING when the NPC's room is reachable through unlocked doors only: "met plus one POST" |
 | `npcMet` | id in encounteredNPCs | `npc_encountered?` | always a WARNING: "presence floor only; an NPC behind unlocked doors is met after one POST" |
-| `serverGlobal` | `{ "name": n }` (truthy) or `{ "name": n, "equals": v }`, and `server_owned_global_name?(n)` | `player_state.globalVariables` | ERROR unless server-owned; the validator reads `importGlobals` statically, since the runtime import list lives in player_state |
+| `serverGlobal` | `{ "name": n }` (truthy) or `{ "name": n, "equals": v }`, and `server_owned_global_name?(n)` | `player_state.globalVariables` | ERROR unless server-owned, judged statically by the same union `server_owned_global_name?` uses (below) |
 | `holding` | an unforged item with that id is in the server inventory | the helper `has_key_in_inventory?` uses for id matching, forged items excluded | WARNING when the item can be taken from an unlocked container or a met NPC's itemsHeld without `giveRequires` |
 
 **Server-checked task** (for the `task` kind): type `submit_flags`; a `server_completed_only` task
 (creditOnPass); `unlock_room` / `enter_room` whose `targetRoom` passes the room rule; `unlock_object` whose
 target is a sign-in PC, a jack, an AP, or an object that passes the object rule. Never `collect_items`,
 `custom`, `manual` or `npc_conversation` (ERROR, and `met?` returns false).
+
+**Server-owned globals, statically.** The runtime check is the union of worn, imported, creditOnPass, deduction,
+doom and lure globals plus `Game::SERVER_OWNED_GLOBAL_NAMES`. The validator derives the same union from the
+rendered scenario: wearables' worn globals; each gate's `creditOnPass.*.setGlobal`; the case, doom and lure
+blocks; `importGlobals`, named with `CarryOver.import_name`; and the constant. Share the derivation with the model
+where possible, so the two cannot drift. A spec such as `{ "serverGlobal": { "name": "kp_badge_tailgated" } }` must
+validate.
 
 **Room rule.** A room is evidence only when getting into it needs a lock the server checks. ERROR when the
 room's rendered `locked` is not true: an unlocked door opens on any POST (gap D). ERROR when its `lockType` is
@@ -141,6 +176,13 @@ unlockDoor mapping or an NPC's `unlockable` names the room and the room has no `
 `roomUnlocked` only, a room whose `gate.openFor` split sends the NPC path to npcRouteRooms is exempt from this
 last check, because that path never writes unlockedRooms. **Object rule:** the same for objects:
 `locked: true` and a lockType that is not biometric/bluetooth/ble.
+
+**Free keys (WARNING, rooms and objects).** A server-checked lock is still cheap evidence when its key is free.
+WARNING, naming the source, when the room's or object's key, card or lockpick (any item the lock accepts, and a
+lockpick for any key lock) is in `startItemsInInventory`, takeable in an unlocked room or an unlocked container
+there, or in a met NPC's itemsHeld with no `giveRequires`. Message: "evidence costs one POST plus taking the key".
+Examples today: the lab's store_room (lockpick in the start kit) and sis02's engineering_workshop (card in an
+unlocked desk in the start room). The warning does not block the spec; it puts the cost on record.
 
 An unknown kind, a malformed spec or an id the scenario does not have is **not met** (fail closed) and a
 validator ERROR.
@@ -154,7 +196,7 @@ how far the server bounds them is unchecked. Add the kind later, once a reviewer
 |---|---|---|---|---|
 | 1 | S1 ServerEvidence + `concludeRequires.evidence` + validator | F7, D (rules) | Opus 5.5 | medium |
 | 2 | S2 Conclusion-gated full score | F7s | Opus 5.5 | small |
-| 3 | S3 Opt in sis01, sis02, lab conclusion | F7, F7s apply | Sonnet | small |
+| 3 | S3 Opt in sis01 and lab conclusion | F7, F7s apply | Sonnet | small |
 | 4 | S4 Door evidence: encounter check + room `npcUnlockRequires` | F2 | Opus 5.5 | small |
 | 5 | S5 Opt in m09 and m10 doors | F2 apply | Sonnet | small |
 | 6 | S6 onComplete.setGlobal guard | F8 | Sonnet | small |
@@ -211,7 +253,9 @@ concludes on the next post.
   `task` evidence even when completed; `serverGlobal` with a plain global false even when true; imported global
   with `equals`. Validator cases: `roomUnlocked` on an unlocked room ERROR; on a biometric room ERROR; on a room
   named by an unlockDoor mapping without `npcUnlockRequires` ERROR; `task` evidence of an `unlock_room` task whose
-  room is unlocked ERROR; `npcMet` WARNING.
+  room is unlocked ERROR; `npcMet` WARNING; `npcKo` of an NPC behind unlocked doors WARNING; a key room whose
+  lockpick is in `startItemsInInventory` WARNING; `serverGlobal` naming a creditOnPass global, an import (by its
+  import name) and the constant passes, a plain global ERROR.
 - Model: `unmet_conclude_requirements` with evidence met, unmet, mixed with `tasksCompleted`; `{}` still [].
 - Request, new `test/controllers/break_escape/conclude_evidence_test.rb` on a fixture scenario under
   test/fixtures (a locked key room as evidence, two manual tasks):
@@ -250,6 +294,10 @@ task and its conclusion (the conclude race), and the conclusion then lifts the c
   `[raw_task_score, 99.0].min` when the game is conclusion-gated. `partial_then_complete` and `completion` are
   unchanged (already capped or zero). `flags` and `awareness` policies are unchanged.
 - Name the 99 once (`PRE_CONCLUSION_CAP = 99.0` in ScoreBreakdown) and use it in all four places.
+- The "is this game conclusion-gated" check reads scenario_data. `calculate_task_score` runs inside
+  `complete_task!`, which `credit_via_pass_on_sync!` reaches from sync_state's narrow row (no scenario_data column
+  loaded). Make the check call `ensure_scenario_data_loaded!` first (it loads without dirtying the column), and
+  never read the attribute bare.
 
 **Opt-in key:** the same `concludeRequires.evidence`; nothing else.
 
@@ -266,20 +314,41 @@ GameScoringJob runs again on the conclusion's after_commit, so the 100 lands wit
 - Request (extend `conclude_evidence_test.rb`): the forge sequence (every task POST, then /conclude) leaves
   `game.policy_score('objectives')` and `calculate_task_score` at 99 or below, and the hostile `/conclude` fires
   no completion hook. Another player: 403.
+- Narrow row: a viaPass credit through sync_state on a conclusion-gated fixture still completes the task, scores
+  (capped at 99), and raises no missing-attribute error.
 - Run Hacktivity's GameScoringJob and EventProgress tests against the branch (read-only to Hacktivity).
 
 **Live proof:** with S3 (below), read `game.policy_score('objectives')` in the Rails runner after the forge run
 and after the honest run.
 
-### S3. Opt in sis01, sis02, lab_physical_pentest. Sonnet.
+### S3. Opt in sis01 and lab_physical_pentest. Sonnet.
 
 Set `concludeRequires.evidence` on each missionConclusion aim. Every listed record is on every honest route.
 
+**Step 1, required: route enumeration (section 2, rule 14).** Before writing the key, list every route for the
+mission and check it against the evidence. Expected results, which the builder confirms in the rendered scenario
+and records in the slice notes; if any route misses the evidence, stop and report:
+- sis01 `ncsc_debrief`: unlocked by `unlockCondition` (restore_operations) and by the `unlockAim` mappings on the
+  isolation relays and on `debrief_started` (scenario.json.erb around :904-920 and :1125-1130). The concluding task
+  `attend_debrief` is completed by npc_sharma.ink (:77, :502) or by `dr_sharma`'s `taskOnKO`. `dr_sharma` stands in
+  major_incident_room, whose only door is from it_security_office; the ICO-deadline forced debrief happens in that
+  same room. So every route passes the it_security_office rfid lock. Check that nothing moves dr_sharma.
+- lab `debrief`: unlocked only by `aimsCompleted: [keylogger, usb, tailgate, mechanical_locks]`; no mapping names
+  it in `unlockAim`. `closing_debrief` is completed only by ruth_debrief.ink (:459); no NPC has a `taskOnKO` for it.
+  `ruth_debrief` stands in secure_area (rfid, entered only through tailgate_in's two credited routes), and
+  ruth_debrief.ink withholds the wrap-up until `kp_store_picked` and (`kp_badge_tailgated` or
+  `kp_records_cloned`).
+
 | Mission | Aim | `concludeRequires` | Why each honest route passes |
 |---|---|---|---|
-| sis01_healthcare | ncsc_debrief | `{ "evidence": [ { "roomUnlocked": "it_security_office" } ] }` | it_security_office is sis01's only locked room (rfid, `ravi_rfid_card`), and the debrief room major_incident_room lies beyond it. No NPC unlock names it. major_incident_room is not used: it has no lock, so it is "unlocked" by one POST (gap D). |
-| sis02_energy | post_incident_debrief | `{ "evidence": [ { "roomUnlocked": "engineering_workshop" } ] }` | The debrief unlocks on `aimsCompleted: [initiate_esd, isolate_network]`; isolate_network needs contact_marcus_investigate, whose `unlock_workshop` (unlock_room engineering_workshop) is never skipped. battery_hall_1 is not used (the hydrogen-alarm mapping skips `enter_battery_hall`). `objectUnlocked: engineering_filing_cabinet` is not used: it belongs to investigate_sis, which the debrief does not require. |
-| lab_physical_pentest | debrief | `{ "evidence": [ { "task": "tailgate_in" }, { "roomUnlocked": "store_room" } ] }` plus the `signedIn` entry below only if the builder check passes | tailgate_in is server-completed-only, credited by the secure_area gate's creditOnPass on both routes, tailgate (`viaPass`) and cloned badge (`viaCredential`) (lab scenario.json.erb:1995-1997). The debrief needs `mechanical_locks`, whose only task is the store-room pick, and store_room is a key lock with no key issued (lockpick). |
+| sis01_healthcare | ncsc_debrief | `{ "evidence": [ { "roomUnlocked": "it_security_office" } ] }` | it_security_office is sis01's only locked room (rfid, `ravi_rfid_card`), and the debrief room major_incident_room lies beyond it. No NPC unlock names it. major_incident_room is not used: it has no lock, so it is "unlocked" by one POST (gap D). The free-key WARNING fires (Sarah gives the card freely); expected. |
+| lab_physical_pentest | debrief | `{ "evidence": [ { "task": "tailgate_in" }, { "roomUnlocked": "store_room" } ] }` plus the `signedIn` entry below only if the builder check passes | tailgate_in is server-completed-only, credited by the secure_area gate's creditOnPass on both routes, tailgate (`viaPass`) and cloned badge (`viaCredential`) (lab scenario.json.erb:1995-1997). The debrief needs `mechanical_locks`, whose only task is the store-room pick, and store_room is a key lock with no key issued (lockpick). The free-key WARNING fires (lockpick in the start kit); expected. |
+
+**sis02 is not opted in.** Its debrief is reached by the evacuation timer and by the safe-state route with no
+server-written record on either (section 1). If a later design change adds a server-checked beat, the spec must
+be an `anyOf` that covers every route, and the live proof must include a run in which the 43-minute
+`h2_evacuation` timer fires (seed `helen_briefed` and shorten the timer in a test scenario copy, never in a game
+row).
 
 **Lab `signedIn` (builder check first).** `kp_signed_in` is set by the hot_desk_pc `pc_signed_in` mapping
 (`data.via === "password"`) and by the `onRead` of the first file in three accountProfiles whose `for` is people,
@@ -300,14 +369,17 @@ unlock or credit. A reload at any point loses nothing.
 
 **Tests:** per mission, a request test on the rendered scenario that forges the ending with no evidence (every
 task POST plus POST /conclude) and expects `concluded: false`, policy score at most 99, and 403 for another
-player. For sis01 and sis02, also a test that the short forge sequence (card, real rfid unlock, tasks, conclude)
-does conclude: it documents the residue in section 1, so nobody later reads it as a regression. Run
-`sis01_routes`, `sis02_multicall.mjs`, `lab_pp_routes`, the validator, the graphs.
+player. For each mission, also a test that the short forge sequence concludes (sis01: card, real rfid unlock,
+tasks, conclude; lab: lockpick unlock of store_room, cloner, Len encounter, clone, rfid unlock of secure_area,
+tasks, conclude). It documents the residue in section 1, so nobody later reads it as a regression. For sis01, one
+test per route in the step 1 list that reaches the conclusion with the evidence on record (the normal debrief, the
+ICO-deadline forced debrief, a KO of dr_sharma). Run `sis01_routes`, `lab_pp_routes`, the validator, the graphs.
 
-**Live proof:** a Haiku scripted playtest of each of the three to the credits, with one reload mid-mission (after
-the evidence room opens): credits, `status: completed`, score 100 under the default policy. A Sonnet agent
-re-checks any "stuck" claim. In a second fresh game, curl the forge sequence with the session cookie: refused,
-score at most 99, and the game still plays.
+**Live proof:** a Haiku scripted playtest of each of the two to the credits, with one reload mid-mission (after
+the evidence room opens): credits, `status: completed`, score 100 under the default policy. For sis01, a second
+run on the ICO-deadline route (seed the deadline global in a fresh game through the test bridge, never by editing
+the game row). A Sonnet agent re-checks any "stuck" claim. In a further fresh game, curl the zero-evidence forge
+with the session cookie: refused, score at most 99, and the game still plays.
 
 ### S4. Door evidence on the NPC path. Opus 5.5.
 
@@ -418,17 +490,25 @@ creditOnPass, not onComplete, so this is a regression check).
 **Files and functions**
 - game.rb `complete_task!`: after the type check, when `!trusted` and the task has `completeRequires` and
   `ServerEvidence.met?` is false, return `{ success: false, error: 'Not yet', reason: 'evidence', retryable: true }`.
-  Trusted completions bypass. `skip_task!` ignores the key (a skip costs the task share).
+  Trusted completions bypass. `skip_task!` ignores the key: an untrusted skip of a gated task still earns its
+  aim's share once the aim completes, and unlocks dependent aims on the client. That stays inside S2's cap and
+  does not touch the conclusion, whose evidence is checked separately. Record it in the slice notes; do not gate
+  skips (scenarios use `skipTask` mappings on honest routes).
 - objectives-manager.js:
   1. Generalise the enter_room queue (`enterRoomQueue`, `drainEnterRoomQueue`, the inline re-post in
      `completeTask`) to any task whose refusal says `retryable: true`. Keep one Set keyed by task id. Keep the
      enter_room pre-flush enter_room-only. Rename to `retryQueue` and update the comments that say only enter_room
-     returns `retryable`.
+     returns `retryable`. Drain triggers: after any successful `completeTask` answer, after any successful `/unlock`
+     answer (the store pick's evidence lands there), on the browser `online` event, and the existing enter_room
+     re-sync. Keep the re-entry guard, so a drain never starts a drain.
   2. Reload reconcile, in `reconcileWithGameState`: for each active task that carries `completeRequires`, find the
      eventMappings whose `completeTask` names it and whose `eventPattern` is `global_variable_changed:<name>` with
      `value === true`; when that global is true now, call `completeTask`. This heals a refusal lost with the
      in-memory queue: the lab's `use_creds` and `store_picked` mappings are `onceOnly` and never fire again after
-     a reload.
+     a reload. The reconcile must read globals after they are restored from the bootstrap: today
+     `reconcileWithGameState` runs inside init (objectives-manager.js around :119). The builder confirms the
+     order on the real load path; if globals can arrive later, re-run the gated-task part of the reconcile once
+     they are restored.
 - Validator: `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
   task with `completeRequires` has no `global_variable_changed` completeTask mapping (nothing would heal it after
   a reload).
@@ -437,7 +517,10 @@ creditOnPass, not onComplete, so this is a regression check).
 every honest route, and where a trigger global exists for the reconcile. The builder proves the order per task in
 a live run. If it cannot be proved, do not gate that task.
 
-**Opt-in (lab_physical_pentest):** `store_picked` gets `{ "roomUnlocked": "store_room" }`. Both of its triggers
+**Opt-in (lab_physical_pentest):** `store_picked` gets `{ "roomUnlocked": "store_room" }`. Say plainly in the slice
+notes and any status report what this buys: it stops a zero-effort score forge of that task only. With the
+lockpick in the start kit, a forger adds one `/unlock` POST. Its main value is proving S7's queue and reconcile on
+a live mission, for later missions with stronger evidence. Both of its triggers
 follow the unlock: the `door_unlocked` mapping fires after the server unlock, and `kp_store_picked` is set by
 reading `store_shelf` inside store_room. `use_creds` gets `{ "signedIn": ["hot_desk_pc", "store_controller"] }`
 only if the S3 relay/token check passed; otherwise it stays ungated, because a permanent refusal there would stop
@@ -448,9 +531,11 @@ the keylogger aim and with it the debrief.
 **Tests**
 - Model and request: hostile POST of `store_picked` before the unlock: refused, `retryable`, score unchanged;
   after a real lockpick unlock: completes; another player: 403.
-- JS (`test/js`): a retryable refusal is queued with no alert and drained after the next success; a non-retryable
-  refusal still alerts; no duplicate entries; the reconcile re-posts an active gated task whose trigger global is
-  true and leaves one whose global is false.
+- JS (`test/js`): a retryable refusal is queued with no alert; it drains after a successful `completeTask`, after a
+  successful `/unlock`, and on `online` (one test each); a non-retryable refusal still alerts; no duplicate
+  entries; no drain re-enters itself; the reconcile re-posts an active gated task whose trigger global is true and
+  leaves one whose global is false; and the reconcile sees globals restored from the bootstrap (a test that runs
+  init with the global set only in the restored state).
 
 **Live proof:** lab playtest; on each sign-in route and the store pick, the network panel shows the task completing
 on its first POST. Then the reload case: block the first `store_picked` POST in the page (route intercept on that
@@ -503,7 +588,9 @@ Holder ids differ by mission; put the key on the right NPC's itemsHeld.
 | m05 | agent_0x99_handler | relayed_contractor_pass | npc_ko:patricia_morgan | `{ "npcKo": "patricia_morgan" }` |
 | m06 | agent_0x99_handler | relayed_cto_badge, relayed_executive_badge, relayed_password_dictionary | `irina_ko or irina_taken` (taken = detained through the trader ink) | `{ "npcMet": "irina_volkova" }`, a presence floor (detaining leaves no server record); see section 6 |
 
-All four KO NPCs and irina_volkova are `person` and not koImmune. The builder re-checks each give path in the
+What this buys: the KO record is a client claim that `npc_ko_claimable?` bounds by "met, person, not koImmune,
+not a phone". So F1 for these relays drops from "met the phone NPC" to "reached the KO NPC's room, plus one KO
+POST". It is narrowed, not closed. All four KO NPCs and irina_volkova are `person` and not koImmune. The builder re-checks each give path in the
 m05 ink (including the `relayed_torres_office_card` give near m05_phone_agent_0x99.ink:622) and stops if any path
 does not follow the named KO. Tests: per item, a hostile add before the KO: refused; after a KO claim: added.
 Run m03 to m06 routes, the validator and the graphs. **Live proof:** a Haiku scripted run of m04 (KO Relay, HaX
@@ -601,20 +688,37 @@ show; manager of another org 403 on both; another player 403; demo user per the 
    `episode_*_complete` global (only `se_captures` is server-owned), so a few POSTs complete an episode. If CA
    completion is used as a compliance record, CA needs server evidence, most likely a `captured` kind once its
    bound is checked. Not planned here.
-3. **Scoring for the three missions.** S2 stops a forged 100 and a forged "complete", but a forger can still post
-   the story tasks and sit at 99, and sis01/sis02 conclusion falls to a short scripted sequence (section 1).
-   Options:
-   - (a) Accept S2 as built. Honest partial credit unchanged.
+3. **What stays forgeable, and scoring, for sis01, sis02 and the lab.** After S1 to S3 and S7:
+   - sis01: concluding needs one real rfid unlock of it_security_office. Sarah, met in the start room, gives the
+     card, so a script receives it, unlocks the door and posts the tasks and /conclude: a handful of POSTs. Before
+     conclusion S2 caps the score at 99, and task POSTs alone still reach that 99.
+   - lab_physical_pentest: store_room opens with the lockpick in the start kit (one POST, no reach check), and
+     tailgate_in falls to taking the cloner in the start room, meeting Len (his room is behind unlocked doors),
+     one clone and one rfid unlock of secure_area. About ten POSTs conclude it. The `store_picked` gate adds one
+     POST to the score forge. Its mode, `partial_then_complete`, already holds a forger at 99 before conclusion.
+   - sis02: unchanged. No server record lies on every honest route to its debrief (the 43-minute evacuation
+     timer reaches Priya with the player still in the start room), so it gets no evidence and no S2 cap. The task
+     POSTs alone reach 100 under its default `tasks` mode, and a POST to /conclude concludes it.
+   Options, with the cost per mission:
+   - (a) Accept as built. No further cost. sis01 and the lab: 99 with no effort, 100 and "complete" with a short
+     script. sis02: 100 and "complete" with a run of POSTs.
    - (b) Evidence checkpoints: a scenario key `scoreCheckpoints: [ { "evidence": spec, "upTo": n }, ... ]` with a
      floor; before conclusion the score is `min(raw, max(floor, upTo of each met checkpoint))`. Engine-only, reads
      existing records, applied where S2 applies its cap. Honest players climb the checkpoints as they play; a
-     forger stays at the floor until they do the real steps. Costs a per-mission checkpoint design (Sonnet opt-in
-     with route proof) and an Opus 5.5 slice of about S2's size.
+     forger stays at the floor until they do the real steps. sis01: one checkpoint (the card unlock), so it only
+     moves the 99 behind the same short script. Lab: two checkpoints (store pick, secure_area), each cheap for the
+     reasons above. sis02: nothing, since it has no evidence. Costs an Opus 5.5 slice about S2's size plus a
+     Sonnet opt-in with route proof per mission; mostly worth it for missions with stronger evidence (m01 to m10's
+     story tasks, section 7).
    - (c) `"scoring": "completion"` in each mission.json (0 until concluded). One line each; drops partial credit
      for honest students who do not finish; only bites under the `task_completion` listing policy, since the other
-     policies do not read the mission mode.
-   - Also: accept the sis01/sis02 residue, or ask for a design change that adds a deeper server-checked beat
-     (a flag, a password lock whose secret is found mid-mission) on the path to each debrief.
+     policies do not read the mission mode. sis01 and the lab: the forge moves from task POSTs to the short
+     script. sis02: no protection, since its conclusion is forgeable.
+   - (d) A design change that puts a deeper server-checked beat (a flag, or a password or PIN lock whose secret
+     is found mid-mission and not in a start-room container) on every route to each debrief. Required for sis02 to
+     get any protection, and its evacuation route must carry the beat too, which today needs only time in the
+     start room. For sis01 and the lab it lengthens the script. Costs a design pass, playtests and a Sonnet
+     opt-in per mission.
    Which listing policy the deployed sis01, sis02 and lab listings use decides how much (b) or (c) adds; the
    integrating session should read it from Hacktivity before asking.
 
@@ -638,8 +742,7 @@ Calls the integrating session can make without the owner (listed so nobody build
   and check-this figures. Out of scope; flag to whoever owns those figures.
 - `update_room` `add_item_to_room!` was not read in full; S8's KO-drop tests cover the path it writes.
 - The clone_card, wear, dispense, network/* and se/* endpoints were out of scope.
-- sis02's hydrogen-alarm route was not checked for whether it can set `facility_evacuated` without the battery
-  hall; S3 does not depend on that room.
+- sis02's conclusion: left as it is until owner decision 3 (section 1).
 
 ## 8. Considered and not planned
 
