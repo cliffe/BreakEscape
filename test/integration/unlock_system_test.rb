@@ -127,7 +127,7 @@ module BreakEscape
               "connections" => { "east" => "lobby" },
               "objects" => []
             },
-            # Two doors from the lobby, never reached: what an NPC opening a closed room relies on
+            # Two doors from the lobby, never reached: an NPC opens it from office_unlocked (lockless door reach)
             "far_unlocked" => {
               "type" => "office",
               "locked" => false,
@@ -295,29 +295,45 @@ module BreakEscape
     end
 
     # An NPC opening a shut room (NPC_UNLOADED_ROOM_PLAN section 3) sends the player's own
-    # 'unlocked' handshake. Pinned: no adjacency or reach check, and a repeat adds nothing.
-    test "unlocked door: a room never reached and not adjacent is served and promoted" do
-      assert_not_includes @game.player_state['unlockedRooms'], 'far_unlocked'
+    # 'unlocked' handshake from the loaded room it stands in. Lockless door reach (4 Dec): the
+    # server accepts it when a room on one side of the door is reached, so the NPC's chain
+    # (lobby -> office_unlocked -> far_unlocked) works, and one forged POST two doors out does not.
+    def open_unlocked(room)
+      post unlock_game_url(@game), params: { targetType: 'door', targetId: room, attempt: nil, method: 'unlocked' }
+    end
+
+    test "unlocked door: a room two doors out is refused until the room between is open" do
       before = @game.reload.player_state.deep_dup
 
-      post unlock_game_url(@game), params: { targetType: 'door', targetId: 'far_unlocked', attempt: nil, method: 'unlocked' }
+      open_unlocked('far_unlocked')
+
+      assert_response :unprocessable_entity
+      assert_equal 'not_reachable', JSON.parse(@response.body)['reason']
+      assert_equal before, @game.reload.player_state, "a refused door writes nothing"
+    end
+
+    test "unlocked door: the NPC chain opens a never-reached room and promotes only that room" do
+      open_unlocked('office_unlocked')
+      assert_response :success
+      before = @game.reload.player_state.deep_dup
+      assert_not_includes before['unlockedRooms'], 'far_unlocked'
+
+      open_unlocked('far_unlocked')
 
       assert_response :success
       json = JSON.parse(@response.body)
       assert json['success']
       assert json['roomData'], "Expected roomData for the unreached unlocked room"
-      @game.reload
-      assert_includes @game.player_state['unlockedRooms'], 'far_unlocked'
-      # nothing else in the player state moves: only the room joins unlockedRooms
-      after = @game.player_state.deep_dup
+      after = @game.reload.player_state.deep_dup
       assert_equal before['unlockedRooms'] + ['far_unlocked'], after['unlockedRooms']
       assert_equal before.except('unlockedRooms'), after.except('unlockedRooms'),
         "only unlockedRooms should change when a shut, unlocked room is opened"
     end
 
     test "unlocked door: the same handshake twice succeeds twice and records the room once" do
+      open_unlocked('office_unlocked')
       2.times do
-        post unlock_game_url(@game), params: { targetType: 'door', targetId: 'far_unlocked', attempt: nil, method: 'unlocked' }
+        open_unlocked('far_unlocked')
         assert_response :success
         assert JSON.parse(@response.body)['success']
       end
