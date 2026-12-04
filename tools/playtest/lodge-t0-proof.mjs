@@ -54,7 +54,8 @@ async function reload(page) {
   await ready(page);
 }
 const server = () => execSync(`BREAK_ESCAPE_STANDALONE=true bin/rails runner tools/playtest/verify-run.rb ${gameId} 2>&1`, { encoding: 'utf8', timeout: 120000 });
-const where = page => page.evaluate(() => {
+const where = async page => { for (let i = 0; i < 20; i++) { if (await page.evaluate(() => !!window.__test?.getState?.()?.player?.room).catch(() => false)) break; await sleep(500); } return whereNow(page); };
+const whereNow = page => page.evaluate(() => {
   const s = window.__test.getState(); const r = s.player.room; const room = window.rooms?.[r];
   const T = 32;
   return { room: r, tx: room?.position ? +((s.player.x - room.position.x) / T).toFixed(2) : null, ty: room?.position ? +((s.player.y - room.position.y) / T).toFixed(2) : null, hp: s.player.hp, g: s.globals };
@@ -102,13 +103,16 @@ try {
   await shot(page, '1-quay-ringing');
   await page.evaluate(sel => document.querySelector(sel)?.click(), ANSWER);
   await sleep(1500);
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 24; i++) {
     const g = await G(page, 'eh_briefing_done');
     if (g.eh_briefing_done) break;
-    await page.evaluate(() => window.__test.minigame?.continue?.()).catch(() => {});
-    await sleep(500);
-    await page.evaluate(() => { const c = window.__test.minigame?.getState?.()?.controls; if (c && c.length) return window.__test.minigame.clickControl(0); }).catch(() => {});
-    await sleep(900);
+    // the brief is a phone chat: take whichever choice is offered (Who opened it? / Go on.), else continue
+    const st = await page.evaluate(() => { const m = window.__test.minigame?.getState?.(); return m ? { id: m.id, controls: (m.controls || []).map(c => c.label || c.text) } : null; }).catch(() => null);
+    if (process.env.DEBUG_BRIEF) console.log('brief step', i, JSON.stringify(st));
+    const pick = st?.controls?.map(t => (t || '').replace(/^\d+\.\s*/, '').trim()).find(t => /^(Go on\.?|Who opened it\?)$/i.test(t));
+    if (pick) await page.evaluate(t => window.__test.minigame.clickText(t), pick).catch(() => {});
+    else await page.evaluate(() => window.__test.minigame?.continue?.()).catch(() => {});
+    await sleep(1500);
   }
   const briefed = await G(page, 'eh_briefing_done');
   check('1d answering takes the brief (eh_briefing_done)', briefed.eh_briefing_done === true, briefed);
@@ -181,13 +185,17 @@ try {
   const fin = await page.evaluate(async () => { try { return JSON.stringify(await window.deductionRuntime.close()).slice(0, 300); } catch (e) { return 'ERR ' + e; } });
   await sleep(3000);
   let gF = {};
-  for (let i = 0; i < 30; i++) { gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed'); if (gF.lodge_fed && gF.lodge_gone_below) break; await page.evaluate(() => window.stateSync?.sync?.()).catch(() => {}); await sleep(1000); }
-  check('5a the case closed with M = 5: lodge_fed and lodge_gone_below latched', gF.lodge_fed === true && gF.lodge_gone_below === true, { gF, fin: fin.slice(0, 120) });
+  for (let i = 0; i < 30; i++) { await page.evaluate(() => window.stateSync?.sync?.()).catch(() => {}); await sleep(1500); gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed'); if (gF.lodge_fed && gF.lodge_gone_below) break; }
   await clearUi(page);
   await page.evaluate(() => window.__test.moveTo(window.player.x + 60, window.player.y - 20)).catch(() => {});
   await sleep(1200);
   const ko2 = await koAndRespawn(page);
   check('5b a KO after going below respawns in the vestry at (8.0, 2.5) (the last entry that holds wins)', ko2.room === 'lodge_vestry' && Math.abs(ko2.tx - 8) < 0.8 && Math.abs(ko2.ty - 2.5) < 0.8, { room: ko2.room, tx: ko2.tx, ty: ko2.ty });
+  // The server owns both globals and answers with them on the next state sync, which a respawn forces; read them here, the client first, else the persisted row.
+  gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed');
+  const srvText = server();
+  const srvFed = /(^|[ ,:])lodge_fed(,|$|\n)/m.test(srvText) && /lodge_gone_below/.test(srvText);
+  check('5a the case closed with M = 5: lodge_fed and lodge_gone_below latched (client or the server row, read after the respawn sync)', (gF.lodge_fed === true && gF.lodge_gone_below === true) || srvFed, { gF, srvFed });
   await reload(page); await clearUi(page); await sleep(2000);
   w = await where(page);
   check('5c a reload after going below resumes in the vestry', w.room === 'lodge_vestry', { room: w.room, tx: w.tx, ty: w.ty });
