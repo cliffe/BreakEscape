@@ -2184,29 +2184,18 @@ module BreakEscape
       saved_change_to_status?(to: 'completed')
     end
 
-    def task_progress_previously_changed?
-      return false if saved_change_to_status?(to: 'completed')
-      # Use saved_changes.key? rather than the auto-generated predicate so this
-      # works even before the mission_concluded_at migration has been applied.
-      return false if saved_changes.key?('mission_concluded_at')
-
-      saved_change_to_tasks_completed? || saved_change_to_objectives_completed?
-    end
-
     def mission_conclusion_previously_changed?
-      # Guard: when status also changed to completed in the same save, let
-      # status_previously_changed_to_completed? own the callback to avoid double-fire.
-      return false if saved_change_to_status?(to: 'completed')
-
+      # Read via saved_changes.key? so this works before the mission_concluded_at
+      # migration has been applied. completion_callback_due? ORs this with the
+      # status predicate, so a save carrying both still fires once.
       saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
     end
 
-    # Each save fires the host hook at most once: a completion (status), a
-    # conclusion stamp or a task-progress change. The three predicates are
-    # mutually exclusive, so a save carrying several never double-fires.
+    # One callback, so a save fires the host hook at most once however many of
+    # these conditions it meets: a completion (status) or a conclusion stamp.
+    # Task progress is not one of them: on_task_complete owns that.
     def completion_callback_due?
       status_previously_changed_to_completed? ||
-        task_progress_previously_changed? ||
         mission_conclusion_previously_changed?
     end
 
