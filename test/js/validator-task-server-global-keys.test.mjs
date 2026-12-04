@@ -44,6 +44,7 @@ const withTask = (extra) => {
   j.objectives[0].tasks.push({ taskId: 'b_lost', title: 'Lost', type: 'manual', status: 'locked', optional: true, ...extra });
   return j;
 };
+const GATED = 'b_insider_named'; // a stakes set_global in the fixture: server-written
 const dl33 = (issues) => issues.filter((s) => s.includes('DL33'));
 
 test('requireServerGlobal and refuseWhenServerGlobal: a global a server list writes is clean; others are DL33 errors', { skip }, () => {
@@ -67,16 +68,18 @@ test('requireServerGlobal and refuseWhenServerGlobal: a global a server list wri
 
 test('skipsOnComplete: every id must be a task in the scenario, and not the task itself', { skip }, () => {
   const r = lintAll([
-    withTask({ skipsOnComplete: ['b_case_solved', 'b_case_closed'] }),
-    withTask({ skipsOnComplete: ['b_case_solved', 'b_nope'] }),
-    withTask({ skipsOnComplete: ['b_lost'] }),
-    withTask({ skipsOnComplete: 'b_case_solved' }),
+    withTask({ requireServerGlobal: GATED, skipsOnComplete: ['b_case_solved', 'b_case_closed'] }),
+    withTask({ requireServerGlobal: GATED, skipsOnComplete: ['b_case_solved', 'b_nope'] }),
+    withTask({ requireServerGlobal: GATED, skipsOnComplete: ['b_lost'] }),
+    withTask({ requireServerGlobal: GATED, skipsOnComplete: 'b_case_solved' }),
+    withTask({ skipsOnComplete: ['b_case_solved'] }),
   ]);
   assert.deepEqual(dl33(r[0]), []);
   assert.match(dl33(r[1]).join('\n'), /skipsOnComplete names 'b_nope', which is not a task in the scenario/);
   assert.equal(dl33(r[1]).length, 1);
   assert.match(dl33(r[2]).join('\n'), /skipsOnComplete names itself/);
   assert.match(dl33(r[3]).join('\n'), /skipsOnComplete must be a list of task ids/);
+  assert.match(dl33(r[4]).join('\n'), /has skipsOnComplete but no requireServerGlobal/);
 });
 
 test('a scenario with none of the keys raises no DL33 from them', { skip }, () => {
@@ -85,24 +88,39 @@ test('a scenario with none of the keys raises no DL33 from them', { skip }, () =
 });
 
 // A scenario with no social.deduction still has the task keys checked (the check used to run only under a case).
-test('task keys are checked in a scenario with no social.deduction', { skip }, () => {
-  const noCase = (extra, rooms = {}) => ({
+// The server-owned set is gathered as the engine does: creditOnPass.<route>.setGlobal, top-level doom, lure outcomes.
+test('task keys are checked in a scenario with no social.deduction, with the engine shapes', { skip }, () => {
+  const noCase = (extra, more = {}) => ({
     scenario_brief: 'x',
     startRoom: 'r',
-    rooms,
-    objectives: [{ aimId: 'a', title: 'A', tasks: [{ taskId: 't1', title: 'T1', type: 'manual', status: 'active', ...extra }] }],
+    rooms: { r: { doors: [{ gate: { creditOnPass: {
+      viaPass: { setGlobal: { gate_passed: true }, completeTask: 'credited' },
+      viaCredential: { setGlobal: { gate_cred: true } },
+    } } }] } },
+    doom: { thresholds: [{ id: 'high', at: 5, actions: [{ type: 'set_global', key: 'rite_fed', value: true }] }] },
+    social: { phishTargets: [{ id: 'lure1', serverJudge: true, outcome: { setGlobal: { lure_landed: true } } }] },
+    objectives: [{ aimId: 'a', title: 'A', tasks: [
+      { taskId: 'credited', title: 'C', type: 'manual', status: 'active' },
+      { taskId: 't1', title: 'T1', type: 'manual', status: 'active', ...extra },
+    ] }],
+    ...more,
   });
-  const credit = { r: { doors: [{ gate: { creditOnPass: { setGlobal: { gate_passed: true } } } }] } };
+  const ok = ['gate_passed', 'gate_cred', 'doom_level', 'doom_threshold_high', 'rite_fed', 'lure_landed', 'se_captures'];
   const r = lintAll([
     noCase({}),
     noCase({ requireServerGlobal: 'never_written' }),
-    noCase({ requireServerGlobal: 'gate_passed' }, credit),
-    noCase({ refuseWhenServerGlobal: 'se_captures' }),
-    noCase({ skipsOnComplete: ['nope'] }),
+    ...ok.map((g) => noCase({ requireServerGlobal: g })),
+    noCase({ refuseWhenServerGlobal: 'doom_level' }),
+    noCase({ skipsOnComplete: ['nope'], requireServerGlobal: 'gate_passed' }),
+    noCase({ skipsOnComplete: ['credited'], requireServerGlobal: 'gate_passed' }),
+    noCase({ skipsOnComplete: ['credited'] }),
   ]);
   assert.deepEqual(dl33(r[0]), []);
-  assert.match(dl33(r[1]).join('\n'), /task 't1' requireServerGlobal 'never_written' is not a global a server list writes/);
-  assert.deepEqual(dl33(r[2]), []);
-  assert.deepEqual(dl33(r[3]), []);
-  assert.match(dl33(r[4]).join('\n'), /skipsOnComplete names 'nope'/);
+  assert.match(dl33(r[1]).join('\n'), /task 't1' requireServerGlobal 'never_written' is not a global the engine marks server-owned/);
+  ok.forEach((g, i) => assert.deepEqual(dl33(r[2 + i]), [], g));
+  const n = 2 + ok.length;
+  assert.deepEqual(dl33(r[n]), []);
+  assert.match(dl33(r[n + 1]).join('\n'), /skipsOnComplete names 'nope'/);
+  assert.match(dl33(r[n + 2]).join('\n'), /names 'credited', a task a door's creditOnPass completes/);
+  assert.match(dl33(r[n + 3]).join('\n'), /has skipsOnComplete but no requireServerGlobal/);
 });

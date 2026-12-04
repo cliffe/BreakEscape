@@ -6086,8 +6086,9 @@ module BreakEscape
       # Server-completed-only guard (§7, R3 minor 1): skip_task! runs check_aim_completion for any
       # task id the client names, so a tampered skip_task of a credited task would otherwise reach
       # its aim without the server-checked passage. A credited task is never legitimately skipped,
-      # so this refuses outright (no trusted bypass). The guard sits after the already-completed/
-      # skipped branch so an honest re-post of a credited task already completed by the server gets
+      # so this refuses a client skip outright (a trusted caller still bypasses it;
+      # skip_tasks_on_complete! leaves a credited id alone itself). The guard sits after the
+      # already-completed/skipped branch so an honest re-post of a credited task already completed by the server gets
       # the idempotent "Already completed"; a forge targets a not-yet-settled task and still hits
       # the guard here.
       if !trusted && server_completed_only_task_ids.include?(task_id.to_s)

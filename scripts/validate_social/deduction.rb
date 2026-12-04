@@ -892,21 +892,29 @@ module ValidateSocial
     # task in the scenario.
     TASK_SERVER_GLOBAL_KEYS = %w[requireServerGlobal refuseWhenServerGlobal].freeze
 
-    def self.dl33_task_keys(d, server)
+    def self.dl33_task_keys(d, server, no_case: false)
       tasks = Array(d.json['objectives']).flat_map { |aim| aim.is_a?(Hash) ? Array(aim['tasks']) : [] }.grep(Hash)
       ids = tasks.map { |t| t['taskId'] }.to_set
+      credited = Set.new
+      credit_blocks(d.json) { |block| credited << block['completeTask'].to_s if block['completeTask'].is_a?(String) }
+      what = no_case ? "the engine marks server-owned (a door's creditOnPass setGlobal, a doom global, a serverJudge lure's landed global)" : "a server list writes (the case's own globals and the set_global actions in its stakes and onClose)"
       tasks.flat_map do |t|
         out = TASK_SERVER_GLOBAL_KEYS.filter_map do |k|
           next unless t.key?(k)
           next if t[k].is_a?(String) && server.include?(t[k])
 
-          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global a server list writes (the case's own globals and the set_global actions in its stakes and onClose)")
+          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global #{what}")
         end
         if t.key?('skipsOnComplete')
           list = t['skipsOnComplete']
           if list.is_a?(Array) && list.all?(String)
             list.reject { |id| ids.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', which is not a task in the scenario") }
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete names itself") if list.include?(t['taskId'])
+            list.select { |id| credited.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', a task a door's creditOnPass completes; a credited task is never skipped") }
+            # A client can post a manual or custom task's completion, so its trusted skips need a server gate.
+            if %w[manual custom].include?(t['type'] || 'manual') && !(t['requireServerGlobal'].is_a?(String) && server.include?(t['requireServerGlobal']))
+              out << err("DL33: task '#{t['taskId']}' has skipsOnComplete but no requireServerGlobal naming a server-written global; a client could trigger the trusted skips")
+            end
           else
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete must be a list of task ids")
           end
@@ -916,21 +924,52 @@ module ValidateSocial
     end
 
     # The task keys apply to any scenario with objectives, not only a deduction case. Without social.deduction
-    # the server-owned set is the engine's constant, every door creditOnPass setGlobal and the doom names the
-    # scenario spells out (the same lists Game#server_owned_global_name? draws on, less the worn/imported ones
-    # no task key names).
+    # the server-owned set is gathered the way Game#server_owned_global_name? does (less the worn and imported
+    # globals, which no task key names): the engine constant, every door gate's creditOnPass.<route>.setGlobal
+    # (Game.credit_global_names_in), the doom globals (Doom.doom_global_names_in: doom_level, doom_threshold_<id>
+    # and each threshold's set_global key) and a serverJudge lure's outcome.setGlobal (LureSends).
     def self.task_keys_without_case(ctx)
       json = ctx.json
       return [] unless json['objectives'].is_a?(Array)
 
-      server = %w[se_captures]
-      each_hash(json['rooms']) do |h|
-        cr = h['creditOnPass']
-        server.concat(cr['setGlobal'].keys) if cr.is_a?(Hash) && cr['setGlobal'].is_a?(Hash)
-      end
-      server.concat(JSON.generate(json['social'] || {}).scan(/\bdoom_(?:level|threshold_[a-z][a-z0-9_]*)\b/))
       d = Struct.new(:json).new(json)
-      dl33_task_keys(d, server.to_set)
+      dl33_task_keys(d, no_case_server_globals(json), no_case: true)
+    end
+
+    def self.no_case_server_globals(json)
+      server = %w[se_captures]
+      credit_blocks(json) { |block| server.concat(block['setGlobal'].keys.map(&:to_s)) if block['setGlobal'].is_a?(Hash) }
+      doom = json['doom'].is_a?(Hash) ? json['doom'] : nil
+      if doom
+        server << 'doom_level'
+        Array(doom['thresholds']).grep(Hash).each do |t|
+          server << "doom_threshold_#{t['id']}"
+          Array(t['actions']).grep(Hash).each { |a| server << a['key'].to_s if a['type'] == 'set_global' && a['key'].is_a?(String) && !a['key'].empty? }
+        end
+      end
+      social = json['social'].is_a?(Hash) ? json['social'] : {}
+      Array(social['phishTargets']).grep(Hash).each do |t|
+        sets = t.dig('outcome', 'setGlobal') if t['serverJudge'] == true && t['outcome'].is_a?(Hash)
+        server.concat(sets.keys.grep(String)) if sets.is_a?(Hash)
+      end
+      server.to_set
+    end
+
+    # Yields each creditOnPass route block ({setGlobal, completeTask}) of every door gate.
+    def self.credit_blocks(json)
+      rooms = json['rooms']
+      return unless rooms.is_a?(Hash)
+
+      rooms.each_value do |room|
+        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].each do |door|
+          credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+          next unless credit.is_a?(Hash)
+
+          credit.each_value { |block| yield block if block.is_a?(Hash) }
+        end
+      end
     end
 
     # global => [where...] for every client route that writes a global
