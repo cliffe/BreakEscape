@@ -494,7 +494,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
         if (debriefDone && !this.facilitated && !this.rereading) {
-            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig }); } catch (e) { console.error('[episode] ending question failed:', e); }
+            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [] }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
         if (rewatch) {
             try { this._startResumeWatch(rewatch); } catch (e) { console.error('[episode] could not restart the step-away watch:', e); }
@@ -1317,12 +1317,35 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // E15/E17 B2 finding: Finish must not drop the learner straight back to the world
                 // (two toasts and a narration line were the only end signal). Completing the last
                 // stage renders the clear "Episode finished" panel; the bar's Close then closes it.
+                // CA R5 E2b: in a Cyber Aware game world Finish closes the kiosk and the "Episode complete"
+                // question opens at once (its body carries the send-off), so there are two end surfaces, not three.
+                if (this._caWorld()) {
+                    this._caSendOff = this._sendOffLines();
+                    this._saveState(completeStage(this.episode, this._readState(), 'debrief'));
+                    this.pauseAfter = null;
+                    this.close();
+                    return;
+                }
                 this._sendOffDue = true; // the send-off shows under this fresh finish only
                 this._complete('debrief');
                 if (!this.gameState.isActive) this.close();
             }
         });
         this._prependPrompt('debrief');
+    }
+
+    /** CA R5 E2b: a Cyber Aware game world run (not facilitated, not a re-read of the debrief). */
+    _caWorld() {
+        return win().breakEscapeConfig?.missionTitleStyle === 'ca' && !this.facilitated && !this.rereading;
+    }
+
+    /** The send-off line and the optional replay line, as the Episode complete question shows them. */
+    _sendOffLines() {
+        const sendOff = typeof this.strings.sendOff === 'string' ? this.strings.sendOff : SEND_OFF_TEXT;
+        const lines = [];
+        if (sendOff.trim()) lines.push(sendOff);
+        if (isStr(this.strings.replayLine) && this.strings.replayLine.trim()) lines.push(this.strings.replayLine);
+        return lines;
     }
 
     /** X1: the in-world card in a Cyber Aware game, the plain "close this window" where there is no world. */

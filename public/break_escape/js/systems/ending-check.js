@@ -192,6 +192,9 @@ export function _resetEndingCheck() {
     watching = false;
     showing = null;
     finishOpen = null;
+    waitingToAsk = null;
+    waitingTicks = 0;
+    waitGen += 1;
     writeHeldRecord(null);
     const doc = typeof document !== 'undefined' ? document : null;
     doc?.getElementById(ENDING_CHECK_ID)?.remove();
@@ -393,9 +396,29 @@ function holdCaEnding() {
  */
 export function confirmCaEpisodeEnd(deps = {}) {
     if (!caEpisodeHeld(deps.config) || held || showing || typeof document === 'undefined') return Promise.resolve(false);
+    // CA R5 E2b: never open over a conversation or another minigame (a finish card mid-chat, a closing
+    // beat still to play). Wait, polling like the step-away watch, and ask once nothing is open.
+    if (win()?.MinigameFramework?.currentMinigame && !deps.forceOpen) {
+        if (!waitingToAsk) {
+            const gen = waitGen;
+            const schedule = deps.schedule || ((fn, ms) => setTimeout(fn, ms));
+            waitingToAsk = new Promise((resolve) => {
+                const tick = () => {
+                    if (gen !== waitGen) { resolve(false); return; }
+                    if (win()?.MinigameFramework?.currentMinigame && waitingTicks++ < CA_WAIT_LIMIT) { schedule(tick, deps.pollMs ?? CA_WAIT_MS); return; }
+                    waitingToAsk = null;
+                    waitingTicks = 0;
+                    resolve(confirmCaEpisodeEnd({ ...deps, forceOpen: true }));
+                };
+                schedule(tick, deps.pollMs ?? CA_WAIT_MS);
+            });
+        }
+        return waitingToAsk;
+    }
     const g = win()?.gameState?.globalVariables;
     if (g) g[CA_CLOSED_GLOBAL] = true;
-    const copy = { heading: CA_HEADING, body: CA_BODY, end: CA_END_LABEL, keep: CA_KEEP_LABEL };
+    const body = [...(Array.isArray(deps.lines) ? deps.lines.filter((l) => typeof l === 'string' && l.trim()) : []), ...endAfterLines(g), CA_BODY];
+    const copy = { heading: CA_HEADING, body: body.join('\n\n'), end: CA_END_LABEL, keep: CA_KEEP_LABEL };
     showing = new Promise((resolve) => {
         finishOpen = openModal([], (endNow) => {
             showing = null;
@@ -407,6 +430,24 @@ export function confirmCaEpisodeEnd(deps = {}) {
         }, copy);
     });
     return showing;
+}
+
+let waitingToAsk = null;
+let waitingTicks = 0;
+let waitGen = 0;
+const CA_WAIT_MS = 500;
+const CA_WAIT_LIMIT = 1200; // 10 minutes of polling, then ask anyway
+
+/**
+ * CA R5 E2b: the episode's optional `endAfter: [{ global, line }]`. Each entry whose global is still
+ * false adds its line to the question (for example a closing word at a desk). End stays allowed.
+ */
+export function endAfterLines(globals = win()?.gameState?.globalVariables) {
+    const list = win()?.gameScenario?.social?.awarenessEpisode?.endAfter;
+    if (!Array.isArray(list)) return [];
+    return list
+        .filter((e) => e && typeof e === 'object' && typeof e.global === 'string' && typeof e.line === 'string' && e.line.trim() && !globals?.[e.global])
+        .map((e) => e.line);
 }
 
 /** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
@@ -458,8 +499,16 @@ function openModal(open, done, copy = null) {
 
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
-    intro.textContent = displayDashes(copy ? copy.body : introText(open.length));
+    // A CA body may hold several paragraphs (send-off, a pending closing beat, the standing line).
+    const paras = copy ? String(copy.body).split(/\n\n/) : [introText(open.length)];
+    intro.textContent = displayDashes(paras[0]);
     content.appendChild(intro);
+    for (const more of paras.slice(1)) {
+        const p = doc.createElement('p');
+        p.className = 'ending-check-intro game-confirm-message';
+        p.textContent = displayDashes(more);
+        content.appendChild(p);
+    }
 
     // The intro already says they are optional, so a scenario's own "Optional:" lead-in is dropped
     // (some titles carry it, some, in an optional aim, do not: the list reads the same either way).

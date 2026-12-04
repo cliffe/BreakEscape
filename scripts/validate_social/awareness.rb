@@ -84,6 +84,7 @@ module ValidateSocial
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
+      issues.concat(end_after_checks(ctx, ep)) if ep.key?('endAfter')
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
       issues.concat(step_label_checks(ep)) if ep.key?('stepLabels')
       issues.concat(done_global_checks(ctx, ep))
@@ -605,6 +606,30 @@ module ValidateSocial
     FACILITATOR_KEYS = %w[brief osint build write mfa mistake guess play flip defend debrief check pause].freeze
     # Wording that claims the learner did something a write-stage episode does not guarantee (task 4, ca debrief).
     CONCEPT_YOU_DID_RE = /\byou (?:sent|handed|asked|typed|enabled|postponed)\b/i.freeze
+
+    # CA R5 E2b: episode.endAfter, a list of { global, line }. While a listed global is false, the
+    # "Episode complete" question names that line (a closing beat still to play). End stays allowed.
+    def self.end_after_checks(ctx, ep)
+      list = ep['endAfter']
+      return [err('endAfter must be a non-empty list of { global, line } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      list.each_with_index do |e, i|
+        at = "endAfter[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { global, line }")
+          next
+        end
+        issues << err("#{at}.line is empty or missing; the question would name nothing") if !e['line'].is_a?(String) || e['line'].strip.empty?
+        g = e['global']
+        if !g.is_a?(String) || !g.match?(/\A\w+\z/)
+          issues << err("#{at}.global must be a global variable name")
+        elsif !ctx.all_globals.key?(g)
+          issues << warn_("#{at}.global '#{g}' is not declared in globalVariables; nothing is known to set it, so the line would always show")
+        end
+      end
+      issues
+    end
 
     def self.string_checks(ctx, ep)
       strings = ep['strings']

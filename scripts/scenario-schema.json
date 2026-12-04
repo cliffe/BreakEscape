@@ -4177,6 +4177,12 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "endAfter": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 E2b: closing beats the \"Episode complete\" question names. Each entry's line is added to the question while its global is false (for example a word at a desk before you go). End is still allowed; the hold is unchanged",
+          "items": {"type": "object", "required": ["global", "line"], "properties": {"global": {"type": "string", "pattern": "^\\w+$"}, "line": {"type": "string", "minLength": 1}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
+        },
         "sortDrill": {"$ref": "#/definitions/socialSortDrill"},
         "privacyPanel": {"$ref": "#/definitions/socialPrivacyPanel"},
         "strings": {

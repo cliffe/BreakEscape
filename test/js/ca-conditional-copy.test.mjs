@@ -137,3 +137,17 @@ test('schema: the array form is accepted on the copy keys; an entry without text
     const bad = schemaErrors(withStrings({ flipDefenderLine: [{ condition: 'globalVars.x' }] }));
     assert.ok(bad.some((e) => /flipDefenderLine/.test(e)), JSON.stringify(bad));
 });
+
+// ---- E2b: episode.endAfter ----
+const withEp = (extra) => { const j = JSON.parse(JSON.stringify(fx)); Object.assign(j.social.awarenessEpisode, extra); return j; };
+
+test('validator and schema: endAfter needs a line and a global; an undeclared global warns', { skip }, () => {
+    const decl = Object.keys(fx.globalVariables || {})[0] || null;
+    const bad = lint(withEp({ endAfter: [{ global: 'no_such_global', line: '' }] }));
+    assert.ok(bad.some((s) => /endAfter\[0\]\.line is empty/.test(s)), bad.join('\n'));
+    assert.ok(bad.some((s) => /endAfter\[0\]\.global 'no_such_global' is not declared/.test(s)));
+    assert.ok(lint(withEp({ endAfter: [] })).some((s) => /endAfter must be a non-empty list/.test(s)));
+    if (decl) assert.ok(!lint(withEp({ endAfter: [{ global: decl, line: 'A word at the desk first.' }] })).some((s) => /endAfter/.test(s)));
+    assert.deepEqual(schemaErrors(withEp({ endAfter: [{ global: 'g_x', line: 'A word at the desk first.' }] })).filter((e) => /endAfter/.test(e)), []);
+    assert.ok(schemaErrors(withEp({ endAfter: [{ global: 'g_x' }] })).some((e) => /endAfter/.test(e)));
+});
