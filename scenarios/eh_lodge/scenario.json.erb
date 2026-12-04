@@ -2088,7 +2088,7 @@
               "id": "lodge_keepsake_quayle",
               "name": "Society badge",
               "takeable": true,
-              "observations": "An enamel Society badge, a wave on a blue ground. A gift from the chair."
+              "observations": "An enamel Society badge, a ship's bell on a blue ground. A gift from the chair."
             }
           ],
           "needsHome": "lodge_quayle_handbag",
@@ -2823,7 +2823,7 @@
           "name": "Umbrella",
           "takeable": true,
           "position": "as-type:lodge_gb_umbrella",
-          "observations": "A furled umbrella with something tucked in the folds."
+          "observations": "A furled black umbrella, still wet from the harbour front."
         },
         {
           "type": "bag",
@@ -3030,7 +3030,7 @@
       "locked": true,
       "lockType": "rfid",
       "requires": "lodge_sea_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockedHint": "Barred from the far side. Whoever uses these steps comes up from the water.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -4274,7 +4274,7 @@ CREDITS
         ]
       },
       "lodge_gate_tip": {
-        "text": "Prof. Quayle says the tide gate panel is behind the font in the undercroft.",
+        "text": "Prof. Quayle says the tide gate panel is in the undercroft's east wall, across the room from the font.",
         "label": "The tide gate panel",
         "subject": "ded_l_quayle",
         "source": "ded_l_quayle"
@@ -4646,7 +4646,7 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
-          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door swings on its chain.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },

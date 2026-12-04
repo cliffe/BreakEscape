@@ -157,7 +157,7 @@ Narrator: You hand her the cane. #deduction_favour
 Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
 Narrator: Something for your notes.
 #give_item:id_badge:lodge_keepsake_quayle
-Prof. Harriet Quayle: And take this, a Society badge. Members look after their own.
+Prof. Harriet Quayle: And take this, a Society badge. Every new member should have one.
 { deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
     Narrator: A favour is only a favour. Your call on her is still open.
 }
