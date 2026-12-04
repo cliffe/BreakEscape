@@ -1541,6 +1541,31 @@ module BreakEscape
       ended
     end
 
+    # S4b R4 m1: could the route a request names ever be honest? A foothold id the scenario never
+    # declares (not held now, and not a jack, wifi network or sign-in PC implant it defines) and a
+    # `from` naming something that is not a sign-in PC cannot, so a request that names one is
+    # judged as if it named no route (an unreached PC then answers as an invented id). A declared
+    # foothold that was held and lost, a relay and a conflict stay "could be honest": the client
+    # reads their 403 no_session to drop a dead session. route is desktop_route_params' shape.
+    def route_could_be_honest?(route)
+      return true unless route.is_a?(Hash)
+      return declared_foothold_id?(route[:foothold].to_s) if route[:foothold].present?
+      return !find_login_pc(route[:from].to_s).nil? if route.key?(:from)
+
+      true
+    end
+
+    def declared_foothold_id?(foothold_id)
+      return true if network_footholds.key?(foothold_id)
+
+      case foothold_id
+      when /\Ajack_(.+)\z/m then !find_jack(Regexp.last_match(1)).nil?
+      when /\Awifi_(.+)\z/m then NetworkModel.networks(scenario_data).key?(Regexp.last_match(1))
+      when /\Aimplant_(.+)\z/m then !find_login_pc(Regexp.last_match(1)).nil?
+      else false
+      end
+    end
+
     # "Host reachable through a foothold" (section 5.1): the foothold is held, the target is
     # a sign-in object on a network, and that network is in the foothold's player_reach (its
     # own network, or a linked network reached through a held, up pivot session).

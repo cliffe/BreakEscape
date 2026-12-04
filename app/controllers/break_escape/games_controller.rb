@@ -1836,6 +1836,13 @@ module BreakEscape
           return render json: { error: 'Invalid from' }, status: :bad_request
         end
 
+        # S4b R4 m1: a from= that is no sign-in PC cannot be honest: an unreached PC answers as an
+        # invented id, as the keyboard screen does
+        if params[:from].is_a?(String) && !@game.route_could_be_honest?({ from: params[:from] }) &&
+           !@game.login_pc_reachable?(info)
+          return render_error("Sign-in PC not found: #{params[:pc_id]}", :not_found)
+        end
+
         result = @game.from_login_accounts(info, params[:from])
         return render json: result[:body], status: result[:status]
       end
@@ -1848,6 +1855,12 @@ module BreakEscape
         else false
         end
       if foothold_request
+        # S4b R4 m1: a foothold the scenario never declares cannot be honest (see from= above)
+        if foothold.is_a?(String) && !@game.route_could_be_honest?({ foothold: foothold }) &&
+           !@game.login_pc_reachable?(info)
+          return render_error("Sign-in PC not found: #{params[:pc_id]}", :not_found)
+        end
+
         result = @game.remote_login_accounts(info, foothold.to_s)
         return render json: result[:body], status: result[:status]
       end
@@ -3736,7 +3749,7 @@ module BreakEscape
       # session that has ended, and an unplugged foothold is no longer held, so a dead foothold
       # cannot be told from an invented one.
       if located[:scope][:type] == 'login_pc' && @game.access_sessions[located[:scope][:id].to_s].blank? &&
-         !desktop_route_params
+         !honest_route_named?
         return :not_found
       end
 
@@ -3830,7 +3843,7 @@ module BreakEscape
         # locked room, or a locked container around it) is refused as an invented id is. A named
         # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest, and a
         # foothold dropped by an unplug looks the same as a made-up one (R3 m1, left as is).
-        unless desktop_route_params || @game.login_pc_reachable?(info)
+        unless honest_route_named? || @game.login_pc_reachable?(info)
           return render_error("Container not found: #{container_id}", :not_found)
         end
 
@@ -3894,6 +3907,13 @@ module BreakEscape
     # The route a desktop request names (keyring K2, plan 3.8): { relay: true } for relay=1,
     # { from: } for from= (K4), { foothold: } for foothold=, nil for none (the keyboard), and
     # :conflict when more than one is named.
+    # S4b R4 m1: a route a request names that could be honest (see route_could_be_honest?).
+    # A foothold the scenario never declares, or a from= that is no sign-in PC, counts as none.
+    def honest_route_named?
+      route = desktop_route_params
+      route.present? && (route == :conflict || @game.route_could_be_honest?(route))
+    end
+
     def desktop_route_params
       relay = params[:relay].present? && ActiveModel::Type::Boolean.new.cast(params[:relay]) == true
       # K4: any non-empty from= is a `from` request (a whitespace one is refused by the model,
