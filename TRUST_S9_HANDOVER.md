@@ -52,27 +52,8 @@ resend choice showed, gave the office card (200); the open chat kept the choice 
 (saved ink choice list) and clicking it did nothing useful: so a stale re-offer is real. Fix = guards below.
 "It's in your kit" with a refused give: engine shows its own "Could not take X" alert on refusal; not fixable in ink.
 
-### Committed in this pass (WIP, routes not yet updated)
-- Resend/relay knots guarded: "I've nothing left to send. It's all in your kit." (NEW SPOKEN LINE, one text, used in m03,
-  m04, m05 x2, m06 x3) when nothing is left to send.
-- Review M1: every relay/resend knot now ends in a text-free exit knot (`+ [Thanks.] #exit_conversation`): m03 relay_card_done,
-  m04 relay_card_done, m05 resend_done (resend knots only; on_*_relay already had one), m06 relay_done.
-- Review m1: pickup-set globals relay_card_received (m03, m04) and relay_pass_received (m05), ink VAR + scenario global +
-  eventMapping appended LAST in the array holding the npc_ko mappings (m03 ~:1391, m04 ~:1549, m05 ~:1616). Hub choices
-  gated `not relay_*_received`. Review n1: m03 hub choice also needs mission_phase != "act2_infiltration" (VAR added).
-- Ink recompiled for the four phone files.
-
-### TO DO (next agent)
-1. Fix 5 failing routes (tools/run-ink-routes.sh, 641 routes): m03 r34 (needs mission_phase set to act1_meeting or the
-   choice hides at night; add a step asserting it hides at night), m04 r34_blind_a_fixes (the KO knot now ends on a lone
-   "Thanks." choice, pick it before the hub), m06 r2, r4, r31 (relay knots end on "Thanks." now). Add routes asserting the
-   re-ask is NOT offered in the same call after a relay (review M1/m2).
-2. `ruby tools/check_mapping_index_drift.rb main`, validate_scenario on m03-m06 (new global must be declared: done),
-   rubocop on touched Ruby (none yet), relay_give_requires_test.rb (add review m2: meet(npc) then POST before KO -> 422, and
-   post the full hash incl. giveRequires, n3), then `flock tmp/tests.lock bin/rails test` and `bin/test-js`.
-3. Live re-run on :3025 (keyless; BE_SPRITE pinned; throttleFps(20)): m05 Patricia pass (KO Patricia in reception_lobby,
-   debugKO id patricia_morgan only works in that room), m03 (KO Victoria; resend only while HaX holds card, retires after
-   pickup), m04 (KO Relay; check the lone "Thanks." exit does not hide the hub, the Blind run A concern), m06 exec badge
-   (seed found_architects_fund). Helper scripts were in the scratchpad (c.sh / d.sh wrappers over tools/playtest/cmd.sh).
-4. Write tmp/handover/ac0/reviews/TRUST_S9_R1_RESPONSE.md (one line per finding) and append "Sonnet recheck" to S9_LIVE.md.
-Server on :3025 stopped (free), session 16321 stopped; games 16320, 16321 left in the dev DB (not edited).
+### Status after the round-2 recheck (supersedes the WIP and TO DO lists above)
+- Done: exit knots, pickup latches, routes (r34-r36, m04 r43, m05/m06), m03 relay mapping fixed (held chat re-check dropped it),
+  m04 latch is a synced global cleared by an appended room_entered mapping, JS test test/js/phone-relay-reask.test.mjs,
+  main merged. Live: m03 PASS, m06 exec badge partial (see tmp/handover/ac0/reviews/S9_LIVE.md "Round 2 Sonnet recheck").
+- Open: m06 post-reload choice list unread; full-suite results are in the final report; deploy note for in-flight m06 games.
