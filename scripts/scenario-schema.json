@@ -5491,7 +5491,7 @@
         },
         "pickable": {
           "type": "boolean",
-          "description": "On a key lock: false means a lockpick cannot open it; only its key does. Default true. The validator's DL46 pick-mode walk reads it."
+          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
         },
         "secondStep": {
           "type": "object",
@@ -6789,7 +6789,7 @@
         },
         "pickable": {
           "type": "boolean",
-          "description": "On a key lock: false means a lockpick cannot open it; only its key does. Default true. The validator's DL46 pick-mode walk reads it."
+          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
         },
         "secondStep": {
           "type": "object",

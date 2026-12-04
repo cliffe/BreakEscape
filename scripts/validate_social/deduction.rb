@@ -2520,14 +2520,15 @@ module ValidateSocial
       ValidateSocial.rooms(d.json).flat_map do |rid, r|
         room_npc_list(r).select { |n| n['rfidCard'].is_a?(Hash) && n['rfidCard']['card_id'] == card_id }.map do |n|
           free = free_lines(npc_structure(d, n), STRICT, n).any? { |e| e[:text].match?(/#\s*clone_keycard\s*:\s*#{Regexp.escape(card_id.to_s)}\b/) }
-          [free && opening_cloner?(d) ? rid : ROUTES::NONE, nil]
+          [free && opening_cloner?(d, pick: d.memo[:walking_pick] == true) ? rid : ROUTES::NONE, nil]
         end
       end
     end
 
-    def self.opening_cloner?(d)
-      d.memo.fetch(:opening_cloner) do
-        d.memo[:opening_cloner] = opening_items(d, ValidateSocial.rooms(d.json), opening(d)).any? { |i| i['type'] == 'rfid_cloner' }
+    def self.opening_cloner?(d, pick: false)
+      d.memo.fetch(pick ? :pick_opening_cloner : :opening_cloner) do
+        d.memo[pick ? :pick_opening_cloner : :opening_cloner] =
+          opening_items(d, ValidateSocial.rooms(d.json), opening(d, pick: pick)).any? { |i| i['type'] == 'rfid_cloner' }
       end
     end
 
@@ -2547,6 +2548,9 @@ module ValidateSocial
     # container, or its source is in one of the containers named; favour routes only once their unlockFact is held
     def self.facts_at(d, rooms, containers = [], pick: false)
       open_ids = opening(d, pick: pick)[:open_ids]
+      # clone_sources reads this: in the pick walk a cloner inside a pick-opened container counts (M2)
+      was = d.memo[:walking_pick]
+      d.memo[:walking_pick] = pick
       held = Set.new
       # m7: a mailbox a held cell opens can hold a favour's unlockFact or grant a cell that opens a route, so the route
       # walk and the mailbox walk repeat until neither adds a cell (a fixed point)
@@ -2564,6 +2568,8 @@ module ValidateSocial
         break if held.size == before
       end
       held
+    ensure
+      d.memo[:walking_pick] = was
     end
 
     # DL8 walk (F-002): a held cell whose onEarn sets a global that is an account's `unlockedBy` opens that account's
@@ -2620,7 +2626,8 @@ module ValidateSocial
         held.merge(mail_grants(messages, boxes).select { |g| d.cells.key?(g) })
         break if before == [boxes.size, landed.size, held.size]
       end
-      ((d.memo[:lures_landable] ||= {})[rooms.to_a.sort] ||= Set.new).merge(landed)
+      # DL8's note reads this by rooms; the pick walk (DL46) must not write into it (m-2)
+      ((d.memo[:lures_landable] ||= {})[rooms.to_a.sort] ||= Set.new).merge(landed) unless d.memo[:walking_pick]
       held
     end
 
@@ -2692,6 +2699,9 @@ module ValidateSocial
     # other lockType (pin, password, rfid, flag, combination, cryptex, biometric, bluetooth, ble) refuses a lockpick
     # (UNLOCK_METHODS_BY_LOCK_TYPE), so a clue cell behind one stays closed to the pick. So does a key lock marked
     # `pickable: false` (the Personal Quests flag, engine packet E-NP).
+    # Known over-approximation: the server keeps a secondStep-gated object closed after a lockpick unlocks it (game.rb
+    # step_gated_closed), but this walk ignores secondStep, so the pick walk over-opens and DL46 can false-fire, never
+    # miss. Kept as conservative behaviour.
     def self.key_lock?(type)
       type.to_s.empty? || type.to_s == 'key'
     end
@@ -2703,34 +2713,78 @@ module ValidateSocial
       end
     end
 
-    # The suspects the pick-mode opening facts decide (guilty or cleared); allowEarly suspects are not counted
-    def self.pick_decided(d)
-      ev = EVAL.evaluate_all(opening_facts(d, pick: true).to_a, d.ded, d.intel_facts)
-      return [] unless ev
+    # The verdicts a fact set decides (guilty or clear; allowEarly suspects are not counted), as { suspect => verdict }.
+    # No deciding-fact count: EVAL's trace names clues, not facts, and a count of facts held about the suspect measures
+    # exposure, not what decided them, so it would false-fire when a spare cell is moved.
+    def self.decided_verdicts(d, held)
+      ev = EVAL.evaluate_all(held.to_a, d.ded, d.intel_facts)
+      return {} unless ev
 
-      (d.suspects - strings(d.ded['allowEarly'])).select { |s| ev[s]['status'] != EVAL::OPEN }.sort
+      (d.suspects - strings(d.ded['allowEarly'])).sort.each_with_object({}) do |s, out|
+        out[s] = ev[s]['status'] unless ev[s]['status'] == EVAL::OPEN
+      end
     end
 
-    # Pick-mode baselines, by scenario folder: the suspects a lockpick-carrying player decides from the opening rooms
-    # today, recorded from DL46's own walk. A folder not listed has the plain opening walk as its baseline.
+    # The facts held about one suspect
+    def self.facts_about(d, held, suspect)
+      held.select { |f| d.intel_facts.dig(f, 'subject') == suspect }.sort
+    end
+
+    def self.pick_verdicts(d)
+      decided_verdicts(d, opening_facts(d, pick: true))
+    end
+
+    # Pick-mode baselines: what a lockpick-carrying player decides from the opening rooms today, as
+    # { suspect => verdict }, recorded from DL46's own walk. Keyed by the scenario's suspect set (its own
+    # data, sorted; two scenarios must not share a suspect set), not the folder name, so a rename or a copied fixture folder cannot lose or gain a row. A scenario
+    # with no row has the plain opening walk (no pick) as its baseline.
+    #
+    # EACH ROW IS A KNOWN GAP, NOT A GOOD STATE: a row may only shrink. Remove an entry (or the row) once that scenario's
+    # clue cells move behind `pickable: false` locks; never append suspects or change a verdict to silence DL46.
+    #   - eh_lodge: remove the row when the Personal Quests rev 3 data moves its cells (today a lockpick alone decides all five).
+    #   - test_social_deduction_a and _c are fixtures; they may stay as known fixtures.
+    # DL46 warns on every run while a row still holds decided suspects, and errors for anything beyond the row.
     PICK_BASELINE = {
-      'eh_lodge' => %w[ded_l_hargreaves ded_l_menon ded_l_oduya ded_l_quayle ded_l_wrona],
-      'test_social_deduction_a' => %w[ded_a_delacroix ded_a_ishikawa ded_a_marsh ded_a_okafor ded_a_venn],
-      'test_social_deduction_c' => %w[ded_c_ahmed ded_c_baptiste ded_c_novak]
+      # eh_lodge (REMOVE once the Personal Quests rev 3 data moves its cells behind pickable: false)
+      %w[ded_l_hargreaves ded_l_menon ded_l_oduya ded_l_quayle ded_l_wrona] => {
+        'ded_l_hargreaves' => 'clear', 'ded_l_menon' => 'clear', 'ded_l_oduya' => 'guilty',
+        'ded_l_quayle' => 'guilty', 'ded_l_wrona' => 'clear'
+      },
+      # test_social_deduction_a (known fixture)
+      %w[ded_a_delacroix ded_a_ishikawa ded_a_marsh ded_a_okafor ded_a_venn] => {
+        'ded_a_delacroix' => 'clear', 'ded_a_ishikawa' => 'clear', 'ded_a_marsh' => 'guilty',
+        'ded_a_okafor' => 'guilty', 'ded_a_venn' => 'clear'
+      },
+      # test_social_deduction_c (known fixture)
+      %w[ded_c_ahmed ded_c_baptiste ded_c_novak] => {
+        'ded_c_ahmed' => 'clear', 'ded_c_baptiste' => 'clear', 'ded_c_novak' => 'guilty'
+      }
     }.freeze
 
-    def self.dl46(d)
+    def self.baseline_of(d, table)
+      key = d.suspects.sort
+      return [table[key], true] if table.key?(key)
+
+      [decided_verdicts(d, opening_facts(d)), false]
+    end
+
+    def self.dl46(d, table = PICK_BASELINE)
       return [] unless start_lockpick?(d)
 
-      folder = File.basename(d.ctx.scenario_dir.to_s)
-      base = PICK_BASELINE.fetch(folder) do
-        ev = EVAL.evaluate_all(opening_facts(d).to_a, d.ded, d.intel_facts)
-        ev ? (d.suspects - strings(d.ded['allowEarly'])).select { |s| ev[s]['status'] != EVAL::OPEN }.sort : []
+      base, listed = baseline_of(d, table)
+      got = pick_verdicts(d)
+      held = opening_facts(d, pick: true)
+      issues = []
+      beyond = got.reject { |s, v| base[s] == v }
+      unless beyond.empty?
+        list = beyond.map { |s, v| "#{s} (#{v}; baseline #{base[s] || 'undecided'})" }.join('; ')
+        issues << err("DL46: with the start lockpick opening every key lock, the opening rooms decide beyond the pick-mode baseline: #{list}; put the deciding clue behind a non-key lock or `pickable: false`, or earn the key by a real step")
       end
-      extra = pick_decided(d) - base
-      return [] if extra.empty?
-
-      [err("DL46: with the start lockpick opening every key lock, the opening rooms decide #{extra.join(', ')} beyond the pick-mode baseline (#{base.empty? ? 'none' : base.join(', ')}); put the deciding clue behind a non-key lock, or earn the key by a real step")]
+      if listed && !got.empty?
+        named = got.keys.map { |s| "#{s} (#{got[s]}; facts held about them: #{facts_about(d, held, s).join(', ')})" }.join('; ')
+        issues << warn_("DL46: known gap: a start lockpick alone decides #{got.size} suspect#{got.size == 1 ? '' : 's'} from the opening rooms: #{named}. This scenario is in PICK_BASELINE; move those cells behind `pickable: false` and drop its row")
+      end
+      issues
     end
 
     # ---- DL8: no early collapse ----------------------------------------------------------------------------------

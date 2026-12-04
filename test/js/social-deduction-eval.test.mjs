@@ -73,6 +73,7 @@ for (const c of CASES) {
             if ('matched' in x) assert.equal(e.matched, x.matched, `${s} matched`);
             if ('byCount' in x) assert.deepEqual(e.byCount, x.byCount, `${s} byCount`);
             if ('decidedBy' in x) assert.equal(e.decidedBy, x.decidedBy, `${s} decidedBy`);
+            if ('countLines' in x) assert.deepEqual(D.countLines(e), x.countLines, `${s} countLines`);
             assert.deepEqual(D.evaluateSuspect(s, c.held, c.deduction, c.intelFacts), e, `${s} evaluateSuspect`);
             assert.equal(D.isDecidable(s, c.held, c.deduction, c.intelFacts), x.status !== 'undetermined', `${s} isDecidable`);
             if ('settling' in x) assert.deepEqual(D.settlingFacts(s, c.held, c.deduction, c.intelFacts), x.settling, `${s} settling`);
@@ -91,6 +92,26 @@ for (const c of CASES) {
         }
     });
 }
+
+test('countLines: only a guilty call decided by count with a matched profile; nil and {} give none', () => {
+    assert.deepEqual(D.countLines(null), []);
+    assert.deepEqual(D.countLines(undefined), []);
+    assert.deepEqual(D.countLines({}), []);
+    assert.deepEqual(D.countLines({ status: 'guilty', decidedBy: 'card', matched: 'x', profiles: { x: 'T' } }), []);
+    assert.deepEqual(D.countLines({ status: 'guilty', decidedBy: 'count', matched: null, profiles: { x: 'U' } }), []);
+    assert.deepEqual(D.countLines({ status: 'clear', decidedBy: 'count', matched: null, profiles: { x: 'F' } }), []);
+    assert.deepEqual(D.countLines({ status: 'guilty', decidedBy: 'count', matched: 'a', profiles: { a: 'T', b: 'F', c: 'T' } }), ['a', 'c']);
+});
+
+test('conformance holds a count-line case of each shape (pigeonhole, markedForced, count, not markedAtLeast) and empty ones', () => {
+    const hows = new Set();
+    let none = 0;
+    for (const c of CASES) for (const x of Object.values(c.expect)) {
+        if (x.countLines.length) { if (x.byCount.length) x.byCount.forEach((b) => hows.add(b.how)); else hows.add('none'); } else none += 1;
+    }
+    assert.deepEqual([...hows].sort(), ['count', 'markedForced', 'none', 'pigeonhole']);
+    assert.ok(none > 20);
+});
 
 test('conformance covers what §11.1 names', () => {
     const byName = (prefix) => CASES.filter((c) => c.name.startsWith(prefix));
