@@ -44,7 +44,7 @@ const watch = (page) => page.on('response', async r => {
   }
 });
 const taskPosts = (id) => posts.filter(p => p.url.includes(`/tasks/${id}`));
-const dump = () => posts.forEach(p => log('  POST', p.url, p.status, 'req=' + p.req, 'ans=' + JSON.stringify(p.body).slice(0, 220)));
+const dump = () => posts.forEach(p => log('  POST', p.url, p.status, 'req=' + (p.req || '').replace(/"password":"[^"]*"/, '"password":"<redacted>"'), 'ans=' + JSON.stringify(p.body).slice(0, 220)));
 const taskStatus = (page, id) => page.evaluate((i) => window.objectivesManager.taskIndex[i]?.status, id);
 
 const exe = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || process.env.CHROMIUM;
@@ -119,13 +119,31 @@ try {
       check(st2 === 'completed', 'task completed after reload');
     }
   } else if (mode === 'creds') {
-    const x = await page.evaluate(() => window.__test.enterRoom('reception').then(() => window.__test.enterRoom('open_plan')).catch(e => ({ err: String(e) })));
+    const x = await page.evaluate(() => window.__test.enterRoom('reception').then(() => window.__test.enterRoom('hall')).then(() => window.__test.enterRoom('open_plan')).catch(e => ({ err: String(e) })));
     log('  enter open_plan', JSON.stringify(x).slice(0, 100)); await settle(page);
+    log('  moveToNear', JSON.stringify(await page.evaluate(() => window.__test.moveToNear('hot_desk_pc'))).slice(0, 100));
     const s = await page.evaluate(() => window.__test.interact('hot_desk_pc'));
     log('  interact hot_desk_pc', JSON.stringify(s).slice(0, 140));
     await page.waitForTimeout(2500);
     log('  minigame', JSON.stringify(await page.evaluate(() => window.__test.minigame.getState())).slice(0, 600));
-    await page.screenshot({ path: (out || '/tmp/creds') + '-a.png' });
+    const sec = await page.evaluate(async (g) => (await fetch(`/break_escape/games/${g}/capture_secrets`)).json(), game);
+    const flat = JSON.stringify(sec); log('  secrets shape', flat.replace(/"[^"]{6,}"/g, (m) => (/password|secret|username|account/i.test(m) ? m : '"<v>"')).slice(0, 200));
+    const pw = (Object.values(sec.secrets || {})[0] || {}).password || Object.values(sec.secrets || {})[0];
+    log('  capture_secrets keys', JSON.stringify(Object.keys(sec)).slice(0, 120), 'password found:', !!pw);
+    log('  click tile', JSON.stringify(await page.evaluate(() => window.__test.minigame.clickText('c.hampshire').catch(e => ({ err: String(e) })))).slice(0, 120));
+    await page.waitForTimeout(800);
+    log('  controls', JSON.stringify((await page.evaluate(() => window.__test.minigame.getState())).controls || []).slice(0, 400));
+    const idx = 0; // the password field is field 0 (controls lists buttons only)
+    log('  type into control', idx, JSON.stringify(await page.evaluate(([i, p]) => window.__test.minigame.type(i, p, { submit: true }).catch(e => ({ err: String(e) })), [idx, pw])).replace(/"typed":"[^"]*"/, '"typed":"<redacted>"').slice(0, 120));
+    await page.waitForTimeout(5000);
+    dump();
+    const tp = taskPosts('use_creds'), lg = posts.find(p => p.url.includes('/login'));
+    check(lg && lg.body?.success === true, 'the real /login (password) answered success');
+    check(tp.length >= 1 && tp[0].status === 200 && tp[0].body?.success === true, 'use_creds completed on its FIRST POST (200)');
+    check(tp.every(p => p.status === 200), 'no refused use_creds POST on the honest route');
+    check(await taskStatus(page, 'use_creds') === 'completed', 'client task completed');
+    await page.reload({ waitUntil: 'domcontentloaded' }); await ready(page);
+    check(await taskStatus(page, 'use_creds') === 'completed', 'still completed after reload');
   } else if (mode === 'hostile') {
     const r = await page.evaluate(async (g) => {
       const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
