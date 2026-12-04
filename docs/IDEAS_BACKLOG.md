@@ -339,3 +339,7 @@ From BE0's Sonnet delta review of the dispenser security fixes (feat/coffee-wate
 - **Phase 10b minigame fixes (plan §10.4, catalogue E3 to E11).** Out of the Phase 10 core at first, so the core stays simple. All of them are to be built before the first real deduction mission, together with showcase scenarios that demonstrate and test every new feature.
 - **Unreliable witnesses.** An NPC whose word may be wrong. Until then the rule is truth only: a lying NPC never grants a clue, so a granted clue is always true and everything else is narrative.
 - **Seeded random setup for replay.** Randomise which suspects are guilty and where clues sit, per game (design 12 "Randomisation").
+
+## m06 resync follow-ups (be0/m06-tail, 2026-12-04)
+- Person-chat has no `has_*` resync after `restoreNPCState`, so a stale item mirror saved by a person NPC survives a reopen (globals are corrected by `syncGlobalVariablesToStory`).
+- `syncInventoryVariablesToStory` (`npc-conversation-state.js` ~:711) sets `has_keycard` from whether the player's inventory has anything in it, the opposite meaning to the NPC-holds mirror. No current person NPC declares `has_keycard` and holds a keycard.
