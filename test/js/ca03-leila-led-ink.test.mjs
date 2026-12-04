@@ -93,14 +93,14 @@ test('route: who, team, manager, staff reference, offer, working reason, reset g
   const c = startedCall();
   c.pick(/locked out/);
   assert.equal(last(c), 'Which team are you in?');
-  assert.deepEqual(c.choices(), ['One second…']);
+  assert.deepEqual(c.choices(), ['One second… (open the research pages)']);
   c.fill('team'); c.pick(/One second/);
   // the hold knot ran: one hold line and one look-up tag, with the question
   const tags = c.out.tags.filter((t) => /^lookup:/.test(t));
   assert.deepEqual(tags, ['lookup:team|Which team are you in?']);
   assert.ok(c.out.lines.includes("Of course, I'll wait."));
   // back in the menu: the choices only, the answer now offered
-  assert.deepEqual(c.choices(), ['One second…', "I'm in Claims."]);
+  assert.deepEqual(c.choices(), ['One second… (open the research pages)', "I'm in Claims."]);
   c.pick(/I'm in Claims/);
   assert.equal(last(c), "Who's your line manager?");
   c.fill('manager'); c.pick(/One second/);

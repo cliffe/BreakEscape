@@ -2,7 +2,7 @@
  "scenario": "ca03_helpdesk_reset",
  "lists": {
   "host": [
-   {"k": null, "h": "e0764431"},
+   {"k": null, "h": "7157a2b2"},
    {"k": null, "h": "a5c826aa"},
    {"k": "quiet_on", "h": "623f4363"},
    {"k": "attack_done", "h": "b7aac925"},
@@ -11,7 +11,8 @@
    {"k": "quiet_off_debrief", "h": "e2e4af55"},
    {"k": "quiet_off_debrief_seen", "h": "39047eee"},
    {"k": "step_away", "h": "49932740"},
-   {"k": "chg_ca03_there_sets_ca03_done", "h": "cdabc533"}
+   {"k": "chg_ca03_there_sets_ca03_done", "h": "cdabc533"},
+   {"k": null, "h": "a9eb3826"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},

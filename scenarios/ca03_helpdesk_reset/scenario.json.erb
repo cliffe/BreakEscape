@@ -147,8 +147,18 @@
           "vish_callback_pressure",
           "borrowed_authority",
           "secrecy_or_bypass",
-          "unrequested_mfa_push"
+          "unrequested_mfa_push",
+          "remote_access_request"
         ],
+        "flagChips": {
+          "remote_access_request": "A caller wants me to install software or allow a remote session"
+        },
+        "skillNames": {
+          "remote_access_request": "Remote-access asks"
+        },
+        "tellStrings": {
+          "remote_access_request": "A cold caller who needs software installed or a remote session approved is asking for control of the machine. Real support and suppliers arrange that through a channel you already have, not on a call that cannot wait."
+        },
         "outcome": {
           "setGlobalPrefix": "episode_e3_helpdesk_reset_defend_",
           "passPercent": 0,
@@ -472,7 +482,9 @@
             "claims": [],
             "tells": [
               "vish_callback_pressure",
-              "borrowed_authority"
+              "borrowed_authority",
+              "secrecy_or_bypass",
+              "remote_access_request"
             ],
             "transcript": [
               {
@@ -491,7 +503,9 @@
             "notes": {
               "perFlagNote": {
                 "vish_callback_pressure": "He talks you off ringing the supplier back on the number you hold on file: he's 'on site' and the 'window closes at ten'. A callback on a number you already hold is the check.",
-                "borrowed_authority": "'Your IT manager asked us' is there to push you past that check."
+                "borrowed_authority": "'Your IT manager asked us' is there to push you past that check.",
+                "secrecy_or_bypass": "'You don't need to raise a ticket' pushes you past the normal route; the ticket and the supplier-contact check are exactly what catch a cold call like this.",
+                "remote_access_request": "Installing the tool or approving the session hands the caller remote control of a Quayholt system, which is the whole point of the call. A real supplier books maintenance through your supplier contact, not a cold call that needs doing in the next few minutes."
               },
               "ifTrusted": "Installing the tool or approving the session hands the caller remote control of a Quayholt system. Genuine support and suppliers never need a cold-call remote session or a one-time code to do their job.",
               "reportReply": "Thanks. We rang the supplier back on the number on file and they had made no such call, and there's no fault on that server. Nothing was installed."
@@ -1122,7 +1136,7 @@
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
-              "condition": "value !== \"\"",
+              "condition": "value === \"got_it\"",
               "onceOnly": true,
               "completeTask": "place_vishing_call"
             },
@@ -1196,6 +1210,12 @@
                 "kit_ca03_done": true
               },
               "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+            },
+            {
+              "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
+              "condition": "value !== \"\" && value !== \"got_it\"",
+              "onceOnly": true,
+              "skipTask": "place_vishing_call"
             }
           ]
         },

@@ -8,14 +8,14 @@ You're on a training day at Quayholt Insurance. First you play the attacker: res
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
 
@@ -100,9 +100,10 @@ flowchart TD
 
   aim_red_team_aim{{"Send the sign-in page link"}}
   aim_signin_pages_aim{{"Check the sign-in pages"}}
+  aim_see_darren_desk_aim{{"See Darren at his desk"}}
 
 
-  class aim_red_team_aim,aim_signin_pages_aim aim
+  class aim_red_team_aim,aim_signin_pages_aim,aim_see_darren_desk_aim aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -132,10 +133,11 @@ flowchart TD
 
   aim_red_team_aim{{"Send the sign-in page link"}}
   aim_signin_pages_aim{{"Check the sign-in pages"}}
+  aim_see_darren_desk_aim{{"See Darren at his desk"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_signin_pages_aim aim
+  class aim_red_team_aim,aim_signin_pages_aim,aim_see_darren_desk_aim aim
   class training_room room
   class node_start start
 ```

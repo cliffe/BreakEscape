@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">2</td></tr>
-      <tr><th>Total tasks</th><td class="val">2</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 2</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">2 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">3 / 0</td></tr>
     </table>
   </div>
 
@@ -195,9 +195,10 @@
 
   aim_red_team_aim{{"Send the sign-in page link"}}
   aim_signin_pages_aim{{"Check the sign-in pages"}}
+  aim_see_darren_desk_aim{{"See Darren at his desk"}}
 
 
-  class aim_red_team_aim,aim_signin_pages_aim aim`,
+  class aim_red_team_aim,aim_signin_pages_aim,aim_see_darren_desk_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -220,10 +221,11 @@
 
   aim_red_team_aim{{"Send the sign-in page link"}}
   aim_signin_pages_aim{{"Check the sign-in pages"}}
+  aim_see_darren_desk_aim{{"See Darren at his desk"}}
   training_room("Training Room")
 
 
-  class aim_red_team_aim,aim_signin_pages_aim aim
+  class aim_red_team_aim,aim_signin_pages_aim,aim_see_darren_desk_aim aim
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD

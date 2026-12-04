@@ -133,6 +133,7 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
     -> DONE
 + [\[Say nothing\]]
     ~ kit_ca05_prompt_choice = "silent"
+    Darren Price: No answer? ...I'll say yes, then.
     #exit_conversation
     -> DONE
 
