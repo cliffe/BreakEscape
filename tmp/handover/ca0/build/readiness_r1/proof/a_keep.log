@@ -1,0 +1,9 @@
+STEP mission concluded, no success screen yet PASS {"concluded":false}
+STEP debrief on screen PASS {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Task Complete: ✓ Sort the PA's inbox. O"}
+STEP warning is up with CA copy FAIL {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Task Complete: ✓ Sort the PA's inbox. Objective Complete!: 🏆 Cover the PA's inbox. × EPISODE COMPLETE Look around and talk to anyone you like before you go. End the episode when "}
+STEP success screen still held behind it PASS {}
+STEP warning gone, no success screen, panel button present PASS {"btn":"End the episode"}
+STEP conversation with Thandiwe opened PASS {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox End the episode Thandiwe Moyo × Thandiwe Moyo Money, in a hurry, or kept from f"}
+STEP still no success screen after the chat PASS {}
+STEP success screen shows after End the episode PASS {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Thandiwe Moyo EXECUTIVE WHALING: FINISHED You've seen both sides of executive fraud and worked through the PA's inbox. That's thi","btn":"Return to episodes"}
+ERRS []

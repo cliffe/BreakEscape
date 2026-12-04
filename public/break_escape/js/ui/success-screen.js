@@ -33,6 +33,8 @@ import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 export const SUCCESS_SCREEN_ID = 'scenario-success-screen';
 export const DEFAULT_TITLE = 'Exercise complete';
 export const DEFAULT_BUTTON = 'Return to missions';
+// Cyber Aware episodes (mission.json "title_style": "ca") are episodes, not missions (00-2).
+export const CA_BUTTON = 'Return to episodes';
 export const MISSIONS_URL = '/break_escape/missions';
 const IDLE_MS = 1000;   // a child overlay can close and the parent reopen in between
 const POLL_MS = 250;
@@ -184,8 +186,9 @@ function openNow(opts, deps) {
     const body = typeof opts.body === 'string' ? opts.body.trim() : '';
     const shellLabel = safeShellUrl(win()?.breakEscapeConfig?.shellReturnUrl, win()?.location?.href)
         ? win().breakEscapeConfig.shellReturnLabel : null;
+    const defaultButton = win()?.breakEscapeConfig?.missionTitleStyle === 'ca' ? CA_BUTTON : DEFAULT_BUTTON;
     const buttonText = shellLabel ||
-        (typeof opts.buttonText === 'string' && opts.buttonText.trim() ? opts.buttonText : DEFAULT_BUTTON);
+        (typeof opts.buttonText === 'string' && opts.buttonText.trim() ? opts.buttonText : defaultButton);
 
     const overlay = doc.createElement('div');
     overlay.id = SUCCESS_SCREEN_ID;

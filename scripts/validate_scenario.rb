@@ -43,6 +43,7 @@ require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
 require_relative '../lib/break_escape/format_upgrade'
 require_relative '../lib/break_escape/declared_grants'
+require_relative '../lib/break_escape/server_evidence'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/capture_model'
 require_relative '../lib/break_escape/credential_model'
@@ -52,6 +53,7 @@ require_relative '../lib/break_escape/npc_habits/clues'
 require_relative 'validate_npc_habits'
 require_relative '../lib/break_escape/access_work'
 require_relative '../lib/break_escape/owner_claim'
+require_relative '../lib/break_escape/server_evidence'
 require_relative 'validate_access_work'
 require_relative 'validate_office_life'
 
@@ -4062,10 +4064,22 @@ def check_common_issues(json_data, valid_item_types = nil)
                   "\"concludeRequires\": {}."
       end
     else
-      unknown_keys = conclude_requires.keys - %w[tasksCompleted globals]
+      unknown_keys = conclude_requires.keys - %w[tasksCompleted globals evidence]
       if unknown_keys.any?
         issues << "❌ ERROR: #{aim_path} concludeRequires has unknown key(s): #{unknown_keys.join(', ')}. " \
-                  "Only 'tasksCompleted' and 'globals' are read by the server."
+                  "Only 'tasksCompleted', 'globals' and 'evidence' are read by the server."
+      end
+
+      # Server trust S1: records only the server writes (BreakEscape::ServerEvidence, plan section 3).
+      if conclude_requires.key?('evidence')
+        owned = scenario_server_owned_globals(json_data)
+        completed_only = scenario_server_completed_only_tasks(json_data)
+        BreakEscape::ServerEvidence.validate(conclude_requires['evidence'], json_data,
+                                             server_owned_globals: owned,
+                                             server_completed_only_tasks: completed_only).each do |issue|
+          mark = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+          issues << "#{mark}: #{aim_path} concludeRequires.evidence #{issue[:message]}"
+        end
       end
 
       Array(conclude_requires['tasksCompleted']).each do |task_id|
@@ -4088,11 +4102,24 @@ def check_common_issues(json_data, valid_item_types = nil)
       # what stranded a finished m02 run in in_progress forever.
       story_gate_tasks = Array(conclude_requires['tasksCompleted']) - flag_task_ids
       if story_gate_tasks.any?
+        # Server trust S1: name the ones a client can complete on its own say
+        owned_proc = scenario_server_owned_globals(json_data).method(:include?)
+        completed_only = scenario_server_completed_only_tasks(json_data)
+        client_completable = story_gate_tasks.select do |tid|
+          task = BreakEscape::ServerEvidence.find_task(json_data, tid)
+          task && !BreakEscape::ServerEvidence.server_checked_task?(task, json_data, completed_only, owned_proc)
+        end
+        note = if client_completable.any?
+                 " #{client_completable.join(', ')}: client-completable; use concludeRequires.evidence to " \
+                   'gate on a server record.'
+        else
+                 ''
+        end
         issues << "⚠️ WARNING: #{aim_path} concludeRequires.tasksCompleted names non-flag task(s): " \
                   "#{story_gate_tasks.join(', ')}. A hard block should cover the large technical " \
                   "achievements only. Leave story tasks out of the gate: they are already scored " \
                   "proportionally, and a story task with one completion route becomes an unannounced " \
-                  "dead end here, with no way for the player to know why the credits never came."
+                  "dead end here, with no way for the player to know why the credits never came.#{note}"
       end
 
       missing_flag_tasks = flag_task_ids - Array(conclude_requires['tasksCompleted'])
@@ -7719,17 +7746,168 @@ DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHi
 # carry_over_server_owned_globals_test, which guards that the two literals agree.
 GATED_SERVER_OWNED_GLOBALS = %w[se_captures].freeze
 
-# True when the scenario defines any rfid_cloner object anywhere (nested contents included). This
-# mirrors Game#scenario_has_rfid_cloner?, the runtime split proxy for "a requires card is obtainable".
-def scenario_contains_rfid_cloner?(node)
-  case node
-  when Array then node.any? { |n| scenario_contains_rfid_cloner?(n) }
-  when Hash
-    return true if node['type'] == 'rfid_cloner'
-    node.each_value.any? { |v| scenario_contains_rfid_cloner?(v) }
-  else
-    false
+# Server trust S1: the scenario's server-owned globals, the same union Game#client_unwritable_global_names
+# holds (worn with pp_disguise, imported, creditOnPass, deduction, doom, lure and the named constant),
+# which server_owned_global_name?, sync and the S6 setGlobal guard all read. The validator cannot load
+# the Rails concerns that hold the deduction, doom and lure lists, so it derives them here;
+# test/unit/server_evidence_drift_test.rb asserts this equals the Game union on every deployed and
+# fixture scenario, so the two cannot drift. Game's union also holds the fade globals of cells the
+# player has earned (deduction_earned_fade_global_names); none is earned when a game starts, so a
+# static set has none, and the drift test compares against a game at creation.
+def scenario_server_owned_globals(json_data)
+  return Set.new unless json_data.is_a?(Hash)
+
+  worn = BreakEscape::WearableModel.worn_globals(json_data)
+  # pp_disguise joins the worn globals when the scenario has any (Game#wearable_read_only_globals).
+  names = worn + (worn.empty? ? [] : %w[pp_disguise])
+  # Game imports only what resolve_imported_globals writes: an entry with a String `from` and a
+  # non-empty name (CarryOver.import_name gives nil for `completed: ""`). A server-owned name is
+  # dropped there but stays in the set through GATED_SERVER_OWNED_GLOBALS below.
+  names += Array(json_data['importGlobals']).filter_map do |e|
+    name = carry_over_import_name(e)
+    name if e['from'].is_a?(String) && name.is_a?(String) && !name.empty?
   end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  rooms.each_value do |room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each do |door|
+      credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+      next unless credit.is_a?(Hash)
+
+      credit.each_value do |block|
+        set = block.is_a?(Hash) ? block['setGlobal'] : nil
+        names += set.keys.map(&:to_s) if set.is_a?(Hash)
+      end
+    end
+  end
+  names += ValidateSocial::Deduction.server_owned_names(json_data)[0]
+  names += validator_doom_global_names(json_data)
+  names += validator_lure_global_names(json_data)
+  names += GATED_SERVER_OWNED_GLOBALS
+  names.map(&:to_s).to_set
+end
+
+# Mirrors Game.completed_only_task_ids_in: creditOnPass.completeTask, deduction and doom task targets.
+def scenario_server_completed_only_tasks(json_data)
+  return [] unless json_data.is_a?(Hash)
+
+  ids = []
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  rooms.each_value do |room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each do |door|
+      credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+      next unless credit.is_a?(Hash)
+
+      credit.each_value do |block|
+        task = block.is_a?(Hash) ? block['completeTask'] : nil
+        ids << task.to_s if task.is_a?(String) && !task.empty?
+      end
+    end
+  end
+  ids += ValidateSocial::Deduction.server_owned_names(json_data)[1]
+  ids += validator_doom_thresholds(json_data).flat_map do |t|
+    Array(t['actions']).grep(Hash).select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'].to_s }
+  end
+  ids.reject(&:empty?).uniq.sort
+end
+
+# Game.doom_config_in + doom_thresholds_in: the switched-on doom block's thresholds, sorted.
+def validator_doom_thresholds(json_data)
+  cfg = json_data.is_a?(Hash) ? json_data['doom'] : nil
+  return [] unless cfg.is_a?(Hash) && cfg['max'].is_a?(Integer) && cfg['max'].positive?
+
+  list = cfg['thresholds'].is_a?(Array) ? cfg['thresholds'].grep(Hash) : []
+  list.select { |t| t['id'].is_a?(String) && t['at'].is_a?(Integer) }.sort_by { |t| t['at'] }
+end
+
+# Game.doom_global_names_in: doom_level, each threshold's doom_threshold_<id> and its set_global keys.
+def validator_doom_global_names(json_data)
+  cfg = json_data.is_a?(Hash) ? json_data['doom'] : nil
+  return [] unless cfg.is_a?(Hash) && cfg['max'].is_a?(Integer) && cfg['max'].positive?
+
+  names = ['doom_level']
+  validator_doom_thresholds(json_data).each do |t|
+    names << "doom_threshold_#{t['id']}"
+    Array(t['actions']).grep(Hash).each do |a|
+      names << a['key'].to_s if a['type'] == 'set_global' && a['key'].is_a?(String) && !a['key'].empty?
+    end
+  end
+  names.uniq.sort
+end
+
+# Game.lure_global_names_in: a serverJudge phish target's outcome.setGlobal names.
+def validator_lure_global_names(json_data)
+  targets = json_data.is_a?(Hash) && json_data['social'].is_a?(Hash) ? json_data['social']['phishTargets'] : nil
+  Array(targets).flat_map do |t|
+    next [] unless t.is_a?(Hash) && t['serverJudge'] == true
+
+    sets = t['outcome'].is_a?(Hash) ? t['outcome']['setGlobal'] : nil
+    sets.is_a?(Hash) ? sets.keys.grep(String) : []
+  end.uniq.sort
+end
+
+# True when a room object (or its nested contents) is an rfid_cloner: the runtime split proxy for
+# "a requires card is obtainable". Game#scenario_has_rfid_cloner? calls the same helper, so an
+# rfid_cloner held only by an NPC or in the start kit does not split here either.
+def scenario_contains_rfid_cloner?(json_data)
+  BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(json_data)
+end
+
+# True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+, or a
+# task leaf whose task is unlock_room/enter_room with that targetRoom (the room is never unlocked
+# by an NPC, so the task is never met either). +scenario+ resolves the task leaves.
+def npc_unlock_spec_names_room?(node, room_id, scenario = nil)
+  case node[0]
+  when :all, :any then node[1].any? { |kid| npc_unlock_spec_names_room?(kid, room_id, scenario) }
+  when :leaf
+    values = Array(node[2]).map(&:to_s)
+    return values.include?(room_id) if %w[roomUnlocked roomReached].include?(node[1])
+    return false unless node[1] == 'task' && scenario
+
+    values.any? do |id|
+      task = BreakEscape::ServerEvidence.find_task(scenario, id)
+      task && %w[unlock_room enter_room].include?(task['type']) && task['targetRoom'].to_s == room_id
+    end
+  else false
+  end
+end
+
+# SERVER_TRUST_FIX_PLAN.md S4: a room's npcUnlockRequires is a ServerEvidence spec that Game#validate_unlock
+# reads on the 'npc' path (an unlockDoor mapping or an NPC's `unlockable`). A bad spec is an ERROR (it is
+# never met, so the NPC's door would never open); a key on a room no NPC path can open is never read.
+def check_npc_unlock_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  rooms_with_key = json_data['rooms'].select { |_id, room| room.is_a?(Hash) && room.key?('npcUnlockRequires') }
+  return issues if rooms_with_key.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  npc_targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data)
+  rooms_with_key.each do |room_id, room|
+    at = "rooms/#{room_id}/npcUnlockRequires"
+    BreakEscape::ServerEvidence.validate(room['npcUnlockRequires'], json_data,
+                                             server_owned_globals: owned,
+                                             server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}: #{issue[:message]}"
+    end
+    unless room['locked'] == true
+      issues << "⚠️ WARNING: #{at}: room '#{room_id}' is not locked, so its doors open on any POST and the key is never read."
+    end
+    parsed = BreakEscape::ServerEvidence.parse(room['npcUnlockRequires'])
+    if parsed && npc_unlock_spec_names_room?(parsed, room_id.to_s, json_data)
+      issues << "❌ ERROR: #{at}: the spec names its own room '#{room_id}' (roomUnlocked/roomReached, or a task that unlocks or enters it), so the NPC can never open it."
+    end
+    unless npc_targets.include?(room_id.to_s)
+      issues << "⚠️ WARNING: #{at}: no NPC unlockDoor mapping or `unlockable` names '#{room_id}', so the key is never read."
+    end
+  end
+  issues
 end
 
 def check_gated_door_credit(json_data)
@@ -7748,11 +7926,6 @@ def check_gated_door_credit(json_data)
       task_types[t['taskId'].to_s] = t['type'].to_s if t.is_a?(Hash) && t['taskId']
     end
   end
-
-  # Globals a client sync_state cannot write (mirrors Game#server_owned_global_name?): worn-costume
-  # globals, imported globals, the creditOnPass credit globals, and the runtime server-owned names.
-  worn = BreakEscape::WearableModel.worn_globals(json_data)
-  imported = Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }
 
   # The runtime serverCompletedOnly set (mirrors Game.completed_only_task_ids_in): every task named
   # by any door gate's creditOnPass.completeTask, independent of openFor or whether the gate splits.
@@ -7797,10 +7970,11 @@ def check_gated_door_credit(json_data)
 
   # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
   # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
-  ded_globals, ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)
-  # pp_disguise joins the worn globals when the scenario has any (Game#wearable_read_only_globals).
-  server_owned = (worn + (worn.empty? ? [] : %w[pp_disguise]) + imported + credit_globals.to_a +
-                  GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
+  ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)[1]
+  # Globals a client sync_state cannot write: the full Game#client_unwritable_global_names union (worn
+  # with pp_disguise, imported, creditOnPass, deduction, doom, lure, named), the set the drift test
+  # checks against Game.
+  server_owned = scenario_server_owned_globals(json_data)
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
   split_rooms = {}  # connected_room -> open_for set (only splitting gates)
@@ -9772,6 +9946,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }

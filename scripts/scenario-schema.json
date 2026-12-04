@@ -5499,6 +5499,11 @@
           "type": "string",
           "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
+        "npcUnlockRequires": {
+          "x-id-map": false,
+          "type": ["object", "array"],
+          "description": "SERVER_TRUST_FIX_PLAN.md S4: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before an NPC (an unlockDoor mapping or `unlockable`) may open this room's door. One kind key ({ \"task\": \"submit_flag_1\" }, { \"roomReached\": \"blast_tunnel\" }, { \"serverGlobal\": { \"name\": n, \"equals\": v } }), a list (all), or { \"anyOf\": [...] }. Refused NPC unlocks answer 422 and the door stays shut and retryable. Needs locked: true."
+        },
         "secondStep": {
           "type": "object",
           "additionalProperties": false,

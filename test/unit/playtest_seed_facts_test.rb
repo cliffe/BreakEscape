@@ -19,4 +19,9 @@ class PlaytestSeedFactsTest < ActiveSupport::TestCase
     assert_includes SRC, "next unless pat.start_with?('global_variable_changed:')"
     assert_includes SRC, "vis[n['id']] = (m['setVisible'] == true || m['setVisible'] == 'true')"
   end
+
+  test '--keep-gated-unlocked marks the route-room migration done' do
+    assert_includes SRC, "elsif name == '--keep-gated-unlocked'"
+    assert_includes SRC, "ps['routeRoomsMigrated'] = true"
+  end
 end
