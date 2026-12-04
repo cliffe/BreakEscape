@@ -34,7 +34,7 @@ test('the handler tips teach Deduced after the first call, within 25 words a lin
 test('the tamper toast no longer claims a door was wiped (the fade picks the fact)', () => {
     const tamper = JSON.stringify(sc).match(/"type":"deduction_tamper"[^}]*"text":"([^"]*)"/)[1];
     assert.doesNotMatch(tamper, /door/);
-    assert.match(tamper, /leads has gone cold/);
+    assert.match(tamper, /Evidence you hadn't found yet is gone/);
 });
 
 test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {

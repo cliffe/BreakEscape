@@ -725,6 +725,7 @@
             "y": 5.4
           },
           "observations": "A small key safe on the wall.",
+          "lockedHint": "The notice board lists who holds what. Siobhan keeps the front desk.",
           "locked": true,
           "lockType": "pin",
           "requires": "3917",
@@ -2376,7 +2377,7 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal.",
+          "observations": "The library's catalogue terminal. Tidings is where members post their special dates.",
           "minigameData": {}
         },
         {
@@ -3773,7 +3774,8 @@ CREDITS
                 {
                   "id": "lodge_tid_a",
                   "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                  "date": "9 June"
+                  "date": "9 June",
+                  "fact": "lodge_oduya_date"
                 }
               ]
             },
@@ -3786,7 +3788,8 @@ CREDITS
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
-                  "date": "14 March"
+                  "date": "14 March",
+                  "fact": "lodge_hargreaves_date"
                 }
               ]
             }
@@ -4305,6 +4308,18 @@ CREDITS
         ]
         }
       },
+      "lodge_oduya_date": {
+        "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+        "label": "Oduya: a date on Tidings",
+        "subject": "ded_l_oduya",
+        "source": "lodge_tid_a"
+      },
+      "lodge_hargreaves_date": {
+        "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+        "label": "Hargreaves: a date on Tidings",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_tid_b"
+      },
       "oduya_address": {
         "text": "Delphine Oduya's private address is on the membership roll.",
         "label": "Oduya: her private address",
@@ -4690,7 +4705,7 @@ CREDITS
                   "lodge_oduya_where",
                   "lodge_quayle_where"
                 ],
-                "text": "Someone's been tidying up. One of the leads has gone cold.",
+                "text": "Someone's been tidying up. Evidence you hadn't found yet is gone.",
                 "emptyText": "They know someone is asking, but there was nothing left of yours to move."
               }
             ]
@@ -5379,6 +5394,8 @@ CREDITS
     "se_intel_lodge_hargreaves_online": false,
     "se_intel_lodge_hargreaves_have_1": false,
     "se_intel_oduya_address": false,
+    "se_intel_lodge_oduya_date": false,
+    "se_intel_lodge_hargreaves_date": false,
     "se_intel_lodge_forum_host": false,
     "se_intel_lodge_oduya_trade": false,
     "se_intel_lodge_gate_tip": false,

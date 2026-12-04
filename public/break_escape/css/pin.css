@@ -614,6 +614,7 @@
     font-size: 24px;
     line-height: 24px;
     text-align: center;
+    white-space: pre-line;   /* a lockedHint sits on its own line under the verdict */
     color: #00ff41;
     background: #000;
     border: 2px solid #000;
