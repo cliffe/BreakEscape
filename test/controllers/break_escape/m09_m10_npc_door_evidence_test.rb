@@ -17,15 +17,14 @@ module BreakEscape
       ))
     end
 
-    def build(scenario, player: :test_user, globals: {})
+    def build(scenario, player: :test_user, globals: {}, inventory: nil)
       state = { 'currentRoom' => scenario['startRoom'], 'unlockedRooms' => [scenario['startRoom']] }
+      state['inventory'] = inventory if inventory
+      # The way a real game gets a carried-in value: importOverrides at creation (the path new-game.rb
+      # --imports uses), which CarryOver resolves into the scenario globals and records as imported.
+      state[CarryOver::OVERRIDES_KEY] = globals if globals.any?
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(player),
                                 scenario: scenario, player_state: state)
-      # Creation lists the names this mission imports (CarryOver) and fills them from the player's
-      # earlier games; with none it writes the scenario defaults. Set the value an m03 game would have
-      # carried in, after creation, so the name stays recorded as imported (the only kind that counts).
-      game.player_state['globalVariables'].merge!(globals)
-      game.save!
       game
     end
 
@@ -76,7 +75,7 @@ module BreakEscape
       assert_equal [{ 'roomReached' => 'restricted_stacks' },
                     { 'serverGlobal' => { 'name' => 'm03_victoria_fate', 'equals' => 'recruited' } }],
                    m09['rooms']['restricted_cage']['npcUnlockRequires']
-      assert_equal({ 'roomReached' => 'restricted_stacks' }, m09['rooms']['sorensen_office']['npcUnlockRequires'])
+      assert_equal({ 'roomReached' => 'restricted_cage' }, m09['rooms']['sorensen_office']['npcUnlockRequires'])
       assert_equal({ 'task' => 'submit_flag_1' }, m10['rooms']['blast_tunnel']['npcUnlockRequires'])
       assert_equal({ 'roomReached' => 'blast_tunnel' }, m10['rooms']['security_office']['npcUnlockRequires'])
       assert_equal({ 'roomReached' => 'security_office' }, m10['rooms']['workshop_floor']['npcUnlockRequires'])
@@ -95,6 +94,7 @@ module BreakEscape
     test 'm09 restricted_cage: needs the stacks reached and Victoria recruited' do
       recruited = { 'm03_victoria_fate' => 'recruited' }
       game = build(m09, globals: recruited)
+      assert game.imported_global?('m03_victoria_fate'), 'the value is server-owned, as in a normally created game'
       start(game)
       assert_refused(game, 'restricted_cage') # recruited, but the stacks were never reached
       submit(game, 'drop_terminal', 'flag{m09_catalogue_index}')
@@ -111,12 +111,23 @@ module BreakEscape
       assert_refused(game, 'restricted_cage')
     end
 
-    test 'm09 sorensen_office: refused until the stacks are reached' do
-      game = build(m09)
+    test 'm09 restricted_cage: the card route still opens it with no m03 import' do
+      game = build(m09, inventory: [{ 'type' => 'keycard', 'id' => 'sorensen_stacks_card', 'name' => 'Stacks Card, M. Sorensen',
+                                      'card_id' => 'stacks_card' }])
+      start(game)
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'restricted_cage', method: 'rfid' }, as: :json
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['unlockedRooms'], 'restricted_cage'
+    end
+
+    test 'm09 sorensen_office: flag 1 plus the stacks is not enough, the cage must be unlocked' do
+      game = build(m09, globals: { 'm03_victoria_fate' => 'recruited' })
       start(game)
       assert_refused(game, 'sorensen_office')
       submit(game, 'drop_terminal', 'flag{m09_catalogue_index}')
       assert_opens(game, 'restricted_stacks')
+      assert_refused(game, 'sorensen_office') # hostile POST: flag 1 and stacks only
+      assert_opens(game, 'restricted_cage')
       assert_opens(game, 'sorensen_office')
       assert_other_player_forbidden(m09, 'sorensen_office')
     end
@@ -166,6 +177,13 @@ module BreakEscape
       submit(game, 'sealed_hatch', 'flag{m10_container_escape}')
       assert_opens(game, 'gallery')
       assert_other_player_forbidden(m10, 'gallery')
+    end
+
+    test 'm10 gallery: flag 3 alone is refused too' do
+      game = build(m10)
+      start(game)
+      submit(game, 'sealed_hatch', 'flag{m10_container_escape}')
+      assert_refused(game, 'gallery')
     end
   end
 end
