@@ -200,7 +200,7 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 -> hub.choices
 
 = deduced
-You can name someone by ruling out everyone else. No single damning card, just the rest cleared. That call is stamped Deduced.
+To name someone, clear every other suspect: mark each "Not a cultist" on the board. That call is stamped Deduced.
 -> hub.choices
 
 = favours
