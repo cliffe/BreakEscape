@@ -210,13 +210,13 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
 { kit_ca19_done || (kit_ca19_restart_choice != "" && kit_ca19_restart_choice != "asked"):
     -> ca19
 }
-Darren Price: Mine wants to restart again, and I've the quarterly claims open. It only came through yesterday. Can it wait till Monday?
+Darren Price: Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?
 { kit_ca19_restart_choice == "":
     ~ kit_ca19_restart_choice = "asked"
 }
 + [Monday's fine. It's only an update.]
     ~ kit_ca19_restart_choice = "monday"
-    Darren Price: Champion. Monday it is. #delivery: relieved
+    Darren Price: Lovely. Monday it is. #delivery: relieved
     #exit_conversation
     -> DONE
 + [Save the claims and restart it now.]

@@ -674,7 +674,7 @@
               "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_ca19_restart_choice === ''",
               "onceOnly": true,
               "delayMs": 4500,
-              "bark": "Mine wants to restart again, and I've the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
+              "bark": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
               "targetKnot": "ca19_restart"
             },
             {
