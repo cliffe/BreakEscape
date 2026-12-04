@@ -86,6 +86,7 @@ module ValidateSocial
       issues.concat(string_checks(ctx, ep))
       issues.concat(end_after_checks(ctx, ep)) if ep.key?('endAfter')
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
+      issues.concat(flip_haul_checks(ctx, ep)) if ep.key?('flipHaul')
       issues.concat(step_label_checks(ep)) if ep.key?('stepLabels')
       issues.concat(done_global_checks(ctx, ep))
       issues.concat(settings_checks(ctx, ep))
@@ -583,6 +584,37 @@ module ValidateSocial
         issues << err("#{w}.page.url is missing; the address bar would be blank") if kind == 'page' && (!it['page'].is_a?(Hash) || Mail.blank?(it['page']['url']))
         issues << err("#{w}.qr.destination is missing") if kind == 'qr' && (!it['qr'].is_a?(Hash) || Mail.blank?(it['qr']['destination']))
         issues << err("#{w}.body is empty; the text bubble would be blank") if kind == 'sms' && Mail.blank?(it['body'])
+      end
+      issues
+    end
+
+    # CA R5: episode.flipHaul, [{ condition?, label, value, next? }]. A row without a label and a value is
+    # not drawn, so that is an error; a condition gets the engine's grammar check and must name declared globals.
+    def self.flip_haul_checks(ctx, ep)
+      list = ep['flipHaul']
+      return [err('flipHaul must be a non-empty list of { condition?, label, value, next? } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      if !full?(ep) || !Array(ep['stages']).include?('flip')
+        issues << warn_("flipHaul is set but this episode runs no flip stage (variant '#{ep['variant']}'); it would never show")
+      end
+      list.each_with_index do |e, i|
+        at = "flipHaul[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { condition?, label, value, next? }")
+          next
+        end
+        issues.concat(ValidateSocial::Triage.copy_condition_checks(ctx, at, e['condition'])) if e.key?('condition')
+        %w[label value next].each do |key|
+          next if key == 'next' && !e.key?(key)
+
+          v = e[key]
+          if v.is_a?(Array)
+            issues.concat(copy_array_checks(ctx, "#{at}.#{key}", v))
+          elsif !v.is_a?(String) || v.strip.empty?
+            issues << err("#{at}.#{key} is empty or missing; the row would not be drawn")
+          end
+        end
       end
       issues
     end
@@ -3030,7 +3062,7 @@ module ValidateSocial
     # when no entry holds; every other key falls back to its default, so a missing fallback only warns.
     CONDITIONAL_COPY_KEYS = %w[flipHeading flipIntro flipDefenderLine flipDefenderLineNoSpray flipNoSend noBlameLine noBlameLineCritical
                                mondayCard habitLine defendOnly allRight allPhishRight flipMissed flipLandedNoTells flipMissedHeading
-                               flipPageIntro flipPageHeading flipCallIntro flipGuessIntro flipGuessIntroNoSpray flipMontageIntro voicePanel].freeze
+                               flipPageIntro flipPageHeading flipCallIntro flipGuessIntro flipGuessIntroNoSpray flipMontageIntro flipHaulHeading voicePanel].freeze
     HIDEABLE_COPY_KEYS = %w[habitLine voicePanel].freeze
 
     def self.conditional_copy_key_checks(ctx, strings)

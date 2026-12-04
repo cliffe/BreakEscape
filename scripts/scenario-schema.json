@@ -4007,6 +4007,23 @@
         "oncePerLearner": {"type": "boolean", "description": "ENG-10: true shows the finished panel with strings.alreadySeen when doneGlobal is already true at open. Needs doneGlobal"},
         "durationTargetMin": {"type": "number", "minimum": 0},
         "scopeNote": {"type": "string"},
+        "flipHaul": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 Act, Watch, Haul, Trace: the attacker's take, drawn in the flip before the victim's seat. Each entry whose condition holds (none = always) is one row: label and value, then an optional next line. label, value and next may be conditional copy lists. Shown only for a landed flip with something replayed",
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {
+              "condition": {"type": "string", "description": "A scenario condition over declared globals (globalVars.x, !globalVars.x, comparisons, && and ||). Leave out to always show the row"},
+              "label": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "What was taken, for example 'Sign-ins captured'"},
+              "value": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "The take, in attacker terms, with no operational detail"},
+              "next": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "Optional: what the attacker would try next"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
         "flipAftermath": {
           "type": "object",
           "description": "ENG-01: after a landed attack the flip shows the victim's seat. items are authored inline: an 'email' (one read-only sent-items row) or a non-email kind (sms, voicemail, qr, page, call, push). Shown only when the attack landed",
@@ -4331,6 +4348,7 @@
             "flipPageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a built landing page"},
             "flipPageHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "E10 MA4: the heading over the page section when the flip shows both a message and a page; default 'The page it links to'. A no-link design (a fake check on the site's own address) overrides it, e.g. 'The page you built', so it does not claim a link"},
             "flipCallIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a pretext call"},
+            "flipHaulHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "CA R5: the heading over the haul block (default: What you walked away with)"},
             "flipGuessIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
             "flipPageIntroByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's page intro per chosen host option id (check.hosts[].id), used instead of flipPageIntro when the id matches; any other host keeps flipPageIntro"},
             "debriefHostLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "D286: one debrief line per chosen fake-check host option id (check.hosts[].id), drawn after the concept panels; no chosen host, or an id with no entry, draws nothing"},

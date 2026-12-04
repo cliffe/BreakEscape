@@ -1080,6 +1080,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * tells, or a call that did not land.
      */
     _flipProps() {
+        const props = this._flipPropsBase();
+        // CA R5: the attacker's haul (episode.flipHaul); the flip draws the rows whose condition holds.
+        if (Array.isArray(this.episode?.flipHaul) && !props.montage) props.haul = this.episode.flipHaul;
+        return props;
+    }
+
+    _flipPropsBase() {
         // flip.mode "montage" (ENG-04): every beat, with where the learner's choice led.
         if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, { globals: this.globals || {}, evaluate: evaluateActionCondition });
         const sent = this.state.sent;

@@ -44,11 +44,11 @@ const { evaluateActionCondition } = await mod('utils/global-condition.js');
 const sent = { id: 's', kind: 'email', playerSent: true, from: { name: 'A', address: 'a@x.example' }, to: 'b@x.example', subject: 'Hi', time: '09:00', body: 'Body', links: [], attachments: [], truth: { isPhish: true, flags: ['senderTrust'] } };
 
 /** Every learner-facing line the flip and debrief draw for `strings` under `globals`. */
-export function renderedText(strings, globals) {
+export function renderedText(strings, globals, haul = null) {
     document.body.textContent = '';
     const a = document.createElement('div'); const b = document.createElement('div');
     document.body.append(a, b);
-    renderFlipView(a, { message: sent, strings, globals, onContinue() {} });
+    renderFlipView(a, { message: sent, strings, globals, haul, onContinue() {} });
     renderDebrief(b, { result: { answers: [], score: 0, total: 0 }, set: { messages: [] }, strings, globals, onFinish() {} });
     return document.body.textContent;
 }
@@ -70,6 +70,12 @@ test('guard self-check: an unconditional claim is caught, a conditional one is n
     assert.match(renderedText(gated, { heard: true }).toLowerCase(), /voicemail/);
 });
 
+test('guard self-check: a haul row shows only while its condition holds', () => {
+    const haul = [{ condition: 'globalVars.took === true', label: 'Sign-ins', value: 'Two captured.' }];
+    assert.doesNotMatch(renderedText({}, {}, haul), /Two captured/);
+    assert.match(renderedText({}, { took: true }, haul), /Two captured/);
+});
+
 for (const c of claims) {
     const { scenario, error } = renderScenario(c.episode);
     const skip = error ? `render failed: ${String(error).slice(0, 80)}` : (c.pending ? `pending ${c.pending}` : false);
@@ -78,7 +84,7 @@ for (const c of claims) {
         const globals = {};
         for (const [k, v] of Object.entries(scenario.globalVariables || {})) globals[k] = v;
         assert.equal(evaluateActionCondition(c.requires, globals), false, 'the minimum path must not satisfy requires');
-        const text = renderedText(ep.strings || {}, globals).toLowerCase();
+        const text = renderedText(ep.strings || {}, globals, ep.flipHaul || null).toLowerCase();
         assert.ok(!text.includes(c.fragment.toLowerCase()), `"${c.fragment}" shows on the skip path of ${c.episode}`);
     });
 }
