@@ -8793,8 +8793,12 @@ module BreakEscape
     def self.conclusion_evidence_spec_in(objectives)
       aim = Array(objectives).find { |a| a.is_a?(Hash) && a['missionConclusion'] }
       requires = aim.is_a?(Hash) ? aim['concludeRequires'] : nil
-      spec = requires.is_a?(Hash) ? requires['evidence'] : nil
-      spec.present? ? spec : nil
+      return nil unless requires.is_a?(Hash) && requires.key?('evidence')
+
+      # Any key present gates the score, even a blank or malformed value: unmet_conclude_requirements
+      # refuses such a spec for good (ServerEvidence fails closed), so the cap must hold as well.
+      spec = requires['evidence']
+      spec.nil? ? {} : spec
     end
 
     # Server trust S2: true while the scenario declares concludeRequires.evidence and the server

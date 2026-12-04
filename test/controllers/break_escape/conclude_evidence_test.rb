@@ -120,40 +120,70 @@ module BreakEscape
       refute game.score_breakdown[:conclusion_gated]
     end
 
-    test 'evidence earned before the tasks: the last task concludes nothing by itself, /conclude does' do
+    test 'evidence earned before the tasks: the last task concludes, scores 100 and /conclude is then already done' do
       game = build
       take_key_and_unlock(game)
       post complete_task_game_url(game, task_id: 'story_a'), as: :json
-      assert_operator game.reload.policy_score('objectives'), :<, 99.0
+      assert_response :success
+      assert_equal 35.0, game.reload.policy_score('objectives'), 'one of two tasks: raw 35, below the cap'
+      assert_nil game.mission_concluded_at
       post complete_task_game_url(game, task_id: 'story_b'), as: :json
       assert_response :success
-      assert_equal 99.0, game.reload.policy_score('objectives').clamp(0, 99.0)
-      assert_equal true, conclude(game)['success']
+      game.reload
+      assert game.mission_concluded_at.present?, 'the last task concludes once the evidence is held'
+      assert_equal 100.0, game.policy_score('objectives')
+      assert_equal 100.0, game.calculate_task_score
+      refute game.score_breakdown[:conclusion_gated]
+      assert_equal true, conclude(game)['success'], 'a later /conclude is accepted as already concluded'
       assert_equal 100.0, game.reload.policy_score('objectives')
     end
 
     # ---- another player --------------------------------------------------------------------
 
-    test "another player's /conclude is refused with 403 and writes nothing" do
-      game = build(player: @owner)
-      post_all_tasks(game)
-      take_key_and_unlock(game)
-      before = game.reload.player_state.deep_dup
+    test "a /conclude on another player's game that is ready to conclude is 403 and the game is unchanged" do
+      # Requests run as the demo user (@owner); the target belongs to @other.
+      theirs = build(player: @other)
+      %w[story_a story_b].each { |id| theirs.complete_task!(id) }
+      ready = theirs.reload.player_state.deep_dup
+      ready['unlockedRooms'] = %w[lobby vault]
+      theirs.update!(player_state: ready)
+      aim = theirs.scenario_data['objectives'].first
+      assert_nil theirs.mission_concluded_at, 'ready to conclude, not yet concluded'
+      assert_empty theirs.unmet_conclude_requirements(aim), 'without authorisation this POST would conclude it'
+      before_state = theirs.player_state.deep_dup
+      before_cols = theirs.attributes.slice('status', 'mission_concluded_at', 'completed_at', 'score')
       hooks = @completions
 
-      other = build(player: @other)
-      get_state = -> { other.reload.attributes.slice('status', 'mission_concluded_at', 'completed_at', 'score') }
-      state_before = get_state.call
-      post_all_tasks_other = %w[story_a story_b]
-      assert_equal 2, post_all_tasks_other.size
-      post conclude_game_url(other), as: :json
+      post conclude_game_url(theirs), as: :json
       assert_response :forbidden
-      game.reload
-      assert_equal 'in_progress', game.status
-      assert_nil game.mission_concluded_at
-      assert_equal before, game.player_state, 'the refused request wrote nothing'
+
+      theirs.reload
+      assert_nil theirs.mission_concluded_at
+      assert_equal 'in_progress', theirs.status
+      assert_equal before_state, theirs.player_state, 'the refused request wrote nothing'
+      assert_equal before_cols, theirs.attributes.slice('status', 'mission_concluded_at', 'completed_at', 'score')
       assert_equal hooks, @completions
-      assert_equal state_before, get_state.call, "the other player's game is untouched"
+    end
+
+    test 'a blank or malformed evidence value refuses the conclusion and caps the score, failing closed' do
+      [{}, [], '', nil, false].each do |blank|
+        scenario = fixture_scenario
+        scenario['objectives'][0]['concludeRequires'] = { 'evidence' => blank }
+        game = build(scenario)
+        post_all_tasks(game)
+        game.reload
+        label = blank.inspect
+        assert game.conclusion_gated?, "#{label}: gated"
+        assert_equal 99.0, game.calculate_task_score, "#{label}: capped"
+        assert_equal 99.0, game.policy_score('objectives'), "#{label}: capped under objectives"
+        assert game.score_breakdown[:conclusion_gated], "#{label}: breakdown gated"
+        bulk = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+        assert bulk[:conclusion_gated], "#{label}: bulk breakdown gated"
+        body = conclude(game)
+        assert_equal false, body['success'], "#{label}: refused"
+        assert_equal ['evidence:invalid'], body['missing'], label
+        assert_nil game.reload.mission_concluded_at
+      end
     end
 
     # ---- no evidence key: as today -----------------------------------------------------------
