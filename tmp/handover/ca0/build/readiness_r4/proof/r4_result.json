@@ -1,0 +1,644 @@
+{
+ "gid": "16129",
+ "checks": [
+  {
+   "id": "start: clock reads Fri 09:04 at game start",
+   "ok": true,
+   "note": "first reading taken after page scripts loaded"
+  }
+ ],
+ "log": [
+  {
+   "k": 0,
+   "stage": "brief",
+   "done": [],
+   "clock": "09:13:07",
+   "ctl": [
+    "Start"
+   ]
+  },
+  {
+   "k": 1,
+   "stage": "osint",
+   "done": [
+    "brief"
+   ],
+   "clock": "09:13:14",
+   "ctl": [
+    "Open the browser"
+   ]
+  },
+  {
+   "k": 2,
+   "clock": "09:13:21",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 3,
+   "clock": "09:13:27",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 4,
+   "clock": "09:13:34",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 5,
+   "clock": "09:13:41",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 6,
+   "clock": "09:13:47",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 7,
+   "clock": "09:13:54",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 8,
+   "clock": "09:14:01",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 9,
+   "clock": "09:14:07",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 10,
+   "clock": "09:14:14",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 11,
+   "clock": "09:14:21",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 12,
+   "clock": "09:14:27",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 13,
+   "clock": "09:14:34",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 14,
+   "clock": "09:14:41",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 15,
+   "clock": "09:14:47",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 16,
+   "clock": "09:14:54",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 17,
+   "clock": "09:15:01",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 18,
+   "clock": "09:15:07",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 19,
+   "clock": "09:15:14",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 20,
+   "clock": "09:15:21",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 21,
+   "clock": "09:15:27",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 22,
+   "clock": "09:15:34",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 23,
+   "clock": "09:15:41",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 24,
+   "clock": "09:15:47",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 25,
+   "clock": "09:15:54",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 26,
+   "clock": "09:16:01",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 27,
+   "clock": "09:16:07",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 28,
+   "clock": "09:16:14",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 29,
+   "clock": "09:16:21",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 30,
+   "clock": "09:16:27",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 31,
+   "clock": "09:16:34",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 32,
+   "clock": "09:16:41",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 33,
+   "clock": "09:16:47",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 34,
+   "clock": "09:16:54",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 35,
+   "clock": "09:17:01",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 36,
+   "clock": "09:17:08",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 37,
+   "clock": "09:17:15",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 38,
+   "clock": "09:17:22",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  },
+  {
+   "k": 39,
+   "clock": "09:17:29",
+   "ctl": [
+    "Brightwell Foods\nbrightwellfoods.example",
+    "Friendface\nfriendface.example",
+    "Leadership",
+    "Our team",
+    "Finance update",
+    "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example"
+   ]
+  }
+ ],
+ "clock0": "09:13:00",
+ "gameStartPlusLoad": "09:13:00",
+ "stage0": {
+  "id": "e7_voice_ceo",
+  "variant": "full",
+  "stage": "brief",
+  "done": [],
+  "sentHeld": false,
+  "playHeld": false,
+  "practiceDone": false,
+  "mistakeHeld": false,
+  "facilitated": false,
+  "paused": false,
+  "stepAwayPanel": false,
+  "stepAwayReady": false,
+  "beatPanel": null,
+  "debriefSeen": false
+ },
+ "toastSeen": [],
+ "endState": {
+  "available": true,
+  "title": null,
+  "returnsToContainer": false,
+  "isActive": true,
+  "isComplete": false,
+  "result": null,
+  "text": "Browser\n×\nAddress\nbrightwellfoods.example\nBrightwell Foods\nbrightwellfoods.example\nFriendface\nfriendface.example\n\nBrightwell Foods\n\nLeadership\nOur team\nFinance update\nLeadership\nRavinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example\nAdd to notes",
+  "controls": [
+   {
+    "index": 0,
+    "label": "×",
+    "id": null,
+    "classes": "se-overlay-close",
+    "disabled": false
+   },
+   {
+    "index": 1,
+    "label": "Brightwell Foods\nbrightwellfoods.example",
+    "id": null,
+    "classes": "ob-site is-current",
+    "disabled": false
+   },
+   {
+    "index": 2,
+    "label": "Friendface\nfriendface.example",
+    "id": null,
+    "classes": "ob-site",
+    "disabled": false
+   },
+   {
+    "index": 3,
+    "label": "Leadership",
+    "id": null,
+    "classes": "ob-link",
+    "disabled": false
+   },
+   {
+    "index": 4,
+    "label": "Our team",
+    "id": null,
+    "classes": "ob-link",
+    "disabled": false
+   },
+   {
+    "index": 5,
+    "label": "Finance update",
+    "id": null,
+    "classes": "ob-link",
+    "disabled": false
+   },
+   {
+    "index": 6,
+    "label": "Ravinder Sandhu\nChief Executive\nravinder.sandhu@brightwellfoods.example",
+    "id": null,
+    "classes": "ob-block",
+    "disabled": false
+   }
+  ],
+  "fields": [],
+  "overlay": {
+   "sceneType": "osint-browser",
+   "layers": [],
+   "closeMode": "close",
+   "suspended": false,
+   "returnsTo": "episode-runner"
+  },
+  "osint": {
+   "profile": "awareness",
+   "view": "page",
+   "location": "brightwell_e7_site.leadership",
+   "siteId": "brightwell_e7_site",
+   "pageId": "leadership",
+   "address": "brightwellfoods.example",
+   "sites": [
+    {
+     "id": "brightwell_e7_site",
+     "type": "company-site",
+     "url": "brightwellfoods.example"
+    },
+    {
+     "id": "brightwell_e7_social",
+     "type": "social",
+     "url": "friendface.example"
+    }
+   ],
+   "pages": [
+    "leadership",
+    "team",
+    "finance_news"
+   ],
+   "visited": [
+    "brightwell_e7_site",
+    "brightwell_e7_site.leadership"
+   ],
+   "at": "brightwell_e7_site.leadership",
+   "blocks": [
+    {
+     "id": "blk_ceo",
+     "kind": "staff",
+     "fact": "brightwell_ceo",
+     "noted": false
+    }
+   ],
+   "collected": [],
+   "held": [],
+   "propertiesOpen": false,
+   "openCards": [],
+   "tools": {
+    "available": [],
+    "locked": [],
+    "picked": null,
+    "toolsOn": false
+   },
+   "last": null,
+   "live": "",
+   "caseFile": false,
+   "typedInputs": 0
+  }
+ },
+ "banned": {
+  "tag": "kiosk",
+  "banned": [],
+  "addr": [
+   "ravinder.sandhu@brightwellfoods.example"
+  ],
+  "times": []
+ },
+ "inboxScan": {
+  "tag": "final",
+  "banned": [],
+  "addr": [
+   "ravinder.sandhu@brightwellfoods.example"
+  ],
+  "times": []
+ },
+ "errs": []
+}

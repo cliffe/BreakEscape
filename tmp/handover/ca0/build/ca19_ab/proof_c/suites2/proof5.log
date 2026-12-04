@@ -1,0 +1,18 @@
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/planning_notes/phishing_and_social_engineering/awareness/test_proof5.py:50: ResourceWarning: unclosed file <_io.BufferedReader name=3>
+  orig(dest, full)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/planning_notes/phishing_and_social_engineering/awareness/test_proof5.py:77: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6j16xpi0/head/scenarios/ca14_social_media_defend/scenario.json.erb' mode='r' encoding='UTF-8'>
+  d = json.load(open(erb))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/planning_notes/phishing_and_social_engineering/awareness/test_proof5.py:80: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp6j16xpi0/head/scenarios/ca14_social_media_defend/mission.json' mode='r' encoding='UTF-8'>
+  d = json.load(open(m))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-ca19d/planning_notes/phishing_and_social_engineering/awareness/test_proof5.py:50: ResourceWarning: unclosed file <_io.BufferedReader name=3>
+  orig(dest, full)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+..
+----------------------------------------------------------------------
+Ran 3 tests in 9.877s
+
+OK
+EXIT 0

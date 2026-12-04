@@ -11,6 +11,10 @@ VAR kit_ca10_asked = false
 VAR kit_ca10_check_choice = ""  // Synced scenario global
 VAR kit_ca10_moved = false
 VAR kit_ca10_done = false
+VAR kit_ca19_out = false  // Synced scenario global
+VAR kit_ca19_asked = false
+VAR kit_ca19_restart_choice = ""  // Synced scenario global
+VAR kit_ca19_done = false
 
 === start ===
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
@@ -19,6 +23,9 @@ VAR kit_ca10_done = false
 }
 { kit_ca10_asked || (kit_ca10_out && not kit_ca10_done):
     -> ca10_check
+}
+{ kit_ca19_asked || (kit_ca19_out && not kit_ca19_done):
+    -> ca19_restart
 }
 { kit_defend_done:
     { kit_ep == "ca00": -> ca00 }
@@ -82,6 +89,18 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 -> bye
 
 === ca19 ===
+{ kit_ca19_restart_choice == "now":
+    Darren Price: Restarted, and the updates are in. I'm back at the sign-in screen.
+    -> bye
+}
+{ kit_ca19_restart_choice == "tonight":
+    Darren Price: It's set to restart tonight, and I'm leaving it on.
+    -> bye
+}
+{ kit_ca19_restart_choice == "monday" || kit_ca19_restart_choice == "silent":
+    Darren Price: Still says restart pending. Monday, unless it does it itself first.
+    -> bye
+}
 { kit_key_caught:
     Darren Price: Nice one. Catching it early means IT can box it off before it spreads.
 - else:
@@ -183,3 +202,34 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
     Darren Price: A locked screen with a countdown and a demand to pay is ransomware. Get security on it fast, from another phone, before it spreads further. #delivery: dry, matter-of-fact
 }
 -> bye
+
+// ca19: Darren asks whether his restart can wait. Reached from the ask bark, or from an early click
+// before the bark lands. A bark's knot sticks, so a second entry never re-answers. Once an answer is in
+// or the beat is over, a click goes to the after-lines in ca19.
+=== ca19_restart ===
+{ kit_ca19_done || (kit_ca19_restart_choice != "" && kit_ca19_restart_choice != "asked"):
+    -> ca19
+}
+Darren Price: Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?
+{ kit_ca19_restart_choice == "":
+    ~ kit_ca19_restart_choice = "asked"
+}
++ [Monday's fine. It's only an update.]
+    ~ kit_ca19_restart_choice = "monday"
+    Darren Price: Lovely. Monday it is. #delivery: relieved
+    #exit_conversation
+    -> DONE
++ [Save the claims and restart it now.]
+    ~ kit_ca19_restart_choice = "now"
+    Darren Price: Fair enough. Saving now.
+    #exit_conversation
+    -> DONE
++ [Set it for tonight and leave it on.]
+    ~ kit_ca19_restart_choice = "tonight"
+    Darren Price: Tonight, then. I'll leave it switched on.
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    ~ kit_ca19_restart_choice = "silent"
+    #exit_conversation
+    -> DONE

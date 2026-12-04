@@ -265,6 +265,16 @@
 .epr-sbx-root .epr-sbx-confirm { font-family: 'GNF', sans-serif; font-size: 24px; line-height: 32px; color: var(--ui-accent, #ffcc44); background: transparent; border: 2px solid var(--ui-accent, #ffcc44); }
 .epr-sbx-root .epr-sbx-confirm:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
 .epr-sbx-root .epr-sbx-confirm:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); background: transparent; border-color: var(--ui-line, #4c5b80); cursor: default; }
+.epr-sbx-feedback { margin: 0 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.epr-sbx-picked-label, .epr-sbx-why, .epr-sbx-better, .epr-sbx-tally { margin: 0; font-size: 16px; max-width: 60ch; }
+.epr-sbx-picked-label { color: var(--ui-text-dim, #a8b2c8); }
+.epr-sbx-better, .epr-sbx-tally { color: var(--ui-accent, #ffcc44); }
+.epr-sbx-tally { margin: 0 0 12px; }
+/* The meaning is in the chip text; the border colour is extra. */
+.epr-sbx-chip { display: inline-block; padding: 2px 8px; font-size: 16px; line-height: 24px; border: 2px solid var(--ui-text-faint, #6f7a94); border-radius: 0; background: var(--ui-surface-opaque, rgb(24, 30, 48)); color: var(--ui-text, #eef1f8); }
+.epr-sbx-chip-shut { border-color: #6fcf8f; }
+.epr-sbx-chip-partly { border-color: var(--ui-accent, #ffcc44); }
+.epr-sbx-chip-open { border-color: #ff7a7a; }
 .epr-sbx-hint { margin: 8px 0 0; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 
 /* C-X4 (n2): the shared .se-notice reads its colours from the scene tokens so it stays legible

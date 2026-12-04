@@ -2534,6 +2534,7 @@
         "role": {"type": "string"},
         "character": {"type": "string"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
+        "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
         "redFlagMeter": {"type": "boolean"},
         "subjects": {
           "type": "array",
@@ -4203,6 +4204,7 @@
             "drillRecapHeading": {"type": "string", "description": "batch-10 (E17 B2): the heading over the debrief's sort-drill recap of cards placed in a wrong bin; default 'Cards to look at again'"},
             "sandboxRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of wrong everyday choices; default Choices worth a second look"},
             "sandboxRecapMove": {"type": "string", "description": "batch-11: line per recapped choice; {chosen} and {right} placeholders"},
+            "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
             "flipHeading": {"type": "string"},
@@ -4261,7 +4263,11 @@
               "properties": {
                 "intro": {"type": "string"}, "progress": {"type": "string"}, "legend": {"type": "string"},
                 "empty": {"type": "string"}, "next": {"type": "string"}, "finish": {"type": "string"},
-                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"}
+                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"},
+                "check": {"type": "string", "description": "ca19 (mistake.reveal): the button that checks a beat; default 'Check'"},
+                "better": {"type": "string", "description": "ca19 (mistake.reveal): the line after a half-shut or open pick; {label} is the approved option's label; default 'Better: {label}'"},
+                "markShut": {"type": "string"}, "markPartly": {"type": "string"}, "markOpen": {"type": "string"},
+                "tally": {"type": "string", "description": "ca19 (mistake.reveal): the count after the last beat, and the debrief's count line; {shut}, {partly}, {open}"}
               },
               "patternProperties": {"^_": {}},
               "additionalProperties": false
@@ -4406,9 +4412,10 @@
         },
         "mistake": {
           "type": "object",
-          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat, flipBeat is a beat, absent on a defendOnly shell",
+          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat (with reveal: at least one, and exactly one approvedRoute), flipBeat is a beat, absent on a defendOnly shell",
           "required": ["beats", "flipBeat"],
           "properties": {
+            "reveal": {"type": "string", "enum": ["perBeat"], "description": "ca19: opt in to a check after each beat showing a mark, a reason and the better option, then a count after the last beat. Never scored"},
             "scored": {"type": "boolean", "description": "Always false; the sandbox is never scored"},
             "beats": {
               "type": "array",
@@ -4434,8 +4441,10 @@
                       "properties": {
                         "id": {"type": "string"},
                         "label": {"type": "string"},
-                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat"},
-                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"}
+                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat, or with mistake.reveal at least one (every shut option), exactly one of them approvedRoute"},
+                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"},
+                        "mark": {"type": "string", "enum": ["shut", "partly", "open"], "description": "ca19 (mistake.reveal): how shut the door is; shut if and only if safe"},
+                        "why": {"type": "string", "description": "ca19 (mistake.reveal): one or two sentences shown after the check: the mechanism, nothing the learner has not seen"}
                       },
                       "patternProperties": {"^_": {}},
                       "additionalProperties": false
@@ -5400,6 +5409,7 @@
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
+        "completeRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S7, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before a client completion of this task counts. One kind key ({ \"roomUnlocked\": \"store_room\" }, { \"signedIn\": [\"hot_desk_pc\"] }), a list (all), or { \"anyOf\": [...] }. Until it is met POST complete_task answers 422 { error: 'Not yet', reason: 'evidence', retryable: true } and the client queues a retry. Trusted completions (creditOnPass, the /flags credit, server lists) and skips ignore it. Needs a global_variable_changed:<name> eventMapping with condition `value === true` that completes the task, so a reload re-posts it. Use only where the evidence is written before the client trigger fires on every honest route." },
         "skipsOnComplete": { "type": "array", "items": { "type": "string", "x-ref": "task" }, "description": "Opt-in. Task ids the server skips (trusted skips, from the scenario only) as this task completes; the answer returns skippedTasks and the objectives panel mirrors them. Each must be a task in the scenario." },
         "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'You have done what the mission needs' warning." },
         "scored": { "type": "boolean", "description": "Opt-in. false: the task is out of total_tasks and never counts in tasks_completed (the score's task share)." },

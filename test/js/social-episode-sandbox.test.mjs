@@ -471,3 +471,221 @@ test('the new styles keep text at 13px or more and no address/mono face', () => 
         }
     }
 });
+
+// ── per-beat reveal (ca19, mistake.reveal "perBeat") ──────────────────────────
+
+const revealMistake = () => ({
+    scored: false,
+    reveal: 'perBeat',
+    beats: [
+        { id: 'restart', situation: 'The laptop asks to restart.', options: [
+            { id: 'later', label: 'Remind me tomorrow', safe: false, mark: 'open', why: 'The update waits and the hole stays open.' },
+            { id: 'now', label: 'Save and restart now', safe: true, approvedRoute: true, mark: 'shut', why: 'The restart installs it.' },
+            { id: 'tonight', label: 'Restart tonight before you leave', safe: true, mark: 'shut', why: 'Tonight is soon enough.' }] },
+        { id: 'sheet', situation: 'A file wants macros switched on.', options: [
+            { id: 'enable', label: 'Enable them', safe: false, mark: 'open', why: 'The macro runs with your access.' },
+            { id: 'ask_first', label: 'Ask the service desk to check it first', safe: false, mark: 'partly', why: 'Asking helps, but you opened it first.' },
+            { id: 'refuse', label: 'Leave them off and ask the sender', safe: true, approvedRoute: true, mark: 'shut', why: 'Nothing ran.' }] }
+    ],
+    flipBeat: 'restart'
+});
+const revealEpisode = () => ({
+    ...consequence(),
+    mistake: revealMistake(),
+    strings: {
+        ...consequence().strings,
+        flipMontageByChoice: {
+            restart: { later: 'Open.', now: 'Shut.', tonight: 'Shut later.' },
+            sheet: { enable: 'Ran.', ask_first: 'Half.', refuse: 'Fine.' }
+        }
+    }
+});
+const startReveal = (results = []) => FW.startMinigame('consequence-sandbox', null, {
+    requiresKeyboardInput: true, disableClose: true, config: revealMistake(),
+    onComplete: (ok, result) => results.push({ ok, result })
+});
+const pick = (n) => {
+    const radios = cur().container.querySelectorAll('.epr-sbx-radio');
+    assert.ok(radios[n], `no option ${n}`);
+    radios[n].checked = true;
+    radios[n].dispatchEvent(new window.Event('change', { bubbles: true }));
+};
+const sbx = () => cur().getTestState().sandbox;
+
+test('reveal off: the button is Next with no Check class, and no chip or phase panel appears', () => {
+    FW.startMinigame('consequence-sandbox', null, { requiresKeyboardInput: true, disableClose: true, config: mistake(), onComplete: () => {} });
+    const b = cur().container.querySelector('.epr-sbx-confirm');
+    assert.ok(!b.classList.contains('epr-sbx-check'));
+    assert.equal(b.textContent, 'Next choice');
+    pick(0);
+    b.click();
+    assert.equal(cur().container.querySelector('.epr-sbx-chip'), null);
+    assert.equal(sbx().phase, 'pick');
+    assert.equal(sbx().mark, null);
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+});
+
+test('reveal on: Check shows the chip, the reason and a Better line on an open pick, then Next moves on', () => {
+    startReveal();
+    const root = cur().container;
+    const check = root.querySelector('.epr-sbx-confirm');
+    assert.ok(check.classList.contains('epr-sbx-check'));
+    assert.equal(check.textContent, 'Check');
+    assert.equal(check.disabled, true);
+    pick(0);
+    check.click();
+    assert.equal(sbx().phase, 'reveal');
+    assert.equal(sbx().mark, 'open');
+    assert.equal(root.querySelector('.epr-sbx-chip').textContent, 'Left open');
+    assert.ok(root.querySelector('.epr-sbx-chip').classList.contains('epr-sbx-chip-open'));
+    assert.equal(root.querySelector('.epr-sbx-why').textContent, 'The update waits and the hole stays open.');
+    assert.equal(root.querySelector('.epr-sbx-better').textContent, 'Better: Save and restart now', 'the approved label, not the other safe one');
+    assert.equal(sbx().better, 'Save and restart now');
+    assert.equal(root.querySelectorAll('.epr-sbx-radio').length, 0, 'the beat is locked once checked');
+    assert.deepEqual(sbx().choices, { restart: 'later' });
+    assert.equal(sbx().finished, false);
+    const next = root.querySelector('.epr-sbx-next');
+    assert.equal(next.textContent, 'Next choice');
+    next.click();
+    assert.equal(sbx().phase, 'pick');
+    assert.equal(sbx().index, 1);
+    assert.equal(root.querySelector('.epr-sbx-chip'), null);
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+});
+
+test('reveal on: a half-shut pick shows Better; a shut pick (either safe option) shows none', () => {
+    startReveal();
+    const root = cur().container;
+    pick(2);   // the second safe option on beat 1
+    root.querySelector('.epr-sbx-check').click();
+    assert.equal(sbx().mark, 'shut');
+    assert.equal(root.querySelector('.epr-sbx-chip').textContent, 'Door shut');
+    assert.equal(root.querySelector('.epr-sbx-better'), null);
+    assert.equal(sbx().better, null);
+    root.querySelector('.epr-sbx-next').click();
+    pick(1);
+    root.querySelector('.epr-sbx-check').click();
+    assert.equal(sbx().mark, 'partly');
+    assert.equal(root.querySelector('.epr-sbx-chip').textContent, 'Half shut');
+    assert.equal(root.querySelector('.epr-sbx-better').textContent, 'Better: Leave them off and ask the sender');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+});
+
+test('reveal on: the last Check shows the count and finishes at once; Esc then completes with the five answers', () => {
+    const results = [];
+    startReveal(results);
+    const root = cur().container;
+    pick(0); root.querySelector('.epr-sbx-check').click(); root.querySelector('.epr-sbx-next').click();
+    pick(1); root.querySelector('.epr-sbx-check').click();
+    assert.equal(root.querySelector('.epr-sbx-tally').textContent, 'Your afternoon: 0 shut, 1 half shut, 1 left open.');
+    assert.equal(sbx().finished, true);
+    assert.equal(root.querySelector('.epr-sbx-next').textContent, 'See where they led');
+    cur().requestClose();   // what Esc does
+    assert.equal(results.length, 1);
+    assert.equal(results[0].ok, true);
+    assert.equal(results[0].result.finished, true);
+    assert.deepEqual(results[0].result.mistakeChoices, { restart: 'later', sheet: 'ask_first' });
+});
+
+test('reveal on: closing mid-afternoon leaves it unfinished, and a reopen starts at beat 1', () => {
+    const results = [];
+    startReveal(results);
+    pick(1); cur().container.querySelector('.epr-sbx-check').click();
+    cur().requestClose();
+    assert.equal(results[0].result.finished, false);
+    startReveal();
+    assert.equal(sbx().index, 0);
+    assert.deepEqual(sbx().choices, {});
+    assert.equal(sbx().phase, 'pick');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+});
+
+test('reveal on: the strings.sandbox lines override the defaults and {label} is text, not markup', () => {
+    FW.startMinigame('consequence-sandbox', null, {
+        requiresKeyboardInput: true, disableClose: true, config: revealMistake(),
+        strings: { check: 'Look', better: 'Try: {label}', markOpen: 'Wide open' }, onComplete: () => {}
+    });
+    const root = cur().container;
+    assert.equal(root.querySelector('.epr-sbx-check').textContent, 'Look');
+    pick(0); root.querySelector('.epr-sbx-check').click();
+    assert.equal(root.querySelector('.epr-sbx-chip').textContent, 'Wide open');
+    assert.equal(root.querySelector('.epr-sbx-better').textContent, 'Try: Save and restart now');
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+});
+
+// ── the model: marks, tally, recap ────────────────────────────────────────────
+
+test('revealOn is true only for mistake.reveal perBeat', () => {
+    assert.equal(M.revealOn(revealEpisode()), true);
+    assert.equal(M.revealOn(consequence()), false);
+    assert.equal(M.revealOn(null), false);
+});
+
+test('mistakeBeats keeps mark and why, defaulting mark from safe', () => {
+    const beats = M.mistakeBeats(revealEpisode());
+    assert.equal(beats[0].options[0].mark, 'open');
+    assert.equal(beats[0].options[0].why, 'The update waits and the hole stays open.');
+    const plain = M.mistakeBeats(consequence());
+    assert.deepEqual(plain[0].options.map((o) => o.mark), ['open', 'shut']);
+    assert.equal(plain[0].options[0].why, '');
+});
+
+test('sandboxRecap.right is the approved label when two options are safe; one-safe episodes are unchanged', () => {
+    const r = M.sandboxRecap(revealEpisode(), { restart: 'later', sheet: 'ask_first' });
+    assert.equal(r.length, 2);
+    assert.equal(r[0].right, 'Save and restart now');
+    assert.equal(r[1].right, 'Leave them off and ask the sender');
+    const plain = M.sandboxRecap(consequence(), { overtime_sheet: 'send_wrong_sam' });
+    assert.equal(plain[0].right, 'Check the address, then send');
+});
+
+test('sandboxMarksOf / sandboxTallyOf: no sandbox key, mixed picks, a safe tonight pick, bad entries, reveal off', () => {
+    const ep = revealEpisode();
+    // no sandbox key: nothing unsafe, so every beat is shut
+    assert.deepEqual(M.sandboxMarksOf(ep, {}), {});
+    assert.deepEqual(M.sandboxTallyOf(ep, {}), { shut: 2, partly: 0, open: 0, total: 2 });
+    // mixed
+    const mixed = { sandbox: M.sandboxRecap(ep, { restart: 'later', sheet: 'ask_first' }) };
+    assert.deepEqual(M.sandboxMarksOf(ep, mixed), { restart: 'open', sheet: 'partly' });
+    assert.deepEqual(M.sandboxTallyOf(ep, mixed), { shut: 0, partly: 1, open: 1, total: 2 });
+    // restart_tonight style pick: shut, so it never reaches the recap and counts shut
+    const tonight = { sandbox: M.sandboxRecap(ep, { restart: 'tonight', sheet: 'enable' }) };
+    assert.equal(tonight.sandbox.length, 1);
+    assert.deepEqual(M.sandboxTallyOf(ep, tonight), { shut: 1, partly: 0, open: 1, total: 2 });
+    // a label that matches no option: unreadable
+    const odd = { sandbox: [{ beat: 'restart', chosen: 'Something else', right: 'x' }] };
+    assert.equal(M.sandboxMarksOf(ep, odd), null);
+    assert.equal(M.sandboxTallyOf(ep, odd), null);
+    // an entry with no beat: unreadable
+    const nobeat = { sandbox: [{ chosen: 'Remind me tomorrow', right: 'x' }] };
+    assert.equal(M.sandboxMarksOf(ep, nobeat), null);
+    // reveal off: no tally
+    assert.equal(M.sandboxTallyOf(consequence(), {}), null);
+});
+
+test('the tally is readable from post-flip state after completeStage runs mistake and flip', () => {
+    const ep = revealEpisode();
+    const choices = { restart: 'later', sheet: 'refuse' };
+    let st = M.completeStage(ep, M.readState(ep, null), 'brief');
+    st = M.completeStage(ep, st, 'mistake', { mistakeChoices: choices, sandbox: M.sandboxRecap(ep, choices) });
+    st = M.completeStage(ep, st, 'flip');
+    assert.equal('mistakeChoices' in st, false, 'the choices are gone after the flip');
+    assert.deepEqual(M.sandboxTallyOf(ep, M.readState(ep, st)), { shut: 1, partly: 0, open: 1, total: 2 });
+});
+
+// ── the debrief tally line ────────────────────────────────────────────────────
+
+test('the debrief draws the afternoon count only with a non-null tally, from strings.sandboxTallyLine or the default', async () => {
+    const { renderDebrief } = await load('minigames/episode-runner/debrief-view.js');
+    const draw = (opts) => {
+        document.body.innerHTML = '<div id="d"></div>';
+        const view = renderDebrief(document.getElementById('d'), { result: { percent: 100, answers: [] }, set: { scoringProfile: 'awareness' }, strings: {}, onFinish() {}, ...opts });
+        const line = document.querySelector('.aw-sandbox-tally');
+        view.destroy?.();
+        return line ? line.textContent : null;
+    };
+    assert.equal(draw({}), null);
+    assert.equal(draw({ sandboxTally: null }), null);
+    assert.equal(draw({ sandboxTally: { shut: 3, partly: 1, open: 1, total: 5 } }), 'Your afternoon: 3 shut, 1 half shut, 1 left open.');
+    assert.equal(draw({ sandboxTally: { shut: 5, partly: 0, open: 0, total: 5 }, strings: { sandboxTallyLine: '{shut}/{partly}/{open}' } }), '5/0/0');
+});
