@@ -315,6 +315,74 @@ module BreakEscape
       assert_equal 0.0, progress.policy_score("awareness", pass_percent: 73)
     end
 
+    # --- server trust S2: pre-conclusion cap ----------------------------------
+
+    def gated_scenario
+      scenario = SCENARIO.deep_dup
+      aim = scenario["objectives"].find { |a| a["missionConclusion"] }
+      aim["concludeRequires"] = { "evidence" => { "roomUnlocked" => "vault" } }
+      scenario
+    end
+
+    def full_raw!(game)
+      game.update_columns(tasks_completed: 9, total_tasks: 9, objectives_completed: 4, total_aims: 4)
+    end
+
+    test "a conclusion-gated game caps at 99 before conclusion under every policy, single path" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      b = game.score_breakdown
+      assert_equal true, b[:conclusion_gated]
+      assert_in_delta 100.0, b[:raw_task_score], 0.001
+      %w[objectives completion completion_objectives task_completion].each do |policy|
+        assert_equal 99.0, game.policy_score(policy), policy
+      end
+      assert_equal 99.0, game.calculate_task_score
+      assert_equal 100.0, game.raw_task_score, "the raw figure itself is unchanged"
+    end
+
+    test "a conclusion-gated game caps at 99 before conclusion under every policy, bulk path" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      b = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      assert_equal true, b[:conclusion_gated]
+      %w[objectives completion completion_objectives].each do |policy|
+        assert_equal 99.0, Game.policy_score_for(b, policy), policy
+      end
+      assert_equal game.score_breakdown[:conclusion_gated], b[:conclusion_gated]
+    end
+
+    test "a conclusion-gated game scores 100 after an accepted conclusion, on both paths" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      game.update!(mission_concluded_at: Time.current, status: "completed")
+      single = game.score_breakdown
+      bulk = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      [single, bulk].each do |b|
+        assert_equal false, b[:conclusion_gated]
+        %w[objectives completion completion_objectives].each do |policy|
+          assert_equal 100.0, Game.policy_score_for(b, policy), policy
+        end
+      end
+      %w[objectives completion completion_objectives task_completion].each do |policy|
+        assert_equal 100.0, game.policy_score(policy), policy
+      end
+    end
+
+    test "a game with no evidence key is not gated and its scores are unchanged" do
+      game = new_game
+      full_raw!(game)
+      single = game.score_breakdown
+      bulk = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      [single, bulk].each do |b|
+        assert_equal false, b[:conclusion_gated]
+        assert_in_delta 100.0, Game.policy_score_for(b, "objectives"), 0.001
+        assert_equal 99.0, Game.policy_score_for(b, "completion")
+      end
+      assert_in_delta 100.0, game.policy_score("objectives"), 0.001
+      assert_in_delta 100.0, game.calculate_task_score, 0.001
+    end
+
     test "task_completion is calculate_task_score and objectives is raw_task_score" do
       game = new_game
       game.update_columns(tasks_completed: 5, total_tasks: 9, objectives_completed: 2, total_aims: 4)
