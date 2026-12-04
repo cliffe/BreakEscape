@@ -229,6 +229,15 @@ module BreakEscape
       assert_equal 1, @game.player_state['room_states']['lab']['objects_added'].count { |o| o['id'] == 'tagged_thing' }
     end
 
+    test "a repeated remove_object for the same scenario item succeeds and records it once" do
+      note = { 'type' => 'notes', 'name' => 'Slip', 'id' => 'visitor_slip', 'takeable' => true, 'readable' => true }
+      @game.scenario_data = { 'startRoom' => 'lab', 'rooms' => { 'lab' => { 'objects' => [note.dup], 'npcs' => [] } } }
+      @game.player_state['unlockedRooms'] = ['lab']
+      assert @game.remove_item_from_room!('lab', 'visitor_slip')
+      assert @game.remove_item_from_room!('lab', 'visitor_slip')
+      assert_equal ['visitor_slip'], @game.player_state['room_states']['lab']['objects_removed']
+    end
+
     test "player drop is refused for an item the player does not hold or that is not droppable" do
       @game.scenario_data = { 'startRoom' => 'lab', 'rooms' => { 'lab' => { 'objects' => [], 'npcs' => [] } } }
       @game.player_state['unlockedRooms'] = ['lab']

@@ -59,6 +59,7 @@ export async function addItemToRoom(roomId, item, options = {}) {
         const result = await response.json();
         
         if (result.success) {
+            forgetSentRemoval(roomId, item?.id);
             console.log(`✅ Synced item add to room ${roomId}:`, item.type);
             
             // CRITICAL: DO NOT update local room state here!
@@ -95,8 +96,19 @@ export function isStandInObjectId(itemId) {
     return typeof itemId === 'string' && /^temp_\d+$/.test(itemId);
 }
 
+// Removals already sent (or in flight) this page load, keyed room|id. A readable takeable
+// note is removed by the notes minigame when it files the page and again by the inventory
+// pickup; the repeat is dropped here. A server add of the same id (a drop, a put-down)
+// clears the key so a later pick-up of that copy still goes out.
+const sentRemovals = new Map();
+const removalKey = (roomId, itemId) => `${roomId}|${itemId}`;
+export function forgetSentRemoval(roomId, itemId) { sentRemovals.delete(removalKey(roomId, itemId)); }
+/** Test hook: forget every sent removal. */
+export function resetSentRemovals() { sentRemovals.clear(); }
+
 /**
- * Remove an item from a room (e.g., player picks up)
+ * Remove an item from a room (e.g., player picks up). Asked twice for the same item it
+ * sends one request; the repeat shares the first one's answer.
  * @param {string} roomId - Room ID
  * @param {string} itemId - Item ID to remove
  * @returns {Promise<boolean>} Success status
@@ -112,6 +124,16 @@ export async function removeItemFromRoom(roomId, itemId) {
         return false;
     }
 
+    const key = removalKey(roomId, itemId);
+    if (sentRemovals.has(key)) return sentRemovals.get(key);
+    const attempt = sendRemoval(gameId, roomId, itemId);
+    sentRemovals.set(key, attempt);
+    // A failed removal may be retried by the caller: do not remember it
+    attempt.then(ok => { if (!ok && sentRemovals.get(key) === attempt) sentRemovals.delete(key); });
+    return attempt;
+}
+
+async function sendRemoval(gameId, roomId, itemId) {
     try {
         const response = await fetch(`/break_escape/games/${gameId}/update_room`, {
             method: 'POST',
@@ -433,6 +455,7 @@ export async function carryObject(npcId, itemId, fromRoom) {
  */
 export async function putDownObject(npcId, itemId, toRoom, position) {
     if (isStandInObjectId(itemId)) return false;
+    forgetSentRemoval(toRoom, itemId);
     return postRoomAction({ roomId: toRoom, actionType: 'put_down_object', data: { npcId, itemId, position } });
 }
 
@@ -461,6 +484,7 @@ export async function consumeCarried(npcId, itemId, npcRoom) {
  */
 export async function koDropObject(npcId, itemId, koRoom, position) {
     if (isStandInObjectId(itemId)) return false;
+    forgetSentRemoval(koRoom, itemId);
     return postRoomAction({ roomId: koRoom, actionType: 'ko_drop_carried', data: { npcId, itemId, position } });
 }
 
