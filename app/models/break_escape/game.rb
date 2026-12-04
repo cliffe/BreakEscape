@@ -1088,6 +1088,78 @@ module BreakEscape
       player_state['biometricSamples'] = merged.first(MAX_BIOMETRIC_SAMPLES)
     end
 
+    # Server trust S10 (SERVER_TRUST_FIX_PLAN.md): the reader's default minimum lift quality. Mirrors
+    # DEFAULT_BIOMETRIC_THRESHOLD in public/break_escape/js/systems/biometric-lock.js
+    # (test/models/break_escape/biometric_requires_sample_test.rb keeps the two equal).
+    DEFAULT_BIOMETRIC_THRESHOLD = 0.4
+    # The client accepts on quality + 1e-9 >= needed, so a lift at exactly the threshold
+    # (m09's 0.5) must not fail here on float noise.
+    BIOMETRIC_QUALITY_EPSILON = 1e-9
+
+    # The minimum quality a lift needs for this lock, by resolveBiometricThreshold's rule: the
+    # lock's biometricMatchThreshold written 0..1 or as a percent (85 means 0.85), capped at 1;
+    # missing, negative or not a number falls back to 0.4.
+    def self.biometric_threshold(lock)
+      value = lock.is_a?(Hash) ? lock['biometricMatchThreshold'] : nil
+      n = case value
+          when Numeric then value.to_f
+          when String then value.strip.empty? ? nil : Float(value, exception: false)
+          end
+      return DEFAULT_BIOMETRIC_THRESHOLD if n.nil? || !n.finite? || n.negative?
+
+      [n > 1 ? n / 100.0 : n, 1.0].min
+    end
+
+    # Server trust S10: a biometric lock with requiresSample: true opens only when the server's
+    # own record holds a print of one of its `requires` owners, lifted well enough, whose source
+    # (the node with that fingerprintOwner, by its authored room) sits in a room the player has
+    # reached. The sample and its quality are client claims the merge bounds (known owner,
+    # 0..1), so this is a presence floor, not a proof. A lock without the key passes as before.
+    def biometric_sample_passes?(lock)
+      return true unless lock.is_a?(Hash) && lock['requiresSample'] == true
+
+      owners = Array(lock['requires']).select { |o| o.is_a?(String) }
+      threshold = self.class.biometric_threshold(lock)
+      ok = Array(player_state['biometricSamples']).any? do |s|
+        s.is_a?(Hash) && owners.include?(s['owner']) &&
+          s['quality'].to_f + BIOMETRIC_QUALITY_EPSILON >= threshold &&
+          fingerprint_source_reached?(s['owner'])
+      end
+      Rails.logger.info "[BreakEscape] requiresSample: no reached, matching sample for #{owners.inspect}" unless ok
+      ok
+    end
+
+    # True when some node naming this fingerprintOwner sits in a room the player has reached.
+    # The room is the node's authored room, never the sample's client-sent sourceRoomId. A node
+    # held by a room NPC counts in that NPC's room; one held by a top-level NPC, in the NPC's
+    # roomId; one in startItemsInInventory is carried from the start.
+    def fingerprint_source_reached?(owner)
+      fingerprint_source_rooms(owner).any? { |room_id| room_id == :carried || player_reached_room?(room_id) }
+    end
+
+    def fingerprint_source_rooms(owner)
+      rooms = []
+      return rooms unless owner.is_a?(String) && scenario_data.is_a?(Hash)
+
+      AuthorNotes.each_live(scenario_data, ScenarioSchema.root) do |node, _snode, keys|
+        next unless node.is_a?(Hash) && node['fingerprintOwner'] == owner
+
+        room = fingerprint_node_room(keys)
+        rooms << room if room
+      end
+      rooms.uniq
+    end
+
+    def fingerprint_node_room(keys)
+      case keys.first
+      when 'rooms' then keys[1]&.to_s
+      when 'startItemsInInventory' then :carried
+      when 'npcs'
+        npc = Array(scenario_data['npcs'])[keys[1].to_i] if keys[1].is_a?(Integer)
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String) ? npc['roomId'] : nil
+      end
+    end
+
     def add_bluetooth_device!(device)
       player_state['bluetoothDevices'] ||= []
       unless player_state['bluetoothDevices'].any? { |d| d['mac'] == device['mac'] }
@@ -5337,10 +5409,15 @@ module BreakEscape
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # The reader decided the match on the client; a room with requiresSample also needs
+            # a reached, matching sample on the server (server trust S10)
+            is_valid = biometric_sample_passes?(room)
+            Rails.logger.info "[BreakEscape] biometric validation result: #{is_valid}"
+            is_valid
+          when 'bluetooth', 'ble'
             # Client validated these - trust it, now that the method is known to
-            # match the door's lockType
-            # (player had fingerprint, had bluetooth device)
+            # match the door's lockType (player had the bluetooth device)
             Rails.logger.info "[BreakEscape] #{method} validation passed (trusted client)"
             true
           when 'pin', 'password'
@@ -5458,7 +5535,11 @@ module BreakEscape
           when 'rfid'
             return true unless lock_in_force
             return rfid_lock_passes?(object, card_ids)
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # As the door branch: requiresSample needs a reached, matching sample (server trust S10)
+            return true unless lock_in_force
+            return biometric_sample_passes?(object)
+          when 'bluetooth', 'ble'
             # Client validated the unlock - trust it, now that the method is
             # known to match the object's lockType
             return true

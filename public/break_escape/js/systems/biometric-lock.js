@@ -63,6 +63,26 @@ export function evaluateBiometricLock({ requires, threshold, samples, chosenSamp
     return { result: 'accepted', sample };
 }
 
+// The sample fields the server's sanitiser reads (Game::BIOMETRIC_SAMPLE_KEYS in
+// app/models/break_escape/game.rb; a Rails test keeps the two lists equal).
+export const BIOMETRIC_SERVER_SAMPLE_KEYS = Object.freeze([
+    'id', 'type', 'owner', 'ownerId', 'ownerName', 'quality', 'rating', 'pattern', 'identified',
+    'sourceObjectId', 'sourceRoomId', 'sourceName', 'surface', 'collectedAt'
+]);
+
+/**
+ * The accepted lift as it rides the unlock POST (server trust S10): only the fields the server
+ * keeps, so the request carries no drawn print or other client-only state. Null for no sample.
+ */
+export function sampleForServer(sample) {
+    if (!sample || typeof sample !== 'object') return null;
+    const out = {};
+    for (const k of BIOMETRIC_SERVER_SAMPLE_KEYS) {
+        if (sample[k] !== undefined) out[k] = sample[k];
+    }
+    return out;
+}
+
 if (typeof window !== 'undefined') {
     window.resolveBiometricThreshold = resolveBiometricThreshold;
     window.evaluateBiometricLock = evaluateBiometricLock;

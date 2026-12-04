@@ -1,5 +1,5 @@
 import { MinigameScene } from '../framework/base-minigame.js';
-import { resolveBiometricThreshold, evaluateBiometricLock } from '../../systems/biometric-lock.js';
+import { resolveBiometricThreshold, evaluateBiometricLock, sampleForServer } from '../../systems/biometric-lock.js';
 import { normaliseSample } from '../../systems/biometric-samples.js';
 import { generatePrint, drawPrint, patternForOwner } from '../dusting/fingerprint-generator.js';
 import {
@@ -221,7 +221,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
     }
 
     finishScan(sample) {
-        const { result } = evaluateBiometricLock({
+        const { result, sample: matched } = evaluateBiometricLock({
             requires: this.requires,
             threshold: this.threshold,
             samples: this.samples,
@@ -244,6 +244,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
 
         if (result === 'accepted') {
             this.accepted = true;
+            // Server trust S10: the accepted lift goes up with the unlock POST (onAccepted(sample))
+            this.acceptedSample = sampleForServer(matched || sample);
             // A close during the accept hold still unlocks (complete() below)
             this.markSuccessPending();
             this.setLed('ok');
@@ -308,7 +310,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
         super.complete(success);
         if (accepted && !this._acceptedFired) {
             this._acceptedFired = true;
-            if (typeof this.onAccepted === 'function') this.onAccepted();
+            if (typeof this.onAccepted === 'function') this.onAccepted(this.acceptedSample || null);
         }
     }
 
@@ -371,7 +373,8 @@ function emitDoorFailure(lockable, type, result) {
 
 /**
  * Open the reader for a biometric lock. With no lifted prints it shows one alert and no overlay.
- * onAccepted runs after the overlay closes on an accepted lift; the optional onRefused(reason)
+ * onAccepted(sample) runs after the overlay closes on an accepted lift, with the lift trimmed to the
+ * fields the server keeps (server trust S10: it rides the unlock POST); the optional onRefused(reason)
  * runs on every refusal (the overlay stays open).
  */
 export function startFingerprintReader(lockable, type, lockRequirements, onAccepted, onRefused) {

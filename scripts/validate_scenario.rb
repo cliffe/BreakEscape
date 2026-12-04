@@ -7910,6 +7910,59 @@ def check_npc_unlock_requires(json_data)
   issues
 end
 
+# SERVER_TRUST_FIX_PLAN.md S10: requiresSample on a biometric lock (room or object). Game#validate_unlock
+# then needs a reached print of a `requires` owner, read from a node with that fingerprintOwner. ERROR when
+# the key is not boolean, sits on a lock that is not biometric, or no `requires` owner has such a node
+# (nothing could ever pass); WARNING for each owner without one (that owner can never pass). Keys that
+# start with "_" are author notes and are skipped on both sides.
+def check_biometric_requires_sample(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  locks = []
+  owners = Set.new
+  walk = lambda do |node, path|
+    case node
+    when Hash
+      locks << [node, path] if node.key?('requiresSample')
+      owners << node['fingerprintOwner'] if node['fingerprintOwner'].is_a?(String)
+      node.each do |k, v|
+        next if k.to_s.start_with?('_')
+
+        walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array)
+      end
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '')
+
+  locks.each do |lock, path|
+    at = "#{path}/requiresSample"
+    value = lock['requiresSample']
+    unless [true, false].include?(value)
+      issues << "❌ ERROR: #{at}: must be true or false (got #{value.inspect})."
+      next
+    end
+    next unless value
+
+    unless lock['lockType'] == 'biometric'
+      issues << "❌ ERROR: #{at}: set on a lock whose lockType is #{lock['lockType'].inspect}, not biometric; the server reads it only on a biometric unlock."
+      next
+    end
+    required = Array(lock['requires']).select { |o| o.is_a?(String) }
+    missing = required.reject { |o| owners.include?(o) }
+    if required.empty? || missing.size == required.size
+      issues << "❌ ERROR: #{at}: no `requires` owner (#{required.join(', ')}) has a node with a matching fingerprintOwner, so no lift could ever pass."
+      next
+    end
+    missing.each do |o|
+      issues << "⚠️ WARNING: #{at}: no node has fingerprintOwner '#{o}', so that owner can never pass requiresSample (the lock opens on the others' prints)."
+    end
+  end
+  issues
+end
+
 # Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
 # forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
 # { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
@@ -10153,6 +10206,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
+  run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }

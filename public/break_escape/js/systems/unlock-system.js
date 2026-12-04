@@ -22,8 +22,11 @@ import { unlockWithRouteRoomRetry } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
-// Helper function to notify server of unlock and get room/container data
-export async function notifyServerUnlock(lockable, type, method) {
+// Helper function to notify server of unlock and get room/container data.
+// sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
+// server keeps (sampleForServer); it rides the POST as biometricSamples: [sample], so a lock with
+// requiresSample is checked against it even before the next sync. Omitted, the POST is unchanged.
+export async function notifyServerUnlock(lockable, type, method, sample) {
     let serverResponse;
     const apiClient = window.ApiClient || window.APIClient;
     const gameId = window.breakEscapeConfig?.gameId;
@@ -36,7 +39,9 @@ export async function notifyServerUnlock(lockable, type, method) {
             console.log(`Notifying server of ${method} unlock:`, { type, targetId });
             // Shared object-unlock POST with the GATED_DOOR §3.6 route-room retry (one sync, one
             // re-post on a room_not_reachable retryable body; never for a door).
-            serverResponse = await unlockWithRouteRoomRetry(type, targetId, null, method);
+            serverResponse = sample
+                ? await unlockWithRouteRoomRetry(type, targetId, null, method, { biometricSamples: [sample] })
+                : await unlockWithRouteRoomRetry(type, targetId, null, method);
 
             // Populate container contents if returned
             if (serverResponse && serverResponse.hasContents && serverResponse.contents && lockable.scenarioData) {
@@ -74,6 +79,13 @@ function isSecondStepCancel(error) {
 function lockHasSecondStep(lockable) {
     return !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
         || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
+}
+
+// Server trust S10: a biometric lock the server checks against a reached, matching sample. Read
+// from the same places as lockHasSecondStep.
+function lockRequiresSample(lockable) {
+    return !!(lockable?.scenarioData?.requiresSample || lockable?.doorProperties?.requiresSample
+        || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.requiresSample);
 }
 
 // The id the server knows a lock by: a door's connected room, or the object's id.
@@ -1451,8 +1463,17 @@ export function handleUnlock(lockable, type, opts = {}) {
         case 'biometric':
             // The reader overlay owns the whole check: pick a lift, then accepted / partial read /
             // no match / no prints (systems/biometric-lock.js, minigames/biometrics/).
-            startFingerprintReader(lockable, type, lockRequirements, () => {
-                notifyServerUnlock(lockable, type, 'biometric').then(serverResponse => {
+            startFingerprintReader(lockable, type, lockRequirements, (sample) => {
+                notifyServerUnlock(lockable, type, 'biometric', sample).then(serverResponse => {
+                    if (serverResponse?.secondStepCancelled) return;
+                    // S10: the server found no reached, matching print. Nothing opens; the player
+                    // can dust the print again and retry (an honest lift always passes).
+                    if (!serverResponse?.success && lockRequiresSample(lockable)) {
+                        window.gameAlert('No match. The reader did not accept that lift. Dust the print again and retry.',
+                            'error', 'Fingerprint Reader', 5000);
+                        refusedWithHint('biometric_missing');
+                        return;
+                    }
                     // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now
                     if (serverResponse?.success && lockHasSecondStep(lockable)) {
                         window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000);
