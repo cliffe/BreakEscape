@@ -229,7 +229,13 @@ async function caseC(page, posts, res) {
     res.newPostsNonGhost = res.newPosts.filter(b => b.npc_id !== 'ghost').map(b => b.npc_id);
     res.maxTypingOnReopen = await page.evaluate(() => window.__tv.maxTyping);
     await page.screenshot({ path: `${OUT}/${TAG}C-2-reopen-thread.png` });
-    res.pass = res.closed && !!shown && res.newGhostPosts.length === 0 && res.textsAfterSame && res.maxTypingOnReopen === 0;
+    // A close mid-stream (EARLY_CLOSE) leaves lines the player never reached: those are voiced on reopen.
+    // Pass there means no line already shown (typed out) before the close is voiced again.
+    const shownTrim = new Set(textsShown.map(t => t.trim()));
+    res.repeatedPosts = res.newGhostPosts.filter(b => shownTrim.has((b.text || '').trim())).map(b => b.text);
+    res.pass = process.env.EARLY_CLOSE
+        ? res.closed && !!shown && res.repeatedPosts.length === 0
+        : res.closed && !!shown && res.newGhostPosts.length === 0 && res.textsAfterSame && res.maxTypingOnReopen === 0;
 }
 
 async function caseB(page, posts, res) {
@@ -240,7 +246,8 @@ async function caseB(page, posts, res) {
     res.midOpening = mid && { texts: mid.texts, typing: mid.typing, choices: mid.choices };
     if (!mid) { res.pass = false; res.note = 'no choice appeared while the opening was typing'; return; }
     await page.screenshot({ path: `${OUT}/${TAG}B-1-mid-opening.png` });
-    const postsAtClick = posts.length, openingCount = mid.texts.length;
+    const postsAtClick = posts.length;
+    let openingCount = mid.texts.length;   // reset below to the rows on screen just after the click (the rest of the opening fast-forwards in)
     const clickT = Date.now();
     await page.evaluate(() => document.querySelector('#choices-container .choice-button').click());
     res.clickedChoice = (mid.choices[0] || '');
@@ -250,6 +257,7 @@ async function caseB(page, posts, res) {
         samples.push({ at: Date.now() - clickT, n: p.texts.length, typing: p.typing });
         await sleep(50);
     }
+    openingCount = samples[0].n;   // opening rows plus the player's choice bubble
     res.afterClick = samples.filter((_, i) => i % 5 === 0);
     await page.screenshot({ path: `${OUT}/${TAG}B-2-just-after-choice.png` });
     await waitFor(page, p => p.choices.length > 0 && p.typing === 0 && p.texts.length > openingCount, 60000);
