@@ -4,6 +4,8 @@
 //
 //   cases "A,C" : A is the pickup path (device picked up, opening runs, every line spoken in order).
 //                 C reopens the terminal on the same page afterwards (no new POSTs for shown lines).
+//   cases "D"   : choice while Ghost's first opening clip is still being fetched (the response is held ~10 s,
+//                 then released); a double click takes one choice; the late clip plays nothing. Fresh game.
 //   cases "B"   : choice mid-opening. Needs a fresh game (the device is a once-only pickup).
 //
 // Only POST /tts is intercepted, matched by pathname. Every GET passes through, so tts-manager.js
@@ -24,6 +26,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const DEVICE = 'ghost_terminal_device';
 const TARGET_ROOM = 'it_department';
 const CLIP_MS = 1500;
+const HELD_MS = 2400;
 const TAG = process.env.TAG || '';   // prefix for screenshots of a variant run
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -35,6 +38,7 @@ function silentWav(ms) {   // 8 kHz mono 8-bit silence
     return b;
 }
 
+const HOLD = { armed: false, ms: 10000, started: null, released: null };   // case D: hold the first Ghost POST
 const report = { gameId: gid, port, cases: CASES, results: {}, pageErrors: [], consoleErrors: [], failedResponses: [] };
 const isSystem = t => t.trim().startsWith('>');
 
@@ -51,7 +55,18 @@ async function openGame() {
         let body = {};
         try { body = JSON.parse(req.postData() || '{}'); } catch (e) { body = { unparsed: String(req.postData()).slice(0, 200) }; }
         posts.push({ at: Date.now(), body });
+        if (HOLD.armed && !HOLD.started && body.npc_id === 'ghost') {
+            HOLD.started = Date.now();
+            await sleep(HOLD.ms);
+            HOLD.released = Date.now();
+            return route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(HELD_MS) });   // a distinct length marks the late clip
+        }
         return route.fulfill({ status: 200, contentType: 'audio/wav', body: silentWav(CLIP_MS) });
+    });
+    await page.addInitScript(() => {   // every audio play(): when, and the clip's length
+        window.__plays = [];
+        const orig = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function () { window.__plays.push({ at: Date.now(), ms: Math.round((this.duration || 0) * 1000) }); return orig.apply(this, arguments); };
     });
     await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
     await page.goto(`http://127.0.0.1:${port}/break_escape/games/${gid}?skip_resume=1`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -279,6 +294,57 @@ async function caseB(page, posts, res) {
         && res.unvoicedReplyLines.length === 0 && res.emptyBubbles === 0 && res.maxTyping <= 1 && !res.systemLinePostsAny;
 }
 
+async function caseD(page, posts, res) {
+    HOLD.armed = true;
+    res.pickup = await page.evaluate((id) => window.__test.interact(id, { timeoutMs: 20000 }), DEVICE)
+        .then(r => ({ ok: r.ok, reason: r.reason || null }));
+    await waitFor(page, p => p.term, 15000);
+    for (let i = 0; i < 300 && !HOLD.started; i++) await sleep(100);
+    res.heldAt = HOLD.started && HOLD.started;
+    const mid = await waitFor(page, p => p.choices.length > 0, 20000);
+    res.midOpening = mid && { texts: mid.texts, typing: mid.typing, choices: mid.choices };
+    if (!HOLD.started || !mid) { res.pass = false; res.note = 'no held Ghost fetch or no choice shown'; return; }
+    await page.screenshot({ path: `${OUT}/${TAG}D-1-held.png` });
+    const playerCount = () => page.evaluate(() => document.querySelectorAll('#messages-container .message-bubble.player').length);
+    const playersBefore = await playerCount();
+    const postsAtClick = posts.length;
+    const clickT = Date.now();
+    // a double click: two clicks in the same tick on the first choice, then a third on the second choice
+    await page.evaluate(() => { const b = [...document.querySelectorAll('#choices-container .choice-button')]; b[0].click(); b[0].click(); if (b[1]) b[1].click(); });
+    res.clickedChoice = mid.choices[0] || '';
+    const samples = [];
+    let replyAt = null;
+    const baseTexts = mid.texts.length;
+    for (let i = 0; i < 60; i++) {
+        const p = await panel(page);
+        const players = await playerCount();
+        samples.push({ at: Date.now() - clickT, n: p.texts.length, players, typing: p.typing });
+        if (replyAt === null && players > playersBefore && p.texts.length > baseTexts + 1) replyAt = Date.now() - clickT;
+        await sleep(100);
+    }
+    res.afterClick = samples.filter((_, i) => i % 5 === 0);
+    res.replyVisibleMs = replyAt;
+    res.heldStillPending = !HOLD.released;
+    await page.screenshot({ path: `${OUT}/${TAG}D-2-reply-while-held.png` });
+    // let the held response go and watch for anything playing over the reply
+    for (let i = 0; i < 200 && !HOLD.released; i++) await sleep(100);
+    await sleep(500);
+    const playsAfterRelease = await page.evaluate((t) => window.__plays.filter(p => p.at >= t), HOLD.released);
+    const settle0 = await panel(page);
+    await sleep(3000);
+    const snap = await panel(page);
+    res.playersAfter = await playerCount();
+    res.playerBubblesAdded = res.playersAfter - playersBefore;
+    res.playsAfterRelease = playsAfterRelease.length;
+    res.lateClipPlays = (await page.evaluate((t) => window.__plays.filter(p => p.at >= t && Math.abs(p.ms - 2400) < 120).length, HOLD.released));
+    res.textsAfterRelease = { before: settle0.texts.length, after: snap.texts.length };
+    res.final = snap.texts;
+    res.maxTyping = await page.evaluate(() => window.__tv.maxTyping);
+    await page.screenshot({ path: `${OUT}/${TAG}D-3-after-release.png` });
+    res.pass = replyAt !== null && replyAt <= 1500 && res.heldStillPending && res.playerBubblesAdded === 1
+        && res.lateClipPlays === 0 && res.maxTyping <= 1;
+}
+
 const { browser, page, posts } = await openGame();
 try {
     report.preClear = await clearOverlays(page);
@@ -291,6 +357,7 @@ try {
         if (c === 'A') await caseA(page, posts, res);
         else if (c === 'C') await caseC(page, posts, res);
         else if (c === 'B') await caseB(page, posts, res);
+        else if (c === 'D') await caseD(page, posts, res);
         else res.error = `unknown case ${c}`;
     }
 } catch (e) {
