@@ -36,6 +36,10 @@ export async function addItemToRoom(roomId, item, options = {}) {
         return false;
     }
 
+    // Forget any remembered removal before the request goes out, so a quick re-pickup of
+    // this copy sends its own remove even if the add's answer is still in flight. A failed
+    // add then costs one redundant remove, which the server answers without writing.
+    forgetSentRemoval(roomId, item?.id);
     try {
         const response = await fetch(`/break_escape/games/${gameId}/update_room`, {
             method: 'POST',
@@ -59,7 +63,6 @@ export async function addItemToRoom(roomId, item, options = {}) {
         const result = await response.json();
         
         if (result.success) {
-            forgetSentRemoval(roomId, item?.id);
             console.log(`✅ Synced item add to room ${roomId}:`, item.type);
             
             // CRITICAL: DO NOT update local room state here!
@@ -98,8 +101,10 @@ export function isStandInObjectId(itemId) {
 
 // Removals already sent (or in flight) this page load, keyed room|id. A readable takeable
 // note is removed by the notes minigame when it files the page and again by the inventory
-// pickup; the repeat is dropped here. A server add of the same id (a drop, a put-down)
-// clears the key so a later pick-up of that copy still goes out.
+// pickup; the repeat is dropped here. The server already treats a repeat removal as a
+// no-op success, so this only saves a request and a write race; it is not a fix for a
+// server error. A server add of the same id (a drop, a put-down) clears the key so a
+// later pick-up of that copy still goes out.
 const sentRemovals = new Map();
 const removalKey = (roomId, itemId) => `${roomId}|${itemId}`;
 export function forgetSentRemoval(roomId, itemId) { sentRemovals.delete(removalKey(roomId, itemId)); }
@@ -125,7 +130,12 @@ export async function removeItemFromRoom(roomId, itemId) {
     }
 
     const key = removalKey(roomId, itemId);
-    if (sentRemovals.has(key)) return sentRemovals.get(key);
+    if (sentRemovals.has(key)) {
+        // Share the first caller's request; if it failed, retry once for this caller. The
+        // failed entry is already forgotten by then, so the retry sends a fresh request
+        // (and a further caller finds that one), and nothing loops.
+        return sentRemovals.get(key).then(ok => ok || removeItemFromRoom(roomId, itemId));
+    }
     const attempt = sendRemoval(gameId, roomId, itemId);
     sentRemovals.set(key, attempt);
     // A failed removal may be retried by the caller: do not remember it

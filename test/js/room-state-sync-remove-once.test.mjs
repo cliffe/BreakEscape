@@ -4,7 +4,7 @@
 // Run with: node --test test/js/room-state-sync-remove-once.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { removeItemFromRoom, addItemToRoom, resetSentRemovals } from '../../public/break_escape/js/systems/room-state-sync.js';
+import { removeItemFromRoom, addItemToRoom, putDownObject, koDropObject, resetSentRemovals } from '../../public/break_escape/js/systems/room-state-sync.js';
 
 globalThis.window = { breakEscapeConfig: { gameId: 1 } };
 globalThis.document = { querySelector: () => null };
@@ -63,4 +63,74 @@ test('a stand-in temp id is never sent', async () => {
     mockFetch([]);
     assert.equal(await removeItemFromRoom('office', 'temp_12345'), false);
     assert.equal(removes().length, 0);
+});
+
+test('putDownObject clears the memo so the put-down copy can be removed again', async () => {
+    resetSentRemovals();
+    mockFetch([]);
+    await removeItemFromRoom('office', 'box');
+    await putDownObject('npc1', 'box', 'office', { px: 1, py: 2 });
+    await removeItemFromRoom('office', 'box');
+    assert.equal(removes().length, 2);
+});
+
+test('koDropObject clears the memo so the dropped copy can be removed again', async () => {
+    resetSentRemovals();
+    mockFetch([]);
+    await removeItemFromRoom('office', 'box');
+    await koDropObject('npc1', 'box', 'office', { px: 1, py: 2 });
+    await removeItemFromRoom('office', 'box');
+    assert.equal(removes().length, 2);
+});
+
+test('addItemToRoom clears the memo before its answer arrives (quick re-pickup)', async () => {
+    resetSentRemovals();
+    mockFetch([]);
+    await removeItemFromRoom('office', 'mug');
+    let release;
+    const real = globalThis.fetch;
+    globalThis.fetch = (url, opts) => new Promise(res => { release = () => res(real(url, opts)); });
+    const add = addItemToRoom('office', { id: 'mug', type: 'mug' });
+    globalThis.fetch = real;
+    const rem = removeItemFromRoom('office', 'mug');
+    assert.equal(removes().length, 2, 'the second remove was sent, not swallowed by the memo');
+    release();
+    await add; await rem;
+});
+
+test('a failed add also clears the memo (one redundant remove, no lost one)', async () => {
+    resetSentRemovals();
+    mockFetch([{ success: true }, { success: false, message: 'no' }, { success: true }]);
+    await removeItemFromRoom('office', 'mug');
+    assert.equal(await addItemToRoom('office', { id: 'mug', type: 'mug' }), false);
+    await removeItemFromRoom('office', 'mug');
+    assert.equal(removes().length, 2);
+});
+
+test('when the shared removal fails, the deduplicated caller retries once', async () => {
+    resetSentRemovals();
+    mockFetch([{ success: false, message: 'busy' }, { success: true }]);
+    const [a, b] = await Promise.all([removeItemFromRoom('office', 'n'), removeItemFromRoom('office', 'n')]);
+    assert.equal(a, false);
+    assert.equal(b, true);
+    assert.equal(removes().length, 2);
+});
+
+test('when the shared removal and the retry both fail it stops (no loop)', async () => {
+    resetSentRemovals();
+    mockFetch([{ success: false }, { success: false }, { success: false }]);
+    const [a, b] = await Promise.all([removeItemFromRoom('office', 'n'), removeItemFromRoom('office', 'n')]);
+    assert.equal(a, false);
+    assert.equal(b, false);
+    assert.equal(removes().length, 2);
+});
+
+test('a rejected fetch counts as failure and is not remembered', async () => {
+    resetSentRemovals();
+    calls = [];
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await removeItemFromRoom('office', 'x'), false);
+    mockFetch([]);
+    assert.equal(await removeItemFromRoom('office', 'x'), true);
+    assert.equal(removes().length, 1);
 });
