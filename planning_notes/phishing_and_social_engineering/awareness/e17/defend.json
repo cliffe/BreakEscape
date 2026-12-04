@@ -110,12 +110,12 @@
         {
           "id": "e17_data_lookup",
           "kind": "email",
-          "from": { "name": "Shauna Lofthouse", "address": "shauna.lofthouse@tarrowby.example" },
+          "from": { "name": "Fatima Begum", "address": "fatima.begum@tarrowby.example" },
           "to": "you@tarrowby.example",
           "subject": "Quick favour",
           "time": "10:15",
-          "body": "Hiya, can you look up a contact's mobile in the system for me? It's a personal thing, nothing to do with work. Ta, Shauna.",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "shauna.lofthouse@tarrowby.example" },
+          "body": "Hiya, can you look up a contact's mobile in the system for me? It's a personal thing, nothing to do with work. Ta, Fatima.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "fatima.begum@tarrowby.example" },
           "factorStrings": { "no_work_reason": { "redFlag": "A request to look up information with no work reason given, or one that is personal" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["no_work_reason"],
             "flagAlternatives": [["no_work_reason", "pretextRelevant"]],
@@ -127,12 +127,12 @@
         {
           "id": "e17_shared_login",
           "kind": "email",
-          "from": { "name": "Colin Mather", "address": "colin.mather@tarrowby.example" },
+          "from": { "name": "Chidi Okeke", "address": "chidi.okeke@tarrowby.example" },
           "to": "you@tarrowby.example",
           "subject": "Watch my inbox?",
           "time": "11:05",
-          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Colin.",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "colin.mather@tarrowby.example" },
+          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Chidi.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "chidi.okeke@tarrowby.example" },
           "factorStrings": { "shared_login": { "redFlag": "A request to log in as someone else, or to use or share their password" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["shared_login"],
             "kindLine": "Sharing a login isn't allowed.", "missLabel": "a shared login",
@@ -227,7 +227,7 @@
             "id": "converter",
             "day": "Tuesday",
             "name": "the price list",
-            "prompt": "A price list will not open and the two o'clock run needs it. A search result offers a free converter with an Install button. The software portal icon is on the desktop. \"Message the service desk\" is on the taskbar.",
+            "prompt": "A price list will not open and Chidi's two o'clock run needs it. A search result offers a free converter with an Install button. The software portal icon is on the desktop. \"Message the service desk\" is on the taskbar.",
             "layer": "converter",
             "options": [
               {
@@ -616,7 +616,9 @@
       "conceptPanel": [
         { "heading": "Three answers, five responsibilities", "text": "The 'can I?' cards you just sorted used the same three answers: Allowed, Not allowed, and Ask first. No policy can list every situation, so when you're not sure, ask first. Five things are yours to do: protect your access, so passwords, codes, logins and badges are never shared; use approved tools, devices and storage; look at and share only the data your job needs; report anything suspicious, including your own mistakes; and ask first when you're unsure." },
         { "heading": "What's monitored, and the limits", "text": "Work systems are monitored to keep them safe, within rules: email and web filtering, sign-in records, and data leaving the firm. You must be told what is checked, why and how, and the law sets limits that protect you: the content of your messages is looked at only in rare, serious cases, such as an investigation, and only as the firm's written policy allows. If monitoring worries you, ask the data protection officer (DPO). Work messages are records too: write every one as if the person it's about could read it, because one day they might." },
-        { "heading": "When the rules leave it open", "text": "Most of the cards had a clear answer, allowed or not allowed, straight from the rules. Ask first was for the handful where the rules genuinely leave it open. When they do, checking first is never the slow option, and the service desk usually answers the same day. Act on an ask-first moment without checking, and the costs behind these rules are the ones you take on: a service blocked and left to unpick, a licence nobody bought, or a quiet rule bent until the day it matters." }
+        { "heading": "When the rules leave it open", "text": "Most of the cards had a clear answer, allowed or not allowed, straight from the rules. Ask first was for the handful where the rules genuinely leave it open. When they do, checking first is never the slow option, and the service desk usually answers the same day. Act on an ask-first moment without checking, and the costs behind these rules are the ones you take on: a service blocked and left to unpick, a licence nobody bought, or a quiet rule bent until the day it matters." },
+        { "heading": "Your week at that desk", "text": "As the outsider, your free converter walked a customer file off that desk. Then you set that same desk's week: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Set any one of those the safe way and the converter has nothing to carry off. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed === true" },
+        { "heading": "Your week at that desk", "text": "As the outsider, you came away with nothing worth taking, because the desk gave nothing up. Then you set that same desk's week: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed !== true" }
       ],
       "_teamLine": "E17-M2 (E14_E17_PLAYTEST_P1): the debrief team line defaults to 'kept N phish away from your team' (debrief-view.js teamLine). This set has no phish, so the override thanks the learner for handling unsafe requests the right way instead. {n} is the count.",
       "teamLine": "By reporting or checking {n} of these rather than just acting on them, you kept the firm on the right side of its own rules.",

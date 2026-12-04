@@ -451,8 +451,11 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov;
     // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec;
     // ca06's step-away cue names Zainab Hussain, who is by the notice, for the same reason: CA0 readiness r4, 4 Dec;
-    // ca05's step-away sends the learner to Darren Price at his desk, so its stepAway strings name him on purpose too: CA0 R5 C3, 4 Dec)
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price'))) {
+    // ca05's step-away sends the learner to Darren Price at his desk, so its stepAway strings name him on purpose too: CA0 R5 C3, 4 Dec;
+    // ca17 names Fatima Begum and Chidi Okeke on purpose (CA0 R5 C7 F4, 4 Dec): both are genuine Tarrowby colleagues
+    //   whose everyday asks are the unsafe ones (the personal lookup and the shared login), which is the acceptable-use
+    //   lesson, and Chidi's two o'clock run is the desk call the learner sets, so the episode names the people it is about)
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
