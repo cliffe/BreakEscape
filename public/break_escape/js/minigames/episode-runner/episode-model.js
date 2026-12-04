@@ -37,7 +37,7 @@
 // `mfa` may also sit straight after `flip`. `build` and `mfa` are attack stages.
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
-import { evaluateActionCondition } from '../../utils/global-condition.js';
+import { evaluateActionCondition, pickCopyEntry } from '../../utils/global-condition.js';
 
 export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
 export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
@@ -522,14 +522,7 @@ export function concernPending(episode, state) {
  * holds. No match, or a malformed entry, gives null so the caller falls back to its default.
  */
 export function pickCopyText(value, globals) {
-    if (isStr(value)) return value;
-    if (!Array.isArray(value)) return null;
-    for (const entry of value) {
-        if (!isObj(entry) || !isStr(entry.text)) continue;
-        if (entry.condition === undefined) return entry.text;
-        if (isStr(entry.condition) && isObj(globals) && evaluateActionCondition(entry.condition, globals) === true) return entry.text;
-    }
-    return null;
+    return pickCopyEntry(value, globals)?.text ?? null;
 }
 
 /** The launch panel before the form; `concernForm.strings.launchHeading|launchText|launchButton` replace each line. */

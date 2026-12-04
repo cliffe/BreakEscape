@@ -49,6 +49,7 @@
 import { MailReader } from '../mail-client/mail-reader.js';
 import { redFlagString } from '../inbox-triage/triage-flags.js';
 import { renderKindSurface, isNonEmail, clearKindTimers } from '../inbox-triage/triage-kinds.js';
+import { resolveCopyStrings } from '../../utils/global-condition.js';
 import { renderLandingPage } from '../landing-page-builder/landing-page-render.js';
 
 const DEFAULTS = Object.freeze({
@@ -214,7 +215,9 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     };
 }
 
-export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, guess = false, play = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings = {}, onContinue } = {}) {
+export function renderFlipView(container, { message = null, page = null, call = null, aftermath = null, guess = false, play = false, noSpray = false, missed = false, landedNoTells = false, templateId = null, globals = null, montage = false, beats = null, flipBeat = null, strings: rawStrings = {}, onContinue } = {}) {
+    // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
+    const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-flip');
     if (montage === true) {
         const own = isStr(strings?.flipHeading) ? strings.flipHeading : DEFAULTS.flipMontageHeading;

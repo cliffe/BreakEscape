@@ -618,6 +618,7 @@ module ValidateSocial
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
       issues.concat(copy_array_checks(ctx, 'strings.defendIntro', strings['defendIntro'])) if strings['defendIntro'].is_a?(Array)
+      issues.concat(conditional_copy_key_checks(ctx, strings))
       issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
@@ -2997,6 +2998,31 @@ module ValidateSocial
         issues << err("concernForm runs inside the defend stage; this episode's stages #{stages.inspect} have none to host it")
       end
       issues.concat(concern_form_config_checks(f, ctx))
+    end
+
+    # CA R5 E2: the debrief and flip copy keys that may be a conditional array of { condition?, text }
+    # (utils/global-condition.js resolveCopyStrings). Optional lines (habitLine, voicePanel) may hide
+    # when no entry holds; every other key falls back to its default, so a missing fallback only warns.
+    CONDITIONAL_COPY_KEYS = %w[flipHeading flipIntro flipDefenderLine flipDefenderLineNoSpray flipNoSend noBlameLine noBlameLineCritical
+                               mondayCard habitLine defendOnly allRight allPhishRight flipMissed flipLandedNoTells flipMissedHeading
+                               flipPageIntro flipPageHeading flipCallIntro flipGuessIntro flipGuessIntroNoSpray flipMontageIntro voicePanel].freeze
+    HIDEABLE_COPY_KEYS = %w[habitLine voicePanel].freeze
+
+    def self.conditional_copy_key_checks(ctx, strings)
+      issues = []
+      CONDITIONAL_COPY_KEYS.each do |key|
+        list = strings[key]
+        next unless list.is_a?(Array)
+
+        label = "strings.#{key}"
+        issues.concat(copy_array_checks(ctx, label, list).reject { |i| HIDEABLE_COPY_KEYS.include?(key) && i.to_s.include?('would see no line') })
+        next unless HIDEABLE_COPY_KEYS.include?(key)
+
+        issues.concat(list.each_with_index.filter_map do |e, i|
+          warn_("#{label}[#{i}].heading must be a string") if e.is_a?(Hash) && e.key?('heading') && !e['heading'].is_a?(String)
+        end)
+      end
+      issues
     end
 
     # m-14: strings.defendIntro and concernForm.strings.launchText may be an array of { condition?, text };
