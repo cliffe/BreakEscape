@@ -81,10 +81,11 @@ module BreakEscape
     # Hacktivity's Finish button sets that status without a conclusion.
     def calculate_task_score
       concluded = mission_concluded_at.present?
+      cap = BreakEscape::ScoreBreakdown::PRE_CONCLUSION_CAP
       case mission&.scoring_mode
       when 'completion'            then concluded ? 100.0 : 0.0
-      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, 99.0].min
-      else                              raw_task_score
+      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, cap].min
+      else                              conclusion_gated? ? [raw_task_score, cap].min : raw_task_score
       end
     end
 
@@ -8774,7 +8775,37 @@ module BreakEscape
         missing << "global:#{var}" unless player_state.dig('globalVariables', var) == true
       end
 
+      # Server trust S1: records only the server writes (rooms, flags, sign-ins, server-credited
+      # tasks). Opt-in per scenario; ServerEvidence fails closed on a malformed spec.
+      if requires.key?('evidence')
+        missing.concat(BreakEscape::ServerEvidence.unmet(self, requires['evidence']).map { |m| "evidence:#{m}" })
+      end
+
       missing
+    end
+
+    # The concludeRequires.evidence of the scenario's missionConclusion aim, or nil (server trust S1).
+    def conclusion_evidence_spec
+      self.class.conclusion_evidence_spec_in(scenario_data.is_a?(Hash) ? scenario_data['objectives'] : nil)
+    end
+
+    # From an aim list (the bulk score path plucks only scenario_data->'objectives').
+    def self.conclusion_evidence_spec_in(objectives)
+      aim = Array(objectives).find { |a| a.is_a?(Hash) && a['missionConclusion'] }
+      requires = aim.is_a?(Hash) ? aim['concludeRequires'] : nil
+      spec = requires.is_a?(Hash) ? requires['evidence'] : nil
+      spec.present? ? spec : nil
+    end
+
+    # Server trust S2: true while the scenario declares concludeRequires.evidence and the server
+    # has not accepted the conclusion. The score is then held at ScoreBreakdown::PRE_CONCLUSION_CAP.
+    # Runs inside complete_task!, which the viaPass credit reaches from sync_state's narrow row
+    # (no scenario_data column), so the record is made whole first; never read the attribute bare.
+    def conclusion_gated?
+      ensure_scenario_data_loaded!
+      return false if mission_concluded_at.present?
+
+      !conclusion_evidence_spec.nil?
     end
 
     # Check if flag was already submitted

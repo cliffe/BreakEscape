@@ -34,6 +34,11 @@ module BreakEscape
 
     POLICIES = %w[completion completion_objectives objectives awareness task_completion flags].freeze
 
+    # The most an unconcluded game scores where a full score waits for the ending: the
+    # partial_then_complete mode, the completion policies, and (server trust S2) every mode and
+    # policy of a scenario that declares concludeRequires.evidence.
+    PRE_CONCLUSION_CAP = 99.0
+
     # Rank letter cut-offs (percent of objectives done), the same A-D bands the
     # game shell has always used for its score.
     RANK_BANDS = { 'A' => 90, 'B' => 75, 'C' => 50 }.freeze
@@ -144,6 +149,8 @@ module BreakEscape
         globals = {} unless globals.is_a?(Hash)
         locks = { 'rooms' => {}, 'objects' => [] } unless locks.is_a?(Hash)
         concluded = concluded_at.present?
+        # Server trust S2: a full score waits for a server-accepted conclusion
+        gated = !concluded && !conclusion_evidence_spec_in(aims).nil?
 
         counts_by = Hash.new(0)
         required_missing = []
@@ -180,6 +187,7 @@ module BreakEscape
 
         {
           complete: concluded,
+          conclusion_gated: gated,
           concluded_at: concluded_at,
           ended: status.to_s == 'completed' && !concluded,
           objectives: {
@@ -219,14 +227,16 @@ module BreakEscape
       # breakdown alone (every policy but task_completion and flags, which need
       # the game and its VM set; Game#policy_score handles those).
       #   completion, completion_objectives  concluded: 100, else raw capped at 99
-      #   objectives                         raw (today's default mode)
+      #   objectives                         raw (today's default mode); capped at 99 while
+      #                                      conclusion_gated (concludeRequires.evidence, unconcluded)
       #   awareness                          concluded (and pass mark met, if set): 100, else 0
       def policy_score_for(breakdown, policy, pass_percent: nil)
         case policy.to_s
         when 'completion', 'completion_objectives'
-          breakdown[:complete] ? 100.0 : [breakdown[:raw_task_score], 99.0].min
+          breakdown[:complete] ? 100.0 : [breakdown[:raw_task_score], PRE_CONCLUSION_CAP].min
         when 'objectives'
-          breakdown[:raw_task_score]
+          raw = breakdown[:raw_task_score]
+          breakdown[:conclusion_gated] ? [raw, PRE_CONCLUSION_CAP].min : raw
         when 'awareness'
           passed = pass_percent.nil? || breakdown.dig(:result, :percent).to_f >= pass_percent.to_f
           breakdown[:complete] && passed ? 100.0 : 0.0

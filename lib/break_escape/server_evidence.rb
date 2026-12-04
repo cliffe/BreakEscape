@@ -1,0 +1,528 @@
+# frozen_string_literal: true
+
+require 'set'
+require_relative 'capture_model' unless defined?(BreakEscape::CaptureModel)
+require_relative 'network_model' unless defined?(BreakEscape::NetworkModel)
+
+module BreakEscape
+  # Server evidence (planning_notes/security/SERVER_TRUST_FIX_PLAN.md section 3): does a record
+  # that honest play leaves behind sit in the server's own state? One vocabulary for every gate
+  # that asks (concludeRequires.evidence first), shared with scripts/validate_scenario.rb.
+  #
+  #   met?(game, spec)    -> true/false. Reads existing records only; never writes, never saves.
+  #   unmet(game, spec)   -> short strings for a `missing` list ("roomUnlocked:store_room").
+  #   validate(spec, scenario, server_owned_globals:, server_completed_only_tasks:)
+  #                       -> [{ level: :error|:warning, message: }] for the validator.
+  #
+  # A spec is a Hash with exactly one kind key, an Array of specs (all must be met), or
+  # { "anyOf" => [spec, ...] } (at least one). A kind's value is one id or a list (all of them,
+  # except signedIn, where a list means any). serverGlobal takes { "name" => n } or
+  # { "name" => n, "equals" => v }, or a list of those.
+  #
+  # Anything malformed, an unknown kind or an id the scenario lacks is not met (fail closed) and
+  # a validator ERROR.
+  #
+  # Plain Ruby, no ActiveSupport, so the validator can require_relative it. The runtime half
+  # calls Game methods (some private, hence send) and BreakEscape::ItemIdentity only inside
+  # met?/unmet, which only the Rails app calls.
+  module ServerEvidence
+    module_function
+
+    KINDS = %w[task flag roomUnlocked roomReached objectUnlocked signedIn foothold npcKo npcMet serverGlobal holding].freeze
+    # Locks whose unlock the server takes on the client's word (S10 lowers this only to a presence floor).
+    CLIENT_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble].freeze
+    # Task types that are never evidence: the client completes them on its own say.
+    CLIENT_TASK_TYPES = %w[collect_items custom manual npc_conversation].freeze
+    INVALID = 'invalid'
+
+    # ---------------------------------------------------------------- shape
+
+    # [:all, [children]] | [:any, [children]] | [:leaf, kind, value] | nil (malformed)
+    def parse(spec)
+      case spec
+      when Array
+        return nil if spec.empty?
+
+        kids = spec.map { |s| parse(s) }
+        kids.include?(nil) ? nil : [:all, kids]
+      when Hash
+        return nil unless spec.size == 1
+
+        key, value = spec.first
+        key = key.to_s
+        if key == 'anyOf'
+          return nil unless value.is_a?(Array) && !value.empty?
+
+          kids = value.map { |s| parse(s) }
+          kids.include?(nil) ? nil : [:any, kids]
+        elsif KINDS.include?(key)
+          values = leaf_values(key, value)
+          values ? [:leaf, key, values] : nil
+        end
+      end
+    end
+
+    # The value list for one kind, or nil when malformed.
+    def leaf_values(kind, value)
+      if kind == 'serverGlobal'
+        list = value.is_a?(Array) ? value : [value]
+        return nil if list.empty?
+        return nil unless list.all? { |g| g.is_a?(Hash) && text?(g['name']) && (g.keys - %w[name equals]).empty? }
+
+        list
+      else
+        list = value.is_a?(Array) ? value : [value]
+        return nil if list.empty? || !list.all? { |v| text?(v) }
+
+        list.map(&:to_s)
+      end
+    end
+
+    def text?(value)
+      value.is_a?(String) && !value.strip.empty?
+    end
+
+    def label(kind, value)
+      kind == 'serverGlobal' ? "serverGlobal:#{value['name']}" : "#{kind}:#{value}"
+    end
+
+    # ---------------------------------------------------------------- runtime
+
+    def met?(game, spec)
+      unmet(game, spec).empty?
+    end
+
+    def unmet(game, spec)
+      tree = parse(spec)
+      return [INVALID] unless tree
+
+      unmet_tree(game, tree)
+    end
+
+    def unmet_tree(game, tree)
+      case tree[0]
+      when :all then tree[1].flat_map { |kid| unmet_tree(game, kid) }
+      when :any
+        misses = tree[1].map { |kid| unmet_tree(game, kid) }
+        misses.any?(&:empty?) ? [] : ["anyOf(#{misses.map { |m| m.join('+') }.join('|')})"]
+      when :leaf then unmet_leaf(game, tree[1], tree[2])
+      else [INVALID]
+      end
+    end
+
+    def unmet_leaf(game, kind, values)
+      if kind == 'signedIn'
+        signed = Array(game.signed_in_pcs).map(&:to_s)
+        return values.any? { |id| signed.include?(id) } ? [] : ["signedIn:#{values.join('|')}"]
+      end
+
+      values.reject { |v| leaf_met?(game, kind, v) }.map { |v| label(kind, v) }
+    end
+
+    def leaf_met?(game, kind, value)
+      scenario = game.scenario_data.is_a?(Hash) ? game.scenario_data : {}
+      state = game.player_state.is_a?(Hash) ? game.player_state : {}
+      case kind
+      when 'task'
+        task = find_task(scenario, value)
+        return false unless task
+        return false unless state.dig('objectivesState', 'tasks', value, 'status') == 'completed'
+
+        owned = ->(name) { game.server_owned_global_name?(name) }
+        server_checked_task?(task, scenario, game.server_completed_only_task_ids, owned)
+      when 'flag'
+        flag = game.resolve_flag_ref(value)
+        text?(flag) && game.flag_submitted?(flag) ? true : false
+      when 'roomUnlocked'
+        room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
+      when 'roomReached'
+        room?(scenario, value) && game.player_reached_room?(value) ? true : false
+      when 'objectUnlocked'
+        game.object_unlocked?(value) ? true : false
+      when 'foothold'
+        game.gained_footholds.map(&:to_s).include?(value)
+      when 'npcKo'
+        game.send(:npc_ko_record_present?, value) && game.npc_ko_claimable?(value) ? true : false
+      when 'npcMet'
+        game.send(:npc_encountered?, value) ? true : false
+      when 'serverGlobal'
+        name = value['name'].to_s
+        return false unless game.server_owned_global_name?(name)
+
+        current = state.dig('globalVariables', name)
+        value.key?('equals') ? current == value['equals'] : truthy?(current)
+      when 'holding'
+        holding?(state, value)
+      else
+        false
+      end
+    end
+
+    def truthy?(value)
+      !(value.nil? || value == false || value == 0 || value == '')
+    end
+
+    # An unforged item with that id in the server inventory. Client-built notepads, decor cups and
+    # dispensed drinks never count (the same exclusions as Game#has_key_in_inventory?).
+    def holding?(state, item_id)
+      Array(state['inventory']).any? do |item|
+        next false unless item.is_a?(Hash)
+        next false if item['type'] == 'notepad' || item['decor'] == true || item['dispensed'] == true
+        next false if BreakEscape::ItemIdentity.client_forged?(item)
+
+        data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
+        [item['id'], data['id']].compact.map(&:to_s).include?(item_id)
+      end
+    end
+
+    # ---------------------------------------------------------------- scenario reads (shared)
+
+    def rooms_of(scenario)
+      rooms = scenario.is_a?(Hash) ? scenario['rooms'] : nil
+      rooms.is_a?(Hash) ? rooms : {}
+    end
+
+    def room?(scenario, room_id)
+      rooms_of(scenario)[room_id].is_a?(Hash)
+    end
+
+    def tasks_of(scenario)
+      aims = scenario.is_a?(Hash) ? scenario['objectives'] : nil
+      Array(aims).grep(Hash).flat_map { |aim| Array(aim['tasks']).grep(Hash) }
+    end
+
+    def find_task(scenario, task_id)
+      tasks_of(scenario).find { |t| t['taskId'].to_s == task_id.to_s }
+    end
+
+    # Every room NPC (with its room id) and every top-level / headless record.
+    def npc_entries(scenario)
+      out = []
+      rooms_of(scenario).each do |room_id, room|
+        Array(room['npcs']).grep(Hash).each { |npc| out << { npc: npc, room: room_id } } if room.is_a?(Hash)
+      end
+      Array(scenario.is_a?(Hash) ? scenario['npcs'] : nil).grep(Hash).each { |npc| out << { npc: npc, room: nil } }
+      out
+    end
+
+    # Each object under rooms.<id>.objects through contents, with its room and whether every
+    # container above it is unlocked. [{ object:, room:, open_path: }]
+    def object_entries(scenario)
+      out = []
+      walk = lambda do |list, room_id, open_path|
+        Array(list).grep(Hash).each do |obj|
+          out << { object: obj, room: room_id, open_path: open_path }
+          walk.call(obj['contents'], room_id, open_path && obj['locked'] != true)
+        end
+      end
+      rooms_of(scenario).each { |room_id, room| walk.call(room['objects'], room_id, true) if room.is_a?(Hash) }
+      out
+    end
+
+    def find_object(scenario, object_id)
+      object_entries(scenario).find { |e| e[:object]['id'].to_s == object_id.to_s }
+    end
+
+    # Ids an NPC can unlock: its `unlockable` list and every eventMapping's unlockDoor.
+    def npc_unlock_targets(scenario)
+      targets = Set.new
+      npc_entries(scenario).each do |entry|
+        npc = entry[:npc]
+        Array(npc['unlockable']).each { |t| targets << t.to_s }
+        Array(npc['eventMappings']).grep(Hash).each do |m|
+          Array(m['unlockDoor']).each { |t| targets << t.to_s }
+        end
+      end
+      targets
+    end
+
+    # Rooms the player reaches from the start room through unlocked doors only (gap D: each of
+    # these is "unlocked" and "reached" after one POST, and its NPCs are "met").
+    def open_reach_rooms(scenario)
+      rooms = rooms_of(scenario)
+      start = scenario.is_a?(Hash) ? scenario['startRoom'].to_s : ''
+      return Set.new unless rooms[start].is_a?(Hash)
+
+      seen = Set[start]
+      queue = [start]
+      until queue.empty?
+        room = rooms[queue.shift]
+        conns = room.is_a?(Hash) && room['connections'].is_a?(Hash) ? room['connections'].values : []
+        conns.flat_map { |c| Array(c) }.map(&:to_s).each do |next_id|
+          nxt = rooms[next_id]
+          next if seen.include?(next_id) || !nxt.is_a?(Hash) || nxt['locked'] == true
+
+          seen << next_id
+          queue << next_id
+        end
+      end
+      seen
+    end
+
+    def contains_rfid_cloner?(node)
+      case node
+      when Array then node.any? { |n| contains_rfid_cloner?(n) }
+      when Hash then node['type'] == 'rfid_cloner' || node.each_value.any? { |v| contains_rfid_cloner?(v) }
+      else false
+      end
+    end
+
+    # True when a door into room_id carries a gate.openFor that splits (Game#gate_splits?): its
+    # NPC path records npcRouteRooms, never unlockedRooms.
+    def split_gate_into?(scenario, room_id, owned)
+      rooms_of(scenario).each_value.any? do |room|
+        next false unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].grep(Hash).any? do |door|
+          gate = door['gate']
+          next false unless door['connectedRoom'].to_s == room_id && gate.is_a?(Hash) && !Array(gate['openFor']).empty?
+
+          pass = gate['playerMayPassIf']
+          (text?(pass) && owned.call(pass)) || contains_rfid_cloner?(scenario)
+        end
+      end
+    end
+
+    # Why a room is not evidence (empty when it is). kind 'roomUnlocked' or 'roomReached'.
+    def room_rule_errors(scenario, room_id, kind, owned)
+      room = rooms_of(scenario)[room_id]
+      return ["room '#{room_id}' does not exist"] unless room.is_a?(Hash)
+
+      errors = []
+      unless room['locked'] == true
+        errors << "room '#{room_id}' is not locked, so any POST opens it (gap D)"
+        return errors
+      end
+      if CLIENT_TRUSTED_LOCK_TYPES.include?(room['lockType'].to_s)
+        errors << "room '#{room_id}' has a #{room['lockType']} lock, which the server takes on the client's word"
+      end
+      if npc_unlock_targets(scenario).include?(room_id) && !room.key?('npcUnlockRequires')
+        exempt = kind == 'roomUnlocked' && split_gate_into?(scenario, room_id, owned)
+        unless exempt
+          errors << "room '#{room_id}' is opened by an NPC (unlockDoor mapping or unlockable) and has no npcUnlockRequires"
+        end
+      end
+      errors
+    end
+
+    # Why an object is not evidence (empty when it is).
+    def object_rule_errors(scenario, object_id)
+      entry = find_object(scenario, object_id)
+      return ["object '#{object_id}' does not exist"] unless entry
+
+      obj = entry[:object]
+      return ["object '#{object_id}' is not locked: true"] unless obj['locked'] == true
+
+      errors = []
+      if CLIENT_TRUSTED_LOCK_TYPES.include?(obj['lockType'].to_s)
+        errors << "object '#{object_id}' has a #{obj['lockType']} lock, which the server takes on the client's word"
+      end
+      if npc_unlock_targets(scenario).include?(object_id) && !obj.key?('npcUnlockRequires')
+        errors << "object '#{object_id}' is in an NPC's unlockable list and has no npcUnlockRequires"
+      end
+      errors
+    end
+
+    def sign_in_pc?(scenario, id)
+      BreakEscape::CaptureModel.sign_in_pc_ids(scenario).include?(id.to_s)
+    end
+
+    def jack_or_ap?(scenario, id)
+      return true if BreakEscape::CaptureModel.reachable_jack_ids(scenario).include?(id.to_s)
+
+      BreakEscape::NetworkModel.wifi_aps(scenario).any? { |e| e[:object]['id'].to_s == id.to_s }
+    end
+
+    # Section 3 "server-checked task". `completed_only` is the creditOnPass/deduction/doom task set;
+    # `owned` answers server_owned_global_name? (for a room's split gate).
+    def server_checked_task?(task, scenario, completed_only, owned)
+      task_errors(task, scenario, completed_only, owned).empty?
+    end
+
+    def task_errors(task, scenario, completed_only, owned)
+      id = task['taskId'].to_s
+      type = task['type'].to_s
+      return [] if type == 'submit_flags'
+      return [] if Array(completed_only).map(&:to_s).include?(id)
+      return ["task '#{id}' is #{type}, which the client completes on its own say"] if CLIENT_TASK_TYPES.include?(type)
+
+      case type
+      when 'unlock_room'
+        room_rule_errors(scenario, task['targetRoom'].to_s, 'roomUnlocked', owned).map { |e| "task '#{id}': #{e}" }
+      when 'enter_room'
+        room_rule_errors(scenario, task['targetRoom'].to_s, 'roomReached', owned).map { |e| "task '#{id}': #{e}" }
+      when 'unlock_object'
+        target = task['targetObject'].to_s
+        return [] if sign_in_pc?(scenario, target) || jack_or_ap?(scenario, target)
+
+        object_rule_errors(scenario, target).map { |e| "task '#{id}': #{e}" }
+      else
+        ["task '#{id}' has type '#{type}', which is not server-checked"]
+      end
+    end
+
+    # ---------------------------------------------------------------- free keys
+
+    # Items an attacker gets for (almost) nothing: the start kit, takeable items in rooms reached
+    # through unlocked doors (in unlocked containers), and NPC itemsHeld without giveRequires.
+    # [{ item:, source: }]
+    def free_items(scenario)
+      out = []
+      Array(scenario.is_a?(Hash) ? scenario['startItemsInInventory'] : nil).grep(Hash).each do |item|
+        out << { item: item, source: 'startItemsInInventory' }
+      end
+      open_rooms = open_reach_rooms(scenario)
+      object_entries(scenario).each do |e|
+        next unless e[:open_path] && open_rooms.include?(e[:room]) && e[:object]['takeable'] == true
+
+        out << { item: e[:object], source: "takeable in #{e[:room]}" }
+      end
+      npc_entries(scenario).each do |entry|
+        npc = entry[:npc]
+        Array(npc['itemsHeld']).grep(Hash).each do |item|
+          next if item.key?('giveRequires')
+
+          out << { item: item, source: "#{npc['id']}'s itemsHeld" }
+        end
+      end
+      out
+    end
+
+    def item_ids(item)
+      %w[id opens_lock key_id keyId].map { |k| item[k] }.select { |v| text?(v) }.map(&:to_s)
+    end
+
+    # The free source of a key, card or lockpick this lock accepts, or nil.
+    def free_key_source(scenario, lockable)
+      lock_type = lockable['lockType'].to_s
+      return nil unless %w[key rfid].include?(lock_type)
+
+      wanted = Array(lockable['requires']).map(&:to_s)
+      free_items(scenario).each do |entry|
+        item = entry[:item]
+        return entry[:source] if lock_type == 'key' && item['type'].to_s == 'lockpick'
+        return entry[:source] unless (item_ids(item) & wanted).empty?
+      end
+      nil
+    end
+
+    # ---------------------------------------------------------------- validator
+
+    def validate(spec, scenario, server_owned_globals:, server_completed_only_tasks:)
+      owned_set = server_owned_globals.map(&:to_s).to_set
+      owned = ->(name) { owned_set.include?(name.to_s) }
+      tree = parse(spec)
+      unless tree
+        return [{ level: :error,
+                  message: 'is malformed: use one kind key per spec, an array (all of) or { "anyOf": [...] }, ' \
+                           "with non-empty ids. Kinds: #{KINDS.join(', ')}" }]
+      end
+
+      out = []
+      validate_tree(tree, scenario, owned, owned_set, Array(server_completed_only_tasks), out)
+      out.uniq
+    end
+
+    def validate_tree(tree, scenario, owned, owned_set, completed_only, out)
+      if tree[0] == :leaf
+        tree[2].each { |v| validate_leaf(tree[1], v, scenario, owned, owned_set, completed_only, out) }
+      else
+        tree[1].each { |kid| validate_tree(kid, scenario, owned, owned_set, completed_only, out) }
+      end
+    end
+
+    def add_error(out, message)
+      out << { level: :error, message: message }
+    end
+
+    def add_warning(out, message)
+      out << { level: :warning, message: message }
+    end
+
+    def validate_leaf(kind, value, scenario, owned, owned_set, completed_only, out)
+      tag = label(kind, value)
+      case kind
+      when 'task'
+        task = find_task(scenario, value)
+        return add_error(out, "#{tag}: no task with that id") unless task
+
+        task_errors(task, scenario, completed_only, owned).each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
+        room_free_key_warning(out, tag, scenario, task['targetRoom'].to_s) if %w[unlock_room enter_room].include?(task['type'])
+      when 'flag'
+        add_error(out, "#{tag}: unknown flag ref (use the targetFlags form, vm:flag)") unless flag_ref_known?(scenario, value)
+      when 'roomUnlocked', 'roomReached'
+        errors = room_rule_errors(scenario, value, kind, owned)
+        errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
+        room_free_key_warning(out, tag, scenario, value) if errors.empty?
+      when 'objectUnlocked'
+        errors = object_rule_errors(scenario, value)
+        errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
+        if errors.empty?
+          src = free_key_source(scenario, find_object(scenario, value)[:object])
+          add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
+        end
+      when 'signedIn'
+        add_error(out, "#{tag}: not a sign-in PC (lockType login)") unless sign_in_pc?(scenario, value)
+      when 'foothold'
+        add_error(out, "#{tag}: not a network jack or Wi-Fi access point") unless jack_or_ap?(scenario, value)
+      when 'npcKo'
+        validate_npc_ko(out, tag, scenario, value)
+      when 'npcMet'
+        entry = npc_entries(scenario).find { |e| e[:npc]['id'].to_s == value }
+        return add_error(out, "#{tag}: no NPC with that id") unless entry
+
+        add_warning(out, "#{tag}: presence floor only; an NPC behind unlocked doors is met after one POST")
+      when 'serverGlobal'
+        name = value['name'].to_s
+        unless owned_set.include?(name)
+          add_error(out, "#{tag}: '#{name}' is not server-owned (worn, imported, creditOnPass, deduction, doom, lure or " \
+                   'the named server globals), so a client sync can write it')
+        end
+      when 'holding'
+        validate_holding(out, tag, scenario, value)
+      end
+    end
+
+    def room_free_key_warning(out, tag, scenario, room_id)
+      room = rooms_of(scenario)[room_id]
+      return unless room.is_a?(Hash) && room['locked'] == true
+
+      src = free_key_source(scenario, room)
+      add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
+    end
+
+    def flag_ref_known?(scenario, ref)
+      return false unless ref.include?(':')
+
+      vm, key = ref.split(':', 2)
+      flags = scenario['flags']
+      return true if flags.is_a?(Hash) && flags[vm].is_a?(Hash) && flags[vm].key?(key)
+
+      tasks_of(scenario).any? { |t| Array(t['targetFlags']).map(&:to_s).include?(ref) }
+    end
+
+    def validate_npc_ko(out, tag, scenario, npc_id)
+      entry = npc_entries(scenario).find { |e| e[:npc]['id'].to_s == npc_id }
+      return add_error(out, "#{tag}: no NPC with that id") unless entry
+
+      npc = entry[:npc]
+      if entry[:room].nil? || npc['koImmune'] == true || npc['npcType'].to_s == 'phone'
+        return add_error(out, "#{tag}: the NPC cannot be KO'd (not a room NPC, koImmune, or a phone NPC)")
+      end
+      return unless open_reach_rooms(scenario).include?(entry[:room])
+
+      add_warning(out, "#{tag}: '#{entry[:room]}' is reached through unlocked doors only, so this is met plus one POST " \
+                '(the KO record is a client claim)')
+    end
+
+    def validate_holding(out, tag, scenario, item_id)
+      known = Array(scenario['startItemsInInventory']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } ||
+              object_entries(scenario).any? { |e| e[:object]['id'].to_s == item_id } ||
+              npc_entries(scenario).any? { |e| Array(e[:npc]['itemsHeld']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } }
+      return add_error(out, "#{tag}: no item with that id in the scenario") unless known
+
+      free = free_items(scenario).find { |e| e[:item]['id'].to_s == item_id }
+      add_warning(out, "#{tag}: the item is free (#{free[:source]}), so holding it costs one POST") if free
+    end
+  end
+end
