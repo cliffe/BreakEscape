@@ -549,17 +549,17 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
 
 test('the stylesheet: one icon-size variable, 44px frames follow it, no rounding, a phone rule, no fixed widths past 390', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    assert.equal((css.match(/--ded-icon-size:\s*32px/g) || []).length, 1, 'the size is declared once');
-    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*32px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')) || true);
+    assert.equal((css.match(/--ded-icon-size:\s*48px/g) || []).length, 1, 'the size is declared once');
+    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*48px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')) || true);
     assert.ok(!/border-radius:\s*[1-9]/.test(css));
     assert.ok(!/box-shadow|linear-gradient|radial-gradient/.test(css));
     assert.match(css, /@media \(max-width: 699px\)/);
     assert.match(css, /prefers-reduced-motion: reduce/);
     assert.ok(!/[^-]width:\s*(?:[4-9]\d\d|\d{4,})px/.test(css), 'no fixed width that could force a horizontal scroll on a phone');
-    // pixel-art rules: whole-number font sizes, 2px borders only, and a 32 px PNG is shown at 1x (never scaled in between)
+    // pixel-art rules: whole-number font sizes, 2px borders only, and the icon PNG is shown at 1x (never scaled in between)
     for (const m of css.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^\d+px$/, `font-size ${m[1]}`);
     for (const m of css.matchAll(/(?<![\w-])border(?:-(?:top|right|bottom|left))?:\s*(\d+)px/g)) assert.ok(m[1] === '0' || m[1] === '2', `border ${m[0]}`);
-    assert.match(css, /\.ded-rowfull \{[^}]*width: 32px; height: 32px/);
+    assert.match(css, /\.ded-rowfull \{[^}]*width: var\(--ded-icon-size\); height: var\(--ded-icon-size\)/);
     // the open phone sheet is absolute and inset 0, so its parent must not be the sticky key (it would clamp it to the bar)
     const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
     assert.match(phone, /\.ded-key\.is-open \{ position: static; \}/);
