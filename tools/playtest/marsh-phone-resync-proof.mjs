@@ -75,6 +75,13 @@ const dismissBrief = async () => { let calm = 0; for (let i = 0; i < 40 && calm 
 
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await ready();
+// Scenario guard: refuse to mutate a game that is not a test_social_deduction_a game (the brief text is the marker).
+const scenarioBrief = await page.evaluate(() => window.gameScenario?.scenario_brief || '');
+if (!scenarioBrief.includes('Ashcombe Society')) {
+  console.log('REFUSED: game ' + gid + ' is not a test_social_deduction_a game (scenario_brief does not match); make one with new-game.sh');
+  await browser.close();
+  process.exit(2);
+}
 await dismissBrief();
 console.log('room', JSON.stringify(await page.evaluate(() => window.__test.getState?.()?.player?.room ?? null)));
 await dismissBrief();

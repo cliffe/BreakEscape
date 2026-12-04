@@ -104,6 +104,13 @@ const snap = () => page.evaluate((id) => {
 // Phase A
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await ready();
+// Scenario guard: refuse to mutate a game that is not a m06_follow_the_money game (the brief text is the marker).
+const scenarioBrief = await page.evaluate(() => window.gameScenario?.scenario_brief || '');
+if (!scenarioBrief.includes('Track cryptocurrency payments')) {
+  console.log('REFUSED: game ' + gid + ' is not a m06_follow_the_money game (scenario_brief does not match); make one with new-game.sh');
+  await browser.close();
+  process.exit(2);
+}
 await page.evaluate(() => { const g = window.gameState.globalVariables; g.guard_resolved = true; g.irina_ko = true; g.briefing_played = true; g.first_contact = false; });
 await openHax();
 let a = await snap();

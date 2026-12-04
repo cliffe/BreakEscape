@@ -171,4 +171,20 @@ test('getInkAssignedVarNames gives the same names for an object source and a str
     const a = new InkEngine('obj'); a.loadStory(m06);
     const b = new InkEngine('str'); b.loadStory(JSON.stringify(m06));
     assert.deepEqual([...a.getInkAssignedVarNames()].sort(), [...b.getInkAssignedVarNames()].sort());
+    // A broken regex or source would empty both sides and still deepEqual: pin known m06 ink-assigned VARs.
+    for (const n of ['first_contact', 'fund_hint_level', 'password_hint_given']) {
+        assert.ok(a.getInkAssignedVarNames().has(n), `object source finds ${n}`);
+        assert.ok(b.getInkAssignedVarNames().has(n), `string source finds ${n}`);
+    }
+});
+
+test('loading a different story into the same engine recomputes the ink-assigned names (no stale cache)', () => {
+    const e = new InkEngine('reload'); e.loadStory(m06);
+    assert.ok(e.getInkAssignedVarNames().has('first_contact'), 'first story has its names');
+    e.loadStory(helper);
+    const names = e.getInkAssignedVarNames();
+    assert.ok(names.has('has_greeted'), 'second story (helper-npc) has its own names');
+    assert.ok(!names.has('first_contact'), 'and none of the first story\'s: no stale cache');
+    e.loadStory(JSON.stringify(m06));
+    assert.ok(e.getInkAssignedVarNames().has('first_contact'), 'back to the first story: names return');
 });
