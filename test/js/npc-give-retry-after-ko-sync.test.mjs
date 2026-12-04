@@ -88,9 +88,9 @@ test('the hostile system exposes pendingKoSyncs to the bridge', async () => {
 
 // ---- NPCGameBridge.giveItem -------------------------------------------------------------------
 
-function setup({ answers, pending = [] }) {
+function setup({ answers, pending = [], gated = true }) {
     const calls = { add: [], alerts: [], syncs: 0, order: [] };
-    const npc = { id: 'relay', itemsHeld: [{ type: 'keycard', id: 'relay_card', name: 'Relay card' }] };
+    const npc = { id: 'relay', itemsHeld: [{ type: 'keycard', id: 'relay_card', name: 'Relay card', ...(gated ? { giveRequires: { unlocked: 'vault' } } : {}) }] };
     window.npcManager = { getNPC: () => npc };
     window.eventDispatcher = { emit() {} };
     window.gameAlert = (msg) => calls.alerts.push(msg);
@@ -114,10 +114,11 @@ test('an accepted first ask gives at once: no retry, no sync, the item leaves th
     assert.equal(npc.itemsHeld.length, 0);
 });
 
-test('the first ask is quiet (_quietRefusal) and the retry is not', async () => {
+test('the first ask and the retry are both quiet (_quietRefusal): the bridge alerts once', async () => {
     const { calls, bridge } = setup({ answers: [{ ok: false, reason: 'rejected' }, { ok: true, reason: 'added' }] });
     await quiet(() => bridge.giveItem('relay', 'keycard'));
-    assert.deepEqual(calls.add.map((c) => c.quiet), [true, false]);
+    assert.deepEqual(calls.add.map((c) => c.quiet), [true, true]);
+    assert.deepEqual(calls.alerts, []);
 });
 
 test('a refusal awaits the KO POST in flight and a state sync, then asks once more and succeeds', async () => {
@@ -161,4 +162,29 @@ test('a refusal with no hostile system or state sync present still retries once'
     const r = await quiet(() => bridge.giveItem('relay', 'keycard'));
     assert.equal(r.success, true);
     assert.equal(calls.add.length, 2);
+});
+
+// Review R1 m2: only a server refusal of a gated entry is retried.
+for (const reason of ['error', 'no-ui']) {
+    test(`a ${reason} result is not retried (the server may already have accepted)`, async () => {
+        const { npc, calls, bridge } = setup({ answers: [{ ok: false, reason }, { ok: true, reason: 'added' }] });
+        const r = await quiet(() => bridge.giveItem('relay', 'keycard'));
+        assert.equal(r.success, false);
+        assert.equal(calls.add.length, 1);
+        assert.equal(calls.syncs, 0);
+        assert.equal(npc.itemsHeld.length, 1);
+    });
+}
+
+test('a refused give of an ungated item is not retried and waits for no sync', async () => {
+    const { calls, bridge } = setup({ answers: [{ ok: false, reason: 'rejected' }, { ok: true, reason: 'added' }], gated: false });
+    const r = await quiet(() => bridge.giveItem('relay', 'keycard'));
+    assert.equal(r.success, false);
+    assert.equal(calls.add.length, 1);
+    assert.equal(calls.syncs, 0);
+});
+
+// Review R1 m3: the real add path honours _quietRefusal at its alert, so a quiet retry is silent.
+test('inventory.js suppresses the refusal alert for a _quietRefusal sprite', () => {
+    assert.match(read('systems/inventory.js'), /window\.gameAlert && !sprite\._quietRefusal/);
 });

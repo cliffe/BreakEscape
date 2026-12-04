@@ -46,3 +46,10 @@ Personal Quests E-GH (PQ plan copy: /tmp/claude-1000/-home-cliffe-Files-Projects
   ink (PQ already gates the hub choice on the ink global, and spoken lines must be voiceable ink); the server refusal
   is met only by a tampered client or the KO race (which the retry covers), where the generic alert is right.
 - koDrop also lets a KO'd NPC hand the item over through the npc branch (consistent with the drop); not in the plan text.
+
+## Review R2 (commit 8684c3c85d)
+- All R2 findings fixed except n3 (pickpocket listing wording) and the live KO-race browser proof; see
+  tmp/handover/ac0/reviews/TRUST_S8_R2_RESPONSE.md in the main tree.
+- Correction to the earlier line "its koDropPending drops it then": a met-gate entry drops in-session via the KO sync
+  answer's `koReleased` (stored as koDropPending); otherwise after a reload.
+- The client copy carries `giveRequires: true`, never the spec; the add answer's `released` carries the withheld text.

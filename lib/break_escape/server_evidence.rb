@@ -31,6 +31,10 @@ module BreakEscape
   module ServerEvidence
     module_function
 
+    # Server trust S8 (review R2 m2): every key a client reader shows as an item's content. One list drives
+    # Game#strip_gated_item_text!, the add answer's `released` fields and the validator's warning.
+    GATED_TEXT_KEYS = %w[text observations textVariants observationVariants noteContent fileContent content].freeze
+
     KINDS = %w[task flag roomUnlocked roomReached objectUnlocked unlocked signedIn foothold npcKo npcMet serverGlobal holding ops].freeze
     # Locks whose unlock the server takes on the client's word (S10 lowers this only to a presence floor).
     CLIENT_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble].freeze

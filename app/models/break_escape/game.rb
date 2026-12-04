@@ -1255,7 +1255,7 @@ module BreakEscape
         # No client texture: a reload draws the object from its sprite or type (rooms.js).
         item = held_item.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
-        ).merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
+        ).except('giveRequires', 'koDrop', 'textWithheld').merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
       end
 
       # A player drop (item-drop.js): the item must be one the player holds and it must
@@ -2401,10 +2401,55 @@ module BreakEscape
       delivered ||= delivered_item_ids
       npc['itemsHeld'].filter_map do |i|
         id = i.is_a?(Hash) ? i['id'] : nil
+        i = scenario_held_entry(npc['id'], i)
         # Server trust S8: a gated entry is not owed while its giveRequires is unmet (unless koDrop)
         id if id.is_a?(String) && !id.empty? && !delivered.include?(id) && npc_held_item_ko_droppable?(i)
       end
     end
+
+    # The client copy of a gated entry carries `giveRequires: true`, not the spec (review R2 m5); the
+    # gate is read from the scenario's own entry for that NPC.
+    def scenario_held_entry(npc_id, entry)
+      return entry unless entry.is_a?(Hash) && entry['giveRequires'] == true
+
+      record = find_npc_in_scenario(npc_id)
+      (record && Array(record['itemsHeld']).find { |h| h.is_a?(Hash) && h['id'] == entry['id'] }) || entry
+    end
+
+    # Review R2 m3: right after a KO is recorded, the ids of this NPC's gated entries (no koDrop)
+    # whose gate is already met and that have not been delivered. The KO sync answer carries them
+    # so the client drops them without a room reload.
+    def npc_ko_gate_released_ids(npc_id)
+      npc = find_npc_in_scenario(npc_id)
+      return [] unless npc.is_a?(Hash) && npc_ko_record_present?(npc_id) && npc_ko_claimable?(npc_id)
+
+      delivered = delivered_item_ids
+      Array(npc['itemsHeld']).filter_map do |i|
+        next unless i.is_a?(Hash) && i.key?('giveRequires') && i['koDrop'] != true && i['id'].is_a?(String)
+
+        i['id'] if !delivered.include?(i['id']) && npc_give_requires_met?(i)
+      end
+    end
+    public :npc_ko_gate_released_ids
+
+    # Review R3 m2: the released ids of npc_ko_gate_released_ids with the text fields each one has
+    # (a note's text, a file's content), keyed by id. The gate is met, so this shows the player
+    # nothing the entry will not show on the next room load. Built as every item answer is: from a
+    # filtered copy, through item_for_answer. Ids with no text field are left out.
+    def npc_ko_gate_released_fields(npc_id, ids = npc_ko_gate_released_ids(npc_id))
+      npc = find_npc_in_scenario(npc_id)
+      return {} unless npc.is_a?(Hash)
+
+      Array(npc['itemsHeld']).each_with_object({}) do |i, fields|
+        next unless i.is_a?(Hash) && ids.include?(i['id'])
+
+        copy = i.deep_dup
+        filter_requires_and_contents_recursive(copy)
+        found = self.class.released_text_fields(item_for_answer(copy))
+        fields[i['id']] = found if found
+      end
+    end
+    public :npc_ko_gate_released_fields
 
     # Server trust S8 (SERVER_TRUST_FIX_PLAN.md S8, Personal Quests E-GH): an itemsHeld entry's
     # `giveRequires` is a ServerEvidence spec that must be met before the NPC hands the item over
@@ -5813,7 +5858,7 @@ module BreakEscape
 
       given = player_state.is_a?(Hash) ? player_state.dig('npc_given_items', npc['id']) : nil
       Array(given).any? { |g| g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(item, g['type'], g['id'], g['name']) } ||
-        npc_defeated?(npc['id'])
+        (npc_defeated?(npc['id']) && npc_held_item_ko_droppable?(item))
     end
 
     # The scenario copy of every NPC-held container the player can have got: the NPC holds it
@@ -8144,6 +8189,52 @@ module BreakEscape
       obj.is_a?(Hash) && obj['id'].present? && second_step_ids.include?(obj['id'].to_s) && !step_object_open?(obj)
     end
 
+    # Server trust S8 (review R2 m2): every key a client reader shows as an item's content (a note's
+    # text, a file's content, their variants). One list drives the strip below, the add answer's
+    # `released` fields and the validator's warning (BreakEscape::ServerEvidence::GATED_TEXT_KEYS).
+    GATED_TEXT_KEYS = BreakEscape::ServerEvidence::GATED_TEXT_KEYS
+
+    # The released fields of a stored copy of a gated item (review R2 M1), or nil when it has none.
+    def self.released_text_fields(stored_item)
+      return nil unless stored_item.is_a?(Hash)
+
+      fields = stored_item.slice(*GATED_TEXT_KEYS)
+      fields.empty? ? nil : fields
+    end
+
+    # Server trust S8 (review R1 m6): an NPC itemsHeld note whose giveRequires is unmet ships without
+    # its text, or a forged client reads what the gate withholds. koDrop entries ship as authored (a
+    # KO releases them, on a holder that can be knocked out). The text comes with the entry once the evidence is on record and the room or
+    # NPC is served again. Copies only: this runs on the filtered client copy.
+    # Review R2 m5: the spec itself never ships; the client copy carries `giveRequires: true` (a
+    # filtered copy is filtered again harmlessly: true is left as it is).
+    # Review R4 m1: koDrop releases an entry only when its holder can be knocked out. A phone NPC, a
+    # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
+    # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
+    def npc_can_be_knocked_out?(holder)
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+    end
+
+    def ignore_ko_drop_unless_ko_able!(item, ko_able:)
+      item.delete('koDrop') if !ko_able && item.is_a?(Hash) && item.key?('giveRequires')
+    end
+
+    def strip_gated_item_text!(obj)
+      return unless obj.key?('giveRequires') && obj['giveRequires'] != true
+
+      unmet = obj['koDrop'] != true && !npc_give_requires_met?(obj)
+      withheld = unmet ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
+      withheld.each { |k| obj.delete(k) }
+      obj['textWithheld'] = true unless withheld.empty?
+      # Review R3 m1: a gated container's contents carry their own text, so they stay home too. The
+      # honest open is GET /container (npc_container_released?), once the give has been recorded.
+      if unmet && obj.key?('contents')
+        obj.delete('contents')
+        obj['hasContents'] = true
+      end
+      obj['giveRequires'] = true
+    end
+
     def filter_requires_and_contents_recursive(obj)
       case obj
       when Hash
@@ -8156,6 +8247,7 @@ module BreakEscape
         # Every authored capture secret, at any depth (an object's triggerOnInteract, an NPC's
         # usePayload and eventMappings, a held item's actions): served by GET /capture_secrets
         strip_capture_secrets!(obj)
+        strip_gated_item_text!(obj)
 
         # Remove 'requires' for exploitable lock types (key/pin/password)
         # Keep it for biometric/bluetooth/rfid since they reference collectible items, not answers
@@ -8265,7 +8357,10 @@ module BreakEscape
           filter_requires_and_contents_recursive(n)
         end
         obj['tableItems']&.each { |t| filter_requires_and_contents_recursive(t) }
-        obj['itemsHeld']&.each { |i| filter_requires_and_contents_recursive(i) }
+        obj['itemsHeld']&.each do |i|
+          ignore_ko_drop_unless_ko_able!(i, ko_able: npc_can_be_knocked_out?(obj))
+          filter_requires_and_contents_recursive(i)
+        end
         # Unlocked containers keep their contents in the room payload.
         obj['contents'].each { |c| filter_requires_and_contents_recursive(c) } if obj['contents'].is_a?(Array)
 
@@ -8365,6 +8460,14 @@ module BreakEscape
 
         # `awareness` picks the preset prompt habit when none is authored (MfaModel.prompt_habit)
         record.delete('awareness')
+        # S8 review R3 M1: a held entry ships as a room NPC's does (gate spec out, withheld text
+        # out, lock answers out), by the same filter.
+        if record['itemsHeld'].is_a?(Array)
+          record['itemsHeld'].each do |i|
+            ignore_ko_drop_unless_ko_able!(i, ko_able: false) # a headless record has no body to knock out
+            filter_requires_and_contents_recursive(i)
+          end
+        end
         next unless record.key?('habits')
 
         habits = record['habits']

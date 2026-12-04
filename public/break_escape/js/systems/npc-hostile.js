@@ -449,6 +449,9 @@ function damageNPC(npcId, amount) {
 
     // Drop any items the NPC was holding
     dropNPCItems(npcId, koSynced);
+    // A gated entry whose gate was already met drops now too: the KO sync answer named it
+    // (koReleased, stored as koDropPending), so no room reload is needed (server trust S8, review R2 m3).
+    if (koSynced) koSynced.then(() => redropPending(npcId)).catch(() => {});
 
     // Note: Item drops are synced to server in dropNPCItems via RoomStateSync
 
@@ -789,7 +792,18 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     return 0;
   }
   // A re-drop after a reload drops only the items still owed (review R3 m2)
-  const toDrop = Array.isArray(onlyIds) ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id)) : npc.itemsHeld;
+  // A gated entry (giveRequires, no koDrop) stays with the NPC on a KO: the server refuses its room
+  // add until the gate is met. When it is met the KO sync answer names it (koReleased, review R2 m3),
+  // and after a reload koDropPending does.
+  // An entry whose give to the player is awaiting the server stays out of the drop: that give
+  // splices it from itemsHeld on success (it lands in the tray, once). If the give fails the NPC
+  // still holds it, so a later drop (a re-drop after reload, or another KO) places it on the floor.
+  // Reached through window so this module needs no import of the bridge.
+  const inFlight = (i) => !!(i && window.NPCGameBridge?.isGiveInFlight?.(i));
+  const toDrop = (Array.isArray(onlyIds)
+    ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id))
+    : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true))
+  ).filter(i => !inFlight(i));
   if (toDrop.length === 0) return 0;
 
   // A needs-carried object (NPC_CARRIED_ITEMS_PLAN.md) is not a scenario gift: its live

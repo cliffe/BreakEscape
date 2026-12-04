@@ -907,6 +907,13 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // Server trust S8: a gated NPC item shipped without its text; the server returns the
+                // content fields once its gate is met. Merged into the item the caller holds (for a give,
+                // the NPC's own entry), so the note, tray file and pickpocket all read the text.
+                if (result.released && typeof result.released === 'object') {
+                    Object.assign(sprite.scenarioData, result.released);
+                    delete sprite.scenarioData.textWithheld;
+                }
                 if (inCase && (result.serverGlobals || result.serverCompletedTasks || result.serverMissionConcluded)) {
                     window.stateSync?.applyServerWrites?.(result, clientTs);
                 }
