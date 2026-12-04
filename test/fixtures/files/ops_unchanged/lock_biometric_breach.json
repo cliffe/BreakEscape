@@ -544,6 +544,65 @@
       }
     },
     {
+      "id": "office3_open_door",
+      "method": "POST",
+      "path": "unlock",
+      "params": {
+        "targetType": "door",
+        "targetId": "office3",
+        "method": "unlocked"
+      }
+    },
+    {
+      "id": "room_office3",
+      "method": "GET",
+      "path": "room/office3"
+    },
+    {
+      "id": "take_server_room_key",
+      "method": "POST",
+      "path": "inventory",
+      "params": {
+        "action_type": "add",
+        "item": {
+          "type": "key",
+          "name": "Server Room Key",
+          "opens_lock": "briefcase_key"
+        }
+      }
+    },
+    {
+      "id": "server1_key",
+      "method": "POST",
+      "path": "unlock",
+      "params": {
+        "targetType": "door",
+        "targetId": "server1",
+        "method": "key"
+      }
+    },
+    {
+      "id": "room_server1",
+      "method": "GET",
+      "path": "room/server1"
+    },
+    {
+      "id": "server1_suitcase_biometric_reached",
+      "method": "POST",
+      "path": "unlock",
+      "params": {
+        "targetType": "object",
+        "targetId": "server1_suitcase_2",
+        "method": "biometric",
+        "attempt": "intruder"
+      }
+    },
+    {
+      "id": "server1_suitcase_container_open",
+      "method": "GET",
+      "path": "container/server1_suitcase_2"
+    },
+    {
       "id": "bootstrap_after",
       "method": "GET",
       "path": "scenario"
@@ -1007,6 +1066,279 @@
         }
       },
       {
+        "id": "office3_open_door",
+        "status": 200,
+        "body": {
+          "success": true,
+          "type": "door",
+          "roomData": {
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "office3_workstation_0",
+                "name": "Fingerprint Analysis Station",
+                "type": "workstation",
+                "takeable": false,
+                "observations": "A specialized workstation for analyzing fingerprint samples"
+              },
+              {
+                "id": "office3_notes_1",
+                "name": "Biometric Override Codes",
+                "text": "Emergency Override Procedure:\n1. Director's Office Biometric Scanner: Code 72958\n2. Loading Dock Security Gate: Code 36714\n\nWARNING: Use only in emergency situations. All uses are logged and reviewed.",
+                "type": "notes",
+                "readable": true,
+                "takeable": true,
+                "observations": "A highly sensitive document with emergency override codes"
+              },
+              {
+                "id": "office3_key_2",
+                "name": "Server Room Key",
+                "type": "key",
+                "takeable": true,
+                "opens_lock": "briefcase_key",
+                "observations": "A key to the server room, carelessly left behind by someone"
+              },
+              {
+                "id": "office3_notes_3",
+                "name": "Maintenance Log",
+                "text": "03/07 - HVAC repairs completed\n03/08 - Replaced server room cooling unit\n03/09 - Fixed office lighting circuits\n\nNOTE: Need to repair loading dock camera - currently offline due to power fluctuations.",
+                "type": "notes",
+                "readable": true,
+                "takeable": true,
+                "observations": "A maintenance log for the facility"
+              }
+            ],
+            "connections": {
+              "north": "server1",
+              "south": "office1"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_office3",
+        "status": 200,
+        "body": {
+          "room_id": "office3",
+          "room": {
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "office3_workstation_0",
+                "name": "Fingerprint Analysis Station",
+                "type": "workstation",
+                "takeable": false,
+                "observations": "A specialized workstation for analyzing fingerprint samples"
+              },
+              {
+                "id": "office3_notes_1",
+                "name": "Biometric Override Codes",
+                "text": "Emergency Override Procedure:\n1. Director's Office Biometric Scanner: Code 72958\n2. Loading Dock Security Gate: Code 36714\n\nWARNING: Use only in emergency situations. All uses are logged and reviewed.",
+                "type": "notes",
+                "readable": true,
+                "takeable": true,
+                "observations": "A highly sensitive document with emergency override codes"
+              },
+              {
+                "id": "office3_key_2",
+                "name": "Server Room Key",
+                "type": "key",
+                "takeable": true,
+                "opens_lock": "briefcase_key",
+                "observations": "A key to the server room, carelessly left behind by someone"
+              },
+              {
+                "id": "office3_notes_3",
+                "name": "Maintenance Log",
+                "text": "03/07 - HVAC repairs completed\n03/08 - Replaced server room cooling unit\n03/09 - Fixed office lighting circuits\n\nNOTE: Need to repair loading dock camera - currently offline due to power fluctuations.",
+                "type": "notes",
+                "readable": true,
+                "takeable": true,
+                "observations": "A maintenance log for the facility"
+              }
+            ],
+            "connections": {
+              "north": "server1",
+              "south": "office1"
+            }
+          }
+        }
+      },
+      {
+        "id": "take_server_room_key",
+        "status": 200,
+        "body": {
+          "success": true
+        }
+      },
+      {
+        "id": "server1_key",
+        "status": 200,
+        "body": {
+          "success": true,
+          "type": "door",
+          "roomData": {
+            "type": "room_servers",
+            "locked": true,
+            "objects": [
+              {
+                "id": "server1_pc_0",
+                "name": "Server Terminal",
+                "type": "pc",
+                "takeable": false,
+                "observations": "The main server terminal controlling access to research data. There are clear fingerprints on the screen.",
+                "hasFingerprint": true,
+                "fingerprintOwner": "intruder",
+                "fingerprintDifficulty": "medium"
+              },
+              {
+                "id": "server1_safe_1",
+                "name": "Secure Data Safe",
+                "type": "safe",
+                "locked": true,
+                "lockType": "biometric",
+                "requires": "intruder",
+                "takeable": false,
+                "observations": "A secure safe with a fingerprint scanner containing the sensitive research data",
+                "biometricMatchThreshold": 0.8,
+                "hasContents": true
+              },
+              {
+                "id": "server1_suitcase_2",
+                "name": "Suspicious Case",
+                "type": "suitcase",
+                "locked": true,
+                "lockType": "biometric",
+                "requires": "intruder",
+                "takeable": false,
+                "observations": "A suspicious case hidden behind server racks with a fingerprint scanner",
+                "biometricMatchThreshold": 0.8,
+                "hasContents": true
+              }
+            ],
+            "lockType": "key",
+            "difficulty": "medium",
+            "connections": {
+              "south": "office3"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_server1",
+        "status": 200,
+        "body": {
+          "room_id": "server1",
+          "room": {
+            "type": "room_servers",
+            "locked": true,
+            "objects": [
+              {
+                "id": "server1_pc_0",
+                "name": "Server Terminal",
+                "type": "pc",
+                "takeable": false,
+                "observations": "The main server terminal controlling access to research data. There are clear fingerprints on the screen.",
+                "hasFingerprint": true,
+                "fingerprintOwner": "intruder",
+                "fingerprintDifficulty": "medium"
+              },
+              {
+                "id": "server1_safe_1",
+                "name": "Secure Data Safe",
+                "type": "safe",
+                "locked": true,
+                "lockType": "biometric",
+                "requires": "intruder",
+                "takeable": false,
+                "observations": "A secure safe with a fingerprint scanner containing the sensitive research data",
+                "biometricMatchThreshold": 0.8,
+                "hasContents": true
+              },
+              {
+                "id": "server1_suitcase_2",
+                "name": "Suspicious Case",
+                "type": "suitcase",
+                "locked": true,
+                "lockType": "biometric",
+                "requires": "intruder",
+                "takeable": false,
+                "observations": "A suspicious case hidden behind server racks with a fingerprint scanner",
+                "biometricMatchThreshold": 0.8,
+                "hasContents": true
+              }
+            ],
+            "lockType": "key",
+            "difficulty": "medium",
+            "connections": {
+              "south": "office3"
+            }
+          }
+        }
+      },
+      {
+        "id": "server1_suitcase_biometric_reached",
+        "status": 200,
+        "body": {
+          "success": true,
+          "type": "object",
+          "hasContents": true,
+          "contents": [
+            {
+              "id": "server1_suitcase_2_content_0",
+              "name": "Project Sentinel Prototype",
+              "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorized handling only. Technology contains classified components.",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "important": true,
+              "isEndGoal": true,
+              "observations": "The stolen prototype device, ready to be smuggled out. Congratulations! You've recovered the prototype and secured the sensitive research data. flag{biometric_breach_flag}"
+            },
+            {
+              "id": "server1_suitcase_2_content_1",
+              "name": "Buyer Details",
+              "text": "Buyer: Lazarus Hacking Group\nPayment: $2.5M total, $500K advance paid\nDelivery instructions: Loading dock 4:00 AM, March 10\nContact code name: Nighthawk\n\nDeliverable: Project Sentinel prototype + all research data",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "important": true,
+              "observations": "Details of the buyer and the transaction"
+            }
+          ]
+        }
+      },
+      {
+        "id": "server1_suitcase_container_open",
+        "status": 200,
+        "body": {
+          "container_id": "server1_suitcase_2",
+          "contents": [
+            {
+              "id": "server1_suitcase_2_content_0",
+              "name": "Project Sentinel Prototype",
+              "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorized handling only. Technology contains classified components.",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "important": true,
+              "isEndGoal": true,
+              "observations": "The stolen prototype device, ready to be smuggled out. Congratulations! You've recovered the prototype and secured the sensitive research data. flag{biometric_breach_flag}"
+            },
+            {
+              "id": "server1_suitcase_2_content_1",
+              "name": "Buyer Details",
+              "text": "Buyer: Lazarus Hacking Group\nPayment: $2.5M total, $500K advance paid\nDelivery instructions: Loading dock 4:00 AM, March 10\nContact code name: Nighthawk\n\nDeliverable: Project Sentinel prototype + all research data",
+              "type": "notes",
+              "readable": true,
+              "takeable": true,
+              "important": true,
+              "observations": "Details of the buyer and the transaction"
+            }
+          ]
+        }
+      },
+      {
         "id": "bootstrap_after",
         "status": 200,
         "body": {
@@ -1058,14 +1390,15 @@
               "connections": {
                 "north": "server1",
                 "south": "office1"
-              }
+              },
+              "locked": false
             },
             "server1": {
               "type": "room_servers",
               "connections": {
                 "south": "office3"
               },
-              "locked": true,
+              "locked": false,
               "lockType": "key",
               "difficulty": "medium"
             },
@@ -1110,6 +1443,14 @@
               "type": "workstation",
               "takeable": true,
               "observations": "A powerful workstation for cryptographic analysis"
+            },
+            {
+              "id": "office3_key_2",
+              "name": "Server Room Key",
+              "type": "key",
+              "takeable": true,
+              "opens_lock": "briefcase_key",
+              "observations": "A key to the server room, carelessly left behind by someone"
             }
           ]
         }
@@ -1119,7 +1460,9 @@
       "notes": [],
       "health": 100,
       "opsUsed": [],
+      "cachedAt": [],
       "sessions": {},
+      "crackRuns": {},
       "footholds": {},
       "inventory": [
         {
@@ -1139,17 +1482,28 @@
           "type": "workstation",
           "takeable": true,
           "observations": "A powerful workstation for cryptographic analysis"
+        },
+        {
+          "id": "office3_key_2",
+          "name": "Server Room Key",
+          "type": "key",
+          "takeable": true,
+          "opens_lock": "briefcase_key",
+          "observations": "A key to the server room, carelessly left behind by someone"
         }
       ],
+      "lockSteps": {},
       "pinDusted": {},
       "mfaPending": {},
       "mfaPrompts": {},
       "copiedItems": [],
       "currentRoom": "reception",
+      "earnedFacts": [],
       "mfaAccounts": {},
       "opsFindings": {},
       "room_states": {},
       "signedInPcs": [],
+      "crackStarted": {},
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
@@ -1160,16 +1514,20 @@
       "keyringGained": {},
       "loginFailures": {},
       "loginLockouts": [],
+      "npcStepGrants": {},
       "opsDiscovered": {},
       "unlockedRooms": [
         "reception",
         "office1",
         "office2",
-        "closet"
+        "closet",
+        "office3",
+        "server1"
       ],
       "npcFrustration": {},
       "pending_events": [],
       "seLandingPages": {},
+      "crackedAccounts": [],
       "credentialClock": {},
       "encounteredNPCs": [],
       "gainedFootholds": [],
@@ -1178,13 +1536,15 @@
       "npc_given_items": {},
       "submitted_flags": [],
       "unlockedObjects": [
-        "closet_safe_0"
+        "closet_safe_0",
+        "server1_suitcase_2"
       ],
       "wearableGlobals": [],
       "biometricSamples": [],
       "biometricUnlocks": [],
       "bluetoothDevices": [],
       "endedCredentials": [],
+      "harvestedAccounts": [],
       "serverCompletedOnly": [],
       "serverCreditGlobals": [],
       "credentialEndGlobals": {},
