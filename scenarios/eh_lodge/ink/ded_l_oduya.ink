@@ -62,7 +62,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - else:
-    Delphine Oduya: {&Kwame's rum is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
+    Delphine Oduya: {&The sherry is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
 -> topics
 
