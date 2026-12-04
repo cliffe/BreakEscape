@@ -60,7 +60,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - deduction_verdict_ded_l_wrona == "clear":
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
-    Tomasz Wrona: You. I keep an eye on my bag now. The sea taught me that. #delivery: gruff, slow
+    Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
 - else:
     Tomasz Wrona: {&Good to see you. Most people only talk to me when they want a boat moved.|You again. Good. Sit.|Still ashore? So am I, for now.}
 }

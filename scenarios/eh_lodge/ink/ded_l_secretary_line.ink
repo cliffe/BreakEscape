@@ -95,7 +95,7 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 The loop test. They did say someone might come round tonight.
 I shouldn't read codes down the phone, but your man's at our panel.
 { eh_called_alarm:
-    The key-safe code is 3917. Have your man change it once he's tested the card. #set_global:lodge_desk_code_given:true
+    The key-safe code is 3917. Have him change it once he's tested the card. #set_global:lodge_desk_code_given:true
 }
 -> desk_hub
 

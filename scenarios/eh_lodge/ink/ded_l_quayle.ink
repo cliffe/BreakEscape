@@ -136,7 +136,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 === quayle_favour_ask ===
 ~ quayle_asked = true
 Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
-Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not queue at her own cloakroom.
+Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics

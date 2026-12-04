@@ -36,7 +36,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 { eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
     { not gwen_keys_given:
-        Gwen Pryce: And I'm keeping my keys on me tonight. Sorry.
+        Gwen Pryce: And I'm keeping my keys on me. Sorry.
     }
 - else:
     Gwen Pryce: Hello again, love. Need anything?

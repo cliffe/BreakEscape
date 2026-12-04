@@ -83,7 +83,11 @@ Kwame Mensah: Whatever's on them is from tonight. I polish the lot at closing, n
 === kwame_kind ===
 ~ ded_l_barman_kind_given = true
 ~ se_influence(20, "kind_word")
-Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
+{ ded_l_barman_reported:
+    Kwame Mensah: Bit late for thanks. Still. Tea's on the house.
+- else:
+    Kwame Mensah: Kind of you. Nobody thanks the barman. Have this one on the house. It's only tea.
+}
 -> hub.topics
 
 === kwame_press_ask ===

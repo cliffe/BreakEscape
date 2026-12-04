@@ -93,7 +93,7 @@ VAR call_is_callback = false
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You rang back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
+- call_is_callback: You called back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
 - call_answer_seconds > 10: Took your time. The tide bell didn't: it rang at 21:13, and my sensor saw the vestry door open.
 - else: The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
 }
@@ -171,8 +171,9 @@ Fine. I'll be here. Not panicking. #exit_conversation
 
 === tips ===
 // Follows progress (dialog R1 E4): the tips run in order, but once a call is made or the rite mark has passed, the
-// opening two are stale, so it goes straight to the key, then the favours. The last tip repeats.
+// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip repeats.
 { calls_made() or doom_threshold_rite:
+    { not forum: -> forum }
     { not key: -> key }
     -> favours
 }
@@ -183,11 +184,11 @@ Fine. I'll be here. Not panicking. #exit_conversation
 
 = talk
 Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
-Kwame and Gwen see everything. Barmen and stewards always do.
 -> hub.choices
 
 = forum
 The catalogue PC in the library has the forum. Who posts, and under what name.
+Kwame and Gwen see everything. Barmen and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
 
@@ -426,10 +427,10 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
 === sigil_choice ===
 + [Leave it and watch.]
     ~ sigil_watch = true
-    Watching, then. Name them yourself when you're sure.
+    Watching, then. Name her yourself when you're sure.
     -> hub.choices
-+ [Confront whoever carries it.] -> sigil_confront
-+ [Have it taken off them before the rite.] -> sigil_take
++ [Confront her with it.] -> sigil_confront
++ [Have it taken off her before the rite.] -> sigil_take
 
 === sigil_confront ===
 Have it put to her, in your name? It can't be taken back.
