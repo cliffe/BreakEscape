@@ -60,7 +60,7 @@ test('the stack stays capped: immediate toasts push the oldest closable one out'
     reset();
     for (let i = 1; i <= 8; i++) {
         T.showNotification(`pickup ${i}`, 'info', '', 60000, { immediate: true });
-        assert.ok(els().length <= T.IMMEDIATE_STACK_CAP, `at most ${T.IMMEDIATE_STACK_CAP} shown after ${i}`);
+        assert.ok(T.shownToasts(container()).length <= T.IMMEDIATE_STACK_CAP, `at most ${T.IMMEDIATE_STACK_CAP} shown after ${i}`);
     }
     await wait(400);
     assert.deepEqual(messages().slice(-1), ['pickup 8'], 'the newest is on screen');
