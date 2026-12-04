@@ -220,7 +220,7 @@
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
+            "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
             "callLabel": "Lodge desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
@@ -231,7 +231,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
+                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. The kit menu has more.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -241,7 +241,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
+                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. The kit menu has more.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -251,7 +251,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
+                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room, and they'll scan it at the drum. The kit menu has more.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -261,7 +261,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
+                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. The kit menu has more.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -271,7 +271,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
+                "message": "The office is locked, and a spare card sits in the key safe. Siobhan set its code. People tell callers things. Try the notice board.",
                 "targetKnot": "tool_office"
               }
             },
@@ -378,6 +378,7 @@
           "phoneId": "lodge_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
+          "livePreview": true,
           "call": {
             "knot": "desk_call",
             "when": "!globalVars.lodge_desk_wary",
@@ -4677,7 +4678,7 @@ CREDITS
                   "lodge_oduya_where",
                   "lodge_quayle_where"
                 ],
-                "text": "They know someone is asking. A door's history has been wiped, and things have been moved.",
+                "text": "Someone's been tidying up. One of the leads has gone cold.",
                 "emptyText": "They know someone is asking, but there was nothing left of yours to move."
               }
             ]
@@ -4839,6 +4840,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
+        "countTip": "Full rows have no room left, so a missing sign sits elsewhere. Rule out everyone else and name the last: no single damning card, and the call is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
         "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",

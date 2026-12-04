@@ -120,7 +120,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { eh_briefing_done:
     -> hub
 }
-The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
+The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open. #set_global:eh_briefing_done:true
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
@@ -175,6 +175,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { calls_made() or doom_threshold_rite:
     { not forum: -> forum }
     { not key: -> key }
+    { calls_made() and not deduced: -> deduced }
     -> favours
 }
 { not talk: -> talk }
@@ -188,6 +189,7 @@ Start by talking. Ask members about themselves first. Once they're chatting, the
 
 = forum
 The catalogue PC in the library has the forum. Who posts, and under what name.
+Tidings is on it too. Members post their own dates there.
 Kwame and Gwen see everything. Barmen and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
@@ -195,6 +197,10 @@ Ask people to show you things. What you see counts. What they claim doesn't.
 = key
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
+-> hub.choices
+
+= deduced
+You can name someone by ruling out everyone else. No single damning card, just the rest cleared. That call is stamped Deduced.
 -> hub.choices
 
 = favours
@@ -235,6 +241,7 @@ Gwen and Kwame keep lost property if you need another go. Or put Kwame's fridge 
 
 === tool_devices_text ===
 Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them. Day, then month.
+The members post their dates on Tidings, the library catalogue PC.
 The print kit shows which keys get pressed.
 For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
 -> hub.choices

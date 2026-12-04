@@ -43,9 +43,13 @@ VAR code_given = false
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
 // the call knot, reached by the Call button.
+Front desk. Call any time.
+-> rest
+
+= rest
 + [(Put the phone down.)]
     #exit_conversation
-    -> start
+    -> rest
 
 === desk_call ===
 // lint: call-knot
