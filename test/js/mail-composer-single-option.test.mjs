@@ -71,7 +71,7 @@ test('one From wording is fixed text and is recorded', () => {
     assert.equal(composer.choice.from, 'from_named');
 });
 
-test('a one-option blank is fixed text, the value is recorded, and a found tag shows', () => {
+test('a one-option sender blank is fixed text, the value is recorded, and it carries no found tag', () => {
     const { composer, host } = make(grant('pierce_role', 'pierce_trusts_jed', 'email_pattern'), { sets: { from: ['from_named'] } });
     // sender name has one held option (baker_full); the address is built from it.
     assert.equal(host.querySelector('.mail-blank[data-slot="sender_name"]'), null);
@@ -157,4 +157,57 @@ test('option off: the meter has no toggle and keeps its live region (R1 m1)', ()
     assert.equal(panel.dataset.open, undefined);
     assert.equal(panel.classList.contains('mail-redflag-meter--collapsible'), false);
     assert.equal(panel.getAttribute('role'), 'status');
+});
+
+test('a single-option body blank holding earned evidence shows the found tag (R2 n1)', () => {
+    // pierce_expects_balance_sheet is the only source of a document, so the document blank has
+    // exactly one held option; the date blank gets none, so it stays a picker.
+    const { composer, host } = make(grant('pierce_role', 'pierce_expects_balance_sheet'), { sets: { from: ['from_own'] } });
+    composer.chooseTemplate('pretext', 'pretext_sheet');
+    const fixed = host.querySelector('.mail-compose-blanks[data-part="pretext"] .mail-blank-fixed[data-slot="document"]');
+    assert.ok(fixed, 'document blank is fixed text');
+    assert.match(fixed.textContent, /the Q3 balance sheet/);
+    const tag = fixed.querySelector('.mail-blank-found');
+    assert.ok(tag, 'found tag present');
+    assert.equal(tag.textContent, 'found');
+    assert.equal(composer.slots.document, 'balance_sheet');
+});
+
+test('non-spoofing account, fixSingleOptions on: From is forced and greeting gates (R2 n3)', () => {
+    const own = { ...GUEST, spoofsFrom: false };
+    const { composer, host } = make(grant('pierce_role'), {
+        sets: { from: ['from_own'] }, extra: { account: own }
+    });
+    // From line: one blank-free option, so it is recorded and shows the account, with no picker.
+    assert.equal(composer.choice.from, 'from_own');
+    assert.equal(host.querySelector('select[data-part="from"]'), null);
+    assert.match(host.textContent, /Operator/);
+    assert.match(host.textContent, /guest@workstation\.example/);
+    // Greeting offers two wordings and opens on the placeholder.
+    const greeting = host.querySelector('select[data-part="greeting"]');
+    assert.ok(greeting);
+    assert.equal(greeting.value, '');
+    assert.equal(composer.choice.greeting, undefined);
+    composer.chooseTemplate('pretext', 'pretext_invoice');
+    let gate = composer.evaluateGate();
+    assert.equal(gate.ok, false);
+    assert.equal(gate.reason, 'greeting-unchosen');
+    assert.equal(gate.line, 'Choose how to word your message.');
+    assert.equal(host.querySelector('.mail-compose-send').disabled, true);
+    // Choosing it clears that gate; the From never gates.
+    composer.chooseTemplate('greeting', 'greet_generic');
+    gate = composer.evaluateGate();
+    assert.notEqual(gate.reason, 'greeting-unchosen');
+    assert.notEqual(gate.reason, 'from-unchosen');
+});
+
+test('non-spoofing account with a one-option greeting: it is recorded, not gated (R2 n3)', () => {
+    const { composer, host } = make(grant('pierce_role'), {
+        sets: { from: ['from_own'], greeting: ['greet_generic'] }, extra: { account: { ...GUEST, spoofsFrom: false } }
+    });
+    assert.equal(composer.choice.greeting, 'greet_generic');
+    assert.equal(host.querySelector('select[data-part="greeting"]'), null);
+    composer.chooseTemplate('pretext', 'pretext_invoice');
+    composer.chooseTemplate('ask', 'ask_confirm');
+    assert.notEqual(composer.evaluateGate().reason, 'greeting-unchosen');
 });
