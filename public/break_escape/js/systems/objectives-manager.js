@@ -1573,7 +1573,9 @@ export class ObjectivesManager {
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete');
+      // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
+      // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
+      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete', 5000, { overEpisode: true });
     }
   }
   
@@ -1642,7 +1644,7 @@ export class ObjectivesManager {
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!');
+      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
     }
   }
   

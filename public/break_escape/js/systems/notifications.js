@@ -25,6 +25,18 @@ export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
 }
 
+/**
+ * Task and objective completions raised while an episode kiosk is the open minigame show at once
+ * (options.overEpisode). The kiosk stays open from the brief to the debrief, so holding them until it
+ * closes ticked the Write-half objectives about ten minutes after the send. Other panels, a modal
+ * dialog or a second minigame on top still hold them.
+ */
+export function showsOverEpisode(options, win = (typeof window !== 'undefined' ? window : {})) {
+    if (!options || options.overEpisode !== true) return false;
+    const m = win.MinigameFramework?.currentMinigame;
+    return !!m && !m._ending && m._sceneType === 'episode-runner' && !modalDialogOpen();
+}
+
 /** True while toasts are held: a panel is open or about to open, or the hold queue is not empty yet. */
 export function toastsAreHeld() {
     return anyPanelOpen() || panelExpected() || heldNotifications.length > 0;
@@ -282,7 +294,8 @@ export function actionToastDuration(duration, options = {}) {
 export function showNotification(message, type = 'info', title = '', duration = 5000, options = {}) {
     duration = toastDuration(type, duration);
     duration = actionToastDuration(duration, options);
-    if (shouldHoldNotification(type, anyPanelOpen() || panelExpected()) || shouldQueueBehindHeld(type, options)) {
+    const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
+    if (shouldHoldNotification(type, panelOpen) || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).
