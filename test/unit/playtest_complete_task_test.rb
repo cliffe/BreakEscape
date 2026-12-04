@@ -19,10 +19,14 @@ class PlaytestCompleteTaskTest < ActiveSupport::TestCase
     old_out = $stdout
     $stdout = out
     begin
+      # new-game.rb registers an at_exit hook (AvatarSwap.restore!) that would touch the main
+      # tree's tmp/avatar.lock once ENV is restored; swallow the registration while loading.
+      Object.send(:define_method, :at_exit) { |&_blk| nil }
       load SCRIPT
     rescue SystemExit
       nil
     ensure
+      Object.send(:remove_method, :at_exit)
       $stdout = old_out
       ARGV.replace(old_argv)
       old_lock ? ENV['BE_AVATAR_LOCK'] = old_lock : ENV.delete('BE_AVATAR_LOCK')
