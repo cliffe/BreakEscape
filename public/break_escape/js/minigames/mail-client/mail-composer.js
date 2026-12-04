@@ -1160,6 +1160,15 @@ export class MailComposer {
         if (!subjects.length) return;
         const row = el('div', 'mail-compose-row');
         const id = 'mail-compose-subject';
+        if (subjects.length === 1) {
+            // One subject is not a choice: plain text, not a picker that looks like one (04-4).
+            row.appendChild(el('span', 'mail-compose-label', 'Subject'));
+            const fixed = el('p', 'mail-compose-value mail-compose-fixed mail-compose-subject-fixed', subjects[0].text || subjects[0].id);
+            fixed.dataset.subject = subjects[0].id;
+            row.appendChild(fixed);
+            this.root.appendChild(row);
+            return;
+        }
         const label = el('label', 'mail-compose-label', 'Subject');
         label.htmlFor = id;
         const select = el('select', 'mail-compose-subject');
