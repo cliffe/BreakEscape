@@ -576,6 +576,7 @@ test('with the real views and the real store, a round is recorded once and the d
     // D227 A1: a self-paced debrief opens with the score in large type, not a "Round score" line.
     assert.equal(cur().container.querySelector('.aw-band-score')?.textContent, '80%');
     assert.ok(!cur().container.textContent.includes('Round score'));
+    assert.equal(cur().container.querySelector('.aw-band-score-label')?.textContent, 'How much you read right');
     assert.ok(cur().container.querySelector('.aw-card-score'));
     click('.aw-finish');
 
