@@ -207,11 +207,17 @@ module BreakEscape
     # global. The same union the viaPass check uses (§3.3a).
     def server_owned_global_name?(name)
       return false if name.blank?
-      (worn_global_names + imported_global_names + server_credit_global_names +
-       server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
-       server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
-       server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
-       self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
+      server_owned_global_names.include?(name.to_s)
+    end
+
+    # The union server_owned_global_name? tests against. Public so the validator drift test
+    # (test/unit/server_evidence_drift_test.rb) compares the validator's set with this real one.
+    def server_owned_global_names
+      worn_global_names + imported_global_names + server_credit_global_names +
+        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
+        server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
+        server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
+        self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
     # --- Server writes the client has not seen (tailgate sync) ---
