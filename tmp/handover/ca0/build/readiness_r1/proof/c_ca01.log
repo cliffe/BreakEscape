@@ -1,0 +1,7 @@
+STEP mission concluded, no success screen yet PASS {"concluded":false}
+STEP debrief on screen PASS {"t":"Objectives ✓ Send the email in Derek's name ✓ Send your email to the finance manager ✓ Cover the payments inbox ✓ Sort the payments inbox Task Complete: ✓ Sort "}
+STEP finished card agrees with the world PASS {"t":"Objectives ✓ Send the email in Derek's name ✓ Send your email to the finance manager ✓ Cover the payments inbox ✓ Sort the payments inbox Task Complete: ✓ Sort the payments inbox. Objective Complete!: 🏆 Cover the payments inbox. Security Awareness Close with X × BRIGHTWELL 1 Brief (done) 2 Research (done) 3 Write (done) 4 Your message (done) 5 Defend (done) 6 Debrief (done) Episode finished
+STEP warning is up with CA copy PASS {"t":"Objectives ✓ Send the email in Derek's name ✓ Send your email to the finance manager ✓ Cover the payments inbox ✓ Sort the payments inbox × EPISODE COMPLETE Look around and talk to anyone you like before you go. End the episode when you're ready. Keep looking around End the episode"}
+STEP success screen still held behind it PASS {}
+STEP success screen shows after End the episode PASS {"t":"Objectives ✓ Send the email in Derek's name ✓ Send your email to the finance manager ✓ Cover the payments inbox ✓ Sort the payments inbox Training kiosk: A touch-screen training kiosk for the Brightwell Foods training. Episode finished. INVOICE FRAUD","btn":"Return to episodes"}
+ERRS []

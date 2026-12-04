@@ -389,13 +389,13 @@ def build(bare=False):
             v['condition'] = f'globalVars.{DONE}'
     # The host asks for a hello before the kiosk (anjali_rao.ink), so the task list shows that step.
     # It is optional (a learner who goes straight to the kiosk is not held back) and is completed by
-    # the host's own mappings when either seated colleague's conversation closes. Appended after the
+    # the host's own mappings when either seated colleague's conversation closes, or the host's own (00-1). Appended after the
     # existing mapping (the server keys eventMappings by index).
     tasks = sc['objectives'][0]['tasks']
     tasks.insert(0, {'taskId': 'say_hello', 'title': 'Say hello to a colleague', 'type': 'custom',
                      'status': 'active', 'optional': True})
     host_mappings = next(n for n in sc['rooms']['training_room']['npcs'] if n['id'] == HOST['id'])['eventMappings']
-    for colleague in ('kit_niamh_doherty', 'kit_darren_price'):
+    for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
                               'completeTask': 'say_hello'})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()

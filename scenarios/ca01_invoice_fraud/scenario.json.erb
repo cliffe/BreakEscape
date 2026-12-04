@@ -2,7 +2,7 @@
   "scenario_id": "ca01_invoice_fraud",
   "scenario_name": "Invoice fraud: both sides",
   "titleScreenName": "Invoice fraud",
-  "scenario_brief": "Awareness episode E1. You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.",
+  "scenario_brief": "You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.",
   "endGoal": "Send the email in Derek's name, then sort the payments inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -261,8 +261,8 @@
                 ]
               ],
               "perFlagNote": {
-                "senderTrust": "This isn't the address Pennine's accounts team use. It reads as Pennine, but it came from pennine-oatmills.example.",
-                "lookalike_domain": "Pennine's real domain is pennineoatmills.example; this one puts a hyphen between pennine and oatmills.",
+                "senderTrust": "The sender line reads as Pennine, and nothing earlier in this inbox shows you their real address to compare it with, so the address alone can't settle it. A bank change from a supplier, however calm, gets checked on the number in your supplier file.",
+                "lookalike_domain": "This domain puts a hyphen between pennine and oatmills. Pennine's own mail comes from pennineoatmills.example, which you could only know from your supplier record, not from this inbox.",
                 "changed_bank_details": "A new bank account is the change invoice fraud depends on, and the calm 'no rush' tone does the work the urgency did in the other one: it keeps you from stopping to ring and check. Ring Pennine on the number in your supplier file before you pay the new account."
               },
               "ifTrusted": "When Pennine's invoice for PO-4471 comes in, you'd pay it to the sender's account, and Pennine would still be waiting to be paid.",
