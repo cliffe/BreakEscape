@@ -1,0 +1,5 @@
+MAPDRIFT scenarios/ca08_after_the_click/scenario.json.erb anjali_rao base[13]=global_variable_changed:kit_ca08_reported head[13]=(missing)
+MAPDRIFT scenarios/ca16_insider_risk/scenario.json.erb anjali_rao base[83]=global_variable_changed:ca16_w1_done head[83]=(missing)
+MAPDRIFT scenarios/ca16_insider_risk/scenario.json.erb anjali_rao base[84]=global_variable_changed:ca16_w2_done head[84]=(missing)
+MAPDRIFT-CHECK 7 scenarios, 3 failures
+EXIT 1

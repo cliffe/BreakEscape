@@ -88,3 +88,25 @@ Suites on 67ca0912ec, run in order:
 To clear the failure, either update the pin in test/js/ask-cue.test.mjs from 12 to 13 (after checking that the new ca19 step-away ask is meant to be a shell) or give ca19 a different shape. That is a code change, so it goes to the owner or the next agent, not this check. After it is fixed, rerun bin/test-js, then the rest of the list on the new commit.
 
 The tmp/ proof files and this note were committed afterwards as a tmp-only commit (no code change).
+
+## Update 7 (CA0 check agent, 4 Dec): suites on 0769a52b19 FAILED (rails, drift); no code changed
+
+Merge: `git merge main` on 65d37be069 created merge commit 0769a52b19 (main brought in many other scenarios; no ca19 scenario file changed in the merge). The suites ran on 0769a52b19. Logs: tmp/handover/ca0/build/ca19_ab/proof_c/suites2/.
+
+- bin/test-js: PASS. "Files: 1309 passed, 0 failed, 1309 total". The ask-cue pin now passes.
+- bin/rails test (BE_TEST_WORKERS=8, under tests.lock): FAIL. "7291 runs, 231207 assertions, 2 failures, 0 errors, 6 skips". The failures are `OpsCrackScenarioTest#test_mapping_indexes_have_not_drifted` and `DemoOpsPasswordsScenarioTest#test_mapping_indexes_have_not_drifted`, both reporting the same three lines:
+  MAPDRIFT scenarios/ca08_after_the_click/scenario.json.erb anjali_rao base[13]=global_variable_changed:kit_ca08_reported head[13]=(missing)
+  MAPDRIFT scenarios/ca16_insider_risk/scenario.json.erb anjali_rao base[83]=global_variable_changed:ca16_w1_done head[83]=(missing)
+  MAPDRIFT scenarios/ca16_insider_risk/scenario.json.erb anjali_rao base[84]=global_variable_changed:ca16_w2_done head[84]=(missing)
+  MAPDRIFT-CHECK 7 scenarios, 3 failures
+- ruby tools/check_mapping_index_drift.rb main: FAIL, exit 1, same three MAPDRIFT lines.
+- tools/run-ink-routes.sh: PASS. "ink-routes exit 0: 634 routes, 0 failed".
+- test_proof5.py: PASS (OK, exit 0).
+- tts:wasted ca19_malware_and_updates: PASS. "Total: 0 unrequested of 74 current-model clips. Nothing was deleted."
+- tts:wasted ca19_malware_and_updates_defend: PASS. "Total: 0 unrequested of 67 current-model clips. Nothing was deleted."
+- validate_scenario.rb --strict-social --no-graph, ca19_malware_and_updates: PASS. "Result: 0 errors (0 known), 10 warnings".
+- validate_scenario.rb --strict-social --no-graph, ca19_malware_and_updates_defend: PASS. "Result: 0 errors (0 known), 12 warnings".
+
+Not done: the brief says to stop on a failed check, so no fix was attempted. Cause not traced. The branch does not edit ca08 or ca16 (the pre-merge branch diff touches neither file). The drift tool reads the three anjali_rao mappings as present in the base and missing at head. Whether main's ca08/ca16 content or the merge itself dropped them is for the owner or the next agent to decide. The fix would be a code change, so it is not made here.
+
+Next step for whoever picks this up: resolve the ca08/ca16 mapping drift, then rerun the rails suite and the drift check on the new commit, plus the rest of the list.
