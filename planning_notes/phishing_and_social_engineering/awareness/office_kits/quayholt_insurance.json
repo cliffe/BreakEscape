@@ -1170,7 +1170,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca05_done",
               "onceOnly": true,
               "delayMs": 8000,
-              "bark": "Darren, have you just sent me a sign-in link? It's gone to the whole claims team."
+              "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
             },
             {
               "_kitKey": "chg_ca05_done",
