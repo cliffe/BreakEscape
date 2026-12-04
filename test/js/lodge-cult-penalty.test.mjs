@@ -242,7 +242,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
         }
         if (a) want.push("Narrator: Prof. Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out while the stairs are still dry."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);

@@ -97,7 +97,7 @@ Narrator: Dagon has fed on every mistake tonight:
 { eh_end_b:
     Narrator: Delphine Oduya's umbrella, fetched.
 }
-Handler: It's fed. That's it, then. Get out while the stairs are still dry.
+Handler: It's fed. That's it, then. Get out before the sea comes up those stairs.
 #set_global:lodge_lost:true
 #exit_conversation
 -> DONE

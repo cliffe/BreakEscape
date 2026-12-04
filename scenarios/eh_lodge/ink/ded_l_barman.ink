@@ -126,7 +126,7 @@ Kwame Mensah: Forgotten already.
 }
 { stopping:
 - Kwame Mensah: Everyone here is a bit odd. That's why they joined. The sea gets into people.
-- Kwame Mensah: The members whisper about the undercroft. I don't go down there. Nobody asks me to.
+- Kwame Mensah: The members whisper about the undercroft. Ask what's kept down there, and the whole bar goes quiet. I stopped asking.
 - Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
 }
 -> hub.topics

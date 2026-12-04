@@ -140,7 +140,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { unnamed_count() != last_unnamed:
     ~ last_unnamed = unnamed_count()
     { last_unnamed:
-    - 0: Every member has a verdict. Whatever's under that chapel is waiting on you now.
+    - 0: Every member has a verdict. Whatever's waiting below is waiting on you now.
     - 5: Nobody's named yet.
     - else: Some faces on the board still have no verdict.
     }
@@ -171,7 +171,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 
 === tips ===
 // Follows progress (dialog R1 E4): the tips run in order, but once a call is made or the rite mark has passed, the
-// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip repeats.
+// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip is the favours tip; on repeat reads it folds to a one-liner that restates the favour rule.
 { calls_made() or doom_threshold_rite:
     { not forum: -> forum }
     { not key: -> key }
@@ -199,7 +199,7 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 
 = favours
 { favours > 1:
-    You've had all my wisdom. The rest is on your board, and in their pockets.
+    You've had all my wisdom. Favours only for the cleared. The rest is on your board, and in their pockets.
     -> hub.choices
 }
 Members will ask favours. A favour earns you a tip or a tool, never an answer about them.

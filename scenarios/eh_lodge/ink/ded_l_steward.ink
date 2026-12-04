@@ -65,7 +65,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 }
 { not gwen_clear_noted and (deduction_outcome_ded_l_quayle == "right_clear" or deduction_outcome_ded_l_menon == "right_clear" or deduction_outcome_ded_l_oduya == "right_clear" or deduction_outcome_ded_l_wrona == "right_clear" or deduction_outcome_ded_l_hargreaves == "right_clear"):
     ~ gwen_clear_noted = true
-    Gwen Pryce: Somebody stood up for a member tonight. Nice to see, love.
+    Gwen Pryce: Word is somebody vouched for one of ours tonight. That's kind of them, love.
 }
 { doom_threshold_robes and not gwen_robes_noted:
     ~ gwen_robes_noted = true

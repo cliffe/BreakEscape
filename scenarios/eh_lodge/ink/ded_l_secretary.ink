@@ -32,7 +32,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
     {
     - lodge_vestry_print == "lodge_print_c" and not siobhan_print_noted:
         ~ siobhan_print_noted = true
-        Siobhan Doyle: The vestry log says I went in just now. I was nowhere near it. Ravi's reader, I suppose.
+        Siobhan Doyle: The vestry log says I went in just now. I never set foot in it. Ravi's reader, I suppose.
     - doom_threshold_stirs and not siobhan_tide_noted:
         ~ siobhan_tide_noted = true
         Siobhan Doyle: The cellar's damp, the phones are crackling, and Ravi says it's fine. Still a normal Members' Night, apparently.

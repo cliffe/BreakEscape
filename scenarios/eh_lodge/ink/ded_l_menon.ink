@@ -66,10 +66,10 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
 - lodge_vestry_print == "lodge_print_b" and not menon_print_noted:
     ~ menon_print_noted = true
-    Ravi Menon: Weird. The vestry log has me going in just now. I was nowhere near it. Must be the reader. Probably.
+    Ravi Menon: Weird. The vestry log has me going in just now. I didn't. Must be the reader. Probably.
 - doom_threshold_stirs and not menon_tide_noted:
     ~ menon_tide_noted = true
-    Ravi Menon: The projector's humming in a key I don't like. Not technical, but it should be.
+    Ravi Menon: The projector's humming in a key I don't like. That's no technical term, but it should be.
 - else:
     Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
 }
