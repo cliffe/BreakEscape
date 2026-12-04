@@ -64,7 +64,8 @@ VAR victoria_choice_made = false
 // (phone-chat-conversation.js syncItemsToInk). HaX holds one keycard, the KO relay copy, so this reads
 // "the relay copy has not reached the kit".
 VAR has_keycard = false
-VAR mission_phase = "act1_meeting" // Synced scenario global: the KO relay mapping only fires outside act2_infiltration
+VAR mission_phase = "act1_meeting" // Synced scenario global (the KO also moves it to act2_infiltration; nothing here gates on it any more)
+VAR relay_card_sent = false // S9 recheck: set in the give knots, so report_progress claims the card only when a give ran
 VAR relay_card_received = false // Synced scenario global: set by the pickup of HaX's relayed card (S9)
 
 // ---- Field-guide exposure flags (offered synced; given tracked locally) ----
@@ -123,7 +124,7 @@ VAR hint_guard_hostile_given = false
     -> DONE
 // Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
 // (or the page reloaded before the give landed) the item is still held, so ask again from here.
-+ {victoria_ko and mission_phase != "act2_infiltration" and not victoria_card_cloned and not relay_card_received and has_keycard} [Her card never reached my kit. Can you send it again?]
++ {victoria_ko and not victoria_card_cloned and not relay_card_received and has_keycard} [Her card never reached my kit. Can you send it again?]
     -> resend_ko_card
 // Pass 5 (P3-19): the four calls now arrive as texts the player clicks; a missed or
 // dismissed text would lose the call for good, so the hub offers it again (m02 pattern).
@@ -377,7 +378,16 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         -> report_end
     }
     { victoria_ko:
-        Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+        // S9 recheck: claim the copy only when a give ran (or the pickup landed); else say it is still with HaX.
+        { relay_card_sent or relay_card_received:
+            Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
+        - else:
+            { has_keycard:
+                Nightshade's copy of her card hasn't reached your kit. Ask me to send it again. Then step out into the main hallway: that ends the day.
+            - else:
+                Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
+            }
+        }
         -> report_end
     }
     { reception_badge_cloned or receptionist_ko:
@@ -607,6 +617,7 @@ Base64 first, then whatever's under it. Message me when it reads.
 === on_victoria_ko_card ===
 #speaker:agent_0x99
 #give_item:keycard:relayed_executive_keycard
+~ relay_card_sent = true
 Well. That's one way to end a job interview.
 If her card's come loose, leave it where it fell -- it's evidence.
 Nightshade lifted its keys from the reader logs and built you a working copy.
@@ -625,6 +636,7 @@ Step out into the main hallway before anyone finds her. That ends the day; come 
     -> relay_card_done
 }
 #give_item:keycard:relayed_executive_keycard
+~ relay_card_sent = true
 Sending the copy again. Check your kit.
 -> relay_card_done
 

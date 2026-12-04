@@ -1281,9 +1281,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "completeTask": "clone_rfid_card"
             },
             {
-              "_comment": "D3: knocked out before her card was cloned. Her physical card should now drop (engine 18237332), but HaX still hands over a working copy by phone so the server room stays reachable whatever the drop does.",
+              "_comment": "S9 recheck: the condition reads victoria_card_cloned, not mission_phase. The sibling clone_rfid_card handler moves mission_phase to act2_infiltration in the same KO, and a phone chat held by the fight is re-checked against its condition when it opens, so a phase test dropped the relay. D3: knocked out before her card was cloned. Her physical card should now drop (engine 18237332), but HaX still hands over a working copy by phone so the server room stays reachable whatever the drop does.",
               "eventPattern": "npc_ko:victoria_sterling",
-              "condition": "globalVars.mission_phase !== 'act2_infiltration'",
+              "condition": "globalVars.victoria_card_cloned !== true",
               "onceOnly": true,
               "targetKnot": "on_victoria_ko_card",
               "conversationMode": "phone-chat"
