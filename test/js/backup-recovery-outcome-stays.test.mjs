@@ -24,6 +24,9 @@ base = base.split("'../../utils/display-dashes.js'").join(`'${dashes}'`).split("
 let src = read('minigames/backup-recovery/backup-recovery-minigame.js');
 src = src.split("'../framework/base-minigame.js'").join(`'${dataUrl(base)}'`).split("'../../utils/display-dashes.js'").join(`'${dashes}'`);
 const { BackupRecoveryMinigame } = await import(dataUrl(src));
+// The real manager, over the same (single) base module instance, for the forced-close test
+const manager = read('minigames/framework/minigame-manager.js').split("'./base-minigame.js'").join(`'${dataUrl(base)}'`);
+const { MinigameFramework: RealFramework } = await import(dataUrl(manager));
 
 const SOURCES = [
     { id: 'ransom_payment', name: 'Ransom', compromised: false, etaHours: 1, outcomeTone: 'warning',
@@ -34,12 +37,13 @@ const SOURCES = [
     { id: 'tape_wiped', name: 'Tape', compromised: true, etaHours: null }
 ];
 
-let emitted, completes, ended, notes, timers, realSetTimeout;
+let emitted, completes, ended, notes, timers, timerFns, realSetTimeout, announced;
 function setup(sourceId) {
-    emitted = []; completes = 0; ended = []; notes = []; timers = [];
+    emitted = []; completes = 0; ended = []; notes = []; timers = []; timerFns = []; announced = [];
+    window.announceNoteAdded = (t) => { announced.push(t); return true; };
     window.gameState = { globalVariables: { network_isolated: true } };
     window.eventDispatcher = { emit: (name, data) => emitted.push([name, data?.name ?? data?.success]) };
-    window.addNote = (...a) => notes.push(a);
+    window.addNote = (...a) => { notes.push(a); return { read: false }; };
     const mg = Object.create(BackupRecoveryMinigame.prototype);
     Object.assign(mg, {
         container: {}, params: {}, sources: SOURCES, selectedSourceId: sourceId, lockedSourceId: null,
@@ -51,7 +55,7 @@ function setup(sourceId) {
     mg.complete = (s) => { completes++; origComplete(s); };
     // Count timers set by the outcome screen: none may close the console
     realSetTimeout = globalThis.setTimeout;
-    globalThis.setTimeout = (fn, ms) => { timers.push(ms); return 0; };
+    globalThis.setTimeout = (fn, ms) => { timers.push(ms); timerFns.push(fn); return 0; };
     return mg;
 }
 const teardown = () => { globalThis.setTimeout = realSetTimeout; };
@@ -65,7 +69,12 @@ for (const source of SOURCES) {
             assert.match(mg.gameContainer.innerHTML, /backup-recovery-header/);
             assert.equal(completes, 0, 'complete not called by the outcome screen');
             assert.deepEqual(ended, []);
-            assert.ok(!timers.some((ms) => ms === 2500), 'no 2.5 s close timer');
+            // Whatever timers the screen set (the delayed reinfection), none may complete or end
+            // the console, even when every one of them fires
+            timerFns.forEach((fn) => fn());
+            assert.equal(completes, 0, 'no timer completes the minigame');
+            assert.deepEqual(ended, [], 'no timer ends the minigame');
+            assert.ok(!timers.includes(2500), 'no 2.5 s close timer');
             assert.ok(!/<button/.test(mg.gameContainer.innerHTML), 'no OK or Cancel button on the panel');
         } finally { teardown(); }
     });
@@ -121,4 +130,56 @@ test('the outcome header goes to the notepad once, with the detail', () => {
         assert.match(notes[0][0], /^RESTORE INITIATED .+ KEY SUPPLIED BY THE ATTACKER$/);
         assert.match(notes[0][1], /The key works\./);
     } finally { teardown(); }
+});
+
+test('the notepad line is announced as a new note', () => {
+    const mg = setup('ransom_payment');
+    try {
+        mg.handleConfirm();
+        assert.equal(announced.length, 1);
+        assert.equal(announced[0], notes[0][0]);
+    } finally { teardown(); }
+});
+
+test('a forced end through the real endMinigame keeps the success, once', () => {
+    const mg = setup('ransom_payment');
+    const completed = [];
+    mg.params = { onComplete: (ok, res) => completed.push(ok) };
+    mg.container = { hasAttribute: () => true };
+    mg.cleanup = () => {};
+    window.resumeKeyboardInput = () => {};
+    const savedDoc = globalThis.document;
+    globalThis.document = { querySelector: () => null, querySelectorAll: () => [] };
+    try {
+        mg.handleConfirm();
+        RealFramework.currentMinigame = mg;
+        RealFramework.endMinigame(false); // a hit, a displacing chat or forceCloseMinigame
+        assert.deepEqual(completed, [true], 'onComplete(true) once');
+        RealFramework.endMinigame(false); // nothing left to end
+        assert.deepEqual(completed, [true]);
+    } finally { teardown(); globalThis.document = savedDoc; }
+});
+
+test('reopening after the restore (choice locked, before the X): closing still completes success', () => {
+    const mg = setup('ransom_payment');
+    const proto = Object.getPrototypeOf(BackupRecoveryMinigame.prototype);
+    const realInit = proto.init;
+    proto.init = function () { this.container = { className: '' }; this.gameContainer = { className: '' }; this.headerElement = { style: {} }; };
+    try {
+        window.gameState.globalVariables.backup_recovery_source = 'ransom_payment';
+        mg.params = { sources: SOURCES }; mg.sources = undefined; mg.choiceLocked = false; mg._successPending = false;
+        mg.render = () => {};
+        mg.init();
+        assert.equal(mg.choiceLocked, true);
+        assert.equal(mg.resolveEarlyClose(false), true, 'a close counts as the success');
+        // a fresh console (no choice yet) is not pending
+        window.gameState.globalVariables.backup_recovery_source = null;
+        teardown();
+        const fresh = setup('ransom_payment');
+        fresh.render = () => {};
+        fresh.params = { sources: SOURCES }; fresh._successPending = false;
+        fresh.init();
+        assert.equal(fresh.choiceLocked, false);
+        assert.equal(fresh.resolveEarlyClose(false), false);
+    } finally { proto.init = realInit; teardown(); }
 });

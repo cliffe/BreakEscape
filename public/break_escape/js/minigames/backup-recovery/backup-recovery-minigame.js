@@ -113,6 +113,9 @@ export class BackupRecoveryMinigame extends MinigameScene {
             && this.sources.some((source) => source.id === persistedSourceId);
         this.lockedSourceId = hasValidPersistedSource ? persistedSourceId : null;
         this.choiceLocked = !!this.lockedSourceId;
+        // A reload after the restore, before the X: the decision is already made, so closing
+        // the console still counts as the success it is.
+        if (this.choiceLocked) this.markSuccessPending();
 
         if (this.lockedSourceId && this.sources.some((source) => source.id === this.lockedSourceId)) {
             this.selectedSourceId = this.lockedSourceId;
@@ -428,11 +431,13 @@ export class BackupRecoveryMinigame extends MinigameScene {
         // Keep a record of the outcome on the player's notepad, where they can reread it.
         if (typeof window.addNote === 'function') {
             try {
-                window.addNote(
-                    displayDashes(String(headerText)),
+                const noteTitle = displayDashes(String(headerText));
+                const added = window.addNote(
+                    noteTitle,
                     [statusText, ...bullets].map((line) => displayDashes(String(line))).join('\n'),
                     false
                 );
+                if (added && added.read !== true) window.announceNoteAdded?.(noteTitle);
             } catch (err) {
                 console.error('backup recovery outcome note failed:', err);
             }
