@@ -44,9 +44,14 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
     const st = z.find((m) => m.targetKnot === 'set_trap');
     assert.deepEqual(st.setGlobal, { ca20_trap_on: true });
-    assert.equal(z[z.length - 2].completeTask, 'plant_the_box');
-    assert.equal(z[z.length - 1].skipTask, 'plant_the_box');
-    assert.equal(z.length - 2, 31, 'new mappings are appended after the 31 that were there');
+    const ci = z.findIndex((m) => m.completeTask === 'plant_the_box');
+    assert.equal(ci, 31, 'the plant mappings are appended after the 31 that were there');
+    assert.equal(z[ci + 1].skipTask, 'plant_the_box');
+    // regate2: three more appended after them (sign_in_planted pick, café aim unlock, café task complete)
+    assert.equal(z[ci + 2].setGlobal.ca20_wifi_pick, 'sign_in_planted');
+    assert.equal(z[ci + 3].unlockAim, 'cafe_morning_aim');
+    assert.equal(z[ci + 4].completeTask, 'cafe_morning_task');
+    assert.equal(z.length, ci + 5);
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
