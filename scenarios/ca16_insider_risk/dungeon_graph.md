@@ -9,19 +9,19 @@ You're at Quayholt Insurance. Insider risk is harm that comes from people who al
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 4 (3 optional) |
+| Total tasks | 5 (4 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 2 |
 | Puzzle graph nodes / edges | 2 / 1 |
-| Story graph nodes / edges | 3 / 1 |
+| Story graph nodes / edges | 4 / 2 |
 
 ## Critical Path
 
 1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**episode world beat → Out in the office**
+**episode step away → Out in the office**
 
 ## How to Read These Diagrams
 
@@ -103,11 +103,14 @@ flowchart TD
   aim_leaver_week_aim{{"Handle the leaver week"}}
   aim_leaver_desk_aim{{"Out in the office"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
+  story_episode_step_away -.->|unlockAim| aim_leaver_desk_aim
 
   class aim_leaver_week_aim aim
-  class aim_leaver_desk_aim,story_episode_world_beat critical
+  class aim_leaver_desk_aim,story_episode_step_away critical
+  class story_episode_world_beat action
 ```
 
 ## Story + Puzzle (Integrated)
@@ -140,13 +143,16 @@ flowchart TD
   aim_leaver_week_aim{{"Handle the leaver week"}}
   aim_leaver_desk_aim{{"Out in the office"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   training_room --> open_plan
   story_episode_world_beat -.->|unlockAim| aim_leaver_desk_aim
+  story_episode_step_away -.->|unlockAim| aim_leaver_desk_aim
 
   class training_room,open_plan room
   class aim_leaver_week_aim aim
-  class aim_leaver_desk_aim,story_episode_world_beat critical
+  class aim_leaver_desk_aim,story_episode_step_away critical
+  class story_episode_world_beat action
   class node_start start
 ```
 
