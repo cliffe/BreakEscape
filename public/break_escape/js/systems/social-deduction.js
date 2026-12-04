@@ -285,6 +285,17 @@ function evaluateCtx(ctx) {
     return out;
 }
 
+/**
+ * The profile ids a call was settled on by counting alone (the "Deduced" stamp, plan section 11.8): the `T`
+ * profiles of an evaluation that is guilty, decided by count (the reduced evaluation was still open) and has a
+ * matched profile. The guiltyCount override sets matched to null, so a guilty-count-only call gets none.
+ * Pure; a test-only export (the server computes it at the call, the client reads cv.deduced).
+ */
+export function countLines(e) {
+    if (!e || e.status !== STATUS.GUILTY || e.decidedBy !== 'count' || e.matched === null || e.matched === undefined) return [];
+    return Object.keys(e.profiles || {}).filter((id) => e.profiles[id] === 'T');
+}
+
 /** Every suspect's evaluation for a held set: { <sid>: { status, profiles, matched, byCount, decidedBy } }. */
 export function evaluateAll(heldIds, deduction, intelFacts) {
     assertProfiles(deduction);
