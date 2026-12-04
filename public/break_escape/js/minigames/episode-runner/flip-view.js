@@ -202,7 +202,10 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     const next = el('button', 'aw-button aw-continue', str(strings, 'continue'));
     next.type = 'button';
     next.addEventListener('click', () => { if (typeof onContinue === 'function') onContinue(); });
-    root.appendChild(next);
+    // The row is a sticky footer inside the kiosk's scroll area (episode-runner.css), so Continue stays in view.
+    const row = el('div', 'aw-continue-row');
+    row.appendChild(next);
+    root.appendChild(row);
     container.appendChild(root);
     const ids = ordered.map((b) => b.id);
     return {
@@ -403,7 +406,10 @@ export function renderFlipView(container, { message = null, page = null, call = 
     const next = el('button', 'aw-button aw-continue', str(strings, 'continue'));
     next.type = 'button';
     next.addEventListener('click', () => { if (typeof onContinue === 'function') onContinue(); });
-    root.appendChild(next);
+    // The row is a sticky footer inside the kiosk's scroll area (episode-runner.css), so Continue stays in view.
+    const row = el('div', 'aw-continue-row');
+    row.appendChild(next);
+    root.appendChild(row);
     container.appendChild(root);
 
     return {
