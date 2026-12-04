@@ -610,12 +610,24 @@ test('snap: out of range is an ordinary floor drop (no into)', () => {
     assert.equal(Object.keys(window.rooms.lab.objects).length, 2, 'the dropped item is in the room');
 });
 
-test('snap: nearest of two receptacles wins', () => {
-    snapWorld({
+test('snap: two receptacles in range: no snap, stays on the floor, toast says to choose', () => {
+    const { w, alerts } = snapWorld({
         far: recObj('far', 100, 120, { label: 'Far' }),
         near: recObj('near', 100, 160, { label: 'Near' })
     });
-    assert.equal(dropInventoryItem(passEl()).into, 'near');
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 3, 'the dropped item is in the room');
+    assert.ok(alerts.some(a => /Choose where it goes/.test(a[0])));
+});
+
+test('snap: two in range but only one accepts the item: that one snaps', () => {
+    snapWorld({
+        a: recObj('a', 100, 120, { label: 'A', accepts: ['other'] }),
+        b: recObj('b', 100, 160, { label: 'B' })
+    });
+    assert.equal(dropInventoryItem(passEl()).into, 'b');
 });
 
 test('snap: a receptacle that does not accept the item is ignored', () => {
