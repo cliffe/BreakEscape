@@ -193,7 +193,10 @@ export function settlePopover(root) {
     const bottom = vh ? Math.min(area.bottom || vh, vh) : (area.bottom || 0);
     box.classList.remove('ded-popover-up');
     box.style.maxHeight = '';
-    const rr = row.getBoundingClientRect();
+    // The icon board anchors the popover to the whole card (the mark cell is too narrow), so measure from that.
+    const oc = box.offsetParent;
+    const anchor = oc && oc !== row && root.contains(oc) && oc.classList && oc.classList.contains('ded-card') ? oc : row;
+    const rr = anchor.getBoundingClientRect();
     const need = box.scrollHeight + 4;
     const below = bottom - rr.bottom;
     const above = rr.top - top;
@@ -238,6 +241,17 @@ export function settlePopover(root) {
         document.removeEventListener('pointerdown', onDown, true);
         document.removeEventListener('click', onDown, true);
     };
+    // A visible way out for touch and keyboard players: Esc and a click outside still close it too.
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.className = 'ded-btn ded-popover-done';
+    done.setAttribute('data-control', 'popover-done');
+    done.textContent = deductionStrings().popoverDone || 'Done';
+    done.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); close(true); });
+    const bar = document.createElement('div');
+    bar.className = 'ded-popover-actions';
+    bar.appendChild(done);
+    box.appendChild(bar);
     if (pop.focus) {
         pop.focus = false;
         const first = box.querySelector('.ded-radio.is-on, .ded-radio, input');

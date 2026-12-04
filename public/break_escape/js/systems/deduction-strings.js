@@ -79,6 +79,7 @@ const TABLE = {
     markedWord: 'marked',
     markUndecided: 'Undecided',
     profilePicker: 'Which profile?',
+    popoverDone: 'Done',
     clearReasons: 'Which clues clear them? (optional: your debrief checks them)',
     clearsByDefault: 'Leaving someone unnamed clears them.',
     lockedMark: 'Verdict given: <noun> (<kind word>)',
