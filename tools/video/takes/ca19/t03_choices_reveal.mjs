@@ -26,13 +26,13 @@ export async function run(page, bridge, mark, { narrowed = false } = {}) {
   await pressButton(page, /Make the choices|Make the calls|Start the choices/); await sleep(1200);
   if (narrowed) await narrow(page, '.epr-kiosk-bezel', 560);
   mark('c1_shown', { tabs: await tabs(page) }); await sleep(700); mark('frame:c1-unpicked'); await sleep(800);
-  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked'); await sleep(1900);
+  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked'); await sleep(300);
   await check(page, mark, 'c1'); await pressButton(page, /^Next/); await sleep(1100);
   await pass(page, /^Close the banner and check/);
   await pass(page, /^Close it without enabling/);
   await pass(page, /^Leave it blocked and tell the service desk/);
   mark('c4_shown'); await sleep(700); mark('frame:c4-unpicked'); await sleep(800);
-  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked'); await sleep(1900); await check(page, mark, 'c5');
+  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked'); await sleep(300); await check(page, mark, 'c5');
   // live before the montage renders: tags hidden, borders and backgrounds neutral, the enable_content and security_alert cards display:none
   await hideText(page, /^Your call/i);
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {

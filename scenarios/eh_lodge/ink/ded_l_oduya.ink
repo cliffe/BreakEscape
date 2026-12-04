@@ -62,7 +62,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - else:
-    Delphine Oduya: {&Kwame's rum is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
+    Delphine Oduya: {&Kwame's coffee is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
 -> topics
 
@@ -88,8 +88,8 @@ Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake 
 
 === oduya_talk_lecture ===
 ~ ded_l_oduya_questions += 1
-Delphine Oduya: Front row, as a benefactor must. Reefs, coral, and a man very much in love with his boat.
-Delphine Oduya: I clapped at the right moments. I've had practice. I've sat through a great many lectures I paid for.
+Delphine Oduya: Front row, as a benefactor must. I clapped at the right moments.
+Delphine Oduya: I've had practice. I've sat through a great many lectures I paid for.
 -> hub.topics
 
 === oduya_talk_society ===
