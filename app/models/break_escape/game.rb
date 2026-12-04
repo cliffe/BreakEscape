@@ -5805,79 +5805,17 @@ module BreakEscape
       self.class.scenario_npc_records(scenario_data)
     end
 
+    # BreakEscape::NpcRecords holds the list (plain Ruby, shared with ServerEvidence.npc_entries).
     def self.scenario_npc_records(data)
-      return [] unless data.is_a?(Hash)
-
-      room_npcs = []
-      rooms = data['rooms']
-      if rooms.is_a?(Hash)
-        rooms.each_value do |room|
-          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
-
-          room['npcs'].each { |npc| room_npcs << npc if npc.is_a?(Hash) }
-        end
-      end
-      room_ids = room_npcs.map { |npc| npc['id'] }
-      room_npcs + headless_npc_records(data).reject { |rec| room_ids.include?(rec['id']) }
+      BreakEscape::NpcRecords.scenario_npc_records(data)
     end
 
-    # Headless NPC records: one per social.characters entry with an emailRecord,
-    # registered with no room and no sprite so mail can reach a character whose
-    # room has not loaded (00 S8, section 9). The record's id is the character's
-    # channels.email; an entry without one has no record. phoneId "mail_only" is
-    # a phone no scenario lists, so the record never shows as a phone contact.
-    HEADLESS_PHONE_ID = 'mail_only'
+    # Headless NPC records: one per social.characters entry with an emailRecord, then the
+    # mailClient contacts with an npc id and an emailRecord (BreakEscape::NpcRecords).
+    HEADLESS_PHONE_ID = BreakEscape::NpcRecords::HEADLESS_PHONE_ID
 
     def self.headless_npc_records(data)
-      social = data.is_a?(Hash) ? data['social'] : nil
-      characters = social.is_a?(Hash) ? social['characters'] : nil
-      characters = {} unless characters.is_a?(Hash)
-
-      characters.filter_map do |_character_id, character|
-        next unless character.is_a?(Hash)
-
-        record = character['emailRecord']
-        record_id = character['channels'].is_a?(Hash) ? character['channels']['email'] : nil
-        next unless record.is_a?(Hash) && record_id.is_a?(String) && !record_id.empty?
-
-        record.merge(
-          'id' => record_id,
-          'displayName' => record['displayName'] || character['displayName'] || record_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end + headless_contact_records(data, characters)
-    end
-
-    # Ink-email correspondents: a social.mailClient.contacts entry with an `npc`
-    # id and an `emailRecord` defines a headless record under that id, with no
-    # social.characters entry. A character's record with the same id wins.
-    def self.headless_contact_records(data, characters)
-      social = data['social']
-      mail_client = social.is_a?(Hash) ? social['mailClient'] : nil
-      contacts = mail_client.is_a?(Hash) ? mail_client['contacts'] : nil
-      return [] unless contacts.is_a?(Array)
-
-      taken = characters.values.filter_map do |ch|
-        ch['channels']['email'] if ch.is_a?(Hash) && ch['emailRecord'].is_a?(Hash) && ch['channels'].is_a?(Hash)
-      end
-      contacts.filter_map do |contact|
-        next unless contact.is_a?(Hash)
-
-        record = contact['emailRecord']
-        npc_id = contact['npc']
-        next unless record.is_a?(Hash) && npc_id.is_a?(String) && !npc_id.empty? && !taken.include?(npc_id)
-
-        taken << npc_id
-        record.merge(
-          'id' => npc_id,
-          'displayName' => record['displayName'] || contact['name'] || npc_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end
+      BreakEscape::NpcRecords.headless_npc_records(data)
     end
 
     # ==========================================

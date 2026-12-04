@@ -557,8 +557,12 @@ lib/break_escape/ops_log_events.rb#profile_owner:
   why: returns the owner whose existence check needs it; the shown name goes through
     profile_shown_name, which gives the profile id for an account-only owner (R1-SERVER6)
 
-lib/break_escape/server_evidence.rb#npc_entries:
+lib/break_escape/npc_records.rb#entries:
   action: keep
-  why: evidence and validator reads; an account named by unlockDoor or unlockable must
-    still count as an NPC opener (stricter), and an account is never met or KO'd so
-    npcMet and npcKo on one stay unmet
+  why: the base list of every NPC record behind Game.scenario_npc_records and ServerEvidence.npc_entries;
+    its readers that decide what a sync or an answer holds (scenario_npc_ids) filter it, and an
+    account named by unlockDoor or unlockable must still count as an NPC opener for evidence (stricter;
+    an account is never met or KO'd, so npcMet and npcKo on one stay unmet)
+lib/break_escape/npc_records.rb#scenario_npc_records:
+  action: keep
+  why: the records of NpcRecords.entries without room ids; same reason as entries
