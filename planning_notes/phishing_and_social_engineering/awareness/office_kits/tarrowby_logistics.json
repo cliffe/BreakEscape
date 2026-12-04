@@ -164,6 +164,29 @@
         "kit_ca06_done": false,
         "kit_ca06_notice_choice": ""
       },
+      "mappings": [
+        {
+          "_kitKey": "ca06_notice_unlock",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_complete",
+          "eventPattern": "global_variable_changed:kit_ca06_done",
+          "condition": "value === true && globalVars.kit_ca06_out === true",
+          "onceOnly": true,
+          "completeTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_skip",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
+          "onceOnly": true,
+          "skipTask": "read_parking_notice"
+        }
+      ],
       "objects": [
         {
           "type": "aw_notice_qr_parking",

@@ -978,7 +978,12 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca06_out": true
-              },
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
               "unlockTask": "read_parking_notice"
             },
             {
