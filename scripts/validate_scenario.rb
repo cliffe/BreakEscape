@@ -8125,12 +8125,14 @@ def check_npc_give_requires(json_data)
       entries << [npc, item, "#{entry[:room] ? "rooms/#{entry[:room]}/npcs" : 'headless'}/#{npc['id']}/itemsHeld[#{i}]"]
     end
   end
+  issues.concat(npc_give_requires_misplaced(json_data))
   return issues if entries.empty?
 
   owned = scenario_server_owned_globals(json_data)
   completed_only = scenario_server_completed_only_tasks(json_data)
   world = BreakEscape::ServerEvidence.object_entries(json_data).select { |e| e[:object]['takeable'] == true }
   start_kit = Array(json_data['startItemsInInventory']).grep(Hash)
+  grants = BreakEscape::DeclaredGrants.for(json_data)
   entries.each do |npc, item, at|
     if item.key?('koDrop') && ![true, false].include?(item['koDrop'])
       issues << "❌ ERROR: #{at}/koDrop: must be true or false."
@@ -8138,6 +8140,20 @@ def check_npc_give_requires(json_data)
     unless item.key?('giveRequires')
       issues << "⚠️ WARNING: #{at}/koDrop: the entry has no giveRequires, so koDrop is never read (it drops on a KO anyway)."
       next
+    end
+
+    if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
+      issues << "⚠️ WARNING: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop is never read."
+    end
+    if /\Anotes\d*\z/.match?(item['type'].to_s) && (item.key?('text') || item.key?('observations'))
+      issues << "⚠️ WARNING: #{at}/giveRequires: the text of a gated note is withheld from the client until the gate is met " \
+                '(textWithheld), so whatever delivers it must read the entry again after the give.'
+    end
+    if BreakEscape::ServerEvidence.holding_ids(item).empty?
+      issues << "⚠️ WARNING: #{at}/giveRequires: the entry has no id or opens_lock, so copies of it cannot be checked."
+    end
+    if item['type'] == 'notepad'
+      issues << "⚠️ WARNING: #{at}/giveRequires: a notepad is always allowed on add, so the gate is never asked."
     end
 
     spec = item['giveRequires']
@@ -8160,12 +8176,80 @@ def check_npc_give_requires(json_data)
       issues << "❌ ERROR: #{at}/giveRequires: a takeable object in rooms/#{e[:room]} has the same id (#{ids.join('/')}), " \
                 'so a take of the world copy bypasses the gate. Keep the pair; resolve it with the mission owner.'
     end
-    next if start_kit.none? { |s| !(BreakEscape::ServerEvidence.holding_ids(s) & ids).empty? }
+    if start_kit.any? { |s| !(BreakEscape::ServerEvidence.holding_ids(s) & ids).empty? }
+      issues << "❌ ERROR: #{at}/giveRequires: startItemsInInventory has the same id (#{ids.join('/')}), so the start kit " \
+                'bypasses the gate.'
+    end
 
-    issues << "❌ ERROR: #{at}/giveRequires: startItemsInInventory has the same id (#{ids.join('/')}), so the start kit " \
-              'bypasses the gate.'
+    # Other copies of the same identity that reach the player without the NPC branch's gate.
+    grants.each do |g|
+      next if (BreakEscape::ServerEvidence.holding_ids(g['item']) & ids).empty?
+
+      issues << "❌ ERROR: #{at}/giveRequires: a declared grant (#{g['path']}) hands over the same id (#{ids.join('/')}), " \
+                'and an add with no source NPC matches the grant first, so it bypasses the gate. ' \
+                'Keep the pair; resolve it with the mission owner.'
+    end
+    npc_item_copies(json_data).each do |copy|
+      next if copy[:item].equal?(item) || (BreakEscape::ServerEvidence.holding_ids(copy[:item]) & ids).empty?
+      next if copy[:item]['giveRequires'] == spec && copy[:via].nil?
+
+      kind = if copy[:via] then "the contents of the NPC-held container #{copy[:via]}"
+      elsif copy[:item]['flagRewards'] then 'a flag station'
+      else 'another NPC entry without the same giveRequires'
+      end
+      issues << "❌ ERROR: #{at}/giveRequires: #{kind} (#{copy[:at]}) has the same id (#{ids.join('/')}), " \
+                'so it hands the item over without this gate. Keep the pair; resolve it with the mission owner.'
+    end
   end
   issues
+end
+
+# giveRequires and koDrop are read only on a room or headless NPC's own itemsHeld entry (a record
+# with an id in rooms.*.npcs or a headless emailRecord). Anywhere else they are ignored, so an
+# author who believes a world object or a nested entry is gated is wrong.
+def npc_give_requires_misplaced(json_data)
+  issues = []
+  keys = %w[giveRequires koDrop]
+  BreakEscape::ServerEvidence.object_entries(json_data).each do |e|
+    found = keys.select { |k| e[:object].key?(k) }
+    next if found.empty?
+
+    issues << "⚠️ WARNING: rooms/#{e[:room]}/objects '#{e[:object]['id'] || e[:object]['name']}': #{found.join('/')} is only read on an NPC itemsHeld entry; " \
+              'on a room object it gates nothing.'
+  end
+  npc_item_copies(json_data).each do |copy|
+    next unless copy[:via]
+
+    found = keys.select { |k| copy[:item].key?(k) }
+    issues << "⚠️ WARNING: #{copy[:at]}: #{found.join('/')} on a nested contents entry is ignored; only a top-level itemsHeld entry is gated." unless found.empty?
+  end
+  [json_data['npcs'], json_data['phoneNPCs']].each do |list|
+    Array(list).grep(Hash).each do |npc|
+      Array(npc['itemsHeld']).grep(Hash).each_with_index do |held, i|
+        found = keys.select { |k| held.key?(k) }
+        issues << "⚠️ WARNING: npcs/#{npc['id']}/itemsHeld[#{i}]: #{found.join('/')} on a top-level npcs record is ignored; the server reads room NPC and headless records only." unless found.empty?
+      end
+    end
+  end
+  issues
+end
+
+# Every NPC itemsHeld entry in the scenario, and every entry nested in one's contents:
+# [{ item:, at:, via: container id or nil }]. Used to find other copies of a gated item.
+def npc_item_copies(json_data)
+  out = []
+  walk = lambda do |list, at, via|
+    Array(list).grep(Hash).each_with_index do |held, i|
+      out << { item: held, at: "#{at}[#{i}]", via: via }
+      walk.call(held['contents'], "#{at}[#{i}]/contents", via || held['id'].to_s)
+    end
+  end
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    where = "#{entry[:room] ? "rooms/#{entry[:room]}/npcs" : 'headless'}/#{npc['id']}/itemsHeld"
+    walk.call(npc['itemsHeld'], where, nil)
+  end
+  out
 end
 
 # Every value of one kind anywhere in a parsed ServerEvidence tree.

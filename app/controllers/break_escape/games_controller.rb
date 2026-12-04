@@ -4006,6 +4006,9 @@ module BreakEscape
         copy['locked'] = false
       end
       @game.send(:filter_requires_and_contents_recursive, copy)
+      # S8 gate keys are read from the scenario, never from the stored copy (review R1 nit)
+      copy.delete('giveRequires')
+      copy.delete('koDrop')
       copy
     end
 

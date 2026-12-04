@@ -234,7 +234,13 @@ export class NPCGameBridge {
     try {
       await window.stateSync?.sync?.();
     } catch (e) { /* the retry still runs */ }
-    return window.addToInventory(tempSprite);
+    // Quiet as well: the bridge's own "Try asking again" is the only alert (review R1 m3).
+    tempSprite._quietRefusal = true;
+    try {
+      return await window.addToInventory(tempSprite);
+    } finally {
+      delete tempSprite._quietRefusal;
+    }
   }
 
   /**
@@ -322,7 +328,9 @@ export class NPCGameBridge {
       // record, because damageNPC does not await its KO POST before npc_ko fires the relay knot.
       // Once refused, wait for every KO POST in flight and one state sync, then ask once more.
       // A forged give fails twice and learns nothing new.
-      if (!addResult || !addResult.ok) {
+      // Only a server refusal of a gated entry is worth a retry (review R1 m2): a network error, a
+      // failure after the server accepted, or an ungated item fails as it always did.
+      if (addResult && !addResult.ok && addResult.reason === 'rejected' && item.giveRequires) {
         addResult = await this._retryGiveAfterKoSync(tempSprite);
       }
 

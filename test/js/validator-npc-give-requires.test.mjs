@@ -123,3 +123,91 @@ test('a start-kit item with the same id is an ERROR', { skip }, () => {
     s.startItemsInInventory = [{ type: 'keycard', id: 'relay_card', name: 'Relay card' }];
     assertHas(errors(check(s)), 'start kit');
 });
+
+// ---- review R1 M2: other copies of a gated identity ------------------------------------------
+
+test('M2: a declared grant (timer give_item) with the same id is an ERROR', { skip }, () => {
+    const s = clean();
+    s.timers = [{ delay: 1000, actions: [{ type: 'give_item', item: { type: 'keycard', id: 'relay_card', name: 'Relay card' } }] }];
+    assertHas(errors(check(s)), 'declared grant');
+});
+
+test('M2: a declared grant matching only by opens_lock is an ERROR', { skip }, () => {
+    const s = clean();
+    held(s).opens_lock = 'vault_key';
+    s.timers = [{ delay: 1000, actions: [{ type: 'give_item', item: { type: 'keycard', id: 'other_id', opens_lock: 'vault_key', name: 'Copy' } }] }];
+    assertHas(errors(check(s)), 'declared grant');
+});
+
+test('M2: another NPC holding the same id without the gate is an ERROR', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'other', displayName: 'Other', npcType: 'person',
+        itemsHeld: [{ type: 'keycard', id: 'relay_card', name: 'Relay card', takeable: true }] });
+    assertHas(errors(check(s)), 'another NPC entry without the same giveRequires');
+});
+
+test('M2: another NPC holding the same id with the same gate raises nothing', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'other', displayName: 'Other', npcType: 'person',
+        itemsHeld: [{ ...held(s) }] });
+    assert.deepEqual(errors(check(s)), []);
+});
+
+test('M2: an NPC-held container whose contents carry the same id is an ERROR', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'carrier', displayName: 'Carrier', npcType: 'person', itemsHeld: [
+        { type: 'briefcase', id: 'case', name: 'Case', takeable: true, contents: [{ type: 'keycard', id: 'relay_card', name: 'Relay card' }] }] });
+    assertHas(errors(check(s)), 'contents of the NPC-held container case');
+});
+
+test('M2: a flag station holding the same id is an ERROR', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs.push({ id: 'station', displayName: 'Station', npcType: 'person', itemsHeld: [
+        { type: 'keycard', id: 'relay_card', name: 'Relay card', flagRewards: ['flag{x}'] }] });
+    assertHas(errors(check(s)), 'a flag station');
+});
+
+// ---- review R1 m4 / m6: keys in places they are ignored --------------------------------------
+
+test('m4: giveRequires on a room object is a WARNING', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.objects = [{ type: 'keycard', id: 'floor_card', name: 'Floor card', takeable: true, giveRequires: { unlocked: 'vault' } }];
+    assertHas(warnings(check(s)), 'on a room object it gates nothing');
+});
+
+test('m4: koDrop on a nested contents entry is a WARNING', { skip }, () => {
+    const s = clean();
+    held(s).contents = [{ type: 'notes', id: 'inner', name: 'Inner', koDrop: true }];
+    assertHas(warnings(check(s)), 'nested contents entry is ignored');
+});
+
+test('m4: giveRequires on a top-level npcs record is a WARNING', { skip }, () => {
+    const s = clean();
+    s.npcs = [{ id: 'ghost', itemsHeld: [{ type: 'keycard', id: 'g', name: 'G', giveRequires: { unlocked: 'vault' } }] }];
+    assertHas(warnings(check(s)), 'top-level npcs record is ignored');
+});
+
+test('m4: koDrop on a koImmune holder is a WARNING', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs[0].koImmune = true;
+    held(s).koDrop = true;
+    assertHas(warnings(check(s)), 'cannot be knocked out');
+});
+
+test('m4: a gated entry with no id or opens_lock is a WARNING', { skip }, () => {
+    const s = clean();
+    delete held(s).id;
+    assertHas(warnings(check(s)), 'no id or opens_lock');
+});
+
+test('m4: a gated notepad is a WARNING', { skip }, () => {
+    const s = clean();
+    held(s).type = 'notepad';
+    assertHas(warnings(check(s)), 'always allowed');
+});
+
+test('m6: a gated note with text is a WARNING about the withheld text', { skip }, () => {
+    const s = clean();
+    Object.assign(held(s), { type: 'notes', text: 'secret' });
+    assertHas(warnings(check(s)), 'textWithheld');
+});

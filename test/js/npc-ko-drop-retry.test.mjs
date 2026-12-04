@@ -167,3 +167,17 @@ test('the KO drop creates the sprite from the held item\'s own sprite', async ()
     await quiet(async () => { sys.setNPCHostile('tess', true); sys.damageNPC('tess', 10_000); await settle(); });
     assert.deepEqual(made, ['usb_stick_red']);
 });
+
+// Server trust S8, review R1 m1: a gated entry (giveRequires, no koDrop) stays with the NPC on a KO,
+// because the server refuses its room add until the gate is met; koDrop: true drops it as normal.
+test('a KO leaves a gated entry with its NPC and drops the ungated and koDrop ones', async () => {
+    const calls = setup('gina', [
+        { id: 'gated_card', type: 'keycard', name: 'Gated card', giveRequires: { unlocked: 'vault' } },
+        { id: 'forced_card', type: 'keycard', name: 'Forced card', giveRequires: { unlocked: 'vault' }, koDrop: true },
+        { id: 'plain_pick', type: 'lockpick', name: 'Lockpick' }
+    ]);
+    await quiet(async () => { sys.setNPCHostile('gina', true); sys.damageNPC('gina', 10_000); await settle(); });
+    const added = calls.filter(c => c[0] === 'add').map(c => c[1]).sort();
+    assert.deepEqual(added, ['forced_card', 'plain_pick']);
+    assert.deepEqual(npcs.get('gina').itemsHeld.map(i => i.id), ['gated_card'], 'the gated entry is still held');
+});

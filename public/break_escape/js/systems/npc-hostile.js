@@ -789,7 +789,11 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     return 0;
   }
   // A re-drop after a reload drops only the items still owed (review R3 m2)
-  const toDrop = Array.isArray(onlyIds) ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id)) : npc.itemsHeld;
+  // A gated entry (giveRequires, no koDrop) stays with the NPC on a KO: the server refuses its room
+  // add until the gate is met, and its koDropPending drops it then (server trust S8, review R1 m1).
+  const toDrop = Array.isArray(onlyIds)
+    ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id))
+    : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true));
   if (toDrop.length === 0) return 0;
 
   // A needs-carried object (NPC_CARRIED_ITEMS_PLAN.md) is not a scenario gift: its live

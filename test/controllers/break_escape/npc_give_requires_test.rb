@@ -1,4 +1,5 @@
 require 'test_helper'
+require 'minitest/mock'
 
 module BreakEscape
   # SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH): an NPC itemsHeld entry with `giveRequires`
@@ -19,6 +20,14 @@ module BreakEscape
     PASS = { 'type' => 'keycard', 'id' => 'colin_pass', 'name' => 'Colin pass', 'takeable' => true,
              'giveRequires' => { 'npcKo' => 'colin' } }.freeze
     NOTE = { 'type' => 'notes', 'id' => 'plain_note', 'name' => 'Plain note', 'takeable' => true }.freeze
+    CASE_CONTENT = { 'type' => 'notes', 'id' => 'case_memo', 'name' => 'Case memo', 'takeable' => true }.freeze
+    CASE = { 'type' => 'briefcase', 'id' => 'carrier_case', 'name' => 'Carrier case', 'takeable' => true,
+             'giveRequires' => GATE, 'contents' => [CASE_CONTENT] }.freeze
+    OPEN_CASE = CASE.merge('id' => 'open_case', 'koDrop' => true,
+                           'contents' => [CASE_CONTENT.merge('id' => 'open_memo', 'name' => 'Open memo')]).freeze
+    SECRET_TEXT = 'The vault code is hidden in this text'.freeze
+    SCRIBE_NOTE = { 'type' => 'notes', 'id' => 'scribe_note', 'name' => 'Scribe note', 'takeable' => true,
+                    'text' => SECRET_TEXT, 'giveRequires' => GATE }.freeze
     UNKNOWN_BODY = 'Item not found in scenario: keycard'.freeze
 
     def scenario
@@ -35,7 +44,11 @@ module BreakEscape
               { 'id' => 'colin', 'displayName' => 'Colin', 'npcType' => 'person', 'position' => { 'x' => 5, 'y' => 3 },
                 'itemsHeld' => [PASS.deep_dup] },
               { 'id' => 'plain', 'displayName' => 'Plain', 'npcType' => 'person', 'position' => { 'x' => 6, 'y' => 3 },
-                'itemsHeld' => [NOTE.deep_dup] }
+                'itemsHeld' => [NOTE.deep_dup] },
+              { 'id' => 'carrier', 'displayName' => 'Carrier', 'npcType' => 'person', 'position' => { 'x' => 7, 'y' => 3 },
+                'itemsHeld' => [CASE.deep_dup, OPEN_CASE.deep_dup] },
+              { 'id' => 'scribe', 'displayName' => 'Scribe', 'npcType' => 'person', 'position' => { 'x' => 8, 'y' => 3 },
+                'itemsHeld' => [SCRIBE_NOTE.deep_dup] }
             ]
           },
           'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'vault_key',
@@ -50,7 +63,7 @@ module BreakEscape
         player: break_escape_demo_users(player),
         scenario: scenario,
         player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby],
-                        'encounteredNPCs' => %w[relay brute colin plain] }.merge(state)
+                        'encounteredNPCs' => %w[relay brute colin plain carrier scribe] }.merge(state)
       )
     end
 
@@ -92,6 +105,17 @@ module BreakEscape
     def room_npc(npc_id)
       get room_game_url(@game, room_id: 'lobby'), as: :json
       response.parsed_body['room']['npcs'].find { |n| n['id'] == npc_id }
+    end
+
+    def container(id)
+      get "/break_escape/games/#{@game.id}/container/#{id}", as: :json
+      response
+    end
+
+    # Opens a carried container the way the client does (the lock check, then the contents)
+    def open_container(id)
+      post unlock_game_url(@game), params: { targetType: 'object', targetId: id, attempt: nil, method: 'unlocked' }, as: :json
+      response
     end
 
     # The body an item that does not exist in the scenario gets
@@ -205,6 +229,121 @@ module BreakEscape
       assert_response :forbidden
       assert_equal [], Array(other.reload.player_state['inventory'])
       assert_nil other.player_state['npc_given_items']&.dig('relay')
+    end
+
+    # ── review R1 ────────────────────────────────────────────────────────
+
+    test 'M1: a forged KO does not release a gated NPC-held container or what it holds' do
+      build
+      forge_ko('carrier')
+      unknown = open_container('no_such_case')
+      res = open_container('carrier_case')
+      assert_equal 422, unknown.status
+      assert_equal 422, res.status, 'the gated container resolves to nothing'
+      refute_includes res.body, 'case_memo'
+      assert_equal 404, container('carrier_case').status
+      assert_equal 422, add(CASE_CONTENT).status, 'its contents cannot be taken either'
+      assert_equal [], inventory_ids
+      assert_equal 422, add(CASE, source: 'carrier').status
+    end
+
+    test 'M1: koDrop: true lets the KO release a gated container and its contents' do
+      build
+      forge_ko('carrier')
+      res = open_container('open_case')
+      assert_equal 200, res.status, res.body
+      assert_equal ['open_memo'], res.parsed_body['contents'].map { |c| c['id'] }
+      assert_equal 200, add(OPEN_CASE['contents'].first).status
+    end
+
+    test 'M1: once the gate is met the KO releases the gated container' do
+      build
+      forge_ko('carrier')
+      open_vault
+      res = open_container('carrier_case')
+      assert_equal 200, res.status, res.body
+      assert_equal ['case_memo'], res.parsed_body['contents'].map { |c| c['id'] }
+    end
+
+    test 'm5: a give naming an NPC that does not hold the item falls through to the gate and is refused' do
+      build
+      body = add(CARD, source: 'plain').parsed_body
+      assert_response :unprocessable_entity
+      assert_equal UNKNOWN_BODY, body['message']
+      assert_equal [], inventory_ids
+      open_vault
+      assert_equal 200, add(CARD, source: 'plain').status, response.body
+    end
+
+    test 'm5: the refusal body without source_npc_id equals the unknown-item body with none' do
+      build
+      body = add(CARD).parsed_body
+      assert_response :unprocessable_entity
+      post inventory_game_url(@game), params: { action_type: 'add', item: { 'type' => 'keycard', 'id' => 'no_such_card', 'name' => 'Nothing' } },
+                                      as: :json
+      assert_response :unprocessable_entity
+      assert_equal response.parsed_body, body.merge('message' => response.parsed_body['message'])
+      assert_equal 'Item not found in scenario: keycard', response.parsed_body['message']
+      assert_equal UNKNOWN_BODY, body['message']
+    end
+
+    test 'm5: the non-KO room-add offer leg refuses an unmet gate and allows a met one' do
+      build
+      held = @game.scenario_data.dig('rooms', 'lobby', 'npcs', 0, 'itemsHeld', 0)
+      @game.stub(:npc_offers_item?, true) do
+        refute @game.npc_room_drop_allowed?('relay', held)
+        open_vault
+        @game.reload
+        assert @game.npc_room_drop_allowed?('relay', held)
+      end
+    end
+
+    test 'm5: a headless record entry is gated the same way' do
+      data = scenario
+      data['social'] = { 'characters' => { 'quill' => { 'displayName' => 'Quill', 'channels' => { 'email' => 'quill_mail' },
+                                                         'emailRecord' => { 'storyPath' => 'scenarios/x/quill_mail.ink',
+                                                                            'itemsHeld' => [CARD.merge('id' => 'quill_card')] } } } }
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: data,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby], 'encounteredNPCs' => [] }
+      )
+      item = CARD.merge('id' => 'quill_card')
+      assert_equal 422, add(item, source: 'quill_mail').status
+      assert_equal UNKNOWN_BODY, response.parsed_body['message']
+      assert_equal [], inventory_ids
+      open_vault
+      assert_equal 200, add(item, source: 'quill_mail').status, response.body
+      assert_equal ['quill_card'], inventory_ids
+    end
+
+    test 'm6: the NPC record sent to the client does not carry the text of an unmet gated note' do
+      build
+      held = room_npc('scribe')['itemsHeld'].find { |i| i['id'] == 'scribe_note' }
+      assert held, 'the entry is still listed'
+      refute_includes response.body, SECRET_TEXT
+      assert_equal true, held['textWithheld']
+      assert_equal 'Scribe note', held['name']
+    end
+
+    test 'm6: the bootstrap payload does not carry the withheld text either' do
+      build
+      get game_url(@game), as: :json
+      refute_includes response.body, SECRET_TEXT
+    end
+
+    test 'm6: the text is served again once the gate is met' do
+      build('unlockedRooms' => %w[lobby vault])
+      room_npc('scribe')
+      assert_includes response.body, SECRET_TEXT
+    end
+
+    test 'nit: the stored inventory copy carries no giveRequires or koDrop' do
+      build('unlockedRooms' => %w[lobby vault])
+      assert_equal 200, add(BADGE, source: 'brute').status, response.body
+      stored = @game.reload.player_state['inventory'].find { |i| i['id'] == 'brute_badge' }
+      scenario_item = stored['scenarioData'].is_a?(Hash) ? stored['scenarioData'] : stored
+      refute scenario_item.key?('giveRequires')
+      refute scenario_item.key?('koDrop')
     end
   end
 end

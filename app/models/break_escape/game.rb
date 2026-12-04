@@ -5669,7 +5669,7 @@ module BreakEscape
 
       given = player_state.is_a?(Hash) ? player_state.dig('npc_given_items', npc['id']) : nil
       Array(given).any? { |g| g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(item, g['type'], g['id'], g['name']) } ||
-        npc_defeated?(npc['id'])
+        (npc_defeated?(npc['id']) && npc_held_item_ko_droppable?(item))
     end
 
     # The scenario copy of every NPC-held container the player can have got: the NPC holds it
@@ -8000,6 +8000,21 @@ module BreakEscape
       obj.is_a?(Hash) && obj['id'].present? && second_step_ids.include?(obj['id'].to_s) && !step_object_open?(obj)
     end
 
+    # Server trust S8 (review R1 m6): an NPC itemsHeld note whose giveRequires is unmet ships without
+    # its text, or a forged client reads what the gate withholds. koDrop entries ship as authored (a
+    # KO releases them). The text comes with the entry once the evidence is on record and the room or
+    # NPC is served again. Copies only: this runs on the filtered client copy.
+    def strip_gated_item_text!(obj)
+      return unless obj.key?('giveRequires') && obj['koDrop'] != true
+      return if npc_give_requires_met?(obj)
+
+      withheld = %w[text observations].select { |k| obj.key?(k) }
+      return if withheld.empty?
+
+      withheld.each { |k| obj.delete(k) }
+      obj['textWithheld'] = true
+    end
+
     def filter_requires_and_contents_recursive(obj)
       case obj
       when Hash
@@ -8012,6 +8027,7 @@ module BreakEscape
         # Every authored capture secret, at any depth (an object's triggerOnInteract, an NPC's
         # usePayload and eventMappings, a held item's actions): served by GET /capture_secrets
         strip_capture_secrets!(obj)
+        strip_gated_item_text!(obj)
 
         # Remove 'requires' for exploitable lock types (key/pin/password)
         # Keep it for biometric/bluetooth/rfid since they reference collectible items, not answers
