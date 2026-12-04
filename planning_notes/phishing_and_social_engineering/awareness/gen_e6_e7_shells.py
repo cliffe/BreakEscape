@@ -446,7 +446,7 @@ EPISODES = {
                    'keywords': ['Smishing', 'QR code phishing', 'Mobile security', 'Security awareness']}],
         'defend': {
             'name': 'Texts and QR codes: your work phone',
-            'brief': "Awareness episode E6, phone only. It's your break at the Shipley depot of Tarrowby Logistics, and six things are waiting on your work phone: texts, two printed notices with QR codes and an email. Some are real and some were built to trick you: decide what to do with each, and report or check anything that doesn't sit right.",
+            'brief': "Phone only. It's your break at the Shipley depot of Tarrowby Logistics, and six things are waiting on your work phone: texts, two printed notices with QR codes and an email. Some are real and some were built to trick you: decide what to do with each, and report or check anything that doesn't sit right.",
             'endGoal': 'Go through the six items on the work phone at the training kiosk.',
             'aim': ('work_phone_aim', 'Check the work phone', 'Go through the six items on the work phone at the training kiosk.'),
             'task': ('check_work_phone', 'Check the work phone'),
@@ -478,7 +478,7 @@ EPISODES = {
                    'keywords': ['Vishing', 'Voice cloning', 'CEO fraud', 'Security awareness']}],
         'defend': {
             'name': 'Voice and the CEO: the finance line',
-            'brief': "Awareness episode E7, phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.",
+            'brief': "Phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.",
             'endGoal': 'Go through the voicemails and emails at the training kiosk.',
             'aim': ('finance_line_aim', 'Cover the finance line', 'Go through the three voicemails and two emails at the training kiosk.'),
             'task': ('check_finance_line', 'Cover the finance line'),

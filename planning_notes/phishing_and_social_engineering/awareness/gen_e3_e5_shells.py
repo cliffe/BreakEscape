@@ -138,7 +138,7 @@ EPISODES = {
                    'keywords': ['Social engineering', 'Vishing', 'MFA fatigue', 'Security awareness']}],
         'defend': {
             'name': 'Helpdesk reset: the service desk queue',
-            'brief': "Awareness episode E3, service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
+            'brief': "Service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.",
             'endGoal': 'Take the three calls and the sign-in prompt at the training kiosk.',
             'aim': ('service_desk_aim', 'Cover the service desk', 'Work through the service desk queue at the training kiosk.'),
             'task': ('work_service_desk_queue', 'Work through the service desk queue'),
@@ -189,7 +189,7 @@ EPISODES = {
                    'keywords': ['Phishing', 'Credential harvesting', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'Sign-in pages: check before you type',
-            'brief': "Awareness episode E5, pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
+            'brief': "Pages only. Five web pages are open, each one reached from a link in an inbox at Quayholt Insurance. Some are real and some were built to collect your password: decide whether you'd sign in, and report anything that doesn't sit right.",
             'endGoal': 'Check the five pages at the training kiosk.',
             'aim': ('signin_pages_aim', 'Check the sign-in pages', 'Check the five pages at the training kiosk.'),
             'task': ('check_signin_pages', 'Check the sign-in pages'),

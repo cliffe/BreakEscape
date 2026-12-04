@@ -734,7 +734,9 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         const own = this.labels;
         const badge = typeof own?.teamBadge === 'string' && own.teamBadge.trim()
             ? own.teamBadge.replace(/\{n\}/g, String(n)) : `Phish stopped for the team: ${n}`;
-        this.teamEl.append(icon('mark-tick'), el('span', 'aw-team-tally-text', badge));
+        // 04-3: no green tick beside a zero, which read as praise after a miss.
+        if (n > 0) this.teamEl.append(icon('mark-tick'));
+        this.teamEl.append(el('span', 'aw-team-tally-text', badge));
         this.teamEl.title = typeof own?.teamBadgeTitle === 'string' && own.teamBadgeTitle.trim()
             ? own.teamBadgeTitle : 'Phish you reported or checked by another route this round';
         this.teamEl.classList.remove('aw-team-pop');
