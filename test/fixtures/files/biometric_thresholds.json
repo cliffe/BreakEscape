@@ -1,0 +1,4 @@
+{
+  "_comment": "Inputs for the biometric threshold parity test (Ruby Game.biometric_threshold vs JS toThreshold).",
+  "inputs": [0.5, 85, 1, 250, 0, 0.6, "0.6", " 0.7 ", "85", null, "", -1, "abc", 0.4, 0.25, 100, 1.0000001, 12.5]
+}

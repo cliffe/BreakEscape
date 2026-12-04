@@ -1258,6 +1258,9 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Server trust S10: the print the reader accepted rides this POST, merged before
+      # validate_unlock because sync_state can lag it; the merge stands if the unlock is refused
+      merge_unlock_biometric_samples!
       # Open before this request: validate_unlock grants it whatever is sent, so the answer
       # must not say which of the sent cards the list admits, or a request per copy would
       # sort the player's copies after the first yes (UX slice 3b R1 m1)
@@ -3441,6 +3444,20 @@ module BreakEscape
         scenario = @game.stored_scenario_data
         @game.merge_biometric_samples!(params[:biometricSamples], scenario: scenario)
       end
+    end
+
+    # Server trust S10: POST /unlock may carry the fingerprint sample the reader accepted
+    # (biometricSamples: [sample]). It goes through the sync path's sanitiser and cap
+    # (merge_biometric_samples!: known owners only, quality clamped, merged by owner, no growth)
+    # and is saved at once, so it stands whether or not the unlock then passes. Runs under
+    # with_game_lock (the unlock action's around_action).
+    def merge_unlock_biometric_samples!
+      samples = params[:biometricSamples]
+      return unless samples.is_a?(Array)
+
+      before = Array(@game.player_state['biometricSamples']).deep_dup
+      @game.merge_biometric_samples!(samples.first(Game::MAX_BIOMETRIC_SAMPLES), scenario: @game.stored_scenario_data)
+      @game.save! if @game.player_state['biometricSamples'] != before
     end
 
     # Serializes all player_state read-modify-write actions for a single game

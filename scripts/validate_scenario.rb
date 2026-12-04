@@ -7910,6 +7910,114 @@ def check_npc_unlock_requires(json_data)
   issues
 end
 
+# SERVER_TRUST_FIX_PLAN.md S10: requiresSample on a biometric lock (room or object). Game#validate_unlock
+# then needs a reached print of a `requires` owner, read from a node with that fingerprintOwner. ERROR when
+# the key is not boolean, sits on a lock that is not biometric, or no `requires` owner has such a node
+# (nothing could ever pass); WARNING for each owner without one (that owner can never pass). Keys that
+# start with "_" are author notes and are skipped on both sides.
+def check_biometric_requires_sample(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  # The server's own walk and rule (Game#fingerprint_node_room): a print node counts only when it sits
+  # under rooms/<id>/..., in startItemsInInventory, or in a top-level NPC that has a roomId. A print
+  # reachable only through a phone NPC or a roomless NPC can never be reached, so it is not an owner here.
+  locks = []
+  owners = Set.new
+  owner_keys = Hash.new { |h, k| h[k] = [] } # owner => key paths of every counted print node
+  BreakEscape::AuthorNotes.each_live(json_data, BreakEscape::ScenarioSchema.root) do |node, _snode, keys|
+    next unless node.is_a?(Hash)
+
+    at = keys.each_with_object(+'') { |k, acc| acc << (k.is_a?(Integer) ? "[#{k}]" : "#{acc.empty? ? '' : '/'}#{k}") }
+    locks << [node, at, keys.dup] if node.key?('requiresSample')
+    next unless node['fingerprintOwner'].is_a?(String)
+
+    reachable =
+      case keys.first
+      when 'rooms', 'startItemsInInventory' then true
+      when 'npcs'
+        npc = keys[1].is_a?(Integer) ? Array(json_data['npcs'])[keys[1]] : nil
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String)
+      else false
+      end
+    next unless reachable
+
+    owners << node['fingerprintOwner']
+    owner_keys[node['fingerprintOwner']] << keys.dup
+  end
+
+  # Ways to open a room that never reach a sample check (R2 MINOR 4): an NPC unlock, a flag reward
+  # or action unlock_door, a prop_door workaround, a gate openFor on a door into the room.
+  npc_targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data)
+  reward_targets = Set.new
+  prop_doors = Set.new
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['type'] == 'unlock_door'
+        t = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first
+        reward_targets << t.to_s if t
+      end
+      prop_doors << node['door'].to_s if node['do'] == 'prop_door' && node['door'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  gated = Set.new
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each_value do |room|
+    next unless room.is_a?(Hash)
+
+    Array(room['doors']).each do |door|
+      next unless door.is_a?(Hash) && door['gate'].is_a?(Hash) && !Array(door['gate']['openFor']).empty?
+
+      gated << door['connectedRoom'].to_s
+    end
+  end
+
+  locks.each do |lock, path, lock_keys|
+    at = "#{path}/requiresSample"
+    value = lock['requiresSample']
+    unless [true, false].include?(value)
+      issues << "❌ ERROR: #{at}: must be true or false (got #{value.inspect})."
+      next
+    end
+    next unless value
+
+    unless lock['lockType'] == 'biometric'
+      issues << "❌ ERROR: #{at}: set on a lock whose lockType is #{lock['lockType'].inspect}, not biometric; the server reads it only on a biometric unlock."
+      next
+    end
+    required = Array(lock['requires']).select { |o| o.is_a?(String) }
+    missing = required.reject { |o| owners.include?(o) }
+    if required.empty? || missing.size == required.size
+      issues << "❌ ERROR: #{at}: no `requires` owner (#{required.join(', ')}) has a node with a matching fingerprintOwner, so no lift could ever pass."
+      next
+    end
+    missing.each do |o|
+      issues << "⚠️ WARNING: #{at}: no node has fingerprintOwner '#{o}', so that owner can never pass requiresSample (the lock opens on the others' prints)."
+    end
+    # A door lock's print inside the room it locks is never counted (the server needs the room reached).
+    if lock_keys.size == 2 && lock_keys.first == 'rooms'
+      counted = (required - missing).flat_map { |o| owner_keys[o] }
+      if counted.all? { |k| k.first(2) == lock_keys }
+        issues << "❌ ERROR: #{at}: every print for #{(required - missing).join(', ')} sits inside room '#{lock_keys[1]}' itself, which the server counts only once that room is reached, so the lock can never pass."
+        next
+      end
+      room_id = lock_keys[1].to_s
+      {
+        'an NPC unlockDoor mapping or `unlockable`' => npc_targets.include?(room_id),
+        'an unlock_door flag reward or action' => reward_targets.include?(room_id),
+        'a prop_door workaround' => prop_doors.include?(room_id),
+        'a door gate openFor' => gated.include?(room_id)
+      }.each do |via, hit|
+        issues << "⚠️ WARNING: #{at}: room '#{room_id}' is opened by #{via}, which opens without a sample (requiresSample is not checked on that route)." if hit
+      end
+    end
+  end
+  issues
+end
+
 # Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
 # forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
 # { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
@@ -10153,6 +10261,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
+  run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }

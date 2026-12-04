@@ -10,7 +10,7 @@
 export const DEFAULT_BIOMETRIC_THRESHOLD = 0.4;
 
 // A threshold may be written 0..1 or as a percentage (85 means 0.85).
-function toThreshold(value) {
+export function toThreshold(value) {
     if (value === null || value === undefined || value === '') return null;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return null;
@@ -61,6 +61,26 @@ export function evaluateBiometricLock({ requires, threshold, samples, chosenSamp
     // Small epsilon so a lift of exactly 0.85 passes an 85% reader despite float error.
     if ((Number(sample.quality) || 0) + 1e-9 < needed) return { result: 'low_quality', sample };
     return { result: 'accepted', sample };
+}
+
+// The sample fields the server's sanitiser reads (Game::BIOMETRIC_SAMPLE_KEYS in
+// app/models/break_escape/game.rb; a Rails test keeps the two lists equal).
+export const BIOMETRIC_SERVER_SAMPLE_KEYS = Object.freeze([
+    'id', 'type', 'owner', 'ownerId', 'ownerName', 'quality', 'rating', 'pattern', 'identified',
+    'sourceObjectId', 'sourceRoomId', 'sourceName', 'surface', 'collectedAt'
+]);
+
+/**
+ * The accepted lift as it rides the unlock POST (server trust S10): only the fields the server
+ * keeps, so the request carries no drawn print or other client-only state. Null for no sample.
+ */
+export function sampleForServer(sample) {
+    if (!sample || typeof sample !== 'object') return null;
+    const out = {};
+    for (const k of BIOMETRIC_SERVER_SAMPLE_KEYS) {
+        if (sample[k] !== undefined) out[k] = sample[k];
+    }
+    return out;
 }
 
 if (typeof window !== 'undefined') {
