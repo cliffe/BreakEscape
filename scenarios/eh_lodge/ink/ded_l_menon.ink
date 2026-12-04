@@ -74,7 +74,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {ded_l_menon_questions > 0 and not deduction_favour_ded_l_menon and not menon_asked and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [Need a hand with anything?] -> menon_favour_ask
 + {menon_asked and lodge_got_cable and not menon_given and not deduction_favour_ded_l_menon and not deduction_closed and deduction_verdict_ded_l_menon != "guilty"} [I've brought your cable.] -> menon_favour_done
-+ {not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
++ {ded_l_menon_questions > 0 and not menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [You keep glancing at the door. Everything okay?] -> menon_worry
 + {menon_worry and deduction_verdict_ded_l_menon == "" and not deduction_closed} [About the forum login.] -> menon_trust_ask
 + {deduction_verdict_ded_l_menon == "" and not deduction_closed} [I know what you are.] -> menon_accuse
 + [I'll let you get on.] -> menon_leave
@@ -125,8 +125,12 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 
 === menon_favour_ask ===
 ~ menon_asked = true
-Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
-Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+{ lodge_got_cable:
+    Ravi Menon: Wait, is that my projector cable? You're a mind-reader. Slide nine thanks you.
+- else:
+    Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
+    Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -141,7 +145,7 @@ Narrator: Give Ravi his cable?
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
-Narrator: He leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

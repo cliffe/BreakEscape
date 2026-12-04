@@ -75,7 +75,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
 + {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
-+ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
++ {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
 + {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -126,8 +126,12 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 
 === wrona_favour_ask ===
 ~ wrona_asked = true
-Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
-Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+{ lodge_got_tin:
+    Tomasz Wrona: That is my tin in your hand. Good. The terrace is waiting.
+- else:
+    Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
+    Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -142,7 +146,7 @@ Narrator: Give Tomasz his tobacco tin?
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: He leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:

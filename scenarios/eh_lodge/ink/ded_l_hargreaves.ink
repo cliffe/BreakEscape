@@ -75,7 +75,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {ded_l_hargreaves_questions > 0 and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [Do you need help with anything?] -> hargreaves_favour_ask
 + {hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [I've brought your notebook.] -> hargreaves_favour_done
-+ {not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
++ {ded_l_hargreaves_questions > 0 and not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
 + {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
 + {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are.] -> hargreaves_accuse
 + [I'll let you get back to it.] -> hargreaves_leave
@@ -126,8 +126,12 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 
 === hargreaves_favour_ask ===
 ~ hargreaves_asked = true
-Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
-Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
+{ lodge_got_notebook:
+    Mei Lin Hargreaves: That's my notebook! How did you... never mind. Can I have it?
+- else:
+    Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
+    Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -142,7 +146,7 @@ Narrator: Give Mei Lin her notebook?
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
-Narrator: She leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:

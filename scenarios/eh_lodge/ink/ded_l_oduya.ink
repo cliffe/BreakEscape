@@ -75,7 +75,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {ded_l_oduya_questions > 0 and not deduction_favour_ded_l_oduya and not oduya_asked and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [Can I do anything for you tonight?] -> oduya_favour_ask
 + {oduya_asked and lodge_got_umbrella and not oduya_given and not deduction_favour_ded_l_oduya and not deduction_closed and deduction_verdict_ded_l_oduya != "guilty"} [I've brought your umbrella.] -> oduya_favour_done
-+ {not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
++ {ded_l_oduya_questions > 0 and not oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [Something's bothering you, isn't it?] -> oduya_worry
 + {oduya_worry and deduction_verdict_ded_l_oduya == "" and not deduction_closed} [About your buyer.] -> oduya_trust_ask
 + {deduction_verdict_ded_l_oduya == "" and not deduction_closed} [I know what you are.] -> oduya_accuse
 + [I'll leave you to your drink.] -> oduya_leave
@@ -126,8 +126,12 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 
 === oduya_favour_ask ===
 ~ oduya_asked = true
-Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
-Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
+{ lodge_got_umbrella:
+    Delphine Oduya: Is that my umbrella you're carrying? How very enterprising.
+- else:
+    Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
+    Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -142,7 +146,7 @@ Narrator: Give Delphine her umbrella?
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
-Narrator: She leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

@@ -22,6 +22,7 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR lodge_favour_warned = false // Synced scenario global: set at the first favour ask anywhere; read here for the cloakroom choice (M1)
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -36,7 +37,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 { eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
     { not gwen_keys_given:
-        Gwen Pryce: And I'm keeping my keys on me. Sorry.
+        Gwen Pryce: And I'm keeping my keys on me. Sorry. That hatch lock's older than I am, mind.
     }
 - else:
     Gwen Pryce: Hello again, love. Need anything?
@@ -48,6 +49,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 + {not se_intel_lodge_hargreaves_where} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Has anything been handed in?] -> gwen_lost_property
 + [Where can I get something to eat?] -> gwen_food
++ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
 + {not eh_circle_warned and not gwen_keys_given} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
@@ -72,7 +74,7 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
 ~ gwen_keys_given = true
 { has_key:
     #give_item:key:lodge_gwen_keys
-    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch.
+    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch. Saves me the stairs.
 - else:
     Gwen Pryce: Kind of you, love, but I've mislaid my keys. Again.
 }
