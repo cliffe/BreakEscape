@@ -4,7 +4,8 @@ module BreakEscape
   # Server trust S3, sis01 half, against the REAL sis01_healthcare scenario file (not a fixture).
   # Its ncsc_debrief aim requires `roomUnlocked: it_security_office` (rfid, ravi_rfid_card from Sarah).
   # Every honest route to the debrief passes that door (tmp/handover/sis01_trust/SLICE_NOTES.md), so:
-  #   - a forged run of task POSTs plus /conclude is refused and its score is capped at 99 (S2);
+  #   - a forged run of task POSTs plus /conclude that never unlocks the office is refused and capped at 99 (S2);
+  #     the gate does not stop the card-plus-rfid-POST forge below (Sarah's card is free)
   #   - each honest ending still concludes and scores 100 through the real endpoints;
   #   - the short forge sequence (card, real rfid unlock, tasks, conclude) still concludes. That is the
   #     documented residue (SERVER_TRUST_FIX_PLAN.md section 1, sis01), NOT a regression: the server
@@ -56,6 +57,16 @@ module BreakEscape
       post unlock_game_url(game), params: { targetType: 'door', targetId: room, method: 'unlocked' }, as: :json unless room == 'ward_7'
       get room_game_url(game, room_id: room)
       assert_response :success, "#{room}: #{response.body}"
+    end
+
+    # Gap D used to serve major_incident_room (no lock) to a forger and mark Priya met. Its only
+    # neighbour is the locked office, so the door POST is refused (lockless door reach) and the room
+    # is not served; the forger's task POSTs below then run without it.
+    def forged_visit_refused(game)
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'major_incident_room', method: 'unlocked' }, as: :json
+      assert_response :unprocessable_entity
+      get room_game_url(game, room_id: 'major_incident_room')
+      assert_response :forbidden
     end
 
     def post_every_task(game)
@@ -120,10 +131,11 @@ module BreakEscape
 
     test 'a forged run (room visits, every task POST, conclude) is refused and the score is capped at 99' do
       game = new_game
-      visit(game, 'major_incident_room') # gap D: serves the unlocked room and marks Priya met
+      forged_visit_refused(game) # lockless door reach: the door of the unlocked room is refused now
       post_every_task(game)
-      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status'),
-                   'the forged tasks do complete'
+      # Priya was never served, so her debrief task no longer completes for the forger either
+      refute_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status'),
+                   'attend_debrief needs the unserved room'
       refute_includes game.player_state['unlockedRooms'], ROOM
       before = @completions
 
@@ -141,9 +153,32 @@ module BreakEscape
       assert_capped(game, 'forged')
     end
 
+    # The old gap D state: before the lockless door reach gate a forger got major_incident_room served
+    # and attend_debrief completed. Seed that state directly (no honest or forged route reaches it now)
+    # so the 99 cap is proved by the evidence gate and not by an incomplete task.
+    test 'every task complete including attend_debrief, office never unlocked: gated, refused, capped at 99' do
+      game = new_game
+      post_every_task(game)
+      state = game.reload.player_state.deep_dup
+      state['objectivesState'] ||= {}
+      tasks = (state['objectivesState']['tasks'] ||= {})
+      tasks['attend_debrief'] = (tasks['attend_debrief'] || {}).merge('status' => 'completed')
+      state['unlockedRooms'] = (Array(state['unlockedRooms']) + ['major_incident_room']).uniq
+      game.update_column(:player_state, state)
+      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status')
+      refute_includes game.player_state['unlockedRooms'], ROOM
+
+      body = conclude(game)
+
+      assert_equal false, body['success']
+      assert_equal MISSING, body['missing']
+      assert_equal 'in_progress', body['status']
+      assert_capped(game, 'all tasks, office locked')
+    end
+
     test 'forged task POSTs alone (no conclude) also stay capped at 99 under every policy' do
       game = new_game
-      visit(game, 'major_incident_room')
+      forged_visit_refused(game)
       post_every_task(game)
       assert_capped(game, 'tasks only')
     end
