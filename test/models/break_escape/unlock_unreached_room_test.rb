@@ -27,7 +27,14 @@ module BreakEscape
               { 'id' => 'office_laptop', 'type' => 'laptop', 'name' => 'Laptop',
                 'locked' => true, 'lockType' => 'password', 'requires' => 'CascadeWindow19' },
               { 'id' => 'gift_case', 'type' => 'briefcase', 'name' => 'Gift case', 'takeable' => true,
-                'locked' => true, 'lockType' => 'pin', 'requires' => '2468' }
+                'locked' => true, 'lockType' => 'pin', 'requires' => '2468',
+                'contents' => [{ 'id' => 'inner_box', 'type' => 'safe', 'name' => 'Inner box',
+                                 'locked' => true, 'lockType' => 'pin', 'requires' => '1111' }] },
+              { 'id' => 'office_drawer', 'type' => 'filing_cabinet', 'name' => 'Drawer',
+                'contents' => [{ 'id' => 'secret_note', 'type' => 'notes', 'name' => 'Secret', 'text' => 'TOPSECRET' }] },
+              { 'type' => 'phone', 'name' => 'Work Phone', 'takeable' => true,
+                'locked' => true, 'lockType' => 'pin', 'requires' => '8642' },
+              { 'id' => 'reward_safe', 'type' => 'safe', 'name' => 'Reward safe', 'locked' => true, 'lockType' => 'flag' }
             ]
           },
           'lobby' => {
@@ -35,7 +42,11 @@ module BreakEscape
             'connections' => { 'west' => 'reception' },
             'objects' => [
               { 'id' => 'lobby_box', 'type' => 'safe', 'name' => 'Lobby box',
-                'locked' => true, 'lockType' => 'pin', 'requires' => '1357' }
+                'locked' => true, 'lockType' => 'pin', 'requires' => '1357' },
+              { 'type' => 'phone', 'name' => 'Work Phone', 'takeable' => true,
+                'locked' => true, 'lockType' => 'pin', 'requires' => '1111' },
+              { 'id' => 'reward_station', 'type' => 'flag-station', 'name' => 'Station',
+                'flagRewards' => { 'FLAG{OPEN_SAFE}' => { 'type' => 'unlock_object', 'objectId' => 'reward_safe' } } }
             ]
           }
         }
@@ -127,6 +138,101 @@ module BreakEscape
 
       assert_not game.object_room_unreached?('office_safe')
       assert_nil game.pin_cracker_feedback('object', 'office_safe', '0000'), 'route-room rule still hides pips'
+    end
+
+    # ---- Review R1 ----
+
+    test 'B1: flag_reward does not open an unlocked container in an unopened room' do
+      game = build
+
+      assert_not game.validate_unlock('object', 'office_drawer', nil, 'flag_reward')
+      assert_not game.validate_unlock('object', 'no_such_drawer', nil, 'flag_reward'), 'baseline: an invented id'
+    end
+
+    test 'B1: a claimed reward still opens its object in an unopened room, remotely' do
+      game = build(extra: { 'flag_rewards_claimed' => ['FLAG{OPEN_SAFE}'] })
+      assert game.object_room_unreached?('reward_safe')
+      assert game.validate_unlock('object', 'reward_safe', nil, 'flag_reward')
+
+      assert_not build.validate_unlock('object', 'reward_safe', nil, 'flag_reward'), 'unclaimed: refused'
+    end
+
+    test 'B1: flag_reward on an unlocked container in an opened room keeps the old answer' do
+      game = build(unlocked: %w[reception office])
+
+      assert game.validate_unlock('object', 'office_drawer', nil, 'flag_reward')
+    end
+
+    test 'm1: a held id-less item with the same type and name does not stand for one in an unopened room' do
+      held = { 'type' => 'phone', 'name' => 'Work Phone' }
+      game = build(inventory: [CRACKER, held])
+      office_phone = "office_phone_#{scenario['rooms']['office']['objects'].index { |o| o['type'] == 'phone' }}"
+
+      assert game.object_room_unreached?(office_phone), 'a name match is not a held copy'
+      assert_nil game.pin_cracker_feedback('object', office_phone, '8642')
+      assert_not game.validate_unlock('object', office_phone, '8642', 'pin')
+    end
+
+    test 'm1: only a takeable object counts as held' do
+      held = { 'type' => 'safe', 'id' => 'office_safe', 'name' => 'Office safe' }
+      game = build(inventory: [CRACKER, held])
+
+      assert game.object_room_unreached?('office_safe'), 'a safe cannot be carried off'
+    end
+
+    test 'm4: a target inside a held container is reachable; inside an unheld one it is not' do
+      held = { 'type' => 'briefcase', 'id' => 'gift_case', 'name' => 'Gift case' }
+      game = build(inventory: [CRACKER, held])
+      assert_not game.object_room_unreached?('inner_box')
+      assert_equal({ rightPlace: 4, rightNumber: 0 }, game.pin_cracker_feedback('object', 'inner_box', '1111'))
+
+      game = build
+      assert game.object_room_unreached?('inner_box')
+      assert_nil game.pin_cracker_feedback('object', 'inner_box', '1111')
+    end
+
+    test 'm4: an object already unlocked in an unopened room still answers as unlocked' do
+      game = build(extra: { 'unlockedObjects' => %w[office_safe] })
+
+      assert game.object_room_unreached?('office_safe')
+      assert game.validate_unlock('object', 'office_safe', nil, 'unlocked')
+      assert game.validate_unlock('object', 'office_safe', '0000', 'pin')
+    end
+
+    test 'm4: a biometric object in an unopened room is refused, the method being client-trusted' do
+      bio = { 'id' => 'bio_case', 'type' => 'suitcase', 'name' => 'Case', 'locked' => true,
+              'lockType' => 'biometric', 'requires' => 'boss' }
+      data = scenario
+      data['rooms']['office']['objects'] << bio
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data,
+                          player_state: { 'currentRoom' => 'reception', 'unlockedRooms' => %w[reception],
+                                          'unlockedObjects' => [], 'inventory' => [], 'globalVariables' => {} })
+
+      assert_not game.validate_unlock('object', 'bio_case', 'boss', 'biometric')
+      game.player_state['unlockedRooms'] << 'office'
+      assert game.validate_unlock('object', 'bio_case', 'boss', 'biometric')
+    end
+
+    test 'm3: the awareness world room counts as reached, as player_reached_room? has it' do
+      data = scenario
+      data['social'] = { 'awarenessEpisode' => { 'world' => { 'room' => 'office' } } }
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                          scenario_data: data,
+                          player_state: { 'currentRoom' => 'reception', 'unlockedRooms' => %w[reception],
+                                          'unlockedObjects' => [], 'inventory' => [CRACKER], 'globalVariables' => {} })
+
+      assert game.room_reached_durably?('office')
+      assert game.player_reached_room?('office')
+      assert_not game.object_room_unreached?('office_safe')
+    end
+
+    test 'm3: currentRoom alone does not count for object reach' do
+      game = build(extra: { 'currentRoom' => 'office' })
+
+      assert game.player_reached_room?('office'), 'the soft disjunct'
+      assert_not game.room_reached_durably?('office')
+      assert game.object_room_unreached?('office_safe')
     end
   end
 end

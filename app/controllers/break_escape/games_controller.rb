@@ -678,6 +678,12 @@ module BreakEscape
       # that admits it, with it and every container above it unlocked.
       # S8c unit 14: below a closed step, or a gated object not open, is refused as an invented id
       return render_error("Container not found: #{container_id}", :not_found) if lock_step_container_refused?(container_id)
+      # S4b R1 M1: a container in a locked room the player has not reached answers as an invented
+      # id, not "not unlocked". One already in unlockedObjects keeps its answer, as on /unlock: only
+      # a server-checked unlock (a remote NPC or flag reward among them) writes that list.
+      if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id)
+        return render_error("Container not found: #{container_id}", :not_found)
+      end
 
       located = @game.login_scope_of(container_id)
       refusal = container_reach_refusal(located)
@@ -1499,8 +1505,11 @@ module BreakEscape
           end
           validation_error = validate_item_collectible(item, source_npc_id, source_pc_id: source_pc_id, transfer: transfer,
                                                                           source_resource_id: source_resource_id)
-          # S8c unit 14: an item below a closed step, or out of reach, reads as an invented item
-          if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error)
+          # S8c unit 14: an item below a closed step, or out of reach, reads as an invented item.
+          # S4b R1 M1: so does a refused take from a locked room not yet reached (no room name,
+          # no "not takeable", no "Container not unlocked")
+          if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
+             take_error_in_unreached_room?(validation_error)
             validation_error = "Item not found in scenario: #{item['type']}"
           end
           if validation_error
@@ -4010,6 +4019,24 @@ module BreakEscape
       end
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
+    end
+
+    # S4b R1 M1: true when a take was refused and the item's lookup found it in a locked room the
+    # player has not reached, directly or in a container there (Game#objects_in_unreached_room?,
+    # the /unlock guard's notion and exemptions). A runtime room add, an NPC's held item, a grant,
+    # a start item and a container the player carries are not in an unreached room, so their
+    # answers are unchanged. Reads only.
+    def take_error_in_unreached_room?(error)
+      location = @collectible_location
+      return false if error.blank? || !location.is_a?(Hash) || location[:added]
+
+      case location[:type]
+      when 'room'
+        @collectible_item.is_a?(Hash) && @game.objects_in_unreached_room?(location[:room_id], [@collectible_item])
+      when 'container'
+        location[:container_id].present? && @game.object_room_unreached?(location[:container_id])
+      else false
+      end
     end
 
     def validate_item_collectible(item, source_npc_id = nil, source_pc_id: nil, transfer: nil, source_resource_id: nil)

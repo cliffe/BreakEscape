@@ -356,37 +356,57 @@ module BreakEscape
     end
 
     # True when `target_id` names an object authored in a locked room the player has not opened
-    # (not in unlockedRooms, not the start room, not a route room they slipped into). /unlock
-    # refuses such an object as it does an invented id, with no PIN pips, letter-case hint or
-    # uid_only reason, so a hand-built request cannot probe for hidden objects. Reach is the
-    # notion clone_source_keycard and step_room_unreached? use. Not counted as unreached: a door
-    # (callers key on target_type), an object under a sign-in PC, profile or resource (a session
-    # judges it: unlock_scope_refused?), an object not found in a room (runtime or NPC-held), and
-    # an object the player holds, or has dropped in an open room, at or above the target (a
-    # give_item copy of a world object authored in another room).
+    # (room_reached_durably? is false: not in unlockedRooms, not the start room, not a route room
+    # they slipped into, not an awareness world room). /unlock, GET /container and POST /inventory
+    # add refuse such an object as they do an invented id, with no PIN pips, letter-case hint,
+    # uid_only reason, room name or "not takeable", so a hand-built request cannot probe for
+    # hidden objects. Reach is the notion step_room_unreached? uses. Not counted as unreached: a
+    # door (callers key on target_type), an object under a sign-in PC, profile or resource (a
+    # session judges it: unlock_scope_refused?), an object not found in a room (runtime or
+    # NPC-held), and a takeable object the player holds by id, or has dropped in an open room, at
+    # or above the target (a give_item copy of a world object authored in another room).
+    #
+    # TODO(S11): only `locked: true` rooms are covered here. Once S11 lands (a door needs a
+    # reached neighbour), this guard should become "room not reached" whatever the room's
+    # `locked` flag, through room_reached_durably?, so an unlocked room behind a locked one is
+    # covered too. Until then such a room's door opens to one POST and guarding it would be
+    # cosmetic.
     def object_room_unreached?(target_id)
       info = login_scope_of(target_id)
       return false unless info && info[:scope].nil? && info[:room_id].present?
 
-      room_id = info[:room_id]
-      room = room_data(room_id)
-      return false unless room.is_a?(Hash) && room['locked']
-      return false if room_unlocked?(room_id) || in_npc_route_room?(room_id)
-
-      (Array(info[:path]) + [info[:object]]).none? { |o| object_held_or_dropped_in_reach?(o) }
+      objects_in_unreached_room?(info[:room_id], Array(info[:path]) + [info[:object]])
     end
 
-    # The player holds this scenario object (an unforged inventory copy), or a dropped copy of it
-    # lies in a room they have opened.
-    def object_held_or_dropped_in_reach?(obj)
-      # held_in? matches an object with neither id nor name on type alone: too loose here
-      return false unless obj.is_a?(Hash) && (obj['id'].present? || obj['name'].present?)
+    # True when `room_id` is a locked room the player has not reached and nothing in `chain` (an
+    # object and the containers above it, outermost first) is held or dropped within reach. The
+    # room half of object_room_unreached?, for a caller that already knows the room (POST
+    # /inventory add names the room its lookup found the item in).
+    def objects_in_unreached_room?(room_id, chain)
+      return false if room_id.blank?
 
-      inventory = Array(player_state['inventory']).reject { |i| BreakEscape::ItemIdentity.client_forged?(i) }
-      return true if BreakEscape::ItemIdentity.held_in?(obj, inventory)
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && room['locked']
+      return false if room_reached_durably?(room_id)
+
+      Array(chain).none? { |o| object_held_or_dropped_in_reach?(o) }
+    end
+
+    # The player holds this scenario object (an unforged inventory copy of the same type and id),
+    # or a dropped copy of it lies in a room they have opened. Only a takeable object can be held
+    # or dropped, and only an id match counts: ItemIdentity.held_in? falls back to type and name,
+    # which would let a held "Work Phone" stand for a different, id-less "Work Phone" in a room
+    # the player has not opened.
+    def object_held_or_dropped_in_reach?(obj)
+      return false unless obj.is_a?(Hash) && obj['takeable'] == true
 
       id = obj['id']
       return false unless id.is_a?(String) && !id.empty?
+
+      held = Array(player_state['inventory']).any? do |i|
+        i.is_a?(Hash) && !BreakEscape::ItemIdentity.client_forged?(i) && i['type'] == obj['type'] && i['id'] == id
+      end
+      return true if held
 
       (player_state['room_states'] || {}).any? do |room_id, rs|
         next false unless rs.is_a?(Hash) && room_unlocked?(room_id)
@@ -622,10 +642,21 @@ module BreakEscape
     # a hard secret gate (cheat policy).
     def player_reached_room?(room_id)
       return false if room_id.blank?
-      return true if room_unlocked?(room_id)
-      return true if awareness_world_room?(room_id)
-      return true if in_npc_route_room?(room_id)
+      return true if room_reached_durably?(room_id)
       player_state['currentRoom'] == room_id
+    end
+
+    # The durable half of player_reached_room?: unlockedRooms, the start room, an awareness world
+    # room and an NPC route room, all written by the server only. Object reach (the S4b
+    # unreached-room guard, step_room_unreached?) uses this rather than player_reached_room?
+    # because currentRoom is written by sync_state; the sync guard keeps it inside these same
+    # lists, so leaving it out loses no honest player, and one notion of reach keeps the three
+    # checks from drifting. clone_source_keycard keeps its own rule (an open room, or an unlocked
+    # one): a route room's objects stay gated there by the §3.6 refusal, which this would bypass.
+    def room_reached_durably?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
     # True when a sync_state request may set the saved currentRoom to this room. The acceptance set
@@ -5447,7 +5478,8 @@ module BreakEscape
 
         # An object in a locked room the player has not opened is refused as an invented id is
         # (no feedback either: see the controller). A flag-station reward and an NPC unlock open
-        # objects remotely, each under its own server check, so they are not asked.
+        # objects remotely, each under its own server check, so they are not asked (the
+        # flag_reward branch below asks it itself, for an object with no lock in force).
         if !%w[npc flag_reward].include?(method) && object_room_unreached?(target_id)
           Rails.logger.warn "[BreakEscape] Refused unlock of #{target_id} (method=#{method}): its room is not open"
           return false
@@ -5486,7 +5518,11 @@ module BreakEscape
           # (in practice a flag lock with no requires), so it is checked against
           # the reward and the claimed flag rather than the lockType.
           if method == 'flag_reward'
-            result = !lock_in_force || flag_reward_unlocks_object?(object)
+            # S4b R1 B1: an unlocked object in a locked room the player has not opened is opened
+            # only by a reward that really targets it; otherwise this answered with its contents
+            # and wrote unlockedObjects for any id named (the remote reward in m07 still passes)
+            reward = flag_reward_unlocks_object?(object)
+            result = object_room_unreached?(target_id) ? reward : (!lock_in_force || reward)
             Rails.logger.info "[BreakEscape] Flag reward unlock validation: result=#{result}"
             return result
           end
