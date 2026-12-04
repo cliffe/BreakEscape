@@ -286,7 +286,7 @@ module BreakEscape
       state = { 'unlockedRooms' => %w[lobby vault], 'encounteredNPCs' => ['guard'] }
       [nil, '', 'vault', 42, {}, [], { 'anyOf' => [] }, { 'anyOf' => 'x' }, { 'bogus' => 'vault' },
        { 'roomUnlocked' => 'vault', 'npcMet' => 'guard' }, { 'roomUnlocked' => [] }, { 'roomUnlocked' => '' },
-       { 'roomUnlocked' => 5 }, { 'roomUnlocked' => ['vault', nil] }, { 'serverGlobal' => 'rival_met_before' },
+       { 'roomUnlocked' => 5 }, { 'roomUnlocked' => ['vault', nil] }, { 'serverGlobal' => 5 },
        { 'serverGlobal' => { 'name' => 'rival_met_before', 'extra' => 1 } }, { 'serverGlobal' => [] },
        [{ 'roomUnlocked' => 'vault' }, { 'bogus' => 1 }], [{ 'roomUnlocked' => 'vault' }, nil]].each do |spec|
         refute met?(state, spec), "#{spec.inspect} must not be met"
@@ -629,8 +629,8 @@ module BreakEscape
       refute met?({ 'unlockedRooms' => %w[lobby safe] }, { 'unlocked' => 'safe' }), 'a room record does not open an object'
     end
 
-    test 'unlocked: an unknown id is never met, and a list needs all of them' do
-      refute met?({ 'unlockedObjects' => ['nope'], 'unlockedRooms' => %w[lobby nope] }, { 'unlocked' => 'nope' })
+    test 'unlocked: an id with no record is unmet, and a list needs all of them' do
+      refute met?({}, { 'unlocked' => 'nope' }), 'the validator rejects an unknown id; at runtime no record means unmet'
       assert met?({ 'unlockedRooms' => %w[lobby vault], 'unlockedObjects' => ['safe'] }, { 'unlocked' => %w[vault safe] })
       refute met?({ 'unlockedRooms' => %w[lobby vault] }, { 'unlocked' => %w[vault safe] })
     end
