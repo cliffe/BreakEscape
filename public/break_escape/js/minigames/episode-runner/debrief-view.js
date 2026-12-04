@@ -203,6 +203,26 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
     }
 }
 
+/**
+ * Per skill, how many of its un-ticked tells sat on an item the learner handled right (the verdict
+ * earned full marks; only the tick was skipped). The weakest-skill line uses it so a correct
+ * "Deny and report" is not described as a miss ("caught 0 of 1", p_ca09 R8).
+ */
+function unnamedOnRightCalls(answers, set, profile, scoring) {
+    const out = {};
+    for (const a of answers) {
+        const msg = messageFor(set, a.id);
+        const truth = isObj(msg?.truth) ? msg.truth : null;
+        if (!truth || !Array.isArray(truth.flags)) continue;
+        if (!isStr(a.verdict) || wrongVerdict(a, msg, profile, scoring)) continue;
+        const picked = new Set(Array.isArray(a.flags) ? a.flags : []);
+        for (const u of flagUnits(truth.flags, truth.flagAlternatives)) {
+            if (!unitAccepts(u).some((m) => picked.has(m))) out[u.note] = (out[u.note] || 0) + 1;
+        }
+    }
+    return out;
+}
+
 function buildCard(answer, msg, set = null, routeName = null, showScore = true) {
     const truth = isObj(msg?.truth) ? msg.truth : { isPhish: false, flags: [] };
     const phish = truth.isPhish === true;
@@ -572,14 +592,22 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
-            const counts = `spotted ${weak.caught} of ${weak.caught + weak.missed}`;
+            // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
+            // (denied and reported, reported the phish): say so, and say "named", not "spotted".
+            const unnamed = unnamedOnRightCalls(answers, set, set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', set?.scoring);
+            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
+            const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             const names = ids.map((id) => skillName(id, set));
             // batch-8: the "tell(s) most often missed" frame is overridable (strings.weakestTell /
             // weakestTells, with {names} and {counts}) for a non-phishing set where "tell" reads as
             // phishing jargon; the skill names themselves already follow set.skillNames. Default unchanged.
             const one = names.length === 1;
             const joined = one ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-            const tmpl = one
+            const tmpl = onlyUnnamed
+                ? (one
+                    ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
+                    : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).'))
+                : one
                 ? (isObj(strings) && isStr(strings.weakestTell) ? strings.weakestTell : 'The tell most often missed: {names} ({counts}).')
                 : (isObj(strings) && isStr(strings.weakestTells) ? strings.weakestTells : 'The tells most often missed: {names} ({counts} each).');
             // D227 A1: the folded card's next step for that skill, when the set authors one (set.nudges).
