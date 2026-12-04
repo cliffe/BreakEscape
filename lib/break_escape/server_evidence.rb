@@ -558,6 +558,7 @@ module BreakEscape
           add_error(out, "#{tag}: unknown flag ref (name an entry of a submit_flags task's targetFlags, or vm:flag_N " \
                          'for a VM listed under flags)')
         end
+        vm_flag_unlisted_warning(out, tag, scenario, value)
       when 'roomUnlocked', 'roomReached'
         errors = room_rule_errors(scenario, value, kind, owned)
         errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
@@ -578,6 +579,7 @@ module BreakEscape
       when 'npcMet'
         entry = npc_entries(scenario).find { |e| e[:npc]['id'].to_s == value }
         return add_error(out, "#{tag}: no NPC with that id") unless entry
+        return add_error(out, "#{tag}: an account-only NPC is never met (it is stripped from the room data); not server evidence") if entry[:npc]['accountOnly'] == true
 
         add_warning(out, "#{tag}: presence floor only; an NPC behind unlocked doors is met after one POST")
       when 'serverGlobal'
@@ -609,11 +611,29 @@ module BreakEscape
       flags.is_a?(Hash) && flags[ref.split(':', 2).first].is_a?(Hash)
     end
 
+    # A vm:flag_N ref is accepted for any N once the VM is under flags, but the validator renders
+    # without a VM set and cannot see how many flags the VM has: flag_9 on a three-flag VM validates
+    # and never resolves. Warn unless some submit_flags task lists a flag of that VM.
+    def vm_flag_unlisted_warning(out, tag, scenario, ref)
+      return unless ref.match?(VM_FLAG_REF)
+
+      vm = ref.split(':', 2).first
+      listed = tasks_of(scenario).any? do |t|
+        t['type'] == 'submit_flags' && Array(t['targetFlags']).any? { |f| f.to_s.start_with?("#{vm}:") }
+      end
+      return if listed
+
+      add_warning(out, "#{tag}: the validator cannot check this flag number without a VM set; a number the VM does not " \
+                       'have never resolves at runtime')
+    end
+
     def validate_npc_ko(out, tag, scenario, npc_id)
       entry = npc_entries(scenario).find { |e| e[:npc]['id'].to_s == npc_id }
       return add_error(out, "#{tag}: no NPC with that id") unless entry
 
       npc = entry[:npc]
+      return add_error(out, "#{tag}: an account-only NPC is never in a room, so it is never KO'd; not server evidence") if npc['accountOnly'] == true
+
       if entry[:room].nil? || npc['koImmune'] == true || npc['npcType'].to_s == 'phone'
         return add_error(out, "#{tag}: the NPC cannot be KO'd (not a room NPC, koImmune, or a phone NPC)")
       end

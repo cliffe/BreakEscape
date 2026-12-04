@@ -556,6 +556,24 @@ module BreakEscape
       assert(errors(check({ 'npcKo' => 'ghost' })).any? { |m| m.include?('cannot be KO') })
     end
 
+    test 'validate: a vm:flag_N ref warns when no submit_flags task lists a flag of that VM' do
+      assert_empty(warnings(check({ 'flag' => 'vm1:flag_1' })).grep(/without a VM set/), 'a task lists this VM')
+      bare = SCENARIO.deep_dup
+      bare['objectives'][0]['tasks'].reject! { |t| t['taskId'] == 't_flag' }
+      out = check({ 'flag' => 'vm1:flag_1' }, scenario: bare)
+      assert_empty errors(out)
+      assert(warnings(out).any? { |m| m.include?('without a VM set') })
+    end
+
+    test 'validate: npcMet and npcKo naming an account-only NPC are ERRORs (never met at runtime)' do
+      scenario = SCENARIO.deep_dup
+      scenario['rooms']['lobby']['npcs'] << { 'id' => 'svc_acct', 'displayName' => 'svc', 'npcType' => 'person',
+                                              'accountOnly' => true, 'position' => { 'x' => 5, 'y' => 3 } }
+      assert(errors(check({ 'npcMet' => 'svc_acct' }, scenario: scenario)).any? { |m| m.include?('account-only') })
+      assert(errors(check({ 'npcKo' => 'svc_acct' }, scenario: scenario)).any? { |m| m.include?('account-only') })
+      assert_empty errors(check({ 'npcMet' => 'guard' }, scenario: scenario)), 'a person NPC is unaffected'
+    end
+
     test 'validate: serverGlobal passes for credit, import name and the constant, fails for a plain global' do
       %w[tailgated_credit rival_met_before se_captures].each do |name|
         assert_empty errors(check({ 'serverGlobal' => { 'name' => name } })), name
