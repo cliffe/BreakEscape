@@ -478,7 +478,7 @@ EPISODES = {
                    'keywords': ['Vishing', 'Voice cloning', 'CEO fraud', 'Security awareness']}],
         'defend': {
             'name': 'Voice and the CEO: the finance line',
-            'brief': "Awareness episode E7, phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.",
+            'brief': "Phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.",
             'endGoal': 'Go through the voicemails and emails at the training kiosk.',
             'aim': ('finance_line_aim', 'Cover the finance line', 'Go through the three voicemails and two emails at the training kiosk.'),
             'task': ('check_finance_line', 'Cover the finance line'),
