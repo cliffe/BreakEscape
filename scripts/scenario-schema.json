@@ -5596,6 +5596,7 @@
         "dustable": { "type": "boolean", "description": "PIN door only: true lets a fingerprint kit dust this door's keypad (opt-in, default off)." },
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
+        "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]
@@ -6889,6 +6890,7 @@
           "items": { "type": "integer" }
         },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
+        "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",

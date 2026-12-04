@@ -337,6 +337,9 @@ export class NPCGameBridge {
 
     // Mark this entry as in flight until the server has answered (released in the finally below).
     _givesInFlight.add(item);
+    let notDelivered = false;
+    let redropDone = false;
+    let delivered = false; // set once the server has accepted; a later throw (sound, toast, note) is not a failed give
     try {
       // Create sprite using container pattern
       const tempSprite = {
@@ -372,12 +375,24 @@ export class NPCGameBridge {
       if (!addResult || !addResult.ok) {
         const reason = addResult ? addResult.reason : 'no result';
         console.error(`[NPCGameBridge] ${item.type} from ${npcId} was not added (${reason}) - leaving it with the NPC so it can be given again`);
+        notDelivered = true;
+        // Settle the entry first: after a KO it goes to the floor, and the alert should not tell the
+        // player to ask again for an item that now lies by the body (review R1 n3).
+        let droppedToFloor = false;
+        _givesInFlight.delete(item); // the drop skips an entry whose give is still in flight
+        try { droppedToFloor = (window.npcHostileSystem?.redropAfterRefusedGive?.(npcId, item) || 0) > 0; } catch (e) { /* the entry stays held */ }
+        redropDone = true;
         if (window.gameAlert) {
-          window.gameAlert(`Could not take ${item.name || item.type}. Try asking again.`, 'error', 'Item Not Received');
+          window.gameAlert(droppedToFloor
+            ? `Could not take ${item.name || item.type}. It fell to the floor nearby.`
+            : `Could not take ${item.name || item.type}. Try asking again.`, 'error', 'Item Not Received');
         }
-        return { success: false, error: `${item.name || item.type} was not added (${reason})` };
+        // notDelivered: the player did not get it. A caller that wrote a line claiming the item was
+        // sent (a phone relay: "pushed you a copy") holds that line back (phone-chat-minigame.js).
+        return { success: false, notDelivered: true, error: `${item.name || item.type} was not added (${reason})` };
       }
 
+      delivered = true;
       // Play item pickup sound (same as picking up world items or taking from containers)
       if (window.playUISound) window.playUISound('item');
 
@@ -409,11 +424,19 @@ export class NPCGameBridge {
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
     } catch (error) {
-      const result = { success: false, error: error.message };
+      notDelivered = !delivered;
+      const result = { success: delivered, error: error.message };
+      if (delivered) result.item = item, result.npcId = npcId;
+      else result.notDelivered = true;
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
     } finally {
       _givesInFlight.delete(item);
+      // A KO that landed while this give was awaiting the server left the entry out of its drop.
+      // Refused, it goes where the KO puts it: the floor, or it stays with its giver if still gated.
+      if (notDelivered && !redropDone) {
+        try { window.npcHostileSystem?.redropAfterRefusedGive?.(npcId, item); } catch (e) { /* the entry stays held */ }
+      }
     }
   }
 

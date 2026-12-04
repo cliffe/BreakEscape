@@ -1268,8 +1268,14 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Lockless door reach: a door with no lock opens only from a room the player has reached on
+      # one side of it (Game#lockless_door_unreachable?). First, so a refusal writes nothing.
+      if target_type == 'door' && target_id.is_a?(String) && @game.lockless_door_unreachable?(target_id, method, attempt)
+        return render json: { success: false, reason: 'not_reachable' }, status: :unprocessable_entity
+      end
       # Server trust S10: the print the reader accepted rides this POST, merged before
       # validate_unlock because sync_state can lag it; the merge stands if the unlock is refused
+      # (a lockless-door refusal above returns before it, so that one merges nothing)
       merge_unlock_biometric_samples!
       # Open before this request: validate_unlock grants it whatever is sent, so the answer
       # must not say which of the sent cards the list admits, or a request per copy would

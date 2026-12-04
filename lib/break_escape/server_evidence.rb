@@ -510,7 +510,7 @@ module BreakEscape
     end
 
     def item_ids(item)
-      %w[id opens_lock key_id keyId].map { |k| item[k] }.select { |v| text?(v) }.map(&:to_s)
+      %w[id opens_lock key_id keyId card_id].map { |k| item[k] }.select { |v| text?(v) }.map(&:to_s)
     end
 
     # The free source of a key, card or lockpick this lock accepts, or nil.

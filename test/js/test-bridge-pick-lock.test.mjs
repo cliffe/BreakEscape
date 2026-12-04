@@ -82,3 +82,22 @@ test('no unlock event is reported, not assumed', async () => {
     const { deps } = rig({ open: 'lock', fire: false });
     assert.equal((await pickLock(deps, null, { timeoutMs: 30 })).reason, 'unlock-event-timeout');
 });
+
+test('a pick seen by an NPC (person-chat opens instead) reports caught-in-view', async () => {
+    const { deps } = rig();
+    deps.interact = async () => ({ ok: true });
+    deps.waitForMinigame = async () => ({ ok: false });
+    deps.summary = () => ({ id: 'person-chat' });
+    const r = await pickLock(deps, 'oduya_briefcase');
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, 'caught-in-view');
+});
+
+test('no minigame at all still reports lockpicking-never-opened', async () => {
+    const { deps } = rig();
+    deps.interact = async () => ({ ok: true });
+    deps.waitForMinigame = async () => ({ ok: false });
+    deps.summary = () => null;
+    const r = await pickLock(deps, 'x');
+    assert.equal(r.reason, 'lockpicking-never-opened');
+});

@@ -200,7 +200,7 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 -> hub.choices
 
 = deduced
-You can name someone by ruling out everyone else. No single damning card, just the rest cleared. That call is stamped Deduced.
+Half a line proves nothing, unless everyone else's tiles leave its missing sign nowhere else. Name that person then: it's stamped Deduced.
 -> hub.choices
 
 = favours

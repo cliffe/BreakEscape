@@ -116,7 +116,8 @@ export function initNPCHostileSystem() {
     applyRestoredStats: (npcId, config) => applyRestoredStats(npcId, config),
     recordCalm: (npcId) => recordCalm(npcId),
     resetHostilesForRespawn: () => resetHostilesForRespawn(),
-    redropPending: (npcId) => redropPending(npcId)
+    redropPending: (npcId) => redropPending(npcId),
+    redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
   };
 }
 
@@ -623,8 +624,29 @@ function redropPending(npcId) {
   const npc = window.npcManager?.getNPC(npcId);
   const pending = Array.isArray(npc?.koDropPending) ? npc.koDropPending.filter(id => typeof id === 'string') : [];
   if (!npc || pending.length === 0 || !isNPCKO(npcId)) return 0;
-  npc.koDropPending = [];
+  // An entry whose give is awaiting the server is skipped by the drop; it stays named so that a
+  // refused give (redropAfterRefusedGive) still knows the server freed it.
+  const inFlight = (id) => (npc.itemsHeld || []).some(i => i && i.id === id && window.NPCGameBridge?.isGiveInFlight?.(i));
+  npc.koDropPending = pending.filter(inFlight);
   return dropNPCItems(npcId, null, pending);
+}
+
+/**
+ * Server trust S8 follow-up: a give that was awaiting the server while its NPC was knocked out stayed
+ * out of the KO drop (dropNPCItems skips an in-flight entry). When that give is refused the entry is
+ * still in itemsHeld with nobody to hand it over, so settle it to the state the KO leaves: an entry the
+ * KO frees (no gate, or koDrop) goes to the floor now, and one the server's KO answer already named
+ * (koDropPending) goes too. A gated entry the server has not freed stays with its giver, where a
+ * re-ask can still reach it. Returns the number of items dropped.
+ */
+function redropAfterRefusedGive(npcId, item) {
+  const npc = window.npcManager?.getNPC(npcId);
+  if (!npc || !item || !isNPCKO(npcId) || !Array.isArray(npc.itemsHeld) || !npc.itemsHeld.includes(item)) return 0;
+  const freed = !item.giveRequires || item.koDrop === true;
+  const named = Array.isArray(npc.koDropPending) && npc.koDropPending.includes(item.id);
+  if (!freed && !named) return 0;
+  if (named) npc.koDropPending = npc.koDropPending.filter(id => id !== item.id);
+  return dropNPCItems(npcId, pendingKoSyncs.get(npcId) || null, [item.id]);
 }
 
 /**
