@@ -762,6 +762,10 @@
             {
               "condition": "globalVars.kit_ca15_at_tray === true",
               "value": "Lost property. A USB stick has gone in with the rest, waiting for its owner."
+            },
+            {
+              "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_done !== true",
+              "value": "A box for lost property. Nilesh's stick doesn't go in here. Take it next door to the open-plan office, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
             }
           ]
         }

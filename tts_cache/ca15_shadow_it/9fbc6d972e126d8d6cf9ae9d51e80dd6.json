@@ -1,0 +1,14 @@
+{
+  "key": "9fbc6d972e126d8d6cf9ae9d51e80dd6",
+  "npc": "nilesh_solanki",
+  "text": "Open your bag, pick the stick and choose Drop here. Then watch who picks it up.",
+  "delivery": "stepping into the attacker-side host role, conspiratorial but light",
+  "voice": "Iapetus",
+  "style": "Tarrowby's IT service desk analyst, in his 30s, patient and helpful with an \"ask first\" manner. Speak with a consistent East Midlands accent from Leicester throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T04:26:13Z"
+}
