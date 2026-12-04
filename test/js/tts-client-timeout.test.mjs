@@ -21,23 +21,33 @@ test('getTTS: a request that never answers is aborted at the timeout and returns
     const realSetTimeout = globalThis.setTimeout;
     let fire = null;
     globalThis.setTimeout = (fn, ms) => { if (ms === TTS_TIMEOUT_MS) { fire = fn; return 1; } return realSetTimeout(fn, ms); };
+    let signal;
     globalThis.fetch = (url, opts) => new Promise((_, reject) => {
-        opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+        // Recorded, not thrown: getTTS swallows a fetch error and returns null, which would hide a missing signal
+        signal = opts.signal;
+        if (!(signal instanceof AbortSignal)) return reject(new Error('no AbortSignal passed to fetch'));
+        signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
     });
     try {
         const pending = ApiClient.getTTS('ghost', 'Hello.');
         assert.ok(fire, 'a timer of TTS_TIMEOUT_MS was set');
         assert.ok(TTS_TIMEOUT_MS >= 10000 && TTS_TIMEOUT_MS <= 60000, 'a sensible bound');
+        assert.ok(signal instanceof AbortSignal, 'fetch got an AbortSignal');
+        assert.equal(signal.aborted, false, 'not aborted before the timer fires');
         fire();
         assert.equal(await pending, null);
+        assert.equal(signal.aborted, true, 'the timer aborted the request');
     } finally { globalThis.setTimeout = realSetTimeout; }
 });
 
 test('getTTS: a prompt answer returns the blob and the request is unchanged', async () => {
     const blob = { size: 3 };
     let seen;
+    const realClear = globalThis.clearTimeout; let cleared = 0;
+    globalThis.clearTimeout = (id) => { cleared++; return realClear(id); };
     globalThis.fetch = async (url, opts) => { seen = { url, body: JSON.parse(opts.body), method: opts.method };
         return { ok: true, status: 200, blob: async () => blob, headers: { get: () => null } }; };
-    assert.equal(await ApiClient.getTTS('ghost', 'Hello.'), blob);
+    try { assert.equal(await ApiClient.getTTS('ghost', 'Hello.'), blob); } finally { globalThis.clearTimeout = realClear; }
+    assert.ok(cleared >= 1, 'the timeout timer is cleared on success');
     assert.deepEqual(seen, { url: '/api/tts', body: { npc_id: 'ghost', text: 'Hello.' }, method: 'POST' });
 });
