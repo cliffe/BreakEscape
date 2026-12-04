@@ -1,4 +1,4 @@
-// t11b_drop: beats 9a and 9b of the ca15 r11 trailer. The t11 opening (Look up, Nilesh gives the stick, "On it."), the learner walks into the open-plan and
+// t11b_drop: beats 9a and 9b of the ca15 r11 trailer. The t11 opening ("Drop the stick", Nilesh gives the stick, "On it."), the learner walks into the open-plan and
 // drops the unlabelled stick by the kettle ("Drop here"), Joanne finds it, walks to her PC and says "I'll just plug it in and see whose it is." (erb :1614).
 // Differences from t11: Joanne's speech bubble is LEFT VISIBLE and logged (M11: box, text height, whole line, on-time, per aspect); the kettle pair's chatter is off
 // (chattiness 0 on Joanne and Niamh from the start); the walk starts where the camera has settled and is timed (>= 2.4 s before the menu); no HUD fiddling, no session-note

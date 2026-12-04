@@ -49,3 +49,6 @@ Open: (a) bin/test-js was started in background on the merged tree (output /tmp/
 - Coordinator copy fixes (commit after 027ede43fc): "Just tap Accept and connect" (menu board, Kofi's voiced line, Jun log "tapped Accept and connect"), recon BeanBarrow Guest security Open, fieldLabels.password "Work password" on both café pages, cafe_wifi situation "The one whose page asked for your work email and password was the copy." Kofi line re-voiced (clip 149a3a2c04...), old clip removed; tts:wasted 0 of 132. Twin unaffected.
 - ops-unchanged golden re-recorded for ca20 (new advisory validator warning: ring.untilAnswered but call never reads call_answer_seconds; consider a long-wait line later, would need voicing).
 - Suites: see final report for the hash they ran on.
+
+## Correction (4 Dec 2026, ca-minors)
+Item 5 above and the "non-TTS 403s" in the p_ca20 persona note (tmp/handover/ac0/CA_RUBRIC_USEFULNESS.md, 4 Dec) are not server faults. The only 403 is GET room/cafe_porch: the client prefetches the porch room while it is still locked, and the server's refusal is the designed answer. POST objectives/tasks/plant_the_box and PUT sync_state succeed (the persona log lines sat next to it because Puma interleaves request logging). Pinned by b7ba718799 (test/controllers/break_escape/ca20_plant_box_requests_test.rb). Do not file these as bugs.
