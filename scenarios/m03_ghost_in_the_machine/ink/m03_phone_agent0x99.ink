@@ -64,7 +64,6 @@ VAR victoria_choice_made = false
 // (phone-chat-conversation.js syncItemsToInk). HaX holds one keycard, the KO relay copy, so this reads
 // "the relay copy has not reached the kit".
 VAR has_keycard = false
-VAR mission_phase = "act1_meeting" // Synced scenario global (the KO also moves it to act2_infiltration; nothing here gates on it any more)
 VAR relay_card_sent = false // S9 recheck: set in the give knots, so report_progress claims the card only when a give ran
 VAR relay_card_received = false // Synced scenario global: set by the pickup of HaX's relayed card (S9)
 
@@ -378,15 +377,14 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
         -> report_end
     }
     { victoria_ko:
-        // S9 recheck: claim the copy only when a give ran (or the pickup landed); else say it is still with HaX.
-        { relay_card_sent or relay_card_received:
+        // S9 recheck: has_keycard (HaX still holds the copy) wins until the pickup lands, so the claim is only made when true.
+        {
+        - has_keycard and not relay_card_received:
+            Nightshade's copy hasn't reached your kit. Ask me to send it again, then step into the main hallway: that ends the day.
+        - relay_card_sent or relay_card_received:
             Nightshade's copy of her card is in your kit. Step out into the main hallway: that ends the day, and we come back after dark.
         - else:
-            { has_keycard:
-                Nightshade's copy of her card hasn't reached your kit. Ask me to send it again. Then step out into the main hallway: that ends the day.
-            - else:
-                Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
-            }
+            Step out into the main hallway when you're ready: that ends the day, and we come back after dark.
         }
         -> report_end
     }

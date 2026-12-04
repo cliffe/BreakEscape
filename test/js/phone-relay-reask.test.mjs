@@ -82,7 +82,7 @@ test('m04: a refused give leaves the re-ask for the reopen (saved story restored
     const same = new PhoneChatConversation('hax', { getNPC: () => null }, new InkEngine('hax'));
     await same.loadStory(m04);
     same.restoreState(saved);
-    same.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start', force: true });
+    same.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start', force: false });
     assert.ok(!same.engine.story.currentChoices.some(c => /never reached my kit/.test(c.text)));
 
     // the room changed, the give never landed: the mapping cleared the latch, so the re-ask is back
@@ -90,7 +90,7 @@ test('m04: a refused give leaves the re-ask for the reopen (saved story restored
     const later = new PhoneChatConversation('hax', { getNPC: () => null }, new InkEngine('hax'));
     await later.loadStory(m04);
     later.restoreState(saved);
-    later.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start', force: true });
+    later.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start', force: false });
     const texts = later.engine.story.currentChoices.map(c => c.text);
     assert.ok(texts.some(t => /never reached my kit/.test(t)), JSON.stringify(texts));
 });

@@ -1068,8 +1068,11 @@ Last stretch. Anyone still standing with him goes down first.
     Prove the screens are lying. The dial on the Rack Bank C wall in Hall 1 isn't on their network.
 - not server_room_reached:
     The engineering workshop, off Hall 1. It wants a Level 2 card.
-    {relay_card_cloned or operative_relay_defeated:
+    {
+    - relay_card_cloned or relay_card_received:
         You've got Relay's. Use it on the workshop door.
+    - operative_relay_defeated:
+        Relay's card fell where she did. If it isn't in your kit, ask me for the copy.
     - else:
         Relay carries one. She walks Hall 2, and Hall 2 opens on any Level 1 card.
     }

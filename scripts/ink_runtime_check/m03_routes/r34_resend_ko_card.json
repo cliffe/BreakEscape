@@ -6,7 +6,6 @@
 {"set":{"has_keycard":true,"mission_phase":"act2_infiltration"}},
 {"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},
 {"said":["never reached my kit","hasn't reached your kit"],"notSaid":["is in your kit"]},
-{"set":{"mission_phase":"act1_meeting"}},
 {"talk":"phone","picks":["never reached my kit"]},
 {"said":["Her card never reached my kit","Sending the copy again","[0] Thanks."],"notSaid":["[1] "]},
 {"talk":"phone","picks":["Thanks"]},

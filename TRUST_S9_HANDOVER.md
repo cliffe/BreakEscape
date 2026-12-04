@@ -56,4 +56,4 @@ resend choice showed, gave the office card (200); the open chat kept the choice 
 - Done: exit knots, pickup latches, routes (r34-r36, m04 r43, m05/m06), m03 relay mapping fixed (held chat re-check dropped it),
   m04 latch is a synced global cleared by an appended room_entered mapping, JS test test/js/phone-relay-reask.test.mjs,
   main merged. Live: m03 PASS, m06 exec badge partial (see tmp/handover/ac0/reviews/S9_LIVE.md "Round 2 Sonnet recheck").
-- Open: m06 post-reload choice list unread; full-suite results are in the final report; deploy note for in-flight m06 games.
+- Open: full-suite results are in the final report; deploy note for in-flight m06 games.
