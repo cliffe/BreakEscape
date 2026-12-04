@@ -1169,6 +1169,6 @@ test('C8: a wrong call raises the tide and queues the handler look line; no hint
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     const on = (g) => handler.eventMappings.find((m) => m.eventPattern === `global_variable_changed:${g}`);
     for (const g of ['deduction_wrong_calls', 'deduction_missed']) assert.deepEqual(on(g).setGlobal, { lodge_hint_offered: true });
-    assert.match(on('lodge_hint_offered').sendTimedMessage.message, /second look|hold that row up against the key/);
+    assert.match(on('lodge_hint_offered').sendTimedMessage.message, /second look|hold each row up against the key/);
     assert.equal(on('lodge_hint_offered').sendTimedMessage.targetKnot, undefined);
 });

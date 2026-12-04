@@ -27,7 +27,7 @@ function renderLodge(replace) {
 const sc = renderLodge();
 const onClose = sc.social.deduction.stakes.onClose;
 const SUSPECTS = sc.social.deduction.suspects;
-const NAMES = { ded_l_quayle: 'Prof. Harriet Quayle', ded_l_menon: 'Ravi Menon', ded_l_oduya: 'Delphine Oduya', ded_l_wrona: 'Tomasz Wrona', ded_l_hargreaves: 'Mei Lin Hargreaves' };
+const NAMES = { ded_l_quayle: 'Professor Harriet Quayle', ded_l_menon: 'Ravi Menon', ded_l_oduya: 'Delphine Oduya', ded_l_wrona: 'Tomasz Wrona', ded_l_hargreaves: 'Mei Lin Hargreaves' };
 const CULTISTS = ['ded_l_quayle', 'ded_l_oduya'];
 const INNOCENTS = ['ded_l_menon', 'ded_l_wrona', 'ded_l_hargreaves'];
 const holds = (c, g) => c === undefined || evaluateActionCondition(c, g);
@@ -166,7 +166,8 @@ test('(g) the win and LOST endings are exclusive: their conditions never both ho
     // the LOST screen
     assert.deepEqual([lost.headerText, lost.statusText, lost.outcome, lost.caseClosedLine, lost.fade], ['THE RITE WAS FINISHED', 'LOST', 'active', false, true]);
     assert.deepEqual(lost.closingCard.lines.map((l) => l.text), ['The rite was finished. Father Dagon took the lodge and everything in it.']);
-    assert.ok(lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'));
+    assert.ok(!lost.credits.some((l) => l.text === 'Dagon fed on every mistake.'), 'the member lines are the list (c4r1 m18)');
+    assert.deepEqual(lost.credits.slice(0, 2).map((l) => l.text), ["MEMBERS' NIGHT", 'LOST']);
     assert.ok(!lost.credits.some((l) => /^Your handler/.test(l.text)));
     // the aim defers its own screen to whichever ending fires
     const aim = sc.objectives.find((o) => o.aimId === 'lodge_stop_the_rite');
@@ -241,7 +242,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
             if (o[id] === 'wrong_guilty') want.push(`Narrator: ${name}, named for nothing.`);
             if (o[id] === 'missed_guilty') want.push(`Narrator: ${name}, ${vars[`deduction_verdict_ded_l_${id}`] === 'clear' ? 'vouched for' : 'never named'}.`);
         }
-        if (a) want.push("Narrator: Prof. Harriet Quayle's cane, fetched.");
+        if (a) want.push("Narrator: Professor Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
         assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
@@ -282,7 +283,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     const sent = sc.triggers.find((t) => t.id === 't_lodge_stage_sent').actions.find((a) => a.type === 'hint');
     assert.equal(sent.message, 'More robes step out of the dark. A favour you did tonight sent them, and each one weighs on the circle like a wrong name.');
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
+    assert.equal(handler.split('Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
     assert.match(handler, /Make too many mistakes tonight and there'll be nothing left to stop\./);
 });
 
