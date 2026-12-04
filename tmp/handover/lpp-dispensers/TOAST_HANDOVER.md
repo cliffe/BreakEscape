@@ -32,3 +32,8 @@ Commits on fix/lpp-toast-timing: a788d5631a (engine + test), a follow-up test fi
 - Tests: test/js/toast-action-feedback.test.mjs (7 pass). lab routes r1-r13 all met (r13 new, route.js got len talk key).
 - TODO: bin/test-js full run (one started before the ink commit, output not confirmed; rerun, it takes >2 min so use run_in_background), Rails tests touching nothing changed (no Ruby edits), live proof on :3070 (a cloner Save toast + no loop option; b kit pickup toasts <1 s with aim/task toasts up; c container note announces once), screenshots.
 - Reliance grep still to list: npc-barks/bark-lifetime hold, showsOverEpisode, expectContainerAfterUnlock, doom-bar after:'held', clone_keycard users (overChat only affects the cloner toast and only with pendingConversationReturn or an open chat). "Added to your notes" uses announceNoteAdded, untouched.
+
+## Update 2026-12-04 (third agent): merged main, audit and live proof done
+- main merged (0daf547da9, clean). Routes r1-r13 met, mapping drift 0.
+- Reliance audit: only three callers raise `immediate` in the engine (inventory announcePickup, apply-actions hint with source object_interact, rfid Card copied). Immediate toasts are still held while a panel is open (hold path unchanged), so toasts under an open chat and after dialogue end behave as before; only the waiting line is skipped. `overChat` is raised by the cloner alone.
+- Live proof on :3070 (game 16309, keyless): pickups 0.4-1.0 s with the task toast up; "Card copied" over Len's open chat 1.57 s after Save (1.5 s is the reader's own delay); records_clone_held true, chat-again option gone. Screenshots and proof.mjs in tmp/handover/lpp-dispensers/toast_proof/. Server stopped.
