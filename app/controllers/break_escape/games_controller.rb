@@ -3724,6 +3724,11 @@ module BreakEscape
       end
       return nil if BreakEscape::Game.login_pc?(located[:object])
 
+      # S4b R2 N2: a folder under a sign-in PC with no admitting session is refused as an invented
+      # id is (as /unlock does through unlock_scope_refused?), so the id does not show it exists.
+      # A session that admits it, with a locked folder above or at it, keeps :locked.
+      return :not_found if located[:scope][:type] == 'login_pc' && !@game.session_admits?(located[:scope])
+
       unless @game.session_admits?(located[:scope]) && @game.path_unlocked?(located[:path] + [located[:object]])
         return :locked
       end
@@ -3809,7 +3814,16 @@ module BreakEscape
 
       pc = info[:object]
       npc = @game.session_identity(pc['id'])
-      return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden unless npc
+      unless npc
+        # S4b R2 N2: with no session and no route named, a sign-in PC the player cannot reach (a
+        # locked room, or a locked container around it) is refused as an invented id is. A named
+        # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest.
+        unless desktop_route_params || @game.login_pc_reachable?(info)
+          return render_error("Container not found: #{container_id}", :not_found)
+        end
+
+        return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden
+      end
 
       # Keyring K2 (plan 3.8): the route the request names, judged against the server's record
       route = desktop_route_params
@@ -4038,6 +4052,13 @@ module BreakEscape
         @collectible_item.is_a?(Hash) && @game.objects_in_unreached_room?(location[:room_id], [@collectible_item])
       when 'container'
         location[:container_id].present? && @game.object_room_unreached?(location[:container_id])
+      when 'npc'
+        # S4b R2 N2: an NPC not yet met, in a locked room not reached, reads as an invented item
+        # (the refusal would otherwise name the NPC). A met NPC, or one in a reached or open room,
+        # keeps its answer, so an earned give is untouched.
+        room = @game.room_data(location[:room_id])
+        error.start_with?('NPC not encountered') && room.is_a?(Hash) && room['locked'] &&
+          !@game.room_reached_durably?(location[:room_id])
       else false
       end
     end

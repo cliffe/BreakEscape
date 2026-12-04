@@ -4075,7 +4075,10 @@ module BreakEscape
           return { status: :unprocessable_entity,
                    body: { success: false, message: NetworkAccess::REMOTE_BLOCKED, remoteBlocked: true } }
         end
-      elsif NetworkModel.headless?(info[:object]) || !login_pc_reachable?(info)
+      elsif !login_pc_reachable?(info)
+        # S4b R2 N2: at the keyboard, a PC the player cannot reach answers as an invented id
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      elsif NetworkModel.headless?(info[:object])
         return unreachable
       elsif host_service_off?(info[:object])
         # Off is off at its own keyboard too (q72): nothing is read, nothing counted
