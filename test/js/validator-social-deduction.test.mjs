@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -2129,14 +2129,14 @@ const pickCase = (extra) => mut((j) => {
   if (extra) extra(j);
 });
 
-// Runs DL46 against a real scenario_dir (a temp copy of the good fixture) with a baseline table built by `table`
+// Runs DL46 on a mutated good fixture with an injected baseline table built by `table`
 // (a Ruby lambda body over `now`, the pick-mode verdicts, returning { suspect => verdict }; nil for no row)
 function dl46Table(json, tableRuby) {
-  const [tmp, dir] = tempCopy('good');
+  const [tmp] = tempCopy('good');
   try {
     return rubyEval(`
       j = JSON.parse(${JSON.stringify(JSON.stringify(json))})
-      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: ${JSON.stringify(dir)})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
       d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
       now = ValidateSocial::Deduction.pick_verdicts(d)
       row = (${tableRuby})
@@ -2145,7 +2145,7 @@ function dl46Table(json, tableRuby) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
-test('DL46: a PICK_BASELINE row is read through a real scenario_dir: matching row warns, anything beyond it errors', { skip }, () => {
+test('DL46: an injected baseline row: matching row warns, anything beyond it errors', { skip }, () => {
   const j = pickCase();
   const exact = dl46Table(j, 'now');
   assert.ok(Object.keys(exact.now).length > 0, 'the pick decides something in the fixture');
@@ -2158,11 +2158,8 @@ test('DL46: a PICK_BASELINE row is read through a real scenario_dir: matching ro
   assert.equal(err(missing).length, 1, missing.issues.join('\n'));
   assert.ok(err(missing)[0].includes(first));
   // a flipped verdict
-  const flipped = dl46Table(j, `now.merge(${JSON.stringify(first)} => now[${JSON.stringify(first)}].sub(/\\A(guilty|clear)/) { |m| m == 'guilty' ? 'clear' : 'guilty' })`);
+  const flipped = dl46Table(j, `now.merge(${JSON.stringify(first)} => (now[${JSON.stringify(first)}] == 'guilty' ? 'clear' : 'guilty'))`);
   assert.equal(err(flipped).length, 1, flipped.issues.join('\n'));
-  // decided by fewer facts than the row records
-  const fewer = dl46Table(j, `now.merge(${JSON.stringify(first)} => now[${JSON.stringify(first)}].sub(/:\\d+\\z/, ':99'))`);
-  assert.equal(err(fewer).length, 1, fewer.issues.join('\n'));
   // no row: the plain opening walk is the baseline, and there is no known-gap warning
   const none = dl46Table(j, 'nil');
   assert.equal(none.issues.filter((s) => s.includes('known gap')).length, 0);
@@ -2198,4 +2195,40 @@ test('DL46: allowEarly suspects are not counted; a cascade (picked box yields th
   ]);
   expectOnly(r[0], 46, 'beyond the pick-mode baseline');
   assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'allowEarly suspects are not counted by DL46');
+});
+
+// M-2: the default PICK_BASELINE rows are found and read on the real scenarios (full checkout only)
+test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, () => {
+  const paths = ['eh_lodge', 'test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
+  if (!paths.every((p) => existsSync(p))) return; // sparse checkout: the lodge is not here
+  const out = rubyEval(`
+    D = ValidateSocial::Deduction
+    res = ${JSON.stringify(paths)}.map do |p|
+      j = render_erb_to_json(p)
+      ctx = ValidateSocial::Context.new(json: j, repo_root: Dir.pwd, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(p))
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      iss = D.dl46(d)
+      { row: D::PICK_BASELINE.key?(d.suspects.sort), same: D::PICK_BASELINE[d.suspects.sort] == D.pick_verdicts(d),
+        errors: iss.count { |i| i.start_with?('❌') }, gaps: iss.count { |i| i.include?('known gap') } }
+    end
+    puts JSON.generate(res)`);
+  for (const r of out) assert.deepEqual(r, { row: true, same: true, errors: 0, gaps: 1 });
+});
+
+// m-6: the walking_pick flag is restored by facts_at (and a pick walk leaves DL8's lures_landable alone)
+test('DL46: facts_at restores d.memo[:walking_pick], nested or not', { skip }, () => {
+  const [tmp] = tempCopy('good');
+  try {
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(pickCase()))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      D.opening_facts(d, pick: true)
+      after_pick = d.memo[:walking_pick]
+      d.memo[:walking_pick] = true
+      D.facts_at(d, D.opening(d)[:rooms], [], pick: false)
+      puts JSON.generate(after_pick: after_pick, nested: d.memo[:walking_pick])`);
+    assert.deepEqual(out, { after_pick: null, nested: true });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
