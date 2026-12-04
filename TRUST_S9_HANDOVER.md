@@ -67,10 +67,11 @@ resend choice showed, gave the office card (200); the open chat kept the choice 
 - R4 m1: m04 report_progress split on relay_card_sent (latch clear: "ask me for the copy"; latch set: "change room and
   ask me again").
 - R4 m2: route m04 r45 covers all four states of those lines; it fails (4 checks) against the previous JSON.
-- R4 nits: r34 no longer sets mission_phase (r36 keeps it, it models the same-KO phase move). The m04 relay knots keep the
-  `#set_global:relay_card_sent:true` tag only; the engine mirrors it into the story variable (mirrorSetGlobalTags), so
-  the duplicate `~ relay_card_sent = true` is gone.
-- Dialogue review R2: m03 re-ask choice now names "Sterling's card"; m05 HaX line is "The server-room password note."
+- R4 nits: r34 no longer sets mission_phase (r36 keeps it, it models the same-KO phase move). The duplicate m04
+  `#set_global:relay_card_sent:true` plus `~ relay_card_sent = true` pairs stay: dropping the `~` made r43 and r35-style
+  same-call checks fail (the tag does not reach the hub gating in the same call), and dropping the tag would stop the
+  server global syncing. Both are needed.
+- Dialogue review R2: m03 re-ask choice now names "Sterling's card" (routes r34, r35 follow); m05 HaX line is "The server-room password note."
 - Still open, not part of this pass: R3 m2 (in-flight double give, fixed on S8) and R3 m3 (live proof of the m04
   room_entered latch).
 - New or changed spoken HaX lines, unvoiced: m04 "Relay's card fell where she did. If it isn't in your kit, change room and
