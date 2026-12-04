@@ -27,7 +27,7 @@
 //   ink reads ahead past a tagged line, so a silent else would be passed before the #verdict answer lands (the
 //   beat never showed, LODGE_PERSONA_CAREFUL_2); text in the else makes ink re-read the branch on the next step.
 //   The warning is true of the circle only (F-045): an innocent left alone is a fair call, and it says so.
-// - Tool knots (tool_*), print_row and circle_warned are also entry knots for eventMappings on this phone
+// - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
 //   (L4 wiring: lodge_taught_<topic>, lodge_vestry_print, eh_circle_warned); each reads deduction_closed first.
 // Verdicts reach the chat on reopen, so the report sets a local named_<s> with ~ as well.
 VAR deduction_closed = false
@@ -275,13 +275,6 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 === tool_office_text ===
 The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
--> hub.choices
-
-=== print_row ===
-{ deduction_closed:
-    -> after_close
-}
-That row's you, under someone else's name. A print row says whose print, not whose hand.
 -> hub.choices
 
 === circle_warned ===
