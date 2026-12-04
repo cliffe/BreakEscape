@@ -1550,7 +1550,12 @@ module BreakEscape
     def route_could_be_honest?(route)
       return true unless route.is_a?(Hash)
       return declared_foothold_id?(route[:foothold].to_s) if route[:foothold].present?
-      return !find_login_pc(route[:from].to_s).nil? if route.key?(:from)
+      if route.key?(:from)
+        # a malformed from= keeps its own refusal (400 or the generic one), judged elsewhere
+        return true unless valid_from_param?(route[:from])
+
+        return !find_login_pc(route[:from]).nil?
+      end
 
       true
     end

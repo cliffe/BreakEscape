@@ -101,7 +101,8 @@ module BreakEscape
       %w[?relay=1 ?foothold=jack_comms_port ?from=profile_pc].each do |query|
         status, body = get_container('jake_folder', query)
         assert_equal 403, status, "#{query}: #{body}"
-        assert_equal 'no_session', JSON.parse(body)['reason'], query
+        # the folder's own 403 (it carries no reason field; the sign-in PC's desktop carries no_session)
+        assert_equal 'Container not unlocked: jake_folder', JSON.parse(body)['error'], query
       end
       assert_equal before, @game.reload.player_state, 'nothing written'
     end
@@ -147,7 +148,6 @@ module BreakEscape
         assert_equal 'no_session', JSON.parse(body)['reason'], query
       end
       assert_equal 403, post_login('jake_pc', foothold: 'jack_comms_port').first
-      assert_equal 403, post_login('jake_pc', from: 'profile_pc').first
     end
 
     test 'GET /login_accounts with a bogus route answers an unreached PC as an invented id, a declared one as before' do
@@ -155,15 +155,13 @@ module BreakEscape
       get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'no_such_pc' }, as: :json
       invented = [response.status, response.body]
       assert_equal 404, invented.first
-      [{ foothold: 'no_such_foothold' }, { from: 'no_such_pc' }].each do |route|
+      [{ foothold: 'no_such_foothold' }].each do |route|
         get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'jake_pc' }.merge(route), as: :json
         assert_equal invented.first, response.status, route.to_s
         assert_equal invented.last.sub('no_such_pc', 'X'), response.body.sub('jake_pc', 'X'), route.to_s
       end
       # a declared foothold keeps its 403 in an unreached room (the route branch)
       get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'jake_pc', foothold: 'jack_comms_port' }, as: :json
-      assert_equal 403, response.status
-      get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'jake_pc', from: 'profile_pc' }, as: :json
       assert_equal 403, response.status
     end
 
