@@ -1,0 +1,9 @@
+RESUME ["×","shrtn.example/Pk3x9","Trust","Report","Delete","Verify"]
+DONE_ROW /ASAParcels/i
+DONE_ROW /IT Service Desk/i
+AFTERSORT Tarrowby work phone 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 6 of 6 sorted Phish stopped for the team: 4 07700 900583 (not in your contacts) 10:02 Text ASAParcels: we couldn't deliver your parcel. Reported Shauna Lofthouse (Transport) 10:15 Text Hi, Thursday's Halifax run now starts at... Trusted Taped to the barrier at the staff car park entrance 10:20 QR notice Staff car park: set up contactless payment Reported Printed on the table cards in the canteen 10:24 QR notice How was lunch? Rate this week's menu Trusted Tarrowby IT Service Desk 10:31 Action needed: scan to 
+BUTTONS_END ["×","See result"]
+PRESS See result
+ADV_0 
+GLOBALS {"kit_key_caught":true,"kit_defend_done":true,"kit_quiet":true}
+BODYTXT Objectives ◆ Send the parking message in Facilities' name ○ Send your message to depot staff ✓ Check the work phone Fatima Begum Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Research (done) 3 Write (done) 4 Your message (done) 5 Defend (done) 6 Debrief Try it in the room Before the debrief Go and read the parking notice on the west wall of this training room, by the notice board. Someone may ask you something. Your place on the kiosk is saved. Read the parking noticeStraight to the debrief

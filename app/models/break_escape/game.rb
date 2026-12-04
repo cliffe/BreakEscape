@@ -5956,6 +5956,15 @@ module BreakEscape
         # Custom tasks are completed via ink tags - no validation needed
       end
 
+      # Server trust S7 (completeRequires, opt-in per task): a client completion waits until a
+      # server record honest play leaves behind is in place (BreakEscape::ServerEvidence). The
+      # refusal is retryable: the client queues the task and re-posts it once the record lands
+      # (the client half). Trusted completions (creditOnPass, deduction, the server's own
+      # credits) bypass. A malformed spec is never met (fail closed; the validator ERRORs it).
+      # Nothing about which record is missing goes back, so the answer is no map for a forger.
+      return evidence_refusal(task_id) if !trusted && task.is_a?(Hash) && task.key?('completeRequires') &&
+                                          !BreakEscape::ServerEvidence.met?(self, task['completeRequires'])
+
       # Capture before any completion side-effects so we can report whether this
       # save is the one that first triggers mission conclusion.
       was_not_concluded_before = mission_concluded_at.nil?
@@ -6035,7 +6044,10 @@ module BreakEscape
 
       # refuseWhenServerGlobal: an untrusted skip of a task closed by a server global is refused
       # (a trusted skip, such as the story's own LOST skip, still runs). requireServerGlobal does not
-      # apply to a skip.
+      # apply to a skip, and nor does completeRequires (server trust S7): scenarios skip on honest
+      # routes (skipTask mappings), and a forged skip earns only its aim's share, inside S2's cap,
+      # never the task's own count. An aim with no concludeRequires.evidence can still be concluded by it;
+      # only a missionConclusion aim that declares concludeRequires.evidence has the conclusion checked separately.
       unless trusted
         key_refusal = task_global_key_refusal(task, skipping: true)
         return { success: false, error: key_refusal } if key_refusal
@@ -6237,7 +6249,7 @@ module BreakEscape
       end
 
       entry = bucket[id] ||= {}
-      return true if %w[active completed].include?(entry['status'])
+      return true if %w[active completed skipped].include?(entry['status'])
 
       entry['status'] = 'active'
       save!
@@ -7769,16 +7781,25 @@ module BreakEscape
       end
     end
 
-    # Unlock a task (change status to active)
+    # Unlock a task (change status to active). A skipped task stays skipped, as on the client. A completed task stays completed: setting it back
+    # to active let a second complete_task! count it again in tasks_completed, which raw_score
+    # does not cap (server trust plan section 7, folded into S7). The client's unlockTask moves
+    # only a locked task, so it never reopens a completed one either.
     def unlock_objective_task!(task_id)
-      player_state['objectivesState']['tasks'][task_id] ||= {}
-      player_state['objectivesState']['tasks'][task_id]['status'] = 'active'
+      entry = player_state['objectivesState']['tasks'][task_id] ||= {}
+      return if %w[completed skipped].include?(entry['status'])
+
+      entry['status'] = 'active'
     end
 
-    # Unlock an aim (change status to active)
+    # Unlock an aim (change status to active). A completed aim stays completed: reopening it let
+    # check_aim_completion complete it a second time and add another objectives_completed, which
+    # raw_score does not cap (server trust S7 review R1). The client's unlockAim moves only a locked aim.
     def unlock_objective_aim!(aim_id)
-      player_state['objectivesState']['aims'][aim_id] ||= {}
-      player_state['objectivesState']['aims'][aim_id]['status'] = 'active'
+      entry = player_state['objectivesState']['aims'][aim_id] ||= {}
+      return if entry['status'] == 'completed'
+
+      entry['status'] = 'active'
     end
 
     # E-A1 task keys (cult penalty plan section 7), all opt-in and read from scenario_data only.
@@ -7805,6 +7826,12 @@ module BreakEscape
         return 'Closed off'
       end
       nil
+    end
+
+    # The complete_task! answer while a task's completeRequires is unmet (server trust S7).
+    def evidence_refusal(task_id)
+      Rails.logger.info "[BreakEscape] completeRequires unmet for task #{task_id}"
+      { success: false, error: 'Not yet', reason: 'evidence', retryable: true }
     end
 
     def task_unscored?(task)
