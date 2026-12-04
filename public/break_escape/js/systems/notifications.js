@@ -40,6 +40,21 @@ export function showsOverEpisode(options, win = (typeof window !== 'undefined' ?
     return m._sceneType === 'mail-client' && m.params?.returnTo?.sceneType === 'episode-runner';
 }
 
+/**
+ * Feedback raised as a minigame hands back to the chat it came from (options.overChat): the RFID
+ * cloner's "Card copied" shows at once over that chat instead of waiting for it to close, which
+ * left the player in front of the chat's "chat again" option with no sign the copy had worked.
+ * True only when the toast asks for it, a conversation return is pending (or a chat is the open
+ * minigame) and no modal dialog is up. Anything else still holds.
+ */
+export function showsOverChat(options, win = (typeof window !== 'undefined' ? window : {})) {
+    if (!options || options.overChat !== true) return false;
+    if (modalDialogOpen()) return false;
+    const m = win.MinigameFramework?.currentMinigame;
+    return !!win.pendingConversationReturn
+        || (!!m && !m._ending && (m._sceneType === 'person-chat' || m._sceneType === 'phone-chat'));
+}
+
 /** True while toasts are held: a panel is open or about to open, or the hold queue is not empty yet. */
 export function toastsAreHeld() {
     return anyPanelOpen() || panelExpected() || heldNotifications.length > 0;
@@ -245,7 +260,9 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     const shown = [...container.querySelectorAll('.notification')]
         .filter((el) => el._toast && !el._toast.pulled)
         .map((el) => ({ el, ...el._toast }));
-    const pulled = pickRecentHoldable(shown, now);
+    // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
+    // moment later neither pulls it back nor dismisses it
+    const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
     pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
@@ -261,7 +278,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // order ahead of toasts raised while the panel is open (code review R1 n2).
     holdForPanel(takeWaiting());
     if (pulled.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
-    if (dismissStale) pickStaleHoldable(shown, now).forEach(({ el }) => {
+    if (dismissStale) pickStaleHoldable(shown, now).filter((e) => e.overChat !== true).forEach(({ el }) => {
         el._toast.pulled = true;
         removeNotification(el);
     });
@@ -306,7 +323,8 @@ export function actionToastDuration(duration, options = {}) {
 export function showNotification(message, type = 'info', title = '', duration = 5000, options = {}) {
     duration = toastDuration(type, duration);
     duration = actionToastDuration(duration, options);
-    const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
+    const overChat = showsOverChat(options);
+    const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
     if (shouldHoldNotification(type, panelOpen) || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
@@ -907,10 +925,31 @@ function speedUpShown() {
 }
 
 // Close the oldest readable low-priority toast so a toast that skips the waiting line fits.
-function makeRoomForImmediate(container) {
+function makeRoomForImmediate(container, options = {}) {
     const shown = shownToasts(container);
-    const pick = pickEvictable(shown.map((el) => ({ el, ...el._toast, held: isHeld(el), yieldLeft: el._yieldLeft })), Date.now());
-    if (pick) removeNotification(pick.el);
+    const entries = shown.map((el) => ({ el, ...el._toast, held: isHeld(el), yieldLeft: el._yieldLeft }));
+    const pick = pickEvictable(entries, Date.now());
+    if (pick) { removeNotification(pick.el); return; }
+    // Feedback on the player's own action (options.immediate) skips the waiting line, so the
+    // stack needs a ceiling of its own: at IMMEDIATE_STACK_CAP the oldest toast that can go does.
+    if (options?.immediate === true) {
+        const over = pickImmediateOverflow(entries);
+        if (over) removeNotification(over.el);
+    }
+}
+
+// Most toasts on screen when action feedback (options.immediate) arrives; the oldest closable one makes room.
+export const IMMEDIATE_STACK_CAP = HARD_MAX_SHOWN_TOASTS + 1;
+
+/**
+ * The shown toast to close so action feedback fits under IMMEDIATE_STACK_CAP, or null: the oldest
+ * timed info or success toast that is not under the pointer or focus, not stepped aside, and not
+ * one the player must copy or press (verbatim, whole, with an action). entries as for pickEvictable.
+ */
+export function pickImmediateOverflow(entries, cap = IMMEDIATE_STACK_CAP) {
+    if (entries.length < cap) return null;
+    return entries.find((e) => HOLDABLE_TYPES.has(e.type) && e.duration > 0 && !e.held && e.yieldLeft == null
+        && e.verbatim !== true && e.whole !== true && !e.action) || null;
 }
 
 // Arm the wait limit on the head of the line: due MAX_TOAST_WAIT_MS after it joined, and no
@@ -1038,7 +1077,7 @@ function renderNotification(message, type, title, duration, seen = false, option
 
     // Skipping the waiting line (brief, immediate) still keeps to the hard ceiling
     if (HOLDABLE_TYPES.has(type) && duration > 0 && (options?.brief === true || options?.immediate === true)) {
-        makeRoomForImmediate(notificationContainer);
+        makeRoomForImmediate(notificationContainer, options);
     }
 
     // A warning or error over an open panel waits, unshown, until hud-lanes has a place for it
@@ -1099,7 +1138,7 @@ function renderNotification(message, type, title, duration, seen = false, option
     if (options?.whole === true) notification.classList.add('whole');
     notification._toast = { message, type, title, duration, shownAt: overPanel ? null : Date.now(), seen, html: !plainText, verbatim,
         whole: options?.whole === true, low, brief: options?.brief === true, immediate: options?.immediate === true,
-        action: action || null };
+        overChat: options?.overChat === true, action: action || null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
     if (options?.immediate === true) notification.classList.add('immediate');
     notification._onLaneYield = laneYieldHandler(notification);
