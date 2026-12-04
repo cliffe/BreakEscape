@@ -1343,7 +1343,8 @@ test('wave 4: strings.stepAway is the shared line and the first key; the kiosk a
     assert.ok(Array.isArray(panel), `${name}: conceptPanel is an array`);
     // Entries conditioned on a guess global (ca18's guess_e18_* debrief branches) are ordinary panel text, not step-away entries.
     // ca16's world-beat entries (Ross's desk, Seen said true, the cooler, the copier) are hand-authored panel text too.
-    const isKit = (e) => e.condition && !/\bguess_e18_(?:landed|sprayed)\b|\bca16_(?:w1_seen|w2_seen|saw_samira_call)\b/.test(e.condition);
+    // So are ca15's four "Nilesh's USB drop" outcome panels (they read the drop globals, not the stick choice).
+    const isKit = (e) => e.condition && !/\bguess_e18_(?:landed|sprayed)\b|\bca16_(?:w1_seen|w2_seen|saw_samira_call)\b|\bca15_drop_(?:given|used|found|dropped)\b/.test(e.condition);
     const plain = panel.filter((e) => !isKit(e)), cond = panel.filter(isKit);
     assert.ok(plain.length >= 1 && !/have a word with/i.test(plain[0].text), `${name}: entry 0 has no host pointer`);
     if (name in W5 || name in W6) for (const e of plain) assert.ok(!/have a word with/i.test(e.text), `${name}: no unconditioned entry has a host pointer`);
