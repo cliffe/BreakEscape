@@ -1,4 +1,4 @@
-// t14_fatima_stepaway: beat 15 of the ca15 r3 trailer. Post-defend "Before the debrief" panel, Look up, Fatima's bark ("Hang on, someone's
+// t14_fatima_stepaway: beat 15 of the ca15 r3 trailer. Post-defend "Before the debrief" panel, "Check lost property", Fatima's bark ("Hang on, someone's
 // dropped a memory stick over here."), the stick on the floor, then her ask ("No name on it, nothing. What do you reckon I do with it?").
 // Same entry state and flow as t07, no hold, no camera move, never talks to Fatima. The edit takes its marks from the audio:
 //   bark_end = end of the bark speech, ask_audio_start/end = speech edges (silencedetect -40 dB on the trimmed take).
