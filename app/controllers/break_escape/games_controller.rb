@@ -4161,6 +4161,13 @@ module BreakEscape
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
+        # Server trust S8 (Personal Quests E-GH): a held entry with giveRequires is handed over (a give or
+        # a pickpocket, from the named giver or any NPC) only once its evidence is on record; a koDrop
+        # entry also once the NPC is KO'd. Refused with the answer an item that is not there gets (no oracle).
+        unless @game.npc_give_requires_met?(found_item) || (found_item['koDrop'] == true && @game.npc_defeated?(npc_id))
+          Rails.logger.warn "[BreakEscape] giveRequires unmet for #{npc_id}'s #{found_item['id']}"
+          return "Item not found in scenario: #{item_type}"
+        end
       elsif location[:type] == 'flag_station'
         # A flag station's item is its reward for a flag: collectible only once
         # one of the flags whose give_item reward hands over this item has been

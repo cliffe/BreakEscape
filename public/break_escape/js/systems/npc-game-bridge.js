@@ -222,6 +222,22 @@ export class NPCGameBridge {
     }
 
   /**
+   * The one retry of a refused give (server trust S8): after the KO POSTs in flight
+   * (npc-hostile.js pendingKoSyncs) and one state sync (the hostility record) settle.
+   * @private
+   */
+  async _retryGiveAfterKoSync(tempSprite) {
+    try {
+      const pending = window.npcHostileSystem?.pendingKoSyncs?.() || [];
+      if (pending.length) await Promise.allSettled(pending);
+    } catch (e) { /* nothing pending */ }
+    try {
+      await window.stateSync?.sync?.();
+    } catch (e) { /* the retry still runs */ }
+    return window.addToInventory(tempSprite);
+  }
+
+  /**
    * Give an item from NPC's inventory to the player immediately
    * @param {string} npcId - NPC identifier
    * @param {string} itemType - Type of item to give (optional - gives first if null)
@@ -299,7 +315,16 @@ export class NPCGameBridge {
       // Await addToInventory so server inventory is confirmed before removing from NPC.
       // This prevents the race condition where validate_unlock is called before the
       // inventory POST /inventory request completes, causing a spurious 422.
-      const addResult = await window.addToInventory(tempSprite);
+      tempSprite._quietRefusal = true;
+      let addResult = await window.addToInventory(tempSprite);
+      delete tempSprite._quietRefusal;
+      // Server trust S8: a give gated on a KO (giveRequires) can reach the server before the KO
+      // record, because damageNPC does not await its KO POST before npc_ko fires the relay knot.
+      // Once refused, wait for every KO POST in flight and one state sync, then ask once more.
+      // A forged give fails twice and learns nothing new.
+      if (!addResult || !addResult.ok) {
+        addResult = await this._retryGiveAfterKoSync(tempSprite);
+      }
 
       // Only the NPC still holds this item, so if it did not reach the
       // inventory it must stay with the NPC. Splicing regardless is what made

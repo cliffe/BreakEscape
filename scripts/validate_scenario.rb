@@ -8107,6 +8107,74 @@ def check_task_complete_requires(json_data)
   issues
 end
 
+# SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH): an NPC itemsHeld entry's giveRequires is a
+# ServerEvidence spec the server must find met before the NPC hands the item over (a give or a
+# pickpocket); koDrop: true lets a KO drop it anyway. A bad spec is an ERROR (never met: the NPC never
+# gives it). A takeable world copy or start-kit copy of a gated item bypasses the gate: an ERROR, and
+# the pair stays (never remove it; raise it with the mission's owner).
+def check_npc_give_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  entries = []
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    Array(npc['itemsHeld']).each_with_index do |item, i|
+      next unless item.is_a?(Hash) && (item.key?('giveRequires') || item.key?('koDrop'))
+
+      entries << [npc, item, "#{entry[:room] ? "rooms/#{entry[:room]}/npcs" : 'headless'}/#{npc['id']}/itemsHeld[#{i}]"]
+    end
+  end
+  return issues if entries.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  world = BreakEscape::ServerEvidence.object_entries(json_data).select { |e| e[:object]['takeable'] == true }
+  start_kit = Array(json_data['startItemsInInventory']).grep(Hash)
+  entries.each do |npc, item, at|
+    if item.key?('koDrop') && ![true, false].include?(item['koDrop'])
+      issues << "❌ ERROR: #{at}/koDrop: must be true or false."
+    end
+    unless item.key?('giveRequires')
+      issues << "⚠️ WARNING: #{at}/koDrop: the entry has no giveRequires, so koDrop is never read (it drops on a KO anyway)."
+      next
+    end
+
+    spec = item['giveRequires']
+    BreakEscape::ServerEvidence.validate(spec, json_data, server_owned_globals: owned,
+                                                          server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}/giveRequires: #{issue[:message]}"
+    end
+
+    ids = BreakEscape::ServerEvidence.holding_ids(item)
+    parsed = BreakEscape::ServerEvidence.parse(spec)
+    if parsed && !(spec_leaf_values(parsed, 'holding') & ids).empty?
+      issues << "❌ ERROR: #{at}/giveRequires: the spec asks the player to hold the item it gates, so #{npc['id']} never gives it."
+    end
+    next if ids.empty?
+
+    world.each do |e|
+      next if (BreakEscape::ServerEvidence.holding_ids(e[:object]) & ids).empty?
+
+      issues << "❌ ERROR: #{at}/giveRequires: a takeable object in rooms/#{e[:room]} has the same id (#{ids.join('/')}), " \
+                'so a take of the world copy bypasses the gate. Keep the pair; resolve it with the mission owner.'
+    end
+    next if start_kit.none? { |s| !(BreakEscape::ServerEvidence.holding_ids(s) & ids).empty? }
+
+    issues << "❌ ERROR: #{at}/giveRequires: startItemsInInventory has the same id (#{ids.join('/')}), so the start kit " \
+              'bypasses the gate.'
+  end
+  issues
+end
+
+# Every value of one kind anywhere in a parsed ServerEvidence tree.
+def spec_leaf_values(tree, kind)
+  return (tree[1] == kind ? tree[2].map(&:to_s) : []) if tree[0] == :leaf
+
+  tree[1].flat_map { |kid| spec_leaf_values(kid, kind) }
+end
+
 # True when a parsed ServerEvidence tree has a task leaf naming +task_id+.
 def spec_names_task?(node, task_id)
   case node[0]
@@ -10154,6 +10222,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
+  run.call('check_npc_give_requires') { check_npc_give_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }

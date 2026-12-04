@@ -896,7 +896,8 @@ export async function addToInventory(sprite) {
                 if (!result.success) {
                     // Server rejected - show error to player
                     console.warn('Server rejected inventory add:', result.message);
-                    if (window.gameAlert) {
+                    // _quietRefusal: the caller retries once and reports itself (NPCGameBridge.giveItem, server trust S8)
+                    if (window.gameAlert && !sprite._quietRefusal) {
                         window.gameAlert(result.message || 'Cannot collect this item', 'error', 'Invalid Action', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };

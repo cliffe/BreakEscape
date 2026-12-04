@@ -2327,9 +2327,29 @@ module BreakEscape
       delivered ||= delivered_item_ids
       npc['itemsHeld'].filter_map do |i|
         id = i.is_a?(Hash) ? i['id'] : nil
-        id if id.is_a?(String) && !id.empty? && !delivered.include?(id)
+        # Server trust S8: a gated entry is not owed while its giveRequires is unmet (unless koDrop)
+        id if id.is_a?(String) && !id.empty? && !delivered.include?(id) && npc_held_item_ko_droppable?(i)
       end
     end
+
+    # Server trust S8 (SERVER_TRUST_FIX_PLAN.md S8, Personal Quests E-GH): an itemsHeld entry's
+    # `giveRequires` is a ServerEvidence spec that must be met before the NPC hands the item over
+    # (a give or a pickpocket, the npc branch of GamesController#validate_item_collectible). An
+    # entry without the key is ungated. Reads records only.
+    def npc_give_requires_met?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      BreakEscape::ServerEvidence.met?(self, held_item['giveRequires'])
+    end
+    public :npc_give_requires_met?
+
+    # A KO releases a gated entry only once its gate is met, or when the entry says koDrop: true.
+    def npc_held_item_ko_droppable?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      held_item['koDrop'] == true || npc_give_requires_met?(held_item)
+    end
+    public :npc_held_item_ko_droppable?
 
     # The room NPC list with `koDropPending` on each KO'd NPC that still owes items (copies).
     # `only` limits it to those ids: the room action and a door unlock call it again for the NPCs
@@ -2353,11 +2373,13 @@ module BreakEscape
     # Review R2 M1 (FRIENDFACE_PHONE_ITEM_CODE_REVIEW_R2.md): an NPC-sourced room add is a KO drop,
     # or an item the NPC offers, from an NPC the player has met. Also asked of a stored drop
     # when it is picked up, for a save made before the rule.
+    # Server trust S8: an entry with an unmet giveRequires is refused either way, unless koDrop lets a KO
+    # release it.
     def npc_room_drop_allowed?(npc_id, held_item)
-      return true if npc_defeated?(npc_id)
+      return npc_held_item_ko_droppable?(held_item) if npc_defeated?(npc_id)
 
       Array(player_state['encounteredNPCs']).include?(npc_id) &&
-        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type'])
+        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type']) && npc_give_requires_met?(held_item)
     end
     public :npc_room_drop_allowed?
 
