@@ -200,7 +200,7 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 -> hub.choices
 
 = deduced
-Half a line proves nothing, unless everyone else's tiles leave the missing sign nowhere else to go. Name them then, and it's stamped Deduced.
+Half a line proves nothing, unless everyone else's tiles leave its missing sign nowhere else. Name that person then: it's stamped Deduced.
 -> hub.choices
 
 = favours
