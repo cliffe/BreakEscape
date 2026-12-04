@@ -2120,3 +2120,82 @@ test('DL46: a lockpick is a start item whose scenarioData.type is lockpick; a ke
   assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'a pickable: false container stays closed');
   assert.deepEqual(r[2].filter((s) => rule(s) === 46), [], 'a pin container stays closed');
 });
+
+// ---- DL46 review round 1 fixes: baseline table (H1/M3), pick-mode cloner (M2), allowEarly (L) ------------------
+
+const pickCase = (extra) => mut((j) => {
+  lockServer({ lockType: 'key', requires: 'b_server_key' })(j);
+  j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true }];
+  if (extra) extra(j);
+});
+
+// Runs DL46 against a real scenario_dir (a temp copy of the good fixture) with a baseline table built by `table`
+// (a Ruby lambda body over `now`, the pick-mode verdicts, returning { suspect => verdict }; nil for no row)
+function dl46Table(json, tableRuby) {
+  const [tmp, dir] = tempCopy('good');
+  try {
+    return rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: ${JSON.stringify(dir)})
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      now = ValidateSocial::Deduction.pick_verdicts(d)
+      row = (${tableRuby})
+      table = row.nil? ? {} : { d.suspects.sort => row }
+      puts JSON.generate(now: now, issues: ValidateSocial::Deduction.dl46(d, table))`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
+test('DL46: a PICK_BASELINE row is read through a real scenario_dir: matching row warns, anything beyond it errors', { skip }, () => {
+  const j = pickCase();
+  const exact = dl46Table(j, 'now');
+  assert.ok(Object.keys(exact.now).length > 0, 'the pick decides something in the fixture');
+  assert.equal(exact.issues.filter((s) => s.includes('DL46') && s.includes('beyond')).length, 0, exact.issues.join('\n'));
+  assert.equal(exact.issues.filter((s) => s.startsWith('⚠️') && s.includes('DL46: known gap')).length, 1, exact.issues.join('\n'));
+  const first = Object.keys(exact.now)[0];
+  const err = (r) => r.issues.filter((s) => s.startsWith('❌') && s.includes('beyond the pick-mode baseline'));
+  // a suspect missing from the row
+  const missing = dl46Table(j, `now.reject { |k, _| k == ${JSON.stringify(first)} }`);
+  assert.equal(err(missing).length, 1, missing.issues.join('\n'));
+  assert.ok(err(missing)[0].includes(first));
+  // a flipped verdict
+  const flipped = dl46Table(j, `now.merge(${JSON.stringify(first)} => now[${JSON.stringify(first)}].sub(/\\A(guilty|clear)/) { |m| m == 'guilty' ? 'clear' : 'guilty' })`);
+  assert.equal(err(flipped).length, 1, flipped.issues.join('\n'));
+  // decided by fewer facts than the row records
+  const fewer = dl46Table(j, `now.merge(${JSON.stringify(first)} => now[${JSON.stringify(first)}].sub(/:\\d+\\z/, ':99'))`);
+  assert.equal(err(fewer).length, 1, fewer.issues.join('\n'));
+  // no row: the plain opening walk is the baseline, and there is no known-gap warning
+  const none = dl46Table(j, 'nil');
+  assert.equal(none.issues.filter((s) => s.includes('known gap')).length, 0);
+});
+
+test('DL46 M2: a cloner inside a pick-opened container counts in the pick walk only', { skip }, () => {
+  const [tmp, dir] = tempCopy('good');
+  try {
+    const j = pickCase((x) => {
+      x.rooms[x.startRoom].objects.push({ type: 'safe', id: 'b_cloner_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_nobody_has_this',
+        contents: [{ type: 'rfid_cloner', id: 'b_cloner', name: 'Cloner', takeable: true }] });
+    });
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: ${JSON.stringify(dir)})
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      puts JSON.generate(plain: D.opening_cloner?(d), pick: D.opening_cloner?(d, pick: true))`);
+    assert.deepEqual(out, { plain: false, pick: true });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('DL46: allowEarly suspects are not counted; a cascade (picked box yields the server key) still fires', { skip }, () => {
+  const boxed = (j) => {
+    lockServer({ lockType: 'key', requires: 'b_server_key', pickable: false })(j);
+    j.rooms.b_office.objects.push({ type: 'safe', id: 'b_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_box_key',
+      contents: [{ type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true }] });
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true }];
+  };
+  const r = lintAll([
+    { json: mut(boxed) },
+    { json: mut((j) => { boxed(j); ded(j).allowEarly = [...ded(j).suspects]; ded(j)._why = 'every suspect may be decided early in this test'; }) },
+  ]);
+  expectOnly(r[0], 46, 'beyond the pick-mode baseline');
+  assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'allowEarly suspects are not counted by DL46');
+});
