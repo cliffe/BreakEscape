@@ -941,12 +941,12 @@ export class PinMinigame extends MinigameScene {
         } else {
             // Show temporary failure message
             const remainingAttempts = this.maxAttempts - this.attemptCount;
-            // An authored lockedHint on the keypad follows the line, so a wrong PIN can point at where codes come from
+            // An authored lockedHint on the keypad follows the line, on a line of its own (the message row keeps newlines), so a wrong PIN can point at where codes come from
             const lk = this.params?.lockable;
             const hint = lk?.lockedHint || lk?.scenarioData?.lockedHint || '';
             const message = (Number.isFinite(remainingAttempts)
                 ? `Incorrect PIN. ${remainingAttempts} attempt${remainingAttempts > 1 ? 's' : ''} remaining.`
-                : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? ` ${hint}` : '');
+                : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');
             // Stays until the next key press, so the player can read it while typing again
             this.showPinMessage(message, 'wrong');
         }
