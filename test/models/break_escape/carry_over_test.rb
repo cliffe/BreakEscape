@@ -337,7 +337,7 @@ module BreakEscape
     test 'a task onComplete.setGlobal does not write an imported name' do
       finish(source_game, 'assets_seized' => true)
       game = reader_game
-      game.send(:apply_task_set_globals!, game.scenario_data['objectives'].first['tasks'].first)
+      game.send(:apply_task_set_globals!, game.scenario_data['objectives'].first['tasks'].first, trusted: false)
       assert_equal true, game.player_state['globalVariables']['m91_assets_seized']
       assert_equal true, game.player_state['globalVariables']['local_flag']
     end
