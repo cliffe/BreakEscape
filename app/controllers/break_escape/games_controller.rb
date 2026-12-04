@@ -2035,9 +2035,9 @@ module BreakEscape
       render json: body, status: result[:status]
     end
 
-    # POST /games/:id/deduction/verdict { suspect, value, kind, source } (P10-S2, deduction plan §5.14)
+    # POST /games/:id/deduction/verdict { suspect, value, kind, source, profile } (P10-S2, deduction plan §5.14)
     def deduction_verdict
-      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source])
+      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source profile])
     end
 
     # POST /games/:id/deduction/close { verdicts?, ko? } (P10-S2)

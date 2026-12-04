@@ -134,8 +134,8 @@ module BreakEscape
       assert_not view['stakes'].key?('twistNote')
       json = view.to_json
       %w[leak_probe_onRight a_key_sighted closed_x].each { |probe| assert_not_includes json, probe }
-      # the client case (the answer view) is unchanged by the new keys
-      assert_equal %w[closed disclosed earned fadedEarned favours finished outcomes retry verdicts],
+      # the client case (the answer view) carries the stamp map, and nothing else new
+      assert_equal %w[closed deduced disclosed earned fadedEarned favours finished outcomes retry verdicts],
                    game.deduction_client_case.keys.sort
     end
 

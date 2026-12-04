@@ -140,7 +140,7 @@ module BreakEscape
     end
 
     # ded_a is guilty (holds the motive clue), ded_b is clear.
-    def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0)
+    def case_config(verdict_when: 'anytime', reveal: 'end', retries: 0, extra_profile: false)
       {
         'title' => 'Who', 'suspects' => %w[ded_a ded_b],
         'slots' => DeductionCaseScenario::SLOTS.map { |id| { 'id' => id, 'label' => id.capitalize, 'perSuspect' => 'oneOrMore' } },
@@ -148,7 +148,8 @@ module BreakEscape
           'clue_motive' => { 'slot' => 'motive', 'label' => 'Motive', 'count' => 1 },
           'clue_office' => { 'slot' => 'office', 'label' => 'Office', 'count' => 1 }
         ),
-        'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }],
+        'profiles' => [{ 'id' => 'insider', 'label' => 'Insider', 'text' => 'Has a motive.', 'rule' => { 'has' => 'clue_motive' } }] +
+                      (extra_profile ? [{ 'id' => 'other', 'label' => 'Other', 'text' => 'Has an office.', 'rule' => { 'has' => 'clue_office' } }] : []),
         'verdicts' => { 'allowed' => %w[accuse report trust ko final], 'when' => verdict_when, 'reveal' => reveal },
         'stakes' => {
           'retry' => retries, 'solvedTask' => 'solve_it',
@@ -294,6 +295,140 @@ module BreakEscape
       old.player_state['deduction']['verdicts']['ded_a'].delete('profiles')
       old.save!
       assert_not ded(old, 'close', {}).dig('reveal', 'suspects', 'ded_a').key?('profiles'), 'an old save has no key'
+    end
+
+    # ---------------------------------------------------------------- the "Deduced" stamp (plan 11.8)
+    def deduced_of(game, suspect = 'ded_a')
+      game.reload.player_state.dig('deduction', 'verdicts', suspect, 'deduced')
+    end
+
+    test 'Deduced: a count-settled right call is stamped with the first line, and the answer carries it under reveal now only' do
+      game = ded_game(reveal: 'now')
+      body = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      assert_equal({ 'ded_a' => 'insider' }, body.dig('case', 'deduced'))
+      assert_equal({ 'profiles' => ['insider'], 'pick' => nil, 'profile' => 'insider' }, deduced_of(game))
+      assert_equal({ 'value' => 'guilty', 'kind' => 'report' }, body.dig('case', 'verdicts', 'ded_a'), 'the verdicts slice never carries it')
+      hidden = ded_game
+      assert_equal({}, ded(hidden, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report').dig('case', 'deduced'), 'no deduced before the outcomes gate')
+      assert_equal 'insider', deduced_of(hidden)['profile'], 'but the server has computed it'
+    end
+
+    test 'Deduced: the profile posted through /deduction/verdict is the pick: in the list, not in the list, none, or filtered' do
+      stamped = ded_game(reveal: 'now', extra_profile: true)
+      body = ded(stamped, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'insider')
+      assert_equal({ 'ded_a' => 'insider' }, body.dig('case', 'deduced'))
+      assert_equal 'insider', deduced_of(stamped)['pick']
+
+      off_list = ded_game(reveal: 'now', extra_profile: true)
+      body = ded(off_list, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'other')
+      assert_equal 'right_guilty', body['outcome']
+      assert_equal({}, body.dig('case', 'deduced'), 'a pick that is not a count line earns nothing')
+      assert_nil deduced_of(off_list)
+
+      [['not a profile id', 'nope'], ['an Integer', 7], ['an Array', ['insider']], ['a Hash', { 'id' => 'insider' }]].each do |what, pick|
+        game = ded_game(reveal: 'now', extra_profile: true)
+        ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: pick)
+        assert_equal({ 'profiles' => ['insider'], 'pick' => nil, 'profile' => 'insider' }, deduced_of(game), "#{what} is dropped, so the first line")
+      end
+    end
+
+    test 'Deduced: a knockout, a card-held line, a wrong call, a clear call and an old save store none' do
+      kod = ded_game(reveal: 'now')
+      assert ded(kod, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'ko', profile: 'insider')['recorded']
+      assert_nil deduced_of(kod), 'a knockout is not a deduction'
+
+      held = ded_game(reveal: 'now', state: { 'deduction' => { 'earned' => %w[c_a_motive] } })
+      body = ded(held, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'insider')
+      assert_equal 'right_guilty', body['outcome']
+      assert_nil deduced_of(held), 'a card-held line is Fits, not Deduced'
+      assert_equal({}, body.dig('case', 'deduced'))
+
+      wrong = ded_game(reveal: 'now')
+      body = ded(wrong, 'verdict', suspect: 'ded_b', value: 'guilty', kind: 'accuse', profile: 'insider')
+      assert_equal 'wrong_guilty', body['outcome']
+      assert_nil deduced_of(wrong, 'ded_b')
+
+      clear = ded_game(reveal: 'now')
+      ded(clear, 'verdict', suspect: 'ded_b', value: 'clear', kind: 'trust', profile: 'insider')
+      assert_nil deduced_of(clear, 'ded_b')
+      assert_not_includes game_stored_keys(clear, 'ded_b'), 'deduced'
+
+      old = ded_game(reveal: 'now', verdict_when: 'final')
+      ded(old, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      old.reload
+      old.player_state['deduction']['verdicts']['ded_a'].delete('deduced')
+      old.save!
+      get scenario_game_url(old), as: :json
+      assert_equal({}, response.parsed_body.dig('deductionCase', 'deduced'), 'an old save has no stamp')
+    end
+
+    def game_stored_keys(game, suspect)
+      game.reload.player_state.dig('deduction', 'verdicts', suspect).keys
+    end
+
+    test 'Deduced: the pick is frozen with the first verdict; a repeat carries the stamp and never changes it; a later find leaves it' do
+      game = ded_game(reveal: 'now', extra_profile: true)
+      ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report')
+      again = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'other')
+      assert again['recorded']
+      assert_equal({ 'ded_a' => 'insider' }, again.dig('case', 'deduced'), 'the repeat carries it')
+      assert_nil deduced_of(game)['pick'], 'a pick on a repeat is ignored'
+      state = game.reload.player_state
+      state['deduction']['earned'] = (state['deduction']['earned'] || []) + %w[c_a_motive]
+      game.save!
+      later = ded(game, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'insider')
+      assert_equal({ 'ded_a' => 'insider' }, later.dig('case', 'deduced'), 'a find after the call leaves the stamp')
+      pick_first = ded_game(reveal: 'now', extra_profile: true)
+      ded(pick_first, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'insider')
+      ded(pick_first, 'verdict', suspect: 'ded_a', value: 'guilty', kind: 'report', profile: 'other')
+      assert_equal 'insider', deduced_of(pick_first)['pick']
+    end
+
+    test 'Deduced: a close entry carries its pick, and the reveal carries the stamp' do
+      game = ded_game(verdict_when: 'final', extra_profile: true)
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty', profile: 'insider' }, { suspect: 'ded_b', value: 'clear', profile: 'insider' }])
+      assert_equal({ 'ded_a' => 'insider' }, body.dig('case', 'deduced'))
+      assert_equal({ 'profiles' => ['insider'], 'pick' => 'insider', 'profile' => 'insider' }, body.dig('reveal', 'suspects', 'ded_a', 'deduced'))
+      assert_not body.dig('reveal', 'suspects', 'ded_b').key?('deduced')
+      off = ded_game(verdict_when: 'final', extra_profile: true)
+      body = ded(off, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty', profile: 'other' }])
+      assert_equal({}, body.dig('case', 'deduced'))
+      none = ded_game(verdict_when: 'final')
+      assert_equal({ 'ded_a' => 'insider' }, ded(none, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }]).dig('case', 'deduced'))
+    end
+
+    test 'Deduced: a retry under reveal end lets the rule decide; under reveal now a corrected call earns none' do
+      %w[end now].each do |reveal|
+        game = ded_game(verdict_when: 'final', retries: 1, reveal: reveal)
+        body = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'clear' }, { suspect: 'ded_b', value: 'guilty' }])
+        assert_equal 'due', body['retry'], reveal
+        assert_equal({}, body.dig('case', 'deduced'))
+        ded(game, 'retry', choice: 'retry')
+        first = game.reload.player_state.dig('deduction', 'deducedFirst')
+        assert_equal({ 'ded_a' => nil, 'ded_b' => nil }, first, reveal)
+        done = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty', profile: 'insider' }, { suspect: 'ded_b', value: 'clear' }])
+        assert_equal true, done.dig('case', 'disclosed'), reveal
+        if reveal == 'end'
+          assert_equal({ 'ded_a' => 'insider' }, done.dig('case', 'deduced'), 'reveal end: the retry panel named nobody, the rule decides')
+        else
+          assert_equal({}, done.dig('case', 'deduced'), 'reveal now: a corrected call earns none')
+          assert_nil deduced_of(game)
+        end
+      end
+    end
+
+    test 'Deduced: a retry under reveal now keeps the stamp a cleared right call had' do
+      game = ded_game(verdict_when: 'final', retries: 1, reveal: 'now')
+      body = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'guilty' }])
+      assert_equal 'due', body['retry']
+      assert_equal({ 'ded_a' => 'insider' }, body.dig('case', 'deduced'))
+      ded(game, 'retry', choice: 'retry')
+      first = game.reload.player_state.dig('deduction', 'deducedFirst')
+      assert_equal 'insider', first.dig('ded_a', 'profile')
+      assert_nil first['ded_b']
+      assert first.key?('ded_b')
+      done = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty', profile: 'insider' }, { suspect: 'ded_b', value: 'clear' }])
+      assert_equal({ 'ded_a' => 'insider' }, done.dig('case', 'deduced'))
     end
 
     test 'a missed guilty at verdict writes mission_failed, and it is sticky' do
