@@ -1,4 +1,4 @@
-// t07_stick_beat: the step-away room beat. Kiosk opens on the "Before the debrief" panel, Look up, then Fatima's bark ("Hang on,
+// t07_stick_beat: the step-away room beat. Kiosk opens on the "Before the debrief" panel, "Check lost property", then Fatima's bark ("Hang on,
 // someone's dropped a memory stick over here."), the stick on the floor, and her ask ("No name on it, nothing. What do you reckon I do with it?").
 // Entry state (step-away flags):
 //   BE_SPRITE=female_office_worker_v2 run-take.sh ca15_shadow_it t07_stick_beat \

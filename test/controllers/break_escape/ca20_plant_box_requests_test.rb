@@ -57,5 +57,24 @@ module BreakEscape
       assert_response :success
       assert_equal 'completed', state.dig('objectivesState', 'tasks', 'plant_the_box', 'status')
     end
+
+    test 'GET objectives shows a finished aim and task as completed, not the authored active' do
+      get objectives_game_url(@game), as: :json
+      assert_response :success
+      aim = response.parsed_body['objectives'].find { |a| a['aimId'] == 'attacker_morning_aim' }
+      assert_equal 'active', aim['status']
+
+      post complete_task_game_url(@game, task_id: 'plant_the_box'), as: :json
+      assert_response :success
+
+      get objectives_game_url(@game), as: :json
+      body = response.parsed_body
+      aim = body['objectives'].find { |a| a['aimId'] == 'attacker_morning_aim' }
+      assert_equal 'completed', body.dig('state', 'aims', 'attacker_morning_aim', 'status')
+      assert_equal 'completed', aim['status']
+      assert_equal 'completed', aim['tasks'].first['status']
+      other = body['objectives'].find { |a| a['aimId'] == 'tell_them_apart_aim' }
+      assert_equal 'active', other['status']
+    end
   end
 end
