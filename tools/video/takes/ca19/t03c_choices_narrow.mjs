@@ -53,7 +53,7 @@ export async function run(page, bridge, mark) {
   mark('modal-chain-after', await chain(page));
   mark('intro-proof', await page.evaluate(() => ({ notScoredVisible: [...document.querySelectorAll('body *')].some(e => e.offsetParent && /not scored/i.test(e.innerText || '') && ![...e.children].some(c => /not scored/i.test(c.innerText || ''))) })));
   mark('c1_shown', { tabs: await tabs(page), box: await modalBox(page) }); await sleep(700); mark('frame:c1-unpicked', { box: await modalBox(page) }); await sleep(800);
-  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked', { box: await modalBox(page) }); await sleep(1900);
+  await pressEl(page, /^Remind me tomorrow/); mark('c1_pick'); await sleep(1500); mark('frame:c1-picked', { box: await modalBox(page) }); await sleep(300);
   await check(page, mark, 'c1'); await pressButton(page, /^Next/); await sleep(1100);
   mark('c2_shown', { box: await modalBox(page) });
   await pass(page, /^Close the banner and check/);
@@ -71,7 +71,7 @@ export async function run(page, bridge, mark) {
   mark('options-restored', { optionsVisible: await optionsVisible(page) });
   await pressEl(page, /^Leave it blocked and tell the service desk/); await sleep(900); await check(page, mark, 'c4a'); await pressButton(page, /^Next/); await sleep(1100);
   mark('c4_shown', { box: await modalBox(page) }); await sleep(700); mark('frame:c4-unpicked', { box: await modalBox(page) }); await sleep(800);
-  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked', { box: await modalBox(page) }); await sleep(1900); await check(page, mark, 'c5');
+  await pressEl(page, /^Leave it on the desktop/); mark('c4_pick'); await sleep(1500); mark('frame:c4-picked', { box: await modalBox(page) }); await sleep(300); await check(page, mark, 'c5');
   await hideText(page, /^Your call/i);
   await page.evaluate(() => { window.__hideTimers = window.__hideTimers || []; window.__hideTimers.push(setInterval(() => {
     for (const e of document.querySelectorAll('body *')) { const cs = getComputedStyle(e); if (parseFloat(cs.borderLeftWidth) >= 3 && cs.borderLeftStyle !== 'none' && e.closest('.minigame-container, [class*=epr], [class*=reveal]')) { e.style.setProperty('border-left-color', '#1c2f5a', 'important'); e.style.setProperty('background-color', '#ffffff', 'important'); } }
