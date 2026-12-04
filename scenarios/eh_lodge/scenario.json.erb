@@ -2831,6 +2831,9 @@
           "takeable": false,
           "position": "as-type:coat_stand",
           "observations": "Members' coats on numbered hooks.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_got_cane === true && globalVars.lodge_got_cable === true && globalVars.lodge_got_umbrella === true && globalVars.lodge_got_tin === true && globalVars.lodge_got_notebook === true", "value": "Members' coats on numbered hooks. The pockets are lighter than they were." }
+          ],
           "sprite": "coat_stand1"
         },
         {
@@ -6919,7 +6922,7 @@ CREDITS
       "on": "global_variable_changed:lodge_dreamer_down",
       "where": { "value": true },
       "once": true,
-      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. The gate's yours." } ]
+      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.

@@ -24,6 +24,8 @@ VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
 VAR gwen_remarked = false
 VAR gwen_stirs_noted = false
+VAR gwen_cloak_noted = false
+VAR gwen_clear_noted = false
 VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
@@ -56,6 +58,14 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     }
 - else:
     Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
+}
+{ not gwen_cloak_noted and not gwen_keys_given and (lodge_got_cane or lodge_got_cable or lodge_got_umbrella or lodge_got_tin or lodge_got_notebook):
+    ~ gwen_cloak_noted = true
+    Gwen Pryce: Somebody's been in my cloakroom without my keys, love. That lock fights me every night. I'm almost impressed.
+}
+{ not gwen_clear_noted and (deduction_outcome_ded_l_quayle == "right_clear" or deduction_outcome_ded_l_menon == "right_clear" or deduction_outcome_ded_l_oduya == "right_clear" or deduction_outcome_ded_l_wrona == "right_clear" or deduction_outcome_ded_l_hargreaves == "right_clear"):
+    ~ gwen_clear_noted = true
+    Gwen Pryce: Somebody stood up for a member tonight. Nice to see, love.
 }
 { doom_threshold_robes and not gwen_robes_noted:
     ~ gwen_robes_noted = true

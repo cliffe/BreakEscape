@@ -166,7 +166,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
 
 === hub_wait ===
-Fine. I'll be here. Not panicking. #exit_conversation
+{&Fine. I'll be here. Not panicking.|Fine. I'll be in the van with a flask of tea.|Go on. I'll read the tide tables. They're gripping.} #exit_conversation
 -> hub
 
 === tips ===
@@ -198,6 +198,10 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 -> hub.choices
 
 = favours
+{ favours > 1:
+    You've had all my wisdom. The rest is on your board, and in their pockets.
+    -> hub.choices
+}
 Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
 Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
 Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
@@ -308,9 +312,9 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -331,9 +335,9 @@ Report Ravi Menon as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Ravi Menon was never theirs. The tide was already at the top.
+            That's a wrong one. Ravi Menon was never theirs, and he'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Ravi Menon was never theirs. Watch the tide.
+            That's a wrong one. Ravi Menon was never theirs, and he'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -354,9 +358,9 @@ Report Delphine Oduya as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Delphine Oduya was never theirs. The tide was already at the top.
+            That's a wrong one. Delphine Oduya was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Delphine Oduya was never theirs. Watch the tide.
+            That's a wrong one. Delphine Oduya was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -377,9 +381,9 @@ Report Tomasz Wrona as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Tomasz Wrona was never theirs. The tide was already at the top.
+            That's a wrong one. Tomasz Wrona was never theirs, and he'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Tomasz Wrona was never theirs. Watch the tide.
+            That's a wrong one. Tomasz Wrona was never theirs, and he'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -400,9 +404,9 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Mei Lin Hargreaves was never theirs. The tide was already at the top.
+            That's a wrong one. Mei Lin Hargreaves was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Mei Lin Hargreaves was never theirs. Watch the tide.
+            That's a wrong one. Mei Lin Hargreaves was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -443,9 +447,9 @@ Have it put to her, in your name? It can't be taken back.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -466,9 +470,9 @@ Have her stopped at the vestry? It counts as naming her.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.

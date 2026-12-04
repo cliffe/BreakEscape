@@ -135,7 +135,7 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
     Delphine Oduya: Is that my umbrella you're carrying? How very enterprising.
 - else:
     Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
-    Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
+    Delphine Oduya: The mist off the harbour soaks you through, and the shop is three streets away.
 }
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
@@ -225,7 +225,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_oduya == "right_guilty":
     Delphine Oduya: Well read. Leaf 213 was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
-    Delphine Oduya: Twenty years I've traded on this coast, and you say that to me in a bar? #delivery: furious, low
+    Delphine Oduya: Twenty years I've traded on this coast, and you say that to my face, in front of the members? #delivery: furious, low
 - else:
     Delphine Oduya: I see. We're finished here.
 }
