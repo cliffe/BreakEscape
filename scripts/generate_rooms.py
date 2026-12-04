@@ -1157,6 +1157,9 @@ WALL_MOUNTED_EXTRAS = {
     "lw_framed_notice",
     "lw_fire_door_propped",
     "lw_delivery_hatch",
+    "lodge_hook_board",
+    "lodge_robe_row",
+    "lodge_sigil_banner",
 }
 
 

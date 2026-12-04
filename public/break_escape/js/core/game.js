@@ -488,6 +488,20 @@ export function preload() {
     this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
     this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
     this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
+    this.load.image('lodge_hook_board1', 'objects/lodge_hook_board1.png');
+    this.load.image('lodge_robe_row1', 'objects/lodge_robe_row1.png');
+    this.load.image('lodge_sigil_banner1', 'objects/lodge_sigil_banner1.png');
+    this.load.image('lodge_lost_property1', 'objects/lodge_lost_property1.png');
+    this.load.image('lodge_cable1', 'objects/lodge_cable1.png');
+    this.load.image('lodge_codex_lectern1', 'objects/lodge_codex_lectern1.png');
+    this.load.image('lodge_robing_chest1', 'objects/lodge_robing_chest1.png');
+    this.load.image('lodge_writing_desk1', 'objects/lodge_writing_desk1.png');
+    this.load.image('lodge_log_terminal1', 'objects/lodge_log_terminal1.png');
+    this.load.image('lodge_reader_panel1', 'objects/lodge_reader_panel1.png');
+    this.load.image('lodge_tide_gauge1', 'objects/lodge_tide_gauge1.png');
+    this.load.image('lodge_sodden_robe1', 'objects/lodge_sodden_robe1.png');
+    this.load.image('lodge_rope_tail1', 'objects/lodge_rope_tail1.png');
+    this.load.image('lodge_pew1', 'objects/lodge_pew1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite

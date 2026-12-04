@@ -416,7 +416,7 @@ def room_lodge_cloakroom():
     bare). Back wall: a stick and umbrella stand with the Umbrella leaning on it (x 98, 116), a run
     of four coats on their hooks (x 136-202) with the Projector cable trailing from a pocket on the
     floor under them, and a low credenza at the east end holding the Tobacco tin and the Notebook
-    (34 px apart). An oak and iron bench mid-floor with the Cane laid on it, and a coat tree east
+    (38 px apart). An oak and iron bench mid-floor with the Cane laid on it, and a coat tree east
     of it (the Coat rail). Hidden: nothing is south, rows to y 180 are floor.
     Slots: coat_stand1, lodge_gb_umbrella1, lodge_gb_cane1 (on the bench), cable, qdc_collection_tin1
     and notes_notebook1 (on the credenza).
@@ -424,14 +424,16 @@ def room_lodge_cloakroom():
     r = G._Uni()
     # back wall: the stand and its umbrella, the coats
     _deco(r, "lodge_gb_stand1", 98, 44)
-    _slot(r, "lodge_gb_umbrella1", 3.63, 1.3)                      # the Umbrella (sprite lodge_gb_umbrella1)
+    _slot(r, "lodge_gb_umbrella1", 3.375, 1.25)                    # the Umbrella, leaning on the stand (overlaps it 4 px)
+    _deco(r, "lodge_hook_board1", 136, 13)                         # the numbered hook rail the coats hang from
     for x, n in ((136, 1), (158, 2), (180, 3), (202, 1)):
         _deco(r, f"lodge_gb_coat{n}", x, 22)
-    _slot(r, "cable", 4.5, 2.2)                                    # Projector cable on the floor under the coats
+    _slot(r, "cable", 5.0, 2.0)                                    # Projector cable on the floor under the coats (sprite lodge_cable1)
+    _solid(r, "lodge_lost_property1", 36, 142, inset=2, depth=12)  # the lost-property box (LOST PROPERTY, tags and a bowler hat)
     # the credenza and what is on it
     _table(r, "lw_credenza1", 222, 34, depth=26)
-    _slot(r, "qdc_collection_tin1", 7.2, 1.0, table=True)          # Tobacco tin
-    _slot(r, "notes_notebook1", 8.25, 1.0, table=True)             # Notebook
+    _slot(r, "qdc_collection_tin1", 7.0, 1.0, table=True)          # Tobacco tin
+    _slot(r, "notes_notebook1", 8.35, 1.0, table=True)             # Notebook (38 px from the tin's centre)
     # the bench and the cane
     _table(r, "lodge_gb_bench1", 120, 112, depth=14)
     _slot(r, "lodge_gb_cane1", 3.95, 3.55, table=True)             # the Cane (sprite lodge_gb_cane1)
@@ -448,23 +450,27 @@ def room_lodge_vestry():
     log desk and the reader on the west wall, two short pews. Doors: S to the hall (left
     corner, hidden rows), E to the undercroft (row 2, lane x 228-288 bare; the respawn checkpoint
     (8.0, 2.5) is in it). Hidden rows y >= 256 lie under the hall: nothing stands lower.
-    Slots: plan_chest2 (the Robing chest), lectern1 (the Codex lectern), pc (the log terminal, on
-    the desk), notes1 (the reader display, sprite hq_badge_reader1).
+    Slots: lodge_robing_chest1 (the Robing chest), lodge_codex_lectern1 (the Codex lectern), pc (the
+    log terminal, on the writing desk), notes1 (the reader display, sprite lodge_reader_panel1).
     """
     r = G._Uni()
-    # back wall
-    _deco(r, "torch-1", 134, 26)
-    _slot(r, "plan_chest2", 2.25, 0.7)                            # Robing chest (sprite plan_chest2)
-    _slot(r, "lectern1", 4.65, 0.65)                               # Codex lectern (sprite lectern1)
-    _deco(r, "spooky-candles", 190, 14)
-    _deco(r, "lodge_gb_bellpull1", 246, 20)                       # the tide bell's rope, from the tower
+    # back wall, west to east: the robes on their pegs, the bell-rope, the robing chest, the Codex lectern,
+    # the candle stand, the sigil banner (the NW corner x 32-64 stays bare for the T2 belfry door)
+    _deco(r, "lodge_robe_row1", 66, 14)                            # three hooded sea-green robes on a rail
+    _deco(r, "lodge_gb_bellpull1", 119, 14)                        # the tide bell's rope, from the tower
+    _slot(r, "lodge_robing_chest1", 3.9375, 1.09)                  # Robing chest (sprite lodge_robing_chest1, 52x32)
+    _deco(r, "torch-1", 148, 12)
+    _slot(r, "lodge_codex_lectern1", 5.6875, 0.625)                # Codex lectern (sprite lodge_codex_lectern1, 30x46)
+    _deco(r, "spooky-candles", 214, 14)
+    _deco(r, "lodge_sigil_banner1", 266, 14)                       # the lodge's sigil: a star with three wavy lines under it
     # the log desk and the reader, west wall
-    _table(r, "smalldesk1", 40, 132, depth=26)
-    _slot(r, "pc", 1.4, 4.0, table=True)                          # Vestry reader log terminal
-    _slot(r, "notes1", 0.6, 3.3)                                  # Reader display (sprite hq_badge_reader1)
-    # two short pews facing the lectern (feet y 182; a 27 px aisle between them)
-    _solid(r, "lodge_gb_pew_row1", 108, 150, inset=3, depth=12)
-    _solid(r, "lodge_gb_pew_row1", 196, 150, inset=3, depth=12)
+    _table(r, "lodge_writing_desk1", 36, 132, depth=20)
+    _slot(r, "pc", 1.45, 3.85, table=True)                         # Vestry reader log terminal (sprite lodge_log_terminal1)
+    _slot(r, "notes1", 0.6, 3.3)                                  # Reader display (sprite lodge_reader_panel1)
+    # two rows of chapel pews facing the lectern (it stands at x 182-212: a 24 px aisle at x 185-209, matted)
+    for y in (150, 194):
+        _solid(r, "lodge_pew1", 124, y, inset=3, depth=12)
+        _solid(r, "lodge_pew1", 209, y, inset=3, depth=12)
     return _build(r, "room_lodge_vestry")
 
 
@@ -482,9 +488,13 @@ def room_lodge_sea_steps():
     _deco(r, "torch-1", 224, 24)
     r.collision(164.0, 126.0, 124.0, 122.0)                        # the sea beside the stair (down to the landing)
     r.collision(208.0, 248.0, 80.0, 48.0)                          # the sea beyond the landing's drawn edge (x 207)
+    _deco(r, "lodge_tide_gauge1", 176, 204)                        # a painted tide gauge on a post in the water by the landing
+    _deco(r, "lodge_sodden_robe1", 100, 214)                       # a sodden robe dropped on the lower treads (decor only)
     _solid(r, "lodge_gb_mooring1", 190, 244, inset=1, depth=6)
+    _deco(r, "lodge_rope_tail1", 198, 254)                         # the mooring rope, over the lip into the sea
     _solid(r, "lodge_gb_crate1", 118, 256, inset=2, depth=8)
-    _deco(r, "lodge_gb_rope1", 78, 262)
+    _solid(r, "lodge_gb_pot1", 154, 264, inset=2, depth=6)         # a lobster pot
+    _deco(r, "lodge_gb_rope1", 70, 258)                            # a coil of hemp rope (32x24)
     return _build(r, "room_lodge_sea_steps")
 
 
