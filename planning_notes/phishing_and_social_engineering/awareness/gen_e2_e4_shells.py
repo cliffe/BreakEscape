@@ -165,7 +165,7 @@ EPISODES = {
                    'keywords': ['Phishing', 'Malicious documents', 'Security awareness', 'Usable security']}],
         'defend': {
             'name': 'CV lures: the recruitment inbox',
-            'brief': "Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.",
+            'brief': "Inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.",
             'endGoal': 'Sort the seven messages at the training kiosk.',
             'aim': ('recruitment_inbox_aim', 'Cover the recruitment inbox', 'Sort the recruitment inbox at the training kiosk.'),
             'task': ('sort_recruitment_inbox', 'Sort the recruitment inbox'),
@@ -203,7 +203,7 @@ EPISODES = {
                    'keywords': ['Whaling', 'Vishing', 'Voice cloning', 'Security awareness']}],
         'defend': {
             'name': "Executive whaling: the PA's inbox",
-            'brief': "Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.",
+            'brief': "Inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.",
             'endGoal': 'Work through the five emails and voicemails at the training kiosk.',
             'aim': ('pa_inbox_aim', "Cover the PA's inbox", "Work through the PA's emails and voicemails at the training kiosk."),
             'task': ('sort_pa_inbox', "Sort the PA's inbox"),

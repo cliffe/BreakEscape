@@ -1,0 +1,13 @@
+{
+  "key": "1f3faf06765ac8bf5d0f5c4a1a39612f",
+  "npc": "thandiwe_moyo",
+  "text": "A name can be copied as easily as a voice. Ring her back on a number you already hold before anything leaves the account.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T03:15:36Z"
+}

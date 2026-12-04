@@ -33,8 +33,8 @@ VAR hub_quiet = false
             }
             Thandiwe Moyo: A voice can be copied. Ring her back on a number you already hold before anything leaves the account.
         - else:
-            Thandiwe Moyo: That payment went out on a voice that wasn't hers, straight to an account the attacker holds, with a bank-change lined up to keep it coming.
-            Thandiwe Moyo: A voice can be copied. Ring her back on a number you already hold before anything leaves the account.
+            Thandiwe Moyo: That payment went out on an email that only looked like hers, straight to an account the attacker holds.
+            Thandiwe Moyo: A name can be copied as easily as a voice. Ring her back on a number you already hold before anything leaves the account.
         }
         ~ kit_ca04_host_said = true
     - else:

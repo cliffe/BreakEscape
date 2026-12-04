@@ -2,7 +2,7 @@
 
 # ca06_texts_and_qr_defend — Scenario Graph Reference
 
-Awareness episode E6, phone only. It's your break at the Shipley depot of Tarrowby Logistics, and six things are waiting on your work phone: texts, two printed notices with QR codes and an email. Some are real and some were built to trick you: decide what to do with each, and report or check anything that doesn't sit right.
+Phone only. It's your break at the Shipley depot of Tarrowby Logistics, and six things are waiting on your work phone: texts, two printed notices with QR codes and an email. Some are real and some were built to trick you: decide what to do with each, and report or check anything that doesn't sit right.
 
 ## Scenario Statistics
 
