@@ -45,8 +45,10 @@ module BreakEscape
 
     test 'another player cannot complete a task in this game' do
       theirs = build(break_escape_demo_users(:other_user))
+      stamp = theirs.updated_at
       post complete_task_game_url(theirs, task_id: 'forge'), as: :json
-      assert_includes [302, 403, 404], response.status
+      assert_response :forbidden
+      assert_equal stamp, theirs.reload.updated_at
       assert_nil theirs.reload.player_state.dig('objectivesState', 'tasks', 'forge', 'status')
       refute_equal true, theirs.player_state['globalVariables'][OWNED]
     end

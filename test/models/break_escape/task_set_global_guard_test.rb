@@ -7,16 +7,19 @@ module BreakEscape
   # ordinary global is unaffected either way.
   class TaskSetGlobalGuardTest < ActiveSupport::TestCase
     OWNED = 'kp_badge_tailgated'.freeze # a creditOnPass global: server-owned, client-readable
+    OTHER = 'kp_records_cloned'.freeze # a second creditOnPass global, written only by a task's onComplete here
     FLAG  = 'flag{one}'.freeze
 
     def scenario
       {
         'startRoom' => 'lobby',
-        'globalVariables' => { OWNED => false, 'plain_global' => false, 'se_captures' => 0, 'from_flags' => false },
+        'globalVariables' => { OWNED => false, OTHER => false, 'plain_global' => false, 'se_captures' => 0, 'from_flags' => false },
         'flags' => { 'target_vm' => { 'flag_1' => FLAG } },
         'objectives' => [{ 'aimId' => 'a1', 'title' => 'A', 'tasks' => [
           { 'taskId' => 'forge', 'title' => 'Forge', 'type' => 'manual', 'status' => 'active',
             'onComplete' => { 'setGlobal' => { OWNED => true, 'se_captures' => 9, 'plain_global' => true } } },
+          { 'taskId' => 'credit_task', 'title' => 'Credited', 'type' => 'manual', 'status' => 'active',
+            'onComplete' => { 'setGlobal' => { OTHER => true } } },
           { 'taskId' => 'flags', 'title' => 'Flags', 'type' => 'submit_flags', 'status' => 'active',
             'targetFlags' => ['target_vm:flag_1'],
             'onComplete' => { 'setGlobal' => { OWNED => true, 'from_flags' => true } } }
@@ -26,7 +29,10 @@ module BreakEscape
             'type' => 'room_office', 'connections' => { 'north' => 'vault' },
             'doors' => [{ 'connectedRoom' => 'vault', 'direction' => 'north', 'requires' => 'badge',
                           'gate' => { 'openFor' => ['len'], 'openRadius' => 72, 'playerMayPassIf' => 'x',
-                                      'creditOnPass' => { 'viaPass' => { 'setGlobal' => { OWNED => true } } } } }],
+                                      'creditOnPass' => {
+                                        'viaPass' => { 'setGlobal' => { OWNED => true }, 'completeTask' => 'credit_task' },
+                                        'viaCredential' => { 'setGlobal' => { OTHER => true } }
+                                      } } }],
             'objects' => [{ 'type' => 'flag-station', 'id' => 'station_a', 'name' => 'Station A',
                             'acceptsVms' => ['target_vm'], 'flags' => ['target_vm:flag_1'] }]
           },
@@ -55,11 +61,25 @@ module BreakEscape
       assert_equal true, g['plain_global']
     end
 
-    test 'a trusted completion writes the server-owned global' do
+    test 'a creditOnPass completion (trusted) writes the server-owned global from onComplete' do
       game = build
-      assert game.complete_task!('forge', {}, trusted: true)[:success]
+      assert game.server_owned_global_name?(OTHER)
+      refute_equal true, globals(game)[OTHER]
+      assert game.send(:apply_credit_on_pass!, 'vault', 'viaPass')
       g = globals(game)
+      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'credit_task', 'status')
       assert_equal true, g[OWNED]
+      assert_equal true, g[OTHER] # only the credited task's onComplete sets it
+    end
+
+    test 'the guard and the sync read-only list share one name list (pp_disguise included)' do
+      game = build
+      game.define_singleton_method(:wearable_read_only_globals) { %w[worn_x pp_disguise] }
+      assert game.server_owned_global_name?('pp_disguise')
+      game.merge_global_variables!('pp_disguise' => 'forged', 'plain_global' => true, OWNED => true)
+      g = game.player_state['globalVariables']
+      refute g.key?('pp_disguise')
+      refute_equal true, g[OWNED]
       assert_equal true, g['plain_global']
     end
 
