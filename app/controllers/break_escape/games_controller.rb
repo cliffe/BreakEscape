@@ -680,8 +680,11 @@ module BreakEscape
       return render_error("Container not found: #{container_id}", :not_found) if lock_step_container_refused?(container_id)
       # S4b R1 M1: a container in a locked room the player has not reached answers as an invented
       # id, not "not unlocked". One already in unlockedObjects keeps its answer, as on /unlock: only
-      # a server-checked unlock (a remote NPC or flag reward among them) writes that list.
-      if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id)
+      # a server-checked unlock (a remote NPC or flag reward among them) writes that list. A sign-in
+      # PC keeps its own answer (render_login_desktop judges its reach), as /unlock leaves it to
+      # unlock_scope_refused?.
+      if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id) &&
+         !@game.find_login_pc(container_id)
         return render_error("Container not found: #{container_id}", :not_found)
       end
 
