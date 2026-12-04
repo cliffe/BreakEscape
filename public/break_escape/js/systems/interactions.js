@@ -2149,8 +2149,10 @@ export function handleObjectInteraction(sprite) {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false);
-            // addNote returns the existing note on a re-read (marked read): toast only a new note
-            if (addedNote && addedNote.read !== true) {
+            // addNote returns the existing note on a re-read (marked read): toast only a new note.
+            // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
+            // as it does for the notes reader, so it is not announced twice
+            if (addedNote && addedNote.read !== true && !window.pendingContainerReturn) {
                 window.announceNoteAdded?.(data.name);
             }
         }
@@ -2341,7 +2343,28 @@ export function handleObjectInteraction(sprite) {
         // html mode inserts the result as given
         const { body, title } = gameDisplayParts(data, sprite, resolvedObservations, resolvedText);
         // Built as HTML on purpose (the <em>), every author piece escaped once in the helper
-        window.gameDisplay(body, title, { html: true });
+        // A viewer opened over a container (a note taken from a safe with readDisplay
+        // "gameDisplay") hands back to it on close, as the notes reader does. Without this the
+        // container's pendingContainerReturn stayed set for good: the take never reached
+        // returnToContainerAfterNotes, and anything waiting on the flag blocked.
+        const back = window.pendingContainerReturn;
+        const arm = back ? (window.containerReturnArm?.() || null) : null;
+        const shown = window.gameDisplay(body, title, { html: true });
+        if (back) {
+            Promise.resolve(shown).then(() => {
+                if (window.pendingContainerReturn !== back) return; // something else took it over
+                window.expectPanelWithin?.(1000);
+                setTimeout(() => {
+                    if (window.pendingContainerReturn !== back) return;
+                    const blocked = typeof window.containerReturnBlocked === 'function'
+                        ? window.containerReturnBlocked(arm, true) : null;
+                    // Not returning (a hit, another room, a minigame in the way): the take still
+                    // happens in returnToContainerAfterNotes, which then clears the flag
+                    window.returnToContainerAfterNotes?.({ reopen: !blocked });
+                    if (window.pendingContainerReturn === back) window.pendingContainerReturn = null;
+                }, 100);
+            });
+        }
         return;
     }
 
