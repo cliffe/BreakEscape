@@ -7837,17 +7837,11 @@ def validator_lure_global_names(json_data)
   end.uniq.sort
 end
 
-# True when the scenario defines any rfid_cloner object anywhere (nested contents included). This
-# mirrors Game#scenario_has_rfid_cloner?, the runtime split proxy for "a requires card is obtainable".
-def scenario_contains_rfid_cloner?(node)
-  case node
-  when Array then node.any? { |n| scenario_contains_rfid_cloner?(n) }
-  when Hash
-    return true if node['type'] == 'rfid_cloner'
-    node.each_value.any? { |v| scenario_contains_rfid_cloner?(v) }
-  else
-    false
-  end
+# True when a room object (or its nested contents) is an rfid_cloner: the runtime split proxy for
+# "a requires card is obtainable". Game#scenario_has_rfid_cloner? calls the same helper, so an
+# rfid_cloner held only by an NPC or in the start kit does not split here either.
+def scenario_contains_rfid_cloner?(json_data)
+  BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(json_data)
 end
 
 def check_gated_door_credit(json_data)

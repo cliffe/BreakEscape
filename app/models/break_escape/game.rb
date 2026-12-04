@@ -287,15 +287,11 @@ module BreakEscape
     # True when the scenario defines any rfid_cloner object (presence is enough; §3.1). The
     # runtime split predicate does not trace whether a specific card is reachable from it;
     # the validator (§11) owns the sharper check.
+    # Room objects only (BreakEscape::ServerEvidence holds the shared rule).
     def scenario_has_rfid_cloner?
       return false unless scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return false unless rooms.is_a?(Hash)
 
-      rooms.each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['objects'].is_a?(Array)
-        room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
-      end
+      BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario_data)
     end
 
     # A gate splits (its NPC route unlock records the room in npcRouteRooms rather than
@@ -309,28 +305,16 @@ module BreakEscape
     # split predicate; scripts/validate_scenario.rb (check_gated_door_credit) and
     # scripts/generate_dungeon_graph.rb mirror it exactly (R3 minor 3). Change all three together.
     def gate_splits?(gate)
-      return false unless gate.is_a?(Hash)
-      pass_global = gate['playerMayPassIf']
-      return true if pass_global.present? && server_owned_global_name?(pass_global)
-      scenario_has_rfid_cloner?
+      BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
+    # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
     def gate_for_connected_room(room_id)
       return nil if room_id.blank? || !scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return nil unless rooms.is_a?(Hash)
 
-      rooms.each_value do |room|
-        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
-        room['doors'].each do |door|
-          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
-          gate = door['gate']
-          return gate if gate.is_a?(Hash) && gate['openFor'].present?
-        end
-      end
-      nil
+      BreakEscape::ServerEvidence.gate_for_connected_room(scenario_data, room_id)
     end
 
     # NPC-keyed (§3.1): true when a door into room_id has a gate.openFor naming npc_id and the
@@ -363,11 +347,7 @@ module BreakEscape
 
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
-      return false unless obj.is_a?(Hash)
-      type = obj['type'] || obj.dig('scenarioData', 'type')
-      return true if type == 'rfid_cloner'
-      contents = obj['contents']
-      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+      BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
     end
 
     # --- Gated-door credit, server-owned (GATED_DOOR_SERVER_CHECK_PLAN.md §3.3, §3.4) ---

@@ -353,6 +353,83 @@ module BreakEscape
       assert(errors(check({ 'roomReached' => 'vault' }, scenario: s)).any? { |m| m.include?('npcUnlockRequires') })
     end
 
+    # ---- M1: the split-gate exemption mirrors the runtime (Game#gated_route_room?) -------------
+
+    # A vault behind a gate that opens for the guard; the guard's eventMapping opens it.
+    def split_scenario(pass: 'plain_flag')
+      s = SCENARIO.deep_dup
+      s['rooms']['lobby']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'north',
+                                        'gate' => { 'openFor' => ['guard'], 'playerMayPassIf' => pass } }]
+      s['rooms']['lobby']['npcs'][0]['eventMappings'] = [{ 'eventPattern' => 'x', 'unlockDoor' => 'vault' }]
+      s
+    end
+
+    # [validator errors for roomUnlocked:vault, the runtime split for the guard], both judged with the
+    # real game's server-owned globals.
+    def split_verdict(scenario)
+      g = game({}, scenario: scenario)
+      owned = (%w[tailgated_credit se_captures plain_flag] + Array(g.player_state['wearableGlobals']))
+              .select { |n| g.server_owned_global_name?(n) }
+      [errors(check({ 'roomUnlocked' => 'vault' }, scenario: scenario, owned: owned)), g.gated_route_room?('guard', 'vault')]
+    end
+
+    def cloner
+      { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'Cloner', 'takeable' => true }
+    end
+
+    test 'split exemption: an rfid_cloner in a room container splits, at runtime and in the validator' do
+      s = split_scenario
+      s['rooms']['lobby']['objects'] << { 'type' => 'safe', 'id' => 'box', 'name' => 'Box', 'locked' => true,
+                                          'lockType' => 'pin', 'requires' => '0000', 'contents' => [cloner] }
+      errs, splits = split_verdict(s)
+      assert splits, 'runtime splits'
+      assert_empty errs
+    end
+
+    test 'split exemption: an rfid_cloner held only by an NPC or in the start kit does not split' do
+      held = split_scenario
+      held['rooms']['lobby']['npcs'][0]['itemsHeld'] = [cloner]
+      kit = split_scenario
+      kit['startItemsInInventory'] = [cloner]
+      [held, kit].each do |s|
+        errs, splits = split_verdict(s)
+        refute splits, 'runtime does not split'
+        assert(errs.any? { |m| m.include?('npcUnlockRequires') }, 'so the validator refuses the room')
+      end
+    end
+
+    test 'split exemption: an NPC outside the gate openFor that also opens the room is not exempt' do
+      s = split_scenario(pass: 'tailgated_credit')
+      s['rooms']['lobby']['doors'][0]['gate']['creditOnPass'] = { 'viaPass' => { 'setGlobal' => { 'tailgated_credit' => true } } }
+      errs, splits = split_verdict(s)
+      assert splits
+      assert_empty errs, 'the guard alone opens it, through the split'
+
+      s['npcs'] = [{ 'id' => 'boss', 'displayName' => 'Boss', 'npcType' => 'phone',
+                     'eventMappings' => [{ 'eventPattern' => 'y', 'unlockDoor' => 'vault' }] }]
+      errs, = split_verdict(s)
+      assert(errs.any? { |m| m.include?('npcUnlockRequires') }, 'the boss opens it outside the split')
+      refute game({}, scenario: s).gated_route_room?('boss', 'vault'), 'runtime: the boss path is not split'
+    end
+
+    test 'split exemption: the first door with a gate decides, as at runtime' do
+      s = split_scenario(pass: 'plain_flag')
+      s['rooms']['open_room']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'east',
+                                            'gate' => { 'openFor' => ['guard'], 'playerMayPassIf' => 'tailgated_credit',
+                                                        'creditOnPass' => { 'viaPass' => { 'setGlobal' => { 'tailgated_credit' => true } } } } }]
+      errs, splits = split_verdict(s)
+      refute splits, 'the lobby door comes first and does not split'
+      assert(errs.any? { |m| m.include?('npcUnlockRequires') })
+    end
+
+    test 'the shared cloner rule matches the old Game walk on room objects' do
+      room_obj = { 'type' => 'box', 'contents' => [{ 'scenarioData' => { 'type' => 'rfid_cloner' } }] }
+      assert SE.object_subtree_rfid_cloner?(room_obj)
+      refute SE.object_subtree_rfid_cloner?({ 'type' => 'box', 'scenarioData' => 'not a hash' })
+      refute SE.scenario_has_rfid_cloner?({ 'rooms' => { 'a' => { 'npcs' => [{ 'itemsHeld' => [cloner] }] } } })
+      assert SE.scenario_has_rfid_cloner?({ 'rooms' => { 'a' => { 'objects' => [room_obj] } } })
+    end
+
     test 'validate: task evidence of an unlock_room task whose room is unlocked is an ERROR' do
       assert(errors(check({ 'task' => 't_unlock_open' })).any? { |m| m.include?('not server evidence') })
       assert_empty errors(check({ 'task' => 't_unlock_vault' }))

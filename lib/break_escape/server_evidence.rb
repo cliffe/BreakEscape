@@ -259,28 +259,92 @@ module BreakEscape
       seen
     end
 
-    def contains_rfid_cloner?(node)
-      case node
-      when Array then node.any? { |n| contains_rfid_cloner?(n) }
-      when Hash then node['type'] == 'rfid_cloner' || node.each_value.any? { |v| contains_rfid_cloner?(v) }
-      else false
+    # ---------------------------------------------------------------- split gates (shared with Game)
+    #
+    # The single source for the gated-door split predicate. Game#scenario_has_rfid_cloner?,
+    # #object_subtree_rfid_cloner?, #gate_for_connected_room and #gate_splits? delegate here, and
+    # scripts/validate_scenario.rb (scenario_contains_rfid_cloner?) calls scenario_has_rfid_cloner?,
+    # so the runtime, the validator and the evidence exemption cannot drift.
+
+    # ActiveSupport's present? for the values a gate field holds, without ActiveSupport.
+    def present_value?(value)
+      case value
+      when nil, false then false
+      when String then !value.match?(/\A[[:space:]]*\z/)
+      when Array, Hash then !value.empty?
+      else true
       end
     end
 
-    # True when a door into room_id carries a gate.openFor that splits (Game#gate_splits?): its
-    # NPC path records npcRouteRooms, never unlockedRooms.
-    def split_gate_into?(scenario, room_id, owned)
+    # True when this object, or anything nested in its contents, is an rfid_cloner.
+    def object_subtree_rfid_cloner?(obj)
+      return false unless obj.is_a?(Hash)
+
+      data = obj['scenarioData']
+      type = obj['type'] || (data.is_a?(Hash) ? data['type'] : nil)
+      return true if type == 'rfid_cloner'
+
+      contents = obj['contents']
+      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+    end
+
+    # True when any room object (or its nested contents) is an rfid_cloner. Room objects only: an
+    # NPC's itemsHeld or the start kit does not count (the runtime split proxy, GATED_DOOR §3.1).
+    def scenario_has_rfid_cloner?(scenario)
       rooms_of(scenario).each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+        room.is_a?(Hash) && room['objects'].is_a?(Array) && room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
+      end
+    end
 
-        room['doors'].grep(Hash).any? do |door|
+    # The gate (with openFor) on the first door whose connectedRoom is room_id, or nil. Doors live
+    # per-room, so the door into a room sits in the adjacent room's doors array.
+    def gate_for_connected_room(scenario, room_id)
+      return nil unless present_value?(room_id)
+
+      rooms_of(scenario).each_value do |room|
+        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].each do |door|
+          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
+
           gate = door['gate']
-          next false unless door['connectedRoom'].to_s == room_id && gate.is_a?(Hash) && !Array(gate['openFor']).empty?
-
-          pass = gate['playerMayPassIf']
-          (text?(pass) && owned.call(pass)) || contains_rfid_cloner?(scenario)
+          return gate if gate.is_a?(Hash) && present_value?(gate['openFor'])
         end
       end
+      nil
+    end
+
+    # A gate splits when its playerMayPassIf is server-owned (`owned` answers that) or the scenario
+    # has a room rfid_cloner.
+    def gate_splits?(scenario, gate, owned)
+      return false unless gate.is_a?(Hash)
+
+      pass = gate['playerMayPassIf']
+      return true if present_value?(pass) && owned.call(pass)
+
+      scenario_has_rfid_cloner?(scenario)
+    end
+
+    # Ids of the NPCs that name target_id in `unlockable` or an eventMapping's unlockDoor.
+    def npc_openers(scenario, target_id)
+      npc_entries(scenario).filter_map do |entry|
+        npc = entry[:npc]
+        named = Array(npc['unlockable']).map(&:to_s) +
+                Array(npc['eventMappings']).grep(Hash).flat_map { |m| Array(m['unlockDoor']).map(&:to_s) }
+        npc['id'].to_s if named.include?(target_id)
+      end
+    end
+
+    # True when the NPC path into room_id never writes unlockedRooms: the first door with a gate
+    # (as Game#gate_for_connected_room picks it) splits, and every NPC that can open the room is in
+    # that gate's openFor (Game#gated_route_room? splits only those).
+    def split_gate_into?(scenario, room_id, owned)
+      gate = gate_for_connected_room(scenario, room_id)
+      return false unless gate && gate_splits?(scenario, gate, owned)
+
+      open_for = Array(gate['openFor']).map(&:to_s)
+      openers = npc_openers(scenario, room_id)
+      !openers.empty? && openers.all? { |id| open_for.include?(id) }
     end
 
     # Why a room is not evidence (empty when it is). kind 'roomUnlocked' or 'roomReached'.
