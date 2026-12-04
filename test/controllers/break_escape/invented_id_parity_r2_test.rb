@@ -137,6 +137,13 @@ module BreakEscape
       invented_from = post_login('no_such_pc', from: 'no_such_pc')
       assert_equal invented_from, post_login('jake_pc', from: 'no_such_pc')
       assert_equal 404, invented_from.first
+      # S4b R5 m2: a credential body gets the same answers as a typed one
+      invented_cred_foothold = post_login('no_such_pc', credential: 'no_such_cred', foothold: 'no_such_foothold')
+      assert_equal 404, invented_cred_foothold.first
+      assert_equal invented_cred_foothold, post_login('jake_pc', credential: 'no_such_cred', foothold: 'no_such_foothold')
+      invented_cred_from = post_login('no_such_pc', credential: 'no_such_cred', from: 'no_such_pc')
+      assert_equal 404, invented_cred_from.first
+      assert_equal invented_cred_from, post_login('jake_pc', credential: 'no_such_cred', from: 'no_such_pc')
       assert_equal before, @game.reload.player_state, 'nothing written'
     end
 
