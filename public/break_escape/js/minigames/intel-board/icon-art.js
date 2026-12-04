@@ -1,7 +1,7 @@
 // Landing checklist (this branch must NOT land without the 48 px art):
 //   [ ] the 48 px art batch lands in the SAME train (today 52 glyph PNGs in assets/icons/deduction are still 32x32);
-//   [ ] `node tools/check-icon-art.mjs` exits 0 (every deduction glyph PNG is ICON_ART_PX square). It is not in the test suite
-//       yet because it fails until the batch is in; wire it into test/js once it passes.
+//   [ ] `node tools/check-icon-art.mjs` exits 0 (every deduction glyph PNG is ICON_ART_PX square). test/js/icon-art-landing.test.mjs runs it:
+//       a warning normally (the art batch is not in yet), a FAILURE with MERGE_BATCH=1, so the train refuses a landing without the art.
 // The deduction icon art size in px: the ONE source. This branch needs the 48 px art batch (every deduction glyph PNG is 48x48); it does not
 // land without it, and there is no 32 px fallback (the 60 px tile frames, the 2x maths and the tests are all built on 48).
 // Import-free on purpose (data: URL test harnesses load these modules one by one).

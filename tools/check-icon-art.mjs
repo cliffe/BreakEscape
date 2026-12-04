@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Landing check for the deduction icon art: every glyph PNG the icon board draws must be ICON_ART_PX x ICON_ART_PX.
-// Not wired into the test suite yet (52 icons are still 32 px, so it fails until the 48 px art batch lands).
+// Run by test/js/icon-art-landing.test.mjs: a warning normally, a failure with MERGE_BATCH=1 (52 icons are still 32 px until the 48 px art batch lands).
 // Usage: node tools/check-icon-art.mjs   (exit 0 = all good, 1 = lists the wrong-sized files)
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
