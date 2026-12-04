@@ -28,6 +28,12 @@ module BreakEscape
     SECRET_TEXT = 'The vault code is hidden in this text'.freeze
     SCRIBE_NOTE = { 'type' => 'notes', 'id' => 'scribe_note', 'name' => 'Scribe note', 'takeable' => true,
                     'text' => SECRET_TEXT, 'giveRequires' => GATE }.freeze
+    FILE_TEXT = 'wordlist: alpha bravo charlie'.freeze
+    FILE = { 'type' => 'text_file', 'id' => 'relay_wordlist', 'name' => 'Wordlist', 'takeable' => true,
+             'fileName' => 'words.txt', 'fileContent' => FILE_TEXT,
+             'textVariants' => [{ 'condition' => 'true', 'value' => 'variant text' }], 'giveRequires' => GATE }.freeze
+    DROP_NOTE = { 'type' => 'notes', 'id' => 'drop_note', 'name' => 'Drop note', 'takeable' => true,
+                  'text' => 'dropped text', 'giveRequires' => GATE, 'koDrop' => true }.freeze
     UNKNOWN_BODY = 'Item not found in scenario: keycard'.freeze
 
     def scenario
@@ -48,7 +54,11 @@ module BreakEscape
               { 'id' => 'carrier', 'displayName' => 'Carrier', 'npcType' => 'person', 'position' => { 'x' => 7, 'y' => 3 },
                 'itemsHeld' => [CASE.deep_dup, OPEN_CASE.deep_dup] },
               { 'id' => 'scribe', 'displayName' => 'Scribe', 'npcType' => 'person', 'position' => { 'x' => 8, 'y' => 3 },
-                'itemsHeld' => [SCRIBE_NOTE.deep_dup] }
+                'itemsHeld' => [SCRIBE_NOTE.deep_dup] },
+              { 'id' => 'filer', 'displayName' => 'Filer', 'npcType' => 'person', 'position' => { 'x' => 9, 'y' => 3 },
+                'itemsHeld' => [FILE.deep_dup] },
+              { 'id' => 'dropper', 'displayName' => 'Dropper', 'npcType' => 'person', 'position' => { 'x' => 10, 'y' => 3 },
+                'itemsHeld' => [DROP_NOTE.deep_dup] }
             ]
           },
           'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'vault_key',
@@ -63,7 +73,7 @@ module BreakEscape
         player: break_escape_demo_users(player),
         scenario: scenario,
         player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby],
-                        'encounteredNPCs' => %w[relay brute colin plain carrier scribe] }.merge(state)
+                        'encounteredNPCs' => %w[relay brute colin plain carrier scribe filer dropper] }.merge(state)
       )
     end
 
@@ -335,6 +345,120 @@ module BreakEscape
       build('unlockedRooms' => %w[lobby vault])
       room_npc('scribe')
       assert_includes response.body, SECRET_TEXT
+    end
+
+    test 'R2 M1: an honest give of a gated note answers with the released text' do
+      build
+      open_vault
+      assert_equal 200, add(SCRIBE_NOTE, source: 'scribe').status, response.body
+      assert_equal({ 'text' => SECRET_TEXT }, response.parsed_body['released'])
+      stored = @game.reload.player_state['inventory'].find { |i| i['id'] == 'scribe_note' }
+      assert_equal SECRET_TEXT, (stored['scenarioData'].is_a?(Hash) ? stored['scenarioData'] : stored)['text']
+    end
+
+    test 'R2 M1: a gated text_file answers with fileContent and textVariants' do
+      build('unlockedRooms' => %w[lobby vault])
+      assert_equal 200, add(FILE, source: 'filer').status, response.body
+      released = response.parsed_body['released']
+      assert_equal FILE_TEXT, released['fileContent']
+      assert_equal FILE['textVariants'], released['textVariants']
+      refute released.key?('giveRequires')
+    end
+
+    test 'R2 M1: an ungated give has no released field, and a refusal never has one' do
+      build
+      assert_equal 200, add(NOTE, source: 'plain').status
+      refute response.parsed_body.key?('released')
+      assert_equal 422, add(SCRIBE_NOTE, source: 'scribe').status
+      refute_includes response.body, SECRET_TEXT
+      refute response.parsed_body.key?('released')
+    end
+
+    test 'R2 m2: the served NPC copy withholds every content key while unmet' do
+      build
+      held = room_npc('filer')['itemsHeld'].first
+      assert_equal true, held['textWithheld']
+      %w[fileContent textVariants].each { |k| refute held.key?(k), k }
+      refute_includes response.body, FILE_TEXT
+    end
+
+    test 'R2 m5: the client copy carries a boolean, not the giveRequires spec' do
+      build
+      held = room_npc('relay')['itemsHeld'].first
+      assert_equal true, held['giveRequires']
+      get game_url(@game), as: :json
+      refute_match(/"unlocked"\s*:\s*"vault"/, response.body)
+    end
+
+    def ko_sync(npc_id)
+      post update_room_game_url(@game), params: {
+        roomId: 'lobby', actionType: 'update_npc_state', data: { npcId: npc_id, stateChanges: { isKO: true, currentHP: 0 } }
+      }, as: :json
+      response
+    end
+
+    test 'R2 m3: the KO sync answer names a gated entry whose gate is already met' do
+      build('unlockedRooms' => %w[lobby vault])
+      assert_equal 200, ko_sync('relay').status, response.body
+      assert_equal ['relay_card'], response.parsed_body['koReleased']
+      assert_equal 200, drop('relay', CARD).status, 'the server accepts that drop'
+    end
+
+    test 'R2 m3: the KO sync answer names nothing while the gate is unmet, or for an ungated or koDrop entry' do
+      build
+      assert_equal 200, ko_sync('relay').status
+      refute response.parsed_body.key?('koReleased')
+      assert_equal 200, ko_sync('brute').status
+      refute response.parsed_body.key?('koReleased'), 'a koDrop entry drops through the normal KO path'
+      assert_equal 200, ko_sync('plain').status
+      refute response.parsed_body.key?('koReleased')
+    end
+
+    test 'R2 m3: a non-KO state update never carries koReleased' do
+      build('unlockedRooms' => %w[lobby vault])
+      post update_room_game_url(@game), params: {
+        roomId: 'lobby', actionType: 'update_npc_state', data: { npcId: 'relay', stateChanges: { currentHP: 5 } }
+      }, as: :json
+      refute response.parsed_body.key?('koReleased')
+    end
+
+    test 'R2 n1: a refused gated give from a headless record leaves no encounter record' do
+      data = scenario
+      data['social'] = { 'characters' => { 'quill' => { 'displayName' => 'Quill', 'channels' => { 'email' => 'quill_mail' },
+                                                         'emailRecord' => { 'storyPath' => 'scenarios/x/quill_mail.ink',
+                                                                            'itemsHeld' => [CARD.merge('id' => 'quill_card')] } } } }
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: data,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby], 'encounteredNPCs' => [] }
+      )
+      assert_equal 422, add(CARD.merge('id' => 'quill_card'), source: 'quill_mail').status
+      refute_includes @game.reload.player_state['encounteredNPCs'], 'quill_mail'
+    end
+
+    test 'R2 M1: a pickup of a withheld dropped copy answers with the released text' do
+      build
+      forge_ko('dropper')
+      assert_equal 200, drop('dropper', DROP_NOTE).status, response.body
+      withheld = DROP_NOTE.except('giveRequires', 'koDrop', 'text').merge('textWithheld' => true)
+      assert_equal 200, add(withheld).status, response.body
+      assert_equal 'dropped text', response.parsed_body.dig('released', 'text')
+    end
+
+    test 'R2 m4: a persisted KO drop keeps no gate keys and its text, and a stored copy never has textWithheld' do
+      build
+      forge_ko('dropper')
+      assert_equal 200, drop('dropper', DROP_NOTE).status, response.body
+      dropped = @game.reload.player_state.dig('room_states', 'lobby', 'objects_added').find { |o| o['id'] == 'drop_note' }
+      assert_equal 'dropped text', dropped['text']
+      %w[giveRequires koDrop textWithheld].each { |k| refute dropped.key?(k), k }
+    end
+
+    test 'R2 m4: the stored inventory copy of a gated give never carries textWithheld' do
+      build('unlockedRooms' => %w[lobby vault])
+      add(SCRIBE_NOTE, source: 'scribe')
+      stored = @game.reload.player_state['inventory'].find { |i| i['id'] == 'scribe_note' }
+      assert_equal SECRET_TEXT, stored['text'] || stored.dig('scenarioData', 'text')
+      refute_includes stored.to_json, 'textWithheld'
     end
 
     test 'nit: the stored inventory copy carries no giveRequires or koDrop' do

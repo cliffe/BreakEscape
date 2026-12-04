@@ -132,11 +132,57 @@ test('M2: a declared grant (timer give_item) with the same id is an ERROR', { sk
     assertHas(errors(check(s)), 'declared grant');
 });
 
-test('M2: a declared grant matching only by opens_lock is an ERROR', { skip }, () => {
+test('R2 m1: a declared grant matching only by opens_lock is a WARNING, not an ERROR', { skip }, () => {
     const s = clean();
     held(s).opens_lock = 'vault_key';
     s.timers = [{ delay: 1000, actions: [{ type: 'give_item', item: { type: 'keycard', id: 'other_id', opens_lock: 'vault_key', name: 'Copy' } }] }];
+    const out = check(s);
+    assert.deepEqual(errors(out), []);
+    assertHas(warnings(out), 'declared grant');
+    assertHas(warnings(out), 'different item');
+});
+
+test('R2 m1: a declared grant with the same id is still an ERROR', { skip }, () => {
+    const s = clean();
+    s.timers = [{ delay: 1000, actions: [{ type: 'give_item', item: { type: 'keycard', id: 'relay_card', name: 'Copy' } }] }];
     assertHas(errors(check(s)), 'declared grant');
+});
+
+test('R2 m1: another NPC with a different id and the same opens_lock is a WARNING', { skip }, () => {
+    const s = clean();
+    held(s).opens_lock = 'vault_key';
+    s.rooms.lobby.npcs.push({ id: 'other', displayName: 'Other', npcType: 'person',
+        itemsHeld: [{ type: 'keycard', id: 'other_card', name: 'Other card', opens_lock: 'vault_key', takeable: true }] });
+    const out = check(s);
+    assert.deepEqual(errors(out), []);
+    assertHas(warnings(out), 'another NPC entry without the same giveRequires');
+});
+
+test('R2 m1: an id-less pair with the same type and name is an ERROR', { skip }, () => {
+    const s = clean();
+    delete held(s).id;
+    held(s).opens_lock = 'vault_key';
+    s.rooms.lobby.npcs.push({ id: 'other', displayName: 'Other', npcType: 'person',
+        itemsHeld: [{ type: 'keycard', name: 'Relay card', opens_lock: 'vault_key', takeable: true }] });
+    assertHas(errors(check(s)), 'another NPC entry');
+});
+
+test('R2 m1: a takeable world object sharing only opens_lock is a WARNING; the same id is an ERROR', { skip }, () => {
+    const s = clean();
+    held(s).opens_lock = 'vault_key';
+    s.rooms.lobby.objects.push({ type: 'keycard', id: 'floor_card', name: 'Floor card', opens_lock: 'vault_key', takeable: true });
+    assert.deepEqual(errors(check(s)), []);
+    assertHas(warnings(check(s)), 'rooms/lobby');
+    s.rooms.lobby.objects[0].id = 'relay_card';
+    assertHas(errors(check(s)), 'bypasses the gate');
+});
+
+test('R2 m1: a start-kit item sharing only opens_lock is a WARNING', { skip }, () => {
+    const s = clean();
+    held(s).opens_lock = 'vault_key';
+    s.startItemsInInventory = [{ type: 'keycard', id: 'kit_card', name: 'Kit card', opens_lock: 'vault_key' }];
+    assert.deepEqual(errors(check(s)), []);
+    assertHas(warnings(check(s)), 'startItemsInInventory');
 });
 
 test('M2: another NPC holding the same id without the gate is an ERROR', { skip }, () => {
@@ -209,5 +255,17 @@ test('m4: a gated notepad is a WARNING', { skip }, () => {
 test('m6: a gated note with text is a WARNING about the withheld text', { skip }, () => {
     const s = clean();
     Object.assign(held(s), { type: 'notes', text: 'secret' });
-    assertHas(warnings(check(s)), 'textWithheld');
+    assertHas(warnings(check(s)), 'withheld from the client');
+});
+
+for (const [type, key] of [['text_file', 'fileContent'], ['keycard', 'observations'], ['notes2', 'textVariants'], ['text_file', 'content'], ['notes', 'noteContent']]) {
+    test(`R2 m2: a gated ${type} with ${key} is a WARNING about withheld content`, { skip }, () => {
+        const s = clean();
+        Object.assign(held(s), { type, [key]: 'x' });
+        assertHas(warnings(check(s)), key);
+    });
+}
+
+test('R2 m2: a gated entry with no content key raises no withheld warning', { skip }, () => {
+    assert.ok(!warnings(check(clean())).some(w => w.includes('withheld')));
 });

@@ -247,6 +247,11 @@ export async function updateNpcState(roomId, npcId, stateChanges, options = {}) 
                 const npc = window.npcManager.getNPC(npcId);
                 if (npc) {
                     Object.assign(npc, stateChanges);
+                    // Server trust S8: a KO frees a gated entry whose gate is already met; the answer
+                    // names those ids, and npc-hostile.js drops them once the sync has resolved.
+                    if (Array.isArray(result.koReleased) && result.koReleased.length > 0) {
+                        npc.koDropPending = result.koReleased.filter(id => typeof id === 'string');
+                    }
                 }
             }
             

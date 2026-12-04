@@ -449,6 +449,9 @@ function damageNPC(npcId, amount) {
 
     // Drop any items the NPC was holding
     dropNPCItems(npcId, koSynced);
+    // A gated entry whose gate was already met drops now too: the KO sync answer named it
+    // (koReleased, stored as koDropPending), so no room reload is needed (server trust S8, review R2 m3).
+    if (koSynced) koSynced.then(() => redropPending(npcId)).catch(() => {});
 
     // Note: Item drops are synced to server in dropNPCItems via RoomStateSync
 
@@ -790,7 +793,8 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
   }
   // A re-drop after a reload drops only the items still owed (review R3 m2)
   // A gated entry (giveRequires, no koDrop) stays with the NPC on a KO: the server refuses its room
-  // add until the gate is met, and its koDropPending drops it then (server trust S8, review R1 m1).
+  // add until the gate is met. When it is met the KO sync answer names it (koReleased, review R2 m3),
+  // and after a reload koDropPending does.
   const toDrop = Array.isArray(onlyIds)
     ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id))
     : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true));
