@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_hargreaves = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR hargreaves_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -66,6 +68,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 - lodge_vestry_print != "" and not hargreaves_vestry_noted:
     ~ hargreaves_vestry_noted = true
     Mei Lin Hargreaves: You got into the vestry? Is the Codex really there? Did the reader beep at you?
+- doom_threshold_stirs and not hargreaves_tide_noted:
+    ~ hargreaves_tide_noted = true
+    Mei Lin Hargreaves: Can you hear a bell under the floor? My sources mention it. None end well.
 - else:
     Mei Lin Hargreaves: {&Have you seen the Codex lectern yet? Nobody will let me near it.|Hi again! I found the toilets. Big night for me.|Oh, hi! Sorry, I was miles away. Footnotes.}
 }

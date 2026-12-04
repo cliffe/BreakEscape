@@ -25,6 +25,8 @@ VAR deduction_favour_ded_l_quayle = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR quayle_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
@@ -70,6 +72,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
     Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary:
     Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
+- doom_threshold_stirs and not quayle_tide_noted:
+    ~ quayle_tide_noted = true
+    Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
 - else:
     Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Returned? The lecture hall must be worse than I thought.}
 }

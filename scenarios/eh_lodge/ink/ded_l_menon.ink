@@ -19,6 +19,8 @@ VAR deduction_favour_ded_l_menon = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR menon_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -60,6 +62,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     Ravi Menon: My favourite person in the building. Don't tell the projector.
 - ded_l_menon_wary:
     Ravi Menon: Oh. You. I've counted my cables, just so you know. #delivery: wary, trying to joke
+- doom_threshold_stirs and not menon_tide_noted:
+    ~ menon_tide_noted = true
+    Ravi Menon: The projector's humming in a key I don't like. Not technical, but it should be.
 - else:
     Ravi Menon: {&Projector's behaving. Touch wood. Touch any wood.|Hey again! Nothing's on fire, so it's a good night.|Back? Great. Talk to me before the projector needs me.}
 }

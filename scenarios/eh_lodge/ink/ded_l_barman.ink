@@ -13,6 +13,10 @@
 EXTERNAL se_influence(delta, reason)
 VAR ded_l_barman_influence = 0
 VAR ded_l_barman_questions = 0
+VAR kwame_stirs_noted = false
+VAR kwame_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
@@ -43,6 +47,12 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
     Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
 - ded_l_barman_wary:
     Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+- doom_threshold_robes and not kwame_robes_noted:
+    ~ kwame_robes_noted = true
+    Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.
+- doom_threshold_stirs and not doom_threshold_robes and not kwame_stirs_noted:
+    ~ kwame_stirs_noted = true
+    Kwame Mensah: Glasses keep creeping along the bar on their own. Tide's in the foundations. Drink up.
 - else:
     Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. Tea's still the safe bet.}
 }

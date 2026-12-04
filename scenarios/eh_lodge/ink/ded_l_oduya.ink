@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_oduya = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR oduya_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
@@ -61,6 +63,9 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: My character witness. Sit, have a drink on me.
 - ded_l_oduya_wary:
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
+- doom_threshold_stirs and not oduya_tide_noted:
+    ~ oduya_tide_noted = true
+    Delphine Oduya: The damp is climbing the display case. Twenty years, and I've never watched it rise.
 - else:
     Delphine Oduya: {&Kwame's coffee is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }

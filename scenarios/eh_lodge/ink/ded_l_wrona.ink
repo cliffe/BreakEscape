@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR wrona_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -61,6 +63,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
     Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
+- doom_threshold_stirs and not wrona_tide_noted:
+    ~ wrona_tide_noted = true
+    Tomasz Wrona: The tide is two hours early, and the harbour has not rung me. Both are wrong.
 - else:
     Tomasz Wrona: {&Good to see you. Most people only talk to me when they want a boat moved.|You again. Good. Sit.|Still ashore? So am I, for now.}
 }

@@ -23,6 +23,10 @@ VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
 VAR gwen_remarked = false
+VAR gwen_stirs_noted = false
+VAR gwen_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR lodge_got_cane = false
 VAR lodge_got_cable = false
 VAR lodge_got_umbrella = false
@@ -52,6 +56,14 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     }
 - else:
     Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
+}
+{ doom_threshold_robes and not gwen_robes_noted:
+    ~ gwen_robes_noted = true
+    Gwen Pryce: Somebody's tracked wet footprints up the vestry corridor. Bare feet, love. I'm not mopping that.
+}
+{ doom_threshold_stirs and not doom_threshold_robes and not gwen_stirs_noted:
+    ~ gwen_stirs_noted = true
+    Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
 }
 { not gwen_remarked and (deduction_outcome_ded_l_quayle == "right_guilty" or deduction_outcome_ded_l_menon == "right_guilty" or deduction_outcome_ded_l_oduya == "right_guilty" or deduction_outcome_ded_l_wrona == "right_guilty" or deduction_outcome_ded_l_hargreaves == "right_guilty"):
     ~ gwen_remarked = true
