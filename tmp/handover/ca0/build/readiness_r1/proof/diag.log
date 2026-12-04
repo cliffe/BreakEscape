@@ -1,0 +1,1 @@
+DIAG {"defendGlobal":true,"globalKeys":["episode_e4_exec_whaling_state","episode_e4_exec_whaling_defend_percent","episode_e4_exec_whaling_defend_complete","episode_e4_exec_whaling_defend_reportRate"],"mgrKeys":["eventDispatcher","aims","taskIndex","aimIndex","listeners","syncTimeouts","initialized","enterRoomQueue","_drainingEnterRoomQueue","_globalUnlockSubs"],"concluded":null}
