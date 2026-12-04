@@ -43,6 +43,7 @@ require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
 require_relative '../lib/break_escape/format_upgrade'
 require_relative '../lib/break_escape/declared_grants'
+require_relative '../lib/break_escape/server_evidence'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/capture_model'
 require_relative '../lib/break_escape/credential_model'
@@ -7732,6 +7733,34 @@ def scenario_contains_rfid_cloner?(node)
   end
 end
 
+# SERVER_TRUST_FIX_PLAN.md S4: a room's npcUnlockRequires is a ServerEvidence spec that Game#validate_unlock
+# reads on the 'npc' path (an unlockDoor mapping or an NPC's `unlockable`). A bad spec is an ERROR (it is
+# never met, so the NPC's door would never open); a key on a room no NPC path can open is never read.
+def check_npc_unlock_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  rooms_with_key = json_data['rooms'].select { |_id, room| room.is_a?(Hash) && room.key?('npcUnlockRequires') }
+  return issues if rooms_with_key.empty?
+
+  ded_globals, = ValidateSocial::Deduction.server_owned_names(json_data)
+  owned = BreakEscape::ServerEvidence.static_server_owned_globals(json_data) + Array(ded_globals).map(&:to_s)
+  rooms_with_key.each do |room_id, room|
+    at = "rooms/#{room_id}/npcUnlockRequires"
+    BreakEscape::ServerEvidence.validate(room['npcUnlockRequires'], json_data, server_owned: owned).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}: #{issue[:message]}"
+    end
+    unless room['locked'] == true
+      issues << "⚠️ WARNING: #{at}: room '#{room_id}' is not locked, so its doors open on any POST and the key is never read."
+    end
+    unless BreakEscape::ServerEvidence.npc_door_named?(room_id, json_data)
+      issues << "⚠️ WARNING: #{at}: no NPC unlockDoor mapping or `unlockable` names '#{room_id}', so the key is never read."
+    end
+  end
+  issues
+end
+
 def check_gated_door_credit(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -9770,6 +9799,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }

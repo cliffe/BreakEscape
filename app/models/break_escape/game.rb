@@ -5309,10 +5309,15 @@ module BreakEscape
             return false
           end
 
-          # NPC unlock: Validate NPC has been encountered and has permission to unlock this door
+          # NPC unlock: the NPC must have been met and hold permission for this door (an unlockDoor
+          # mapping or `unlockable`). A room's npcUnlockRequires (a ServerEvidence spec) is the hard
+          # check on top, read for every NPC that can open it (SERVER_TRUST_FIX_PLAN.md S4).
           if method == 'npc'
             npc_id = attempt  # NPC id is passed as 'attempt'
-            return npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+            return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+
+            spec = room['npcUnlockRequires']
+            return spec.nil? || BreakEscape::ServerEvidence.met?(self, spec)
           end
 
           unless unlock_method_matches_lock?(room['lockType'], method)
@@ -5752,12 +5757,16 @@ module BreakEscape
     end
 
     # F19: an NPC eventMapping with `unlockDoor: "<room_id>"` (or a list) lets that
-    # NPC open the door through the 'npc' unlock path when the mapping fires. The
-    # event fires on the client, so, as with completeTask and setGlobal mappings,
-    # there is no encounter check: the scenario naming the room is the permission.
+    # NPC open the door through the 'npc' unlock path when the mapping fires. Three
+    # layers (SERVER_TRUST_FIX_PLAN.md S4): the mapping is the permission; the
+    # encounter (the NPC's room was served to the player, or a headless email record,
+    # as validate_npc_unlock asks) is the sanity check; the room's npcUnlockRequires,
+    # read in validate_unlock, is the hard check. Every mapping stays: the server
+    # keys mappings by index, and a never-firing one is still the permission.
     def npc_mapping_unlocks_door?(npc_id, room_id)
       npc = find_npc_in_scenario(npc_id)
       return false unless npc
+      return false unless player_state['encounteredNPCs']&.include?(npc_id) || headless_email_npc?(npc_id)
 
       Array(npc['eventMappings']).any? do |mapping|
         mapping.is_a?(Hash) && Array(mapping['unlockDoor']).include?(room_id)
