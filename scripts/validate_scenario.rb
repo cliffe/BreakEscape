@@ -8143,7 +8143,8 @@ def check_npc_give_requires(json_data)
     end
 
     if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
-      issues << "⚠️ WARNING: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop is never read."
+      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop never releases the entry. " \
+                'The server ignores the flag on such a holder and withholds the entry as any gated entry; remove koDrop.'
     end
     # Review R3 n1: only text a reader shows as the item's content is worth the author's attention. A
     # plain examine line (observations, its variants) is withheld too but comes back with the item, so
@@ -8151,7 +8152,11 @@ def check_npc_give_requires(json_data)
     reader_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS - %w[observations observationVariants]
     content_keys = reader_keys.select { |k| item.key?(k) }
     Array(item['contents']).grep(Hash).each { |c| content_keys |= reader_keys.select { |k| c.key?(k) }.map { |k| "contents/#{k}" } }
-    unless content_keys.empty?
+    if !content_keys.empty? && item['koDrop'] == true
+      issues << "⚠️ WARNING: #{at}/giveRequires: #{content_keys.join('/')} of a gated #{item['type']} with koDrop: true is NOT withheld. " \
+                'A koDrop entry ships its text and contents with the room from mission start, because a KO releases it; the give gate ' \
+                'still holds for an honest give, but the text does not wait for it.'
+    elsif !content_keys.empty?
       issues << "⚠️ WARNING: #{at}/giveRequires: #{content_keys.join('/')} of a gated #{item['type']} is withheld from the client until the gate " \
                 'is met (a gated container ships no contents at all; GET /container serves them once the give is recorded); the add answer ' \
                 'returns the text (`released`) once the server accepts the give, so a reader that is handed the item by a give, a ' \

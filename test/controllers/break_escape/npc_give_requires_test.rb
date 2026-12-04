@@ -569,5 +569,81 @@ module BreakEscape
       refute scenario_item.key?('giveRequires')
       refute scenario_item.key?('koDrop')
     end
+
+    # ---- review R4 -----------------------------------------------------------------------------
+
+    def contact_game(item)
+      data = scenario
+      data['social'] = { 'mailClient' => { 'contacts' => [{ 'npc' => 'pen_pal', 'name' => 'Pen Pal',
+                                                             'emailRecord' => { 'storyPath' => 'scenarios/x/p.ink', 'itemsHeld' => [item] } }] } }
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: data,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby], 'encounteredNPCs' => [] }
+      )
+    end
+
+    test 'R4 m1: koDrop on a headless record does not release its gated text in the bootstrap' do
+      headless_game(SCRIBE_NOTE.merge('id' => 'quill_note', 'koDrop' => true))
+      held = bootstrap_held
+      refute_includes response.body, SECRET_TEXT
+      assert_equal true, held['textWithheld']
+      assert_equal true, held['giveRequires']
+      refute held.key?('text')
+      assert_equal 422, add(SCRIBE_NOTE.merge('id' => 'quill_note'), source: 'quill_mail').status
+    end
+
+    test 'R4 m1: koDrop on a koImmune room NPC does not release its gated text in the room payload' do
+      build
+      data = @game.scenario_data.deep_dup
+      npc = data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'scribe' }
+      npc['koImmune'] = true
+      npc['itemsHeld'][0]['koDrop'] = true
+      @game.update!(scenario_data: data)
+      held = room_npc('scribe')['itemsHeld'].first
+      refute_includes response.body, SECRET_TEXT
+      refute held.key?('text')
+      assert_equal true, held['textWithheld']
+      assert_equal 422, add(SCRIBE_NOTE, source: 'scribe').status
+    end
+
+    test 'R4 m1: koDrop on a holder that can be knocked out still ships the text (a KO releases it)' do
+      build
+      held = room_npc('dropper')['itemsHeld'].first
+      assert_equal 'dropped text', held['text']
+    end
+
+    test 'R4 n1: a mail contact record ships a gated entry without its text or spec' do
+      contact_game(SCRIBE_NOTE.merge('id' => 'pal_note'))
+      get scenario_game_url(@game), as: :json
+      assert_response :success
+      refute_includes response.body, SECRET_TEXT
+      refute_match(/"unlocked"\s*:\s*"vault"/, response.body)
+      held = response.parsed_body.dig('social', 'mailClient', 'contacts', 0, 'emailRecord', 'itemsHeld', 0)
+      assert_equal true, held['giveRequires']
+      assert_equal true, held['textWithheld']
+      refute held.key?('text')
+    end
+
+    test 'R4 n2: a note gated on its own holder\'s KO releases its text through koReleasedFields' do
+      build
+      data = @game.scenario_data.deep_dup
+      npc = data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'colin' }
+      npc['itemsHeld'] << { 'type' => 'notes', 'id' => 'colin_note', 'name' => 'Colin note', 'takeable' => true,
+                            'text' => SECRET_TEXT, 'giveRequires' => { 'npcKo' => 'colin' } }
+      @game.update!(scenario_data: data)
+      refute_includes room_npc('colin').to_json, SECRET_TEXT
+      assert_equal 200, ko_sync('colin').status, response.body
+      assert_includes response.parsed_body['koReleased'], 'colin_note'
+      assert_equal({ 'colin_note' => { 'text' => SECRET_TEXT } }, response.parsed_body['koReleasedFields'])
+    end
+
+    test 'R4 n3: npc_ko_gate_released_fields takes the ids the caller already has' do
+      build('unlockedRooms' => %w[lobby vault])
+      ko_sync('scribe')
+      ids = @game.reload.npc_ko_gate_released_ids('scribe')
+      assert_equal ['scribe_note'], ids
+      assert_equal({ 'scribe_note' => { 'text' => SECRET_TEXT } }, @game.npc_ko_gate_released_fields('scribe', ids))
+      assert_equal({}, @game.npc_ko_gate_released_fields('scribe', []))
+    end
   end
 end

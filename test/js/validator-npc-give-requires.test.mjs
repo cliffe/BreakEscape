@@ -233,11 +233,34 @@ test('m4: giveRequires on a top-level npcs record is a WARNING', { skip }, () =>
     assertHas(warnings(check(s)), 'top-level npcs record is ignored');
 });
 
-test('m4: koDrop on a koImmune holder is a WARNING', { skip }, () => {
+test('R4 m1: koDrop on a koImmune holder is an ERROR', { skip }, () => {
     const s = clean();
     s.rooms.lobby.npcs[0].koImmune = true;
     held(s).koDrop = true;
-    assertHas(warnings(check(s)), 'cannot be knocked out');
+    assertHas(errors(check(s)), 'cannot be knocked out');
+});
+
+test('R4 m1: koDrop on a phone NPC is an ERROR', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs[0].npcType = 'phone';
+    held(s).koDrop = true;
+    assertHas(errors(check(s)), 'cannot be knocked out');
+});
+
+test('R4 m1: koDrop on a headless record is an ERROR', { skip }, () => {
+    const s = clean();
+    s.social = { characters: { quill: { displayName: 'Quill', channels: { email: 'quill_mail' }, emailRecord: { storyPath: 'scenarios/x/quill_mail.ink', itemsHeld: [
+        { type: 'keycard', id: 'quill_card', name: 'Card', giveRequires: { unlocked: 'vault' }, koDrop: true }
+    ] } } } };
+    assertHas(errors(check(s)), 'cannot be knocked out');
+});
+
+test('R4 m1: a koDrop note with text says the text is NOT withheld', { skip }, () => {
+    const s = clean();
+    Object.assign(held(s), { type: 'notes', text: 'secret', koDrop: true });
+    const out = check(s);
+    assertHas(warnings(out), 'is NOT withheld');
+    assert.ok(!warnings(out).some(w => w.includes('is withheld from the client')), out.join('\n'));
 });
 
 test('m4: a gated entry with no id or opens_lock is a WARNING', { skip }, () => {

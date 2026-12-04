@@ -2362,11 +2362,10 @@ module BreakEscape
     # (a note's text, a file's content), keyed by id. The gate is met, so this shows the player
     # nothing the entry will not show on the next room load. Built as every item answer is: from a
     # filtered copy, through item_for_answer. Ids with no text field are left out.
-    def npc_ko_gate_released_fields(npc_id)
+    def npc_ko_gate_released_fields(npc_id, ids = npc_ko_gate_released_ids(npc_id))
       npc = find_npc_in_scenario(npc_id)
       return {} unless npc.is_a?(Hash)
 
-      ids = npc_ko_gate_released_ids(npc_id)
       Array(npc['itemsHeld']).each_with_object({}) do |i, fields|
         next unless i.is_a?(Hash) && ids.include?(i['id'])
 
@@ -8061,10 +8060,21 @@ module BreakEscape
 
     # Server trust S8 (review R1 m6): an NPC itemsHeld note whose giveRequires is unmet ships without
     # its text, or a forged client reads what the gate withholds. koDrop entries ship as authored (a
-    # KO releases them). The text comes with the entry once the evidence is on record and the room or
+    # KO releases them, on a holder that can be knocked out). The text comes with the entry once the evidence is on record and the room or
     # NPC is served again. Copies only: this runs on the filtered client copy.
     # Review R2 m5: the spec itself never ships; the client copy carries `giveRequires: true` (a
     # filtered copy is filtered again harmlessly: true is left as it is).
+    # Review R4 m1: koDrop releases an entry only when its holder can be knocked out. A phone NPC, a
+    # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
+    # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
+    def npc_can_be_knocked_out?(holder)
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+    end
+
+    def ignore_ko_drop_unless_ko_able!(item, ko_able:)
+      item.delete('koDrop') if !ko_able && item.is_a?(Hash) && item.key?('giveRequires')
+    end
+
     def strip_gated_item_text!(obj)
       return unless obj.key?('giveRequires') && obj['giveRequires'] != true
 
@@ -8203,7 +8213,10 @@ module BreakEscape
           filter_requires_and_contents_recursive(n)
         end
         obj['tableItems']&.each { |t| filter_requires_and_contents_recursive(t) }
-        obj['itemsHeld']&.each { |i| filter_requires_and_contents_recursive(i) }
+        obj['itemsHeld']&.each do |i|
+          ignore_ko_drop_unless_ko_able!(i, ko_able: npc_can_be_knocked_out?(obj))
+          filter_requires_and_contents_recursive(i)
+        end
         # Unlocked containers keep their contents in the room payload.
         obj['contents'].each { |c| filter_requires_and_contents_recursive(c) } if obj['contents'].is_a?(Array)
 
@@ -8305,7 +8318,12 @@ module BreakEscape
         record.delete('awareness')
         # S8 review R3 M1: a held entry ships as a room NPC's does (gate spec out, withheld text
         # out, lock answers out), by the same filter.
-        record['itemsHeld'].each { |i| filter_requires_and_contents_recursive(i) } if record['itemsHeld'].is_a?(Array)
+        if record['itemsHeld'].is_a?(Array)
+          record['itemsHeld'].each do |i|
+            ignore_ko_drop_unless_ko_able!(i, ko_able: false) # a headless record has no body to knock out
+            filter_requires_and_contents_recursive(i)
+          end
+        end
         next unless record.key?('habits')
 
         habits = record['habits']

@@ -1168,7 +1168,7 @@ module BreakEscape
         npc_updated = @game.update_npc_state!(room_id, npc_id, npc_state_params)
         if npc_updated && (state_changes['isKO'] == true || state_changes[:isKO] == true)
           ko_released = @game.npc_ko_gate_released_ids(npc_id)
-          ko_released_fields = @game.npc_ko_gate_released_fields(npc_id) if ko_released.present?
+          ko_released_fields = @game.npc_ko_gate_released_fields(npc_id, ko_released) if ko_released.present?
         end
         npc_updated
 
