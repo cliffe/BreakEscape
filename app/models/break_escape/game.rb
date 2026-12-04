@@ -6436,10 +6436,36 @@ module BreakEscape
 
     # Get current objectives state
     def objectives_state
+      state = objectives_state_for_client
       {
-        'objectives' => strip_objective_notes(filter_target_flags(scenario_data['objectives']&.map(&:deep_dup))),
-        'state' => objectives_state_for_client
+        'objectives' => overlay_live_status(
+          strip_objective_notes(filter_target_flags(scenario_data['objectives']&.map(&:deep_dup))), state
+        ),
+        'state' => state
       }
+    end
+
+    # The scenario's authored aim and task status ("active" for every always-open aim) is the
+    # starting status. GET /objectives used to ship it unchanged beside the live state, so a
+    # finished aim still read "active" in the objectives list (ca20 and every episode whose aims
+    # are authored active). Copy the live status over each aim and task the state has settled.
+    def overlay_live_status(objectives, state)
+      return objectives unless objectives.is_a?(Array) && state.is_a?(Hash)
+
+      aim_states = state['aims'].is_a?(Hash) ? state['aims'] : {}
+      task_states = state['tasks'].is_a?(Hash) ? state['tasks'] : {}
+      objectives.each do |aim|
+        next unless aim.is_a?(Hash)
+
+        live = aim_states.dig(aim['aimId'], 'status')
+        aim['status'] = live if live.present?
+        Array(aim['tasks']).each do |task|
+          next unless task.is_a?(Hash)
+
+          t_live = task_states.dig(task['taskId'], 'status')
+          task['status'] = t_live if t_live.present?
+        end
+      end
     end
 
     # Step 2b review R1 (B1): GET /objectives deep_dups each objective straight out of scenario_data,
