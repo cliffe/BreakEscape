@@ -366,11 +366,12 @@ module BreakEscape
     # NPC-held), and a takeable object the player holds by id, or has dropped in an open room, at
     # or above the target (a give_item copy of a world object authored in another room).
     #
-    # TODO(S11): only `locked: true` rooms are covered here. Once S11 lands (a door needs a
-    # reached neighbour), this guard should become "room not reached" whatever the room's
-    # `locked` flag, through room_reached_durably?, so an unlocked room behind a locked one is
-    # covered too. Until then such a room's door opens to one POST and guarding it would be
-    # cosmetic.
+    # TODO(S11): only `locked: true` rooms are covered here. In a mission where
+    # `serverChecks.doorReach` (S11) is on, widen this guard to "room not reached" whatever the
+    # room's `locked` flag, through room_reached_durably?, so an unlocked room behind a locked one
+    # is covered too. Do not widen it globally when S11 merges: with doorReach off, an unlocked
+    # room the player has not walked into is still open to an honest remote take or unlock, and
+    # guarding it would break that route.
     def object_room_unreached?(target_id)
       info = login_scope_of(target_id)
       return false unless info && info[:scope].nil? && info[:room_id].present?
