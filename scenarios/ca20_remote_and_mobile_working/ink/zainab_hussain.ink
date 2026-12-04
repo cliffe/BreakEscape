@@ -65,7 +65,7 @@ VAR ca20_wifi_pick = "" // Synced scenario global
                 Zainab Hussain: You treated the lookalike network as the trap it was, so no work password ever reached their page.
             - else:
                 { ca20_wifi_pick == "sign_in_fake":
-                    Zainab Hussain: You spotted the page after your work password in the sort. In the café, that page had already got yours, so that's the one to carry out of here.
+                    Zainab Hussain: You picked out the page that wanted your work password in the sort. In the café you'd already typed yours into one, so that's the one to remember.
                 - else:
                     Zainab Hussain: You stopped the one that counted, the page after your work password, before it opened the account.
                 }
