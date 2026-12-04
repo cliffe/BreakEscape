@@ -214,7 +214,7 @@ test('a choice clicked while the credits\' question is up takes nothing, whateve
 test('phone chat: "message sent" plays after the ending check, not on the click', () => {
     const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     const click = src.slice(src.indexOf("this.addEventListener(this.ui.elements.choicesContainer, 'click'"));
-    assert.doesNotMatch(click.slice(0, click.indexOf('this.handleChoice(choiceIndex);')), /message_sent/);
+    assert.doesNotMatch(click.slice(0, click.indexOf('this._chooseOnce(choiceIndex);')), /message_sent/);
     const body = src.slice(src.indexOf('    async handleChoice(choiceIndex) {'));
     const ask = body.indexOf('await this._askEndingBeforeChoice(choiceIndex)');
     const sound = body.indexOf('this.playMessageSent?.();');

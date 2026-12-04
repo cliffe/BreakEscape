@@ -22,7 +22,7 @@ import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } from './phone-call-lock.js';
-import { isVoicedCall, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot } from './phone-call-voice.js';
+import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot } from './phone-call-voice.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
@@ -317,7 +317,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (choiceButton) {
                 const choiceIndex = parseInt(choiceButton.dataset.index);
                 // The "message sent" sound plays in handleChoice, once the choice is taken
-                this.handleChoice(choiceIndex);
+                this._chooseOnce(choiceIndex);
             }
         });
         
@@ -389,7 +389,7 @@ export class PhoneChatMinigame extends MinigameScene {
                 const choiceIndex = choiceIndexFromKey(event.key, choices.length);
                 if (choiceIndex >= 0) {
                     event.preventDefault();
-                    this.handleChoice(choiceIndex);
+                    this._chooseOnce(choiceIndex);
                 }
                 break;
             }
@@ -600,10 +600,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // stays in the thread; the terminal look draws a thread, so it keeps it (A2b proof).
         const callScreenOnly = !!safeParams.ringerCall && safeParams.theme !== 'terminal';
         if (history.length > 0) {
-            if (!callScreenOnly) this.ui.addMessages(history, { typeTerminalOpening: wasPreloadedFirstOpen });
-            // Mark messages as read, and update the HUD badge now rather than on close
-            this.history.markAllRead();
-            if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+            this._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation });
         }
         // The history (every stored row, including a text that arrived meanwhile) is drawn
         if (this.ui) this.ui.historyDrawn = true;
@@ -1129,6 +1126,58 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._onSkipPress() || clip) { e.preventDefault(); e.stopPropagation(); }
     }
 
+    /**
+     * Draw the thread's stored rows when a conversation opens, mark them read, and (for a speaking
+     * terminal's first open) type and voice the unread opening lines. A method so a test can drive the
+     * real order: the unread snapshot comes before markAllRead.
+     *
+     * A first open is the preloaded opening of this knot, or a thread opened with no explicit
+     * knot (the contact list) whose rows are all preloaded and still unread. An explicit knot
+     * that is not the preloaded opening is a new call, not a first open: its lines type through
+     * _showStoryLine, so the opening is not also typed beside it (review R1 major 2).
+     * The rows being typed stay unread until each is on screen, so a close mid-opening leaves the
+     * untyped ones unread and they speak next time (minor 9).
+     * @param {Array} history - the stored rows (loadHistory)
+     * @param {{conversationHistory: Array, wasPreloadedFirstOpen: boolean, explicitStartKnot: string|null,
+     *   callScreenOnly: boolean, conversation: Object}} ctx
+     */
+    _drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation }) {
+        const unreadNpc = new Set(history.filter(m => m.type === 'npc' && !m.read));
+        const speaking = !isVoicedCall(this.params) && !!this._terminalSpeaks?.();
+        const firstOpen = wasPreloadedFirstOpen ||
+            (speaking && !explicitStartKnot && conversationHistory.length > 0 &&
+                conversationHistory.every(m => m.preloaded) && unreadNpc.size > 0);
+        const typing = firstOpen && !callScreenOnly && !!this.ui.isTerminalTheme;
+        const speakLine = firstOpen && speaking
+            ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
+        const stale = () => this.conversation !== conversation;
+        if (!callScreenOnly) {
+            this.ui.addMessages(history, {
+                typeTerminalOpening: firstOpen,
+                speakLine,
+                shouldStop: stale,
+                onLineTyped: (msg) => {
+                    if (msg.type === 'npc') msg.read = true;
+                    if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+                },
+            });
+        }
+        // Mark messages as read, and update the HUD badge now rather than on close
+        this.history.markAllRead(typing ? unreadNpc : null);
+        if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+    }
+
+    /**
+     * True when this terminal thread speaks its contact's lines though it is not a voiced call:
+     * the contact has a `voice` config. Reduced motion does not silence it: only the typeout
+     * changes (lines appear whole), as on a voiced call.
+     */
+    _terminalSpeaks() {
+        if (!this.ui?.isTerminalTheme) return false;
+        const contact = this.npcManager?.getNPC?.(this.currentNPCId);
+        return threadSpeaks(this.params, contact);
+    }
+
     /** The thread is showing and nothing sits over it (incoming-call panel, dialog, menu). */
     _threadIsTop() {
         if (!this.gameState?.isActive || this.ui?.getCurrentView?.() !== 'conversation') return false;
@@ -1173,6 +1222,11 @@ export class PhoneChatMinigame extends MinigameScene {
         // Tags are processed before the typeout, and one can close the phone (a
         // cutscene's set_global): nothing left to type into (m06 N-6-1)
         if (!stillOurs()) return false;
+        // A first-open typeout that is still running goes first: one typewriter and one voice at a time
+        if (this.ui.openingDone) {
+            await this.ui.openingDone();
+            if (!stillOurs()) return false;
+        }
         // Nothing types out under the session-resume overlay; it carries on after Resume
         await whenSessionOverlayClosed();
         if (!stillOurs()) return false;
@@ -1184,14 +1238,49 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.hideTypingIndicator();
             if (!stillOurs()) return false;
         }
-        await this.ui.addMessage(line.type, line.text);
-        if (!stillOurs()) return false;
+        const speaks = line.type === 'npc' && (isVoicedCall(this.params) || !!this._terminalSpeaks?.());
+        // The terminal look speaks while the line types out: the clip starts with the typeout and
+        // the typeout is paced to it (ui.paceTypeout); the next line waits for both. A call
+        // screen keeps the clip after the line, as before, and so does every voiced call, in the
+        // terminal look too (m07 Architect's ringer calls, test_phone_calls caller_terminal): the
+        // clip starts once the line has typed, the timing those calls had before this branch.
+        const together = speaks && !isVoicedCall(this.params) && !!this.ui.isTerminalTheme && !this.ui.isCallMode;
+        const typed = this.ui.addMessage(line.type, line.text);
+        const clip = together
+            ? this._speakCallLine(line, raw, { delivery, together: true }).catch(e => console.warn('⚠️ terminal line voice failed:', e?.message))
+            : null;
+        const npcId = this.currentNPCId;
+        const typedInFull = await typed;
+        if (!stillOurs()) {
+            if (clip) this._callVoice?.stop();
+            if (line.type === 'npc' && typedInFull !== false) this._markFlushedRowHeard(npcId, raw.trim());
+            return false;
+        }
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
-        // A voiced call speaks the line now and the next one waits for it (F17). Already
-        // in the history, so a close mid-line must not flush it again: always true here.
-        if (line.type === 'npc' && isVoicedCall(this.params)) await this._speakCallLine(line, raw, { delivery });
+        if (together) {
+            // In the history now: off the pending list while the clip finishes, as _speakCallLine does
+            const pending = this._pendingNpcMessages;
+            const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+            await clip;
+            if (mine !== null && stillOurs() && this._pendingNpcMessages === pending) pending.unshift(mine);
+        } else if (speaks) {
+            // A voiced call speaks the line now and the next one waits for it (F17). Already
+            // in the history, so a close mid-line must not flush it again: always true here.
+            await this._speakCallLine(line, raw, { delivery });
+        }
         return true;
+    }
+
+    /**
+     * A close that came after a line was all on screen: the close's flush stored it unread, but it
+     * was heard, so mark it read (only a typeout cut off by the close replays on reopen).
+     */
+    _markFlushedRowHeard(npcId, text) {
+        if (!npcId) return;
+        const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
+        const row = [...rows].reverse().find(m => m && m.type === 'npc' && !m.read && m.text === text);
+        if (row) row.read = true;
     }
 
     /**
@@ -1247,12 +1336,13 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {{type: string, text: string}} line - from classifyPhoneLine
      * @param {string} raw - the line as printed (its entry in _pendingNpcMessages)
      */
-    async _speakCallLine(line, raw, { preloaded = false, delivery = null } = {}) {
+    async _speakCallLine(line, raw, { preloaded = false, delivery = null, together = false } = {}) {
         // Only the call's own lines: a hub reply or text after the call stays silent (F20).
         // A preloaded opening came from a throwaway story, so it was never noted as one.
         if (!preloaded && this.conversation?.callKnots && !this.conversation.isCallLine(raw)) return;
         const contact = this.npcManager.getNPC(this.currentNPCId);
-        const voice = phoneLineVoice(displayPhoneLine(line.type, line.text, contact), contact, this.npcManager.npcs);
+        const voice = phoneLineVoice(displayPhoneLine(line.type, line.text, contact), contact, this.npcManager.npcs,
+            { terminal: this.ui?.isTerminalTheme === true });
         if (!voice) return;
         if (!this._callVoice) {
             this._callVoice = new PhoneCallVoice(new TTSManager());
@@ -1260,17 +1350,37 @@ export class PhoneChatMinigame extends MinigameScene {
         }
         // The line is in the history now, so a close while it plays must not flush it
         // again. Off the pending list while it plays; back after, for the caller's shift.
+        // (A terminal line that types out beside its clip is not in the history yet: the caller
+        // takes it off the pending list once it is.)
         const pending = this._pendingNpcMessages;
-        const mine = pending && pending[0] === raw.trim() ? pending.shift() : null;
+        const mine = !together && pending && pending[0] === raw.trim() ? pending.shift() : null;
         const run = this._typeoutRun;
         await whenSessionOverlayClosed();
         this.ui?.setCallSpeaking?.(true);
         try {
-            await this._callVoice?.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null, { delivery });
+            await this._callVoice?.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null,
+                { delivery, onStart: together ? (ms) => this.ui?.paceTypeout?.(ms) : null });
         } finally {
             this.ui?.setCallSpeaking?.(false);
         }
         if (mine !== null && run === this._typeoutRun && this._pendingNpcMessages === pending) pending.unshift(mine);
+    }
+
+    /**
+     * Voice one preloaded line of a speaking terminal's first open, beside its typeout
+     * (ui.addMessages opts.speakLine). Only lines in `unread` speak: a reopen redraws the
+     * same rows, already read, silently. `>` lines are refused by phoneLineVoice. Never
+     * rejects; does nothing once the thread is closed or swapped.
+     * @param {{type: string, text: string, deliveryTags?: string[]}} msg
+     * @param {Set<Object>} unread - the history rows the player had not read at open
+     * @param {Object} conversation - this open's conversation; a close or another contact makes it stale
+     */
+    async _speakFirstOpenLine(msg, unread, conversation) {
+        if (msg.type !== 'npc' || !unread.has(msg)) return;
+        if (!conversation || this.conversation !== conversation) return;
+        try {
+            await this._speakCallLine(msg, msg.text, { preloaded: true, together: true, delivery: deliveryFromTags(msg.deliveryTags) });
+        } catch (e) { console.warn('⚠️ terminal opening line voice failed:', e?.message); }
     }
 
     /**
@@ -1352,6 +1462,17 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * A click or key on a choice. One choice at a time: handleChoice's awaits (opening fast-forward,
+     * ending question) leave the buttons live, and a second click or key repeat must not take a
+     * second choice (terminal voice R2 major 1).
+     */
+    async _chooseOnce(choiceIndex) {
+        if (this._handlingChoice) return;
+        this._handlingChoice = true;
+        try { await this.handleChoice(choiceIndex); } finally { this._handlingChoice = false; }
+    }
+
+    /**
      * Handle player choice selection
      * 
      * UPDATED: Now reads one line at a time similar to person-chat.
@@ -1368,6 +1489,16 @@ export class PhoneChatMinigame extends MinigameScene {
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
         this._resetSkip();
+
+        // A choice taken while the first-open typeout still runs: the rest of the opening appears
+        // at once and its clip stops, then the reply follows. No line is lost and two typewriters
+        // never run together (review R1 major 1).
+        if (this.ui.fastForwardOpening?.()) {
+            this._callVoice?.skip();
+            const conv = this.conversation;
+            await this.ui.openingDone();
+            if (!this.conversation || this.conversation !== conv || !this.isConversationActive) return;
+        }
 
         // Get choice text before making choice
         const choices = this.ui.elements.choicesContainer.querySelectorAll('.choice-button');
@@ -2155,6 +2286,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
         this._flushPendingMessages();
         this._callVoice?.stop();   // a voiced call's line stops with the thread
+        this.ui?.cancelOpening?.();   // Back mid-opening: the typeout stops here, the cut-off line is not heard
         if (this._callEndedPending) return;   // a second End or Esc during the "Call ended" beat
         this._stopDial?.();        // End while dialling hangs up before anyone answers
         const ringer = !!this.params?.ringerCall;
