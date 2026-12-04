@@ -67,15 +67,11 @@ module BreakEscape
       assert_equal 'no_session', JSON.parse(body)['reason'], 'a reached PC with no session still asks to sign in'
       assert_equal 'Incorrect username or password', JSON.parse(post_login('jake_pc').last)['message']
 
-      build # unreached room: a route naming nothing real is no route (S4b R3 m1)
-      invented = get_container('no_such_pc')
-      %w[?foothold=no_such_foothold ?from=no_such_pc].each do |query|
-        assert_equal invented[1].sub('no_such_pc', 'X'), get_container('jake_pc', query)[1].sub('jake_pc', 'X'), query
-        assert_equal 404, get_container('jake_pc', query).first, query
-      end
-      invented_login = post_login('no_such_pc')
-      assert_equal invented_login, post_login('jake_pc', foothold: 'no_such_foothold')
-      assert_equal invented_login, post_login('jake_pc', from: 'no_such_pc')
+      build # unreached room: a named route is judged as before, not as an invented id. A foothold
+      # an unplug dropped reads the same as a made-up one, so the 403 stays (S4b R3 m1, left open)
+      assert_equal 403, get_container('jake_pc', '?foothold=no_such_foothold').first
+      assert_equal 403, post_login('jake_pc', foothold: 'no_such_foothold').first
+      assert_equal 403, get_container('jake_pc', '?relay=1').first
     end
 
     test 'GET /login_accounts answers an unreachable sign-in PC as an invented id, and a reached one as before' do
@@ -94,15 +90,10 @@ module BreakEscape
     test 'a folder under a sign-in PC with no session keeps its 403 no_session when a route is named' do
       build(unlocked: %w[lobby finance])
       before = @game.reload.player_state.deep_dup
-      status, body = get_container('jake_folder', '?relay=1')
-      assert_equal 403, status
-      assert_equal 'no_session', JSON.parse(body)['reason']
-      # a route naming nothing real is no route: the invented-id answer
-      invented = get_container('no_such_folder')
-      %w[?foothold=no_such_foothold ?from=no_such_pc].each do |query|
-        assert_equal 404, get_container('jake_folder', query).first, query
-        assert_equal invented[1].sub('no_such_folder', 'X'),
-                     get_container('jake_folder', query)[1].sub('jake_folder', 'X'), query
+      # a route the client relies on keeps its 403: a dropped session or foothold is read from it
+      %w[?relay=1 ?foothold=jack_comms_port ?from=sam_pc].each do |query|
+        status, body = get_container('jake_folder', query)
+        assert_equal 403, status, "#{query}: #{body}"
       end
       assert_equal before, @game.reload.player_state, 'nothing written'
     end

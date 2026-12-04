@@ -3729,13 +3729,14 @@ module BreakEscape
       return nil if BreakEscape::Game.login_pc?(located[:object])
 
       # S4b R2 N2 / R3 M1: a folder under a sign-in PC where the player holds no session at all and
-      # names no real route is refused as an invented id is (as /unlock does through
+      # names no route is refused as an invented id is (as /unlock does through
       # unlock_scope_refused?), so the id does not show it exists. A held session keeps its answers
       # (a locked screen, a route that is down, a locked folder above), and so does a request that
-      # names a real route (foothold held, from source held, relay): the client reads its 403
-      # no_session to drop a session that has ended.
+      # names any route (foothold, from, relay): the client reads its 403 no_session to drop a
+      # session that has ended, and an unplugged foothold is no longer held, so a dead foothold
+      # cannot be told from an invented one.
       if located[:scope][:type] == 'login_pc' && @game.access_sessions[located[:scope][:id].to_s].blank? &&
-         !@game.named_route_held?(desktop_route_params)
+         !desktop_route_params
         return :not_found
       end
 
@@ -3826,10 +3827,10 @@ module BreakEscape
       npc = @game.session_identity(pc['id'])
       unless npc
         # S4b R2 N2: with no session and no route named, a sign-in PC the player cannot reach (a
-        # locked room, or a locked container around it) is refused as an invented id is. A route
-        # that names something real (held foothold, held from source, relay) keeps its answer: a
-        # remote sign-in there is honest. A bogus route is no route (R3 m1).
-        unless @game.named_route_held?(desktop_route_params) || @game.login_pc_reachable?(info)
+        # locked room, or a locked container around it) is refused as an invented id is. A named
+        # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest, and a
+        # foothold dropped by an unplug looks the same as a made-up one (R3 m1, left as is).
+        unless desktop_route_params || @game.login_pc_reachable?(info)
           return render_error("Container not found: #{container_id}", :not_found)
         end
 

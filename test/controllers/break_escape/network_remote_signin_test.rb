@@ -75,9 +75,8 @@ module BreakEscape
       # S4b R2 N2: at the keyboard of a PC in a room not reached, this is the invented-id answer
       assert_response :not_found
       assert_equal sign_in('no_such_pc', 'lfox', NS::LENA_PASSWORD), body
-      # S4b R3 m1: a foothold naming nothing real is no route, so it answers the same
-      assert_equal body, sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
-      assert_response :not_found
+      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
+      assert_response :forbidden
       sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_comms_port_x')
       assert_response :forbidden
 
