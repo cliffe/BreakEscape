@@ -789,8 +789,10 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     // often sends nothing back — so the old "A reply may land in your inbox in a moment."
     // line over-promised and read as a contradiction under "It did not land." (N3).
     if (showReplyPending && result.landed) {
-        panel.appendChild(cl('p', 'mail-checklist-reply',
-            'Their reply is on its way. This step ticks off when it arrives, in a moment.'));
+        // A target flagged ticksOnSend (its task completes at Send) only promises the reply
+        panel.appendChild(cl('p', 'mail-checklist-reply', target?.ticksOnSend === true
+            ? 'Their reply is on its way, in a moment.'
+            : 'Their reply is on its way. This step ticks off when it arrives, in a moment.'));
     }
 
     if (showReplyToNote && claimedFrom && account) {
