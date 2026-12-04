@@ -689,7 +689,7 @@
      "y": 64.0
     },
     {
-     "gid": 1064,
+     "gid": 1527,
      "height": 24,
      "id": 3,
      "name": "",
@@ -701,7 +701,7 @@
      "y": 240.0
     },
     {
-     "gid": 1064,
+     "gid": 1527,
      "height": 24,
      "id": 5,
      "name": "",
@@ -709,11 +709,11 @@
      "type": "",
      "visible": true,
      "width": 10,
-     "x": 280.0,
+     "x": 330.0,
      "y": 240.0
     },
     {
-     "gid": 1064,
+     "gid": 1527,
      "height": 24,
      "id": 7,
      "name": "",
@@ -721,80 +721,116 @@
      "type": "",
      "visible": true,
      "width": 10,
-     "x": 430.0,
+     "x": 470.0,
      "y": 240.0
     },
     {
-     "gid": 1071,
-     "height": 24,
-     "id": 10,
+     "gid": 1531,
+     "height": 18,
+     "id": 11,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 17,
-     "x": 46.0,
-     "y": 174.0
+     "width": 26,
+     "x": 44.0,
+     "y": 168.0
     },
     {
-     "gid": 1071,
-     "height": 24,
-     "id": 12,
+     "gid": 1531,
+     "height": 18,
+     "id": 13,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 17,
-     "x": 62.0,
-     "y": 184.0
+     "width": 26,
+     "x": 60.0,
+     "y": 190.0
     },
     {
-     "gid": 1071,
-     "height": 24,
-     "id": 14,
+     "gid": 1514,
+     "height": 12,
+     "id": 15,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 17,
-     "x": 50.0,
-     "y": 200.0
+     "width": 22,
+     "x": 42.0,
+     "y": 210.0
     },
     {
-     "gid": 1334,
+     "gid": 1526,
      "height": 24,
      "id": 16,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 32,
-     "x": 92.0,
-     "y": 192.0
+     "width": 17,
+     "x": 78.0,
+     "y": 164.0
     },
     {
-     "gid": 1388,
-     "height": 20,
+     "gid": 1528,
+     "height": 24,
      "id": 18,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
      "width": 32,
-     "x": 330.0,
-     "y": 196.0
+     "x": 300.0,
+     "y": 194.0
     },
     {
-     "gid": 1514,
-     "height": 12,
+     "gid": 1528,
+     "height": 24,
      "id": 20,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
+     "width": 32,
+     "x": 334.0,
+     "y": 200.0
+    },
+    {
+     "gid": 1526,
+     "height": 24,
+     "id": 22,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 17,
+     "x": 372.0,
+     "y": 192.0
+    },
+    {
+     "gid": 1531,
+     "height": 18,
+     "id": 24,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 26,
+     "x": 396.0,
+     "y": 206.0
+    },
+    {
+     "gid": 1514,
+     "height": 12,
+     "id": 26,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
      "width": 22,
-     "x": 392.0,
-     "y": 208.0
+     "x": 436.0,
+     "y": 226.0
     }
    ],
    "opacity": 1,
@@ -809,9 +845,21 @@
    "name": "conditional_items",
    "objects": [
     {
+     "gid": 1532,
+     "height": 48,
+     "id": 10,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 14,
+     "x": 188.8,
+     "y": 233.6
+    },
+    {
      "gid": 304,
      "height": 16,
-     "id": 21,
+     "id": 27,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -873,7 +921,7 @@
      "type": "",
      "visible": true,
      "width": 8,
-     "x": 281.0,
+     "x": 331.0,
      "y": 234.0
     },
     {
@@ -884,7 +932,7 @@
      "type": "",
      "visible": true,
      "width": 8,
-     "x": 431.0,
+     "x": 471.0,
      "y": 234.0
     },
     {
@@ -900,36 +948,25 @@
     },
     {
      "height": 8,
-     "id": 11,
+     "id": 12,
      "name": "collision",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 13,
-     "x": 48.0,
-     "y": 166.0
+     "width": 22,
+     "x": 46.0,
+     "y": 160.0
     },
     {
      "height": 8,
-     "id": 13,
+     "id": 14,
      "name": "collision",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 13,
-     "x": 64.0,
-     "y": 176.0
-    },
-    {
-     "height": 8,
-     "id": 15,
-     "name": "collision",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 13,
-     "x": 52.0,
-     "y": 192.0
+     "width": 22,
+     "x": 62.0,
+     "y": 182.0
     },
     {
      "height": 8,
@@ -938,9 +975,9 @@
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 28,
-     "x": 94.0,
-     "y": 184.0
+     "width": 13,
+     "x": 80.0,
+     "y": 156.0
     },
     {
      "height": 8,
@@ -950,8 +987,41 @@
      "type": "",
      "visible": true,
      "width": 28,
-     "x": 332.0,
-     "y": 188.0
+     "x": 302.0,
+     "y": 186.0
+    },
+    {
+     "height": 8,
+     "id": 21,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 28,
+     "x": 336.0,
+     "y": 192.0
+    },
+    {
+     "height": 8,
+     "id": 23,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 13,
+     "x": 374.0,
+     "y": 184.0
+    },
+    {
+     "height": 8,
+     "id": 25,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 22,
+     "x": 398.0,
+     "y": 198.0
     }
    ],
    "opacity": 1,
@@ -962,7 +1032,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 22,
+ "nextobjectid": 28,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -3395,7 +3465,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 715,
+   "tilecount": 723,
    "tileheight": 60,
    "tiles": [
     {
@@ -7687,6 +7757,54 @@
      "image": "../objects/lodge_gb_pedestal1.png",
      "imageheight": 27,
      "imagewidth": 16
+    },
+    {
+     "id": 725,
+     "image": "../objects/lodge_gb_cask1.png",
+     "imageheight": 24,
+     "imagewidth": 17
+    },
+    {
+     "id": 726,
+     "image": "../objects/lodge_gb_mooring1.png",
+     "imageheight": 24,
+     "imagewidth": 10
+    },
+    {
+     "id": 727,
+     "image": "../objects/lodge_gb_crate1.png",
+     "imageheight": 24,
+     "imagewidth": 32
+    },
+    {
+     "id": 728,
+     "image": "../objects/lodge_gb_umbrella1.png",
+     "imageheight": 30,
+     "imagewidth": 10
+    },
+    {
+     "id": 729,
+     "image": "../objects/lodge_gb_cane1.png",
+     "imageheight": 10,
+     "imagewidth": 34
+    },
+    {
+     "id": 730,
+     "image": "../objects/lodge_gb_pot1.png",
+     "imageheight": 18,
+     "imagewidth": 26
+    },
+    {
+     "id": 731,
+     "image": "../objects/lodge_gb_tidepost1.png",
+     "imageheight": 48,
+     "imagewidth": 14
+    },
+    {
+     "id": 732,
+     "image": "../objects/lodge_gb_bellpull1.png",
+     "imageheight": 40,
+     "imagewidth": 8
     }
    ],
    "tilewidth": 60
