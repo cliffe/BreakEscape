@@ -469,6 +469,11 @@ export function returnToTray(w, data) {
     return true;
 }
 
+/** Reach of "Put in" (menu and put), and the range in which a plain "Drop here" next to exactly one
+ *  receptacle that takes the item becomes a "Put in" (ca16: a drop a few tiles from the returns tray
+ *  lost the credit). inventory-menu.js keeps a matching literal 3. */
+export const NEAR_RECEPTACLE_SNAP_TILES = 3;
+
 export function dropInventoryItem(sprite) {
     const w = window;
     const scene = w.game;
@@ -481,6 +486,18 @@ export function dropInventoryItem(sprite) {
     }
     const data = { ...(sprite.scenarioData || {}) };
     const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
+
+    // Near ONE receptacle that takes it: this is "Put in", not a floor drop. Near two or more the
+    // learner picks one from the menu (a guess could sort the item wrongly), so it stays on the floor.
+    let chooseNotice = false;
+    if (room.objects) {
+        const tag0 = typeof data.needsTag === 'string' ? data.needsTag : null;
+        const near = receptaclesInRange(room.objects, feet, tag0, 0, NEAR_RECEPTACLE_SNAP_TILES);
+        if (near.length === 1) {
+            const put = putInventoryItem(sprite, near[0].id, { snapTiles: NEAR_RECEPTACLE_SNAP_TILES });
+            if (put) return put;
+        } else if (near.length > 1) chooseNotice = true;
+    }
 
     // The item's own picture (see dropTextureKey). The tray element is a DOM <img>
     // with no texture, and its `type` (for a device, "usb") is often no picture at all.
@@ -608,6 +625,7 @@ export function dropInventoryItem(sprite) {
     w.gameAlert?.(`Dropped ${obj.name}`, 'info', '', 1500, { low: true });
     droppedToastShown = true;
     if (pendingNotice) w.gameAlert?.(pendingNotice, 'warning', '', 5000);
+    if (chooseNotice) w.gameAlert?.('Choose where it goes: use Put in.', 'warning', '', 3000, { low: true, plainText: true });
     return payload;
 }
 
@@ -628,7 +646,7 @@ export function putInventoryItem(sprite, receptacleId, deps = {}) {
     const data = sprite.scenarioData;
     const tag = typeof data.needsTag === 'string' ? data.needsTag : null;
     const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
-    const target = receptaclesInRange(room.objects, feet, tag).find(r => r.id === receptacleId);
+    const target = receptaclesInRange(room.objects, feet, tag, 0, deps.snapTiles ?? NEAR_RECEPTACLE_SNAP_TILES).find(r => r.id === receptacleId);
     if (!target) {
         w.gameAlert?.('Too far away to put that there.', 'warning', '', 2000, { low: true, plainText: true });
         return null;

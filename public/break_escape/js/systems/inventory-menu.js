@@ -106,7 +106,7 @@ export function inventoryMenuFor(sprite, ctx = {}) {
     if (at < 0) return entries;
     // One "Put in <label>" per receptacle within reach, nearest first, just before "Drop here"
     // (ca16 desk boxes). Items and rooms with no receptacle see no change at all.
-    const near = receptaclesNear(sprite, ctx);
+    const near = receptaclesNear(sprite, ctx, undefined, 0, PUT_IN_REACH_TILES);
     if (!near.length) return entries;
     return [...entries.slice(0, at), ...near.map(r => ({ id: `put:${r.id}`, label: `Put in ${r.label}` })), ...entries.slice(at)];
 }
@@ -114,7 +114,10 @@ export function inventoryMenuFor(sprite, ctx = {}) {
 const dropEntryIndex = (entries) => entries.findIndex(e => e.id === 'drop');
 
 /** Receptacles in reach of the player for this tray item (ctx.receptacles overrides, for tests). */
-function receptaclesNear(sprite, ctx, win, extraTiles = 0) {
+/** Tiles from a receptacle's edge within which "Put in" is offered; same as NEAR_RECEPTACLE_SNAP_TILES in item-drop.js. */
+const PUT_IN_REACH_TILES = 3;
+
+function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0) {
     if (Array.isArray(ctx.receptacles)) return ctx.receptacles;
     const w = ctx.window ?? win ?? (typeof window !== 'undefined' ? window : null);
     const room = w?.currentPlayerRoom ? w.rooms?.[w.currentPlayerRoom] : null;
@@ -123,7 +126,7 @@ function receptaclesNear(sprite, ctx, win, extraTiles = 0) {
     const feet = { x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y };
     if (!Number.isFinite(feet.x) || !Number.isFinite(feet.y)) return [];
     const tag = typeof sprite?.scenarioData?.needsTag === 'string' ? sprite.scenarioData.needsTag : null;
-    return receptaclesInRange(room.objects, feet, tag, extraTiles);
+    return receptaclesInRange(room.objects, feet, tag, extraTiles, atLeastTiles);
 }
 
 function baseInventoryMenuFor(sprite, ctx = {}) {

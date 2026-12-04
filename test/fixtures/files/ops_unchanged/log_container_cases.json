@@ -823,10 +823,9 @@
       },
       {
         "id": "vault_pc_unreachable",
-        "status": 403,
+        "status": 404,
         "body": {
-          "error": "Not signed in: vault_pc",
-          "reason": "no_session"
+          "error": "Container not found: vault_pc"
         }
       },
       {
@@ -1025,21 +1024,31 @@
     "state": {
       "notes": [],
       "health": 100,
+      "opsUsed": [],
+      "cachedAt": [],
       "sessions": {
         "jake_pc": {
           "id": "jake",
           "via": "password"
         }
       },
+      "crackRuns": {},
       "footholds": {},
       "inventory": [],
+      "lockSteps": {},
       "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
       "copiedItems": [],
       "currentRoom": "finance",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
       "room_states": {},
       "signedInPcs": [
         "jake_pc"
       ],
+      "crackStarted": {},
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
@@ -1050,6 +1059,8 @@
       "keyringGained": {},
       "loginFailures": {},
       "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
       "unlockedRooms": [
         "lobby",
         "finance"
@@ -1057,6 +1068,7 @@
       "npcFrustration": {},
       "pending_events": [],
       "seLandingPages": {},
+      "crackedAccounts": [],
       "credentialClock": {},
       "encounteredNPCs": [
         "len",
@@ -1079,6 +1091,7 @@
       "biometricUnlocks": [],
       "bluetoothDevices": [],
       "endedCredentials": [],
+      "harvestedAccounts": [],
       "serverCompletedOnly": [],
       "serverCreditGlobals": [],
       "credentialEndGlobals": {},

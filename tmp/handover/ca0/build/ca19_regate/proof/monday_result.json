@@ -1,0 +1,585 @@
+{
+ "gid": "16282",
+ "route": "monday",
+ "steps": [
+  {
+   "name": "reveal-beat1-restart_prompt",
+   "pass": true,
+   "beat": "restart_prompt",
+   "pick": "postpone_again",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Save the claim and restart now",
+   "chip": "Left open",
+   "why": "The update has downloaded, but it doesn't finish installing until the laptop restarts. Put it off and the hole it closes stays open another day, and tomorrow's prompt is just as easy to put off.",
+   "betterLine": "Better: Save the claim and restart now",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat2-fake_update",
+   "pass": true,
+   "beat": "fake_update",
+   "pick": "close_check",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "Your browser updates itself, or IT updates it, and its own settings say whether it's current. Don't take updates from a web page.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat3-enable_content",
+   "pass": true,
+   "beat": "enable_content",
+   "pick": "reply_ask",
+   "phase": "reveal",
+   "mark": "partly",
+   "better": "Close it without enabling, and report it",
+   "chip": "Half shut",
+   "why": "You didn't enable it, which is good. But a reply goes to whoever sent it, and if that isn't Fernside, they'll say yes.",
+   "betterLine": "Better: Close it without enabling, and report it",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat4-security_alert",
+   "pass": true,
+   "beat": "security_alert",
+   "pick": "allow_it",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Leave it blocked and tell the service desk now",
+   "chip": "Left open",
+   "why": "Allow tells Protect to leave that file alone. Whatever it is now runs unchecked.",
+   "betterLine": "Better: Leave it blocked and tell the service desk now",
+   "tally": ""
+  },
+  {
+   "name": "reveal-beat5-save_location",
+   "pass": true,
+   "beat": "save_location",
+   "pick": "move_to_drive",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The team drive is copied every night to a store kept out of reach, so it comes back as it was the night before.",
+   "betterLine": "",
+   "tally": "Your afternoon: 2 shut, 1 half shut, 2 left open."
+  },
+  {
+   "name": "step-away-panel-reached",
+   "pass": true,
+   "text": " Defend | (done) | 5 | Debrief | Try it in the room | Before the debrief | Step away from the kiosk for a minute. Darren Price, at the two workstations on the left of the room, may want a word. Press \"Check the two workstations\"; your place on the kiosk is saved. | Check the two workstationsStraight to the debrief | Task Complete: ✓ Sort the desk inbox. Objective Complete!: 🏆 Sort the desk inbox."
+  },
+  {
+   "name": "step-away-click",
+   "pass": true,
+   "clickedAway": "Check the two workstations",
+   "g0": {
+    "kit_quiet": true,
+    "kit_caught": true,
+    "kit_ca19_out": false,
+    "kit_ca19_done": false,
+    "kit_ca19_asked": false,
+    "kit_ca19_there": false,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca19_host_said": false,
+    "kit_ca19_restart_said": false,
+    "kit_ca19_restart_choice": ""
+   }
+  },
+  {
+   "name": "timing-marks",
+   "pass": null,
+   "out": 1517,
+   "there": 2040,
+   "niamh_bark": 1686,
+   "asked": 6683,
+   "darren_bark": 6185,
+   "player_talked": 16841,
+   "choice:monday": 17342,
+   "done": 17342
+  },
+  {
+   "name": "niamh-bark-before-darren-bark",
+   "pass": true,
+   "niamh": 1686,
+   "darren": 6185
+  },
+  {
+   "name": "restart-choice-resolved",
+   "pass": true,
+   "gEnd": {
+    "kit_quiet": true,
+    "kit_caught": true,
+    "kit_ca19_out": true,
+    "kit_ca19_done": true,
+    "kit_ca19_asked": true,
+    "kit_ca19_there": true,
+    "kit_attack_done": true,
+    "kit_defend_done": true,
+    "kit_ca19_host_said": false,
+    "kit_ca19_restart_said": false,
+    "kit_ca19_restart_choice": "monday"
+   }
+  },
+  {
+   "name": "anjali-restart-bark",
+   "pass": true,
+   "barks": [
+    [
+     "kit_niamh_doherty",
+     "IT have taken mine offline while they rebuild it, so I'm on pen and paper for th"
+    ],
+    [
+     "kit_darren_price",
+     "Mine wants to restart again, and I've got the quarterly claims open. It only cam"
+    ],
+    [
+     "anjali_rao",
+     "Darren's still waiting on his restart, and a laptop left waiting is what attacke"
+    ]
+   ]
+  },
+  {
+   "name": "debrief-auto-open-n/a-no-resumeOnDone",
+   "pass": null,
+   "auto": false,
+   "which": null
+  },
+  {
+   "name": "debrief-montage",
+   "pass": true,
+   "montageLines": [
+    " Right call. You trusted the real ones: ‘Finish setting up Quayholt Files’ and ‘Updates installed: restart within a day’. ",
+    " Mid-afternoon, your Quayholt laptop: \"Updates are ready. Restart to finish installing them.\" It first asked yesterday. You're halfway through a claim. ",
+    " You chose ‘Remind me tomorrow’. The safer move was ‘Save the claim and restart now’. ",
+    " Friday morning came before your restart did. A program came looking for the hole last month's update closes, and locked the laptops that still hadn't restarted. Yours was one of them. ",
+    " Updates close known holes ",
+    " Most updates fix a hole attackers already know about. When your device or IT asks, install it and restart the same day; many only finish after a restart. A web page offering you an update is a different thing, and never genuine. "
+   ]
+  },
+  {
+   "name": "anjali-followup",
+   "pass": false,
+   "lines": []
+  },
+  {
+   "name": "niamh-line",
+   "pass": false,
+   "niamhLines": []
+  },
+  {
+   "name": "darren-after",
+   "pass": null,
+   "lines": []
+  },
+  {
+   "name": "tts-no-403",
+   "pass": true,
+   "n": 5,
+   "statuses": [
+    200
+   ]
+  },
+  {
+   "name": "page-errors",
+   "pass": true,
+   "errs": []
+  }
+ ],
+ "errs": [],
+ "tts": [
+  {
+   "t": 1796373539672,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "42333",
+   "body": "{\"npc_id\":\"kit_niamh_doherty\",\"text\":\"IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon.\"}"
+  },
+  {
+   "t": 1796373544198,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "72693",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?\"}"
+  },
+  {
+   "t": 1796373547884,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "72693",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?\"}"
+  },
+  {
+   "t": 1796373551548,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "17685",
+   "body": "{\"npc_id\":\"kit_darren_price\",\"text\":\"Lovely. Monday it is.\",\"delivery\":\"relieved\"}"
+  },
+  {
+   "t": 1796373556650,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "61941",
+   "body": "{\"npc_id\":\"anjali_rao\",\"text\":\"Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him.\"}"
+  }
+ ],
+ "timeline": [
+  {
+   "ms": 1517,
+   "g": {
+    "out": true,
+    "there": false,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 128,
+    "y": 193,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 2040,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 2543,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 3106,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 3624,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 4142,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 4647,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 5174,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 5677,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 6180,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": false,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 6683,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": true,
+    "choice": "",
+    "done": false
+   },
+   "niamh": {
+    "x": 147,
+    "y": 197,
+    "room": "training_room"
+   }
+  },
+  {
+   "ms": 17342,
+   "g": {
+    "out": true,
+    "there": true,
+    "asked": true,
+    "choice": "monday",
+    "done": true
+   },
+   "niamh": {
+    "x": 140,
+    "y": 186,
+    "room": "training_room"
+   }
+  }
+ ],
+ "barks": [
+  {
+   "t": 1796373539636,
+   "npc": "kit_niamh_doherty",
+   "text": "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon.",
+   "cont": false,
+   "ms": 1686
+  },
+  {
+   "t": 1796373544135,
+   "npc": "kit_darren_price",
+   "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Mo",
+   "cont": false,
+   "ms": 6185
+  }
+ ],
+ "beats": [
+  {
+   "beat": "restart_prompt",
+   "pick": "postpone_again",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Save the claim and restart now",
+   "chip": "Left open",
+   "why": "The update has downloaded, but it doesn't finish installing until the laptop restarts. Put it off and the hole it closes stays open another day, and tomorrow's prompt is just as easy to put off.",
+   "betterLine": "Better: Save the claim and restart now",
+   "tally": ""
+  },
+  {
+   "beat": "fake_update",
+   "pick": "close_check",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "Your browser updates itself, or IT updates it, and its own settings say whether it's current. Don't take updates from a web page.",
+   "betterLine": "",
+   "tally": ""
+  },
+  {
+   "beat": "enable_content",
+   "pick": "reply_ask",
+   "phase": "reveal",
+   "mark": "partly",
+   "better": "Close it without enabling, and report it",
+   "chip": "Half shut",
+   "why": "You didn't enable it, which is good. But a reply goes to whoever sent it, and if that isn't Fernside, they'll say yes.",
+   "betterLine": "Better: Close it without enabling, and report it",
+   "tally": ""
+  },
+  {
+   "beat": "security_alert",
+   "pick": "allow_it",
+   "phase": "reveal",
+   "mark": "open",
+   "better": "Leave it blocked and tell the service desk now",
+   "chip": "Left open",
+   "why": "Allow tells Protect to leave that file alone. Whatever it is now runs unchecked.",
+   "betterLine": "Better: Leave it blocked and tell the service desk now",
+   "tally": ""
+  },
+  {
+   "beat": "save_location",
+   "pick": "move_to_drive",
+   "phase": "reveal",
+   "mark": "shut",
+   "better": null,
+   "chip": "Door shut",
+   "why": "The team drive is copied every night to a store kept out of reach, so it comes back as it was the night before.",
+   "betterLine": "",
+   "tally": "Your afternoon: 2 shut, 1 half shut, 2 left open."
+  }
+ ],
+ "montageText": "Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Choices | (done) | 3 | Where it led | 4 | Defend | 5 | Debrief | Where they led | Here is where each of those choices led. | Your call | Mid-afternoon, your Quayholt laptop: \"Updates are ready. Restart to finish installing them.\" It first asked yesterday. You're halfway through a claim. | Friday morning came before your restart did. A program came looking for the hole last month's update closes, and locked the laptops that still hadn't restarted. Yours was one of them. | Your call: the safe route | Checking a delivery on a courier's tracking page, a banner appears: \"Your browser is out of date. Download the update now.\" | The version where you ran it: someone outside gets a way in. The browser said it was up to date, and the banner got nothing from you. | Your call | A credit note from Fernside Catering, a supplier you do deal with, opens blurred behind a yellow bar: \"Enable content to view.\" | The reply came back within a minute: \"Yes, it's ours, please enable to view.\" It wasn't Fernside who answered. | Your call | Quayholt Protect pops up: \"Threat blocked: viewer_helper tried to run. Action needed.\" Third time this hour, and the laptop feels slow. | Allowing it let a hidden program run, quietly, one built to copy your saved passwords. Nothing looked wrong that afternoon; days later your saved password was used to sign in from a place you have never been. | Your call: the safe route | The claims spreadsheet you've worked on all week is on your desktop. It's needed on Monday. | The version where you left it on the desktop: a sheet kept only there was locked with its laptop and had to be rebuilt by hand. Yours was on the team drive, which is copied every night, so whatever happened to a laptop, the sheet could be restored as it was the night before. | Continue",
+ "start": {
+  "niamh": {
+   "x": 128,
+   "y": 193,
+   "room": "training_room"
+  },
+  "darren": {
+   "x": 249,
+   "y": 197,
+   "room": "training_room"
+  },
+  "player": {
+   "x": 226,
+   "y": 152,
+   "room": "training_room"
+  }
+ },
+ "darrenTalk": {
+  "mv": true,
+  "it": true,
+  "lines": [
+   {
+    "speaker": "Darren Price",
+    "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Monday?"
+   },
+   {
+    "options": [
+     "Monday's fine. It's only an update.",
+     "Save the claims and restart it now.",
+     "Set it for tonight and leave it on.",
+     "[Say nothing]"
+    ]
+   },
+   {
+    "choice": "Monday's fine. It's only an update."
+   },
+   {
+    "speaker": "playtest",
+    "text": "Monday's fine. It's only an update."
+   },
+   {
+    "speaker": "Darren Price",
+    "text": "Lovely. Monday it is."
+   }
+  ]
+ },
+ "mark": {
+  "out": 1517,
+  "there": 2040,
+  "niamh_bark": 1686,
+  "asked": 6683,
+  "darren_bark": 6185,
+  "player_talked": 16841,
+  "choice:monday": 17342,
+  "done": 17342
+ },
+ "barksAfter": [
+  {
+   "t": 1796373539636,
+   "npc": "kit_niamh_doherty",
+   "text": "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon.",
+   "cont": false
+  },
+  {
+   "t": 1796373544135,
+   "npc": "kit_darren_price",
+   "text": "Mine wants to restart again, and I've got the quarterly claims open. It only came through yesterday. Can it wait till Mo",
+   "cont": false
+  },
+  {
+   "t": 1796373556591,
+   "npc": "anjali_rao",
+   "text": "Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him.",
+   "cont": false
+  }
+ ],
+ "restartShot": true,
+ "headlineShot": true,
+ "debriefPanels": [
+  "Training kiosk: A touch-screen training kiosk for the Quayholt malware and updates training: first the afternoon's ordinary choices, then where each led, then the desk inbox to sort. | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Choices | (done) | 3 | Where it led | (done) | 4 | Defend | (done) | 5 | Debrief | The inbox is sorted: you caught the problems and knew why | How much you read right | 100% | What happened | Problems caught: 4 of 4 (4 reported) | You read every one of these the right way. Nothing to pick over here. | Right call. You trusted the real ones: ‘Finish setting up Quayholt Files’ and ‘Updates installed: restart within a day’. | Both halves matter: stopping the risky prompt protects the device, and accepting the real update keeps it patched. | Your afternoon: 2 shut, 1 half shut, 2 left open. | Choices worth a second look | Mid-afternoon, your Quayholt laptop: \"Updates are ready. Restart to finish installing them.\" It first asked yesterday. You're halfway through a claim. | You chose ‘Remind me tomorrow’. The safer move was ‘Save the claim and restart now’. | Friday morning came before your restart did. A program came looking for the hole last month's update closes, and locked the laptops that still hadn't restarted. Yours was one of them. | A credit note from Fernside Catering, a supplier you do deal with, opens blurred behind a yellow bar: \"Enable content to view.\" | You chose ‘Reply to the email and ask Fernside whether it's genuine’. The safer move was ‘Close it without enabling, and report it’. | The reply came back within a minute: \"Yes, it's ours, please enable to view.\" It wasn't Fernside who answered. | Quayholt Protect pops up: \"Threat blocked: viewer_helper tried to run. Action needed.\" Third time this hour, and the laptop feels slow. | You chose ‘Click Allow so it stops interrupting you’. The safer move was ‘Leave it blocked and tell the service desk now’. | Allowing it let a hidden program run, quietly, one built to copy your saved passwords. Nothing looked wrong that afternoon; days later your saved password was used to sign in from a place you have never been. | It runs with your access | A program, a macro inside a document, or an app you connect, runs with your access. It can read what you can read, send as you, and reach the shared drives you reach. That's why a file or an app you weren't expecting is worth stopping for, even a familiar-looking one. | Updates close known holes | Most updates fix a hole attackers already know about. When your device or IT asks, install it and restart the same day; many only finish after a restart. A web page offering you an update is a different thing, and never genuine. | Ransomware, and what you do | You might see files that won't open or have strange names, or a message that your files are locked with a demand to pay. Report it straight away. Don't pay, don't contact the attackers, don't try to fix it; if the team asks, disconnect from the netw"
+ ],
+ "anjali": {
+  "mv": false,
+  "it": false,
+  "lines": []
+ },
+ "niamhLines": [],
+ "darrenAfter": {
+  "mv": false,
+  "it": false,
+  "lines": []
+ },
+ "ttsSummary": {
+  "n": 5,
+  "statuses": [
+   200
+  ]
+ }
+}

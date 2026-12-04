@@ -837,7 +837,7 @@ EPISODES = {
             'display': 'Malware, ransomware and updates: spot it',
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover a desk inbox at Quayholt Insurance: a document that wants you to switch something on, an app that wants to read your mail, a warning from the security software, a colleague whose screen has locked, and the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine and never marked down. No real malware runs.",
             'minutes': 8,
-            'defendIntro': "Take the desk inbox one item at a time and decide what to do with each. A program, a file or an app that wants to run or wants your access can do whatever you can do, so if you didn't expect it, don't open the door: report it. There's no clock on you here.",
+            'defendIntro': "Take the desk inbox one item at a time and decide what to do with each. Some of it is ordinary and some of it isn't. There's no clock on you here.",
             'conclusion': ('Desk inbox done', "That's the desk inbox finished. The debrief goes through each one."),
         },
     },
