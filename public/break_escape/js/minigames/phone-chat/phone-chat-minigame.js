@@ -664,6 +664,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // Saved ink flags for this contact (from before a reload). A restored
         // npc.storyState below carries its own, newer values and overrides these.
         window.npcConversationStateManager?.applySavedInkVariables?.(npcId, this.conversation.engine?.story);
+        // The saved has_<item> values may be stale (saved before a give, or before the VARs
+        // existed): bring them back in line with what the NPC holds
+        this.conversation.syncItemsToInk?.();
         
         // Check if we have saved story state to restore
         // BUT: if startKnot was explicitly provided (e.g., from timed message),
@@ -678,7 +681,9 @@ export class PhoneChatMinigame extends MinigameScene {
         if (explicitStartKnot && npc.storyState) {
             restoredForKnot = this.conversation.restoreState(npc.storyState);
             if (restoredForKnot) {
-                // The saved state holds the globals as they were; bring them up to date
+                // The saved state holds the globals and has_* as they were; bring them up to
+                // date (items first, globals second: a global always wins)
+                this.conversation.syncItemsToInk();
                 window.npcConversationStateManager?.syncGlobalVariablesToStory(this.conversation.engine?.story);
             } else {
                 console.warn(`⚠️ Saved story state for ${npcId} could not be restored before knot ${explicitStartKnot}`);
