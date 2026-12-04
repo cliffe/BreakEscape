@@ -418,7 +418,7 @@ def room_lodge_cloakroom():
     floor under them, and a low credenza at the east end holding the Tobacco tin and the Notebook
     (38 px apart). An oak and iron bench mid-floor with the Cane laid on it, and a coat tree east
     of it (the Coat rail). Hidden: nothing is south, rows to y 180 are floor.
-    Slots: coat_stand1, lodge_gb_umbrella1, lodge_gb_cane1 (on the bench), cable, qdc_collection_tin1
+    Slots: coat_stand1, lodge_lost_property1 (flavour), lodge_gb_umbrella1, lodge_gb_cane1 (on the bench), cable, qdc_collection_tin1
     and notes_notebook1 (on the credenza).
     """
     r = G._Uni()
@@ -429,7 +429,8 @@ def room_lodge_cloakroom():
     for x, n in ((136, 1), (158, 2), (180, 3), (202, 1)):
         _deco(r, f"lodge_gb_coat{n}", x, 22)
     _slot(r, "cable", 5.0, 2.0)                                    # Projector cable on the floor under the coats (sprite lodge_cable1)
-    _solid(r, "lodge_lost_property1", 36, 142, inset=2, depth=12)  # the lost-property box (LOST PROPERTY, tags and a bowler hat)
+    _slot(r, "lodge_lost_property1", 1.125, 4.4375)                # Lost property (sprite lodge_lost_property1, 56x34): flavour only
+    r.collision(38.0, 164.0, 52.0, 12.0)                           # its footprint (what _solid(inset=2, depth=12) gave)
     # the credenza and what is on it
     _table(r, "lw_credenza1", 222, 34, depth=26)
     _slot(r, "qdc_collection_tin1", 7.0, 1.0, table=True)          # Tobacco tin
@@ -462,11 +463,11 @@ def room_lodge_vestry():
     _deco(r, "torch-1", 148, 12)
     _slot(r, "lodge_codex_lectern1", 5.6875, 0.625)                # Codex lectern (sprite lodge_codex_lectern1, 30x46)
     _deco(r, "spooky-candles", 214, 14)
-    _deco(r, "lodge_sigil_banner1", 266, 14)                       # the lodge's sigil: a star with three wavy lines under it
+    _deco(r, "lodge_sigil_banner1", 266, 14)                       # the lodge's sigil: three wavy lines over a star sinking under them
     # the log desk and the reader, west wall
     _table(r, "lodge_writing_desk1", 36, 132, depth=20)
     _slot(r, "pc", 1.45, 3.85, table=True)                         # Vestry reader log terminal (sprite lodge_log_terminal1)
-    _slot(r, "notes1", 0.6, 3.3)                                  # Reader display (sprite lodge_reader_panel1)
+    _slot(r, "notes1", 0.6, 2.7)                                  # Reader display (sprite lodge_reader_panel1)
     # two rows of chapel pews facing the lectern (it stands at x 182-212: a 24 px aisle at x 185-209, matted)
     for y in (150, 194):
         _solid(r, "lodge_pew1", 124, y, inset=3, depth=12)

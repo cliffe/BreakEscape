@@ -340,18 +340,6 @@
      "width": 16,
      "x": 202.0,
      "y": 58.0
-    },
-    {
-     "gid": 1542,
-     "height": 34,
-     "id": 9,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 56,
-     "x": 36.0,
-     "y": 176.0
     }
    ],
    "opacity": 1,
@@ -388,6 +376,18 @@
      "width": 36,
      "x": 160.0,
      "y": 76.0
+    },
+    {
+     "gid": 1542,
+     "height": 34,
+     "id": 9,
+     "name": "",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 56,
+     "x": 36.0,
+     "y": 176.0
     },
     {
      "gid": 897,
@@ -473,13 +473,13 @@
    "name": "Object Layer 1",
    "objects": [
     {
-     "height": 12,
+     "height": 12.0,
      "id": 10,
      "name": "collision",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 52,
+     "width": 52.0,
      "x": 38.0,
      "y": 164.0
     },

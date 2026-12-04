@@ -11,7 +11,7 @@ New:
   lodge_hook_board1 (84x14) numbered brass coat hooks     lodge_lost_property1 (56x34) LOST PROPERTY crate
   lodge_cable1 (30x10) black projector cable               lodge_codex_lectern1 (30x46) oak book lectern
   lodge_robing_chest1 (52x32) iron-bound chest             lodge_robe_row1 (52x40) three hooded robes on pegs
-  lodge_sigil_banner1 (20x38) star over three waves        lodge_writing_desk1 (44x28) oak desk with a ledger
+  lodge_sigil_banner1 (20x38) three waves over a sinking star        lodge_writing_desk1 (44x28) oak desk with a ledger
   lodge_log_terminal1 (26x20) brass-cased slim terminal    lodge_reader_panel1 (11x15) lit reader display
   lodge_tide_gauge1 (12x48) painted gauge post             lodge_sodden_robe1 (32x16) sea-green robe, decor
   lodge_rope_tail1 (16x14) rope from the post to the sea
@@ -115,17 +115,21 @@ def bellpull():
 
 
 def mooring():
+    """A squat dark iron bollard (mushroom-headed) with three turns of hemp rope wound round its neck."""
     c = Canvas(10, 24)
-    c.rect(2, 3, 7, 4, OUT); c.rect(3, 2, 6, 3, IRON); c.hline(3, 6, 2, (140, 144, 150))   # cap
-    box(c, 2, 4, 7, 21, IRON, hi=(120, 124, 130))
-    c.rect(6, 5, 6, 20, IRON_D)
-    for y in range(8, 17, 2):                                          # rope wound round it
-        c.rect(1, y, 8, y, HEMP if (y // 2) % 2 else HEMP_D); c.px(1, y, OUT); c.px(8, y, OUT)
-        c.rect(1, y + 1, 8, y + 1, HEMP_D)
-    for x in (2, 4, 5, 7):
-        c.px(x, 19, (150, 90, 50))                                     # rust streaks
-        c.px(x, 20, (130, 76, 44))
-    box(c, 0, 21, 9, 23, IRON_D)
+    IR, IRL, IRD = (52, 54, 60), (96, 100, 108), (34, 34, 40)
+    c.rect(0, 22, 9, 23, OUT); c.rect(1, 22, 8, 22, IRD)                # a bolted base plate
+    c.rect(1, 20, 8, 21, OUT); c.rect(2, 20, 7, 21, IR)                 # flared foot
+    c.rect(2, 9, 7, 20, OUT); c.rect(3, 9, 6, 20, IR)                   # barrel
+    c.rect(3, 10, 3, 19, IRL); c.rect(6, 10, 6, 19, IRD)                # lit and shaded edges
+    for y in (10, 12, 14, 16):                                           # rope wound round the neck, twisted
+        c.rect(1, y, 8, y + 1, OUT)
+        for x in range(2, 8):
+            c.px(x, y, HEMP if (x + y) % 2 else HEMP_D); c.px(x, y + 1, HEMP_D if (x + y) % 2 else HEMP)
+    c.rect(0, 2, 9, 8, OUT)                                              # the domed head (wider than the barrel)
+    c.rect(1, 3, 8, 8, IR); c.rect(2, 2, 7, 2, OUT); c.rect(2, 3, 7, 3, IRL)
+    c.px(1, 4, IRL); c.px(2, 4, IRL); c.rect(7, 5, 8, 8, IRD)
+    c.px(3, 20, (130, 76, 44)); c.px(6, 21, (130, 76, 44)); c.px(4, 8, (110, 70, 44))  # rust
     save(c, "lodge_gb_mooring1")
 
 
@@ -167,13 +171,27 @@ def rope(w=32, h=24):
 
 
 def rope_tail():
+    """A thick twisted hemp rope from the post's cleat, over the lip and down into the sea (darker and wet at the end)."""
     c = Canvas(16, 14)
-    pts = [(0, 1), (3, 1), (6, 2), (9, 4), (11, 7), (12, 10), (12, 13)]
+    pts = [(0, 2), (3, 2), (6, 3), (9, 5), (11, 8), (12, 11), (12, 13)]
+    path = []
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
         n = max(abs(x1 - x0), abs(y1 - y0))
-        for i in range(n + 1):
-            x = x0 + (x1 - x0) * i // n; y = y0 + (y1 - y0) * i // n
-            c.px(x, y, HEMP_D); c.px(x + 1, y, HEMP if (x + y) % 2 else HEMP_D); c.px(x, y - 1, OUT) if y < 4 else c.px(x - 1, y, OUT)
+        for i in range(n):
+            path.append((x0 + (x1 - x0) * i // n, y0 + (y1 - y0) * i // n))
+    path.append(pts[-1])
+    for i, (x, y) in enumerate(path):                                    # outline first (3 px thick body)
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if abs(dx) + abs(dy) <= 2:
+                    c.px(x + dx, y + dy, OUT)
+    for i, (x, y) in enumerate(path):
+        wet = y >= 10
+        light, dark = ((112, 96, 62), (76, 64, 44)) if wet else (HEMP, HEMP_D)
+        for dx in range(-1, 2):
+            for dy in range(-1, 2):
+                if abs(dx) + abs(dy) <= 1 or (dx == dy == 0):
+                    c.px(x + dx, y + dy, light if (i // 2 + dx + dy) % 2 == 0 else dark)   # a diagonal twist
     save(c, "lodge_rope_tail1")
 
 
@@ -294,6 +312,7 @@ def robe_row():
 
 
 def sigil_banner():
+    """The Drowned Star: three wavy lines ON TOP, the star below, sinking and half under them."""
     c = Canvas(20, 38)
     c.rect(0, 0, 19, 1, BRASS_D); c.hline(0, 19, 0, BRASS)               # the pole
     for x in (0, 17):
@@ -302,14 +321,17 @@ def sigil_banner():
     for y in range(3, 33, 3):
         c.px(2, y, (30, 60, 64)); c.px(17, y, (30, 60, 64))
     GOLD = (214, 184, 100)
-    pat = ["....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".###.###.", ".##...##."]
-    for j, line in enumerate(pat):
-        for i, ch in enumerate(line):
-            if ch == "#":
-                c.px(5 + i, 5 + j, GOLD)
-    for row, y in enumerate((19, 24, 29)):                               # three wavy lines UNDER it
+    GOLD_D = (150, 124, 66)                                              # the part of the star under the water
+    for y in (5, 9, 13):                                                 # three wavy lines at the top
         for x in range(4, 16):
             c.px(x, y + (1 if (x // 2) % 2 else 0), GOLD)
+    pat = ["....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..#####..", ".###.###.", ".##...##."]
+    for j, line in enumerate(pat):                                       # the star below, its top still showing and its foot drowned
+        for i, ch in enumerate(line):
+            if ch == "#":
+                c.px(5 + i, 17 + j, GOLD if j < 5 else GOLD_D)
+    for x in range(3, 17):                                               # a fourth ripple lapping over the star's upper points
+        c.px(x, 19 + (1 if (x // 2) % 2 else 0), (38, 74, 78) if x % 2 else (60, 116, 120))
     for x in range(3, 17, 2):                                            # fringe
         c.rect(x, 34, x, 36, BRASS_D)
     save(c, "lodge_sigil_banner1")
@@ -368,20 +390,32 @@ def tide_gauge():
 
 
 def sodden_robe():
+    """A soaked hooded robe slumped over the lower treads, seen from above: a rounded hood, a body full of dark wet
+    folds, a sleeve trailing off to one side and a drip puddle spreading below it (32x16)."""
     c = Canvas(32, 16)
-    # a soaked robe crumpled on the treads, seen from above: dark wet green, a hood and a trailing sleeve
-    cells = [(2, 5, 22, 13), (14, 2, 28, 10), (0, 9, 10, 14)]
-    for x0, y0, x1, y1 in cells:
-        for y in range(y0, y1 + 1):
-            for x in range(x0, x1 + 1):
-                edge = x in (x0, x1) or y in (y0, y1)
-                c.px(x, y, OUT if edge else (30, 82, 76))
-    for x, y in ((6, 8), (10, 7), (16, 6), (20, 5), (24, 8), (8, 11), (4, 11)):
-        c.px(x, y, (22, 62, 58)); c.px(x + 1, y, (22, 62, 58))          # folds
-    for x, y in ((5, 6), (12, 4), (18, 8), (25, 6), (3, 10)):
-        c.px(x, y, (116, 184, 176))                                      # wet sheen
-    c.rect(24, 3, 27, 6, (12, 22, 22))                                   # the hood opening
-    c.rect(9, 13, 24, 15, (30, 60, 66)); c.hline(11, 22, 14, (60, 110, 120))   # a puddle
+    W, WD, WL, WS = (34, 86, 80), (18, 52, 50), (52, 118, 108), (150, 206, 198)
+    def blob(cx, cy, rx, ry, col):
+        for y in range(cy - ry, cy + ry + 1):
+            for x in range(cx - rx, cx + rx + 1):
+                if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
+                    c.px(x, y, col)
+    def ring(cx, cy, rx, ry, fill):
+        blob(cx, cy, rx + 1, ry + 1, OUT); blob(cx, cy, rx, ry, fill)
+    PU, PUL = (26, 62, 74), (84, 140, 152)
+    blob(15, 14, 13, 2, (30, 70, 80)); blob(15, 14, 9, 1, PU); c.hline(9, 18, 14, PUL)   # drip puddle (drawn first, under it)
+    ring(20, 8, 9, 4, W)                                                  # the crumpled body
+    ring(7, 7, 6, 4, W)                                                   # the shoulders, bunched
+    ring(25, 4, 4, 3, WD)                                                 # the hood: a rounded cowl
+    c.rect(24, 3, 27, 5, (8, 16, 18)); c.px(23, 4, (8, 16, 18))           # its dark opening
+    c.hline(24, 27, 2, WL)
+    ring(4, 11, 4, 2, W); c.hline(1, 6, 11, WD)                           # the trailing sleeve, flopped left over the stair
+    folds = [(8, 6, 4), (12, 7, 5), (16, 6, 6), (20, 8, 5), (14, 10, 4), (10, 9, 3), (24, 9, 3)]
+    for x, y, n in folds:                                                 # dark wet folds, slanting
+        for i in range(n):
+            c.px(x + i // 2, y + i, WD); c.px(x + 1 + i // 2, y + i, WD)
+    for x, y in ((9, 4), (13, 5), (17, 4), (21, 6), (6, 5), (19, 9), (26, 7)):
+        c.px(x, y, WS); c.px(x + 1, y, WL)                                # wet sheen on the ridges
+    c.px(14, 12, PUL); c.px(15, 13, PUL); c.px(7, 13, PUL)               # drips falling to the puddle
     save(c, "lodge_sodden_robe1")
 
 
