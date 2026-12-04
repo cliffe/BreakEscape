@@ -1,114 +1,125 @@
 # ca20 trailer script, round 9 (Working away from the office)
 
-Status: DRAFT, round 9, 4 Dec 2026. First script written against the built café (main 75f59e165): the walkable BeanBarrow café, the rogue access point plant, the café laptop Wi-Fi panel, Kofi the barista and Jun the victim. It replaces `ca20_trailer_script_r8.md`, which was written against the pre-café kiosk game; r8 is kept for the record. No takes are recorded for this round, nothing is rendered. Narration is gated on the house reads; existing voiced clips are reused where the wording survives, and every new line is marked "to voice". Review rounds run before any voicing.
+Status: DRAFT, round 9, rev R1 applied (4 Dec 2026: review R1 sell and R1 timing, `ca20_trailer_script_r9_review_R1_sell.md`, `ca20_trailer_script_r9_review_R1_timing.md`). First script written against the built café (main 75f59e165): the walkable BeanBarrow café, the rogue access point plant, the café laptop Wi-Fi panel, Kofi the barista and Jun the victim. It replaces `ca20_trailer_script_r8.md`, which was written against the pre-café kiosk game; r8 is kept for the record. No takes are recorded for this round, nothing is rendered. Narration is gated on the house reads; existing voiced clips are reused where the wording survives, and every new or changed line is marked "to voice". Review rounds run before any voicing. S3 (attacker seat): approved by BE0 4 Dec (S3 update 7743114f9).
 
 ## Owner notes and what changed since r8
 
-The episode now has a real attacker seat. On main the player is the attacker first: Zainab hands you a pocket box that copies a Wi-Fi name, you hide it in the big plant by the café window, open its console, scan, and copy "BeanBarrow Guest", the network the regulars already trust (`ink/zainab_hussain.ink` `set_trap`; `scenario.json.erb:761`, `:1527` `apScan`). Then you watch a regular's laptop join it and sign in, and his work password lands in your box (`:598` worldBeatTrap, `:834`-`:838` trap_caught, `ink/zainab_hussain.ink` `trap_reasoning`). So r9 flips the r8 premise:
+The episode now has a real attacker seat. On main the player is the attacker first: Zainab hands you a pocket box that copies a Wi-Fi name, you hide it in the big plant by the café window, open its console, scan, copy "BeanBarrow Guest", the network the regulars already trust, and choose the page the copy shows (`ink/zainab_hussain.ink:96` `set_trap`; `scenario.json.erb:761`, `:1527` `apScan`, `:1547`-`:1564` `apPortal` templates). Then you watch a regular's laptop join it and sign in, and his work password lands in your box (`:598` worldBeatTrap, `:834`-`:838` trap_caught, `:1568` capture log, `ink/zainab_hussain.ink` `trap_reasoning`). So r9 flips the r8 premise:
 
-- **S2/S3 now pass honestly.** r8 said "ca20 has no attacker seat" and kept every "you play the attacker" line out. r9 adds a red "You play the attacker" card and tells the first half in the attacker's own imperatives, because the learner builds and plants the trap.
+- **S2/S3 now pass honestly.** r8 said "ca20 has no attacker seat" and kept every "you play the attacker" line out. r9 adds a red "First, you play the attacker" card and tells the first half in the attacker's own imperatives, because the learner builds and plants the trap. The S3 rule was updated for ca20 by BE0 on 4 Dec (S3 update 7743114f9), so the line is approved. A fallback line that avoids the phrase is kept in the reserves table in case the ruling is ever reversed.
 - **The r8 layout C gate is closed on its own terms.** Its Major was "the fixed line claims an attacker seat this episode does not have". This episode now has one, so the "The only..." line reads as this episode's own claim and the close no longer needs `ca.only_pos: "top"`. The close reverts to the standard card order (owner question 5).
-- **The defend half opens on the trick from the first half (T4), in the café.** r8 opened on a hotel list; r9 opens on your own laptop Wi-Fi list in the same café, showing two "BeanBarrow Guest" networks, the stronger one the box you planted (`:80`-`:81`, `cafe_guest_ap` signal 2 `:1466`, `cafe_copy_ap` signal 4 `:1505`). The hotel evil twin and the kiosk triage are the scored "spot the fake" half; they carry the same lesson, so they stay off the one thread (T3).
+- **The attacker's decisive act is in the imperatives (R1 sell M2).** On the Clone tab the learner picks the network to copy and then the portal page, "Accept page" or "Sign-in page" (`:1547`-`:1564`). Only the sign-in page catches anything; the accept page gets "Nothing worth having." (`:1569`). va3 is now that choice: "Ask for his work password."
+- **Signal strength is not taught (R1 sell M3).** The episode says "a stronger signal says nothing about who runs it" (`:307`) and "On his screen there was nothing to tell them apart." (`ink/zainab_hussain.ink:117`). The cut no longer says "stronger" anywhere; the list line says the two networks cannot be told apart, and the page is the tell.
+- **The defend half opens on the trick from the first half (T4), in the café.** r8 opened on a hotel list; r9 opens on your own laptop Wi-Fi list in the same café, showing two "BeanBarrow Guest" networks that look the same (`:80`-`:81`; `cafe_guest_ap` signal 2 `:1468`, `cafe_copy_ap` signal 4 `:1507`). The hotel evil twin and the kiosk triage are the scored "spot the fake" half; they carry the same lesson, so they stay off the one thread (T3).
+- **v27 is re-voiced to match the live café page (R1 sell M4).** The café's own portal has no tick box: "Accept the terms to get online." and one "Accept and connect" button, no fields (`:1475`-`:1479`). The old clip said "asks for a tick", which is the kiosk card (`:358`).
 - **The café's other choices go to "Also inside" (S5):** the laptop left on the table, the call taken in public, the lost device. They are real episode content but not the featured thread.
 - **Kofi Mensah has committed art** (`public/break_escape/assets/characters/kofi_mensah.png`, tracked, walk/talk/visemes, commit 4d4ad66d2). He is not a placeholder. He appears only as background colour in the café; no cast line of his is in the cut.
 
-Music kept: PeaceFolk "Gently Decaying Again", track start 35.541 s, period 0.6549 s (as `tools/video/edits/ca20_trailer_r1.json`). No argument to change it.
+Music kept: PeaceFolk "Gently Decaying Again", track start 35.541 s, period 0.6549 s (as `tools/video/edits/ca20_trailer_r1.json`). No argument to change it. Window 35.541 to 108.541 s of a 191.640 s track.
 
-Length 71.035 s (89 beats plus a 12.749 s close), inside M10 and under the 72 s target.
+Length 73.000 s (92 beats plus a 12.749 s close), inside M10 (70 to 75 s). It is 1.0 s over r9's first 72 s aim: the attack and caught shots gained beats so their lines hold at the gate (R1 timing B1, M1). M17 re-timing after voicing may give some back.
 
 ## The thread, in one sentence (T3)
 
-You plant a box in the café that copies the Wi-Fi name, then sit down as a customer and find two networks with that one name, the stronger one yours, its page after your work password.
+You plant a box in the café that copies the Wi-Fi name and shows a page that asks for a work password, then sit down as a customer and find two networks with that one name, nothing to tell them apart, and behind one of them the page that wants your work password.
 
-The episode's own image (T9): the café laptop Wi-Fi list with two "BeanBarrow Guest" networks, the box's copy the stronger of the two.
+The episode's own image (T9): the café laptop Wi-Fi list with two "BeanBarrow Guest" networks that look the same; the page behind one of them asks for your work password.
 
 ## What this cut does
 
 1. Opens on Zainab naming the topic: "a password typed into the wrong Wi-Fi page" (`t10`, reused).
-2. Says "First, you play the attacker" (now true), then tells it in three imperatives over the built café: hide the box in the plant, copy the café's own Wi-Fi name, make yours the stronger signal.
+2. Says "First, you play the attacker" (now true, approved), then tells it in three imperatives over the built café: hide the box in the plant, copy the café's own Wi-Fi name, ask for his work password (the page choice).
 3. Shows what the attacker gets, from the box's own console: a regular joins the copy and signs in, and his work password is yours.
-4. Turns the viewer into the customer in the same café: your laptop lists two "BeanBarrow Guest" networks, the stronger one the box; its page wants your work password; the café's own page wants a tick.
+4. Turns the viewer into the customer in the same café: your laptop lists two "BeanBarrow Guest" networks and nothing tells them apart; one page wants your work password; the café's own page just says accept.
 5. States one lesson, in the episode's own words: "No Wi-Fi page needs your work password" (`:350`, reused clip v28).
 6. Closes in two stages: the fixed "The only..." line, the name and the "Also inside:" chips; then the plate "Learn on Hacktivity.co.uk".
 
 ## Beat table
 
-Period 0.6549 s; beat n is at n x 0.6549 s. Shots 1 to 10 have `snap: true`; the close has none (its end is off the grid).
+Period 0.6549 s; beat n is at n x 0.6549 s. Shots 1 to 11 have `snap: true`; the close has none (its end is off the grid).
 
 | # | Beats | Time (s) | Dur (s) | Shot | On screen | Narrator | Game voice |
 |---|---|---|---|---|---|---|---|
-| 1 | 0–6 | 0.000–3.929 | 3.929 | hook | `t10_zainab_wifi` (REUSE): Zainab in the chat view, the last clause of her third line. Cast line, game subtitle is the caption (M11, M12); 9:16 keeps a burned caption and mask (see Framing). Chip `TARROWBY LOGISTICS`, no seat tab | none | Zainab: "...a password typed into the wrong Wi-Fi page." |
+| 1 | 0–6 | 0.000–3.929 | 3.929 | hook | `t10_zainab_wifi` (REUSE): Zainab in the chat view, the last clause of her third line; source in 26.233, out 29.766, hold to fill (see Takes). Cast line; burned caption and bar mask in all three aspects (m5, see Framing). Chip `TARROWBY LOGISTICS`, no seat tab | none | Zainab: "...a password typed into the wrong Wi-Fi page." |
 | 2 | 6–16 | 3.929–10.478 | 6.549 | open | `ca-open`: Working away from the office / Tarrowby Logistics | **v1** | none |
-| 3 | 16–22 | 10.478–14.407 | 3.929 | red_card | Chapter card, attack colour: "You play the attacker" | **v2** | none |
-| 4 | 22–37 | 14.407–24.231 | 9.823 | attack | **NEW `t11_attack_plant`**: the café before open. Hide the pocket box in the big window plant, open its console, scan, copy "BeanBarrow Guest". Chip `THE ROGUE BOX`, seat tab `YOU, THE ATTACKER` | **va1**, **va2**, **va3** (in-shot cues) | none |
-| 5 | 37–48 | 24.231–31.435 | 7.204 | caught | **NEW `t12_attack_log`**: the box's console Log, a laptop joined the copy and signed in ("Jun's laptop"). Chip `THE BOX'S LOG`, seat tab `YOU, THE ATTACKER` | **vc** (two captions) | none |
-| 6 | 48–53 | 31.435–34.710 | 3.275 | blue_card | Chapter card, defend colour, tab `SPOT THE FAKE`: "Now you're the customer" | **vb** | none |
-| 7 | 53–65 | 34.710–42.569 | 7.859 | cafe_list | **NEW `t13_cafe_wifi`** (+ `t13n`): your café laptop Wi-Fi list, two "BeanBarrow Guest" rows, the stronger one selected. Chip `YOUR WI-FI LIST` | **vl** (two captions) | none |
-| 8 | 65–73 | 42.569–47.808 | 5.239 | page_fake | **NEW `t14_cafe_page_fake`** (+ `t14n`): the copy's sign-in page, fields "Work email" and "Work password". Chip `THE PAGE IT OPENS` | **v26** (two captions) | none |
-| 9 | 73–82 | 47.808–53.701 | 5.894 | page_real | **NEW `t15_cafe_page_real`** (+ `t15n`): the café's own page, "Tick to accept the terms and connect", one tick box. Chip `THE CAFÉ'S OWN PAGE` | **v27** (two captions) | none |
-| 10 | 82–89 | 53.701–58.286 | 4.584 | lesson | Plain `ca` card, defend tint, tab `SPOT THE FAKE`: "No Wi-Fi page needs" / "your work password" | **v28**, the lesson | none |
-| 11 | 89–end | 58.286–71.035 | 12.749 | close | `ca-close`, two stages. Stage 1: the mark, the "The only..." line, the name, "Also inside:" and three chips. Stage 2: the mark, the name and the plate "Learn on Hacktivity.co.uk" | **only** from 60.141, **cta** from 67.100 | none |
+| 3 | 16–22 | 10.478–14.408 | 3.929 | red_card | Chapter card, attack colour: "First, you play the attacker" | **v2** (`onCard: "hide"`) | none |
+| 4 | 22–29 | 14.408–18.992 | 4.584 | attack_room | **NEW `t11_attack_plant`** (room part): the café before open, the pocket box going into the big window plant. One fixed scale (zoom 1 world). Chip `THE FAKE WI-FI BOX`, seat tab `YOU, THE ATTACKER` | **va1** | none |
+| 5 | 29–40 | 18.992–26.196 | 7.204 | attack_console | **NEW `t11_attack_plant`** (console part, + `t11n`): the box console's Clone tab, "BeanBarrow Guest" picked, then "Sign-in page" picked with its preview (Work email, Work password), Start. One fixed scale (zoom 2 / 1.125). Chip `THE FAKE WI-FI BOX`, seat tab `YOU, THE ATTACKER` | **va2**, **va3** (chained cues) | none |
+| 6 | 40–52 | 26.196–34.055 | 7.859 | caught | **NEW `t12_attack_log`** (+ `t12n`): the console's Log, the row "Jun's laptop joined the copy; the sign-in page took his work email and password." Chip `WHAT THE BOX CAUGHT`, seat tab `YOU, THE ATTACKER` | **vc** (two captions) | none |
+| 7 | 52–57 | 34.055–37.329 | 3.275 | blue_card | Chapter card, defend colour, tab `SPOT THE FAKE`: "Now you're the customer" | **vb** (`onCard: "hide"`) | none |
+| 8 | 57–68 | 37.329–44.533 | 7.204 | cafe_list | **NEW `t13_cafe_wifi`** (+ `t13n`): your café laptop Wi-Fi list, two "BeanBarrow Guest" rows, one selected. Chip `YOUR WI-FI LIST`, tab `SPOT THE FAKE` | **vl** (two captions) | none |
+| 9 | 68–76 | 44.533–49.772 | 5.239 | page_fake | **NEW `t14_cafe_page_fake`** (+ `t14n`): the copy's sign-in page, fields "Work email" and "Work password". Chip `THE PAGE IT OPENS`, tab `SPOT THE FAKE` | **v26** (two captions) | none |
+| 10 | 76–85 | 49.772–55.667 | 5.894 | page_real | **NEW `t15_cafe_page_real`** (+ `t15n`): the café's own page, "Accept the terms to get online.", one "Accept and connect" button, no fields. Chip `THE CAFÉ'S OWN PAGE`, tab `SPOT THE FAKE` | **v27** (re-voiced, two captions) | none |
+| 11 | 85–92 | 55.667–60.251 | 4.584 | lesson | Plain `ca` card, defend tint, tab `SPOT THE FAKE`: "No Wi-Fi page needs" / "your work password" | **v28**, the lesson | none |
+| 12 | 92–end | 60.251–73.000 | 12.749 | close | `ca-close`, two stages. Stage 1: the mark, the "The only..." line, the name, "Also inside:" and three chips. Stage 2: the mark, the name and the plate "Learn on Hacktivity.co.uk" | **only** from 62.106, **cta** from 69.065 | none |
 
-Total 71.035 s: 89 beats (58.286 s) plus a 12.749 s close. Hook 3.929 s. First half (red card to caught) 20.3 s, the attacker seat. Second half (blue card to lesson) 23.6 s. No shot over 4 s is without a narrator or cast line (S1): the close has a voice from 1.86 s in.
+Total 73.000 s: 92 beats (60.251 s) plus a 12.749 s close. Hook 3.929 s. First half (red card to caught, beats 16 to 52) 23.576 s, the attacker seat. Second half (blue card to lesson, beats 52 to 92) 26.196 s. No shot over 4 s is without a narrator or cast line (S1): the close has a voice from 1.86 s in.
 
-How each shot serves the thread: the hook names the topic; the red card and `attack` are the trap being built; `caught` is what it gets; the blue card turns the viewer into the customer; `cafe_list` is the same box on your own screen (T4); `page_fake` and `page_real` are the tell (what the page asks for); the lesson says the rule.
+How each shot serves the thread: the hook names the topic; the red card, `attack_room` and `attack_console` are the trap being built, ending on the page choice; `caught` is what it gets; the blue card turns the viewer into the customer; `cafe_list` is the same copy on your own screen (T4), with nothing to tell the two apart; `page_fake` and `page_real` are the tell (what the page asks for); the lesson says the rule.
 
-T4, side by side: first-half trick is the copy of "BeanBarrow Guest" you plant in the window plant (`cafe_copy_ap`, ssid "BeanBarrow Guest", signal 4, `:1505`-`:1521`). The defend-half item is the same copy on your own Wi-Fi list (`:80`-`:81` the two networks, `cafe_list` and `cafe_copy_ap`), and its sign-in page (`page_fake`, fields email and password). Same name, same box, now from the customer's seat.
+T4, side by side: the first-half trick is the copy of "BeanBarrow Guest" you plant in the window plant, set to show the sign-in page (`cafe_copy_ap`, ssid "BeanBarrow Guest", `:1505`; Sign-in page template `:1556`-`:1563`). The defend-half item is the same copy on your own Wi-Fi list (`:80`-`:81`, the two networks) and its sign-in page (`page_fake`, fields email and password, `:1514`-`:1516`). Same name, same box, same page, now from the customer's seat.
 
 ## VO table
 
-Voice: Sulafat, ca15 style. Reused clips are measured (`ffprobe`); new lines carry the house estimate only and are re-timed after voicing (M17). Reads: rate = words x 0.57 s; stops = words x 0.495 s + 0.3 s per internal stop; the longer governs the estimate, the measured clip governs once voiced. Each line starts 0.2 s after its cut (`only` 1.0 s into the card). "Hacktivity.co.uk" is one word. Window = cut minus start; slack/tail = cut (or next cue) minus line end; Max clip = window minus 0.3 s.
+Voice: Sulafat, ca15 style. Reused clips are measured (`ffprobe`); new lines carry the house estimate only and are re-timed after voicing (M17). Reads (M3): rate = words x 0.57 s; stops = words x 0.495 s + 0.3 s per internal stop; the longer governs the estimate, the measured clip governs once voiced. Each line starts 0.2 s after its cut (`only` 1.855 s into the close, `cta` 8.814 s into it, as r9 first set them). In-shot cues chain: the next cue starts 0.3 s after the previous line's end. "Hacktivity.co.uk" is one word. End = start plus the governing read (or the measured clip); Tail = cut (or next cue) minus End; Max clip = cut minus start minus 0.3 s (for a chained pair, what each line may run if the other holds its estimate).
 
 | id | Text | Words | Stops | Rate (s) | Stops (s) | Measured (s) | Shot, start (s) | End (s) | Cut/next (s) | Tail/gap (s) | Max clip (s) | State |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| v1 | Hacktivity Cyber Aware: Security awareness training you can play. | 9 | 1 | 5.13 | 4.75 | 5.112 | open, 4.129 | 9.241 | 10.478 | 1.237 | 6.049 | REUSE `~/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3` |
-| v2 | First, you play the attacker. | 5 | 1 | 2.85 | 2.77 | 2.400 | red_card, 10.678 | 13.078 | 14.407 | 1.329 | 3.429 | REUSE `~/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3` |
-| va1 | Hide a box in the plant. | 6 | 1 | 3.42 | 3.27 | — | attack, 14.607 | ~17.5 | va2 | ~0.5 (gap) | 3.07 | to voice |
-| va2 | Copy the café's Wi-Fi name. | 5 | 1 | 2.85 | 2.78 | — | attack, ~18.0 | ~20.4 | va3 | ~0.5 (gap) | 3.5 | to voice |
-| va3 | Make yours the stronger signal. | 5 | 1 | 2.85 | 2.78 | — | attack, ~20.9 | ~23.3 | 24.231 | ~0.9 | 3.03 | to voice |
-| vc | A regular joins yours and signs in. His work password is yours. | 12 | 2 | 6.84 | 6.54 | — | caught, 24.431 | ~30.0 | 31.435 | ~1.4 | 6.70 | to voice; two captions (split at the stop) |
-| vb | Now you're the customer. | 4 | 1 | 2.28 | 2.28 | — | blue_card, 31.635 | ~33.9 | 34.710 | ~0.8 | 2.78 | to voice |
-| vl | Two networks carry the café's name. The stronger one is your box. | 12 | 2 | 6.84 | 6.54 | — | cafe_list, 34.910 | ~40.6 | 42.569 | ~1.9 | 7.36 | to voice; two captions |
-| v26 | This page wants your work password. It's a fake. | 9 | 1 | 5.13 | 4.75 | 4.008 | page_fake, 42.769 | 46.777 | 47.808 | 1.031 | 4.74 | REUSE `~/video-takes-local/ca20/vo/Sulafat_v2/trim/v26.mp3` |
-| v27 | The café's real page asks for a tick. Nothing else. | 10 | 1 | 5.70 | 5.25 | 4.272 | page_real, 48.008 | 52.280 | 53.701 | 1.421 | 5.39 | REUSE `~/video-takes-local/ca20/vo/Sulafat_v2/trim/v27.mp3` |
-| v28 | No Wi-Fi page needs your work password. | 7 | 0 | 3.99 | 3.46 | 2.976 | lesson, 53.901 | 56.877 | 58.286 | 1.409 | 4.08 | REUSE `~/video-takes-local/ca20/vo/Sulafat_v2/trim/v28.mp3`; `onCard: "hide"` |
-| only | The only security awareness training where you play the attacker first. | 11 | 0 | 6.27 | 5.45 | 4.752 | close, 60.141 | 64.893 | split 66.145 | 1.252 | 5.70 | REUSE `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3`; `onCard: "hide"` |
-| cta | Learn on Hacktivity.co.uk. | 3 | 0 | 1.71 | 1.48 | 3.048 | close, 67.100 | 70.148 | 71.035 | 0.887 | 3.64 | REUSE `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3`; `onCard: "hide"` |
+| v1 | Hacktivity Cyber Aware: Security awareness training you can play. | 9 | 1 | 5.13 | 4.76 | 5.112 | open, 4.129 | 9.241 | 10.478 | 1.237 | 6.049 | REUSE `~/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3` |
+| v2 | First, you play the attacker. | 5 | 1 | 2.85 | 2.78 | 2.400 | red_card, 10.678 | 13.078 | 14.408 | 1.330 | 3.430 | REUSE `~/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3`; `onCard: "hide"`; approved by BE0 4 Dec (S3 update 7743114f9) |
+| va1 | Hide a box in the plant. | 6 | 0 | 3.42 | 2.97 | not yet | attack_room, 14.608 | 18.028 | 18.992 | 0.964 | 4.084 | to voice |
+| va2 | Copy the café's Wi-Fi name. | 5 | 0 | 2.85 | 2.48 | not yet | attack_console, 19.192 | 22.042 | va3 22.342 | 0.300 (gap) | 3.554 | to voice |
+| va3 | Ask for his work password. | 5 | 0 | 2.85 | 2.48 | not yet | attack_console, 22.342 | 25.192 | 26.196 | 1.004 | 3.554 | to voice; va2 and va3 together at most 6.404 s |
+| vc | A regular joins it and signs in. His work password is yours. | 12 | 1 | 6.84 | 6.24 | not yet | caught, 26.396 | 33.236 | 34.055 | 0.819 | 7.359 | to voice; two captions (split at the stop) |
+| vb | Now you're the customer. | 4 | 0 | 2.28 | 1.98 | not yet | blue_card, 34.255 | 36.535 | 37.329 | 0.794 | 2.774 | to voice; `onCard: "hide"` |
+| vl | Two networks carry the café's name. Nothing tells them apart. | 10 | 1 | 5.70 | 5.25 | not yet | cafe_list, 37.529 | 43.229 | 44.533 | 1.304 | 6.704 | to voice; two captions |
+| v26 | This page wants your work password. It's a fake. | 9 | 1 | 5.13 | 4.76 | 4.008 | page_fake, 44.733 | 48.741 | 49.772 | 1.031 | 4.739 | REUSE `~/video-takes-local/ca20/vo/Sulafat_v2/trim/v26.mp3` |
+| v27 | The café's real page just says accept. Nothing else. | 9 | 1 | 5.13 | 4.76 | not yet | page_real, 49.972 | 55.102 | 55.667 | 0.565 | 5.395 | to voice (re-voice; file the new clip as `v27b.mp3`, the old `v27.mp3` 4.272 s "asks for a tick" no longer matches the filmed page) |
+| v28 | No Wi-Fi page needs your work password. | 7 | 0 | 3.99 | 3.47 | 2.976 | lesson, 55.867 | 58.843 | 60.251 | 1.408 | 4.084 | REUSE `~/video-takes-local/ca20/vo/Sulafat_v2/trim/v28.mp3`; `onCard: "hide"` |
+| only | The only security awareness training where you play the attacker first. | 11 | 0 | 6.27 | 5.45 | 4.752 | close, 62.106 | 66.858 | split 68.110 | 1.252 | 5.704 | REUSE `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3`; `onCard: "hide"` |
+| cta | Learn on Hacktivity.co.uk. | 3 | 0 | 1.71 | 1.49 | 3.048 | close, 69.065 | 72.113 | 73.000 | 0.887 | 3.635 | REUSE `~/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3`; `onCard: "hide"` |
 
-New lines to voice: va1, va2, va3, vc, vb, vl. Each is re-timed against its measured clip after voicing (M17): if a measured clip runs over its Max clip it is swapped for its reserve (M4), never trimmed. The attacker shot (`attack`) holds three cues on 9.823 s, as r8's topic shot did; in-shot cue starts move to the previous measured end plus 0.3 to 0.5 s, caption dwell to match. The two-caption lines (vc, vl, v26, v27) enter as two `vo[]` cues, the second from the measured stop between the sentences; the lint warns on the first cue of each pair, which is expected.
+Every row passes its own gate at the estimate: each line ends at least 0.3 s before its cut or the next cue, and every Max clip is at or above its governing read. The tightest are va2 to va3 (0.300 s gap, by construction of the chain) and v27 (0.565 s tail).
 
-**Batch clips (M16).** `only` 4.752 s and `cta` 3.048 s, the shared batch clips, cited by path above; spares `only_b` 4.896 s and `cta_c` 2.880 s. Ceilings: `only` 5.70 s (60.141 to 0.3 s before the split at beat 101, 66.145 s); `cta` 3.64 s (67.100 to 1.0 s before the 71.035 s end). Both measured clips and both spares are inside. `cta.mp3`'s brand word still awaits a listen by the owner (M16). Copy the ca16 `v1.mp3` into the ca20 VO folder before the edit (`~/video-takes-local/ca20/vo/Sulafat_v2/trim/v1.mp3` is 4.704 s, the old wording).
+New lines to voice: va1, va2, va3, vc, vb, vl, and v27 (re-voice). Each is re-timed against its measured clip after voicing (M17): if a measured clip runs over its Max clip it is swapped for its reserve (M4), never trimmed. In `attack_console`, va3's start moves to va2's measured end plus 0.3 s, caption dwell to match. The two-caption lines (vc, vl, v26, v27) enter as two `vo[]` cues, the second from the measured stop between the sentences; the lint warns on the first cue of each pair, which is expected.
+
+**Batch clips (M16).** `only` 4.752 s and `cta` 3.048 s, the shared batch clips, cited by path above; spares `only_b` 4.896 s and `cta_c` 2.880 s. Ceilings: `only` 5.70 s (62.106 to 0.3 s before the split at beat 104, 68.110 s); `cta` 3.64 s (69.065 to 0.3 s before the 73.000 s end). Both measured clips and both spares are inside; the measured `cta` leaves 0.887 s, which meets M17's 0.8 s. `cta.mp3`'s brand word still awaits a listen by the owner (M16). Copy the ca16 `v1.mp3` into the ca20 VO folder before the edit (`~/video-takes-local/ca20/vo/Sulafat_v2/trim/v1.mp3` is 4.704 s, the old wording).
 
 ### Reserve lines (M4)
 
+Each reserve is shorter than its primary, so a swap always buys time.
+
 | id | Reserve wording | Words | Stops | Gov read (s) | Caption (counts) |
 |---|---|---|---|---|---|
-| va1 | Hide the box in the plant. | 6 | 1 | 3.42 | "Hide the box in the plant." (26) |
-| va2 | Copy the café's Wi-Fi name. | 5 | 1 | 2.85 | "Copy the café's\nWi-Fi name." (15, 11) |
-| va3 | Make it the louder signal. | 5 | 1 | 2.85 | "Make it the\nlouder signal." (12, 14) |
-| vc | He joins yours and signs in. His password is yours. | 10 | 2 | 6.00 | "He joins yours,\nsigns in." (15, 9) then "His password is yours." (22) |
-| vb | Now it's your turn. | 4 | 1 | 2.28 | "Now it's your turn." (19) |
-| vl | Two networks share the café's name. One is your box. | 10 | 2 | 6.00 | "Two networks share\nthe café's name." (19, 16) then "One is your box." (16) |
+| va1 | Plant the box. | 3 | 0 | 1.71 | "Plant the box." (14) |
+| va2 | Copy the Wi-Fi name. | 4 | 0 | 2.28 | "Copy the Wi-Fi name." (20) |
+| va3 | Ask for his password. | 4 | 0 | 2.28 | "Ask for his password." (21) |
+| vc | He joins and signs in. His password is yours. | 9 | 1 | 5.13 | "He joins and signs in." (22) then "His password is yours." (22) |
+| vb | Your turn now. | 3 | 0 | 1.71 | "Your turn now." (14) |
+| vl | Two networks, one name. Nothing tells them apart. | 8 | 2 | 4.56 | "Two networks, one name." (23) then "Nothing tells them apart." (25) |
+| v27 | The real page just says accept. | 6 | 0 | 3.42 | "The real page\njust says accept." (13, 17) |
 
-`v26`, `v27`, `v28`, `only`, `cta` are voiced; their reserves are the r8 reserves if ever re-voiced.
+Fallback only, not in the cut: if the S3 approval for ca20 were ever withdrawn, v2 becomes "First, you set the trap." (5 words, 1 stop, 2.85 s; card and caption "First, you set the trap" (23)), the seat tab on shots 4 to 6 becomes `YOU SET THE TRAP` (16), and the close takes layout C again. The approved line stays in the cut.
 
-**The close: split and stage 1 quiet.** Close starts 58.286 s; `stages.split` 7.859 s puts the split on beat 101 (66.145 s). `only` runs 60.141 to 64.893 (1.252 s clear of the split); `cta` runs 67.100 to 70.148 (0.887 s to the end). Stage 1 holds 24 words besides the name for a muted viewer across 5.86 s (60.286 to 66.145). If the split is reopened: beat 100 (65.490) gives stage 1 only 5.20 s, too little; beat 101 (chosen) 5.86 s; beat 102 (66.800) pushes the end to 71.69 s, still inside M10.
+`v26`, `v28`, `only`, `cta` are voiced; their reserves are the r8 reserves if ever re-voiced.
+
+**The close: split and stage 1 quiet.** Close starts 60.251 s; `stages.split` 7.859 s puts the split on beat 104 (68.110 s). `only` runs 62.106 to 66.858 (1.252 s clear of the split); `cta` runs 69.065 to 72.113 (0.887 s to the end). Stage 1 holds 24 words besides the name for a muted viewer across 5.86 s (62.251 to 68.110). If the split is reopened: beat 103 (67.455) gives stage 1 only 5.20 s, too little; beat 104 (chosen) 5.86 s; beat 105 (68.765) pushes the end to 73.655 s, still inside M10.
 
 ## Burned captions
 
-Each caption line is at most 28 characters (counted); breaks fall between phrases. Narrator captions are one step smaller than the current CA size, set on the first render (M5). The hook is a cast line captioned by the game's own subtitle (M11, M12); 9:16 keeps a burned caption and the bar mask until the `t10` frame check (see Framing, carried from r8).
+Each caption line is at most 28 characters (counted); breaks fall between phrases. Narrator captions are one step smaller than the current CA size, set on the first render (M5). The hook is a cast line (M11, M12); the game bar shows the whole third line (checked on a frame grab at 26.30 s), so all three aspects keep a burned caption and the bar mask (m5).
 
-- hook: cast line, game subtitle (M11). `.srt` only: "A password typed into\nthe wrong Wi-Fi page." (21, 21). 9:16 burned caption same text until the frame check.
-- v1: "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play." (23, 27, 13). `open` sets `"voPos": {"1:1": "top"}` (r8, kept): the three-line plate at the foot touches the tab otherwise.
-- v2: "First, you play\nthe attacker." (15, 13)
+- hook: cast line. Burned caption and `.srt`: "A password typed into\nthe wrong Wi-Fi page." (21, 21), with the bar mask (y 890..1080) in all three aspects.
+- v1: "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play." (23, 27, 13). A three-line caption: the accepted exception shared by every episode, because W4 fixes the wording and it cannot fit two lines of 28. `open` sets `"voPos": {"1:1": "top"}` (r8, kept): the three-line plate at the foot touches the tab otherwise.
+- v2: `onCard: "hide"`; the red card shows the same words. `.srt` cue "First, you play\nthe attacker." (15, 13)
 - va1: "Hide a box in the plant." (24)
 - va2: "Copy the café's\nWi-Fi name." (15, 11)
-- va3: "Make yours the\nstronger signal." (14, 16)
-- vc: "A regular joins yours\nand signs in." (21, 13), then "His work password\nis yours." (17, 9) from the stop
-- vb: "Now you're the customer." (24)
-- vl: "Two networks carry\nthe café's name." (18, 16), then "The stronger one\nis your box." (16, 12)
+- va3: "Ask for his work password." (26)
+- vc: "A regular joins it\nand signs in." (18, 13), then "His work password\nis yours." (17, 9) from the stop
+- vb: `onCard: "hide"`; the blue card shows the same words. `.srt` cue "Now you're the customer." (24)
+- vl: "Two networks carry\nthe café's name." (18, 16), then "Nothing tells them apart." (25)
 - v26: "This page wants\nyour work password." (15, 19), then "It's a fake." (12)
-- v27: "The café's real page\nasks for a tick." (20, 16), then "Nothing else." (13)
+- v27: "The café's real page\njust says accept." (20, 17), then "Nothing else." (13)
 - v28: `onCard: "hide"`; the card shows the same words. `.srt` cue "No Wi-Fi page needs\nyour work password." (19, 19)
 - only: `onCard: "hide"`; the card prints `ca.only` for the whole of stage 1. `.srt` cue "The only security awareness\ntraining where you play\nthe attacker first." (27, 23, 19)
 - cta: `onCard: "hide"`; the plate prints "Learn on Hacktivity.co.uk" (25). `.srt` cue "Learn on Hacktivity.co.uk." (26)
@@ -118,12 +129,12 @@ Each caption line is at most 28 characters (counted); breaks fall between phrase
 | Shot | Style | Text (characters) |
 |---|---|---|
 | open | `ca-open` | Working away from the office (28) / Tarrowby Logistics (18), stripe `#6b4c9a` |
-| red_card | `ca` chapter, `"chapter": "attack"` | Title "You play the attacker" (21). No body |
-| blue_card | `ca` chapter, `"chapter": "defend"` | Title "Now you're the customer" (22). The only defend chapter card |
+| red_card | `ca` chapter, `"chapter": "attack"` | Title "First, you play the attacker" (28). No body. v2 is `onCard: "hide"` |
+| blue_card | `ca` chapter, `"chapter": "defend"` | Title "Now you're the customer" (23). The only defend chapter card. vb is `onCard: "hide"` |
 | lesson | plain `ca` card, `"seat": "defend"` | `text: ["No Wi-Fi page needs", "your work password"]` (19, 18) |
 | close | `ca-close`, staged | See below |
 
-Seat labels: hook, cafe_list, page_fake, page_real carry a chip and no tab (`"seat": "full"`); `attack` and `caught` take the left label `YOU, THE ATTACKER` (17); the blue card, page shots and lesson take the right label `SPOT THE FAKE` (13). Corner chips (each plain English, none an in-game panel name): hook `TARROWBY LOGISTICS` (18); attack `THE ROGUE BOX` (13); caught `THE BOX'S LOG` (13); cafe_list `YOUR WI-FI LIST` (15); page_fake `THE PAGE IT OPENS` (17); page_real `THE CAFÉ'S OWN PAGE` (19).
+Seat labels: the hook alone is `"seat": "full"` (chip, no tab). `attack_room`, `attack_console` and `caught` take the left label `YOU, THE ATTACKER` (17). `blue_card`, `cafe_list`, `page_fake`, `page_real` and `lesson` take the right label `SPOT THE FAKE` (13). Corner chips (each plain English, none an in-game panel name): hook `TARROWBY LOGISTICS` (18); attack_room and attack_console `THE FAKE WI-FI BOX` (18), so a muted viewer knows what the box is for before va2; caught `WHAT THE BOX CAUGHT` (19); cafe_list `YOUR WI-FI LIST` (15); page_fake `THE PAGE IT OPENS` (17); page_real `THE CAFÉ'S OWN PAGE` (19).
 
 ### Close card
 
@@ -140,32 +151,44 @@ Seat labels: hook, cafe_list, page_fake, page_real carry a chip and no tab (`"se
 }
 ```
 
-No `ca.only_pos` and no `ca.tagline`. r8 needed layout C (`only_pos: "top"`) because the episode had no attacker seat and the fixed line could not read as this episode's claim. This episode has an attacker seat (the learner plants the rogue AP), so the standard card order (mark, name, line, chips) now reads true and layout C is dropped. Option A was probed clean in all three aspects in r8 (`tmp/handover/ca0/ca20_close_probe/option_a/`); re-lint and re-still on the real edit list. Stage 1 on by 1.0 s into the close (59.286 s), `only` from 60.141. Stage 2 from the split (66.145 s), `cta` from 67.100.
+No `ca.only_pos` and no `ca.tagline`. r8 needed layout C (`only_pos: "top"`) because the episode had no attacker seat and the fixed line could not read as this episode's claim. This episode has an attacker seat (the learner plants the rogue AP and chooses its page; S3 approved by BE0 4 Dec, 7743114f9), so the standard card order (mark, name, line, chips) now reads true and layout C is dropped. Option A was probed clean in all three aspects in r8 (`tmp/handover/ca0/ca20_close_probe/option_a/`); re-lint and re-still on the real edit list. Stage 1 on by 1.0 s into the close (61.251 s), `only` from 62.106. Stage 2 from the split (68.110 s), `cta` from 69.065.
 
 **"Also inside:" chips (S5).** Text only, never spoken, never burned into a take:
 
 | Chip | In the episode |
 |---|---|
 | Lock the screen you leave | the laptop left on the café table (`:535` situation, `ca20_laptop_pick` `:846`-`:847`; concept `:628`), and the consequence "anyone at the next table could read your inbox" (`:669`) |
-| Calls taken in public | Lorna rings during the café day for the alarm code and room list (`:516`-`:517`, `ink/lorna_easton.ink`), overheard if taken in the café (`:564`, `ca20_call_overheard`) |
-| Lost work devices | the missing tablet (`:496`) and the two lost-device items, `e20_lost_device_genuine` and `e20_lost_device_fake` (`:342` area, lure `:458`-`:461`) |
+| Calls taken in public | Lorna rings during the café day for the alarm code and room list (`cafe_call`, `:516`-`:517`, `ink/lorna_easton.ink`), overheard if taken in the café (`ca20_call_overheard`, declared `:121`, mapped `:1348`, `:1403`) |
+| Lost work devices | the missing tablet (`lost_tablet`, `:570`-`:571`, consequence `:660`-`:661`) and the two lost-device triage items, `e20_lost_device_genuine` (`:386`) and `e20_lost_device_fake` (`:414`), lure notes `:458`-`:461` |
 
 None repeats the featured lesson, and no `vo[]` line refers to the chips. The hotel evil twin is left out: it is the same lesson as the café twin, which the trailer already shows.
 
 ## Framing per aspect
 
-Whole-number scales only (M1): 16:9 and 1:1 use 1, 2 or 3; 9:16 uses 0.5625, 1.125 or 1.6875. No push-ins. Game panel text is 16 px in the takes, so zoom 2 (16:9, 1:1) and 1.125 (9:16) print it at 32 px (M18); world-view café shots carry no must-read small text. Every value for a new take is a starting point to confirm from that take's marks.
+Whole-number scales only (M1): 16:9 and 1:1 use 1, 2 or 3; 9:16 uses 0.5625, 1.125 or 1.6875. No push-ins, no `zoomTo`, no zoom step inside a shot: each shot has one fixed scale per aspect (R1 timing M2), and the room-to-console change is a cut on beat 29. Game panel text is 16 px in the takes, so zoom 2 (16:9, 1:1) and 1.125 (9:16) print it at 32 px (M18); world-view café shots carry no must-read small text. Must-read panel content sits above the narrator caption's footprint (M18), or that shot sets `voPos` top.
+
+Source rectangles (M14, from `timeline.js` `visibleRect`, source 1920 x 1080). Every centre taken from a mark is clamped to these ranges before it goes in the edit list:
+
+| Aspect, scale | Source window (px) | cx range | cy range |
+|---|---|---|---|
+| 16:9 zoom 1 | 1920 x 1080 | 0.5 | 0.5 |
+| 16:9 zoom 2 | 960 x 540 | 0.25 to 0.75 | 0.25 to 0.75 |
+| 1:1 zoom 1 | 1080 x 1080 | 0.28125 to 0.71875 | 0.5 |
+| 1:1 zoom 2 | 540 x 540 | 0.140625 to 0.859375 | 0.25 to 0.75 |
+| 9:16 0.5625 | 1080 x 1080 (full height, letterboxed) | 0.28125 to 0.71875 | 0.5 |
+| 9:16 1.125 | 540 x 960 | 0.140625 to 0.859375 | 0.4444 to 0.5556 |
 
 | Shot | 16:9 | 9:16 | 1:1 | Notes |
 |---|---|---|---|---|
-| hook | `t10`: cx 0.5, cy 0.5, zoom 1 | cx 0.695833, cy 0.514815, zoom 1.125 (window y 76..1036, carried from r8/CA0 28 Nov) | cx 0.680208, cy 0.5, zoom 1 | REUSE. 16:9 bar text whole (926 px): drop burned caption and mask. 1:1 and 9:16: text not whole, keep the burned caption and the y 890..1080 mask (r8 `t10` finding) |
-| attack | `t11`: world view of the café, cx and cy from the take's `plant-box` and then `console-box` marks, zoom 1 (room) stepping to zoom 2 for the console panel if the console text is under 32 px | narrow/1.125 from the same marks | 1:1 zoom 1 room, zoom 2 console | World shot: hide bubbles and the HUD. The console is a UI panel: confirm its text size; if under 32 px, zoom 2 on the console or an M15 inset. The plant and the box must read; the "exercise"/"Break Escape" frame check applies (W2, S2) |
-| caught | `t12`: the console Log panel, zoom 2 (16:9, 1:1) / 1.125 (9:16), centre from `log-box` | as 16:9, narrow | as 16:9 | The Log row that shows a laptop joined and signed in ("Jun's laptop"). Keep any score, tally or debrief out of the window |
-| cafe_list | `t13`/`t13n`: the laptop Wi-Fi list, zoom 2 / 1.125 / 2, centre from `list-box` | `t13n` | `t13n` | The two "BeanBarrow Guest" rows and their signal bars must read at 32 px. The stronger row (signal 4) selected. No connect confirmation, no score in frame |
-| page_fake | `t14`/`t14n`: the sign-in page, zoom 2 / 1.125 / 2, centre from `card-box`, the address bar out of the window | `t14n` | `t14n` | Readable at 32 px: the heading, "Work email", "Work password". The page address (`wifi-login.example`, `:1515`) and any "tarrowby" string kept out of frame (W2/S2) |
-| page_real | `t15`/`t15n`: the café page, as page_fake | `t15n` | `t15n` | Readable: the accept-the-terms line and the one tick box. Fallback: the kiosk genuine-page card from `t09`/`t05` if the live portal cannot be framed clean |
+| hook | `t10`: zoom 1, cx 0.5, cy 0.5; x 0..1920, y 0..1080 | `t10`: zoom 1.125, cx 0.695833, cy 0.514815; x 1066..1606, y 76..1036 (carried from r8/CA0 28 Nov; cy inside 0.4444..0.5556) | `t10`: zoom 1, cx 0.680208, cy 0.5; x 766..1846, y 0..1080 | REUSE. The game bar shows the whole third line (four topics), so all three aspects keep the burned caption and the y 890..1080 mask (m5) |
+| attack_room | `t11` room part: zoom 1; x 0..1920, y 0..1080 | `t11` room part: zoom 0.5625; x = cx(`plant-box`) x 1920 ± 540, cx clamped to 0.28125..0.71875; y 0..1080 | `t11` room part: zoom 1; x = cx(`plant-box`) x 1920 ± 540, same clamp; y 0..1080 | World shot: hide bubbles and the HUD. The plant and the box must both sit inside the 1080 px window; the "exercise"/"Break Escape" frame check applies (W2, S2) |
+| attack_console | `t11` console part: zoom 2; centre from `console-box`, clamped 0.25..0.75 both axes; at the default centre x 480..1440, y 270..810 | `t11n`: zoom 1.125; centre from `console-box`, clamped (cy 0.4444..0.5556); at the default centre x 690..1230, y 60..1020 | `t11n`: zoom 2; centre from `console-box`, clamped; at the default centre x 690..1230, y 270..810 | The Clone tab: the "BeanBarrow Guest" row, the "Portal page" choice with "Sign-in page" selected, and its preview (Work email, Work password) must read at 32 px. If the panel is wider than the window, an M15 inset of the preview at an integer scale, labelled by the chip |
+| caught | `t12`: zoom 2; centre from `log-box`, clamped; default x 480..1440, y 270..810 | `t12n`: zoom 1.125; centre from `log-box`, clamped; default x 690..1230, y 60..1020 | `t12n`: zoom 2; centre from `log-box`, clamped; default x 690..1230, y 270..810 | The Log row that says Jun's laptop joined and the sign-in page took his work email and password. If the room shows round the console in 16:9, keep Jun's table in the window so "a regular" has a face (F4). Keep any score, tally or debrief out of the window |
+| cafe_list | `t13`: zoom 2; centre from `list-box`, clamped; default x 480..1440, y 270..810 | `t13n`: zoom 1.125; centre from `list-box`, clamped; default x 690..1230, y 60..1020 | `t13n`: zoom 2; centre from `list-box`, clamped; default x 690..1230, y 270..810 | The two "BeanBarrow Guest" rows must read at 32 px. One selected (the signal-4 copy, the row a reasonable person picks, S6); the narration does not name signal. No connect confirmation, no score in frame |
+| page_fake | `t14`: zoom 2; centre from `card-box`, clamped; default x 480..1440, y 270..810; the address bar out of the window | `t14n`: zoom 1.125; centre from `card-box`, clamped; default x 690..1230, y 60..1020 | `t14n`: zoom 2; centre from `card-box`, clamped; default x 690..1230, y 270..810 | Readable at 32 px: the heading, "Work email", "Work password". The page address (`wifi-login.example`, `:1512`) and any "tarrowby" string kept out of every window (W2/S2) |
+| page_real | `t15`: as page_fake | `t15n`: as page_fake | `t15n`: as page_fake | Readable: "Accept the terms to get online." and the one "Accept and connect" button. Fallback: the kiosk genuine-page card from `t09`/`t05` if the live portal cannot be framed clean (v27 still fits: the kiosk card also asks only for acceptance, `:358`) |
 
-Carried measurement list (confirm at take/edit): `t10` bar width per aspect (as r8); console and portal text sizes against each window; the two Wi-Fi rows and signal bars at 32 px; the page address and "tarrowby"/"exercise" strings out of every used window; whether the console or portal can be left open without a score, verdict or debrief in frame.
+Carried measurement list (confirm at take/edit): each centre from its mark and its clamped rectangle in all three aspects; console, Log, list and portal text sizes against each window; the page address and "tarrowby"/"exercise" strings out of every used window; whether the console or portal can be left open without a score, verdict or debrief in frame.
 
 ## Takes
 
@@ -173,11 +196,11 @@ For every window, `frame:` marks and frame grabs are the source of truth. New ta
 
 ### Existing, reused
 
-| Take | Shot | Entry state | Why it still matches |
-|---|---|---|---|
-| `t10_zainab_wifi` | hook | fresh game, talk to Zainab, hold to line 3's last clause (recorded 28 Nov, `~/video-takes-local/ca20/takes/t10_zainab_wifi.trimmed.mkv`) | Zainab's hook line is unchanged (`ink/zainab_hussain.ink` hub welcome, line 3). The take, marks and 9:16 decision carry from r8 |
+| Take | Shot | Entry state | In, out, hold | Why it still matches |
+|---|---|---|---|---|
+| `t10_zainab_wifi` | hook | fresh game, talk to Zainab, hold to line 3's last clause (recorded 28 Nov, `~/video-takes-local/ca20/takes/t10_zainab_wifi.trimmed.mkv`, 31.436 s) | in 26.233, out 29.766 (3.533 s), then a freeze on `hold_frame` (29.763) for 0.396 s to fill 3.929 s; take audio faded out by 29.84 s, so line 4 ("I'll walk you through...", voice from 29.83 s) is never heard or seen. Without the hold the window runs past the `frame:window-out` swap (30.078 s) onto line 4's subtitle | Zainab's hook line is unchanged (`ink/zainab_hussain.ink` hub welcome, line 3). The take, marks and 9:16 centre carry from r8; the bar shows the full line 3 (frame grab at 26.30 s), hence the mask in all aspects |
 
-Reused VO clips: v1 (ca16 folder), v2 (ca13 folder), v26, v27, v28 (ca20 folder), `only`, `cta` (ca_batch). All measured.
+Reused VO clips: v1 (ca16 folder), v2 (ca13 folder), v26, v28 (ca20 folder), `only`, `cta` (ca_batch). All measured. v27 is re-voiced.
 
 Possible reuse as a fallback: `t09_wifi_defend` / `t09n` (the kiosk triage cards, hotel and pages) and `t05_inbox_list` (genuine page) are the pre-café kiosk pictures. The café is truer for the defend half, so `cafe_list`, `page_fake` and `page_real` are new live-café takes; `t09`/`t05` stand only as a page fallback if the live portal cannot be framed clean (page_real note).
 
@@ -185,61 +208,63 @@ Not reused (the game changed under them): `t08`/`t08n` (kiosk choice cards; the 
 
 ### New takes (required)
 
-Five to seven recordings; each needs a narrow (520/560 px) sibling for 9:16 and 1:1 where it is a UI panel.
+Five wide recordings (t11 to t15) plus five narrow siblings (`t11n` console part, `t12n`, `t13n`, `t14n`, `t15n`), ten files. Narrow siblings record at 520 px panel width for 9:16 and 1:1, as `t08n`/`t09n` did.
 
-- **`t11_attack_plant`** — entry: fresh game, talk to Zainab (`set_trap`), take the box, enter the café (`room_entered:cafe`), hide the box in `cafe_window_plant`, open the planted AP console (`ca20_planted_ap`), scan (`apScan`), copy "BeanBarrow Guest" (`ca20_twin_guest` true). Marks: `plant-box`, `box-hidden`, `console-open`, `scan-shown`, `clone-row`, `console-box`, `frame:room`, `frame:console`, `end`. Keep out of frame: the scope note, "exercise", the other scan rows' refusals if they name a real-looking place, and the HUD.
-- **`t12_attack_log`** — entry: continue from `t11` (box copied), trigger the victim join (`ca20_jun_seated` + `ca20_portal_signin` leading to `ca20_trap_caught`, `:834`-`:838`), open/stay on the box console Log. Marks: `log-row` (a laptop joined and signed in), `log-box`, `frame:log`, `end`. Keep out: score, tally, the `trap_reasoning` chat if it names the player as the attacker in a way that reads as a brief, the debrief.
-- **`t13_cafe_wifi` / `t13n_cafe_wifi`** — entry: café day (`ca20_cafe_open`), open the laptop on the window table (`player_laptop`, `player_laptop_panel_opened`), hold the Wi-Fi list with the two "BeanBarrow Guest" rows (`cafe_guest_ap` signal 2, `cafe_copy_ap` signal 4), the stronger selected, unpicked. Marks: `list-box`, `row-lines` (both rows and signal bars readable), `frame:list`, `end`. Do not join; no connect confirmation or score in frame.
-- **`t14_cafe_page_fake` / `t14n`** — entry: from the list, open the stronger copy's portal (`cafe_copy_ap` portal, `:1510`). Hold the page with "Work email" and "Work password" fields unfilled; do not submit (`ca20_copy_signed_in` must stay false). Marks: `card-box`, `card-lines`, `addr-box` (prove `wifi-login.example` / "tarrowby" out of the window), `frame:card`, `end`.
-- **`t15_cafe_page_real` / `t15n`** — entry: open the café's own portal (`cafe_guest_ap` portal, `:1471`). Hold the "accept the terms and connect" line and the one tick box; do not accept. Marks as `t14`. Fallback: `t09`/`t05` genuine-page card.
+- **`t11_attack_plant` / `t11n`**: entry: fresh game, talk to Zainab (`set_trap`), take the box, enter the café (`room_entered:cafe`), hide the box in `cafe_window_plant`, open the planted AP console (`ca20_planted_ap`), scan (`apScan`), then on the Clone tab pick "BeanBarrow Guest", pick "Sign-in page" (the preview shows Work email / Work password) and Start. Start applies the row's `cloneGlobals` (`ca20_twin_guest`) and then the template's `setGlobals` (`ca20_portal_signin` true, `:1556`); without the Sign-in page pick the trap goes to the dud (`:836`, `:838`) and `t12` records "Nothing worth having." Marks: `plant-box`, `box-hidden`, `console-open`, `scan-shown`, `clone-row`, `page-pick`, `clone-start`, `console-box`, `frame:room`, `frame:console`, `end`. `t11n` records from `console-open`. Keep out of frame: the scope note, "exercise", the other scan rows' refusals ("Not who we're after.", `:1542`), and the HUD.
+- **`t12_attack_log` / `t12n`**: entry: continue from `t11` (copy started with the Sign-in page), stay on the console's Log tab. Jun's walk-in starts on `ca20_twin_guest` (`:1189`-`:1206`); the capture mapping has `fireDuringMinigame` (`:834`, 6 s delay), so the Log row "Jun's laptop joined the copy; the sign-in page took his work email and password." (`:1568`) appears with the console open (`rogue-ap-minigame.js:141`). The `trap_reasoning` chat follows 2 s later (`:840`): end the take before it covers the Log. Marks: `log-row`, `log-box`, `frame:log`, `end`. Keep out: score, tally, the debrief.
+- **`t13_cafe_wifi` / `t13n_cafe_wifi`**: entry: café day (`ca20_cafe_open`), open the laptop on the window table (`player_laptop`, `player_laptop_panel_opened`), hold the Wi-Fi list with the two "BeanBarrow Guest" rows (`cafe_guest_ap` signal 2, `cafe_copy_ap` signal 4), the copy selected, unpicked. Marks: `list-box`, `row-lines` (both rows readable), `frame:list`, `end`. Do not join; no connect confirmation or score in frame.
+- **`t14_cafe_page_fake` / `t14n`**: entry: from the list, open the copy's portal (`cafe_copy_ap` portal, `:1510`). Hold the page with "Work email" and "Work password" fields unfilled; do not submit (`ca20_copy_signed_in` must stay false). Marks: `card-box`, `card-lines`, `addr-box` (prove `wifi-login.example` / "tarrowby" out of the window), `frame:card`, `end`.
+- **`t15_cafe_page_real` / `t15n`**: entry: open the café's own portal (`cafe_guest_ap` portal, `:1471`). Hold "Accept the terms to get online." and the one "Accept and connect" button; do not accept. Marks as `t14`. Fallback: `t09`/`t05` genuine-page card.
 
-Narrow siblings record at 520 px (panels) as `t08n`/`t09n` did. If a live portal or the Wi-Fi list cannot be framed clean at 9:16 and 1:1 (text under 32 px, or an address/score in frame), the take comes back to CA0 before the edit, with the kiosk card (`t09`) as the page fallback.
+If a live portal, the console or the Wi-Fi list cannot be framed clean at 9:16 and 1:1 (text under 32 px, or an address/score in frame), the take comes back to CA0 before the edit, with the kiosk card (`t09`) as the page fallback.
 
 ## Notes for the edit
 
-- `snap: true` on shots 1 to 10; none on the close.
-- `attack` carries three imperative cues on 9.823 s, as r8's topic shot did; keep the cue starts at the previous measured end plus 0.3 to 0.5 s after voicing.
-- `cafe_list` is the T4 picture: the same box, now on the customer's screen. Leave the quiet after `vl`; do not pull the cut in if the clip measures short.
-- The close reverts to the standard order (no `only_pos`); re-lint and re-still option A on the real edit list, three aspects, two stages.
+- `snap: true` on shots 1 to 11; none on the close.
+- `attack_room` (beats 22 to 29) carries va1; `attack_console` (beats 29 to 40) carries va2 and va3 as chained cues, va3 at va2's measured end plus 0.3 s. Each shot has one fixed scale per aspect; no `zoomTo`.
+- `caught` is 12 beats so vc holds its gate at the rate read (tail 0.819 s).
+- `cafe_list` is the T4 picture: the same copy, now on the customer's screen, and nothing to tell the rows apart. Leave the quiet after `vl`; do not pull the cut in if the clip measures short.
+- v2 and vb are `onCard: "hide"` (their cards print the same words); v28, `only` and `cta` as before.
+- The close reverts to the standard order (no `only_pos`); re-lint and re-still option A on the real edit list, three aspects, two stages. `only` and `cta` keep their r9 offsets into the close (1.855 s, 8.814 s).
 - Expected lint warnings: the first cue of each two-caption pair (vc, vl, v26, v27), and "defend chapter card without an attack chapter card" does not apply here (the red card is present).
-- Copy the ca16 `v1.mp3` into the ca20 VO folder before the edit.
-- Never on screen or spoken: scores, the "0 of N sorted" tally, verdict buttons, reason panels, the debrief, the scope note, "exercise" in any panel, the fake page's address, Kofi's or Zainab's unused lines, the hotel list (it is a chip's worth of breadth, left to the course).
+- Copy the ca16 `v1.mp3` into the ca20 VO folder before the edit; use `v27b.mp3` (re-voice) for v27, never the old `v27.mp3`.
+- Never on screen or spoken: scores, the "0 of N sorted" tally, verdict buttons, reason panels, the debrief, the scope note, "exercise" in any panel, the fake page's address, Kofi's or Zainab's unused lines, the hotel list (it is a chip's worth of breadth, left to the course), and any claim that the stronger signal is the fake.
 
 ## Owner questions
 
-1. **Attacker seat in the trailer.** The learner now plants the rogue box and copies the café Wi-Fi, so the first half is sold as "you play the attacker" (red card, three imperatives) with the seat tab `YOU, THE ATTACKER`. Confirm this is the pitch you want for ca20, or keep it softer ("first, you set the trap") without the explicit seat claim.
+1. **Attacker seat in the trailer.** Settled: approved by BE0 4 Dec (S3 update 7743114f9). The first half shows three attacker steps (plant, copy, choose the page) under the red card "First, you play the attacker" and the seat tab `YOU, THE ATTACKER`. The fallback in the reserves section stays unused unless the ruling changes.
 2. **Hook.** Kept as Zainab's Wi-Fi-page clause (`t10`, reused). The café now gives a visual alternative (the plant, the box): open on the plant instead? Default: keep Zainab, because the clause names the topic in one line.
 3. **The defend-half picture.** Default: the live café laptop Wi-Fi list and the two portal pages (new takes), because they are the same box from the customer's seat (T4) and keep the café. The kiosk triage (hotel, `t09`) is left to the "Also inside" idea and the course. Agree, or keep the hotel evil twin in the cut?
 4. **"Also inside" chips.** Default: lock the screen you leave, calls taken in public, lost work devices. These are the episode's three other situations; the hotel twin is left out as the same lesson.
 5. **Close layout.** Default: the standard card order, because the episode now has an attacker seat and the "The only..." line reads as its own claim. r8's layout C is dropped. Veto if you want layout C kept for consistency with ca11 and ca17.
-6. **New voicing.** Six new narrator lines (va1, va2, va3, vc, vb, vl). They go to voicing after the review rounds. The reused clips (v1, v2, v26, v27, v28, only, cta) are not re-voiced.
+6. **New voicing.** Six new narrator lines (va1, va2, va3, vc, vb, vl) and one re-voice (v27, to match the live café page). They go to voicing after the review rounds. The other reused clips (v1, v2, v26, v28, only, cta) are not re-voiced.
 
 ## Truth notes (T11)
 
 Every narrator claim and its episode source. Bare `:n` is `scenarios/ca20_remote_and_mobile_working/scenario.json.erb`.
 
 - hook: `ink/zainab_hussain.ink` hub welcome line 3, "...a password typed into the wrong Wi-Fi page."
-- v2 "First, you play the attacker.": the episode puts the attacker beat before the café day (`set_trap` then `cafe_day`; `:841` cafe_day removes the box after the plant). "Before we're you, we're them." (`ink/zainab_hussain.ink` `set_trap`).
-- va1 "Hide a box in the plant.": "Tuck it in the big plant by the window" (`ink/zainab_hussain.ink` `set_trap`); the box item and its hide spot `cafe_window_plant` (`:761`-`:782`), the plant object (`:1486`).
-- va2 "Copy the café's Wi-Fi name.": "copy the one the regulars already trust" (`set_trap`); the scan copies "BeanBarrow Guest" (`:1527` apScan `cloneGlobals` `ca20_twin_guest`, `cloneLog` "Copy of BeanBarrow Guest up, same name...").
-- va3 "Make yours the stronger signal.": the planted copy is signal 4 against the café's own signal 2 (`cafe_copy_ap` `:1505`, `cafe_guest_ap` `:1466`); `cloneLog` "louder than the café's own" (`:1527`). "Stronger signal" is a lure, not the tell; the trailer never says the signal proves ownership (`:307` "a stronger signal says nothing about who runs it").
-- vc "A regular joins yours and signs in. His work password is yours.": worldBeatTrap "see who joins. What will Jun's laptop give up?" (`:598`); trap fires on `ca20_jun_seated` and `ca20_portal_signin` (`:834`-`:838`); `trap_reasoning` "the page asked for more than a café ever needs. That's where his work password went." (`ink/zainab_hussain.ink`). Jun Watanabe is the victim NPC (`:1176`). "Yours" is the attacker the learner is playing.
+- v2 "First, you play the attacker.": the episode puts the attacker beat before the café day (`set_trap` then `cafe_day`; `:841` cafe_day removes the box after the plant). "Before we're you, we're them." (`ink/zainab_hussain.ink` `set_trap`); worldBeatTrap "You're the attacker." (`:598`). S3 approved for ca20 by BE0 4 Dec (7743114f9).
+- va1 "Hide a box in the plant.": "Tuck it in the big plant by the window" (`ink/zainab_hussain.ink:96` `set_trap`); the box item and its hide spot `cafe_window_plant` (`:761`-`:782`), the plant object (`:1486`).
+- va2 "Copy the café's Wi-Fi name.": "copy the one the regulars already trust" (`set_trap`); the Clone tab copies "BeanBarrow Guest" (`:1527` apScan, `cloneGlobals` `ca20_twin_guest`, `cloneLog` "Copy of BeanBarrow Guest up, same name...", `:1536`-`:1539`).
+- va3 "Ask for his work password.": the Clone tab's "Portal page" choice, "Accept page" or "Sign-in page" (`:1547`-`:1564`); the Sign-in page template asks for the work email and password (`:1556`-`:1563`) and sets `ca20_portal_signin` true; only that leads to `ca20_trap_caught` (`:834`-`:837`); the accept page is a dud (`:836`, `:838`, `:1569` "Nothing worth having."). "His" is Jun, whose laptop the worldBeatTrap names (`:598`).
+- vc "A regular joins it and signs in. His work password is yours.": worldBeatTrap "see who joins. What will Jun's laptop give up?" (`:598`); trap fires on `ca20_jun_seated` and `ca20_portal_signin` (`:834`-`:838`); capture log "Jun's laptop joined the copy; the sign-in page took his work email and password." (`:1568`); `trap_reasoning` "the page asked for more than a café ever needs. That's where his work password went." (`ink/zainab_hussain.ink`). Jun Watanabe is the victim NPC (`:1176`). "It" is the copy; "yours" is the attacker the learner is playing.
 - vb "Now you're the customer.": `cafe_day` "Day two, and it's you at the table now." (`ink/zainab_hussain.ink`).
-- vl "Two networks carry the café's name. The stronger one is your box.": two "BeanBarrow Guest" networks (`:80`-`:81`), the café's own `cafe_guest_ap` and the planted copy `cafe_copy_ap` (`:1460`, `:1505`), the copy the stronger. `cafe_wifi` montage "Two networks on your list were both called BeanBarrow Guest." (`:553`); outcome "The stronger BeanBarrow Guest was the box in the plant" (`:645`).
-- v26 "This page wants your work password. It's a fake.": the copy's portal fields are "Work email" and "Work password" (`:1515`-`:1520`); kindLine "This page was a fake, after your work password; a real Wi-Fi page never needs it." (`:340`). Triage item `e20_wifi_page_fake` (`:314`-`:347`).
-- v27 "The café's real page asks for a tick. Nothing else.": the café's own portal "Accept the terms", button "Accept and connect", no fields (`:1471`-`:1478`); "Welcome to The Bean and Barrow. Tick to accept the terms and connect." (`:358`); "A real venue page asks you to accept the terms and nothing more." (`:380`). Other venues may ask for an email or a room number (`:346`), so the line is about this café's page.
+- vl "Two networks carry the café's name. Nothing tells them apart.": two "BeanBarrow Guest" networks (`:80`-`:81`), the café's own `cafe_guest_ap` and the copy `cafe_copy_ap` (`:1466`, `:1505`); `cafe_wifi` montage "Two networks on your list were both called BeanBarrow Guest." (`:553`); "Same name, letter for letter. On his screen there was nothing to tell them apart." (`ink/zainab_hussain.ink:117`, `:121`). The line names no signal; "a stronger signal says nothing about who runs it" (`:307`).
+- v26 "This page wants your work password. It's a fake.": the copy's portal asks for "Work email" and password (`:1514`-`:1516`); kindLine "This page was a fake, after your work password; a real Wi-Fi page never needs it." (`:340`). Triage item `e20_wifi_page_fake` (`:314`-`:347`).
+- v27 "The café's real page just says accept. Nothing else.": the café's own portal reads "BeanBarrow Guest Wi-Fi. Accept the terms to get online.", `fields: []`, one button "Accept and connect" (`:1475`-`:1479`); the menu board, "Just tick the box, we never ask for a password." (`:1455`); "A real venue page asks you to accept the terms and nothing more." (`:380`). Other venues may ask for an email or a room number (`:346`), so the line is about this café's page.
 - v28 "No Wi-Fi page needs your work password.": "No Wi-Fi page needs your work password." word for word (`:350` reportReply; concept `:346`; habit `:615`).
-- only: the batch's fixed line (S4); this episode has an attacker seat the learner plays, so it reads true (S3).
+- only: the batch's fixed line (S4); this episode has an attacker seat the learner plays, so it reads true (S3, approved 4 Dec).
 - Chips: sources in the "Also inside" table above.
 
-No absolute ("never"/"always") sits in a narrator line without its source. No narrator claim is stronger than the episode. The scope note, the brief and Zainab's "Tarrowby exercise" welcome carry the "exercise" wording; none is in a used window (S2); no change to episode text is requested by this script.
+No absolute ("never"/"always") sits in a narrator line without its source. No narrator claim is stronger than the episode, and no line names signal strength as a tell. The scope note, the brief and Zainab's "Tarrowby exercise" welcome carry the "exercise" wording; none is in a used window (S2); no change to episode text is requested by this script.
 
 ## Rubric scores (CA_FUN_USP_RUBRIC)
 
-Scored against `tmp/handover/ac0/CA_FUN_USP_RUBRIC.md` (see that file for the twelve items). Script-stage estimate; the render round re-scores against footage.
+Scored against `tmp/handover/ac0/CA_FUN_USP_RUBRIC.md` (see that file for the items). Script-stage estimate after R1; the render round re-scores against footage. Review R1 sell put r9 as first written at 27 of 39 and r9 with its M2 to M4 fixes at 36; this rev applies those fixes.
 
-- Accuracy: strong. Every claim is cited to the built scenario (Truth notes); the trick, tell and lesson match the episode; no overstatement.
-- Fun / immersion: strong. A real attacker seat (plant the box, watch the Log), then the same box on your own screen in the same café; one clean thread with a turn at the blue card.
-- Offensive-perspective USP: strong, and truer than r8. r8 could not claim the attacker seat; r9 opens the first half with the learner building and planting the trap, in the attacker's own imperatives (S2), which is the course's selling point.
+- Accuracy: strong. Every claim is cited to the built scenario (Truth notes); va3 is an action the learner takes (the page choice), the list line no longer leans on signal, and v27 matches the filmed café page.
+- Fun / immersion: strong. A real attacker seat with a choice that can fail (plant the box, choose the page, watch the Log), then the same box and the same page on your own screen in the same café.
+- Offensive-perspective USP: strong. The imperatives end on the attacker's decisive act, "Ask for his work password", and the defend half meets that exact page ("This page wants your work password"), the shape ca13 r8 shipped with.
 
-Weakest point: the attacker half leans on two UI panels (the AP console and the Log) whose text size and clean-framing are unproven until the takes exist; if they cannot be framed at 32 px without a score or address in frame, the attacker beats fall back to the café world view and lose some of the console detail (owner question 1, Framing).
+Weakest point: the attacker half leans on two UI panels (the Clone tab with its page preview, and the Log) whose text size and clean framing are unproven until the takes exist; if they cannot be framed at 32 px without a score or address in frame, the console shot falls back to an M15 inset and the Log to its one row.
