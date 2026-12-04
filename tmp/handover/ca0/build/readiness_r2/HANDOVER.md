@@ -33,3 +33,13 @@ None touched. The annual push reportReply wording changed ("reset the password")
 2. Decide the ca12 step_away mapping: drop the 'actions' field (12-2 hint wired another way) or extend the kit allow-list. Then rebuild the ledger and re-run test_proof5 and office-kit tests.
 3. Fix triage-choice test 16 expectation or make tellsCredited omitted when unset (09-1 scoring change).
 4. Then rerun bin/test-js, the Rails suite, and the live proofs (a) to (c).
+
+## Fixes 4 Dec (CA0 fix agent), suites run on 6c66f95ac9
+- ca12 step-away: the hand-added `actions` hint on the host's episode_step_away mapping was removed (the shell's own stepAway card, "Before the debrief / Watch the studio", already carries that copy; the kit supports only `stepAwayBark` and the card). The shell then matched the kit: `apply_training_room.py --kit` ran over every shell with no differences and no ledger error, so no ledger rebuild was needed. Allow-list untouched.
+- triage-scoring.js: `tellsCredited` is now written to a per-message result only when `scoring.tellsCreditedByVerdict` is set; test 16 passes unchanged.
+- ca09_passwords_defend: HEAD had `tellsCreditedByVerdict` compacted to one line by hand; the generator writes it expanded. Shell replaced with the generator's output (only that hunk).
+- Validator --strict-social: ca09_passwords 0 errors 8 warn; ca09_passwords_defend 0/10; ca12_visitor_tailgater 0/8; ca12_visitor_tailgater_defend 0/5; ca17_acceptable_use_defend 0/10. Working tree clean after (graphs unchanged).
+- bin/test-js: 1300 of 1303 on the full run; bark-silence-at-ending and npc-needs-slots failed under load (validators and proof5 ran alongside) and pass alone (plain node, rc 0); social-awareness-office-kit: 89 pass, 1 fail, the pin subtest "every pinned file is byte-identical to HEAD ... changed: scenarios/ca_annual_2027_defend/scenario.json.erb" (awaits owner).
+- Rails: 7156 runs, 230313 assertions, 0 failures, 0 errors, 6 skips.
+- check_mapping_index_drift main: MAPDRIFT-CHECK 5 scenarios, 0 failures. Main 9417edd9f8 is an ancestor; no merge needed.
+- test_proof5.py: Ran 3 tests, OK.
