@@ -97,9 +97,9 @@ I don't pass anything to a company I can't name. I'll ring ours and check. #set_
 // lint: call-knot
 ~ code_given = true
 The loop test. They did say someone might come round tonight.
-I shouldn't read codes down the phone, but your man's at our panel.
+I shouldn't read codes down the phone, but your engineer's here for the test, is that it?
 { eh_called_alarm:
-    The key-safe code is 3-9-1-7. Have him change it once he's tested the card. #set_global:lodge_desk_code_given:true
+    The key-safe code is 3-9-1-7. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true
 }
 -> desk_hub
 
