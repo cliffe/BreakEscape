@@ -2149,8 +2149,10 @@ export function handleObjectInteraction(sprite) {
         readInPlace = true;
         if (data.addToNotes !== false && !filedInHolder && window.addNote) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false);
-            // addNote returns the existing note on a re-read (marked read): toast only a new note
-            if (addedNote && addedNote.read !== true) {
+            // addNote returns the existing note on a re-read (marked read): toast only a new note.
+            // Taken from a container, the return on close announces it (returnToContainerAfterNotes),
+            // as it does for the notes reader, so it is not announced twice
+            if (addedNote && addedNote.read !== true && !window.pendingContainerReturn) {
                 window.announceNoteAdded?.(data.name);
             }
         }

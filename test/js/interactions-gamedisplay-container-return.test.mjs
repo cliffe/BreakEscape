@@ -116,3 +116,23 @@ test('a return something else took over is left alone', async () => {
   assert.deepEqual(globalThis.__returns, []);
   assert.equal(window.pendingContainerReturn, other);
 });
+
+test('a note taken from a container is announced once, by the return, not also on the take', async () => {
+  setup();
+  const said = [];
+  window.announceNoteAdded = (n) => said.push(n);
+  window.pendingContainerReturn = { containerItem: {}, contents: [], itemToTake: keys().scenarioData };
+  handleObjectInteraction(keys());
+  assert.deepEqual(said, [], 'the take leaves the announcement to returnToContainerAfterNotes');
+  globalThis.__closers[0]();
+  await tick();
+  assert.deepEqual(globalThis.__returns, [{ reopen: true }]);
+});
+
+test('a gameDisplay note read in the world (no container) is still announced on the read', async () => {
+  setup();
+  const said = [];
+  window.announceNoteAdded = (n) => said.push(n);
+  handleObjectInteraction(keys());
+  assert.deepEqual(said, ['Spare master key set']);
+});
