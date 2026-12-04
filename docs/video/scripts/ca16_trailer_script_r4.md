@@ -25,7 +25,7 @@ Insider risk is harm from people who already have access: mostly careless (a lea
 
 ## What this cut does
 
-1. Hooks on the rumour itself: Craig at the cooler, "Ross and Samira, both in with HR." (`craig_pickering.ink:51`). The chip `CRAIG, TO SOFIA IN HR` says who he is speaking to (Sofia is Quayholt's HR adviser, erb:3043; the episode says "HR can't discuss anyone's situation", erb:1023), so "She'd know" at the end has someone to point at.
+1. Hooks on the rumour itself: Craig, at his desk beside the cooler, "Ross and Samira, both in with HR." (`craig_pickering.ink:51`). The chip `CRAIG, TO SOFIA IN HR` says who he is speaking to (Sofia is Quayholt's HR adviser, erb:3043; the episode says "HR can't discuss anyone's situation", erb:1023), so "She'd know" at the end has someone to point at.
 2. Says what insider risk is, over the office: "Insider risk: harm from people who already have access. Mostly accidents. Sometimes on purpose." (brief erb:5; `anjali_rao.ink:73`).
 3. The accident: you are Ross on his last day (chip `YOU'RE ROSS, THE LEAVER`) and his USB stick of client notes goes into his box (erb:945, 3164, 3211). Its own "A week later" card says where it went, shown whole (the 35-word card is texture, not a reading task: the label, the chip, the caption and the first sentence carry the story, see the `desk_led` rows): "The stick went home in Ross's box. Nobody meant any harm, but twelve years of client notes now sit in a drawer the firm can't reach or wipe, and on Monday he starts at a competitor." (erb:1120). No ATTACKER label: Ross is a genuine leaver (erb:571, 1120).
 4. The deliberate kind, in the attacker's seat and words. The seat is named out loud and in the chip, so no one reads it as Ross selling access: "Now you're the outsider. Send one offer to eight staff." You send the offer and the replies come in (erb:766-768, 850; the panel's own line "That offer came from someone. Take their seat", erb:958).
@@ -56,7 +56,7 @@ No picture cut and no text swap lands on a hit on the 177-beat timeline (checked
 
 | # | Beats | Time (s) | Dur (s) | Shot | On screen | Narrator | Game voice |
 |---|---|---|---|---|---|---|---|
-| 1 | 0-8 | 0.000-3.370 | 3.370 | hook | NEW `t20_cooler_exchange` (world): Craig and Sofia at the water cooler in the open plan, Craig speaking, his bubble visible. Chip `CRAIG, TO SOFIA IN HR`. Cut before Sofia answers | none | Craig: "Ross and Samira, both in with HR." |
+| 1 | 0-8 | 0.000-3.370 | 3.370 | hook | NEW `t20_cooler_exchange` (world): Craig at his desk beside the open-plan water cooler, Sofia at the cooler, Craig speaking, his bubble visible. Chip `CRAIG, TO SOFIA IN HR`. Cut before Sofia answers | none | Craig: "Ross and Samira, both in with HR." |
 | 2 | 8-23 | 3.370-9.690 | 6.319 | open | `ca-open`: Insider risk / Quayholt Insurance | **v1** | none |
 | 3 | 23-44 | 9.690-18.537 | 8.847 | topic | NEW `t21_office_wide` (world): the open plan at work, staff at their desks, someone crossing. Lower-third title "Insider risk" | **v20**, then **v21** (from 14.856) | none |
 | 4 | 44-55 | 18.537-23.172 | 4.634 | desk_seat | NEW `t22_ross_desk` (world): you are Ross at his desk; you lift "USB stick (account notes)" and drop it in "Ross's box", the handover folder in frame. Timed chips `YOU'RE ROSS, THE LEAVER`, then `HIS BOX, OR THE HANDOVER?`. No seat tab | **v32** | none |
@@ -217,7 +217,7 @@ Whole-number scales only (M1): 16:9 and 1:1 use 1, 2 or 3; 9:16 uses 0.5625, 1.1
 | their_seat | `t26`: zoom 2 on the panel body | `t26b` at 1.125 (bezel about 520 px) | `t26b` zoom 2 | Send stage: offer and button. The offer line and "Send to all eight" sit above the two-line v34 caption footprint (cue B, lowest 20%) in every aspect; the centre is set so they do. Board stage: heading, counter and pips, and rows Number 1 to 6 at least (replies at 3 and 5), all above the same footprint (v34 runs over the board for "one offer to eight staff"). If the narrow window cannot hold the counter and six rows, drop the lower rows (7, 8), never the counter. No mask |
 | offer | `t03` 10.226-14.018: zoom 2, cx 0.5, cy 0.5 | `t03b` 10.184-13.976 at 1.125 (box x 728-1192 inside the 690-1230 window) | `t03b` zoom 2, cx 0.5, cy 0.583333 (source y 630) | REUSE, r3's tested crops. No step strip on the choice card |
 | report | `t04` 3.50-6.87: zoom 2, cx 0.5, cy 0.5 | `t04b` 3.40-6.77 at 0.5625 (the 560 px bezel does not fit a 1.125 window) | `t04b` 3.40-6.77: zoom 2, cx 0.5, cy 0.5 (window x 690-1230, y 270-810; the panel x 680-1240 loses 10 px of border each side, its content strip x 692-1228 fits) | REUSE, r3's tested crops with the narrow window corrected; launch paragraph hidden (erb:928) |
-| copier | `t25`: zoom 2 on the copier, tray and bin | `t25b` at 1.125 | `t25b` zoom 2 | The tray, the sheet in hand and the bin sit above the three-line caption footprint (lowest 26%); the centre is set so they do |
+| copier | `t25`: zoom 2 on the copier, tray and bin | `t25b` at 1.125 | `t25b` zoom 2 | The tray and the bin sit above the three-line caption footprint (lowest 26%); the centre is set so they do |
 | cooler | `t24`: zoom 2, cx 0.5, cy 0.75 (810) | `t24b`: zoom 1.125, cx 0.5, cy 0.555556 (600) | `t24b`: zoom 2, cx 0.5, cy 0.75 | The conversation view, as ca13 r8's tested reply shot: the text column and replies at 520 px wide (x 700-1220), name label, question and all three replies in frame, Craig's face above the window. M2 asks for 1 / 1.125 / 1 on NPC chats; this shot argues for 2 because the S6 replies must be read (at zoom 1 they print at about 16 px). The 16:9 and 1:1 windows touch the bottom edge (y 1080), so any change of centre goes up, not down |
 
 ## Takes
@@ -240,6 +240,7 @@ Never on screen in any take: scores, tallies, the debrief, the replay card, verd
 
 ## Notes for the edit
 
+- Take findings (4 Dec): Craig speaks seated at his desk (606,243), about 50 px from the cooler (656,224); Sofia walks over to the cooler. The hook frames both with the cooler between them, so "at the cooler" means the spot, not where Craig stands. A held item is not drawn on the player sprite: the stick in `desk_seat` and the list in `copier` show only as the tray icon (outside the crops) and the drop. The chips (`HIS BOX, OR THE HANDOVER?`, `LEAVE IT, OR BIN IT?`) and the drop carry those moments; no line or chip claims the item is seen in hand.
 - The hook and the cooler are separate takes of the same place (the cooler is a trim of the same run, direct path); use the same framing family so the bookend reads as one spot.
 - `topic` is clean footage under the title and the v20/v21 captions.
 - `desk_seat`, `copier` and `cooler` show the learner acting; the drop or the pick reads as an action with no tick, cross or score.
