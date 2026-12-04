@@ -666,93 +666,112 @@ C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6)
 
 ### 11.8 The "Deduced" stamp (addendum, 4 Dec 2026; BE0's SC1 decision, option a)
 
-Status: rev 2, for review. Cites at `7064a3dcf7`. Paths: `SD` `js/systems/social-deduction.js`, `DE`
-`lib/break_escape/deduction_eval.rb`, `DC` `app/models/break_escape/deduction_case.rb`, `RT`
+Status: rev 3, final. Cites at `7064a3dcf7`. Paths: `SD` `js/systems/social-deduction.js`, `DE`
+`lib/break_escape/deduction_eval.rb`, `DC` `app/models/break_escape/deduction_case.rb`, `GC` `games_controller.rb`, `RT`
 `js/systems/deduction-runtime.js`, `DM`/`IV`/`DV` `intel-board/deduction-model.js`/`-icon-view.js`/`deduction-view.js`,
-`CSS` `intel-board-deduction-icons.css`.
+`CSS` `intel-board-deduction-icons.css`, `DCSS` `intel-board-deduction.css`.
 **Fits** praises a line that holds on found tiles before the call (DM:861-872). **Deduced** praises the harder thing,
 after the call: you named the right person when no line held on your tiles, and the count of dots closed it. SC1's
 Thorne is the example: his corridor tile is unknown and only the pigeonhole puts it in his row.
 
-**The rule (server only).** On the suspect's evaluation `e` at the call (`evaluate_suspect`, DE:425; DC:703), a verdict
-earns the stamp when `outcome == 'right_guilty' && kind != 'ko' && e.status == 'guilty' && e.decidedBy == 'count' &&
-e.matched != nil`. `decidedBy: 'count'` means the reduced status was open (SD:259-263), so no line held on found
-tiles; `matched` is null when only the guilty count settled it (SD:280). No trace step is required: a `not
-markedAtLeast` that fails only by counting pushes none (SD:175), yet it is still a counted line. The `count` step
-("none of that sign left", SD:152-155, never trivial since every clue has `count >= 1`) qualifies like a pigeonhole.
-A guess is open at the call, so it never earns one. Fits and Deduced never share a row: Fits needs `!sx.locked`
+**The rule.** Two parts. *Evaluation:* `countLines(e)` is the ids of the `T` profiles when `e.status == 'guilty' &&
+e.decidedBy == 'count' && e.matched != nil`, else `[]` (also `[]` for a nil/`{}` evaluation, DC:703 `|| {}`).
+`decidedBy: 'count'` means the reduced status was open (SD:259-263); counting only refines `U`, so every `T` profile
+then is a count-only line; the guilty-count override sets `matched: nil` (SD:280). No trace step is required (a `not
+markedAtLeast` that fails only by counting pushes none, SD:175), and the `count` step (SD:152-155) qualifies like a
+pigeonhole. Pure, in SD (`countLines`, a test-only export: never wire it into the render path) and DE
+(`count_lines`). *Gates, server only (DC):* `outcome == 'right_guilty'`, `kind != 'ko'`, the pick, and the retry rule.
+A guess is open at the call, so it never qualifies. Fits and Deduced never share a row: Fits needs `!sx.locked`
 (DM:862), a stored verdict locks the row (DM:195), and the view draws Fits only in the `else if` (IV:470).
 
 **Decisions (provisional, logged for BE0 to overrule).**
 - **Q1, the guilty count alone: no stamp.** No line holds, and the step reads the "x k to find" chip, not the tiles.
-  The player still gets the tick "Right call", the strip line "Settled by the count: <k> to find" (DM:999-1002) and
-  the debrief's guiltyCount line (DM:470-474). The stamp stays rare enough to mean something.
-- **Q2/M1, persisted on the server and read, never computed, by the client.** Rebuilding it on the cells held now
-  would let a later find erase it, or let a guess earn it later; a live client twin could disagree with the server's
-  earned set (RT:451 vs DC:702). The client always reads `cv.deduced[s]`; `request()` adopts `answer.case` before
-  the redraw (RT:266), and the verdict, close and repeat answers all carry `deduction_client_case` (DC:393, :958).
-- **M3, the pick.** The stored value lists every line that holds only by counting (with `decidedBy: 'count'`, each
-  T profile in P10's list, DC:716, is one). The stamp names the player's picked line if it is in the list, the first
-  line if there is no pick, and nothing if the pick is not in the list (it was not that line's reasoning). The server
-  needs the pick: the verdict POST (RT:453) and each close entry (RT:745-746) add `profile: markOf(s).profile`; the
-  server keeps it only if it names a known profile (DC:417-424 and the verdict route). The right-guilty strip
-  (DM:998) prefers the pick when it holds with counting, so strip and stamp name the same line.
-- **M4, retry.** A retried call is stamped only if the first call on that suspect earned it. At retry (DC:460-467) each
-  cleared verdict's `deduced` moves to `rec['deducedFirst'][s]` (`nil` if none); the new verdict stores `deduced` only
-  if the rule holds now *and* `deducedFirst[s]` is set. A call fixed after feedback is not a deduction.
-- **KO: no stamp.** A knockout (DC:432) is not a deduction; the rule's `kind != 'ko'` covers it.
+  The player still gets the tick "Right call", the strip's "Settled by the count: <k> to find" (DM:999-1002) and the
+  debrief's guiltyCount line (DM:470-474). The stamp stays rare enough to mean something.
+- **Q2/M1, frozen on the server at the call; the client only reads `cv.deduced[s]`.** `request()` adopts
+  `answer.case` before the redraw (RT:266); the verdict, close and repeat answers and the bootstrap all carry
+  `deduction_client_case` (DC:393, :958). No client computation, so no disagreement with the earned set (DC:702).
+- **M3, the pick.** The stamp names the player's pick if it is in `countLines`, the first line if there is no pick,
+  and nothing if the pick is not in the list. The pick travels as `profile`: the verdict POST (RT:453) and each close
+  entry (RT:745-746) send `markOf(s).profile`; GC:2040's permit list gains `profile` (close passes `verdicts` whole,
+  GC:2045). `store_deduction_verdict!(s, value, kind, pick = nil)`; the close loop (DC:417-424) passes `v['profile']`,
+  the KO paths (DC:432, RT:1238) none. The server keeps a pick only if it is a String naming an id in
+  `deduction_config['profiles']`, on a `guilty` verdict whose kind is not `ko`; anything else is dropped, and a pick on
+  a repeat is ignored. **The pick is frozen with the first verdict:** a repeat (DC:366-367, :956-970) or a `ded_pv`
+  resend never changes it, and `ded_pv` needs no new field because `setMark` refuses while it is pending (RT:366,
+  :751-752). The right-guilty strip (DM:998) prefers the pick when it holds with counting. Ink accusations
+  (`accuse`/`report`/`act`) use the board's saved guilty mark as the pick (RT:362-365); if that is an old theory whose
+  line does not hold, no stamp is the honest answer, not a bug.
+- **M4, retry, only under `reveal: now`.** At retry (DC:460-467) each cleared verdict's `deduced` (or nil) goes to
+  `rec['deducedFirst'][s]`. If `reveal == 'now'` and `deducedFirst` has the key `s` (a retry cleared that suspect,
+  after its outcome was shown), the new verdict stores `deduced` only when the rule holds and `deducedFirst[s]` is
+  non-nil; it names the new pick. Otherwise the rule alone decides. Under `reveal: end` (SC1) the retry panel names
+  nobody (`bridge-sc1-retry.jsonl:67`), so a retried right call reached by counting can still earn the stamp.
+- **KO: no stamp.** A knockout (DC:432, RT:1238 `kind: 'ko'`) is not a deduction.
 
-**Data.** `store_deduction_verdict!` (DC:699) adds `'deduced' => { 'profiles' => [...], 'pick' => id|nil, 'profile'
-=> named }` only when awarded; `DeductionEval.deduced_of(e, outcome, kind)` is the rule. `deduction_client_case`
-(DC:117-134) sends `'deduced' => { sid => named }` under the `outcomes` gate (DC:122-125); the reveal slice (DC:151)
-adds `deduced`. The `verdicts` slice (DC:130) stays `value`/`kind` only. RT's `emptyCaseView()` gains `deduced: {}`.
-One shape on the client: `result.deduced = { profile }` and debrief card `deduced = { profile }`; `iconTestState`
-exposes `deduced: <profile id> | null`. Old saves have no key and no stamp. A reload changes nothing: when `deduced`
-is set, the strip pins its line to that profile and outlines only leaves with `byCount: true`, so the stamp never
-points at a line rebuilt on held-now (DM:946). Only `final`/`none` verdicts are ever cleared, and those come from a
-close with no `lastVerdicts` entry, so no stale live value can outlive its verdict; keep it so.
+**Data.** `store_deduction_verdict!` (DC:699) adds `'deduced' => { 'profiles', 'pick', 'profile' }` only when awarded.
+`deduction_client_case` (DC:117-134) sends `'deduced' => { sid => profile }` under the `outcomes` gate (DC:122-125);
+the reveal slice (DC:151) adds `deduced`. The `verdicts` slice (DC:130) stays `value`/`kind`. RT's `emptyCaseView()`
+gains `deduced: {}`. Client shapes: row `result.deduced = { profile }`, debrief card `deduced = { profile }`, test
+state `deduced: <profile id> | null`. Old saves have no key and no stamp. After a reload the strip pins its line to
+the stamp's profile; its leaves stay held-now (labelled "with what you hold now", DM:946-950), so a later find can
+leave the line all found. The gold outline goes on the leaves whose term is in the stored call-time `byCount`
+(DC:711, in the reveal at DC:151) when the stamp's profile is the stored `matched`; before disclosure (anytime board
+rows under `reveal: now`) it falls back to leaves counted now. Only `final`/`none` verdicts are ever cleared, and
+those come from a close with no `lastVerdicts` entry, so no stale live value can outlive its verdict; keep it so.
 
 **Where it shows.** Two screens, one look. (1) The icon board's mark cell, after the outcome stamp (IV:461-469), for
-anytime calls (the lodge). (2) The debrief card `.ded-dcard`, after `outcomeRow` (DV:442), from the reveal slice, for
-final calls (SC1: the close goes straight to the debrief, DV:552-554, so the board is never on screen). Element:
-`<span class="ded-deduced" data-control="deduced-stamp" data-profile>` with the icon, the word and
-`sr('ded-deduced-for', deducedFor)`; never the `ded-fits` class, which tests and bridges count. It flashes once, the
-first time it is shown on either screen, and `deducedLive` is read once then (board: in `liveForResult`'s announce,
-IV:317; debrief: its live region); a saved `ded_dseen_<s>` mark stops a repeat after a reload. No sound (§1.4).
+anytime calls (the lodge) and the board reached by `view-debrief` after a close. (2) The debrief card `.ded-dcard`,
+one placement: directly after `outcomeRow` (DV:442), from the reveal slice, for final calls (SC1's close goes
+straight to the debrief, DV:552-554). Element: `<span class="ded-deduced" data-control="deduced-stamp" data-profile>`
+with `<img class="ded-deduced-img" src="/break_escape/assets/icons/deduction/deduced.png">` (not `icon()`, which forces
+16 px and the `assets/icons/` root, DV:30, :51-53, DCSS:130-134), the word and `sr('ded-deduced-for', deducedFor)`;
+never the `ded-fits` class. **First show:** when either screen draws a stamp for `s` with no `ded_dseen:<s>` mark, it
+flashes once and reads `deducedLive` in that screen's live region (independent of `liveForResult` and its live gate),
+then calls a new runtime method `markDeducedSeen(s)` (through `writeState`, RT:173-177; `PREFIX.dseen = 'ded_dseen:'`,
+RT:24-27; shown in `getState()`). The runtime clears `ded_dseen:<s>` when a retry removes `kase.verdicts[s]`. No sound.
 
-**Art and CSS.** `assets/icons/deduction/deduced.png`, **48 px art** (the owner's 48 px decision; PixelLab makes it
-natively), a magnifier over a tally. 1x (48 px) in the board's mark cell and on phones (below 700 px the mark cell is
-a full line, CSS:404, so 48 px plus the word fits at 360 px); 2x (96 px) only on the wide debrief card head, where it
-does not widen the board's `max-content` mark column (CSS:11). Never scaled below 1x. Placeholder `mark-tick` until
-A3. Rules under `.ded-root .ded-icons .ded-deduced` plus `.ded-root .ded-debrief .ded-deduced` (the debrief is outside
-`.ded-icons`), sharing the Fits frame by a grouped selector (CSS:253-263). `--ded-gold` is defined on `.ded-root`
-with the other tokens (CSS:6-16), border at least 3:1 on `--ded-paper` `#fffaf0`; the word stays `--ded-ink` (4.5:1).
-`.just-deduced` uses `ded-flash` and joins the reduced-motion list (CSS:354-359). Words mode and the text view: no
-change.
+**Art and CSS.** `deduced.png`, **48 px art** (the owner's 48 px decision), a magnifier over a tally. Explicit sizes:
+48 x 48 (1x) in the mark cell and on phones; 96 x 96 (2x) only on the debrief card at `@media (min-width: 700px)`
+(the icons sheet's 699/700 split, CSS:363; DCSS:302 uses 700, so the debrief rule lives in the icons sheet). Never
+below 1x. The mark cell is a flex column (CSS:267) and a full line on phones (CSS:404), so the stamp does not widen
+the `max-content` mark column (CSS:11). Rules: `.ded-root .ded-icons .ded-deduced` and `.ded-root .ded-debrief
+.ded-deduced`, sharing the Fits frame by a grouped selector (CSS:253-263); `image-rendering: pixelated` on
+`.ded-root .ded-debrief .ded-deduced img` (the debrief is outside CSS:19). `--ded-gold` on `.ded-root` (CSS:6-16),
+border at least 3:1 on `--ded-paper`; the word in `--ded-ink`. `.ded-root .ded-icons .ded-deduced.just-deduced` and
+`.ded-root .ded-debrief .ded-deduced.just-deduced` use `ded-flash` and both join the reduced-motion list
+(CSS:354-359). Placeholder `mark-tick` (16 px, shown at 3x/6x) until A3. Words mode and text view: no change.
 
-**Strings.** Overridable `deducedStamp: 'Deduced'` (`deduction-strings.js` list :28-29; schema
-`scenario-schema.json:2061`, held by `validator-social-deduction-icons-schema.test.mjs:49-55`). Fixed templates use the
-word: `deducedFor: '<stamp> by counting: <profile label>'`, `deducedLive: '<stamp>: you settled it by counting.'`.
+**Strings.** Overridable `deducedStamp: 'Deduced'` (`deduction-strings.js` :28-29; schema `scenario-schema.json:2061`,
+held by `validator-social-deduction-icons-schema.test.mjs:49-55`). Fixed: `deducedFor: '<stamp> by counting: <profile
+label>'`, `deducedLive: '<stamp>: you settled it by counting.'`.
 
 **Tests.**
-- *Conformance* (`test/js/fixtures/social_deduction/conformance.json`, run by `deduction_eval_test.rb:13-50` and
-  `social-deduction-eval.test.mjs`): a `deduced` key per case for pigeonhole, markedForced, `count` (a `not has`),
-  `not markedAtLeast`, card-decided, guiltyCount-only, open, clear and KO.
-- *Rails* (`deduction_routes_test.rb`, beside P10 :280): pick in list, pick not in list, no pick; card-held right
-  call, wrong call, count-only and KO store no key; no `deduced` before the `outcomes` gate; old save none; a later
-  find leaves it; the repeat carries it; retry moves it to `deducedFirst` and a fixed call gets none; `verdicts` never
-  carries it; an unknown pick is ignored.
-- *JS model* (beside `:472`/`:503`): `cv.deduced` gives the stamp live, on the close path (not live) and after a reload
-  with a later find (strip pinned); no `cv.deduced` gives none; the strip names the pick; seeded random sets
-  (as `:487-497`): Fits and Deduced never on one row. *JS view*: board and debrief draw one stamp with its sr text,
-  no `.ded-fits`, one flash and one live line, none after `ded_dseen`; Words mode unchanged.
-- *Bridges*: `bridge-sc1-board.jsonl` J1.11 (:162) adds no `deduced-stamp`; J1.12 (:165) checks
-  `.ded-dcard[data-suspect="sc1_partner"] [data-control="deduced-stamp"]` and `deduced === 'poisoner'`.
-  `bridge-sc1-reload.jsonl` after :94: still `poisoner`, no flash. `bridge-sc1-retry.jsonl`: no stamp on Thorne's
-  corrected call. `bridge-sc1-decline.jsonl`: `missed_guilty`, none. Re-run SC7c right and wrong.
+- *Conformance* (`conformance.json`, `deduction_eval_test.rb:13-50` and `social-deduction-eval.test.mjs:69-82`): key
+  `countLines` per case: pigeonhole, markedForced, `count` (a `not has`), `not markedAtLeast`, card-decided,
+  guiltyCount-only, open, clear.
+- *Rails* (`deduction_routes_test.rb`, an integration test, beside P10 :280): `profile` posted through
+  `/deduction/verdict` passes GC:2040; pick in list, not in list, none; non-String, clear-verdict and KO picks
+  dropped; a repeat with another pick changes nothing; close entries carry their pick; card-held, wrong, count-only
+  and KO calls store no key; no `deduced` before the `outcomes` gate; old save none; a later find leaves it; the
+  repeat carries it; `verdicts` never does; retry under `reveal: now` moves it to `deducedFirst` and a corrected call
+  gets none; under `reveal: end` the rule alone decides. Update the exact `deductionCase` hash in
+  `deduction_bootstrap_test.rb:98`, and `deduced: {}` wherever a JS test compares `emptyCaseView()` (RT:70-71).
+- *JS model* (beside `:472`/`:503`): `cv.deduced` stamps a live row, the close path (not live) and a reload with a
+  later find (line pinned, outline from stored `byCount`); none without it; the strip names the pick; seeded random
+  sets (as `:487-497`): never Fits and Deduced on one row. *JS view*: board and debrief each draw one stamp, img
+  48/96 px, sr text, no `.ded-fits`; a non-live first show flashes and announces once and calls `markDeducedSeen`; a
+  second render does not; Words mode unchanged. *Runtime*: `markDeducedSeen` writes `ded_dseen:<s>`; retry clears it.
+- *Bridges*: `bridge-sc1-board.jsonl` J1.11 (:162): no `deduced-stamp`. J1.12 (:165): row test state
+  `r.sc1_partner.deduced === 'poisoner'`, card `c('sc1_partner').deduced.profile === 'poisoner'`, and one
+  `.ded-dcard[data-suspect="sc1_partner"] [data-control="deduced-stamp"]`. `bridge-sc1-reload.jsonl` after :99 (the
+  debrief reopened): still `poisoner`, no `just-deduced`. `bridge-sc1-retry.jsonl`: Thorne's retried right call is
+  stamped (`reveal: end`). `bridge-sc1-decline.jsonl`: `missed_guilty`, none. Re-run SC7c right and wrong.
 
-**Packets.** G1 model, views, CSS, strings, JS tests (after F2). G2 server rule, pick in RT and DC, retry,
-conformance and Rails tests, schema string (lands with G1). G3 bridges and one live run. Art to A3. Review on opus55.
+**Packets.** G1 model, views, CSS, strings, runtime seen mark, JS tests (after F2). G2 server gates, GC permit, pick in
+RT and DC, retry, `count_lines`/`countLines` with conformance and Rails tests, schema string (lands with G1). G3
+bridges and one live run. Art to A3. Review on opus55.
 
-**Risks.** Rare enough to miss: SC1 and the lodge have one counted call each, and the debrief carries it. Fairness:
-guesses, KOs and corrected retries earn nothing, and the value is frozen at the call.
+**Risks.** Rare enough to miss: SC1 and the lodge have one counted call each, and the debrief carries it. Withheld
+praise: under `reveal: now` a corrected retry, and an ink accusation on an old saved line, earn no stamp; the strip
+and debrief count lines still credit the call. Guesses and KOs earn nothing, and the value is frozen at the call.
