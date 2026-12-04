@@ -162,7 +162,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     #give_item:cable:lodge_lv_menon_4
     Gwen Pryce: Another adaptor, Ravi's. He's forever leaving them.
 - else:
-    Gwen Pryce: That's the lot of Ravi Menon's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Ravi's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -177,7 +177,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     #give_item:checklist:lodge_lv_oduya_4
     Gwen Pryce: One more label off the display case, Delphine's. The last, mind.
 - else:
-    Gwen Pryce: That's the lot of Delphine Oduya's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Delphine's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -192,7 +192,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     #give_item:clipboard:lodge_lv_wrona_4
     Gwen Pryce: A second notice to mariners, Tomasz's. They post them in twos.
 - else:
-    Gwen Pryce: That's the lot of Tomasz Wrona's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Tomasz's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 
@@ -207,7 +207,7 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
     #give_item:checklist:lodge_lv_hargreaves_4
     Gwen Pryce: Another bookplate, Mei Lin's. There was a sheet of them.
 - else:
-    Gwen Pryce: That's the lot of Mei Lin Hargreaves's, love. Nothing more in the box.
+    Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
 }
 -> gwen_lp_menu
 

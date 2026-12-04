@@ -27,8 +27,8 @@ test('the handler tips teach Deduced after the first call, within 25 words a lin
     assert.ok(stitch.length >= 1);
     for (const l of stitch) assert.ok(words(l) <= 25, l);
     assert.match(ink, /\{ calls_made\(\) and not deduced: -> deduced \}/);
-    assert.match(ink, /Members post their own dates there/);
-    assert.match(ink, /post their dates on Tidings, the library catalogue PC/);
+    assert.match(ink, /Tidings is on it too\.\n/);
+    assert.match(ink, /Some members post their dates on Tidings, on the library catalogue PC/);
 });
 
 test('the tamper toast no longer claims a door was wiped (the fade picks the fact)', () => {

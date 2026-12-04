@@ -65,7 +65,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: I watch my stock very closely, you know. And my stool. #delivery: dry, pointed
 - doom_threshold_stirs and not oduya_tide_noted:
     ~ oduya_tide_noted = true
-    Delphine Oduya: The damp is climbing the display case. Twenty years, and I've never watched it rise.
+    Delphine Oduya: The damp is climbing the bar mirror. Twenty years on this coast, and I've never watched it rise.
 - else:
     Delphine Oduya: {&Kwame's coffee is improving, or I am getting worse. One of the two.|Back for more? I charge for appraisals, but conversation's free.|Still browsing? Take your time. The best finds never hurry.}
 }
@@ -151,7 +151,6 @@ Narrator: Give Delphine her umbrella?
 ~ oduya_given = true
 Narrator: You hand her the umbrella. #deduction_favour
 Delphine Oduya: Wonderful. Fair's fair, so let me pay you back.
-Narrator: Something for your notes.
 #give_item:book:lodge_keepsake_oduya
 Delphine Oduya: Have a catalogue too, with my card. Every good customer starts somewhere.
 { deduction_verdict_ded_l_oduya == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
@@ -223,7 +222,7 @@ Delphine Oduya: Careful. In my trade, a claim without provenance is worth nothin
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_oduya == "right_guilty":
-    Delphine Oduya: Well read. Leaf 213 was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
+    Delphine Oduya: Well read. Leaf two-thirteen was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
     Delphine Oduya: Twenty years I've traded on this coast, and you say that to my face, in front of the members? #delivery: furious, low
 - else:
@@ -244,7 +243,7 @@ Delphine Oduya: Good night. #exit_conversation
 -> hub.topics
 
 === oduya_leave ===
-Delphine Oduya: Enjoy the evening. Don't lean on the display case. The glass is older than the Society. #exit_conversation
+Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation
 -> hub.topics
 
 === caught_bag ===

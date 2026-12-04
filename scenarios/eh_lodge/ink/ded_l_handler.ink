@@ -93,19 +93,19 @@ VAR call_is_callback = false
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You called back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
-- call_answer_seconds > 10: Took your time. The tide bell didn't: it rang at 21:13, and my sensor saw the vestry door open.
-- else: The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
+- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open.
+- call_answer_seconds > 10: Took your time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open.
+- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open.
 }
 + [Who opened it?]
     That's what you're for.
 + [Go on.]
     Cultists, a sea god and a bar. I've had worse evenings.
 - As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
+Five members are under suspicion. Once you're inside, the case board on the foyer wall lists the signs of a cultist.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
-Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -122,10 +122,10 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 }
 The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open. #set_global:eh_briefing_done:true
 As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
+Five members are under suspicion. Once you're inside, the case board on the foyer wall lists the signs of a cultist.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
-Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
+Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -189,7 +189,7 @@ Start by talking. Ask members about themselves first. Once they're chatting, the
 
 = forum
 The catalogue PC in the library has the forum. Who posts, and under what name.
-Tidings is on it too. Members post their own dates there.
+Tidings is on it too.
 Kwame and Gwen see everything. Barmen and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
@@ -210,7 +210,7 @@ Half a line proves nothing, unless everyone else's tiles leave the missing sign 
 }
 Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
 Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
-Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
+Hold each of them up against the key. That's all my wisdom.
 -> hub.choices
 
 === kit_menu ===
@@ -240,8 +240,8 @@ Gwen and Kwame keep lost property if you need another go. Or put Kwame's fridge 
 -> tool_devices_text
 
 === tool_devices_text ===
-Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them. Day, then month.
-The members post their dates on Tidings, the library catalogue PC.
+Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them.
+Some members post their dates on Tidings, on the library catalogue PC.
 The print kit shows which keys get pressed.
 For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
 -> hub.choices
@@ -527,7 +527,7 @@ Then go and spoil their party. My debrief has your case file. Read it, and the w
 -> after_close
 
 === after_close ===
-The case is closed. Go below and shut the tide gate. I'll be here, unimpressed.
+The case is closed. Go below and finish it. I'll be here, unimpressed.
 -> rest
 
 = rest
