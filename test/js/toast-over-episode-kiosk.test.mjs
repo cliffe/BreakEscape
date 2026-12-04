@@ -71,3 +71,38 @@ test('ca07 completes the Write-half task from the send itself (the attempts glob
     const mail = readFileSync(join(js, 'minigames/mail-client/mail-bridge.js'), 'utf8');
     assert.match(mail, /writeGlobal\(`phish_\$\{target\.id\}_attempts`, m\.sent\)/);
 });
+
+test('the mail client opened from the kiosk counts as the kiosk; other mail clients and minigames do not', () => {
+    const w = (m) => ({ MinigameFramework: { currentMinigame: m } });
+    const child = { _sceneType: 'mail-client', params: { returnTo: { sceneType: 'episode-runner' } } };
+    assert.equal(showsOverEpisode({ overEpisode: true }, w(child)), true);
+    assert.equal(showsOverEpisode({ overEpisode: true }, w({ ...child, _ending: true })), false);
+    assert.equal(showsOverEpisode({ overEpisode: true }, w({ _sceneType: 'mail-client', params: {} })), false);
+    assert.equal(showsOverEpisode({ overEpisode: true }, w({ _sceneType: 'mail-client' })), false);
+    assert.equal(showsOverEpisode({ overEpisode: true }, w({ _sceneType: 'osint-browser', params: { returnTo: { sceneType: 'episode-runner' } } })), false);
+});
+
+test('a toast held under another minigame releases once the kiosk is back on top, while a plain toast keeps waiting', async () => {
+    const appended = [];
+    stubDocument(appended);
+    window.MinigameFramework = { currentMinigame: null };
+    await new Promise((r) => setTimeout(r, 700));   // let toasts held by the first test flush
+    appended.length = 0;
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'phone-chat' } };
+    assert.equal(showNotification('✓ Held task', 'success', 'Task Complete', 0, { overEpisode: true }), null);
+    assert.equal(showNotification('Plain item', 'success', 'Item', 0), null);
+    assert.equal(appended.length, 0);
+    window.MinigameFramework.currentMinigame = { _sceneType: 'episode-runner' };
+    await new Promise((r) => setTimeout(r, 1400));
+    assert.equal(appended.length, 1, 'only the overEpisode toast came out over the open kiosk');
+    window.MinigameFramework.currentMinigame = null;
+    await new Promise((r) => setTimeout(r, 1400));
+    assert.equal(appended.length, 2, 'the plain toast shows once nothing is open');
+});
+
+test('ca07 flags its target ticksOnSend and the result panel drops the reply-ticks sentence for it', () => {
+    const erb = readFileSync(join(root, 'scenarios/ca07_voice_ceo/scenario.json.erb'), 'utf8');
+    assert.match(erb, /"ticksOnSend": true/);
+    const mail = readFileSync(join(js, 'minigames/mail-client/mail-bridge.js'), 'utf8');
+    assert.match(mail, /target\?\.ticksOnSend === true/);
+});

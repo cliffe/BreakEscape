@@ -34,7 +34,10 @@ export function shouldHoldNotification(type, panelOpen) {
 export function showsOverEpisode(options, win = (typeof window !== 'undefined' ? window : {})) {
     if (!options || options.overEpisode !== true) return false;
     const m = win.MinigameFramework?.currentMinigame;
-    return !!m && !m._ending && m._sceneType === 'episode-runner' && !modalDialogOpen();
+    if (!m || m._ending || modalDialogOpen()) return false;
+    if (m._sceneType === 'episode-runner') return true;
+    // The mail client opened from the kiosk (its returnTo is the kiosk) counts as the kiosk
+    return m._sceneType === 'mail-client' && m.params?.returnTo?.sceneType === 'episode-runner';
 }
 
 /** True while toasts are held: a panel is open or about to open, or the hold queue is not empty yet. */
@@ -166,6 +169,15 @@ export function modalDialogClosed() {
 }
 
 function releaseHeldNotifications() {
+    if (!panelExpected() && anyPanelOpen() && heldNotifications.some((args) => showsOverEpisode(args[5]))) {
+        // Task and objective completions show over the kiosk even while it is open; the rest keep waiting
+        const ready = [];
+        for (let i = heldNotifications.length - 1; i >= 0; i--) {
+            if (showsOverEpisode(heldNotifications[i][5])) ready.unshift(...heldNotifications.splice(i, 1));
+        }
+        ready.forEach((args) => renderNotification(...args));
+        return;
+    }
     if (anyPanelOpen() || panelExpected()) return;
     clearInterval(holdTimer);
     holdTimer = null;
