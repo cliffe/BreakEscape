@@ -30,7 +30,7 @@ if (mode === 'finish') {
   const f = await clickBtn(/^Finish/); await sleep(1500);
   await L.shot(`${mode}_03_finished_card`);
   const t3 = await txt();
-  step('finished card agrees with the world', /Close this screen to look around/i.test(t3) && !/close this window/i.test(t3), { t: t3.slice(0, 400) });
+  step('finished card agrees with the world', /That's the episode done/i.test(t3) && !/close this window/i.test(t3), { t: t3.slice(0, 400) });
 }
 // close the kiosk by the X
 await ev(() => window.__test.minigame.close());

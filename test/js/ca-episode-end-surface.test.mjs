@@ -396,3 +396,52 @@ test('m-B2: X on the debrief, Keep, reopen, Finish puts the end question again a
     assert.equal(EC.caEpisodeEnded(), true, 'End ends the episode');
     assert.equal(EC.hasHeldEnding(), false, 'the hold is spent');
 });
+
+// ── R3 follow-up nits ─────────────────────────────────────────────────────────────────
+
+test('R3 n1: the runner passes itself as ignore, so the question is up synchronously on close (no poll)', async () => {
+    caOn();
+    const ep = plain();
+    playDefend(ep);
+    // The real confirmCaEpisodeEnd, with polling disabled: only `ignore` can let it open at once.
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, schedule: () => {} });
+    click('.stub-finish');
+    assert.ok(overlay(), 'the end question is up straight after Finish, before any tick');
+    document.getElementById('ending-check-end').click();
+    await tick(5);
+});
+
+test('R3 n2: held end, reload, Finish on the reopened kiosk asks again and End releases the hold', async () => {
+    caOn();
+    const ep = plain();
+    playDefend(ep);
+    window.endingCheck.confirmCaEnd = (d) => EC.confirmCaEpisodeEnd({ ...d, ...fastDeps });
+    cur().close();                       // the X on the debrief
+    await tick(20);
+    document.getElementById('ending-check-keep').click();
+    await tick(5);
+    assert.equal(EC.hasHeldEnding(), true);
+    // Reload: module state is gone, the saved globals stay.
+    const saved = JSON.parse(JSON.stringify(window.gameState.globalVariables));
+    EC._resetEndingCheck();
+    window.gameState = { globalVariables: saved };
+    assert.equal(EC.hasHeldEnding(), false, 'the hold is gone with the page');
+    assert.equal(EC.restoreCaEpisodeHold({ config: window.breakEscapeConfig }), true, 'the hold is rebuilt from the closed global');
+    assert.equal(EC.hasHeldEnding(), true);
+    while (FW.currentMinigame) FW.forceCloseMinigame();
+    open(ep);
+    assert.ok(q('.stub-finish'), 'the debrief is back after the reload');
+    click('.stub-finish');
+    await tick(20);
+    assert.ok(overlay(), 'the end question is put again after the reload');
+    document.getElementById('ending-check-end').click();
+    await tick(5);
+    assert.equal(EC.caEpisodeEnded(), true);
+    assert.equal(EC.hasHeldEnding(), false);
+});
+
+test('CA R5 engfu: the default finished text is "That\'s the episode done." and the old copy is gone', () => {
+    const src = readFileSync(join(js, 'minigames/episode-runner/episode-runner-minigame.js'), 'utf8');
+    assert.match(src, /const CA_FINISHED_TEXT = "That's the episode done\."/);
+    assert.ok(!src.includes('Close this screen to look around'));
+});

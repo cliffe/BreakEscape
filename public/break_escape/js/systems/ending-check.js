@@ -644,6 +644,7 @@ if (typeof window !== 'undefined') {
         heldRecord: () => heldRecord,
         isCa: isCaEpisode,
         caHeld: caEpisodeHeld,
+        caEnded: caEpisodeEnded,
         confirmCaEnd: confirmCaEpisodeEnd,
         restoreCaHold: restoreCaEpisodeHold,
         heldLabel: heldEndingLabel
