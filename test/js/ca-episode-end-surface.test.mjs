@@ -439,3 +439,9 @@ test('R3 n2: held end, reload, Finish on the reopened kiosk asks again and End r
     assert.equal(EC.caEpisodeEnded(), true);
     assert.equal(EC.hasHeldEnding(), false);
 });
+
+test('CA R5 engfu: the default finished text is "That\'s the episode done." and the old copy is gone', () => {
+    const src = readFileSync(join(js, 'minigames/episode-runner/episode-runner-minigame.js'), 'utf8');
+    assert.match(src, /const CA_FINISHED_TEXT = "That's the episode done\."/);
+    assert.ok(!src.includes('Close this screen to look around'));
+});

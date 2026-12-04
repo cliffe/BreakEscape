@@ -1176,6 +1176,8 @@ export default class NPCManager {
    * The player has chosen "End the episode" (CA, systems/ending-check.js caEpisodeEnded): the success
    * screen and credits follow, so a queued call must not open over them. Only CA has a saved
    * "ended" state to read; SAFETYNET endings (tag, credits, aim) have none, so they are unchanged.
+   * By design the hold never lifts: after End no scripted calls, mapped chats or auto-challenges open for
+   * the rest of that game (the debrief and confirm question have already run).
    */
   _endingInProgress() {
     const ec = window.endingCheck;
