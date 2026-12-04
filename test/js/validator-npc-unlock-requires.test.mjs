@@ -79,6 +79,23 @@ test('a spec naming its own room is an ERROR, alone or inside anyOf', { skip }, 
     assertHas(errors(check(s)), 'names its own room');
 });
 
+test('a task leaf for an unlock_room or enter_room task on the same room is an ERROR', { skip }, () => {
+    for (const type of ['unlock_room', 'enter_room']) {
+        const s = clean();
+        s.objectives = [{ aimId: 'a', title: 'A', status: 'active', tasks: [
+            { taskId: 't_vault', title: 'Vault', type, targetRoom: 'vault', status: 'active' },
+            { taskId: 't_office', title: 'Office', type, targetRoom: 'office', status: 'active' }
+        ] }];
+        s.rooms.vault.npcUnlockRequires = { task: 't_vault' };
+        assertHas(errors(check(s)), 'names its own room');
+        s.rooms.vault.npcUnlockRequires = { anyOf: [{ roomUnlocked: 'office' }, { task: 't_vault' }] };
+        assertHas(errors(check(s)), 'names its own room');
+        // A task on another room does not name this one.
+        s.rooms.vault.npcUnlockRequires = { task: 't_office' };
+        assert.equal(errors(check(s)).filter(e => e.includes('names its own room')).length, 0);
+    }
+});
+
 test('a spec on an unlocked room is a WARNING', { skip }, () => {
     const s = clean();
     s.rooms.vault.locked = false;
