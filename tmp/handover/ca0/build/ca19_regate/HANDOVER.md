@@ -19,3 +19,16 @@ Checks run on the working tree before commit: validator --strict-social ca19 0 e
 - Twin validator --strict-social; test_proof5.py; bin/test-js; full Rails suite; drift check; commit ca19 graphs; git merge main first.
 - Live proof (proof_b driver at b-ca-ca19d tmp/handover/ca0/build/ca19_ab/proof_b/ca19-proofb.mjs): shots of step-away panel, monday debrief panel and Anjali bark, Niamh line on a locked-laptop path (postpone_again), headline. Save to tmp/handover/ca0/build/ca19_regate/proof/.
 - Report to CA0, leave: a reasonable tick scored "Not a flag here" (Piledocs "There's no good reason I'd get this", report finding 7; case id in the Piledocs message set, not looked up) and Verify having no next step (finding 8).
+
+## Update 2 (second agent, stopped at the context guard)
+Done and committed (branch fix/ca19-regate, merged main incl. 40df207b43/S7):
+- Dialogue review of new lines: Anjali bark, Niamh line, debrief panels all clean (no banned words, UK English). Step-away copy changed "west side" to "on the left of the room" (4414afbebc).
+- TTS: 2 new clips on ca19 (Anjali bark, Niamh) and 1 on the twin; old Niamh clip e94d24c2... + sidecar moved to tmp/delete/tts_<scenario>/; tts:wasted 0 on both (7cdb3fa499).
+- anjali_rao.ink: comment "// Synced scenario global" on VAR kit_ca19_restart_said (clears a new validator warning).
+- Generator gen_e8_e17_shells.py line 840 twin defendIntro now matches the scenario; e19/defend.json and twin top-band headline now "The inbox is sorted: ..." so the fragment/erb parity test passes (545acd377f). proof5 and test_proof5 OK; --full proof5 0 differences.
+- Validator --strict-social on ca19 and twin: 0 errors. Ink routes (before the merge): 634 routes, 0 failed. Drift check: 0 failures. No ca19 route pins Niamh's line.
+- Live proof (keyless :3421, stopped; games 16278-16282): proof dir tmp/handover/ca0/build/ca19_regate/proof/. monday_step_away_panel.png, monday_debrief_1.png (headline, 100%), monday_debrief_restart_panel.png (Darren's restart panel), monday_after_done_bark.png (Anjali bark, tts 200), niamh_niamh_line1.png (Niamh "Good catch" on the postpone_again/caught path, /tts 200). S7: ca19 completion fires (kit_ca19_done true, objective ticked, debrief opens).
+Open:
+- bin/test-js run on ff965591bd had 1 failure (fragment-erb parity, now fixed); re-run bin/test-js and the full rails suite on the final commit (a rails run started on ff965591bd is probably still going; its log is scratchpad/regate_rails.log; re-run after it ends). Also re-run tools/run-ink-routes.sh after the merge, and rubocop (no Ruby touched).
+- Known, left for CA0: Piledocs "Not a flag here" and Verify with no next step (report findings 7, 8).
+- Anjali follow-up chat after the debrief was not driven by the script (the bark and ink flag restart_said were proved instead).
