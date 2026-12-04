@@ -58,9 +58,9 @@ module BreakEscape
     before_create :set_started_at
     before_create :set_scoring_totals
     before_save :record_avatar_unlocks, if: :avatar_unlocks_changed?
-    after_commit :fire_completion_callback, if: :status_previously_changed_to_completed?
-    after_commit :fire_completion_callback, if: :task_progress_previously_changed?
-    after_commit :fire_completion_callback, if: :mission_conclusion_previously_changed?
+    # One declaration: Rails dedupes callbacks by method symbol, so three
+    # declarations with different conditions leave only the last one standing.
+    after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
     def has_progress?
@@ -81,10 +81,11 @@ module BreakEscape
     # Hacktivity's Finish button sets that status without a conclusion.
     def calculate_task_score
       concluded = mission_concluded_at.present?
+      cap = BreakEscape::ScoreBreakdown::PRE_CONCLUSION_CAP
       case mission&.scoring_mode
       when 'completion'            then concluded ? 100.0 : 0.0
-      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, 99.0].min
-      else                              raw_task_score
+      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, cap].min
+      else                              conclusion_gated? ? [raw_task_score, cap].min : raw_task_score
       end
     end
 
@@ -209,8 +210,10 @@ module BreakEscape
       client_unwritable_global_names.include?(name.to_s)
     end
 
-    # The one list of globals a client cannot write: used by merge_global_variables! (sync) and the
-    # S6 setGlobal guard, so the two cannot drift.
+    # The one list of globals a client cannot write: used by merge_global_variables! (sync), the
+    # S6 setGlobal guard and server_owned_global_name? (viaPass), so they cannot drift. Public so the
+    # validator drift test (test/unit/server_evidence_drift_test.rb) compares the validator's
+    # scenario_server_owned_globals with this real set.
     def client_unwritable_global_names
       imported_global_names + wearable_read_only_globals + # worn globals and pp_disguise
         server_credit_global_names +
@@ -294,15 +297,11 @@ module BreakEscape
     # True when the scenario defines any rfid_cloner object (presence is enough; §3.1). The
     # runtime split predicate does not trace whether a specific card is reachable from it;
     # the validator (§11) owns the sharper check.
+    # Room objects only (BreakEscape::ServerEvidence holds the shared rule).
     def scenario_has_rfid_cloner?
       return false unless scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return false unless rooms.is_a?(Hash)
 
-      rooms.each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['objects'].is_a?(Array)
-        room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
-      end
+      BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario_data)
     end
 
     # A gate splits (its NPC route unlock records the room in npcRouteRooms rather than
@@ -316,28 +315,16 @@ module BreakEscape
     # split predicate; scripts/validate_scenario.rb (check_gated_door_credit) and
     # scripts/generate_dungeon_graph.rb mirror it exactly (R3 minor 3). Change all three together.
     def gate_splits?(gate)
-      return false unless gate.is_a?(Hash)
-      pass_global = gate['playerMayPassIf']
-      return true if pass_global.present? && server_owned_global_name?(pass_global)
-      scenario_has_rfid_cloner?
+      BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
+    # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
     def gate_for_connected_room(room_id)
       return nil if room_id.blank? || !scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return nil unless rooms.is_a?(Hash)
 
-      rooms.each_value do |room|
-        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
-        room['doors'].each do |door|
-          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
-          gate = door['gate']
-          return gate if gate.is_a?(Hash) && gate['openFor'].present?
-        end
-      end
-      nil
+      BreakEscape::ServerEvidence.gate_for_connected_room(scenario_data, room_id)
     end
 
     # NPC-keyed (§3.1): true when a door into room_id has a gate.openFor naming npc_id and the
@@ -370,11 +357,7 @@ module BreakEscape
 
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
-      return false unless obj.is_a?(Hash)
-      type = obj['type'] || obj.dig('scenarioData', 'type')
-      return true if type == 'rfid_cloner'
-      contents = obj['contents']
-      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+      BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
     end
 
     # --- Gated-door credit, server-owned (GATED_DOOR_SERVER_CHECK_PLAN.md §3.3, §3.4) ---
@@ -2188,21 +2171,19 @@ module BreakEscape
       saved_change_to_status?(to: 'completed')
     end
 
-    def task_progress_previously_changed?
-      return false if saved_change_to_status?(to: 'completed')
-      # Use saved_changes.key? rather than the auto-generated predicate so this
-      # works even before the mission_concluded_at migration has been applied.
-      return false if saved_changes.key?('mission_concluded_at')
-
-      saved_change_to_tasks_completed? || saved_change_to_objectives_completed?
+    def mission_conclusion_previously_changed?
+      # Read via saved_changes.key? so this works before the mission_concluded_at
+      # migration has been applied. completion_callback_due? ORs this with the
+      # status predicate, so a save carrying both still fires once.
+      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
     end
 
-    def mission_conclusion_previously_changed?
-      # Guard: when status also changed to completed in the same save, let
-      # status_previously_changed_to_completed? own the callback to avoid double-fire.
-      return false if saved_change_to_status?(to: 'completed')
-
-      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
+    # One callback, so a save fires the host hook at most once however many of
+    # these conditions it meets: a completion (status) or a conclusion stamp.
+    # Task progress is not one of them: on_task_complete owns that.
+    def completion_callback_due?
+      status_previously_changed_to_completed? ||
+        mission_conclusion_previously_changed?
     end
 
     def fire_completion_callback
@@ -5313,10 +5294,21 @@ module BreakEscape
             return false
           end
 
-          # NPC unlock: Validate NPC has been encountered and has permission to unlock this door
+          # NPC unlock: the NPC must have been met and hold permission for this door (an unlockDoor
+          # mapping or `unlockable`). A room's npcUnlockRequires (a ServerEvidence spec) is the hard
+          # check on top, read for every NPC that can open it (SERVER_TRUST_FIX_PLAN.md S4).
           if method == 'npc'
             npc_id = attempt  # NPC id is passed as 'attempt'
-            return npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+            return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+
+            # A present key is always read: `null` is malformed and fails closed.
+            return true unless room.key?('npcUnlockRequires')
+
+            spec = room['npcUnlockRequires']
+            return true if BreakEscape::ServerEvidence.met?(self, spec)
+
+            Rails.logger.info "[BreakEscape] npcUnlockRequires unmet for #{target_id}: #{BreakEscape::ServerEvidence.unmet(self, spec).join(', ')}"
+            return false
           end
 
           unless unlock_method_matches_lock?(room['lockType'], method)
@@ -5756,12 +5748,16 @@ module BreakEscape
     end
 
     # F19: an NPC eventMapping with `unlockDoor: "<room_id>"` (or a list) lets that
-    # NPC open the door through the 'npc' unlock path when the mapping fires. The
-    # event fires on the client, so, as with completeTask and setGlobal mappings,
-    # there is no encounter check: the scenario naming the room is the permission.
+    # NPC open the door through the 'npc' unlock path when the mapping fires. Three
+    # layers (SERVER_TRUST_FIX_PLAN.md S4): the mapping is the permission; the
+    # encounter (the NPC's room was served to the player, or a headless email record,
+    # as validate_npc_unlock asks) is the sanity check; the room's npcUnlockRequires,
+    # read in validate_unlock, is the hard check. Every mapping stays: the server
+    # keys mappings by index, and a never-firing one is still the permission.
     def npc_mapping_unlocks_door?(npc_id, room_id)
       npc = find_npc_in_scenario(npc_id)
       return false unless npc
+      return false unless player_state['encounteredNPCs']&.include?(npc_id) || headless_email_npc?(npc_id)
 
       Array(npc['eventMappings']).any? do |mapping|
         mapping.is_a?(Hash) && Array(mapping['unlockDoor']).include?(room_id)
@@ -5822,79 +5818,17 @@ module BreakEscape
       self.class.scenario_npc_records(scenario_data)
     end
 
+    # BreakEscape::NpcRecords holds the list (plain Ruby, shared with ServerEvidence.npc_entries).
     def self.scenario_npc_records(data)
-      return [] unless data.is_a?(Hash)
-
-      room_npcs = []
-      rooms = data['rooms']
-      if rooms.is_a?(Hash)
-        rooms.each_value do |room|
-          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
-
-          room['npcs'].each { |npc| room_npcs << npc if npc.is_a?(Hash) }
-        end
-      end
-      room_ids = room_npcs.map { |npc| npc['id'] }
-      room_npcs + headless_npc_records(data).reject { |rec| room_ids.include?(rec['id']) }
+      BreakEscape::NpcRecords.scenario_npc_records(data)
     end
 
-    # Headless NPC records: one per social.characters entry with an emailRecord,
-    # registered with no room and no sprite so mail can reach a character whose
-    # room has not loaded (00 S8, section 9). The record's id is the character's
-    # channels.email; an entry without one has no record. phoneId "mail_only" is
-    # a phone no scenario lists, so the record never shows as a phone contact.
-    HEADLESS_PHONE_ID = 'mail_only'
+    # Headless NPC records: one per social.characters entry with an emailRecord, then the
+    # mailClient contacts with an npc id and an emailRecord (BreakEscape::NpcRecords).
+    HEADLESS_PHONE_ID = BreakEscape::NpcRecords::HEADLESS_PHONE_ID
 
     def self.headless_npc_records(data)
-      social = data.is_a?(Hash) ? data['social'] : nil
-      characters = social.is_a?(Hash) ? social['characters'] : nil
-      characters = {} unless characters.is_a?(Hash)
-
-      characters.filter_map do |_character_id, character|
-        next unless character.is_a?(Hash)
-
-        record = character['emailRecord']
-        record_id = character['channels'].is_a?(Hash) ? character['channels']['email'] : nil
-        next unless record.is_a?(Hash) && record_id.is_a?(String) && !record_id.empty?
-
-        record.merge(
-          'id' => record_id,
-          'displayName' => record['displayName'] || character['displayName'] || record_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end + headless_contact_records(data, characters)
-    end
-
-    # Ink-email correspondents: a social.mailClient.contacts entry with an `npc`
-    # id and an `emailRecord` defines a headless record under that id, with no
-    # social.characters entry. A character's record with the same id wins.
-    def self.headless_contact_records(data, characters)
-      social = data['social']
-      mail_client = social.is_a?(Hash) ? social['mailClient'] : nil
-      contacts = mail_client.is_a?(Hash) ? mail_client['contacts'] : nil
-      return [] unless contacts.is_a?(Array)
-
-      taken = characters.values.filter_map do |ch|
-        ch['channels']['email'] if ch.is_a?(Hash) && ch['emailRecord'].is_a?(Hash) && ch['channels'].is_a?(Hash)
-      end
-      contacts.filter_map do |contact|
-        next unless contact.is_a?(Hash)
-
-        record = contact['emailRecord']
-        npc_id = contact['npc']
-        next unless record.is_a?(Hash) && npc_id.is_a?(String) && !npc_id.empty? && !taken.include?(npc_id)
-
-        taken << npc_id
-        record.merge(
-          'id' => npc_id,
-          'displayName' => record['displayName'] || contact['name'] || npc_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end
+      BreakEscape::NpcRecords.headless_npc_records(data)
     end
 
     # ==========================================
@@ -8784,7 +8718,41 @@ module BreakEscape
         missing << "global:#{var}" unless player_state.dig('globalVariables', var) == true
       end
 
+      # Server trust S1: records only the server writes (rooms, flags, sign-ins, server-credited
+      # tasks). Opt-in per scenario; ServerEvidence fails closed on a malformed spec.
+      if requires.key?('evidence')
+        missing.concat(BreakEscape::ServerEvidence.unmet(self, requires['evidence']).map { |m| "evidence:#{m}" })
+      end
+
       missing
+    end
+
+    # The concludeRequires.evidence of the scenario's missionConclusion aim, or nil (server trust S1).
+    def conclusion_evidence_spec
+      self.class.conclusion_evidence_spec_in(scenario_data.is_a?(Hash) ? scenario_data['objectives'] : nil)
+    end
+
+    # From an aim list (the bulk score path plucks only scenario_data->'objectives').
+    def self.conclusion_evidence_spec_in(objectives)
+      aim = Array(objectives).find { |a| a.is_a?(Hash) && a['missionConclusion'] }
+      requires = aim.is_a?(Hash) ? aim['concludeRequires'] : nil
+      return nil unless requires.is_a?(Hash) && requires.key?('evidence')
+
+      # Any key present gates the score, even a blank or malformed value: unmet_conclude_requirements
+      # refuses such a spec for good (ServerEvidence fails closed), so the cap must hold as well.
+      spec = requires['evidence']
+      spec.nil? ? {} : spec
+    end
+
+    # Server trust S2: true while the scenario declares concludeRequires.evidence and the server
+    # has not accepted the conclusion. The score is then held at ScoreBreakdown::PRE_CONCLUSION_CAP.
+    # Runs inside complete_task!, which the viaPass credit reaches from sync_state's narrow row
+    # (no scenario_data column), so the record is made whole first; never read the attribute bare.
+    def conclusion_gated?
+      ensure_scenario_data_loaded!
+      return false if mission_concluded_at.present?
+
+      !conclusion_evidence_spec.nil?
     end
 
     # Check if flag was already submitted

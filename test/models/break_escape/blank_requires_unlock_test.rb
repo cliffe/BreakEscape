@@ -31,7 +31,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
         scenario_data: { 'startRoom' => 'hall', 'rooms' => rooms },
-        player_state: { 'currentRoom' => 'hall', 'unlockedRooms' => %w[hall opened_door], 'inventory' => [], 'encounteredNPCs' => [] }
+        player_state: { 'currentRoom' => 'hall', 'unlockedRooms' => %w[hall opened_door], 'inventory' => [], 'encounteredNPCs' => ['handler'] }
       )
     end
 
