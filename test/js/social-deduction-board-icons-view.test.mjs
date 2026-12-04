@@ -549,8 +549,8 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
 
 test('the stylesheet: one icon-size variable, 44px frames follow it, no rounding, a phone rule, no fixed widths past 390', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    assert.equal((css.match(/--ded-icon-size:\s*48px/g) || []).length, 1, 'the size is declared once');
-    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*48px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')) || true);
+    assert.equal((css.match(/--ded-icon-size:\s*32px/g) || []).length, 1, 'the size is declared once');
+    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-icon-size:\s*32px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')), 'no hard-coded icon size outside the variable');
     assert.ok(!/border-radius:\s*[1-9]/.test(css));
     assert.ok(!/box-shadow|linear-gradient|radial-gradient/.test(css));
     assert.match(css, /@media \(max-width: 699px\)/);

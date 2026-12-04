@@ -31,7 +31,7 @@ const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
 /** The icon art size in px (one source of truth beside --ded-icon-size in the icon stylesheet). */
-export const ICON_PX = 48;
+export const ICON_PX = 32; // matches the art; 48 when the 48 px art lands
 
 export const txt = (s) => displayDashes(s == null ? '' : String(s));
 

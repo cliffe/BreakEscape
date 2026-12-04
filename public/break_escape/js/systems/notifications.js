@@ -17,7 +17,7 @@ export function initializeNotifications() {
 // errors are feedback on what the player just did, so they still show at once.
 const HOLDABLE_TYPES = new Set(['info', 'success']);
 const HOLD_POLL_MS = 300;
-const CLUE_ICON_PX = 48; // clue toast icon: the icon art size
+const CLUE_ICON_PX = 32; // clue toast icon: the icon art size (48 when the 48 px art lands)
 const heldNotifications = [];
 let holdTimer = null;
 

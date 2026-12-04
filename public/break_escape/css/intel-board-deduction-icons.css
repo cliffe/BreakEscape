@@ -4,7 +4,7 @@
    The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border). */
 
 .ded-root {
-    --ded-icon-size: 48px; /* the one icon size; art is 48 px, shown at 1x here */
+    --ded-icon-size: 32px; /* the one icon size, matching the 32 px art at 1x; the 48 px art change (owner, 3 Dec) sets 48 */
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
     --ded-name-col: minmax(112px, 148px);
