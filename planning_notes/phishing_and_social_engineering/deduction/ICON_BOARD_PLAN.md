@@ -699,7 +699,7 @@ A guess is open at the call, so it never qualifies. Fits and Deduced never share
   `deduction_config['profiles']`, on a `guilty` verdict whose kind is not `ko`; anything else is dropped, and a pick on
   a repeat is ignored. **The pick is frozen with the first verdict:** a repeat (DC:366-367, :956-970) or a `ded_pv`
   resend never changes it, and `ded_pv` needs no new field because `setMark` refuses while it is pending (RT:366,
-  :751-752). The right-guilty strip (DM:998) prefers the pick when it holds with counting. Ink accusations
+  :751-752). Ink accusations
   (`accuse`/`report`/`act`) use the board's saved guilty mark as the pick (RT:362-365); if that is an old theory whose
   line does not hold, no stamp is the honest answer, not a bug.
 - **M4, retry, only under `reveal: now`.** At retry (DC:460-467) each cleared verdict's `deduced` (or nil) goes to
@@ -745,6 +745,8 @@ border at least 3:1 on `--ded-paper`; the word in `--ded-ink`. `.ded-root .ded-i
 **Strings.** Overridable `deducedStamp: 'Deduced'` (`deduction-strings.js` :28-29; schema `scenario-schema.json:2061`,
 held by `validator-social-deduction-icons-schema.test.mjs:49-55`). Fixed: `deducedFor: '<stamp> by counting: <profile
 label>'`, `deducedLive: '<stamp>: you settled it by counting.'`.
+Builder's addition (R1): the first-show announcement is prefixed with the suspect's name (`<name>. Deduced: you settled it by counting.`), because a board can hold several rows and the live line must say which suspect the stamp is for.
+Decision (R1 C5): an unstamped row's strip is unchanged; there is no "prefers the pick when it holds with counting" rule for rows without a stamp.
 
 **Tests.**
 - *Conformance* (`conformance.json`, `deduction_eval_test.rb:13-50` and `social-deduction-eval.test.mjs:69-82`): key

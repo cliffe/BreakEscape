@@ -93,7 +93,7 @@ VAR call_is_callback = false
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You rang back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
+- call_is_callback: You called back. Good. The tide bell rang at 21:13, and my sensor saw the vestry door open.
 - call_answer_seconds > 10: Took your time. The tide bell didn't: it rang at 21:13, and my sensor saw the vestry door open.
 - else: The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
 }
@@ -170,17 +170,37 @@ Fine. I'll be here. Not panicking. #exit_conversation
 -> hub
 
 === tips ===
-{ stopping:
-- Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
-  Kwame and Gwen see everything. Barmen and stewards always do.
-- The catalogue PC in the library has the forum. Who posts, and under what name.
-  Ask people to show you things. What you see counts. What they claim doesn't.
-- Bags, phones and the secretary's office hold the rest. Each takes a little work.
-  Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
-- Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
-  Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
-  Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
+// Follows progress (dialog R1 E4): the tips run in order, but once a call is made or the rite mark has passed, the
+// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip repeats.
+{ calls_made() or doom_threshold_rite:
+    { not forum: -> forum }
+    { not key: -> key }
+    -> favours
 }
+{ not talk: -> talk }
+{ not forum: -> forum }
+{ not key: -> key }
+-> favours
+
+= talk
+Start by talking. Ask members about themselves first. Once they're chatting, they'll tell you about each other.
+-> hub.choices
+
+= forum
+The catalogue PC in the library has the forum. Who posts, and under what name.
+Kwame and Gwen see everything. Barmen and stewards always do.
+Ask people to show you things. What you see counts. What they claim doesn't.
+-> hub.choices
+
+= key
+Bags, phones and the secretary's office hold the rest. Each takes a little work.
+Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
+-> hub.choices
+
+= favours
+Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
+Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
+Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
 -> hub.choices
 
 === kit_menu ===
@@ -198,7 +218,7 @@ Fine. I'll be here. Not panicking. #exit_conversation
 -> tool_bags_text
 
 === tool_bags_text ===
-Luggage locks. Your picks will do, but not with the owner sat there.
+Luggage locks. Your picks will do, but not with the owner sitting right there.
 Leave something of theirs well inside their room, not in a doorway, and step back. They'll put it away, and then it's gone.
 Gwen and Kwame keep lost property if you need another go. Or put Kwame's fridge food near them for a quick minute.
 -> hub.choices
@@ -243,7 +263,7 @@ The vestry reader wants a print. Your kit lifts one from a glass or a cup. Someb
 -> tool_office_text
 
 === tool_office_text ===
-The office takes a staff card. There's a spare in the key safe. The safe wants a code. Siobhan set it.
+The office takes a staff card, and there's a spare in the key safe. Siobhan set its code.
 People do tell callers things. Contractors leave their names on everything. Try the notice board.
 -> hub.choices
 
@@ -261,7 +281,7 @@ That row's you, under someone else's name. A print row says whose print, not who
 // The ping says they've started tidying, and the tamper toast says what moved. This line adds the
 // one thing left: the board keeps what the player wrote (FREEZE_R1 M1: one line for both branches;
 // wrong_said is kept as a var but no longer read here).
-Whatever they moved, your board still has. Mind how you go.
+Whatever they moved, your board still has. Watch yourself.
 -> hub.choices
 
 === name_menu ===
@@ -396,17 +416,21 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
 { deduction_closed:
     -> after_close
 }
-A Drowned Star in a members' lodge. That's Dagon's seal. Whoever carries one has made their choice.
-Check it against the board, then tell me what you want done.
+// The board reads the sigil, not the handler (dialog R1 B2). Coming back after "Leave it and watch" skips the intro (B3).
+{ sigil_watch:
+    Still watching it, or ready to act?
+- else:
+    A Drowned Star in a members' lodge. That's Dagon's seal. Check it against the board, then tell me what you want done.
+}
 -> sigil_choice
 
 === sigil_choice ===
 + [Leave it and watch.]
     ~ sigil_watch = true
-    Watching, then. Whoever carries it still needs naming before you go below.
+    Watching, then. Name her yourself when you're sure.
     -> hub.choices
-+ [Confront whoever carries it.] -> sigil_confront
-+ [Have it taken off them before the rite.] -> sigil_take
++ [Confront her with it.] -> sigil_confront
++ [Have it taken off her before the rite.] -> sigil_take
 
 === sigil_confront ===
 Have it put to her, in your name? It can't be taken back.
@@ -499,5 +523,5 @@ The case is closed. Go below and shut the tide gate. I'll be here, unimpressed.
 + [Signing off.] -> signing_off
 
 === signing_off ===
-Night. Mind the water. It's wetter than it looks. #exit_conversation
+Night. Watch the water. It's wetter than it looks. #exit_conversation
 -> after_close.rest
