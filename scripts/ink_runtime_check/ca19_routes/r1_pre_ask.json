@@ -1,0 +1,43 @@
+{
+  "globals": {
+    "kit_defend_done": true
+  },
+  "steps": [
+    {
+      "note": "after the inbox, before the step-away: today's lines, no restart line"
+    },
+    {
+      "set": {
+        "kit_ca19_out": false
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "IT pulled a machine"
+      ],
+      "notSaid": [
+        "quarterly",
+        "restart pending"
+      ]
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "Leo's locked screen",
+        "Restart when the machine asks"
+      ],
+      "notSaid": [
+        "Darren's still waiting",
+        "one more laptop"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}
