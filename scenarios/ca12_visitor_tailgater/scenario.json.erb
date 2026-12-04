@@ -44,7 +44,7 @@
         },
         {
           "taskId": "wear_hivis",
-          "title": "Optional: put on the courier's hi-vis",
+          "title": "Optional: take the hi-vis from Jo's kit bag and put it on (it gets you past the studio door)",
           "type": "manual",
           "optional": true,
           "status": "active"
@@ -1250,7 +1250,14 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca12_out": true
-              }
+              },
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "The studio",
+                  "message": "The kiosk has closed. Stay on the studio floor for a couple of minutes: people come and go, and someone will stop to ask you something. Say what you noticed."
+                }
+              ]
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_door_choice",
@@ -1426,7 +1433,7 @@
                 {
                   "type": "hint",
                   "title": "Jo",
-                  "message": "No uniform, no badge. Try the desk again, or talk to the guard."
+                  "message": "You are in plain clothes. Jo's kit bag, back in the training room, holds a courier's hi-vis: take it and put it on before you try the studio door."
                 }
               ]
             }

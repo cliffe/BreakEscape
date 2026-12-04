@@ -64,3 +64,17 @@ test('no stale narrated-audit lines in the ca09 debrief', () => {
         assert.ok(!/shared and written|audit could not|audit cannot|when the audit came/.test(t), d);
     }
 });
+
+test('annual: a plain Deny (or Deny and report) on the sign-in prompt is full marks, and cites nothing unseen', () => {
+    const sc = load('ca_annual_2027_defend');
+    const set = sc.social.triageSets.find((s) => s.messages.some((m) => m.id === 'e3_push_early'));
+    for (const verdict of ['delete', 'report']) {
+        for (const flags of [[], ['unrequested_mfa_push']]) {
+            const r = run(set, [{ id: 'e3_push_early', verdict, flags }]);
+            assert.equal(r.perMessage.find((m) => m.id === 'e3_push_early').score, 100, `${verdict} ${flags.length}`);
+        }
+    }
+    assert.equal(run(set, [{ id: 'e3_push_early', verdict: 'trust', flags: [] }]).perMessage.find((m) => m.id === 'e3_push_early').score, 0);
+    const text = JSON.stringify(set.messages.find((m) => m.id === 'e3_push_early'));
+    assert.ok(!/asleep|service desk access|never used/.test(text));
+});

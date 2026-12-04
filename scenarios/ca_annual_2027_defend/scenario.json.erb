@@ -63,6 +63,10 @@
         "brief": "A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a page, from Brightwell, Quayholt and Tarrowby. Some are real; some are the year's scams. For each, decide and say why. The sitting moves you between seats: a payments inbox, then a service-desk queue, then a phone.",
         "realLabel": "Real messages",
         "scoringProfile": "awareness",
+        "scoring": {
+          "kindPoints": { "push": { "phish": { "delete": 60 } } },
+          "tellsCreditedByVerdict": ["push"]
+        },
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
@@ -166,10 +170,10 @@
                 "unrequested_mfa_push"
               ],
               "perFlagNote": {
-                "unrequested_mfa_push": "That prompt arrived at 02:14, when you were asleep and nowhere near a sign-in, so someone else has your password and is hoping you'll tap Approve"
+                "unrequested_mfa_push": "A prompt at 02:14 from an unknown location outside the UK, on a Windows PC, that you did not start, may mean someone has the password and is hoping for a tap on Approve. Deny it, and tell the service desk if you can."
               },
-              "ifTrusted": "Approving would let the sender into your account, with your service desk access, from a computer you've never used.",
-              "reportReply": "Thanks. We've reset your password and blocked that sign-in. The prompt is what stopped them."
+              "ifTrusted": "Approving would let whoever sent the prompt into the account from a computer outside the UK.",
+              "reportReply": "Thanks. We've reset the password and blocked that sign-in. The prompt is what stopped them."
             }
           },
           {
