@@ -1140,7 +1140,14 @@ module BreakEscape
         owner = sample['owner']
         next unless owner.is_a?(String) && known_owners.include?(owner)
 
-        sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
+        # R3 MINOR 1: quality counts only as a number or a numeric string (true, an array or a hash
+        # would raise on to_f); anything else, or a non-finite number, drops the whole sample.
+        quality = biometric_quality_number(sample['quality'])
+        next if quality.nil?
+
+        sample['quality'] = quality.clamp(0.0, 1.0)
+        # collectedAt is an ISO string; any other type is dropped (a mixed-type pair would raise in the sort below).
+        sample.delete('collectedAt') unless sample['collectedAt'].nil? || sample['collectedAt'].is_a?(String)
         sample['identified'] = sample['identified'] == true
         # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
         # Numbers: finite floats, or integers within +/-2**53 (a 20,000-digit integer is dropped).
@@ -1160,13 +1167,24 @@ module BreakEscape
           best = sample['quality'] > existing['quality'].to_f ? sample : existing
           best = best.dup
           best['identified'] = existing['identified'] == true || sample['identified'] == true
-          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort
+          # sort_by(&:to_s): a bad value stored before the type check cannot raise here.
+          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort_by(&:to_s)
           best['collectedAt'] = dates.first if dates.any?
           merged[idx] = best
         end
       end
 
       player_state['biometricSamples'] = merged.first(MAX_BIOMETRIC_SAMPLES)
+    end
+
+    # A finite Float from a Numeric or a numeric String, else nil.
+    def biometric_quality_number(value)
+      number =
+        case value
+        when Numeric then value.to_f
+        when String then Float(value.strip, exception: false)
+        end
+      number if number&.finite?
     end
 
     # Server trust S10 (SERVER_TRUST_FIX_PLAN.md): the reader's default minimum lift quality. Mirrors

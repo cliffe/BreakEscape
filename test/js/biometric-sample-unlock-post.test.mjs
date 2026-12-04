@@ -163,3 +163,15 @@ test('requiresSample: a network error says it could not reach the reader, and op
     assert.ok(alerts.some(a => a[1] === 'error' && /Couldn't reach the reader/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!alerts.some(a => /rejected the print/.test(a[0])), JSON.stringify(alerts));
 });
+
+// R3 n1: a 5xx on a requiresSample lock is the server being down, not the reader rejecting the print
+test('requiresSample: a 5xx answer reads as a reader/network problem, not a rejected print', async () => {
+    reset(Object.assign(new Error('API Error: 500'), { status: 500, body: {} }));
+    const o = object({ requiresSample: true });
+    handleUnlock(o, 'object');
+    globalThis.__accept(sampleForServer(LIFT));
+    await settle();
+    assert.equal(o.scenarioData.locked, true);
+    assert.ok(alerts.some(a => a[1] === 'error' && /Couldn't reach the reader/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(!alerts.some(a => /rejected the print/.test(a[0])), JSON.stringify(alerts));
+});

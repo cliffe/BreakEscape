@@ -241,6 +241,69 @@ module BreakEscape
       assert_operator game.player_state['biometricSamples'].to_json.length, :<, 1000
     end
 
+    # R3 MINOR 1: a hand-made sample with a bad type is refused (422), never a 500
+
+    { 'true' => true, 'an array' => [1], 'a hash' => { 'a' => 1 }, 'a non-numeric string' => 'high',
+      'a string NaN' => 'NaN' }.each do |name, bad|
+      test "POST /unlock: quality as #{name} is a 422, not a 500, and nothing is stored" do
+        game = build
+        bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7).merge(quality: bad)])
+        assert_object_refused(game, 'signing_case')
+        assert_empty Array(game.reload.player_state['biometricSamples'])
+      end
+    end
+
+    test 'POST /unlock: a numeric-string quality is still accepted' do
+      game = build
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', '0.7')])
+      assert_response :success, response.body
+      assert_in_delta 0.7, game.reload.player_state['biometricSamples'].first['quality']
+    end
+
+    test 'POST /unlock: collectedAt of another type is dropped, and a mixed pair does not 500' do
+      game = build(samples: [{ 'owner' => 'Cat', 'quality' => 0.3, 'collectedAt' => '2026' }])
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7).merge(collectedAt: 5)])
+      assert_response :success, response.body
+      kept = game.reload.player_state['biometricSamples'].first
+      assert_equal '2026', kept['collectedAt']
+      assert_in_delta 0.7, kept['quality']
+    end
+
+    test 'POST /unlock: a stored collectedAt: true cannot make later honest posts 500' do
+      game = build(samples: [{ 'owner' => 'Cat', 'quality' => 0.3, 'collectedAt' => true }])
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7)])
+      assert_response :success, response.body
+      assert_equal '2026-12-04T10:00:00Z', game.reload.player_state['biometricSamples'].first['collectedAt']
+    end
+
+    test 'POST /unlock: collectedAt: true on a first post is not stored' do
+      game = build
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7).merge(collectedAt: true)])
+      assert_response :success, response.body
+      assert_not game.reload.player_state['biometricSamples'].first.key?('collectedAt')
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.8)])
+      assert_response :success, response.body
+    end
+
+    test 'sync_state: bad quality and collectedAt types never 500' do
+      game = build
+      [true, [1], { 'a' => 1 }, 'x'].each do |bad|
+        put sync_state_game_url(game), params: { biometricSamples: [sample('Cat', 0.7).merge(quality: bad)] }, as: :json
+        assert_response :success, response.body
+      end
+      assert_empty Array(game.reload.player_state['biometricSamples'])
+      put sync_state_game_url(game), params: { biometricSamples: [sample('Cat', 0.3).merge(collectedAt: '2026')] }, as: :json
+      put sync_state_game_url(game), params: { biometricSamples: [sample('Cat', 0.7).merge(collectedAt: 5)] }, as: :json
+      assert_response :success, response.body
+      assert_equal '2026', game.reload.player_state['biometricSamples'].first['collectedAt']
+    end
+
+    test 'sync_state: a stored collectedAt: true does not 500 a later sync' do
+      game = build(samples: [{ 'owner' => 'Cat', 'quality' => 0.3, 'collectedAt' => true }])
+      put sync_state_game_url(game), params: { biometricSamples: [sample('Cat', 0.7)] }, as: :json
+      assert_response :success, response.body
+    end
+
     # Second step: the re-posted sample is merged and checked again
 
     test 'a requiresSample lock with a second step: the sample rides both posts, and nothing opens until both agree' do
@@ -372,7 +435,7 @@ module BreakEscape
 
     test 'm09 plan_cabinet: its 0.5 threshold is enforced on the real object' do
       m09 = shipped('m09_digital_archaeology')
-      game = build(scenario: m09, rooms: [m09['startRoom'], 'restricted_stacks'])
+      game = build(scenario: m09, rooms: [m09['startRoom'], 'restricted_stacks', 'restricted_cage'])
       bio_unlock(game, 'object', 'plan_cabinet', [sample('Margaret Sorensen', 0.49, room: 'restricted_stacks')])
       assert_object_refused(game, 'plan_cabinet')
       bio_unlock(game, 'object', 'plan_cabinet', [sample('Margaret Sorensen', 0.5, room: 'restricted_stacks')])

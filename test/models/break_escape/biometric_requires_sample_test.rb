@@ -88,12 +88,38 @@ module BreakEscape
       game.merge_biometric_samples!([{ 'owner' => 'Ann', 'quality' => 0.7, 'id' => huge, 'rating' => huge,
                                        'ownerName' => Float::NAN, 'surface' => Float::INFINITY,
                                        'sourceRoomId' => -Float::INFINITY, 'pattern' => 2**53 + 1,
-                                       'collectedAt' => 12, 'sourceObjectId' => 0.25 }])
+                                       'ownerId' => 12, 'collectedAt' => 12, 'sourceObjectId' => 0.25 }])
       kept = game.player_state['biometricSamples'].first
       %w[id rating ownerName surface sourceRoomId pattern].each { |k| assert_not kept.key?(k), "#{k} should be dropped" }
-      assert_equal 12, kept['collectedAt']
+      assert_equal 12, kept['ownerId']
+      assert_not kept.key?('collectedAt'), 'collectedAt is kept only as a string'
       assert_in_delta 0.25, kept['sourceObjectId'], 1e-12
       assert_operator JSON.generate(kept).length, :<, 500
+    end
+
+    test 'quality counts only as a finite number or numeric string; others drop the sample (R3 MINOR 1)' do
+      scenario = { 'startRoom' => 'lobby', 'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [
+        { 'type' => 'notes', 'id' => 'n', 'hasFingerprint' => true, 'fingerprintOwner' => 'Ann' }
+      ] } } }
+      [true, false, [1], { 'a' => 1 }, 'high', 'NaN', Float::NAN, 10**5000].each do |bad|
+        game = Game.new(scenario_data: scenario, player_state: {})
+        game.merge_biometric_samples!([{ 'owner' => 'Ann', 'quality' => bad }])
+        assert_empty Array(game.player_state['biometricSamples']), "quality #{bad.inspect[0, 20]} should drop the sample"
+      end
+      game = Game.new(scenario_data: scenario, player_state: {})
+      game.merge_biometric_samples!([{ 'owner' => 'Ann', 'quality' => '0.7' }])
+      assert_in_delta 0.7, game.player_state['biometricSamples'].first['quality']
+    end
+
+    test 'a stored non-string collectedAt does not raise when merged with a string (R3 MINOR 1)' do
+      scenario = { 'startRoom' => 'lobby', 'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [
+        { 'type' => 'notes', 'id' => 'n', 'hasFingerprint' => true, 'fingerprintOwner' => 'Ann' }
+      ] } } }
+      game = Game.new(scenario_data: scenario, player_state: { 'biometricSamples' => [
+        { 'owner' => 'Ann', 'quality' => 0.2, 'collectedAt' => true }
+      ] })
+      game.merge_biometric_samples!([{ 'owner' => 'Ann', 'quality' => 0.6, 'collectedAt' => '2026-01-01' }])
+      assert_equal '2026-01-01', game.player_state['biometricSamples'].first['collectedAt']
     end
 
     test 'the client trims a sample to exactly the fields the server keeps' do

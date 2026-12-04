@@ -8001,7 +8001,7 @@ def check_biometric_requires_sample(json_data)
     if lock_keys.size == 2 && lock_keys.first == 'rooms'
       counted = (required - missing).flat_map { |o| owner_keys[o] }
       if counted.all? { |k| k.first(2) == lock_keys }
-        issues << "❌ ERROR: #{at}: every print for #{required.join(', ')} sits inside room '#{lock_keys[1]}' itself, which the server counts only once that room is reached, so the lock can never pass."
+        issues << "❌ ERROR: #{at}: every print for #{(required - missing).join(', ')} sits inside room '#{lock_keys[1]}' itself, which the server counts only once that room is reached, so the lock can never pass."
         next
       end
       room_id = lock_keys[1].to_s

@@ -67,8 +67,8 @@ export async function notifyServerUnlock(lockable, type, method, sample) {
             }
             console.error(`Failed to notify server of ${method} unlock:`, error);
             // S10 R2 n4: a request that never got an HTTP answer (no status) on a lock that needs the
-            // server's word is a network problem, not a rejected print; say so apart from a 422.
-            if (method === 'biometric' && sample && (!error || error.status == null) && lockRequiresSample(lockable)) {
+            // server's word (or a 5xx, which a retry will not change) is a reader/network problem, not a rejected print; say so apart from a 422.
+            if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
                 return { success: false, networkError: true };
             }
         }
