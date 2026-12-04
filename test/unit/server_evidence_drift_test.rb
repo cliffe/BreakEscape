@@ -28,7 +28,7 @@ module BreakEscape
     # The real Game: an unsaved row built from the scenario and run through the creation steps that
     # derive the server-owned names (prepare_scenario_data!, resolve_imported_globals with no player,
     # so no carry-over lookup, then initialize_player_state, which seeds every memo). The sets come
-    # from Game#server_owned_global_names and #server_completed_only_task_ids, the methods the
+    # from Game#client_unwritable_global_names and #server_completed_only_task_ids, the methods the
     # server consults, so a change to how Game derives either shows here.
     def real_game(data)
       game = Game.new(scenario_data: data.deep_dup, player_state: {})
@@ -51,7 +51,7 @@ module BreakEscape
         name = file.sub("#{ROOT}/", '')
         owned = scenario_server_owned_globals(data)
         game = real_game(data)
-        expected = game.server_owned_global_names.map(&:to_s).to_set
+        expected = game.client_unwritable_global_names.map(&:to_s).to_set
         bad << "#{name}: server-owned globals differ (validator only: #{(owned - expected).to_a.sort}, Game only: #{(expected - owned).to_a.sort})" if owned != expected
 
         tasks = scenario_server_completed_only_tasks(data)
@@ -92,7 +92,7 @@ module BreakEscape
       }
       owned = scenario_server_owned_globals(data)
       game = real_game(data)
-      assert_equal game.server_owned_global_names.map(&:to_s).to_set, owned
+      assert_equal game.client_unwritable_global_names.map(&:to_s).to_set, owned
       assert_includes owned, 'm06_assets_seized'
       assert_includes owned, 'm06_completed'
       assert_includes owned, 'renamed'

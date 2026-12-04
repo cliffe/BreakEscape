@@ -1827,6 +1827,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
       "locked": true,
       "lockType": "rfid",
       "requires": "stacks_release",
+      "npcUnlockRequires": { "task": "submit_catalogue_flag" },
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.4,
       "connections": {
@@ -1941,6 +1942,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
       "locked": true,
       "lockType": "rfid",
       "requires": "stacks_card",
+      "npcUnlockRequires": [ { "roomReached": "restricted_stacks" }, { "serverGlobal": { "name": "m03_victoria_fate", "equals": "recruited" } } ],
       "ambientSound": "server_room_ventilation",
       "ambientVolume": 0.5,
       "connections": {
@@ -2176,6 +2178,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
       "passwordHint": "No code to find. Finish the ledger and take the Recruiter's call; HaX opens this door after it.",
       "showHint": true,
       "requires": "<%= office_code %>",
+      "npcUnlockRequires": { "roomReached": "restricted_cage" },
       "connections": {
         "east": "restricted_stacks"
       },

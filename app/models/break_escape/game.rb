@@ -207,16 +207,20 @@ module BreakEscape
     # global. The same union the viaPass check uses (§3.3a).
     def server_owned_global_name?(name)
       return false if name.blank?
-      server_owned_global_names.include?(name.to_s)
+      client_unwritable_global_names.include?(name.to_s)
     end
 
-    # The union server_owned_global_name? tests against. Public so the validator drift test
-    # (test/unit/server_evidence_drift_test.rb) compares the validator's set with this real one.
-    def server_owned_global_names
-      worn_global_names + imported_global_names + server_credit_global_names +
+    # The one list of globals a client cannot write: used by merge_global_variables! (sync), the
+    # S6 setGlobal guard and server_owned_global_name? (viaPass), so they cannot drift. Public so the
+    # validator drift test (test/unit/server_evidence_drift_test.rb) compares the validator's
+    # scenario_server_owned_globals with this real set.
+    def client_unwritable_global_names
+      imported_global_names + wearable_read_only_globals + # worn globals and pp_disguise
+        server_credit_global_names +
         server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
         server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
         server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
+        deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -976,11 +980,7 @@ module BreakEscape
       # Imported globals, the worn globals with pp_disguise (Wearables: only POST wear writes
       # them), and the gated-door credit globals (GATED_DOOR §3.4: only the server's creditOnPass
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
-      read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
-      read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
-      read_only += server_doom_global_names # doom bar: [] without it
-      read_only += server_lure_global_names # LJ-B: a serverJudge lure's landed global; [] without one
-      read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
+      read_only = client_unwritable_global_names
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       variables.each do |key, value|
@@ -5976,7 +5976,7 @@ module BreakEscape
       }
 
       # Process onComplete actions
-      process_task_completion(task)
+      process_task_completion(task, trusted: trusted)
 
       # skipsOnComplete: the story closes these tasks as this one completes (trusted skips, from
       # scenario_data only). Before the aim check, so the aim can complete with the gaps.
@@ -7556,7 +7556,7 @@ module BreakEscape
             task_state['status']      = 'completed'
             task_state['completedAt'] = Time.current.iso8601
             # process_task_completion expects aimId on the task hash
-            process_task_completion(task.merge('aimId' => aim_id))
+            process_task_completion(task.merge('aimId' => aim_id), trusted: true)
             check_aim_completion(aim_id)
             self.tasks_completed = (self.tasks_completed || 0) + 1 unless task_unscored?(task)
             completed_tasks << task_id
@@ -7728,7 +7728,9 @@ module BreakEscape
     end
 
     # Process task.onComplete actions
-    def process_task_completion(task)
+    # trusted: is required so every caller states it. A completion that came from a client POST
+    # is untrusted and may not write a server-owned global (S6); server paths pass true.
+    def process_task_completion(task, trusted:)
       return unless task['onComplete']
 
       if task['onComplete']['unlockTask']
@@ -7739,7 +7741,7 @@ module BreakEscape
         unlock_objective_aim!(task['onComplete']['unlockAim'])
       end
 
-      apply_task_set_globals!(task)
+      apply_task_set_globals!(task, trusted: trusted)
     end
 
     # task.onComplete.setGlobal, applied here as well as on the client
@@ -7747,7 +7749,7 @@ module BreakEscape
     # client's sync is lost (E3). The values come from the scenario, never the
     # request, and only for globals the scenario declares in globalVariables.
     # The caller saves.
-    def apply_task_set_globals!(task)
+    def apply_task_set_globals!(task, trusted:)
       set_global = task.dig('onComplete', 'setGlobal')
       return unless set_global.is_a?(Hash)
 
@@ -7759,6 +7761,10 @@ module BreakEscape
         name = name.to_s
         if imported_global?(name)
           Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is an imported (read-only) global; not applied"
+          next
+        end
+        if !trusted && server_owned_global_name?(name)
+          Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is server-owned; not applied on an untrusted completion"
           next
         end
         unless declared.key?(name)

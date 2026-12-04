@@ -413,7 +413,7 @@ if complete_opts.any? || flag_opts.any?
     end
     ps = g.player_state # re-fetch: save! can hand back a fresh copy
     ps['objectivesState']['tasks'][tid] = (ps['objectivesState']['tasks'][tid] || {}).merge('status' => 'completed', 'completedAt' => Time.current.iso8601)
-    g.send(:process_task_completion, task)
+    g.send(:process_task_completion, task, trusted: true) # operator head start stands in for a server completion
     g.send(:check_aim_completion, task['aimId'])
     g.send(:recheck_pending_mission_conclusions!)
     g.tasks_completed = (g.tasks_completed || 0) + 1
