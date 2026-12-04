@@ -176,11 +176,11 @@
     min-height: 44px;
     padding: 0 4px;
     border-radius: 0;
-    /* a 9-slice, so the 2 px edge of the 44x20 art stays 2 px art pixels drawn at 2x (4 px) instead of being stretched with the chip */
+    /* a 9-slice, so the 2 px edge of the 44x20 art stays 2 px art pixels, scaled with the board like the tile frames (2 px at 1x, 4 px at 2x), instead of being stretched with the chip */
     box-sizing: border-box;
     border-style: solid;
-    border-width: 4px;
-    border-image: url('../assets/icons/deduction/chip-no.png') 2 fill / 4px stretch;
+    border-width: calc(var(--ded-icon-size) / 24);
+    border-image: url('../assets/icons/deduction/chip-no.png') 2 fill / calc(var(--ded-icon-size) / 24) stretch;
     image-rendering: pixelated;
 }
 .ded-root .ded-no-word { font-size: 16px; line-height: 24px; color: var(--ded-paper); white-space: nowrap; image-rendering: pixelated; }

@@ -688,6 +688,11 @@ test('wiring: the ResizeObserver re-fits on a width change, not on an equal widt
         // a layout: 1100 wide, the 1x columns overflow at 700
         setWidth(body, 1100);
         Object.defineProperty(body, 'scrollWidth', { value: 1100, configurable: true });
+        // a re-render fits the NEW wrap on its own, with no observer callback: fitBoard must run after the wrap is appended
+        // (a detached wrap has no parent to measure, so it would stay 1x and the observer's key would hide the miss)
+        scene._deduction.render();
+        assert.ok(wrap().classList.contains('ded-2x'), 'a re-render with no observer callback is fit after the append: 2x');
+        wrap().classList.remove('ded-2x');
         ro.cb();
         assert.ok(wrap().classList.contains('ded-2x'), 'the width changed to 1100 and fits: 2x');
         setWidth(body, 700); Object.defineProperty(body, 'scrollWidth', { value: 900, configurable: true });
@@ -700,6 +705,29 @@ test('wiring: the ResizeObserver re-fits on a width change, not on an equal widt
         scene._deduction.destroy();
         assert.ok(ro.disconnected, 'destroy() disconnects the ResizeObserver');
         assert.equal(body._dedWatchOff, null);
+    } finally { delete globalThis.ResizeObserver; }
+});
+
+test('wiring: the re-fit observers stop when the view leaves the icon board (text view, and showView to a non-board view)', async () => {
+    const ros = fakeObservers();
+    try {
+        for (const leave of ['text', 'retry']) {
+            const { social, globals } = pub(['a_okafor_pass']);
+            const { scene } = await open({ social, globals });
+            const body = scene.container.querySelector('.ded-icons').parentElement;
+            const ro = ros.filter((r) => r.observed.includes(body)).pop();
+            assert.ok(ro && !ro.disconnected, 'the icon board is being watched');
+            if (leave === 'text') {
+                scene._deduction.social.deduction.boardView = 'text';
+                scene._deduction.render();
+                assert.ok(!scene.container.querySelector('.ded-icons'), 'the text view replaced the icon board');
+                assert.ok(ro.disconnected, 'renderDeductionBoard (text view) stops the icon board watchers');
+            } else {
+                scene._deduction.showView('retry');
+                assert.ok(ro.disconnected, 'showView to a non-board view stops the icon board watchers');
+            }
+            assert.equal(body._dedWatchOff, null);
+        }
     } finally { delete globalThis.ResizeObserver; }
 });
 
