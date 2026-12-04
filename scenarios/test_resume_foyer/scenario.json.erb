@@ -1,0 +1,156 @@
+{
+  "scenario_id": "test_resume_foyer",
+  "scenario_name": "Test: Resume into the foyer",
+  "scenario_brief": "Throwaway engine test (lodge spike S0d). An outdoor quay (the start room) holds the phone contacts and a walking net-mender; a one-way gate door leads into the foyer; a vestry lies beyond. Reload in the foyer and the player resumes there; a knock-out respawns at the foyer, or at the vestry once the player has been there. Nothing to solve.",
+  "endGoal": "Walk into the foyer, then the vestry.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "quay",
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": { "test_door_never_set": false, "test_inside": false, "test_gone_below": false, "test_briefed": false, "test_desk_wary": false },
+  <%# E-SP: a reload resumes in the foyer once inside, in the vestry once below (the last entry that holds wins);
+      a KO respawns at the same two places. The foyer point is two tiles in from the south door. %>
+  "resumeSpawn": [
+    { "room": "foyer", "x": 2.0, "y": 6.0, "whenGlobal": "test_inside" },
+    { "room": "vestry", "x": 4.0, "y": 4.0, "whenGlobal": "test_gone_below" }
+  ],
+  "combat": {
+    "respawnCheckpoint": [
+      { "room": "foyer", "x": 2.0, "y": 6.0, "whenGlobal": "test_inside" },
+      { "room": "vestry", "x": 4.0, "y": 4.0, "whenGlobal": "test_gone_below" }
+    ]
+  },
+  "objectives": [
+    { "aimId": "enter", "title": "Go inside", "description": "Walk into the foyer. The door will not let you back out.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_foyer", "title": "Enter the foyer", "type": "enter_room", "targetRoom": "foyer", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [ "test_rf_handler" ],
+      "observations": "Your handler is on speed dial."
+    }
+  ],
+  "rooms": {
+    "quay": {
+      "type": "room_lw_records",
+      "door_sign": "Quay",
+      "connections": { "north": "foyer" },
+      "npcs": [
+        {
+          "id": "test_rf_handler",
+          "displayName": "Handler",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/test_resume_foyer/ink/test_rf_handler.ink.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "brief_call",
+            "ring": { "untilAnswered": true, "onMissed": "callback" },
+            "callLabel": "Lodge desk, secure",
+            "skipIfGlobal": "test_briefed"
+          }
+        },
+        {
+          "id": "test_rf_desk_line",
+          "displayName": "Siobhan's desk line",
+          "npcType": "phone",
+          "phoneId": "lodge_phone",
+          "storyPath": "scenarios/test_resume_foyer/ink/test_rf_desk_line.ink.json",
+          "currentKnot": "start",
+          "call": { "knot": "desk_call", "when": "!globalVars.test_desk_wary", "unavailable": "no_answer" }
+        },
+        {
+          "id": "test_rf_mender",
+          "displayName": "Net-mender",
+          "npcType": "person",
+          "position": { "x": 4, "y": 3 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/test_resume_foyer/ink/test_rf_mender.ink.json",
+          "currentKnot": "start",
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 60,
+              "pauseForPlayer": false,
+              "waypoints": [
+                { "x": 3, "y": 3, "dwellTime": 1000 },
+                { "x": 7, "y": 3, "dwellTime": 1000 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        }
+      ],
+      "objects": [
+        { "type": "notes", "id": "quay_notice", "name": "Notice", "position": { "x": 3, "y": 6 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "Go north. The door only opens inward." }
+      ]
+    },
+    "foyer": {
+      "type": "room_lw_ceo",
+      "door_sign": "Foyer",
+      "connections": { "south": "quay", "north": "vestry" },
+      <%# The one-way door (S0a): playerMayPassIf names a global nothing sets. %>
+      "doors": [
+        { "connectedRoom": "quay", "direction": "south",
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_door_never_set" } }
+      ],
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "foyer_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You are in. The lodge phone is on the desk." },
+        { "type": "phone", "id": "lodge_phone", "name": "Lodge phone", "takeable": false,
+          "position": { "x": 6.3, "y": 2.2 }, "phoneId": "lodge_phone", "npcIds": [ "test_rf_desk_line" ],
+          "observations": "The lodge's desk phone." }
+      ]
+    },
+    "vestry": {
+      "type": "room_lw_records",
+      "door_sign": "Vestry",
+      "connections": { "south": "foyer" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "vestry_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You have gone below." }
+      ]
+    }
+  },
+  "triggers": [
+    {
+      "id": "t_rf_inside",
+      "on": "room_entered:foyer",
+      "once": true,
+      "actions": [
+        { "type": "set_global", "key": "test_inside", "value": true },
+        { "type": "hint", "title": "The door", "message": "The door booms shut behind you." }
+      ]
+    },
+    {
+      "id": "t_rf_below",
+      "on": "room_entered:vestry",
+      "once": true,
+      "actions": [
+        { "type": "set_global", "key": "test_gone_below", "value": true }
+      ]
+    }
+  ]
+}

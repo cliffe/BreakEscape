@@ -15,6 +15,18 @@
       "optional": false
     },
     {
+      "id": "sc1_dining",
+      "label": "Dining room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "your_phone",
+      "label": "Your phone",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "lock_sc1_library_desk",
       "label": "Library desk<br/>Key lock",
       "kind": "lock",
@@ -45,12 +57,6 @@
       "optional": false
     },
     {
-      "id": "sc1_dining",
-      "label": "Dining room",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "sc1_library",
       "label": "Library",
       "kind": "room",
@@ -61,6 +67,16 @@
     {
       "from": "door_sc1_study",
       "to": "sc1_study",
+      "soft": false
+    },
+    {
+      "from": "sc1_dining",
+      "to": "your_phone",
+      "soft": false
+    },
+    {
+      "from": "your_phone",
+      "to": "door_sc1_study",
       "soft": false
     },
     {

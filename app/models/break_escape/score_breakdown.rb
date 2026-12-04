@@ -150,6 +150,9 @@ module BreakEscape
         aims.each do |aim|
           Array(aim['tasks']).each do |task|
             next unless task.is_a?(Hash)
+            # scored: false (cult penalty plan E-A1): out of total_tasks and tasks_completed, so out of every
+            # count here too, and the objectives share agrees with the stored counters.
+            next if task['scored'] == false
 
             optional = task['optional'] == true || aim['optional'] == true
             state = task_states.dig(task['taskId'], 'status')

@@ -2,9 +2,10 @@
 // The handler, a phone contact in the player's phone. Deep, slow, dry and deadpan (d12): a man in his
 // fifties whom nothing uncanny impresses. No speaker prefix on a phone contact's lines; each at most 25 words.
 // An opening-room NPC for DL8: he grants no fact and gives no code.
-// - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Six lines,
+// - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Seven lines,
 //   one fact each (P1 part 2): the hook first (a callback or a slow answer prefixes it, it adds no line), who you
-//   are, the five and the case board, how to name, the tide, and the board's marks are only notes. The joke is
+//   are, the five and the case board, how to name, the tide, the gauge's three marks (CULT_PENALTY §5, DAGON §2.9 C10),
+//   and the board's marks are only notes. The joke is
 //   the "Go on." reply (LODGE_WAVE1_R1 m3). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set
 //   eh_briefing_done (the tide bar's showWhen and drift start) by tag and by ~.
@@ -14,10 +15,10 @@
 //   someone." reports (a confirm per member, "Not yet" first).
 // - sigil: offered once the sigil cell is held and Harriet has no verdict (§8.3). BOARD_HINT_R1 A4: the knot no
 //   longer names her before a call (the file leak d15=b accepted is unchanged); the confirms still name her.
-// - plain_offer / plain_read (BOARD_HINT_R1 M3): the handler offers a plain reading of the profiles 20 minutes after
-//   the brief, or after a wrong name or a vouch for a cultist (lodge_hint_offered, a client global; the scenario's
-//   timer and eventMappings set it). Asking sets lodge_hint_taken, which also shows the board's cult-sign star
-//   (showMarked). Asking costs nothing.
+// - wrong_call_look (ICON_BOARD_PLAN §3, C8): the plain reading retired, since the board's key is the plain reading.
+//   After the first wrong name or vouch for a cultist (lodge_hint_offered, a client global the scenario's
+//   eventMappings set) the handler sends one timed text on how to look (the text itself, no knot: a knot named by a
+//   timed text runs only when its notification is clicked, so a knot line never reached a player who just opened the phone). It names no one.
 // - close_check: "I'm ready to go below." shows whenever the case is open (F-033); with no call made and the
 //   rite mark not passed it answers one line; else warned, the stay option first ("One moment" when everyone has a
 //   verdict, "Name someone first" past the rite, else "Not yet"; no deadline, LODGE_RECKLESS_FIX_R1 M2);
@@ -61,9 +62,8 @@ VAR sigil_watch = false
 VAR last_unnamed = -1
 VAR wrong_said = false
 VAR rite_said = false
-// Synced scenario globals (client-owned): the offer and the plain reading (BOARD_HINT_R1 M1, M3)
+// Synced scenario global (client-owned): set on the first wrong name or vouch for a cultist (BOARD_HINT_R1 M1)
 VAR lodge_hint_offered = false
-VAR lodge_hint_taken = false
 // Written by the engine on every call (README_ink_best_practices "How the call came about")
 VAR call_answer_seconds = 0
 VAR call_is_callback = false
@@ -105,6 +105,7 @@ VAR call_is_callback = false
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast. #delivery: slow, dry
+Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -124,6 +125,7 @@ As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. The case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. Every wrong name brings the tide in fast.
+Three marks on your gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite's begun.
 ~ eh_briefing_done = true
 // The brief has said the count and the notes line: the hub's status line waits for a change (R2-m5).
 ~ last_unnamed = 5
@@ -160,7 +162,6 @@ Start at the board. Mark it all you like. Marks are only notes. #set_global:eh_b
 + {not deduction_closed and se_intel_lodge_quayle_have_2 and deduction_verdict_ded_l_quayle == "" and not named_quayle} [About the sigil.] -> sigil
 + {not deduction_closed} [I'm ready to go below.] -> close_check
 + {not deduction_closed} [Where do I start?] -> tips
-+ {not deduction_closed and not lodge_hint_taken and (lodge_hint_offered or deduction_wrong_calls > 0 or deduction_missed > 0)} [Read me the profiles plainly.] -> plain_read
 + {not deduction_closed} [How does the kit work?] -> kit_menu
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
 
@@ -175,10 +176,10 @@ Fine. I'll be here. Not panicking. #exit_conversation
 - The catalogue PC in the library has the forum. Who posts, and under what name.
   Ask people to show you things. What you see counts. What they claim doesn't.
 - Bags, phones and the secretary's office hold the rest. Each takes a little work.
-  Read the profiles on the board closely. Some signs are shared, so check exactly what each profile asks for.
+  Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
 - Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
   Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
-  Hold each of them up against the profiles. What you've seen beats what you've heard. That's all my wisdom.
+  Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
 }
 -> hub.choices
 
@@ -261,26 +262,6 @@ That row's you, under someone else's name. A print row says whose print, not who
 // one thing left: the board keeps what the player wrote (FREEZE_R1 M1: one line for both branches;
 // wrong_said is kept as a var but no longer read here).
 Whatever they moved, your board still has. Mind how you go.
--> hub.choices
-
-=== plain_offer ===
-{ deduction_closed:
-    -> after_close
-}
-{ lodge_hint_taken:
-    -> hub.choices
-}
-// The timed message itself says the offer ("If the profiles read like scripture, ask me. ..."); this adds the price.
-~ lodge_hint_offered = true
-It costs you nothing. Not even tide. #set_global:lodge_hint_offered:true
--> hub.choices
-
-=== plain_read ===
-Plainly, then. Sworn: anyone carrying the Drowned Star sigil. That one sign is the whole test.
-Scribe: the DeepOne handle and a Codex leaf, or a copy of one. Both. The handle on its own proves nothing.
-Tidemarked: the wave tattoo and the vestry door at 21:13. Both again. One without the other proves nothing.
-~ lodge_hint_taken = true
-I've starred the circle's signs on your board. A star is a sign, not a verdict. #set_global:lodge_hint_taken:true
 -> hub.choices
 
 === name_menu ===
@@ -483,6 +464,7 @@ Your call, then.
     -> hub.choices
 }
 Once you go below, there's no coming back up to ask questions. Any of the circle you haven't named will be down there.
+Make too many mistakes tonight and there'll be nothing left to stop.
 { unnamed_count() > 0:
     Some faces on the board still have no verdict. Leaving someone alone can be the right call.
 }

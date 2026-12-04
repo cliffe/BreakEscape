@@ -17,6 +17,7 @@ export function initializeNotifications() {
 // errors are feedback on what the player just did, so they still show at once.
 const HOLDABLE_TYPES = new Set(['info', 'success']);
 const HOLD_POLL_MS = 300;
+const CLUE_ICON_PX = 32; // clue toast icon: the icon art size (48 when the 48 px art lands)
 const heldNotifications = [];
 let holdTimer = null;
 
@@ -1048,6 +1049,22 @@ function renderNotification(message, type, title, duration, seen = false, option
         if (verbatim) notification.querySelector('.notification-message').style.whiteSpace = 'pre-wrap';
         // Never cut short on a phone (the two-line limit, css/notifications.css): it is copied
         if (verbatim) notification.classList.add('verbatim');
+    }
+    // options.icon: a small clue icon beside the message, built with DOM calls (never options.html). alt="" because
+    // the label beside it says the same thing.
+    if (typeof options?.icon === 'string' && options.icon) {
+        const msgEl = notification.querySelector('.notification-message');
+        if (msgEl) {
+            const img = document.createElement('img');
+            img.className = 'notification-icon';
+            img.alt = '';
+            img.setAttribute('aria-hidden', 'true');
+            img.width = CLUE_ICON_PX;
+            img.height = CLUE_ICON_PX;
+            img.style.cssText = 'image-rendering: pixelated; vertical-align: middle; margin-right: 6px;';
+            img.src = options.icon;
+            msgEl.insertBefore(img, msgEl.firstChild);
+        }
     }
     // A short line with no title (a finished task on a phone, objectives-manager.js): its text
     // is never cut, so the task's name can always be read (review R1 M2)

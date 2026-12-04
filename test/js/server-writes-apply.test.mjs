@@ -266,3 +266,22 @@ test('a credited task with onComplete.setGlobal announces the global once', () =
   const heard = events.filter(([n]) => n === 'global_variable_changed:kp_badge_tailgated');
   assert.equal(heard.length, 1, 'one global_variable_changed, not two');
 });
+
+test('serverSkippedTasks marks the closed tasks skipped before the completion runs, so the aim completes with the gaps', async () => {
+  const { sync, m } = setup();
+  m.initialize([{ aimId: 'rite', title: 'Rite', status: 'active', order: 0,
+                  tasks: [task('find_gate'), task('close_gate'), task('rite_lost', { optional: true, skipsOnComplete: ['find_gate', 'close_gate'] })] }]);
+  await sync.sync();
+  const posts = [];
+  m.skipTask = async (id) => { posts.push(id); };
+  reply = url => (url.includes('sync_state')
+    ? { success: true, serverCompletedTasks: ['rite_lost'], serverSkippedTasks: ['find_gate', 'close_gate'] }
+    : { success: true });
+  window.gameState.globalVariables.courier_ready = false;
+  await sync.sync();
+  assert.equal(m.getTask('find_gate').status, 'skipped');
+  assert.equal(m.getTask('close_gate').status, 'skipped');
+  assert.equal(m.getTask('rite_lost').status, 'completed');
+  assert.equal(m.getAim('rite').status, 'completed');
+  assert.deepEqual(posts, [], 'no skip POST');
+});
