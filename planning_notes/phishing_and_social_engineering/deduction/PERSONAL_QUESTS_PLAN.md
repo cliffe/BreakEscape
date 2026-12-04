@@ -1,474 +1,460 @@
-# Personal Quests plan (owner batch 0312d items 1 and 2), rev 3 WIP
+# Personal Quests plan (owner batch 0312d items 1 and 2), rev 3
 
-**Rev 3 is work in progress (paused 3 Dec).** The §R3 block below records the owner's clarification and the rev 3
-decisions and numbers. The body under it is still rev 2 (`9fd985dd57`) and has not yet been rewritten to match.
+**Plan only, for review rounds.** Rev 3 (4 Dec 2026; rev 1 `de1b9cce0c`, rev 2 `9fd985dd57`). Nothing here is applied.
+Cites are on build/deduction at `cf3ec236c5`, checked there: `dc` = `app/models/break_escape/deduction_case.rb`, `game` =
+`app/models/break_escape/game.rb`, `gc` = `app/controllers/break_escape/games_controller.rb`, `erb` =
+`scenarios/eh_lodge/scenario.json.erb` (committed lines), `sc3` = `scenarios/showcase_deduction_favours/scenario.json.erb`,
+`val` = `scripts/validate_social/deduction.rb`, `rt` = `public/break_escape/js/systems/deduction-runtime.js`. DL46 (the
+pick-mode walk) is on `ded/vpk` (`ac4928d784`). Line numbers move; each cite names its method or key too.
 
-## R3. Owner clarification and rev 3 direction (WIP)
+Sources, quoted exactly:
+- `OWNER_ANSWERS_2026-12-03d.md` items 1 and 2: Personal Quests adapted from Horror on the Orient Express ("Fulfilling it
+  helps if they're innocent and backfires if they're a cultist"); real clue cells behind non-pickable locks with keys
+  earned by a real step; "clues can be neutral"; "players can see how many clues they haven't uncovered for each NPC";
+  "rooms can hold devices, tools or items that suspects need for their personal quests".
+- `HANDOFF_2026-12-03.md` owner decision 2: "a "!" over the head; the NPC offers the quest in ink; an optional "only help
+  them if you trust them" overlay; accepting unlocks the objective. A reusable engine feature."
+- Owner decision 3 (authoritative): "Completing the quest results in the trust decision, not accepting the quest -- i.e.
+  handing the fetched item, handing them info, or whatever they asked for. I.e. the quest completion should trigger reveal
+  any unrevealed clues for that NPC and then the consequences: the doom/tide increase, etc".
 
-Owner (3 Dec, verbatim): "Completing the quest results in the trust decision, not accepting the quest -- i.e. handing the
-fetched item, handing them info, or whatever they asked for. I.e. the quest completion should trigger reveal any
-unrevealed clues for that NPC and then the consequences: the doom/tide increase, etc".
-
-**The reading.** It is the same as BE0's: accepting is free (it opens the objective, and the reminder shows if
-configured); the hand-over is the trust decision; completion reveals every unrevealed cell of that NPC and *then* applies
-the consequence. Three points to make explicit: (1) a cultist gets **no** reward, only the backfire ("helps if innocent,
-backfires if cultist"); (2) the consequence includes an **immediate tide rise** ("the doom/tide increase"), which reverses
-CULT_PENALTY §2's "no tide at the hand-over"; (3) the reminder stays on accept (the owner's earlier words), and the give
-choice repeats it ("Give it to her? Only if you trust her."), because that is now where the decision is made.
-
-**Completion order (server, `do_deduction_favour!` already does it in this order).** `earn_cells!` for all of that
-suspect's cells (the lodge drops `favourGrants: "reward"` and goes back to the default, cells), then `remove_item`, then
-`reward` (authored for innocents only; the cultists' reward lists become empty), then `onBackfire` for a guilty asker.
-The client already grants the facts with one batch toast before the effects (`deduction-runtime.js` `doFavour`). New
-client pacing, E-RO: hold the effects until the revealed row's link card (ICON_BOARD §11.3) has shown, at most 1.5 s.
-- Cultist backfire: tide **+27** (as a wrong name, so the existing warning "weighs ... as much as a wrong name" becomes
-  literally true), plus `eh_end_a`/`eh_end_b` (M + 1, the robed figure below, 50 HP / 4 as now).
-- Innocent boon: today's ward and sea route; the gate tip (`lodge_gate_tip`, `eh_gate_known`) moves from Quayle's reward to
-  Menon's boon; Oduya's laptop tip is dropped (Brinesong has other routes, `erb` notice board and the AV note).
-- **E-BD is withdrawn.** The reveal is the tell by design, and the owner wants the consequence at once.
-
-**Triviality, with numbers** (`DeductionEval.evaluate_all` on the rendered lodge, 17 cells, 5 suspects, 2 cultists,
-`guiltyCount` not shown; script in `/data/tmp/scratch/pq_rev3/`). Helping a suspect decides that suspect for certain.
-Other suspects then fall only by counting from the supply pips:
-- **Help 1:** extra suspects decided, over every state with 0-4 other cells held: mean 0.04-0.25, at most 2. Full
-  collapse: 0% (0.1% for Hargreaves with 4 other cells).
-- **Help 2:** mean extra 0.13-0.99, at most 3. Full collapse with 4 other cells held: 0.6% (Menon+Hargreaves) to 25.4%
-  (Quayle+Wrona); with 2 other cells, at most 4.4%.
-- **Help 3:** full collapse with 2 other cells held reaches 60% (Quayle+Menon+Wrona), and 100% from the start for
-  Quayle+Oduya+Hargreaves.
-- So the case holds at 1-2 completions and collapses at 3. The spill-over is the player's own counting, not cells
-  following, so it cannot be cut without hiding the pips. **Fix: cap completions at 2 per game** (new opt-in case key
-  `favourLimit`, E-FL; server-written `deduction_favour_count`; at the cap the other quests close). This is HotOE's
-  scarcity (L5) and keeps the owner's rule. Two random completions help 0.8 cultists on average (P(none) 0.3, P(one)
-  0.6, P(both) 0.1).
-- DL8 note: with cells granted, a favour is a route again (`val` `route_opens?`). Wrona's cloakroom quest is reachable by
-  pick, and DL8 must count it: one suspect decided clear stays inside `earlyCollapse` (maxGuilty 0, minOpen 0.5). DL8 must
-  also learn `needsOps`/`needsFact` (never met in the opening) and the warded rooms.
-
-**Scoring: recommend doom only.** A backfire costs tide (+27), M + 1 (towards the fed LOST at 5) and a robed figure, but no
-points: the quest tasks stay `scored: false`, as in rev 2. Points come from calls and the case, as today.
-
-**Left to do in rev 3:** rewrite §1, §1.2 (boon/backfire columns), §1.4, §2 (favourGrants, E-BD), §3 (a "favours left: 2"
-chip), §4.4 (DL8 with favour routes), §5 (SC3 already reveals then backfires at once; check whether Pike's drawer reward
-can be empty, i.e. whether the drawer has another route), §7 (drop E-BD; add E-FL, E-RO; tests: the order, the cap, the
-tide sim with quest backfires counted as tide-bearing mistakes), §8 (questions: the cap, scoring, verdict closes, the two
-columns); then fold in the R2 findings.
-
-
-**Plan only, for review rounds.** Rev 2 (3 Dec 2026; rev 1 `de1b9cce0c`). Nothing here is applied. Data cites at
-`3a5ee4d40` on build/deduction; engine cites on `origin/vm/deduction-engine` (`E`, `5f8997b2e`) (`erb` = `scenarios/eh_lodge/scenario.json.erb`,
-`sc3` = `scenarios/showcase_deduction_favours/scenario.json.erb`, `dc` = `app/models/break_escape/deduction_case.rb`,
-`val` = `scripts/validate_social/deduction.rb`). Line numbers move: each cite names its anchor (a key or method) too.
-
-Source, `OWNER_ANSWERS_2026-12-03d.md`, quoted exactly (the relay's text; the full form text it points to,
-`tmp/handover/ac0/artifacts/owner_batch_0312d/ANSWERS_2026-12-03.md` on the BE main tree, is not on disk here):
-
-> 1. **cp_sc3_price2 = OTHER, a redesign:** drop priced favours in favour of **Personal Quests**, adapted from Horror on the Orient Express. A suspect wants an item or access (the owner's example: someone wants the Necronomicon to study; is that to empower the Great Old One or to weaken it?). The player chooses whether to get it for them, or to give them the information, knowing it should be done only if they trust that suspect. Fulfilling it helps if they're innocent and backfires if they're a cultist. In HotOE, revealing a "desire" clue unlocks one quest per suspect, later desire clues are pure deduction evidence, and favours are one-shot and refreshed by winning a conversation. The owner asks: "How can this best be adapted?" A Personal Quests plan addendum (SC3 and the lodge) is needed, with the usual review rounds.
-> 2. **lodge_spooky_rooms = b:** real clue cells behind non-pickable locks, with the keys earned by a real step. The owner's notes:
->    - clues can be neutral (where someone was, that they have a tattoo, anything);
->    - players can see how many clues they haven't uncovered for each NPC;
->    - rooms can hold devices, tools or items that suspects need for their personal quests.
->    This reopens LODGE_REDRESS_PLAN (it was closed on option a).
-
-Read with `HOTOE_FAVOURS_OPTIONS.md` (lessons L1-L6), `CULT_PENALTY_PLAN.md` (closed, Route A), `ICON_BOARD_PLAN.md` (closed,
-§1.1 tiles, §1.9 counting, §11 find and link) and `missions/LODGE_REDRESS_PLAN.md` (closed rev 7, `80ecccde5`). This plan
-answers `cp_sc3_price` (re-asked in CULT_PENALTY_PLAN §6): **no price on any quest**; the cost of helping a cultist is the
-backfire alone.
+Read with `HOTOE_FAVOURS_OPTIONS.md` (L1-L6), `CULT_PENALTY_PLAN.md` (closed), `ICON_BOARD_PLAN.md` (§1.1, §1.9, §11) and
+`missions/LODGE_REDRESS_PLAN.md` (rev 7, reopened by item 2). Answers `cp_sc3_price`: **no price on any quest**.
 
 ---
 
-## 1. The adaptation: how a Personal Quest plays
+## 1. How a Personal Quest plays
 
-**One sentence.** Each suspect has one thing they want; you learn what it is by talking to them, you can find it (or the
-answer) somewhere in the lodge, and you decide whether to hand it over; the hand-over looks the same for everyone, and only
-later, below, do you find out whether you armed a friend or the circle.
+**One sentence.** Each suspect wants one thing; accepting costs nothing; handing it over is the trust decision, and it
+shows you everything about that suspect at once, then the consequence lands: a boon if they are innocent, the tide and a
+robed figure if they are of the circle. You can do this twice a night.
 
 | HotOE | Ours |
 |---|---|
-| First Desire clue puts a Quest card face up | The suspect's **want** is a board tile (a cell in a new neutral `wants` column), earned in conversation. Earning it opens the quest: the existing `unlockFact` gate (`dc` `deduction_favour_offered?`), server-checked |
-| Requirement face up (bring an Artifact) | The want names the thing and the suspect says roughly where it is. Four are **items** (fetch and give); one is **information** (tell them what you found, §1.3) |
-| Fulfil or not; costs an action and the item | Fulfil or "Not yet". No price, ever (owner `sc3_favour_pull`: no cost on innocent favours; a price on the guilty asker alone would leak). The cost is the walk, the key and the risk |
-| Card back: reward if innocent, cultist effect if not | **Same at the hand-over for all five**: a thank-you line and one tip (today's reward facts). **Different below**: the innocent puts the thing to good use (a boon, §1.4); the cultist feeds the rite (a robed figure, M + 1, the fed-stage cause line) |
-| Fulfilling reveals all the suspect's clues | Lodge: no (`favourGrants: "reward"` kept; a reveal would make quests a free guilt test, since the board shows truth fast). SC3 keeps the reveal as the showcase of that variant (§5) |
-| One quest per suspect | Kept: one want, one quest, one-shot (`rec['favours']`, server) |
-| Later Desire clues are pure evidence | The lodge's spooky rooms hold **traces**: neutral cells (where someone was, what they left) in a second neutral column. They fill rows and the count, and never open a second quest |
-| Favours refreshed by winning a conversation | Nothing refreshes (a quest is a story beat, not a coin). The conversation win **earns a key** instead: the clerk hands over the archive key when you win her round (§4.2) |
-| Known cultist: alternate resolution | **Any verdict on a suspect closes their quest** (owner Q2, recommended (a)). The lodge's verdict beat says the truth at once (`verdictBeat: "ink"`, `erb` `right_clear`), so a quest left open after a call would be a free, risk-free reward and the trust choice would vanish: the best play would be "fetch everything, solve, then hand over". With (a), a hand-over must come **before** you call that suspect, on the evidence you have: that is the owner's "only if they trust that suspect". The board badge's tooltip says why (`strings.questClosedCalled`, "Closed: you made your call on them") |
+| First Desire clue puts a Quest face up | The suspect's **want** is a cell in a neutral `wants` column, earned in their offer; it opens the quest (`unlockFact`, server-checked by `deduction_favour_offered?`, dc:531-536) |
+| Bring an Artifact | Four wants are **items**, one is **information** (§1.3). The suspect says roughly where it is |
+| Fulfilling reveals all the suspect's clues | **Kept, per the owner.** The hand-over reveals every unrevealed cell of that suspect (engine default, `deduction_favour_cells`, dc:524-529); the lodge drops `favourGrants: "reward"` (erb:4707) |
+| Card back: reward if innocent, cultist effect if not | Innocent: a **boon** (a tip and a route). Cultist: **no reward**, the **backfire**: the tide rises at once, M + 1, a robed figure below (§1.4) |
+| One quest per suspect, favours scarce | One quest each, one-shot (`rec['favours']`), and **at most two completions per game** (§1.5) |
+| Later Desire clues are evidence | **Traces**: neutral cells in the warded rooms, a second neutral column. They never open a quest |
+| Favour refreshed by winning a conversation | Nothing refreshes. Doing the clerk a good turn earns the archive key instead (§5.3) |
+| Known cultist: alternate resolution | **Any call on a suspect closes their quest for good** (§1.6) |
 
-### 1.1 The loop, as the player meets it (an RPG quest giver)
-The owner's direction: "implement it as a RPG quest giver, with an "!" over the NPC's head, and they offer you a quest to
-help them (and when configured to do so a gamplay message popup/overlay reminds the player to only help them if they trust
-them, this unlocks the objective on their objective panel)". The quest-giver engine feature is §6.
-1. **"!" over the head.** Every suspect with a quest shows a pixel-art **"!"** from the start, all five alike: an
-   invitation to talk, not a clue.
-2. **The offer, in their own ink.** Small talk (one topic, as the favour ask is today, `ded_l_quayle.ink`
-   `quayle_favour_ask`) leads to the offer, voiced: "If you're poking about upstairs, the organist keeps a tide book in the
-   loft. I'd give a good deal to read it tonight." The want cell is granted here (`#grant_fact:lodge_<s>_wants`); the find
-   moment stamps its icon into the Wants column (ICON_BOARD_PLAN §11). Two ink choices: **"[I'll see what I can do.]"**
-   (`#accept_quest:q_<s>`) and **"[Not tonight.]"** (`#decline_quest:q_<s>`). The want has **two honest readings** (the
-   Necronomicon test): a tide book to time a rite, or to prove one is planned.
-3. **Accept.** The "!" becomes a grey **"?"**, the quest's objective unlocks in the objectives panel ("Find Prof. Quayle's
-   tide book"), and, because the lodge turns it on, the **reminder overlay** appears once the chat closes: "Only help Prof.
-   Quayle if you trust her. A favour for one of the circle weighs below as much as a wrong name." (CULT_PENALTY §5's line
-   moves here from the Narrator, so it is said once per quest, alike for all five.) **Decline** keeps the "!"; ask again later.
-4. **Find it.** The item sits in a spooky room behind a warded lock (§4), or is information from a real step. Holding it
-   turns the "?" gold: ready to hand in.
-5. **Decide.** The hub shows "I've brought your <item>." then "Give it to her?" -> **Give** / **Not yet**. "Not yet" keeps
-   the quest open until you make your call on that suspect (then it closes); there is no refuse record.
-6. **Hand-over.** `#deduction_favour` (server). Same shape for all five: one thanks line, one tip toast, the objective
-   completes, the marker goes. No tide, no sting, no tell (CULT_PENALTY §2: "a rise at the hand-over would show guilt").
-7. **Payoff below** (§1.4), then the debrief names each quest and what came of it (the existing `debriefLine`s).
+### 1.1 The loop (an RPG quest giver)
+1. **"!" over the head** of every suspect with a quest, all alike: an invitation, not a clue.
+2. **The offer, voiced, in their ink.** The want cell is granted (`#grant_fact:lodge_<s>_wants`); two honest readings
+   each (the Necronomicon test). Choices **"[I'll see what I can do.]"** (`#accept_quest:q_<s>`) and **"[Not tonight.]"**
+   (`#decline_quest:q_<s>`).
+3. **Accept is free.** "!" becomes a grey "?", the quest task unlocks, and (lodge: on) the **reminder overlay** shows once
+   the chat closes (§7.4): "Only help Prof. Quayle if you trust her. Handing it over shows you the truth about her, and if
+   she is one of the circle the tide rises at once. Two favours a night." Decline keeps the "!".
+4. **Find it** (a warded room, a real step, or the ops chain). Holding it turns the "?" gold.
+5. **Decide.** Hub: "I've brought your <item>." then "Give it to her? Only if you trust her." -> **Give** / **Not yet**.
+   When one favour is left the prompt adds "It's the last favour you can do tonight." Not yet keeps the quest open.
+6. **Hand-over** (`#deduction_favour`, server). In this order: the reveal (every unrevealed cell of that suspect, one
+   batch toast, the row fills on the board), then the consequence (§1.4). The client holds the consequence until the
+   revealed row's link card has shown, at most 1.5 s (E-RO, §8.1), so the player reads the truth first, then feels it.
+7. The debrief names each quest and what came of it (`debriefLine`s, rewritten).
+
+**What is the same for everyone, and what is not.** The offer, "!", "?", accept, reminder and give prompt are identical
+for innocent and guilty askers (no truth in any of them; the favour's public keys, dc:28, carry none). The hand-over is
+the tell, by design: it is what the player pays the risk for.
 
 ### 1.2 The five lodge quests
-| Suspect (truth) | Want (two readings) | Kind | Where | How you get in | Hand-over tip (today's reward, kept) | Below |
-|---|---|---|---|---|---|---|
-| Wrona (innocent) | his tobacco tin with the old harbour chart: "I need to know when the tide really turns tonight" (to warn, or to time) | item `lodge_fav_tin` | cloakroom (stays a plain key lock: the starter quest) | today's cloak key or pick | sea-door tip, `eh_sea_door_known` | boon: the sea route (today) |
-| Menon (innocent) | to know how someone has been signing in to the booking server as the IT volunteer: "Find out how and I'll lock it" (to lock out an intruder, or to hide one) | **information**: the server-recorded ops finding (the default sign-in on `lodge_booking_srv`) | AV room, the network ops chain (redress §3.2) | the ops session itself | print tip | boon (new): the hall projector, which he now runs, lights the undercroft stair (dressing and one line; no number moves) |
-| Hargreaves (innocent) | the Codex provenance file: "If I know what leaf 213 said, I can finish the ward" (to finish a ward, or to finish the rite's text) | item `lodge_q_provenance` | records room (warded) | archive key, a conversation win with the clerk (§4.2) | ward tip, `eh_player_warded` | boon: the ward (today) |
-| Quayle (cultist) | the organist's tide book: "Someone here keeps a different time" (to expose a rite, or to time it) | item `lodge_q_tide_book` | organ loft (warded) | loft key, handed over by the AV technician once the ops step is done (§4.2) | gate tip, `eh_gate_known` | bane `eh_end_a`: a robed figure, 50 HP / 4 |
-| Oduya (cultist) | the ringers' book from the belfry: "A collector wants the old ringers' signatures" (a sale, or the circle's own roll) | item `lodge_q_ringers_book` | belfry (behind the vestry) | the vestry's biometric (three prints), already a real step | laptop tip | bane `eh_end_b`: as above |
+| Suspect (truth) | Want (two readings) | Kind | Where | How you get in | Innocent boon / cultist backfire |
+|---|---|---|---|---|---|
+| Wrona (innocent) | his tobacco tin with the old harbour chart: "I need to know when the tide really turns tonight" (to warn, or to time) | item `lodge_fav_tin` | cloakroom (plain pickable key lock) | Gwen's cloak keys (erb:453-458) or the pick | boon: sea-door tip, `eh_sea_door_known` (today's reward) |
+| Menon (innocent) | to know how someone has been signing in to the booking server as the IT volunteer: "Find out how and I'll lock it" (to lock out an intruder, or to hide one) | **information**: the booking server's default sign-in | AV room, the ops chain | the ops session | boon: the culvert gate tip `lodge_gate_tip`, `eh_gate_known` (moved from Quayle), plus the hall projector lighting the undercroft stair (dressing) |
+| Hargreaves (innocent) | the Codex provenance file: "If I know what leaf 213 said, I can finish the ward" (a ward, or the rite's text) | item `lodge_q_provenance` | records room (warded) | archive key from Siobhan (§5.3) | boon: ward tip, `eh_player_warded` (today) |
+| Quayle (cultist) | the organist's tide book: "Someone here keeps a different time" (to expose a rite, or to time it) | item `lodge_q_tide_book` | organ loft (warded) | loft key from the AV technician after the ops step (§5.3) | backfire A: tide +27, `eh_end_a` |
+| Oduya (cultist) | the ringers' book from the belfry: "A collector wants the old ringers' signatures" (a sale, or the circle's roll) | item `lodge_q_ringers_book` | belfry (through the vestry) | the vestry's biometric (three prints) | backfire B: tide +27, `eh_end_b` |
 
-Guilt is spread across depths and kinds (a cultist's item in the deepest room and in a middle one; an innocent's in the
-shallowest, a middle one, and as information), so "how hard was it" says nothing. No quest needs another quest's reward
-(no chain that forces helping anyone). The old favour items `lodge_fav_cane`, `_cable`, `_umbrella`, `_notebook` retire.
+Guilt is spread across depths and kinds (a cultist's item in a warded room and behind the biometric; an innocent's in
+the shallowest room, a warded room, and as information). No quest needs another quest's boon. Oduya's laptop tip
+(`lodge_oduya_laptop_tip`, erb:4300) is dropped; the laptop's password stays on the office booking sheet (erb:2709). The old favour items
+`lodge_fav_cane`, `_cable`, `_umbrella`, `_notebook` retire.
 
 ### 1.3 The information quest
-Menon's quest has no item. Its answer is neutral: the booking server's IT account still has its default sign-in, which
-anyone could have used (it names no one). The hub line "I found out how they got in." shows once the ops step is done,
-then Give/Not yet as above. The server refuses the hand-over unless `opsUsed` holds that finding's full id
+Menon's answer names no one: the booking server's IT account still has its default sign-in. The hub line "I found out
+how they got in." shows once the ops step is done (`readyFact: "lodge_ops_default_signin"`, a non-cell intel fact the
+ops session grants). The server refuses the hand-over unless `player_state['opsUsed']` holds that finding's full id
 (`lodge_booking_srv.<service>.<weaknessId>`, written only by `use_technique!`), through the new favour key `needsOps`
-(§7.1). His spare-keys cell (`lodge_menon_have_1`, "holds the lodge's spare keys") is not used: it does not answer his ask.
+(E-NF). His quest ships with lodge T1, which builds the ops chain; there is no stand-in (§5.6).
 
-### 1.4 Helps if innocent, backfires if cultist
-- **Mistake count.** A quest fulfilled for a cultist **is a mistake**: M = V + `eh_end_a` + `eh_end_b`, unchanged
-  (CULT_PENALTY §2). The two globals keep their names, so the fed rows, sim and cause lines need no new inputs; the cause
-  line changes wording only ("Prof. Harriet Quayle's tide book, fetched.").
-- **Backfire numbers** unchanged: `ded_l_backfire_a` and `_b` at 50 HP / 4 damage (`cp_backfire_hp`, `fb_backfire_damage`
-  with `cp_fed = true`, `erb` lines 47 and 64-68), matching `test/fixtures/combat_stats_golden.json` (`maxHP` 50,
-  `attackDamage` 4 for both). `E` still renders 40 / 3 until CP-D merges there. No tide at the hand-over.
-- **Backfire timing (owner Q1).** Today the backfire runs at the hand-over and `eh_end_a/b` reach the client then
-  (CULT_PENALTY §5 "Known gap"). Recommended: **defer the backfire to the close** (E-BD, §7.1): the server records the
-  quest, and at the close runs each guilty quest's `onBackfire` before `onClose`, so the fed rows see it. Play is
-  identical (the figure was always below), and devtools can no longer read guilt at the hand-over.
-- **Boons** are today's rewards plus one dressing line for Menon. No new HP, tide or score number.
-- **Scoring.** The five quest tasks join the existing aim `lodge_members_night` (which has required tasks), each
-  `optional: true`, `scored: false` (CULT_PENALTY E-A1; `task_unscored?`, `E` game.rb:7865). No new aim, so `total_aims`
-  (`E` game.rb:8491) is unchanged, and the aim completes on its required tasks alone. Helping only the three innocents, or
-  nobody, scores exactly what it scores today (100 for every call right). Dependency: E-A1 merged on `E` (check at build).
+### 1.4 The consequence
+**Server order** (`do_deduction_favour!`, dc:480-522, already in this order): refusals first (§8.2), then
+`earn_cells!` of every cell of that suspect (dc:511), the record and `deduction_favour_<s>` (dc:512-513), then one action
+list run in order: `remove_item` (dc:516), `reward` (dc:517), and `onBackfire` for a guilty asker (dc:518). The client
+grants the facts with one batch toast, waits until free, then runs the effects (`doFavour`, rt:1339-1354).
+- **Cultist backfire** (lodge `onBackfire`):
+  `[{ "type": "doom_add", "source": "fed_favour", "condition": "globalVars.deduction_closed !== true" },
+  { "type": "set_global", "key": "eh_end_a", "value": true }]` (Oduya: `eh_end_b`). `doom_add` in a deduction list runs
+  on the server (dc:609-615, `apply_doom_source!`). New source in `doom.sources` (beside `wrong_call`, erb:5233):
+  `"fed_favour": { "amount": 27, "reason": "You armed one of the circle: the tide surges", "repeat": 2, "toast": true }`.
+  27 is a wrong name's rise, so the line "a favour for one of the circle weighs as much as a wrong name" is literally true.
+  Below, `eh_end_a/b` still raise the robed figure (50 HP / 4, `cp_backfire_hp`, `fb_backfire_damage`) and count in M.
+- **Cultist reward:** `[]`. A cultist gives nothing back (the owner's "backfires if they're a cultist").
+- **Innocent boon:** the `reward` list (§1.2). No tide change.
+- **Mistake count** unchanged: M = V + `eh_end_a` + `eh_end_b` (erb:59); LOST at M >= 5 (`cp_fed_at`).
+- **Tide numbers** (start 23, `doom_start`, erb:7; drift to 35, erb:5229; marks 50 / 70 / 100, erb:5242-5252): one
+  backfire takes a drifted tide from 35 to 62 (past the wave: Dagon wakes stronger); two take it to 89 (past the eye:
+  robes on the stair). Backfires alone never reach the skull (89 < 100); two backfires and one wrong name do (116), as
+  three wrong names do today. `right_clear` (-3) still draws it back.
 
-## 2. What replaces what (migration)
+**Scoring: tide only, no points.** The quest tasks are `optional: true`, `scored: false` in the existing aim
+`lodge_members_night` (E-A1, `task_unscored?`, game:7865), so `total_aims` is unchanged and helping nobody, or only
+innocents, with every call right scores 100 as today. Reasons: (1) a backfire already costs on three axes (a tide mark,
+a mistake towards LOST, a tougher fight below); (2) a points cost would make "never help" the dominant play for any
+score-minded student and empty the mechanic the owner asked for; (3) points stay what they are today, the reward for
+right calls; (4) the owner's words name "the doom/tide increase". Owner question 2.
 
+### 1.5 Two favours a night (the cap)
+New opt-in case key **`favourLimit`** (lodge: 2), E-NF. The server counts completions in `rec['favours']` and writes
+`deduction_favour_count`. A hand-over at the cap is refused (`422 limit`) **before** any reveal. The completion that
+reaches the cap closes every other quest (§1.6 mechanism; tooltip "Closed: two favours done tonight"). The reminder and
+the last-favour line say so in advance; the board shows a chip "Favours left: 2" (§4). This is HotOE's scarcity (L5), and
+§2 shows why 2 is the number.
+
+### 1.6 Closing quests
+One server-written global per suspect, **`deduction_quest_closed_<s>`**, set by: a call on that suspect
+(`favourClosesOnVerdict: true`, in `record_deduction_verdict!` / `store_deduction_verdict!`, dc:356, dc:699), the cap
+(§1.5), and the case close (`close_deduction_case!`, dc:409). **A retry does not clear it** (`retry_deduction_case!`,
+dc:448-478, deletes the verdicts but leaves this global and `rec['questClosed']`), so a retry never reopens a quest; the
+retry prompt gains one line, "Favours you didn't do tonight are gone." The server refuses a hand-over for a closed quest
+(`422 closed`). On closing, the server skips that quest's task with `skip_task!(task, trusted: true)` (game:6077), since
+the task is server-completed only (§8.1 E-QT). Why a call closes the quest: the lodge says each call's truth at once
+(`verdictBeat`), so an open quest after a call would be a risk-free boon and the trust choice would vanish.
+
+## 2. Is it too easy? Numbers, and the rule that keeps it fair
+
+The sim is `DeductionEval.evaluate_all` on the rendered lodge (17 cells, 5 suspects, 2 cultists, `guiltyCount` not shown;
+scripts `/data/tmp/scratch/pq_rev3/sim_rev3_today.rb` and `sim_rev3.rb`, run with `/usr/bin/ruby`). "Decided" is the
+engine's own status (guilty or clear, by profile or by counting the supply pips). A helped suspect is decided by the
+reveal; the question is what else falls.
+
+**Today's data is too easy before any quest.** The plain opening (bar, foyer, hall, library, terrace) holds 11 cells and
+already clears Wrona and Hargreaves. With the start lockpick (DL46 walk on `ded/vpk`), the five suspects' bags open and
+four more cells decide the case outright (§5.2). With today's opening, two helps collapse it: Quayle+Menon, Quayle+Oduya
+and Menon+Oduya each leave 0 of 3 undecided; and Wrona, the cheapest quest, is already cleared, so the first help is
+always a free boon.
+
+**Rev 3 opening (after the §5.2 moves; pick = plain): 8 cells, decides nobody.** Every help set within the cap:
+| Helped | Undecided among the rest |
+|---|---|
+| any one (5 cases) | 4 of 4, except Quayle: 3 of 4 (Wrona clears by count) |
+| two innocents (3 cases) | 3 of 3 |
+| one innocent and one cultist (6 cases) | 2 of 3 or 3 of 3 |
+| both cultists | 2 of 3 |
+| three (beyond the cap, 10 cases) | 6 cases leave 0 or 1 of 2, and 2 settle the whole case: this is why the cap is 2 |
+
+Mixed with other findings (all states with k helps plus m other unknown cells found): k = 1, m = 2: full collapse 2.7%;
+k = 2, m = 2: 27.5%; k = 2, m = 4 (nearly the whole board): 86.7%. So helping speeds the end game but never replaces it.
+
+**Warded rooms matter** (decided, from the opening plus): the door log only, Quayle; the AV laptop only, Menon; door log
+and laptop, Quayle and Menon; plus the organ loft, four; plus the records room, all five; the loft alone, Oduya and
+Hargreaves; the records room alone, Quayle and Hargreaves.
+
+**First help is no longer free.** Wrona's tin is still the cheapest quest (the cloakroom), but in the rev 3 opening Wrona
+is undecided: his whereabouts at 21:13 and his tattoo are no longer in the opening (§5.2). Taking the tin to him is a
+real gamble the first time; the reveal is what clears him.
+
+**The lint (PQ-V), DL-Q3 "no collapse by favours":** for every set H of quest suspects with |H| <= `favourLimit`, with
+held = the pick-mode opening facts (DL46's walk) plus every cell of H, at least 2 of the suspects outside H stay
+undecided (and at least 3 when |H| = 1). An error, over every subset, innocent or not (the lodge passes all 15). With no
+`favourLimit`, H ranges up to the number of quests. **DL-Q4 "no free quest":** a quest whose hand-over is possible in the
+pick-mode opening (its item reachable there and no `needsOps`) has its suspect undecided there. **DL-Q5:** no cell that
+a profile rule names (a deciding cell) of suspect s sits in the room that holds s's own quest item, so fetching it never
+answers the question it asks.
+
+## 3. What replaces what (migration)
 | Today | Becomes |
 |---|---|
-| `favours.<s>` (`erb` `"favours"`, `sc3` `"favours"`) | **kept as the quest record** (no rename: the route, the server globals `deduction_favour_<s>`, the client `doFavour` and the bridges stay). Player-facing words become "quest" via `strings` only |
-| `favourGrants: "reward"` (lodge) | kept; SC3 keeps the default (cells) |
-| no `unlockFact` (lodge; offered once met) | `unlockFact: lodge_<s>_wants` (the want cell). Server gate exists (`dc` `deduction_favour_offered?`) |
-| `room`, `item` | the new item and room per §1.2; Menon's entry drops `item` and gains `needsOps` |
-| `reward`, `onBackfire`, `debriefLine` | reward facts kept; backfires kept (deferred under E-BD); debrief lines rewritten for the new items |
-| price (SC3 FP-3, `sc3_pass_off` + `revoke_card`) | **removed from both askers**; nothing replaces it (answers `cp_sc3_price`) |
-| `lodge_favour_warned` and the Narrator warning in each ask | the warning moves into each quest's reminder overlay (§6.4); the global stays (first ask anywhere) |
-| (no quest UI) | `npcs[].quest` on each asker (§6): "!" marker, ink offer with accept/decline, locked objective unlocked on accept |
+| `favourGrants: "reward"` (erb:4707) | **removed** from the lodge (engine default: the hand-over reveals the row). The engine key stays for other scenarios |
+| `favours.<s>` (erb:4708) | kept as the quest record (route, `deduction_favour_<s>`, `doFavour`, bridges unchanged); player-facing word "quest" via `strings` |
+| no `unlockFact` (lodge) | `unlockFact: lodge_<s>_wants` |
+| `room`, `item` | new items and rooms per §1.2; Menon drops `item` and gains `needsOps`; each gains `task` (§8.1 E-QT) |
+| `reward` | innocents: the boon; cultists: `[]` |
+| `onBackfire` | `doom_add fed_favour` then `eh_end_a/b` |
+| `debriefLine` | rewritten for the new items |
+| SC3 price (`sc3_pass_off`, `revoke_card`) | removed from both askers |
+| Narrator warning in each ask, `lodge_favour_warned` | moves into each quest's reminder overlay; the global stays |
+| (none) | `favourLimit: 2`, `favourClosesOnVerdict: true`, `npcs[].quest` on the five suspects |
 
-Save migration: none (no players; new games). Old dev saves keep their stored `scenario_data`.
+No save migration (no players; new games).
 
-## 3. The board (ICON_BOARD_PLAN fit)
+## 4. The board (ICON_BOARD_PLAN fit)
+- **"How many clues you haven't uncovered":** already true (unfound cells show `?`, ICON_BOARD §1.1; the link card's
+  meter, §11.3). Add the row's accessible name and Words caption "k of n found" (`rowFound`).
+- **Two neutral columns** after a divider, icons only: **Wants** (`slot-wants`) and **Traces** (`slot-trace`), one cell per
+  suspect each (DL21 uniform). Neutral = named by no profile rule, derived (`D.neutralSlots`). They count in "k of n" and
+  the link meter but not in the `row-full` frame or the count tip (ICON_BOARD §1.9).
+- **Quest badge** on the Wants tile, repeating the head marker (words in the accessible name, never colour alone):
+  offered "!", accepted grey "?", ready gold "?", given ribbon, closed grey seal (tooltip from `questClosedCalled`, or
+  `questClosedLimit` "Closed: two favours done tonight"). Read from `questState` (§7.1), so board and world agree.
+- **"Favours left: n"** chip in the board header, from `favourLimit` and `deduction_favour_count` (hidden without
+  `favourLimit`).
+- **Reveal moment:** a hand-over's facts arrive as one batch; the find-and-link moment (ICON_BOARD §11) plays for the row,
+  and E-RO waits for it before the consequence.
+- Icons: five want and five trace icons and the badges, placeholders now, then the 48x48 stylised batch (owner decision 1).
 
-- **"See how many clues you haven't uncovered."** Already true: every cell is a tile from the start and unfound ones show
-  `?` (ICON_BOARD §1.1, "slots per suspect ... already public"); the link card's meter says "3 of 4 found" (§11.3). With
-  the new columns, a row's `?` count is exactly the owner's number. **Add only:** the row's accessible name and Words
-  caption gain "k of n found" (string `rowFound`), so it is readable without counting. No new widget.
-- **Two neutral columns**, after a thin divider, icons only: **Wants** (`slot-wants`, `exactlyOne`) and **Traces**
-  (`slot-trace`, `exactlyOne`). One cell each per suspect, so tile counts stay uniform (DL21 safe). A slot is **neutral**
-  when no profile rule names any of its clues; this is derived (`D.neutralSlots`), not authored, so it cannot drift.
-  Neutral columns count toward "k of n" and the link meter, but **not** toward the `row-full` frame or the count tip
-  (ICON_BOARD §1.9), which reason about the key's signs; otherwise a row full of signs would look open.
-- **Quest state on the row** = a badge on the Wants tile that repeats the head marker (16 px, top-right, words in the
-  accessible name, never colour alone): `badge-quest-offer` "!" "offered"; `badge-quest-active` grey "?" "accepted";
-  `badge-quest-ready` gold "?" "ready to hand in"; `badge-given` ribbon "given"; `badge-closed` grey seal "closed" (you made
-  your call on them, or the case closed; tooltip from `strings.questClosedCalled`). It reads the same quest state as the marker (§6.1), so board and world never disagree. No
-  state is guilt-dependent, so no badge differs by truth.
-- **Supply pips** under Wants and Traces show all five icons each, as every header does. Ten new icons (`want-tin`,
-  `want-login`, `want-file`, `want-tide-book`, `want-ringers-book`; `trace-glasses`, `trace-bookmark`, `trace-cable-tie`,
-  `trace-pencil`, `trace-pipe-ash`) and four badges: placeholders now; they join the stylised batch after the owner picks
-  the icon size (batch 0312d item 4).
-- **Find and link moments** (§11) need nothing new: want and trace cells are cells with a `clue`. The link card's mini key
-  lights nothing for a neutral tile (it lights only key-line icons).
+## 5. The lodge: rooms, keys, cells (LODGE_REDRESS_PLAN rev 8 delta, kept here)
 
-## 4. The lodge: rooms, keys, cells (LODGE_REDRESS_PLAN rev 8 delta, inline here)
+### 5.1 Warded locks
+- **`pickable: false`** on a key lock (room or container), E-NP. **E-NP is a hard prerequisite of every data change that
+  adds it**: today the server ignores the flag (room lockpick, game:5329-5333; object lockpick, game:5457-5460; the only
+  test is `has_lockpick_in_inventory?`, game:936-950), while DL46 already treats it as closed (`val` on `ded/vpk`), so
+  the lint would pass a door the server lets a pick open. PQ-D2/PQ-D3 cannot merge before PQ-E.
+- **Organ loft:** key lock, `pickable: false`, `requires: lodge_loft_key`, `wardedMessage`.
+- **Records room:** key lock, `pickable: false`, `requires: lodge_archive_key`.
+- **Belfry:** reached only through the vestry (biometric, three prints).
+- **Cloakroom:** unchanged (pickable; Gwen's keys).
 
-**Decision: the rev 8 delta lives in this section.** The redress plan file itself gets a short header edit ("rev 8: §3.3,
-§3.4 L2, §6.3 and Q2 are replaced by PERSONAL_QUESTS_PLAN §4") in packet PQ-DOC after the review rounds, so it stays one
-place to read.
+### 5.2 Which cells move (the pick-mode fix and the counting slack)
+Measured on today's data (DL46 walk): with only the start lockpick the cloakroom and the five bags open, and the AV
+laptop opens by the code-given rule once Menon's bag gives "AV laptop: Brinesong" (erb:1344). Four cells then decide
+the case by profile: `lodge_quayle_have_2` (sigil, handbag `t_lodge_09`), `lodge_oduya_have_1` (codex leaf, briefcase
+`t_lodge_13`), `lodge_menon_have_1` (spare keys, bag `t_lodge_06` or laptop `t_lodge_07`) and `lodge_menon_where` (laptop
+recording `t_lodge_17`). The office, vestry, sea steps and undercroft are never needed.
 
-### 4.1 Locks: warded, never pickable
-- New lock flag **`pickable: false`** on a key lock (room or container), E-NP §7.1. The server refuses `lockpick` on it; the
-  client offers no pick and shows the lock's `wardedMessage` (a per-lock string; default in `strings`, "This lock is
-  warded. No pick will turn it."). Data-only alternatives (a PIN or cryptex
-  standing in for a key) were rejected: the owner asked for keys, and a code sits in compiled ink.
-- **Organ loft** (redress §3.3): key lock, `pickable: false`, `requires: lodge_loft_key`.
-- **Records room:** key lock, `pickable: false`, `requires: lodge_archive_key`. The clerk's drawer key route is dropped.
-- **Belfry:** no lock of its own; it is reached only through the vestry (biometric, three prints, already non-pickable).
-- **Cloakroom:** unchanged (pickable `lodge_cloak_lock`): the starter quest's room, holding only Wrona's tin.
-
-### 4.2 Key chains (each key one real step, enforced on the server)
-Today an NPC's give is not gated on the server: POST `/inventory` with `source_npc_id` (`E` games_controller.rb:1462)
-finds the item in that NPC's `itemsHeld` in any room (`find_accessible_item`, `:4305-4326`), and the only check is that the
-NPC was encountered (`:4139`) plus the owner-bound type rule (`:4137-4160`). A top-level `give_item` is a DeclaredGrant that
-can be claimed at any time (`:4061-4076`). So both keys use a new opt-in key, **E-GH** (§7.1): an `itemsHeld` entry's
-`giveRequires`, one of `{ "fact": <cell> }`, `{ "serverGlobal": <name> }` or `{ "ops": <finding id> }`, checked in the npc
-branch. Absent, every give behaves exactly as today; deployed missions are untouched.
-
-| Key | Real step | Server gate |
-|---|---|---|
-| `lodge_loft_key` | AV room: scan, test, confirm and use the booking server's default sign-in (E-OPS). The AV technician (`ded_l_staff_av`) then says the loft key was signed out to the AV set-up and never went back, and hands it over | `itemsHeld` entry with `giveRequires: { "ops": "lodge_booking_srv.<service>.<weaknessId>" }`. No code exists, so nothing can be guessed (the lodge's "21:13" is everywhere, so any code drawn from it would be) |
-| `lodge_archive_key` | a **conversation win** with the membership clerk: you ask for the archive key on Dr Hargreaves's behalf; she asks why, and only the honest answer ("She's finishing her ward translation and needs the provenance file") works; the bluff ("I'm from the insurers") gets "Then the insurers can write to us" and no key, retryable | `giveRequires: { "fact": "lodge_hargreaves_wants" }`, the want cell the server records when Hargreaves makes her offer. It does not depend on any evidence about another suspect |
-| vestry (for the belfry) | the three prints (today) | today's biometric check |
-
-**No guessable codes.** The AV key cabinet and its PIN are dropped. New lint **DL-Q2**: a PIN or password that guards a
-quest item or a warded key may not appear in any scenario text, ink line or object observation (in the lodge, no such lock
-exists after this change). The organ loft's hymn board keeps its "TIDE 21.13" (lore, guarding nothing).
-
-### 4.3 What each room holds (all cells neutral; quest items as §1.2)
-| Room | Quest item | Trace cells (new, slot `trace`) | Lore kept |
+| Cell (clue) | Leaves | Keeps | Gains |
 |---|---|---|---|
-| organ loft | Quayle's tide book | Menon: an AV feed patch lead on the loft screen, labelled "R.M." (he wired the hall feed). Hargreaves: her pencilled verse numbers on the hymn board copy. Oduya: an Oduya Books bookmark in the organ's music (she sold the hymnals) | hymn board "TIDE 21.13", the organist's pointer to the door log |
-| belfry | Oduya's ringers' book (its Drowned Star page goes with it) | Wrona: pipe ash on the louvre ledge that looks over the harbour | wet rope, kelp |
-| records room | Hargreaves's provenance file (its "Leaf 213 removed ..." note moves inside the file) | Quayle: her spectacles case on the 1846 drowned-crews register (she is writing a history of the wrecks) | drowned-crews registers |
-| cloakroom | Wrona's tin | none | coat rail |
+| `lodge_quayle_have_2` (drowned_sigil) | handbag item (`lodge_item_10`, `t_lodge_09`) | vestry robing chest (`t_lodge_10`, biometric) | records room: the sigil pressed into her register notes (T3) |
+| `lodge_oduya_have_1` (codex_leaf) | briefcase item (`lodge_item_13`, `t_lodge_13`) | her phone (PIN), the office mail | organ loft: the leaf in the organ's music satchel, her bookshop's stamp on it (T2) |
+| `lodge_menon_have_1` (spare_keys) | bag item (`lodge_item_06`, `t_lodge_06`) | AV laptop key-loan log (`t_lodge_07`) | none |
+| (code card) "AV laptop: Brinesong" (`lodge_item_19`) | Menon's bag | the password stays on the office booking sheet as the band's name (erb:2709), a real step behind the office card | none: the laptop becomes a real step, not a pick |
+| `lodge_wrona_where` (on_terrace) | the barman's line | the door log (`t_lodge_04`, office) | none |
+| `lodge_wrona_have_1` (wave_tattoo) | Wrona's own line, the foyer notice board (erb:676) | none | vestry: the ringers' team photo, sleeves rolled (D0), which moves up to the belfry at T2; records room: his pilot's licence card, "distinguishing marks" (T3) |
+| `lodge_hargreaves_have_1` (codex_leaf) | her own line, Oduya's line, the tote item (`t_lodge_15`) | her phone (PIN, `t_lodge_16`) | organ loft: her pencilled transcription of a leaf (T2) |
 
-**Story-neutral placement rules** (checked by PQ-T in each room's context, not only by the rules engine): (1) no trace in
-the same room as its own suspect's quest item; (2) every suspect has the same exposure, at most one sinister object in
-the room with their trace (organ loft: the 21.13 hymn board, for three; belfry: the wet rope, for Wrona; records: the
-drowned registers, for Quayle), and none on the same object; (3) a trace reads as a place or a habit, never a motive.
-Examples of what the rules exclude: a reader's slip in Quayle's name beside "Leaf 213 removed" (spells out the deduction);
-an innocent's trace beside the Drowned Star page (casts doubt on them).
-Want cells (`lodge_<s>_wants`, slot `wants`) are npc-route grants in the suspect's offer. Traces are object routes.
-Ten new fact ids, ten new cells; redress §2.1's "no new fact id" line is withdrawn.
+After the moves the bags hold only cells that are in the opening anyway (online and flask duplicates) plus neutral lore,
+so the pick still has work to do and decides nothing new; the rev 3 opening is 8 cells and decides nobody (§2). Lines
+change in PQ-T: the barman no longer places Wrona, Wrona no longer shows his tattoo in the bar, and Hargreaves and Oduya
+no longer volunteer her leaf. Quayle's tattoo stays visible (barman, herself): with her at-vestry cell from the door log,
+she reads as tidemarked, so the door log is a strong lead and her quest a real temptation.
 
-### 4.4 Why V-PK and DL8 stay sound
-1. **No deciding cell is behind any new lock.** Wants and traces are named by no profile rule, so even an opening-room
-   player holding all ten decides nobody: DL8's `EVAL.evaluate_all` result is unchanged by construction.
-2. **The warded locks are invisible to the pick.** V-PK's "pickable counts open" mode treats `pickable: false` as closed
-   (folded into V-PK; a fixture with a warded room holding a deciding fact passes pick mode and fails plain DL8 only if its
-   key is loose in the opening).
-3. **The keys are outside the opening.** Both are `itemsHeld` gives with `giveRequires`; V-PK and DL8's `freely_given`
-   (`val`) treat a give with `giveRequires` as not free, so neither enters `opening_items`. New lint **DL-Q1**: a quest's item may not sit behind a lock whose only
-   key comes from that same quest's reward, and no quest's `needsOps`, `needsFact`, item or key `giveRequires` may come only from another quest's reward.
-4. The baseline rule stands: pick mode on the lodge decides no one beyond the recorded today-baseline.
+**DL-Q5 check:** the loft holds Quayle's item with Oduya's and Hargreaves's deciding cells; the records room holds
+Hargreaves's item with Quayle's and Wrona's; the belfry holds Oduya's item with Wrona's. No suspect's deciding cell shares
+a room with their own quest item.
 
-### 4.5 Tranches (each leaves a playable lodge)
-- **PQ-D0 (before T2/T3):** quests live with the three warded items **in the cloakroom as stand-ins** and Menon's info quest
-  on the bag-lever route to his key cell; the Wants and Traces columns land with want cells only (traces with their rooms).
-  Until then the Traces column is absent (no empty column).
-- **T1** adds the technician's and the clerk's gated gives. **T2** builds the organ loft (warded) and belfry, moves the tide book
-  and ringers' book, adds four traces. **T3** builds the records room (warded), moves the provenance file, adds Quayle's
-  trace. `lock_key_diff.rb` gains exactly these rows: two warded doors, the two gated gives, the item moves.
-- Redress Q2 is answered (b) by the owner; Q6 (culvert gate tip) is unaffected (the gate tip stays Quayle's quest reward).
+### 5.3 Key chains (each key one real step, checked on the server)
+An NPC give today checks only that the NPC was met (gc:4137-4160; the item is found in that NPC's `itemsHeld` in any room,
+`find_accessible_item`, gc:4287). New opt-in key **E-GH**: an `itemsHeld` entry's `giveRequires`, one of
+`{ "serverGlobal": <name> }` (a server-written global, the DL33 list), `{ "ops": <finding id> }` or
+`{ "unlocked": <object or room id> }` (`object_unlocked?`, game:739; `room_unlocked?`, game:161). There is **no `fact`
+kind**: an npc-route cell is claimable as soon as the NPC is met (`deduction_claim_ok?`, dc:1033-1046, `when 'npc' then
+npc_encountered?`), so a fact gate means only "met".
 
-## 5. SC3: a two-asker quest showcase
+| Key | Real step | Gate |
+|---|---|---|
+| `lodge_loft_key` | AV room: scan, test, confirm and use the booking server's default sign-in (E-OPS). The AV technician (`ded_l_staff_av`, T1) says the loft key was signed out to the AV set-up and never went back, and hands it over | `{ "ops": "lodge_booking_srv.<service>.<weaknessId>" }` |
+| `lodge_archive_key` | Siobhan Doyle (`ded_l_secretary`, office) has locked herself out of the members' PC, where archive sign-outs are kept. Get her back in (her password is on a sticky note in her own desk drawer, erb:2694: a teaching beat) and she signs the archive key out to you | `{ "unlocked": "lodge_siobhan_pc" }` (erb:2616) |
+| vestry (for the belfry) | the three prints | today's biometric |
 
-SC3 shows the **HotOE reveal variant**: favours there grant the asker's cells (no `favourGrants` key), so a hand-over
-also shows you everything about them, at the risk of a backfire that lands at once. That is fine in SC3, which grades every
-name at one final call.
-- **Wren (innocent)** and **Pike (guilty)** keep `unlockFact` (their desk cells, now written as the want: Wren's spare
-  keycard "for the client meeting I'm late for"; Pike's taped charger box "before IT bins it"). Each want has both readings.
-- Both get a `quest` block (§6): "!" over each, the offer in their ink with accept/decline, the reminder on, a locked
-  objective each ("Fetch Wren's spare keycard", "Fetch Dario's taped box"). Their `offerWhen` is the desk cell's
-  `se_intel_` global, so the "!" appears once you have read their desk (the `unlockFact` gate, kept).
-- Rewards identical (the reception drawer, the tip fact). **The FP-3 price goes from both** (`sc3_pass_off`, `revoke_card
-  sc3_it_card` out of both `reward`s); CP-3's planned Wren `onBackfire` parity write of `sc3_pass_off` is dropped too.
-  Pike's `onBackfire` keeps `sc3_drop_away`, `sc3_developer_left` and the two tampers, and runs at once (E-BD stays off).
-- HaX's three `sc3_pass_off` mappings and the door mapping are edited in place, slots kept (condition `false` plus a
-  `_why`), then `tools/check_mapping_index_drift.rb`. The price lines leave the asks (the warning is the reminder overlay); Wren's debrief notes lose the price.
-- SC3 is on the text board until packet E's flip; the text view shows quest state as one line per card ("Wants: spare
-  keycard. Given.") from the same derived state.
+The archive key no longer depends on Hargreaves (no offer, no want cell), so calling her first never strands the records
+room and its deciding cells. The clerk's honest/bluff exchange stays as flavour in her ink; the server gate is the PC.
 
-## 6. Quest givers: a reusable engine feature (any scenario, not only deduction)
+**The KO drop.** A knocked-out NPC drops its `itemsHeld`, and a room add from a defeated NPC is always allowed
+(`npc_ko_drop_pending_ids`, game:2337-2346; `npc_room_drop_allowed?`, game:2371-2376). E-GH closes it twice: the engine
+leaves an entry with an unmet `giveRequires` out of the KO drop and refuses its room add while the gate is unmet; and the
+data marks the technician and Siobhan `koImmune: true` (as Gwen is, erb:435).
 
-### 6.1 Data: `npcs[].quest`
+**No guessable codes. DL-Q2 (error):** a quest item, and an item named by any `giveRequires` or by a `pickable: false`
+lock's `requires`, may not sit behind a PIN, password or combination lock. (Codes leak; keys and server steps don't.)
+
+### 5.4 Room contents (story-neutral)
+| Room | Quest item | Deciding cells (§5.2) | Traces (neutral, slot `trace`) | Lore kept |
+|---|---|---|---|---|
+| organ loft | Quayle's tide book | Oduya's leaf, Hargreaves's transcription | Menon: an AV patch lead labelled "R.M."; Hargreaves: pencilled verse numbers on the hymn board copy; Oduya: an Oduya Books bookmark in the hymnals | hymn board "TIDE 21.13" |
+| belfry | Oduya's ringers' book (its Drowned Star page stays inside the closed book) | Wrona's team photo (from T2) | Wrona: pipe ash on the louvre ledge | wet rope only (the kelp goes) |
+| records room | Hargreaves's provenance file ("Leaf 213 removed ..." inside it) | Quayle's sigil, Wrona's licence card | Quayle: her spectacles case on the 1846 drowned-crews register | the registers |
+| cloakroom | Wrona's tin | none | none | coat rail |
+
+Rules, checked by PQ-T in each room: (1) a trace never shares a room with its own suspect's quest item; (2) at most one
+sinister object is visible in a room with a trace, and none on the same object (loft: the 21.13 board; belfry: the wet
+rope; records: the drowned registers); (3) a trace reads as a place or a habit, never a motive. Ten new fact ids (five
+wants, five traces).
+
+### 5.5 V-PK and DL8 re-run (PQ-V)
+- **The hand-over is a route.** With the reveal back, every quest is a route to its suspect's whole row. DL8 and DL46
+  learn favour routes: a favour is open in a walk when its item is reachable (or its `needsOps` is met) and its quest is
+  offered; its suspect's cells join the held set. The suspect itself is exempt (that decision is the paid gamble);
+  anyone else it decides counts.
+- **DL46 baseline:** remove `eh_lodge` from `PICK_BASELINE` (`val` on `ded/vpk`); the lodge then must not decide beyond
+  the plain walk, which after §5.2 is nobody. Expected rev 3 result: plain opening decides none; pick opening decides
+  none; pick opening plus Wrona's quest decides Wrona only (exempt). PQ-V pastes the measured sets into the build log;
+  if they differ, the §5.2 table is wrong and is fixed before T2.
+- DL8 and DL46 learn `needsOps`, gated gives (a give with `giveRequires` is never "freely given", so neither key enters
+  the opening) and warded rooms. **DL-Q1:** no quest's item, key or `needsOps` comes only from another quest's boon.
+- DL-Q3, DL-Q4, DL-Q5 as §2.
+
+### 5.6 Tranches (each leaves a playable lodge)
+- **T1** (lodge T1 plan): the AV room's ops chain, the technician's and Siobhan's gated gives.
+- **PQ-D0** (after T1 and PQ-E): the §5.2 moves that need no new room (handbag, briefcase, bag, code card, barman,
+  Wrona's lines and notice board, Hargreaves's leaf lines and tote; Wrona's photo in the vestry); all five quests, with
+  Quayle's and Hargreaves's items in the cloakroom as stand-ins; the Wants column. Menon's quest is live (T1 built the
+  ops chain), so no deciding cell is reused as a stand-in answer.
+- **T2:** organ loft (warded) and belfry; tide book and ringers' book move; Oduya's and Hargreaves's loft cells; the
+  photo moves up; four traces; the Traces column appears.
+- **T3:** records room (warded); provenance file moves; Quayle's sigil and Wrona's licence card; Quayle's trace.
+- `lock_key_diff.rb` gains exactly: two warded doors, two gated gives, the item moves, the bag and line removals.
+  DL-Q3 must pass after every tranche.
+
+## 6. SC3: the two-asker showcase
+SC3 already reveals the row and backfires at once (no `favourGrants`), so it now matches the lodge's order.
+- Wren (innocent) and Pike (guilty) keep `unlockFact` (their desk cells, written as wants); each gets a `quest` block,
+  reminder on, a locked task each.
+- **Price removed** from both (`sc3_pass_off`, `revoke_card sc3_it_card`); CP-3's planned Wren parity write is dropped.
+- **Pike's reward becomes `[]`** (a cultist gives nothing). No softlock: the reception drawer (`sc3_master_lock`, sc3 ~:800)
+  also opens with the master key in the IT cupboard (sc3:975). Wren's reward keeps the drawer and her tip.
+- Pike's `onBackfire` keeps `sc3_drop_away`, `sc3_developer_left` and the tamper. SC3 has no doom bar, so no tide.
+- `favourLimit` is not set (two askers). HaX's three `sc3_pass_off` mappings are edited in place (condition `false` plus
+  a `_why`), then `tools/check_mapping_index_drift.rb`.
+
+## 7. Quest givers: a reusable engine feature (E-QG)
+
+### 7.1 Data: `npcs[].quest`
 ```
-"quest": { "id": "q_quayle", "task": "lodge_q_quayle",            // a task, status "locked", in any aim
-  "offerWhen": "true", "doneWhen": "<cond>", "closedWhen": "<cond>",   // global conditions only (the shared grammar)
-  "readyItem": "lodge_q_tide_book",                                   // or "readyFact": "<intel fact id>"; optional
-  "marker": true,                                                     // default true
+"quest": { "id": "q_quayle", "task": "lodge_q_quayle",                 // a task, status "locked", in any aim
+  "offerWhen": "true", "doneWhen": "<cond>", "closedWhen": "<cond>",        // global conditions (the shared grammar)
+  "readyItem": "lodge_q_tide_book",                                        // or "readyFact": "<intel fact id>"
+  "marker": true,
   "reminder": { "show": true, "title": "A favour", "text": "Only help Prof. Quayle if you trust her. ..." } }
 ```
-**Quest state** (pure, `systems/quest-givers.js` `questState(quest, globals, inventory)`), first that holds: `done`
-(`doneWhen`), `closed` (`closedWhen`), `ready` (accepted, and `readyItem` is in the inventory or `readyFact`'s
-`se_intel_` global is true), `active` (accepted), `offer` (`offerWhen`), else
-`none`. "Accepted" is the global `quest_accepted_<id>` (declared false in `globalVariables`, which QG2 checks, and synced
-like any scenario global). On `closed` an accepted quest's task is skipped with its `skippedLabel` ("Closed"), so the
-objectives panel never holds a dead task. The conditions stay in the one global-only grammar that every
-evaluator and the server's ActionCondition share (`E` `scenario-timer-dispatcher.js:392`, `utils/global-condition.js`);
-inventory and facts are structured keys read by `questState` alone, so no condition grammar changes. Quest state is
-display only: nothing on the server reads it. Lodge values: `doneWhen` `globalVars.deduction_favour_<s> === true`
-(server-written); `closedWhen` `globalVars.deduction_verdict_<s> !== "" || globalVars.deduction_closed === true` (any
-call, §1); `readyItem` the quest item, or for Menon `readyFact: "lodge_ops_default_signin"` (a non-cell intel fact the
-booking session grants, its text naming no one).
+`questState(quest, globals, inventory)` (pure, `systems/quest-givers.js`), first that holds: `done` (`doneWhen`),
+`closed` (`closedWhen`), `ready` (accepted and `readyItem` held or `readyFact` known), `active` (accepted), `offer`
+(`offerWhen`), else `none`. Accepted = `quest_accepted_<id>` (declared false). Display only; nothing on the server reads
+it. Lodge: `doneWhen` `globalVars.deduction_favour_<s> === true`; `closedWhen`
+`globalVars.deduction_quest_closed_<s> === true` (§1.6, sticky through a retry).
 
-### 6.2 The head marker
-- **Art.** Three 16x16 PNGs, one shared palette, 1 px dark outline, drawn at native size and whole-pixel positions, never
-  scaled: `assets/icons/quest-offer.png` (gold "!"), `quest-active.png` (grey "?"), `quest-ready.png` (gold "?"). `done`,
-  `closed` and `none` draw nothing. Placeholders now; final art in the stylised icon batch after the size pick (batch 0312d
-  item 4). A 1 px bob every 600 ms on `offer` and `ready` only; none under `prefers-reduced-motion`.
-- **Where.** Anchored by `npcIconAnchor(sprite)` (`systems/npc-office-visuals.js:241`, the head's first opaque row plus
-  `ICON_HEAD_GAP`), the anchor the needs action icon uses (`systems/npc-action-icons.js`), not the talk icon's fixed
-  `ICON_OFFSET` (`systems/npc-talk-icons.js:17`, y -33), so seated and standing NPCs both work.
-- **Sharing the head.** One vertical stack, bottom up, 2 px apart: the needs **action icon** (when a job is up), then the
-  **talk icon** (when in range), then the **quest marker** on top. The talk icon keeps its fixed `ICON_OFFSET` whenever the
-  NPC has neither a marker nor an action icon showing, so every NPC in every other mission draws exactly as today; it
-  joins the stack only on an NPC with a visible marker (a regression test pins today's position).
-  The **thought bubble** keeps its place to the right (`BUBBLE_GAP_X`, `npc-action-icons.js:319`). While a **bark or chatter
-  bubble** covers the head (`speechCovers`, `npc-action-icons.js:349`) the marker hides, exactly as the action icon does, and
-  returns when it closes; the bubble layer's placement (`systems/npc-world-bubbles.js`) is unchanged. A hostile NPC (health
-  bar, `ui/npc-health-bars.js`) and an NPC whose influence pip shows (`ui/npc-influence-pips.js`) put the marker above that bar.
-- **Lighting and depth.** The visibility rule is the shared one: only the player's current room, and not while that room is
-  dark (`iconShown`, `roomIsDark`, `npc-office-visuals.js:174-186`); in a lit room it draws at
-  `overlayDepth(sprite.depth + 1)` (`utils/constants.js:19`), above the light layer like the talk icon
-  (`npc-talk-icons.js:69`, `:124-126`), so the room's light never tints it. It must not copy the action icon's fixed depth
-  5000 (`npc-action-icons.js:400`, `:437`), which sits under the light layer; a test asserts the depth. It is independent of `npcThoughts: false` (it is not a thought); a scenario key
-  `questMarkers: false` hides every marker.
-- **Install.** `installQuestMarkers(scene)` beside `installNpcActionIcons` (`npc-action-icons.js:650`), updated in the same
-  tick; it reads state and changes nothing.
+### 7.2 The head marker
+Unchanged from rev 2 in substance: three 16x16 pixel PNGs ("!" gold, "?" grey, "?" gold; placeholders until the icon
+batch), drawn at native size, 1 px bob on `offer`/`ready` (none under reduced motion); anchored by `npcIconAnchor`
+(`systems/npc-office-visuals.js:241`); one stack above the head (action icon, then talk icon, then marker); the talk
+icon keeps its fixed `ICON_OFFSET` (`npc-talk-icons.js:17`) on every NPC without a visible marker (regression test);
+hidden under a bark (`speechCovers`, `npc-action-icons.js:349`), in other rooms and dark rooms (`iconShown`,
+`roomIsDark`, `npc-office-visuals.js:174-186`); depth `overlayDepth(sprite.depth + 1)` (`utils/constants.js:19`), never
+the action icon's fixed 5000 (`npc-action-icons.js:400`); `questMarkers: false` hides all. `installQuestMarkers(scene)`
+beside `installNpcActionIcons` (`npc-action-icons.js:650`).
 
-### 6.3 Offer, accept, decline (ink)
-New ink tags in `chat-helpers.js` beside `unlock_task` (`:560`), handled through `window.questGivers` (installed by
-`quest-givers.js` at game start) rather than a new static import, so the 21 `test/js` harnesses that load
-`chat-helpers.js` need no copy-list change; with no `window.questGivers` the tags log and do nothing.
-**`#accept_quest:<id>`** sets `quest_accepted_<id>`, unlocks
-the quest's `task` through `objectivesManager.unlockTask` (the path `#unlock_task` uses, so no eventMapping is needed), and
-queues the reminder; it is idempotent (a second accept does nothing). **`#decline_quest:<id>`** records nothing (the marker
-stays "!") and exists so the validator and inkcheck can see both choices. The offer and both choices are ordinary voiced ink
-lines (the NPC's lines take TTS; the player's choice text is not voiced, as everywhere). A scenario that wants a world
-reaction to acceptance uses an eventMapping on `global_variable_changed:quest_accepted_<id>`, **appended last** on that NPC.
+### 7.3 Offer, accept, decline (ink)
+`#accept_quest:<id>` and `#decline_quest:<id>` in `chat-helpers.js` beside `unlock_task` (`:560`), dispatched through
+`window.questGivers` (no new static import, so no test harness copy list changes; absent, the tags log and do nothing).
+Accept sets `quest_accepted_<id>`, unlocks the task (`objectivesManager.unlockTask`, the `#unlock_task` path) and queues
+the reminder; idempotent. Decline records nothing. **Forged unlocks are harmless:** `POST /objectives/unlock` is
+ungated (gc:2434, `unlock_objective!`, game:6285) and only moves a task to active; completing or skipping a quest task
+is server-only (§8.1 E-QT), and the marker reads `quest_accepted_<id>`, not the task.
 
-### 6.4 The reminder overlay
-A gameplay message, not speech: `ui/quest-reminder.js`, shown once per quest on acceptance **after the chat closes**
-(`minigame_ended`), held while in combat, under a forced minigame or while a dialog layer is open (`dialogLayerOpen`,
-`ui/hud-lanes.js:118`). Pixel-art UI rules: a square card (`border-radius: 0`), 2 px solid border, `--se-font-pixel` at a
-whole-pixel size, the quest-offer icon at native size, the scenario's `title` and `text` (plain text, `textContent`), an
-X close button in the corner (house style) and one "Understood" button. Focus moves to "Understood" and returns after;
-Escape, X and the button close it; `role="dialog"`,
-`aria-modal="false"`, labelled by the title; fits 360 px with 16 px gutters. Shown-once is the global
-`quest_reminded_<id>`, so a reload never repeats it. `reminder.show: false` or no `reminder` shows nothing.
+### 7.4 The reminder overlay
+`ui/quest-reminder.js`: a gameplay card, not speech. Pixel rules (square, 2 px border, `--se-font-pixel` at a whole-pixel
+size, the "!" icon at native size), `role="dialog"`, `aria-modal="false"`, labelled by the title, fits 360 px with 16 px
+gutters. **One close control:** the house X in the corner, plus Escape; focus goes to the X and returns after (no second
+"Understood" button). Shown after the chat closes (`minigame_ended`), held during combat, forced minigames and open dialog
+layers (`dialogLayerOpen`, `ui/hud-lanes.js:118`). Shown-once is `quest_reminded_<id>`, set when it is **shown**. **On
+load**, every quest with `quest_accepted_<id>` true and `quest_reminded_<id>` false is queued again, so a reload between
+accept and display still shows it once.
 
-### 6.5 Schema and validator (rule ids QG1-QG7, `scripts/validate_social/quests.rb`, run by `validate_scenario.rb`)
-Schema (`scripts/scenario-schema.json`): `npcs[].quest` with the keys above; `questMarkers` at the top level. Errors: **QG1**
-`quest.id` unique and `^[a-z0-9_]+$`; **QG2** `task` exists and starts `locked`, and `quest_accepted_<id>` and `quest_reminded_<id>` are declared; **QG3** each condition parses in the shared global grammar, and `readyItem` names an item in the scenario,
-`readyFact` an intel fact; **QG4** the NPC's ink has `#accept_quest:<id>` and `#decline_quest:<id>` as sibling choices of one choice point,
-both reachable; **QG5** no `#accept_quest` names another NPC's quest; **QG6** `reminder.text` 1-200 characters, no markup,
-`title` at most 40, present when `show` is true. Warning: **QG7** the task is also unlocked by something else, or a quest
-sits on an NPC that can be hostile. **QG8** (error): an `itemsHeld` `giveRequires` names an existing cell, a
-server-written global (the DL33 list) or a declared ops finding id; and **DL-Q2** (§4.2). Known-keys tests take the new
-keys and rule ids.
+### 7.5 Schema and validator (`scripts/validate_social/quests.rb`)
+Errors: **QG1** `quest.id` unique, `^[a-z0-9_]+$`; **QG2** `task` exists and starts `locked`; `quest_accepted_<id>`
+and `quest_reminded_<id>` declared; **QG3** conditions parse in the shared grammar; `readyItem` names an item,
+`readyFact` an intel fact; **QG4** the NPC's ink has `#accept_quest:<id>` and `#decline_quest:<id>` as sibling choices,
+both reachable; **QG5** no accept tag names another NPC's quest; **QG6** `reminder.text` 1-200 characters, no markup,
+`title` at most 40; **QG8** each `giveRequires` names a server-written global, a declared ops finding or an existing
+object/room id; **QG9** a quest on a case suspect has `task` equal to that suspect's `favours.<s>.task`. Warning: **QG7**
+the task is also unlocked by something else, or the NPC can turn hostile **while the quest can be open** (a hostile switch
+whose condition does not imply `closedWhen`; the lodge suspects turn hostile only below, after the close, so no warning).
+Schema: `npcs[].quest`, `questMarkers`, `favourLimit`, `favourClosesOnVerdict`, `favours.<s>.needsOps`, `.task`,
+`itemsHeld[].giveRequires`, `pickable`, `wardedMessage`.
 
-### 6.6 Tests and proofs for the feature
-- **JS unit:** `questState` for every state and order (offer to done; closed wins over ready; done wins over all);
-  marker stack positions (alone; with action icon; with talk icon; with both; seated), hidden under a bark and back after,
-  hidden in another room and in a dark room, depth with lighting on and off, `questMarkers: false`, reduced motion; the tags
-  (accept unlocks once, sets the global, queues the reminder only when `show`; decline records nothing); the overlay (queued
-  until the chat closes, once per quest, not after a reload, pixel rules: no radius, whole-pixel font, focus, X and
-  Escape); `readyItem` and `readyFact`; the talk icon's position unchanged on an NPC with no marker (regression); the
-  marker's depth is `overlayDepth(...)` with lighting on and off; tags with no `window.questGivers` are a no-op.
-- **Validator:** a fixture per QG rule (pass and fail); schema known-keys.
-- **Rails (E-QT):** a forged untrusted complete of a quest task while it is locked is refused; the trusted reward path
-  completes it (unlocking it first); a locked task named by no quest behaves exactly as today.
-- **Focused scenario** `scenarios/test_quest_givers/`: one lit room and one dark room; NPC A (item quest, reminder on), NPC B
-  (information quest by a global, reminder off), NPC C seated with a needs job (stacking), a barking NPC; locked tasks.
-- **Live browser proof** (Haiku, playtest bridge, screenshots at desktop and 360 px): "!" over A, B and C; a bark covers
-  and restores; the talk icon stacks under the marker in range; decline keeps "!"; accept shows "?", the objective and (A
-  only) the reminder after the chat; holding the item turns "?" gold; giving completes the task and removes the marker; a
-  reload keeps every state and no reminder repeats; the dark room hides the marker.
+## 8. Engine, enforcement, tests, proofs, packets
 
-## 7. Engine, enforcement, tests, proofs, packets
+### 8.1 Engine (all opt-in; absent means today)
+- **E-NP** `pickable: false` on a key lock: `validate_unlock` refuses `lockpick` for it, rooms (game:5329) and objects
+  (game:5457); `unlock-system.js` offers no pick and shows `wardedMessage` (default in `strings`). Hard prerequisite of
+  PQ-D2/PQ-D3.
+- **E-NF** in `do_deduction_favour!`: `needsOps` (`422 not ready` unless `opsUsed` holds it); `favourLimit` (`422 limit`
+  at the cap; `deduction_favour_count` written after each completion); `favourClosesOnVerdict` and the closing rules of
+  §1.6 (`deduction_quest_closed_<s>`, `rec['questClosed']`, `422 closed`), kept through `retry_deduction_case!`. All
+  refusals come **before** `earn_cells!` (dc:511), so a refused hand-over reveals nothing. New server globals join
+  `deduction_global_names_in` (dc:319-330). `PUBLIC_FAVOUR_KEYS` (dc:28) gains `needsOps` and `task`; `PUBLIC_KEYS` gains
+  `favourLimit`.
+- **E-QT** (small): `favours.<s>.task` joins `deduction_task_ids_in` (dc:332-340), so the quest task is server-completed
+  only (`completed_only_task_ids_in`, game:440-461; guards in `complete_task!`, game:5949, and `skip_task!`, game:6093).
+  `do_deduction_favour!` completes it with `trusted: true` after the reveal (a locked task completes; `complete_task!`
+  does not check status); the closing rules skip it with `trusted: true`. No new guard code.
+- **E-GH** `itemsHeld[].giveRequires` (§5.3) in the npc branch (gc:4137-4160), on the held entry itself (a same-id copy
+  elsewhere does not bypass it); the KO drop and its room add honour it (game:2337, game:2371).
+- **E-RO** client pacing in `doFavour` (rt:1339): after `grantFavourFacts`, wait for the row's link card (ICON_BOARD §11.3)
+  or 1.5 s, whichever is first, then `runEffects`.
+- **E-QG** quest givers (§7). **Client board:** `D.neutralSlots`, badges, `rowFound`, the favours-left chip, row-full
+  exclusion (`deduction-model.js`, `deduction-icon-view.js`, `deduction-view.js`, `deduction-strings.js`).
+- **Withdrawn:** E-BD (deferring the backfire to the close) and the lodge's `favourGrants: "reward"`; `needsFact` (no
+  user).
 
-### 7.1 Data versus engine
-Data only: the quests (`favours`), want and trace cells, slots, clues, icons, the two gated gives, item moves, inks.
-New engine (all opt-in; absent means today):
-- **E-NP** `pickable: false` on a key lock: `game.rb` `validate_unlock` refuses `lockpick` (after `unlock_method_matches_lock?`);
-  `unlock-system.js` offers no pick and shows the lock's `wardedMessage` (default `strings`); schema on room and object
-  locks; validator: only on key locks.
-- **E-NF** `favours.<s>.needsOps` (a full ops finding id) and `favours.<s>.needsFact` (a cell; faded counts):
-  `do_deduction_favour!` answers 422 `not ready` unless `player_state['opsUsed']` holds the id, or the cell is earned;
-  `PUBLIC_FAVOUR_KEYS` gains both; DL14 checks each names a real finding or a cell with a route. Case key
-  `favourClosesOnVerdict: true` (opt-in): 422 `called` once `rec['verdicts'][s]` holds any verdict.
-- **E-GH** `itemsHeld[].giveRequires` (§4.2), opt-in: the npc branch of the `/inventory` add (`E`
-  games_controller.rb:4137-4160) answers 422 unless the fact is earned, the server-written global is true, or `opsUsed`
-  holds the finding. The check is on the held entry itself, so a same-id copy elsewhere does not bypass it. No key: the
-  path is unchanged; the existing gaps on deployed missions are out of scope here.
-- **E-QT** quest-task guard: `complete_task!` (`E` game.rb:5912) refuses an **untrusted** complete of a task named by any
-  `npcs[].quest.task` while that task is locked. A trusted complete (the favour's reward runs with `trusted: true`,
-  `dc` `run_deduction_actions!`) unlocks it, then completes it. Tasks named by no quest are untouched.
-- **E-BD** `favourBackfire: "atClose"` (case level): the favour answer never contains backfire effects; the server stores
-  the quest, and the close path runs each recorded guilty quest's `onBackfire` (token `fb:<s>`, once) **before**
-  `stakes.onClose`. Answers for innocent and guilty askers are then the same shape.
-- **E-QG** quest givers (§6): `npcs[].quest` (with `readyItem`/`readyFact`), `questMarkers`, the two ink tags, the
-  marker layer, the reminder overlay, QG1-QG8.
-- **Client:** `D.neutralSlots`, quest badges (reading `questState`), `rowFound`, row-full exclusion (`deduction-model.js`, `deduction-icon-view.js`,
-  `deduction-view.js`, `deduction-strings.js`).
+### 8.2 Server-side enforcement (what a tampered client cannot do)
+A completion exists only as `rec['favours']` plus `deduction_favour_<s>`, written after these checks, in order: case
+open, offered (`unlockFact` earned), quest not closed, under the cap, `needsOps`, item held. The reveal and the backfire
+come only from the server (`deduction_truth`). Quest tasks complete and skip only on the server. Warded locks refuse a
+forged `lockpick` (E-NP). Both warded keys come only through `giveRequires` gates, and not through a KO.
 
-### 7.2 Server-side enforcement
-A fulfilled quest exists only as `rec['favours']` plus `deduction_favour_<s>`, written by the server after the `unlockFact`,
-item (`deduction_holds_item?`), `needsOps`/`needsFact` and verdict checks. Both warded keys come only through `giveRequires`,
-and a quest task cannot be forged complete while locked. The backfire runs only from `deduction_truth` on the server. A warded
-lock refuses a forged `lockpick` unlock. Forging a quest only hurts one's own game.
+### 8.3 Tests
+- **Rails** (under the tests lock): E-NP (pick refused on `pickable: false`, room and object; key accepted); E-NF
+  (`needsOps` with a decoy host's finding refused; the cap refuses the third hand-over before any cell is earned; a call
+  closes the quest; after a retry it stays closed); **order**: one hand-over's answer has the facts, then effects with
+  `remove_item`, reward, `doom_add` (guilty only) in that order, the tide record rose by 27 for a guilty asker and not
+  for an innocent; a replayed hand-over returns the same answer and no second rise (`repeat` and the `f:<s>` token);
+  E-QT (a forged complete or skip of a quest task is refused; the hand-over completes it; a close skips it); E-GH (each
+  kind refused before and accepted after; a KO'd holder drops nothing gated; a same-id copy does not bypass); scoring
+  (help nobody, or only innocents, every call right: 100; `lodge_members_night` completes with quest tasks in any state).
+- **Validator:** DL-Q1 to DL-Q5 and QG1-QG9 fixture pairs; DL8/DL46 with a favour route (exempt suspect, spill-over
+  counted); `freely_given` ignores gated gives; DL46 on the lodge with `eh_lodge` out of `PICK_BASELINE`.
+- **Sim** (`test/js/lodge-tide-sim.test.mjs`): `fed_favour` counted as a tide-bearing mistake; every (w, m, a, b) with
+  a + b <= 2 gives the same fed rows as before; backfires alone never reach the skull (35 + 54 < 100).
+- **JS:** neutral slots, badges with no truth input, `rowFound`, favours-left chip, `questState` for every state, marker
+  stacking and depth, the tags, the overlay (one close control, reload re-queue), E-RO ordering (effects never before
+  the link card or 1.5 s), `wardedMessage`.
+- **Ink:** inkcheck over every quest path, both readings, accept and decline at every offer, the give choice only after
+  accept, the last-favour line; ask parity (same counts of lines, choices and tags per `<s>_quest_ask`); dialoguelint,
+  loopcheck, npc-dialog-review.
 
-### 7.3 Tests
-- **Rails** (under the tests lock): E-NP refuses `lockpick` on `pickable: false` and still accepts the key; E-NF refuses
-  without the ops entry (and with a decoy host's finding), accepts with it; `needsFact` with the cell earned and faded;
-  `favourClosesOnVerdict` refuses after a call; E-GH: a forged add before the gate holds is 422, the add succeeds after,
-  a same-id copy elsewhere does not bypass it, a repeat add is idempotent, and with no `giveRequires` every give behaves
-  as today; E-QT as §6.6; **scoring**: helping only the three innocents, or nobody, with every call right scores 100, and
-  `lodge_members_night` completes with the quest tasks locked, active or skipped; E-BD: the hand-over answer for guilty and innocent askers has the same
-  keys and effect types; at close the backfire runs once, before `onClose`, so a fed row reading `eh_end_a` fires; a replayed
-  close does not run it twice; a quest after the close is refused (today's `case closed`).
-- **Validator:** DL14 `needsOps`/`needsFact`; DL-Q1 and DL-Q2 fixture pairs; QG8; `freely_given` ignores a gated give; V-PK honours `pickable: false` (fixture); DL21 green with the two new
-  columns; DL45 ten new unique icons.
-- **JS:** neutral-slot derivation; badges for each state and no truth input; row-full ignores neutral tiles; `rowFound` text;
-  `wardedMessage` and its default; the text-view quest line; `questClosedCalled`.
-- **Sim** (`lodge-tide-sim.test.mjs`): numbers unchanged; one E-BD case (backfire set at close equals at hand-over for every
-  (w, m, a, b)).
-- **Ink:** inkcheck over every quest path, both readings present, accept and decline on every offer, the give choice
-  only after accept; an ask-parity check (each
-  `<s>_quest_ask` knot: same count of lines, choices and tags); dialoguelint, loopcheck, npc-dialog-review.
+### 8.4 Live proofs (Haiku, one game at a time)
+L-Q1 Wrona: "!" at start; decline keeps it; accept shows "?", the task, and the reminder after the chat; gold "?" with the
+tin; give: his row fills, then (after the link card) the sea-door boon; no tide. L-Q2 Quayle: give: her row fills, then
+the tide toast and gauge +27, then the figure below. L-Q3 Menon refused before the ops step (forged POST 422), given
+after. L-Q4 warded doors: pick refused with `wardedMessage`, forged `lockpick` refused, key opens; loft key after the ops
+chain; archive key after Siobhan's PC (forged `/inventory` add before either gate: 422). L-Q5 the cap: two hand-overs,
+the other quests close ("Closed: two favours done tonight"), a forged third is 422. L-Q6 a call closes that quest; after a
+retry it is still closed. L-Q7 board at desktop and 360 px. L-Q8 SC3: no price anywhere; Pike's give reveals him and
+backfires.
 
-### 7.4 Live proofs (Haiku, one game at a time)
-L-Q1 Wrona's tin: "!" over him from the start; offer, decline ("!" stays), accept ("?", objective, reminder after the
-chat); "?" gold with the tin held; badge and marker match at each step; given (objective done, marker gone); tip toast; no tide. L-Q2 Quayle's tide book: the hand-over screen and toast
-match L-Q1's in shape (screenshots side by side); below, the robed figure and the cause line. L-Q3 Menon's info quest refused
-before the ops step (forged POST: 422), given after. L-Q4 warded doors: pick refused with the `wardedMessage`, forged
-`lockpick` unlock refused, key opens; the loft key from the technician after the ops chain; the archive key from the clerk
-after the honest answer (the bluff refused); a forged `/inventory` add of each key before its gate holds: 422. L-Q7 a call
-on a suspect closes their quest ("!" or "?" gone, badge "closed", task skipped) and a forged hand-over after it is 422. L-Q5 board at desktop and 360 px:
-Wants and Traces columns, "k of n found", row-full unaffected by traces. L-Q6 SC3 Wren and Pike, no price shown anywhere.
-
-### 7.5 Build packets (no two edit one file at once)
+### 8.5 Build packets (no two edit one file at once)
 | Packet | Model | Owns | Depends |
 |---|---|---|---|
-| PQ-T text | opus55 | `handovers/PQ-T_lines.md`: five wants (two readings each), offers, thanks, the clerk's and technician's gives, ten clue labels and `short`s, the default and lodge `wardedMessage`, `questClosedCalled`, boon line, cause lines, debrief lines, SC3 wants; the §4.3 story-neutral read of every trace in its room | none |
-| PQ-E engine | Sonnet | `game.rb` (E-NP, E-QT), `games_controller.rb` npc branch (E-GH), `dc` (E-NF, E-BD), `unlock-system.js`, `scripts/scenario-schema.json` (all new keys, E-QG's included), Rails tests | E-A1 (`scored: false`) on `E` |
-| PQ-Q quest givers | Sonnet | `systems/quest-givers.js` (and `window.questGivers`), `ui/quest-reminder.js`, `chat-helpers.js` tags (window lookup, no new import), `npc-talk-icons.js` stack hook, marker PNG placeholders, `scripts/validate_social/quests.rb`, `scenarios/test_quest_givers/`, §6.6 tests and live proof | PQ-E schema |
-| PQ-V validator | Sonnet | `val` (DL14, DL-Q1, DL-Q2, `freely_given` for gated gives; V-PK's `pickable: false`, folded into V-PK if it has not landed, else after it), fixtures, known-keys tests | PQ-E schema |
-| PQ-B board | Sonnet (after PQ-Q's `questState`) | intel-board `deduction-model.js`, `deduction-icon-view.js`, `deduction-view.js`, `deduction-strings.js`, placeholder icons, JS tests (it reads `questState` via `window.questGivers`, so no harness copy list changes; any new file a harness must load is added to that harness's list in this packet) | none |
-| PQ-D0 lodge data | Sonnet | `erb` (five `quest` blocks with reminders on; five tasks in the existing aim `lodge_members_night`, `optional: true`, `scored: false`, §1.4; `favourClosesOnVerdict: true`; `favourBackfire: "atClose"` if Q1 is (a)), five suspect inks (offer, accept, decline), `ded_l_foes.ink` cause lines, `.json`, the sim edits | PQ-T, PQ-E, PQ-V, CP-D landed |
-| PQ-D2 / PQ-D3 | Sonnet | `erb` room contents and traces, with redress T2 / T3 (same owner as that tranche) | T2 / T3 |
-| PQ-3 SC3 | Sonnet | `sc3` (`quest` blocks on Wren and Pike, reminders on), SC3 inks, SC3 bridges; replaces CP-3's wait on `cp_sc3_price` | PQ-T |
-| PQ-DOC | opus55 | the redress plan's rev 8 header line; CULT_PENALTY §6 note "answered by PERSONAL_QUESTS_PLAN" | review rounds |
-| PQ-L live | Haiku | scratch logs | all (PQ-Q's own proof runs first, on the test scenario) |
-Then a TTS top-up for the new lines (tts-audio) and a dungeon graph refresh.
+| PQ-T text | opus55 | `handovers/PQ-T_lines.md`: wants, offers, give prompts, last-favour line, reminders, boons, cause lines, debriefs, Siobhan's PC exchange, the technician's give, the §5.2 line removals and new object texts, ten clue labels, `wardedMessage`s, `questClosed*`, retry line; the §5.4 story-neutral read | none |
+| PQ-E engine | Sonnet | `game.rb` (E-NP, KO part of E-GH), `games_controller.rb` npc branch (E-GH), `dc` (E-NF, E-QT), `unlock-system.js`, `scripts/scenario-schema.json`, Rails tests | E-A1 on the engine branch |
+| PQ-Q quest givers | Sonnet | `systems/quest-givers.js`, `ui/quest-reminder.js`, `chat-helpers.js` tags, `npc-talk-icons.js` stack hook, marker placeholders, `quests.rb`, `scenarios/test_quest_givers/`, §7 tests and proof | PQ-E schema |
+| PQ-V validator | Sonnet | `val` (DL-Q1 to DL-Q5, favour routes in DL8/DL46, `PICK_BASELINE`, gated gives), fixtures, known-keys tests; the §5.5 measured sets | PQ-E schema, `ded/vpk` merged |
+| PQ-B board | Sonnet | `deduction-model.js`, `deduction-icon-view.js`, `deduction-view.js`, `deduction-strings.js`, `rt` (E-RO), placeholder icons, JS tests | PQ-Q `questState` |
+| PQ-D0 lodge data | Sonnet | `erb` (quests, tasks, `favourLimit`, `favourClosesOnVerdict`, favours per §3, `fed_favour`, §5.2 D0 moves), five suspect inks, barman/Siobhan/foes inks, `.json`, sim edits | PQ-T, PQ-E, PQ-V, T1, CP-D |
+| PQ-D2 / PQ-D3 | Sonnet | `erb` rooms, items, cells, traces, with redress T2 / T3 | T2 / T3, PQ-E (E-NP) |
+| PQ-3 SC3 | Sonnet | `sc3`, SC3 inks and bridges | PQ-T |
+| PQ-DOC | opus55 | redress plan rev 8 header line; CULT_PENALTY §2/§5/§6 notes (tide at the hand-over now, answered here) | review rounds |
+| PQ-L live | Haiku | scratch logs | all |
+Then a TTS top-up for new lines and a dungeon graph refresh.
 
-## 8. Owner questions (four, each with a recommendation)
-
-1. **When does a cultist's quest backfire?** (a) At the close, before the fed check: play is the same (the figure was
-   always below) and the browser learns nothing at the hand-over (small server change). (b) At the hand-over, as now.
+## 9. Owner questions (each with a recommendation)
+1. **Cap completions at two per game?** (a) Yes, `favourLimit: 2`; (b) no cap. **Recommend (a):** with the rev 3 opening,
+   any two helps leave at least 2 of the other 3 undecided, but three helps leave at most 1 of the other 2 undecided in 6
+   of 10 sets (and settle the whole case in 2).
+2. **Does a backfire cost points?** (a) Tide only (+27, a mistake towards LOST, a figure below); (b) also a points
+   deduction. **Recommend (a):** it already costs three ways, and a points cost would make "never help" the best play.
+3. **Does a call close that suspect's quest, for good (through a retry)?** (a) Yes; (b) only a guilty call closes it.
+   **Recommend (a):** the lodge shows each call's truth, so an open quest after a call is a free boon.
+4. **Rebalance the lodge's opening evidence (§5.2)?** Wrona's whereabouts and tattoo and Hargreaves's leaf leave the
+   opening; the sigil, Oduya's leaf, Menon's spare keys and the laptop code leave the pickable bags. (a) Yes; (b) keep
+   today's evidence and accept that the pick, or two helps, solves the case. **Recommend (a):** today the start lockpick
+   alone decides all five, and the first quest is always a free boon.
+5. **The archive key: Siobhan's locked-out PC instead of a dialogue win?** (a) Yes (server-checked, no softlock, a
+   password-on-a-sticky-note teaching beat); (b) keep the dialogue win (client-only, so a tampered client could take it).
    **Recommend (a).**
-2. **Quests after a verdict.** (a) Any call on a suspect closes their quest, so a hand-over must come before you call them,
-   on the evidence you have. (b) A cleared member's quest stays open, a named member's closes. **Recommend (a):** the
-   lodge says each call's truth at once, so under (b) the best play is to fetch everything, solve, then hand over safely,
-   and the trust choice disappears. (a) is the owner's "only if they trust that suspect".
-3. **Menon's quest is information from the network ops step.** (a) Yes, one information quest (with a stand-in route until
-   T1). (b) All five fetch items. **Recommend (a):** it is the owner's "or give them the information", and it ties the tech
-   rooms into the case.
-4. **Two new board columns, Wants and Traces.** (a) Yes, after a divider, counted in "k of n found" but not in the full-row
-   check. (b) Traces go into Has (no new column; Has rows grow by one each) and wants show only as the row's quest badge.
-   **Recommend (a):** clearer, and the count tip keeps meaning "no room for a sign".
+6. **Two new board columns, Wants and Traces?** (a) Yes, counted in "k of n found", not in the full-row check; (b) traces
+   in Has and wants only as a badge. **Recommend (a).**
