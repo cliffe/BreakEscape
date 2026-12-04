@@ -7905,6 +7905,135 @@ def check_npc_unlock_requires(json_data)
   issues
 end
 
+# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path].
+def all_npc_event_mappings(json_data)
+  out = []
+  holders = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).each_with_index { |npc, i| holders << [npc, "rooms/#{room_id}/npcs[#{i}]"] }
+  end
+  %w[npcs phoneNPCs].each do |key|
+    Array(json_data[key]).each_with_index { |npc, i| holders << [npc, "#{key}[#{i}]"] }
+  end
+  holders.each do |npc, path|
+    next unless npc.is_a?(Hash)
+
+    walk_event_mappings(npc).each_with_index do |m, idx|
+      out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash)
+    end
+  end
+  out
+end
+
+# The client's reload reconcile re-posts a gated task from exactly this mapping shape (plan S7): an
+# eventPattern global_variable_changed:<name> with condition `value === true` whose completeTask names it.
+def reconcile_mapping?(mapping, task_id)
+  pattern = mapping['eventPattern'].to_s
+  return false unless pattern.start_with?('global_variable_changed:') && pattern.length > 'global_variable_changed:'.length
+  return false unless Array(mapping['completeTask']).map(&:to_s).include?(task_id)
+
+  mapping['condition'].to_s.gsub(/\s+/, '') == 'value===true'
+end
+
+# SERVER_TRUST_FIX_PLAN.md S7: a task's completeRequires is a ServerEvidence spec that Game#complete_task!
+# reads on every untrusted completion, refusing with a retryable "Not yet" until it is met. A bad spec is an
+# ERROR (never met: the task could never be completed by the client). A gated task needs a reconcile
+# mapping, or a refusal lost with the client's in-memory queue (a reload) would never be retried.
+def check_task_complete_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['objectives'].is_a?(Array)
+
+  gated = []
+  json_data['objectives'].each do |aim|
+    next unless aim.is_a?(Hash)
+
+    Array(aim['tasks']).each { |t| gated << [aim, t] if t.is_a?(Hash) && t.key?('completeRequires') }
+  end
+  return issues if gated.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  owned_proc = owned.method(:include?)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  mappings = all_npc_event_mappings(json_data)
+  flag_objects = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    stack = Array(room['objects']).map { |o| [o, "rooms/#{room_id}"] }
+    until stack.empty?
+      obj, at = stack.pop
+      next unless obj.is_a?(Hash)
+
+      flag_objects << [obj, at] if obj['lockType'].to_s == 'flag' && obj['completesTask'].is_a?(String)
+      Array(obj['contents']).each { |c| stack << [c, at] }
+    end
+  end
+
+  gated.each do |aim, task|
+    id = task['taskId'].to_s
+    at = "objectives/#{aim['aimId']}/tasks/#{id}/completeRequires"
+    spec = task['completeRequires']
+    BreakEscape::ServerEvidence.validate(spec, json_data, server_owned_globals: owned,
+                                                          server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}: #{issue[:message]}"
+    end
+
+    parsed = BreakEscape::ServerEvidence.parse(spec)
+    if parsed && spec_names_task?(parsed, id)
+      issues << "❌ ERROR: #{at}: the spec names its own task '#{id}', so the client can never complete it."
+    end
+
+    keys = %w[requireServerGlobal refuseWhenServerGlobal].select { |k| task[k].is_a?(String) && !task[k].strip.empty? }
+    if keys.any?
+      issues << "⚠️ WARNING: #{at}: the task also carries #{keys.join(' and ')}. Two refusals with different retry " \
+                "behaviour: 'Not available yet' is not retried, completeRequires' 'Not yet' is."
+    end
+
+    if completed_only.map(&:to_s).include?(id)
+      issues << "⚠️ WARNING: #{at}: '#{id}' completes only through the server's own credit (creditOnPass or a " \
+                'server list), which bypasses completeRequires, so the key is never read.'
+    elsif BreakEscape::ServerEvidence.server_checked_task?(task, json_data, completed_only, owned_proc)
+      issues << "⚠️ WARNING: #{at}: '#{id}' is a #{task['type']} task the server already checks; completeRequires " \
+                'adds a second refusal on top of that check.'
+    end
+
+    unless mappings.any? { |m, _| reconcile_mapping?(m, id) }
+      near = mappings.select do |m, _|
+        m['eventPattern'].to_s.start_with?('global_variable_changed:') && Array(m['completeTask']).map(&:to_s).include?(id)
+      end
+      detail = if near.any?
+                 " #{near.map(&:last).join(', ')} completes it on a global but without the condition `value === true`, " \
+                   'which is the shape the reconcile reads.'
+      else
+                 ''
+      end
+      issues << "❌ ERROR: #{at}: no eventMapping `global_variable_changed:<name>` with condition `value === true` " \
+                "completes '#{id}'. A refusal lost on reload would then never be retried.#{detail}"
+    end
+
+    flag_objects.each do |obj, room_at|
+      next unless obj['completesTask'] == id
+
+      issues << "⚠️ WARNING: #{at}: flag-locked object '#{obj['id']}' (#{room_at}) completes '#{id}' on the server " \
+                'with trusted: false; a completeRequires refusal there opens the object, leaves the task undone and ' \
+                'is not sent back for a retry.'
+    end
+  end
+  issues
+end
+
+# True when a parsed ServerEvidence tree has a task leaf naming +task_id+.
+def spec_names_task?(node, task_id)
+  case node[0]
+  when :all, :any then node[1].any? { |kid| spec_names_task?(kid, task_id) }
+  when :leaf then node[1] == 'task' && Array(node[2]).map(&:to_s).include?(task_id)
+  else false
+  end
+end
+
 def check_gated_door_credit(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -9941,6 +10070,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
+  run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
