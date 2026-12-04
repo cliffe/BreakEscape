@@ -1102,9 +1102,9 @@ module BreakEscape
     def self.biometric_threshold(lock)
       value = lock.is_a?(Hash) ? lock['biometricMatchThreshold'] : nil
       n = case value
-          when Numeric then value.to_f
-          when String then value.strip.empty? ? nil : Float(value, exception: false)
-          end
+      when Numeric then value.to_f
+      when String then value.strip.empty? ? nil : Float(value, exception: false)
+      end
       return DEFAULT_BIOMETRIC_THRESHOLD if n.nil? || !n.finite? || n.negative?
 
       [n > 1 ? n / 100.0 : n, 1.0].min
