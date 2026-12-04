@@ -150,8 +150,10 @@ module BreakEscape
       assert_equal 200, add(NOTE).status, 'and by the pickpocket path'
     end
 
-    test 'a forged KO of a gated holder drops nothing' do
+    test 'a forged KO of a gated holder drops nothing, even by a drop that records the KO itself' do
       build
+      assert_equal 422, drop('relay', CARD).status
+      assert_equal [], added
       forge_ko('relay')
       assert @game.reload.send(:npc_defeated?, 'relay'), 'the KO record stands for a met NPC'
       assert_equal 422, drop('relay', CARD).status
@@ -163,7 +165,9 @@ module BreakEscape
 
     test 'koDrop: true lets the KO release a gated entry, in the drop, the list and the give' do
       build
-      assert_equal 422, drop('brute', BADGE).status, 'not before the KO'
+      # A drop sent as npc_defeated records the KO itself (the same trust as update_npc_state), so the
+      # forged KO is the only thing standing between a koDrop entry and the player; the gate does not add to it.
+      assert_equal 422, add(BADGE, source: 'brute').status, 'a give is refused before any KO record'
       forge_ko('brute')
       assert_equal ['brute_badge'], room_npc('brute')['koDropPending']
       assert_equal 200, drop('brute', BADGE).status, response.body
