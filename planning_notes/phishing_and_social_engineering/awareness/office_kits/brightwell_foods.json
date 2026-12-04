@@ -118,7 +118,22 @@
       }
     },
     "ca01_recall_fallback": {
+      "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has forwarded the genuine Harlow invoice, so the player has an in-person cue that one message in the payments inbox is expected. It fires when the runner enters the defend stage (the host mapping sets kit_attack_done then). The kiosk is open at that point and the bark system holds every bark while a minigame is open, so the line is held and shown as a toast when the player next closes the kiosk, provided the inbox is still unsorted (the held line is re-checked and dropped once kit_defend_done is true; a player who finishes the defend set in one sitting never hears it). The condition reads kit_attack_done and kit_defend_done and the mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
       "globals": {},
+      "staff": {
+        "agnieszka_duda": {
+          "eventMappings": [
+            {
+              "_kitKey": "chg_attack_done_agnieszka_ca01_cue",
+              "eventPattern": "global_variable_changed:kit_attack_done",
+              "condition": "value === true && globalVars.kit_defend_done === false",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "bark": "I've just forwarded Harlow's invoice for the September cartons to the payments inbox. Goods-in matched the delivery, so you'll be expecting that one."
+            }
+          ]
+        }
+      },
       "objects": [
         {
           "type": "notice_board1",
