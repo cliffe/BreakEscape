@@ -24,7 +24,7 @@ import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 export const PREFIX = {
     hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
-    fight: 'ded_fight:', fl: 'ded_fl:'
+    fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:'
 };
 export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
@@ -68,7 +68,7 @@ const readValue = (raw) => {
 
 /** The client view of a case with nothing recorded (§5.14). */
 export function emptyCaseView() {
-    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, earned: [], fadedEarned: [] };
+    return { verdicts: {}, closed: false, retry: 'none', disclosed: false, finished: false, favours: [], outcomes: {}, deduced: {}, earned: [], fadedEarned: [] };
 }
 
 /**
@@ -441,6 +441,13 @@ export function installDeductionRuntime({
     };
     const lastVerdict = (s) => { const v = lastVerdicts.get(s); return v ? clone(v) : null; };
 
+    /** The profile the player named with a guilty call (the Deduced stamp's pick, plan 11.8); null for any other call. */
+    function pickOf(s, value, kind) {
+        if (value !== 'guilty' || kind === 'ko') return null;
+        const p = markOf(s).profile;
+        return typeof p === 'string' && p ? p : null;
+    }
+
     /** The queued verdict job, for a first call and for a saved `ded_pv` retry alike. */
     async function sendVerdict(s, value, kind, source, earlyOpen) {
         const key = `${PREFIX.pv}${s}`;
@@ -450,7 +457,10 @@ export function installDeductionRuntime({
             // call has already landed and cannot pollute this one's diff (icon board plan 1.5).
             const heldAtCall = heldIds();
             const tideBefore = tideRecent();
-            const answer = await request('verdict', { suspect: s, value, kind, source });
+            const body = { suspect: s, value, kind, source };
+            const pick = pickOf(s, value, kind);
+            if (pick) body.profile = pick;
+            const answer = await request('verdict', body);
             if (answer && answer.recorded) {
                 lastVerdicts.set(s, {
                     outcome: answer.outcome ?? null,
@@ -743,7 +753,11 @@ export function installDeductionRuntime({
         if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !koNow(s) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
         const ko = reconcileKOs();
         const verdicts = open.filter((s) => !ko.includes(s))
-            .map((s) => ({ suspect: s, value: markOf(s).mark === 'guilty' ? 'guilty' : 'clear' }));
+            .map((s) => {
+                const value = markOf(s).mark === 'guilty' ? 'guilty' : 'clear';
+                const pick = pickOf(s, value, 'final');
+                return pick ? { suspect: s, value, profile: pick } : { suspect: s, value };
+            });
         return closeJob({ verdicts, ko });
     }
 
@@ -776,6 +790,22 @@ export function installDeductionRuntime({
         return true;
     }
 
+    /** The first show of a Deduced stamp (plan 11.8): `ded_dseen:<s>`, so it flashes and announces once. False if already marked. */
+    function markDeducedSeen(s) {
+        if (!suspects.includes(s)) return false;
+        const key = `${PREFIX.dseen}${s}`;
+        if (readG(key) === true) return false;
+        writeState(key, true);
+        return true;
+    }
+
+    /** A retry that removed a suspect's verdict clears the stamp's seen mark, so a new stamp shows once again. */
+    function clearDeducedSeen() {
+        for (const { key } of entries(PREFIX.dseen)) {
+            if (!kase.verdicts?.[key.slice(PREFIX.dseen.length)]) writeState(key, null);
+        }
+    }
+
     function markSeen() {
         const written = [];
         for (const f of heldIds()) {
@@ -790,9 +820,10 @@ export function installDeductionRuntime({
     function getState() {
         reconcileKOs();
         const held = heldIds();
-        const state = { marks: {}, seen: [], faded: [], saved: [], hint: readG(PREFIX.hint) || {} };
+        const state = { marks: {}, seen: [], dseen: [], faded: [], saved: [], hint: readG(PREFIX.hint) || {} };
         for (const s of suspects) state.marks[s] = markOf(s);
         for (const { key } of entries(PREFIX.seen)) state.seen.push(key.slice(PREFIX.seen.length));
+        for (const { key } of entries(PREFIX.dseen)) state.dseen.push(key.slice(PREFIX.dseen.length));
         for (const { key } of entries(PREFIX.faded)) state.faded.push(key.slice(PREFIX.faded.length));
         for (const { key } of entries(PREFIX.saved)) state.saved.push(key.slice(PREFIX.saved.length));
         return {
@@ -819,6 +850,7 @@ export function installDeductionRuntime({
         const { answer, error } = await queued('retry', { choice: 'retry' });
         if (error) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
         applyCloseAnswer(answer);
+        clearDeducedSeen();
         showView(kase.closed ? (kase.disclosed ? 'debrief' : 'retry') : 'board');
         return { ok: true };
     }
@@ -1445,6 +1477,7 @@ export function installDeductionRuntime({
         setMark,
         markSeen,
         markTipSeen,
+        markDeducedSeen,
         lastVerdict,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,

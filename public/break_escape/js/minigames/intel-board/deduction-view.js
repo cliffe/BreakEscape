@@ -23,7 +23,7 @@
 
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { displayDashes } from '../../utils/display-dashes.js';
-import { deductionStrings } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { renderIconBoard, closeIconLayers, newIconState, iconTestState } from './deduction-icon-view.js';
 
@@ -57,6 +57,19 @@ const GOOD = new Set(['right_guilty', 'right_clear']);
 
 export function outcomeRow(word, good) {
     return h('p', { class: `ded-outcome ${good ? 'ded-good' : 'ded-bad'}` }, icon(good ? 'mark-tick' : 'mark-cross'), h('span', { class: 'ded-outcome-word', text: word }));
+}
+
+// The Deduced stamp's art (plan 11.8). Until the 48 px deduced.png lands (the A3 art batch) the mark-tick stands in,
+// drawn at 3x (48 px; 6x on a wide debrief) so the stamp already has its final size. Swap the one path to ship the art.
+export const DEDUCED_ART = '/break_escape/assets/icons/mark-tick.png';
+
+/** The Deduced stamp: one element for the board row and the debrief card. `first` flashes it once (the first show). */
+export function deducedStamp(S, profile, label, first) {
+    const stamp = S.deducedStamp || 'Deduced';
+    return h('span', { class: `ded-deduced${first ? ' just-deduced' : ''}`, 'data-control': 'deduced-stamp', 'data-profile': profile },
+        h('img', { class: 'ded-deduced-img', src: DEDUCED_ART, alt: '', 'aria-hidden': 'true', width: 48, height: 48 }),
+        h('span', { class: 'ded-deduced-word', text: stamp }),
+        h('span', { class: 'ded-sr ded-deduced-for', text: fillString(S.deducedFor, { stamp, 'profile label': label || '' }) }));
 }
 
 /** A radio group with a roving tabindex: Tab enters on the checked one, the arrow keys move and select. */
@@ -433,6 +446,7 @@ export function renderDebrief(root, dm, handlers) {
     const S = handlers.S;
     const H = dm.headings;
     const list = h('ul', { class: 'ded-cards ded-debrief' });
+    const fresh = []; // stamps drawn for the first time: flashed, announced once, then marked seen
     for (const c of dm.cards) {
         const card = h('li', { class: 'ded-card ded-dcard', 'data-suspect': c.id, 'data-outcome': c.outcome },
             h('h3', { class: 'ded-name', text: c.name }),
@@ -440,6 +454,11 @@ export function renderDebrief(root, dm, handlers) {
             h('p', { class: 'ded-verdict', text: c.verdict ? c.verdict.line : S.notNamed }));
         if (c.mark) card.append(h('h4', { class: 'ded-h', text: H.note }), h('p', { class: 'ded-line ded-note', text: c.mark.text }));
         if (c.outcomeWord) card.appendChild(outcomeRow(c.outcomeWord, !!c.outcomeGood));
+        if (c.deduced) {
+            const first = typeof handlers.deducedSeen === 'function' ? !handlers.deducedSeen(c.id) : false;
+            card.appendChild(deducedStamp(S, c.deduced.profile, c.deduced.label, first));
+            if (first) fresh.push({ id: c.id, name: c.name });
+        }
         if (c.otherProfile) card.appendChild(h('p', { class: 'ded-line', text: c.otherProfile.line }));
         for (const n of c.notes) card.appendChild(h('p', { class: 'ded-line ded-authored-note', text: n }));
         card.append(h('h4', { class: 'ded-h', text: H.held }), c.held.length || !c.heldNone
@@ -470,6 +489,7 @@ export function renderDebrief(root, dm, handlers) {
     fin.addEventListener('click', () => handlers.finish());
     end.appendChild(fin);
     root.appendChild(end);
+    if (fresh.length && typeof handlers.deducedFirst === 'function') handlers.deducedFirst(fresh);
     return { destroy: () => { root.textContent = ''; }, getState: () => ({ view: 'debrief' }) };
 }
 
@@ -631,7 +651,11 @@ export class DeductionBoard {
         if (this.view === 'debrief') {
             this.dmodel = this.M.buildDebriefModel(this.social, this.scene.globals, cv, { finishEnds: this.runtime?.getState?.()?.finishEnds });
             this.title.textContent = txt(this.dmodel.heading);
-            renderDebrief(this.body, this.dmodel, { S, finish: () => this.finish() });
+            renderDebrief(this.body, this.dmodel, {
+                S, finish: () => this.finish(),
+                deducedSeen: (s) => this.deducedSeen(s),
+                deducedFirst: (list) => this.deducedFirst(list)
+            });
         } else if (this.view === 'retry') {
             this.title.textContent = txt(this.model.title);
             renderRetry(this.body, this.M.buildRetryModel(cv), { S, retry: () => this.retry(), decline: () => this.decline() });
@@ -642,7 +666,8 @@ export class DeductionBoard {
                 mark: (s, m, o) => this.setMark(s, m, o),
                 refresh: () => this.render(),
                 makeCall: () => this.makeCall(),
-                viewDebrief: () => this.showView('debrief')
+                viewDebrief: () => this.showView('debrief'),
+                deducedSeen: (s) => this.deducedSeen(s)
             };
             if (this.model.boardView === 'icons') {
                 tipFire = this._renderIcons(handlers);
@@ -658,6 +683,19 @@ export class DeductionBoard {
         if (tipFire) { try { this.runtime?.markTipSeen?.('count'); } catch (e) { /* the tip shows again next time */ } }
     }
 
+    /** Whether the Deduced stamp for `s` has been shown before (the runtime's `ded_dseen:<s>` mark). */
+    deducedSeen(s) {
+        return (this.scene.globals || {})[`ded_dseen:${s}`] === true;
+    }
+
+    /** The first show of the stamps in `list` ({ id, name }): read out once in this screen's live region, then marked seen. */
+    deducedFirst(list) {
+        const S = this.S;
+        const stamp = S.deducedStamp || 'Deduced';
+        this.announce(list.map((x) => `${x.name}. ${fillString(S.deducedLive, { stamp })}`).join(' '));
+        for (const x of list) { try { this.runtime?.markDeducedSeen?.(x.id); } catch (e) { /* it shows once more next time */ } }
+    }
+
     /** Draw the icon board, then keep the session facts the next build needs. True when the count tip fired. */
     _renderIcons(handlers) {
         const st = this._icon;
@@ -669,6 +707,8 @@ export class DeductionBoard {
         st.session.baseline = ib.full.slice();
         this._iconMsgs = msgs.filter(Boolean);
         if (this._iconMsgs.length) this.announce(this._iconMsgs.join(' '));
+        // a Deduced stamp drawn for the first time: its announcement is in the msgs; mark it seen so it flashes once
+        for (const s of st.deducedFresh || []) { try { this.runtime?.markDeducedSeen?.(s); } catch (e) { /* it shows once more next time */ } }
         return ib.tip.fire;
     }
 
@@ -818,7 +858,8 @@ export class DeductionBoard {
                 cards: dm.cards.map((c) => ({
                     id: c.id, outcome: c.outcome, verdictKind: c.verdict ? c.verdict.kind : 'none',
                     why: c.why.map((w) => w.line), notRuledOut: c.notRuledOut, alreadyHeld: c.alreadyHeld,
-                    settling: c.settling, early: c.early, byCount: c.byCount, notes: [...c.notes], otherProfile: c.otherProfile
+                    settling: c.settling, early: c.early, byCount: c.byCount, notes: [...c.notes], otherProfile: c.otherProfile,
+                    deduced: c.deduced ? { ...c.deduced } : null
                 })),
                 saved: dm.saved, noBlame: dm.noBlame, summary: dm.summary
             } : null

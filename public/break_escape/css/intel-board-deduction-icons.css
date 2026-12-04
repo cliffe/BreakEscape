@@ -13,6 +13,7 @@
     --ded-edge: #5a4632;
     --ded-paper: #fffaf0;
     --ded-accent: #b8362e;
+    --ded-gold: #a9780a; /* the Deduced stamp's frame and outline: at least 3:1 on --ded-paper */
 }
 
 .ded-root .ded-icons { display: flex; flex-direction: column; gap: 12px; }
@@ -263,6 +264,27 @@
 }
 .ded-root .ded-fits.just-fit { animation: ded-flash 700ms steps(3) 1; }
 
+/* ---- the Deduced stamp (plan 11.8): the board row's mark cell, and the debrief card (below, in the 699/700 split) ---- */
+.ded-root .ded-icons .ded-deduced,
+.ded-root .ded-debrief .ded-deduced {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 2px solid var(--ded-gold);
+    background: var(--ded-paper);
+    color: var(--ded-ink);
+}
+.ded-root .ded-icons .ded-deduced-img,
+.ded-root .ded-debrief .ded-deduced-img { width: 48px; height: 48px; flex: 0 0 auto; }
+.ded-root .ded-debrief .ded-deduced img { image-rendering: pixelated; }
+.ded-root .ded-debrief .ded-deduced { margin: 4px 0; }
+.ded-root .ded-icons .ded-deduced.just-deduced,
+.ded-root .ded-debrief .ded-deduced.just-deduced { animation: ded-flash 700ms steps(3) 1; }
+.ded-root .ded-leaf.is-deduced { outline: 3px solid var(--ded-gold); outline-offset: 2px; }
+
 /* ---- marks ---- */
 .ded-root .ded-markcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ded-root .ded-icon-row .ded-radios { margin: 0; gap: 4px; flex-wrap: nowrap; }
@@ -356,7 +378,15 @@
     .ded-root .ded-tidechip.is-crossed,
     .ded-root .ded-chip-ready.is-new,
     .ded-root .ded-fits.just-fit,
+    .ded-root .ded-icons .ded-deduced.just-deduced,
+    .ded-root .ded-debrief .ded-deduced.just-deduced,
     .ded-root .ded-cards-icons .ded-card.is-pulse { animation: none; }
+}
+
+/* The Deduced stamp's debrief art at 2x (96 px) on wide screens; 1x (48 px) below, and never smaller than 1x. The 699/700 split is the
+   phone rule's below. */
+@media (min-width: 700px) {
+    .ded-root .ded-debrief .ded-deduced-img { width: 96px; height: 96px; }
 }
 
 /* ---- phone: the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */

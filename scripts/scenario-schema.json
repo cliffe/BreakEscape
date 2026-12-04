@@ -2059,6 +2059,7 @@
             "tileUnknown": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue is not found; <slot label> is the slot label"},
             "tileDestroyed": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue was destroyed; <slot label> is the slot label"},
             "fitsStamp": {"type": "string", "minLength": 1, "description": "Icon board: the Fits stamp word"},
+            "deducedStamp": {"type": "string", "minLength": 1, "description": "Icon board and debrief: the Deduced stamp word (a right call the count settled when no line held on the tiles found)"},
             "byCount": {"type": "string", "minLength": 1, "description": "Icon board: the badge on a key term that holds only by counting"},
             "noneFit": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line when no key line fit what the player had found"},
             "settledByCount": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line for a call the count settled; <k> is the number to find"},

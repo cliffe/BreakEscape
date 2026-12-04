@@ -618,10 +618,14 @@ export function buildDebriefModel(social, globals, caseView, opts) {
             line: byCountLine(ctx, e, s, name, t.status, e.clue ? cellList.some((c) => c.suspect === s && c.clue === e.clue && heldNow.has(c.fact)) : true, e.clue ? recordPlace(e.clue) : null)
         })).filter((e) => e.line);
 
+        // The Deduced stamp (plan 11.8): read from the reveal slice, else the case view; never computed here
+        const dedRaw = isObj(rvS.deduced) ? rvS.deduced.profile : (isObj(cv.deduced) ? cv.deduced[s] : null);
+        const deduced = outcome === 'right_guilty' && typeof dedRaw === 'string' && profileLabel[dedRaw] ? { profile: dedRaw, label: profileLabel[dedRaw] } : null;
+
         return {
             id: s, name, role: info[s].role,
             truth: { status: t.status, profile: t.matched, profileLabel: truthLabel, heldProfiles, line: truthLine },
-            verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross',
+            verdict, mark, outcome, outcomeWord, outcomeGood: good, outcomeIcon: good ? 'mark-tick' : 'mark-cross', deduced,
             held, heldNone: held.length ? null : fillString(S.heldNone, { name }), why, notRuledOut, alreadyHeld, settling, early, earlyLine, notes, otherProfile, byCount,
             _decided: decided, _none: none
         };
@@ -903,7 +907,7 @@ function buildIconBoard(a) {
         tideChip: dv ? { shown: dv.shown === true, readout: dv.readout === undefined ? null : dv.readout, labels: dv.labels === undefined ? null : dv.labels, level: typeof dv.level === 'number' ? dv.level : null } : null,
         labels: {
             keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
-            wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
+            wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, deducedStamp: S.deducedStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
             countTip: S.countTip, readyLive: S.readyLive, guiltyNoun: nouns.guilty, clearNoun: nouns.clear
         },
         wordsDefault: false
@@ -911,7 +915,7 @@ function buildIconBoard(a) {
 }
 
 /** The leaves of a line at a held set, as the strip shows them: tri-state, with by-count and the tiles behind each. */
-function triLeaves(a, s, tiles, rule, heldSet) {
+function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
     const { ded, S, intel } = a;
     const clues = ded.clues || {};
     const ctx = D.buildContext(heldSet, ded, intel);
@@ -925,6 +929,8 @@ function triLeaves(a, s, tiles, rule, heldSet) {
         const tilesFor = term.kind === 'marked' ? mine.filter(([t]) => clues[t.clue] && clues[t.clue].marked === true).map(([, i]) => i)
             : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
         const item = { term, value, byCount: value !== 'U' && value !== reduced, tiles: tilesFor };
+        // the Deduced stamp's gold outline (plan 11.8): the leaves the stored call-time byCount names, else the ones counted now
+        if (stored) item.deduced = stored.mode === 'stored' ? storedCounted(stored.byCount, term) : item.byCount;
         if (value === 'F') {
             if (term.kind === 'not') item.brokeBy = tilesFor.slice();
             else if (term.kind === 'has') {
@@ -935,6 +941,11 @@ function triLeaves(a, s, tiles, rule, heldSet) {
         out.push(item);
     }
     return out;
+}
+
+/** Whether a stored call-time byCount entry ({ clue, how }) names a strip term: a clue for has/not, a forced mark for marked. */
+function storedCounted(byCount, term) {
+    return byCount.some((e) => (term.kind === 'marked' ? e.how === 'markedForced' : e.clue === term.clue));
 }
 
 function buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdicts, ctxNow }) {
@@ -949,7 +960,16 @@ function buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdic
     const stamp = { badge: outcome === 'right_guilty' || outcome === 'right_clear' ? 'tick' : 'cross', noun: outcome === 'right_guilty' || outcome === 'missed_guilty' ? nouns.guilty : nouns.clear };
     const res = { outcome, stamp, line: null, case: null, leaves: [], tide: [], live, heldNow: !live, text: null, lines: null };
     if (live && Array.isArray(lv.doomEntries)) res.tide = lv.doomEntries.filter((e) => isObj(e)).map((e) => ({ amount: e.amount, reason: e.reason || '', level: e.level }));
-    const tri = (p) => triLeaves(a, s, tiles, p.rule, heldSet);
+    // The Deduced stamp is read from the case view and never computed here (plan 11.8)
+    const dedProfile = outcome === 'right_guilty' && isObj(cv.deduced) && typeof cv.deduced[s] === 'string' && profileById[cv.deduced[s]] ? cv.deduced[s] : null;
+    const rvSuspect = isObj(ded.reveal) && isObj(ded.reveal.suspects) && isObj(ded.reveal.suspects[s]) ? ded.reveal.suspects[s] : null;
+    let stored = null;
+    if (dedProfile) {
+        // the stored byCount is the call-time trace of the first matched profile (the first of the stored `profiles`)
+        const storedOk = rvSuspect && Array.isArray(rvSuspect.byCount) && Array.isArray(rvSuspect.profiles) && rvSuspect.profiles[0] === dedProfile;
+        stored = storedOk ? { mode: 'stored', byCount: rvSuspect.byCount.filter((e) => isObj(e)) } : { mode: 'now' };
+    }
+    const tri = (p) => triLeaves(a, s, tiles, p.rule, heldSet, p.id === dedProfile ? stored : null);
     const broken = () => D.brokenClause(s, heldSet, ded, intel).filter((e) => e.leaves.length);
     const leavesOfBroken = (entries) => {
         const out = [];
@@ -990,6 +1010,10 @@ function buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdic
             res.lines = open.map((p) => ({ line: lineOf(p.id), leaves: tri(p) }));
             if (open.length === 1) { res.line = res.lines[0].line; res.leaves = res.lines[0].leaves; }
         }
+    } else if (outcome === 'right_guilty' && dedProfile) {
+        // pinned to the stamp's profile; its leaves are what you hold now after a reload (holdNow), outlined from the stored call
+        res.line = lineOf(dedProfile); res.leaves = tri(profileById[dedProfile]);
+        res.deduced = { profile: dedProfile };
     } else if (outcome === 'right_guilty') {
         const fitting = (pick && profileById[pick] && fitsNow(profileById[pick]) ? profileById[pick] : null) || profiles.find(fitsNow) || null;
         const m = fitting ? null : D.matchedClause(s, heldSet, ded, intel);
