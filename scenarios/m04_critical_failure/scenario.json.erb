@@ -867,6 +867,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "_comment": "B1 fallback, kept after 18237332 fixed KO drops in later-loaded rooms. Relay carries the only Level 2 card (PASS 3 P3); on her KO HaX hands over a working copy by phone. A duplicate card is harmless: the RFID lock needs one match (unlock-system.js:511-513).",
               "type": "keycard",
               "id": "relayed_workshop_keycard",
+              "giveRequires": { "npcKo": "operative_relay" },
               "name": "Workshop Keycard (relayed copy)",
               "takeable": true,
               "opens_lock": "server_room_keycard",

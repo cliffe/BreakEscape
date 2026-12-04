@@ -60,6 +60,10 @@ VAR danny_ko = false
 // Pass 2 blind fixes (B F1): synced. After a KO of Sterling the player calls in
 // from the hub; setting this global opens the debrief (closing_debrief mapping).
 VAR victoria_choice_made = false
+// Server trust S9: the engine sets has_<item type> true while HaX still holds an item of that type
+// (phone-chat-conversation.js syncItemsToInk). HaX holds one keycard, the KO relay copy, so this reads
+// "the relay copy has not reached the kit".
+VAR has_keycard = false
 
 // ---- Field-guide exposure flags (offered synced; given tracked locally) ----
 VAR lockpicking_guide_offered = false
@@ -115,6 +119,10 @@ VAR hint_guard_hostile_given = false
 + {victoria_ko and night_confrontation_ready and not victoria_choice_made} [I'm done in here. Bring me in.]
     #place_call:extract_call
     -> DONE
+// Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
+// (or the page reloaded before the give landed) the item is still held, so ask again from here.
++ {victoria_ko and not victoria_card_cloned and has_keycard} [Her card never reached my kit. Can you send it again?]
+    -> resend_ko_card
 // Pass 5 (P3-19): the four calls now arrive as texts the player clicks; a missed or
 // dismissed text would lose the call for good, so the hub offers it again (m02 pattern).
 + {flag_distcc_submitted and not revelation_heard} [You wanted to talk about the distcc logs.]
@@ -604,6 +612,13 @@ It's in your kit now. It opens what hers opens, which means the server room toni
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
 Step out into the main hallway before anyone finds her. That ends the day; come back after dark.
+-> hub
+
+// Server trust S9: a re-ask when the first give was refused or lost. One short new line.
+=== resend_ko_card ===
+#speaker:agent_0x99
+#give_item:keycard:relayed_executive_keycard
+Sending the copy again. Check your kit.
 -> hub
 
 // Pass 2 blind fixes (B F1, user 2026-10-12): the way out after a KO of Sterling.

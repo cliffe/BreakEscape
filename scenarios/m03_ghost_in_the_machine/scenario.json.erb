@@ -923,6 +923,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Fallback for a KO before the clone. Since engine 18237332 a KO'd NPC in a later-loaded room keeps its sprite, so Victoria's physical keycard should drop too; this relay stays as the belt-and-braces route (authoring rule: required items held by an NPC get a fallback). HaX hands it over by phone (on_victoria_ko_card).",
               "type": "keycard",
               "id": "relayed_executive_keycard",
+              "giveRequires": { "npcKo": "victoria_sterling" },
               "card_id": "victoria_keycard_clone",
               "rfid_protocol": "MIFARE_Classic_Custom_Keys",
               "name": "Executive Keycard (Nightshade's copy)",

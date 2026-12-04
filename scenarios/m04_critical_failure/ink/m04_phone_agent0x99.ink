@@ -34,6 +34,8 @@ VAR cyberchef_guide_offered = false
 VAR cyberchef_guide_hint_given = false
 VAR proftpd_guide_offered = false
 VAR proftpd_guide_hint_given = false
+// Server trust S9: true while HaX still holds a keycard (her one keycard is the relayed workshop copy), synced by the engine.
+VAR has_keycard = false
 VAR relay_card_cloned = false        // PASS 4: Relay's card copied on the quiet route
 VAR operative_relay_defeated = false
 VAR fingerprint_kit_found = false
@@ -150,6 +152,11 @@ EXTERNAL player_name()
 + {attack_prevented and not mission_complete} [I'm done here. Bring me in.]
     #place_call:extract_call
     -> DONE
+
+// Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
+// with HaX, so ask again from here.
++ {operative_relay_defeated and has_keycard} [Relay's card never reached my kit. Can you send it again?]
+    -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
     #place_call:on_anomaly_confirmed
@@ -615,6 +622,13 @@ Relay's down. I've pulled her Level 2 number off the reader logs and pushed you 
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later
 // texts landed under it, so the hub (field guides included) looked gone until
 // the chat was closed and reopened. Straight to the hub instead.
+-> support_hub
+
+// Server trust S9: a re-ask when the first give was refused or lost. One short new line.
+=== resend_relay_card ===
+#speaker:agent_0x99
+#give_item:keycard:relayed_workshop_keycard
+Sending the copy again. Check your kit.
 -> support_hub
 
 // ===========================================
