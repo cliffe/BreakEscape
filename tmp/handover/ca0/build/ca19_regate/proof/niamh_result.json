@@ -1,0 +1,50 @@
+{
+ "gid": "16282",
+ "route": "niamh",
+ "steps": [],
+ "errs": [],
+ "tts": [
+  {
+   "t": 1796373655940,
+   "status": 200,
+   "ct": "audio/mpeg",
+   "len": "45645",
+   "body": "{\"npc_id\":\"kit_niamh_doherty\",\"text\":\"Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.\"}"
+  }
+ ],
+ "timeline": [],
+ "barks": [],
+ "beats": [],
+ "pre": {
+  "which": null,
+  "blocking": null,
+  "g": {
+   "kit_quiet": false,
+   "kit_caught": true,
+   "kit_ca19_out": true,
+   "kit_ca19_done": true,
+   "kit_ca19_asked": true,
+   "kit_ca19_there": true,
+   "kit_attack_done": true,
+   "kit_defend_done": true,
+   "kit_ca19_host_said": false,
+   "kit_ca19_restart_said": true,
+   "kit_ca19_restart_choice": "monday"
+  }
+ },
+ "niamh": {
+  "mv": true,
+  "it": true,
+  "lines": [
+   "Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.",
+   "Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.",
+   {
+    "options": [
+     "See you later."
+    ]
+   },
+   "See you later.",
+   "See you later."
+  ]
+ }
+}

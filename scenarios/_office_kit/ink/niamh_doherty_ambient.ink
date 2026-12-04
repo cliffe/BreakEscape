@@ -52,7 +52,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 
 === ca19 ===
 { kit_key_caught:
-    Niamh Doherty: Good catch. Spotting it early let IT shut it down before it got anywhere.
+    Niamh Doherty: Good catch. IT can only shut a machine off once somebody tells them, so the sooner the better.
 - else:
     Niamh Doherty: One of the desks got isolated by IT today. Something slipped through, I heard.
 }

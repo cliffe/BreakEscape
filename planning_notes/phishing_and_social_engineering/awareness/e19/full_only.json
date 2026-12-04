@@ -199,6 +199,21 @@
     {
       "heading": "Allow this app?",
       "text": "A link or an app asking to read your mail or your files is asking for your access without a password. Only approve something you, or IT, set up and trust. If you didn't start it, deny it and report it."
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren's laptop still said \"Restart pending\" when you left it. Until it restarts, it is missing the update that closes the hole, and a laptop waiting for Monday is the one an attacker looks for. Saving the work and restarting takes a few minutes, so do it the same day.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'monday' || globalVars.kit_ca19_restart_choice === 'silent'"
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren saved his claims and restarted, and his laptop came back with the updates installed. That hole was shut the same afternoon, and it cost him a few minutes.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'now'"
+    },
+    {
+      "heading": "Darren's restart",
+      "text": "Darren set his restart for tonight and left the laptop on, so the update goes in tonight. A few hours of waiting beats a weekend of it, though restarting at once shuts the hole sooner.",
+      "condition": "globalVars.kit_ca19_restart_choice === 'tonight'"
     }
   ],
   "sandbox": {
