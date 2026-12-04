@@ -25,6 +25,9 @@ writeFileSync(join(dir, 'phone-chat-speaker.mjs'), readFileSync(join(chat, 'phon
 writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-call-voice.js'), 'utf8')
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 const V = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
+writeFileSync(join(dir, 'phone-chat-history.mjs'), readFileSync(join(chat, 'phone-chat-history.js'), 'utf8')
+    .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+const PhoneChatHistory = (await import(pathToFileURL(join(dir, 'phone-chat-history.mjs')).href)).default;
 globalThis.__threadSpeaks = V.threadSpeaks;
 globalThis.__phoneLineVoice = V.phoneLineVoice;
 
@@ -51,8 +54,12 @@ class MinigameScene {
 const openModalCount = () => 0;
 class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class TTSManager {}
 class PhoneCallVoice {
-  skip() {} stop() {}
-  async speak(speakerId, text, fx, opts = {}) { (globalThis.__spoken ||= []).push({ speakerId, text, fx }); opts.onStart?.(1000); }
+  skip() { globalThis.__release?.(); } stop() { this.skip(); }
+  async speak(speakerId, text, fx, opts = {}) {
+    (globalThis.__spoken ||= []).push({ speakerId, text, fx }); opts.onStart?.(1000);
+    // __hold: the clip plays until skipped (a choice made mid-opening, a close)
+    if (globalThis.__hold) await new Promise((r) => { globalThis.__release = r; });
+  }
 }
 class PhoneChatConversation { static stepKnot() { return null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
 const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_MS = 0, TERMINAL_CALL_END_READ_MS = 0,
@@ -330,59 +337,87 @@ const OPENING = [
     { type: 'npc', text: 'Most people do not look.', preloaded: true, read: false },
 ];
 
-// What openConversation does around the real ui.addMessages and the real _speakFirstOpenLine
-async function openThread(history, contact = GHOST) {
-    const c = clock();
+// The real _drawOpenedHistory (what openConversation runs after loading the history) with the real
+// ui.addMessages and the real PhoneChatHistory.markAllRead; only the surrounding story load is absent.
+function openRig(store, { contact = GHOST, params = { theme: 'terminal' }, explicitStartKnot = null, wasPreloadedFirstOpen = false } = {}) {
     globalThis.__spoken = [];
-    const { mg, ui } = mgRig({ theme: 'terminal' }, contact);
-    mg.conversation = {}; mg._typeoutRun = 1;
-    const conversation = mg.conversation;
-    const unread = new Set(history.filter(m => m.type === 'npc' && !m.read));
-    const speakLine = mg._terminalSpeaks() ? (m) => mg._speakFirstOpenLine(m, unread, conversation) : null;
-    ui.addMessages(history, { typeTerminalOpening: true, speakLine });
+    globalThis.__hold = false; globalThis.__release = null;
+    const { mg, ui } = mgRig(params, contact);
+    const npcManager = { getConversationHistory: () => store, getNPC: () => contact, npcs: new Map(), addMessage: (id, m) => { store.push(m); return m; } };
+    mg.npcManager = npcManager;
+    mg.history = new PhoneChatHistory(contact.id, npcManager);
+    mg.conversation = {}; mg._typeoutRun = 1; mg.isConversationActive = true;
+    const open = () => {
+        const conversation = mg.conversation = {};
+        const history = mg.history.loadHistory();
+        const conversationHistory = history.filter(m => !m.isBark && !m.timed && m.type !== 'call');
+        mg._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly: false, conversation });
+    };
+    const rows = () => [...ui.elements.messagesContainer.querySelectorAll('.message-text')].map(n => n.textContent);
+    return { mg, ui, open, rows, store, spoken: () => globalThis.__spoken.map(s => s.text) };
+}
+const fresh = () => OPENING.map(m => ({ ...m }));
+
+test('first open: each unread preloaded line is voiced in order with the contact fx, the > line is silent', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    r.open();                                  // the snapshot is taken before markAllRead runs inside it
     await c.advance(20000);
     c.restore();
-    return { mg, ui, spoken: globalThis.__spoken };
-}
-
-test('first open: each spoken preloaded line is voiced in order with the contact fx, the > line is silent', async () => {
-    const { ui, spoken } = await openThread(OPENING.map(m => ({ ...m })));
-    assert.deepEqual(spoken.map(s => s.text), ['You found the channel.', 'Most people do not look.']);
-    assert.ok(spoken.every(s => s.speakerId === 'ghost'));
-    const typed = [...ui.elements.messagesContainer.querySelectorAll('.message-text')].map(n => n.textContent);
-    assert.equal(typed.length, 3, 'all three lines still type out');
+    assert.deepEqual(r.spoken(), ['You found the channel.', 'Most people do not look.']);
+    assert.ok(globalThis.__spoken.every(s => s.speakerId === 'ghost' && s.fx === 'voice-distortion'));
+    assert.equal(r.rows().length, 3, 'all three lines still type out');
+    assert.ok(r.store.every(m => m.read), 'every row is read once it has typed');
 });
 
 test('first open: the clip paces the typeout and the next line waits for it', async () => {
     const c = clock();
-    globalThis.__spoken = [];
-    const { mg, ui } = mgRig({ theme: 'terminal' }, GHOST);
-    mg.conversation = {}; mg._typeoutRun = 1;
+    const r = openRig(fresh());
     const order = [];
-    mg._speakCallLine = async (m) => { order.push('start:' + m.text); await new Promise(r => setImmediate(r)); order.push('end:' + m.text); };
-    const history = OPENING.map(m => ({ ...m }));
-    const unread = new Set(history);
-    ui.addMessages(history, { typeTerminalOpening: true, speakLine: (m) => mg._speakFirstOpenLine(m, unread, mg.conversation) });
+    r.mg._speakCallLine = async (m) => { order.push('start:' + m.text); await new Promise(x => setImmediate(x)); order.push('end:' + m.text); };
+    r.open();
     await c.advance(20000);
     c.restore();
     assert.deepEqual(order, ['> DEVICE ACTIVE', 'You found the channel.', 'Most people do not look.']
         .flatMap(t => ['start:' + t, 'end:' + t]), 'one line at a time, in order');
 });
 
-test('reopen: rows already read are redrawn without a clip', async () => {
-    const { spoken } = await openThread(OPENING.map(m => ({ ...m, read: true })));
-    assert.deepEqual(spoken, []);
+test('reopen: the same thread opened again is redrawn whole and silent', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    r.open();
+    await c.advance(20000);
+    const spokenFirst = r.spoken().length;
+    document.body.innerHTML = '<div id="messages-container"></div>';
+    r.ui.elements.messagesContainer = document.getElementById('messages-container');
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.equal(spokenFirst, 2);
+    assert.equal(r.spoken().length, 2, 'no new clip on the reopen');
+    assert.equal(r.rows().length, 3, 'rows drawn');
 });
 
 test('first open: only the lines new to the player speak (a mix of read and unread)', async () => {
-    const h = OPENING.map(m => ({ ...m }));
-    h[1].read = true;
-    const { spoken } = await openThread(h);
-    assert.deepEqual(spoken.map(s => s.text), ['Most people do not look.']);
+    const c = clock();
+    const h = fresh(); h[1].read = true;
+    const r = openRig(h);
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), ['Most people do not look.']);
 });
 
-test('first open: a contact with no voice, or a stale thread, stays silent', async () => {
-    assert.deepEqual((await openThread(OPENING.map(m => ({ ...m })), { id: 'x' })).spoken, []);
+test('first open: a contact with no voice stays silent', async () => {
+    const c = clock();
+    const r = openRig(fresh(), { contact: { id: 'x' } });
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), []);
+});
+
+test('first open: a stale thread stays silent', async () => {
     const { mg } = mgRig({ theme: 'terminal' }, GHOST);
     globalThis.__spoken = [];
     mg.conversation = {};
@@ -391,6 +426,99 @@ test('first open: a contact with no voice, or a stale thread, stays silent', asy
     mg.conversation = null;
     await mg._speakFirstOpenLine(m, new Set([m]), null);        // closed
     assert.deepEqual(globalThis.__spoken, []);
+});
+
+test('first open: an explicit start knot that is not the preloaded opening does not also type the opening', async () => {
+    const c = clock();
+    const r = openRig(fresh(), { explicitStartKnot: 'other_knot' });
+    r.open();
+    assert.equal(r.rows().length, 3, 'drawn at once, not typed');
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), [], 'no opening voiced beside the knot the story will play');
+    assert.ok(r.store.every(m => m.read));
+});
+
+test('first open: the wider rule needs the preloaded rows to be unread and all preloaded', async () => {
+    const c = clock();
+    const h = fresh(); h.push({ type: 'player', text: 'Who is this?', read: true });   // the player has answered
+    const r = openRig(h);
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), []);
+});
+
+test('close mid-opening: the untyped rows stay unread and speak the next time', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    globalThis.__hold = true;                  // the first clip keeps playing
+    r.open();
+    await c.advance(10);
+    assert.equal(r.store[0].read, false, 'the > line is still typing');
+    await c.advance(3000);                     // the silent > line and line 2 typed; line 2's clip holds the opening
+    assert.equal(r.store[0].read, true);
+    assert.equal(r.store[1].read, true);
+    assert.equal(r.store[2].read, false);
+    r.mg.conversation = null; r.mg.history = null;      // closeConversation
+    globalThis.__release();
+    await c.advance(20000);
+    assert.equal(r.store[2].read, false, 'the untyped line stays unread');
+    assert.equal(r.rows().length, 2, 'nothing more typed into the closed thread');
+    // reopened: the unread lines are typed and voiced
+    globalThis.__hold = false; globalThis.__spoken = [];
+    r.mg.history = new PhoneChatHistory('ghost', r.mg.npcManager);
+    document.body.innerHTML = '<div id="messages-container"></div>';
+    r.ui.elements.messagesContainer = document.getElementById('messages-container');
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), ['Most people do not look.']);
+});
+
+test('choice mid-opening: the opening finishes at once, its clip stops, then the choice is taken (no line lost)', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    globalThis.__hold = true;
+    r.open();
+    await c.advance(3000);                      // line 1 typed and its clip playing
+    r.ui.elements.choicesContainer = document.createElement('div');
+    r.ui.elements.choicesContainer.innerHTML = '<button class="choice-button" data-text="Who is this?">1. Who is this?</button>';
+    document.body.appendChild(r.ui.elements.choicesContainer);
+    r.ui.clearChoices = () => {};
+    r.mg.playMessageSent = () => {}; r.mg._resetSkip = () => {}; r.mg._pace = async () => {};
+    r.mg._saveStoryStateFor = () => {};
+    let atChoice = null;
+    r.mg.conversation.makeChoice = () => { atChoice = { rows: r.rows(), unread: r.store.filter(m => m.type === 'npc' && !m.read).length }; throw new Error('stop here'); };
+    const taken = r.mg.handleChoice(0).catch(e => e.message);
+    await c.advance(20);
+    assert.equal(await taken, 'stop here');
+    c.restore();
+    assert.deepEqual(atChoice.rows.slice(0, 3), ['> DEVICE ACTIVE', 'You found the channel.', 'Most people do not look.'],
+        'all three opening lines were on screen before the choice was taken, none lost');
+    assert.equal(atChoice.unread, 0);
+    assert.deepEqual(r.spoken(), ['You found the channel.'], 'the second line was not voiced over the choice');
+    assert.equal(r.rows().at(-1), 'Who is this?', 'the player line follows the opening');
+});
+
+test('reply line waits for a running opening: one typewriter at a time, nothing interleaved', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    r.mg.history = Object.assign(r.mg.history, { addMessage() {} });
+    r.mg._pace = async () => {};
+    r.ui.showTypingIndicator = () => {}; r.ui.hideTypingIndicator = () => {};
+    r.open();
+    await c.advance(10);
+    const reply = r.mg._showStoryLine('Someone who reached a conclusion.', 0);
+    const seen = [];
+    const poll = () => { const t = r.rows(); seen.push(t.length); };
+    for (let i = 0; i < 40; i++) { await c.advance(250); poll(); }
+    assert.equal(await reply, true);
+    c.restore();
+    const rows = r.rows();
+    assert.deepEqual(rows, ['> DEVICE ACTIVE', 'You found the channel.', 'Most people do not look.', 'Someone who reached a conclusion.']);
+    // the reply row appeared only after the third opening row was complete
+    assert.ok(seen.indexOf(4) > seen.indexOf(3));
 });
 
 // ---- widescreen

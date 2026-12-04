@@ -1504,6 +1504,24 @@ export default class PhoneChatUI {
         return Promise.resolve();
     }
 
+    /** Resolves when the first-open terminal typeout (addMessages) has ended; at once when none runs. */
+    openingDone() {
+        return this._openingRun || Promise.resolve();
+    }
+
+    /**
+     * A choice was made while the first-open typeout still runs: the rest of the opening appears
+     * at once instead of typing, and the line now typing is finished. The caller stops the clip.
+     * Nothing is dropped, and the reply types only after openingDone().
+     * @returns {boolean} true when an opening was running
+     */
+    fastForwardOpening() {
+        if (!this._openingRun) return false;
+        this._openingFast = true;
+        if (typeof this._typewriterFinish === 'function') this._typewriterFinish();
+        return true;
+    }
+
     /**
      * Add multiple messages at once (for loading history)
      * @param {Array} messages - Array of message objects
@@ -1518,19 +1536,38 @@ export default class PhoneChatUI {
         // A terminal contact's preloaded first open types its lines out in order, like
         // live terminal output, instead of the instant history dump. Only on first open
         // (opts.typeTerminalOpening) and only for a terminal theme; everything else keeps
-        // the instant draw below. Fire-and-forget: the caller does not await it, so the
-        // choices and the rest of openConversation appear as usual while it types.
+        // the instant draw below. The caller does not await it, so the choices and the rest of
+        // openConversation appear as usual while it types; whatever types or speaks next in the
+        // thread waits on openingDone() (one typewriter and one voice at a time), and a choice
+        // taken meanwhile calls fastForwardOpening(): the rest appears at once, unspoken.
+        //   opts.speakLine(msg)   voices the line beside its typeout; never rejects
+        //   opts.onLineTyped(msg) the row is on screen (the caller marks it read)
+        //   opts.shouldStop()     the thread was closed or swapped: stop, leaving the rest untyped
         if (opts.typeTerminalOpening && savedTheme) {
-            (async () => {
+            const shouldStop = typeof opts.shouldStop === 'function' ? opts.shouldStop : () => false;
+            this._openingFast = false;
+            const run = (async () => {
                 for (const msg of messages) {
-                    // A speaking terminal voices the line as it types (opts.speakLine, which
-                    // never rejects); the next line waits for both
-                    const typed = this.addMessage(msg.type, msg.text, true, msg);
-                    const clip = opts.speakLine ? opts.speakLine(msg) : null;
-                    await Promise.all([typed, clip]);
+                    if (shouldStop()) return;
+                    let clip = null;
+                    if (this._openingFast) {
+                        // A choice was made: finish the opening at once, no typeout and no clip
+                        this.isTerminalTheme = false;
+                        try { this.addMessage(msg.type, msg.text, true, msg); } finally { this.isTerminalTheme = savedTheme; }
+                    } else {
+                        // A speaking terminal voices the line as it types; the next line waits for both
+                        const typed = this.addMessage(msg.type, msg.text, true, msg);
+                        clip = opts.speakLine ? opts.speakLine(msg) : null;
+                        await typed;
+                    }
+                    if (shouldStop()) return;
+                    opts.onLineTyped?.(msg);
+                    await clip;
                 }
                 this.scrollToBottom();
-            })();
+            })().catch(e => console.warn('⚠️ terminal opening failed:', e?.message));
+            const tracked = run.finally(() => { if (this._openingRun === tracked) this._openingRun = null; });
+            this._openingRun = tracked;
             console.log(`💬 Typing out ${messages.length} preloaded terminal opening line(s)`);
             return;
         }

@@ -600,21 +600,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // stays in the thread; the terminal look draws a thread, so it keeps it (A2b proof).
         const callScreenOnly = !!safeParams.ringerCall && safeParams.theme !== 'terminal';
         if (history.length > 0) {
-            // A speaking terminal voices its first-open lines as they type, only those the
-            // player has not read (a reopen draws the same preloaded rows, already read).
-            // Snapshot before markAllRead below. A voiced call speaks its own opening elsewhere.
-            // Opened with no explicit knot (from the contact list) while the preloaded lines are
-            // still unread is a first open too: it types and speaks the same way.
-            const unreadNpc = new Set(history.filter(m => m.type === 'npc' && !m.read));
-            const speaking = !isVoicedCall(this.params) && !!this._terminalSpeaks?.();
-            const firstOpen = wasPreloadedFirstOpen ||
-                (speaking && conversationHistory.length > 0 && conversationHistory.every(m => m.preloaded) && unreadNpc.size > 0);
-            const speakLine = firstOpen && speaking
-                ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
-            if (!callScreenOnly) this.ui.addMessages(history, { typeTerminalOpening: firstOpen, speakLine });
-            // Mark messages as read, and update the HUD badge now rather than on close
-            this.history.markAllRead();
-            if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+            this._drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation });
         }
         // The history (every stored row, including a text that arrived meanwhile) is drawn
         if (this.ui) this.ui.historyDrawn = true;
@@ -1135,6 +1121,47 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * Draw the thread's stored rows when a conversation opens, mark them read, and (for a speaking
+     * terminal's first open) type and voice the unread opening lines. A method so a test can drive the
+     * real order: the unread snapshot comes before markAllRead.
+     *
+     * A first open is the preloaded opening of this knot, or a thread opened with no explicit
+     * knot (the contact list) whose rows are all preloaded and still unread. An explicit knot
+     * that is not the preloaded opening is a new call, not a first open: its lines type through
+     * _showStoryLine, so the opening is not also typed beside it (review R1 major 2).
+     * The rows being typed stay unread until each is on screen, so a close mid-opening leaves the
+     * untyped ones unread and they speak next time (minor 9).
+     * @param {Array} history - the stored rows (loadHistory)
+     * @param {{conversationHistory: Array, wasPreloadedFirstOpen: boolean, explicitStartKnot: string|null,
+     *   callScreenOnly: boolean, conversation: Object}} ctx
+     */
+    _drawOpenedHistory(history, { conversationHistory, wasPreloadedFirstOpen, explicitStartKnot, callScreenOnly, conversation }) {
+        const unreadNpc = new Set(history.filter(m => m.type === 'npc' && !m.read));
+        const speaking = !isVoicedCall(this.params) && !!this._terminalSpeaks?.();
+        const firstOpen = wasPreloadedFirstOpen ||
+            (speaking && !explicitStartKnot && conversationHistory.length > 0 &&
+                conversationHistory.every(m => m.preloaded) && unreadNpc.size > 0);
+        const typing = firstOpen && !callScreenOnly && !!this.ui.isTerminalTheme;
+        const speakLine = firstOpen && speaking
+            ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
+        const stale = () => this.conversation !== conversation;
+        if (!callScreenOnly) {
+            this.ui.addMessages(history, {
+                typeTerminalOpening: firstOpen,
+                speakLine,
+                shouldStop: stale,
+                onLineTyped: (msg) => {
+                    if (msg.type === 'npc') msg.read = true;
+                    if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+                },
+            });
+        }
+        // Mark messages as read, and update the HUD badge now rather than on close
+        this.history.markAllRead(typing ? unreadNpc : null);
+        if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
+    }
+
+    /**
      * True when this terminal thread speaks its contact's lines though it is not a voiced call:
      * the contact has a `voice` config. Reduced motion does not silence it: only the typeout
      * changes (lines appear whole), as on a voiced call.
@@ -1192,6 +1219,11 @@ export class PhoneChatMinigame extends MinigameScene {
         // Nothing types out under the session-resume overlay; it carries on after Resume
         await whenSessionOverlayClosed();
         if (!stillOurs()) return false;
+        // A first-open typeout that is still running goes first: one typewriter and one voice at a time
+        if (this.ui.openingDone) {
+            await this.ui.openingDone();
+            if (!stillOurs()) return false;
+        }
         const line = classifyPhoneLine('npc', raw.trim());
         if (line.type === 'npc') {
             this.ui.showTypingIndicator();
@@ -1424,6 +1456,16 @@ export class PhoneChatMinigame extends MinigameScene {
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
         this._resetSkip();
+
+        // A choice taken while the first-open typeout still runs: the rest of the opening appears
+        // at once and its clip stops, then the reply follows. No line is lost and two typewriters
+        // never run together (review R1 major 1).
+        if (this.ui.fastForwardOpening?.()) {
+            this._callVoice?.skip();
+            const conv = this.conversation;
+            await this.ui.openingDone();
+            if (!this.conversation || this.conversation !== conv || !this.isConversationActive) return;
+        }
 
         // Get choice text before making choice
         const choices = this.ui.elements.choicesContainer.querySelectorAll('.choice-button');
