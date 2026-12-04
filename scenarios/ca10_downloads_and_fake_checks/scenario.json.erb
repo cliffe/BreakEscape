@@ -63,6 +63,21 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "see_darren_desk_aim",
+      "title": "See Darren at his desk",
+      "description": "Optional: before the debrief, go and see Darren Price at his workstation. He may ask you something.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_darren_desk",
+          "title": "See Darren at his workstation",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -538,8 +553,8 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their workstation for a minute. They may ask you something about a supplier page. Your place on the kiosk is saved.",
-        "stepAwayGo": "Check the supplier page",
+        "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something about a supplier page. Your place on the kiosk is saved.",
+        "stepAwayGo": "See Darren at his desk",
         "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you kept a fake page away from the rest of your team.",
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
@@ -549,8 +564,8 @@
         "flipDefenderLine": "Leo reached your page between jobs. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
         "flipDefenderLineByHost": {
           "genuine": "Leo opened the Fernside portal between jobs, the way he does every week. The page looked like the portal he already trusts, padlock and all, so nothing warned him off. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
-          "lookalike": "Your page sat on a look-alike address, not Fernside's own portal, so your email had to carry a link to it rather than rely on the bookmark he already trusts, and that link was a tell in itself. When Leo followed it between jobs, the page looked enough like the portal he knows, padlock and all. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
-          "unrelated": "Your page sat on an address with nothing to do with Fernside, so your email had to send him a link to it, and both that link and the address should have stopped him. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does."
+          "lookalike": "Your page sat on a look-alike address, not Fernside's own portal. When Leo opened it between jobs, it looked enough like the portal he knows, padlock and all, and reading the address from the right-hand end is what would have caught it. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does.",
+          "unrelated": "Your page sat on an address with nothing to do with Fernside, so the address alone should have stopped him before anything else. The one thing it could not hide is the last step: whatever the pretext, the page still had to tell him to paste and run something on his computer, and no real check ever does."
         },
         "flipNoSend": "Your page didn't go out this time, so there's nothing of yours to show. Next, the same kind of page turns up in a morning's browsing, and you're the one deciding what to do with it.",
         "flipMissed": "The defence is the same either way: next, the same kind of page turns up in a morning's browsing, and you're the one deciding what to do with it.",
@@ -1217,6 +1232,24 @@
               "setGlobal": {
                 "kit_ca10_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_done",
+              "condition": "value === true && globalVars.kit_ca10_out === true",
+              "onceOnly": true,
+              "completeTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_darren_desk"
             }
           ]
         },

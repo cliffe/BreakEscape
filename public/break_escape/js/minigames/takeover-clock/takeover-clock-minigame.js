@@ -20,7 +20,8 @@
 //   actions { read|rule|reply|reset|phone|copy|send: { label, log, sign? } }
 //   end { ranLength, cutShort, realCases, again, take }
 //   count { minutes, messages, systems, records, waysBack, rangAt, never }
-//   replay { heading, prompt, fixedLine, hanaLabel, anchorPip, anchorNoPip, buttons{tell,password,let},
+//   replay { heading, prompt, noBlame (optional: a no-blame line shown above the seat replay and its tally),
+//            fixedLine, hanaLabel, anchorPip, anchorNoPip, buttons{tell,password,let},
 //            summaries{tell,password,let}, continue, lines{ring, signout, drop, back, still},
 //            tallyLabels{minutes, actions, left, search, firstOut, deskKnew, never, yes, no},
 //            leftBehind{rule|phone|payment|system|contacts|clients|search: {stamp, still}} }
@@ -326,6 +327,7 @@ export class TakeoverClockMinigame extends SocialOverlayScene {
         const wrap = el('section', 'epr-tc-seat');
         wrap.dataset.shown = this.shownMode;
         wrap.appendChild(el('h2', 'epr-tc-seat-heading', this.shownMode === 'opening' ? (r.heading || '') : (r.buttons?.[mode] || '')));
+        if (isStr(r.noBlame)) wrap.appendChild(el('p', 'epr-tc-noblame', r.noBlame));
         if (this.shownMode === 'opening') wrap.appendChild(el('p', 'epr-tc-prompt', r.prompt || ''));
 
         const log = el('ol', 'epr-tc-log epr-tc-replay-log');

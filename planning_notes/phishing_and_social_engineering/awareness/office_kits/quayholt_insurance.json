@@ -380,7 +380,7 @@
               "setGlobal": {
                 "kit_ca08_there": true
               },
-              "bark": "My screen's locked me out and a shared folder won't open. If someone's in my account, they'll be sending as me. Reporting it now."
+              "bark": "My screen's locked me out. If someone's in my account, I'm reporting it now."
             },
             {
               "_kitKey": "chg_ca08_there",
@@ -1308,7 +1308,30 @@
       }
     },
     "ca10_paste_check": {
-      "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival.",
+      "_note": "ca10 colleague request (WAVE6_BUILD.md s4). Darren, the service desk lead, has opened the Fernside supplier portal from his bookmarks and it shows a 'Verify you are human' box that wants Windows and R, a paste and Enter. The line would fetch a stealer that copies the browser's saved passwords and signed-in sessions. Wrong or no answer: Anjali says Darren's account is being used from somewhere nobody has seen (row 8), and the PC shows nothing wrong (moved). Right answer (close): done after 4 s. Darren is frozen on needs and never suspended; Anjali is suspended and walked to her post (7.4, 8.3), her kit needsHome. No mapping reads her arrival. The three see_darren_desk host mappings (CA0 R5 C5): the step-away names Darren as the colleague to visit (unlockTask), kit_ca10_done ticks it, and a debrief reached without the beat skips it so it never dangles.",
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlock_see_darren",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "chg_ca10_done_complete_see_darren",
+          "eventPattern": "global_variable_changed:kit_ca10_done",
+          "condition": "value === true && globalVars.{out} === true",
+          "onceOnly": true,
+          "completeTask": "see_darren_desk"
+        },
+        {
+          "_kitKey": "state_debrief_skip_see_darren",
+          "eventPattern": "global_variable_changed:episode_e10_downloads_and_fake_checks_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca10_done !== true",
+          "onceOnly": true,
+          "skipTask": "see_darren_desk"
+        }
+      ],
       "globals": {
         "kit_ca10_there": false,
         "kit_ca10_asked": false,
