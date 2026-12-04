@@ -332,6 +332,12 @@ export default class PhoneChatConversation {
         }
     }
 
+    /** Names of the has_<item> VARs the story declares. */
+    _declaredHasVars(story) {
+        const defaults = story?.variablesState?._defaultGlobalVariables;
+        return defaults ? Array.from(defaults.keys()).filter(n => n.startsWith('has_')) : [];
+    }
+
     /**
      * Sync NPC's held items to Ink variables
      * Sets has_<type> based on itemsHeld array
@@ -739,9 +745,19 @@ export default class PhoneChatConversation {
                 globalsBefore[name] = story.variablesState[name];
             }
         });
+        // The has_<item> VARs mirror what the NPC holds (the room payload's itemsHeld, which the
+        // server filters on npc_given_items). A save from before the ink declared them, or taken
+        // before a give landed, holds them stale, and the load-time sync was overwritten by the
+        // restore. Bring them up to date and count a change like a global's, so the choices
+        // that read them are re-evaluated (m06 relay asks after a reload). Nothing is sent to
+        // the server: the values are derived, and saveNPCState does not store has_keycard etc.
+        const hasBefore = {};
+        for (const name of this._declaredHasVars(story)) hasBefore[name] = story.variablesState[name];
+        this.syncItemsToInk();
         if (typeof syncGlobals === 'function') syncGlobals(story);
         const globalsChanged = Object.keys(globalsBefore)
-            .some(name => story.variablesState[name] !== globalsBefore[name]);
+            .some(name => story.variablesState[name] !== globalsBefore[name]) ||
+            Object.keys(hasBefore).some(name => story.variablesState[name] !== hasBefore[name]);
         if ((!globalsChanged && !force) || !(story.currentChoices?.length > 0)) {
             return { renavigated: false };
         }

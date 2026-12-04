@@ -680,6 +680,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (restoredForKnot) {
                 // The saved state holds the globals as they were; bring them up to date
                 window.npcConversationStateManager?.syncGlobalVariablesToStory(this.conversation.engine?.story);
+                this.conversation.syncItemsToInk();
             } else {
                 console.warn(`⚠️ Saved story state for ${npcId} could not be restored before knot ${explicitStartKnot}`);
             }
