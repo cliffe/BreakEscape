@@ -156,12 +156,19 @@
         "id": "e2_recruitment_inbox",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "{account_address}" } } },
         "title": "Tarrowby recruitment inbox",
-        "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a genuine CV, a report scores less than trusting it.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "genuineCopy": {
+          "reportCostOnlyWhenMarkedDown": true,
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a genuine CV, takes a colleague's time to check, and a real applicant waits."
+        },
+        "labels": {
+          "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it scored more."
+        },
         "channelTells": [
           "lookalike_domain",
           "enable_content_prompt"
@@ -213,13 +220,15 @@
               "replyTo": "roseanne.wadsworth@kettlewick.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "lookalike_domain": "kettlewick.example is the agency's real domain, the one Tarrowby already deals with.",
                 "attachmentPlausible": "Three PDFs for three shortlisted candidates is exactly what she said she'd send, and PDFs open in the viewer without asking for anything.",
                 "default": "The agency you already use, writing from its real address, following up a conversation you know about."
-              }
+              },
+              "falseAlarmCost": "Reported or deleted, Kettlewick's three candidates would wait, and Colin's night-supervisor role stays open."
             }
           },
           {
@@ -296,6 +305,7 @@
               "replyTo": "tendai.shava@mailgrove.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -303,7 +313,8 @@
                 "attachmentPlausible": "It says the CV is attached, and it is: one PDF, which opens in the viewer.",
                 "addressedTo": "It's addressed to Fatima by name and names the job.",
                 "default": "A personal address is normal for a candidate. The CV is attached, the email names the job and the person, and it asks for nothing but an interview."
-              }
+              },
+              "falseAlarmCost": "Reported or deleted, Tendai's application never reaches Colin, and a strong night-shift candidate drops out."
             }
           },
           {
@@ -377,6 +388,7 @@
               "replyTo": "darius.petrauskas@mailgrove.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -384,7 +396,8 @@
                 "attachmentPlausible": "A CV attached to an application is what you'd expect, and a Word document is a common way to send one.",
                 "senderTrust": "Candidates apply from their personal email, so an mailgrove.example address is normal here.",
                 "default": "A named job, a named person, a CV that's really attached, and nothing to switch on or sign in to."
-              }
+              },
+              "falseAlarmCost": "Reported or deleted, Darius's driver application stalls, and the Class 1 vacancy stays unfilled."
             }
           },
           {
@@ -451,12 +464,14 @@
               "replyTo": "colin.mather@tarrowby.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
                 "senderTrust": "Colin's real Tarrowby address, and it's his vacancy.",
                 "default": "The hiring manager, writing from his own address, wants three candidates seen through the normal system. Nothing is attached, and nothing needs signing in to."
-              }
+              },
+              "falseAlarmCost": "Reported or deleted, Colin's request sits unactioned, and Thursday's three interviews never get booked."
             }
           }
         ]
