@@ -2,7 +2,7 @@
   "scenario_id": "ca20_remote_and_mobile_working",
   "scenario_name": "Remote and mobile working: two days on the road",
   "titleScreenName": "Working away from the office",
-  "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+  "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
   "endGoal": "Walk the two days, then sort the networks and pages at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -260,7 +260,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. Asking staff to confirm the name does the same job."
+                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. The same rule holds anywhere on the road, including a hotel room later: pick the name the venue has posted, and treat a stronger signal, or one shouting FREE, as no proof of who runs it, because anyone can name a hotspot to look like the venue's. Asking staff to confirm the name does the same job."
               },
               "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
             }
@@ -599,7 +599,7 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+        "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
         "worldBeatTrapHeading": "Before opening",
         "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant by the window, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
@@ -1572,7 +1572,7 @@
           },
           "apCaptureLog": [
             { "global": "ca20_trap_caught", "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.", "npcId": "jun_watanabe" },
-            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, tapped Accept and connect and got online. Nothing worth having.", "npcId": "jun_watanabe" }
+            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, tapped Accept and connect and went straight online. A page that only asks you to accept the terms hands you nothing, and his traffic ran down the VPN out of reach. The take comes from a sign-in page that asks for the work login.", "npcId": "jun_watanabe" }
           ]
         },
         {
