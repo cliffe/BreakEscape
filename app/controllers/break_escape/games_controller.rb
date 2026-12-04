@@ -1265,6 +1265,9 @@ module BreakEscape
       unless is_valid
         # S8c unit 14: Rule C or D refuses as an invented id does, before any row or feedback
         return render_lock_step_refusal if lock_step_scope_refused?(resolved)
+        # An object in a locked room not yet opened answers as an invented id: no badge row,
+        # session reason or keypad feedback
+        return render_lock_step_refusal if target_type != 'door' && @game.object_room_unreached?(target_id)
 
         # Ops log L1b: a refused rfid post at an rfid lock in force; saves only when the row stored
         if rfid_in_force

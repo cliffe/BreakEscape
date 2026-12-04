@@ -351,6 +351,48 @@ module BreakEscape
         !Array(player_state['unlockedRooms']).include?(room_id)
     end
 
+    # True when `target_id` names an object authored in a locked room the player has not opened
+    # (not in unlockedRooms, not the start room, not a route room they slipped into). /unlock
+    # refuses such an object as it does an invented id, with no PIN pips, letter-case hint or
+    # uid_only reason, so a hand-built request cannot probe for hidden objects. Reach is the
+    # notion clone_source_keycard and step_room_unreached? use. Not counted as unreached: a door
+    # (callers key on target_type), an object under a sign-in PC, profile or resource (a session
+    # judges it: unlock_scope_refused?), an object not found in a room (runtime or NPC-held), and
+    # an object the player holds, or has dropped in an open room, at or above the target (a
+    # give_item copy of a world object authored in another room).
+    def object_room_unreached?(target_id)
+      info = login_scope_of(target_id)
+      return false unless info && info[:scope].nil? && info[:room_id].present?
+
+      room_id = info[:room_id]
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && room['locked']
+      return false if room_unlocked?(room_id) || in_npc_route_room?(room_id)
+
+      (Array(info[:path]) + [info[:object]]).none? { |o| object_held_or_dropped_in_reach?(o) }
+    end
+
+    # The player holds this scenario object (an unforged inventory copy), or a dropped copy of it
+    # lies in a room they have opened.
+    def object_held_or_dropped_in_reach?(obj)
+      # held_in? matches an object with neither id nor name on type alone: too loose here
+      return false unless obj.is_a?(Hash) && (obj['id'].present? || obj['name'].present?)
+
+      inventory = Array(player_state['inventory']).reject { |i| BreakEscape::ItemIdentity.client_forged?(i) }
+      return true if BreakEscape::ItemIdentity.held_in?(obj, inventory)
+
+      id = obj['id']
+      return false unless id.is_a?(String) && !id.empty?
+
+      (player_state['room_states'] || {}).any? do |room_id, rs|
+        next false unless rs.is_a?(Hash) && room_unlocked?(room_id)
+
+        Array(rs['objects_added']).any? do |o|
+          o.is_a?(Hash) && o['id'] == id && !BreakEscape::ItemIdentity.client_forged?(o)
+        end
+      end
+    end
+
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
       BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
@@ -4721,6 +4763,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no uid_only reason for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no uid_only reason, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock.is_a?(Hash) && lock['lockType'] == 'rfid' && self.class.acl_lock?(lock)
@@ -5401,6 +5445,14 @@ module BreakEscape
           return true
         end
 
+        # An object in a locked room the player has not opened is refused as an invented id is
+        # (no feedback either: see the controller). A flag-station reward and an NPC unlock open
+        # objects remotely, each under its own server check, so they are not asked.
+        if !%w[npc flag_reward].include?(method) && object_room_unreached?(target_id)
+          Rails.logger.warn "[BreakEscape] Refused unlock of #{target_id} (method=#{method}): its room is not open"
+          return false
+        end
+
         # Find object in all rooms - check id, name, or generated client ID, and recurse into
         # nested container contents (a locked archive sitting inside a pc/desktop container).
         object = resolved_object || find_scenario_object(target_id)
@@ -5503,6 +5555,8 @@ module BreakEscape
       return nil if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no pin pips for its objects.
       return nil if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no pips, as for an invented id
+      return nil if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return nil unless lock && lock['lockType'] == 'pin' && lock['requires'].present?
@@ -5517,6 +5571,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no case hint for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no case hint, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock && lock['lockType'] == 'password'
