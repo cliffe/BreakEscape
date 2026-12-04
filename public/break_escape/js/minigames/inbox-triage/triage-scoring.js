@@ -308,6 +308,10 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
     const falseByFactor = {};
     const unanswered = [];
     const deleteNotCaught = isObj(scoring) && scoring.deleteCountsAsCaught === false;
+    // CA0 R2 09-1 (opt-in): kinds whose tells are credited by the verdict itself. A phish of such a
+    // kind handled with full verdict marks counts every authored tell as caught, ticked or not, so
+    // the right call (Deny and report) cannot score 60 or read "caught 0 of 1" for an unticked box.
+    const creditKinds = isObj(scoring) && Array.isArray(scoring.tellsCreditedByVerdict) ? scoring.tellsCreditedByVerdict : [];
     let phishTotal = 0, phishCaught = 0, reportCount = 0, verifyCount = 0, falseAlarms = 0;
     let flagsCaught = 0, flagsAuthored = 0;
     const criticalMisses = [];
@@ -339,7 +343,8 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         // identical to one-flag-one-unit scoring.
         const units = flagUnits(authoredFlags, truth.flagAlternatives);
         const accepted = new Set(units.flatMap(unitAccepts));
-        const unitCaught = (u) => unitAccepts(u).some((m) => tickedSet.has(m));
+        const tellsCredited = isPhish && creditKinds.includes(kind) && vPts >= FULL_VERDICT_POINTS;
+        const unitCaught = (u) => tellsCredited || unitAccepts(u).some((m) => tickedSet.has(m));
         const caught = ticked.filter((f) => accepted.has(f));
         const missed = units.filter((u) => !unitCaught(u)).map((u) => u.note);
         const falseClaims = ticked.filter((f) => !accepted.has(f));
@@ -358,11 +363,12 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         }
         perMessage.push({
             id: msg.id, isPhish, verdict, verdictPoints: vPts, flagPoints: roundHalfUp(fPts), score,
-            caught, missed, falseClaims, answered: true,
+            caught, missed, falseClaims, answered: true, tellsCredited,
             // One line per tell for the review card and the debrief: a group shows once, under
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
                 const hit = unitAccepts(u).find((m) => tickedSet.has(m));
+                if (!hit && tellsCredited) return { note: u.note, caught: true, shown: u.note };
                 const shown = hit && u.members.includes(hit) ? hit : u.note;
                 // A second tick from the same either-tick group is covered by the first, not scored
                 // again; carried so the review can acknowledge it ("also ticked").

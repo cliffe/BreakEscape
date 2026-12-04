@@ -178,6 +178,13 @@ module ValidateSocial
       if sc.key?('deleteCountsAsCaught') && ![true, false].include?(sc['deleteCountsAsCaught'])
         issues << err("#{where}.scoring.deleteCountsAsCaught must be true or false")
       end
+      # CA0 R2 09-1: opt-in list of message kinds whose tells the verdict itself credits.
+      if sc.key?('tellsCreditedByVerdict')
+        v = sc['tellsCreditedByVerdict']
+        unless v.is_a?(Array) && v.all? { |k| k.is_a?(String) && !k.empty? }
+          issues << err("#{where}.scoring.tellsCreditedByVerdict must be an array of kind names")
+        end
+      end
       issues
     end
 

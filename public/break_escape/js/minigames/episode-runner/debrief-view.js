@@ -230,7 +230,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
         let gaveHeadingShown = false; // m-11: "What gave them away:" is printed once per card
         for (const unit of flagUnits(truth.flags, truth.flagAlternatives)) {
             const hit = unitAccepts(unit).find((m) => picked.has(m));
-            const caught = !!hit;
+            const caught = !!hit || answer.tellsCredited === true;
             const id = hit && unit.members.includes(hit) ? hit : unit.note;
             const li = el('li', `aw-flag ${caught ? 'aw-flag-caught' : 'aw-flag-missed'}`);
             li.dataset.flag = id;
