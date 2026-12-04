@@ -13,6 +13,7 @@
 //
 // deduction-view.js and this file import each other; both only use the other's exports at call time.
 
+import { ICON_ART_PX } from './icon-art.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, txt, icon, radioGroup, popState, teardownPop, popoverFor, headshot, outcomeRow } from './deduction-view.js';
 
@@ -385,14 +386,25 @@ function markCell(model, s, sx, row, handlers, pop, st) {
 
 // ---------------------------------------------------------------- the board
 
-// The icon art size: ONE switch with --ded-art-px (css/intel-board-deduction-icons.css) and ICON_ART_PX in systems/notifications.js
-// (a test keeps the three equal). Flip all to 48 when the 48 px art batch lands; until then 32 px art would show at 1.5x.
-export const ICON_ART_PX = 48;
+// The icon art size: one source, icon-art.js (this branch needs the 48 px art; no 32 px path). Re-exported for the tests.
+export { ICON_ART_PX };
 
 // Picks the board's size from its own measured width, not the viewport: .ded-narrow (card layout, 1x) on a phone (body.hud-compact)
 // or when the 1x columns overflow the board; else .ded-2x when the columns, supply icons included, still fit at 2x. The panel
 // is never widened. With no layout (a test DOM) the board stays at 1x in the grid layout.
+// BOARD_2X_MIN_PX is the CSS container query's gate (@container ded-board (min-width: 1000px)); a test ties the two. The measure is
+// the container's real content box (fractions kept, scrollbar and padding out), and JS asks for 1 px more than the CSS, so a
+// rounding difference can never leave .ded-2x on a board the CSS still draws at 1x.
 const BOARD_2X_MIN_PX = 1000;
+const num = (v) => parseFloat(v) || 0;
+function contentWidth(host) {
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(host) : null;
+    const rect = typeof host.getBoundingClientRect === 'function' ? host.getBoundingClientRect().width : 0;
+    if (!cs || !rect) return host.clientWidth - (cs ? num(cs.paddingLeft) + num(cs.paddingRight) : 0);
+    const border = num(cs.borderLeftWidth) + num(cs.borderRightWidth);
+    const scrollbar = Math.max(0, (host.offsetWidth || rect) - host.clientWidth - border);
+    return rect - border - scrollbar - num(cs.paddingLeft) - num(cs.paddingRight);
+}
 export function fitBoard(wrap) {
     if (!wrap) return;
     wrap.classList.remove('ded-narrow', 'ded-2x');
@@ -401,25 +413,43 @@ export function fitBoard(wrap) {
     if (!host || !host.clientWidth) return;
     const over = () => host.scrollWidth > host.clientWidth + 1;
     if (over()) { wrap.classList.add('ded-narrow'); return; }
-    // the CSS container query gates 2x at a 1000 px content box (css/intel-board-deduction-icons.css); the same gate here
-    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(host) : null;
-    const content = host.clientWidth - (cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0);
-    if (content < BOARD_2X_MIN_PX) return;
+    if (contentWidth(host) < BOARD_2X_MIN_PX + 1) return;
     wrap.classList.add('ded-2x');
     if (over()) wrap.classList.remove('ded-2x');
 }
 
-// re-fit when the panel is resized (the viewport, the HUD's compact class); one observer per host
+// Re-fit when the panel is resized (the viewport), when body.hud-compact toggles (it also turns on by height alone, which leaves the
+// panel's width unchanged) and once when the fonts settle (the mark column is max-content). One watcher per host; it is stopped by
+// stopWatch() (called by deduction-view.js) when the board is closed or replaced by the text, retry or debrief view. A redraw keeps it.
 function watchBoard(host) {
-    if (host._dedWatch || typeof ResizeObserver === 'undefined') return;
-    let w = host.clientWidth;
-    host._dedWatch = new ResizeObserver(() => {
-        if (host.clientWidth === w) return;
-        w = host.clientWidth;
+    if (host._dedWatchOff) return;
+    const compact = () => typeof document !== 'undefined' && !!document.body && document.body.classList.contains('hud-compact');
+    let key = `${host.clientWidth}|${compact()}`;
+    let live = true;
+    const refit = (force) => {
+        if (!live) return;
+        const k = `${host.clientWidth}|${compact()}`;
+        if (k === key && !force) return;
+        key = k;
         fitBoard(host.querySelector(':scope > .ded-icons'));
-    });
-    host._dedWatch.observe(host);
+    };
+    const stops = [];
+    if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => refit(false));
+        ro.observe(host);
+        stops.push(() => ro.disconnect());
+    }
+    if (typeof MutationObserver !== 'undefined' && typeof document !== 'undefined' && document.body) {
+        const mo = new MutationObserver(() => refit(false));
+        mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        stops.push(() => mo.disconnect());
+    }
+    if (typeof document !== 'undefined' && document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+        document.fonts.ready.then(() => refit(true), () => {});
+    }
+    host._dedWatchOff = () => { live = false; for (const f of stops) f(); host._dedWatchOff = null; };
 }
+export function stopWatch(host) { if (host && host._dedWatchOff) host._dedWatchOff(); }
 
 export function renderIconBoard(root, model, handlers, st) {
     teardownPop(root);
@@ -545,6 +575,7 @@ export function renderIconBoard(root, model, handlers, st) {
         foot.appendChild(b);
     }
     if (foot.childNodes.length) wrap.appendChild(foot);
+    wrap.dataset.artPx = String(ICON_ART_PX); // the art size the JS was built for (a test compares it to --ded-art-px)
     root.appendChild(wrap);
     fitBoard(wrap);
     watchBoard(root);

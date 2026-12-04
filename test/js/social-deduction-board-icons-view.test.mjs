@@ -19,7 +19,7 @@ const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.j
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-icons-view-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/intel-board/board-model.js',
-    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js',
+    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/icon-art.js',
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'systems/doom-model.js', 'utils/global-condition.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
@@ -32,6 +32,7 @@ const dom = new JSDOM('<!doctype html><head></head><body></body>', { pretendToBe
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+globalThis.MutationObserver = dom.window.MutationObserver;
 globalThis.Image = class { set src(v) { this._src = v; setTimeout(() => this.onerror?.(), 0); } get src() { return this._src; } };
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 window.stateSync = { sync: () => {} };
@@ -571,7 +572,7 @@ test('the stylesheet: one art-size switch, no stray 48/96 literals, no rounding,
 
 test('48 px art: 2x is a board-width container query, integer scales, the key stays 1x, the narrow board wraps its tile groups', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    assert.match(css, /\.ded-body:has\(> \.ded-icons\) \{ container: ded-board \/ inline-size; \}/);
+    assert.match(css, /\.ded-body:has\(> \.ded-icons\) \{ container: ded-board \/ inline-size;/);
     const a = css.indexOf('@container ded-board');
     assert.ok(a > 0, 'a container query, not a viewport media query');
     const wide = css.slice(a, css.indexOf('@keyframes ded-flash'));
@@ -587,19 +588,45 @@ test('48 px art: 2x is a board-width container query, integer scales, the key st
     assert.ok(!/--ded-icon-size/.test(narrow), 'the narrow board keeps the 1x size');
 });
 
-test('one art switch: CSS, ICON_ART_PX, ICON_PX and the toast constant agree', () => {
+test('one art size: icon-art.js is the source; the CSS variable, ICON_PX, ICON_ART_PX, the toast constant and the toast CSS follow it', async () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    const art = Number(css.match(/--ded-art-px:\s*(\d+)px/)[1]);
+    const src = readFileSync(join(js, 'minigames/intel-board/icon-art.js'), 'utf8');
+    const art = Number(src.match(/export const ICON_ART_PX = (\d+);/)[1]);
+    assert.equal(art, 48, 'the branch is built on the 48 px art; there is no 32 px path');
+    assert.equal(Number(css.match(/--ded-art-px:\s*(\d+)px/)[1]), art, 'the CSS mirror');
     const view = readFileSync(join(js, 'minigames/intel-board/deduction-view.js'), 'utf8');
     const iv = readFileSync(join(js, 'minigames/intel-board/deduction-icon-view.js'), 'utf8');
     const nt = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
-    assert.equal(Number(view.match(/export const ICON_PX = (\d+)/)[1]), art, 'ICON_PX (the mark radio img attributes)');
-    assert.equal(Number(iv.match(/export const ICON_ART_PX = (\d+)/)[1]), art);
-    assert.equal(Number(nt.match(/const ICON_ART_PX = (\d+)/)[1]), art);
+    assert.match(view, /import \{ ICON_ART_PX \} from '\.\/icon-art\.js'/);
+    assert.match(view, /export const ICON_PX = ICON_ART_PX;/, 'ICON_PX (the mark radio img attributes) is the source, not a copy');
+    assert.match(iv, /import \{ ICON_ART_PX \} from '\.\/icon-art\.js'/);
+    assert.match(iv, /export \{ ICON_ART_PX \}/);
+    assert.equal(Number(nt.match(/const ICON_ART_PX = (\d+)/)[1]), art, 'the toast mirror (notifications.js cannot import)');
     assert.match(nt, /const CLUE_ICON_PX = ICON_ART_PX \* 2/, 'the toast icon is the art at 2x');
     assert.match(nt, /img\.width = CLUE_ICON_PX/);
+    assert.match(nt, /--clue-art-px', `\$\{ICON_ART_PX\}px`/, 'the toast tells its CSS the art size');
     const ncss = readFileSync(join(root, 'public/break_escape/css/notifications.css'), 'utf8');
-    assert.match(ncss, new RegExp(`body\\.hud-compact \\.notification \\.notification-icon \\{ width: ${art}px; height: ${art}px; \\}`), 'the compact HUD shows the toast icon at 1x');
+    assert.match(ncss, /body\.hud-compact \.notification \.notification-icon \{ width: var\(--clue-art-px\); height: var\(--clue-art-px\); \}/, 'the compact HUD shows the toast icon at 1x');
+    assert.ok(!/keep (it at )?32/i.test(css + iv + nt + view + src), 'no stale "keep 32" claim');
+    // the real values at run time
+    const IV = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-icon-view.js')).href);
+    const VW = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')).href);
+    assert.equal(IV.ICON_ART_PX, art);
+    assert.equal(VW.ICON_PX, art);
+    const { social, globals } = pub(['a_okafor_pass']);
+    const { scene } = await open({ social, globals });
+    assert.equal(scene.container.querySelector('.ded-icons').dataset.artPx, String(art), 'the board is drawn with the art size');
+    assert.equal(scene.container.querySelector('.ded-radio-icon').getAttribute('width'), String(art));
+});
+
+test('the 2x gate: the JS and CSS 1000 px thresholds are the same number; a stable scrollbar gutter keeps the container from cycling', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const iv = readFileSync(join(js, 'minigames/intel-board/deduction-icon-view.js'), 'utf8');
+    const jsGate = Number(iv.match(/const BOARD_2X_MIN_PX = (\d+);/)[1]);
+    const cssGate = Number(css.match(/@container ded-board \(min-width: (\d+)px\)/)[1]);
+    assert.equal(jsGate, cssGate);
+    assert.match(iv, /contentWidth\(host\) < BOARD_2X_MIN_PX \+ 1/, 'JS asks for 1 px more than the CSS, so rounding never leaves .ded-2x on a 1x paint');
+    assert.match(css, /\.ded-body:has\(> \.ded-icons\) \{ container: ded-board \/ inline-size; scrollbar-gutter: stable;/);
 });
 
 test('fitBoard: compact HUD -> narrow; overflow at 1x -> narrow; fits at 2x -> 2x; overflows at 2x -> 1x grid; no layout -> 1x grid', async () => {
@@ -613,13 +640,94 @@ test('fitBoard: compact HUD -> narrow; overflow at 1x -> narrow; fits at 2x -> 2
         return wrap;
     };
     document.body.classList.remove('hud-compact');
-    let w = mk(1000, 1000, 1000); fitBoard(w); assert.ok(w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'));
-    w = mk(1000, 1000, 1200); fitBoard(w); assert.ok(!w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'), 'overflows at 2x: stays 1x');
+    let w = mk(1100, 1100, 1100); fitBoard(w); assert.ok(w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'));
+    w = mk(1000, 1000, 1000); fitBoard(w); assert.ok(!w.classList.contains('ded-2x'), 'exactly 1000 px: the JS wants 1 px of margin over the CSS gate');
+    w = mk(1100, 1100, 1300); fitBoard(w); assert.ok(!w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'), 'overflows at 2x: stays 1x');
     w = mk(800, 900, 900); fitBoard(w); assert.ok(w.classList.contains('ded-narrow') && !w.classList.contains('ded-2x'), 'overflows at 1x: card layout');
     w = mk(0, 0, 0); fitBoard(w); assert.equal(w.className, 'ded-icons', 'no layout: nothing changes');
     document.body.classList.add('hud-compact');
-    w = mk(1000, 1000, 1000); fitBoard(w); assert.ok(w.classList.contains('ded-narrow') && !w.classList.contains('ded-2x'), 'the compact HUD is narrow');
+    w = mk(1100, 1100, 1100); fitBoard(w); assert.ok(w.classList.contains('ded-narrow') && !w.classList.contains('ded-2x'), 'the compact HUD is narrow');
     document.body.classList.remove('hud-compact');
+});
+
+// ---- the wiring: renderIconBoard really calls fitBoard / watchBoard (through the minigame's own render path) ----
+function fakeObservers() {
+    const ros = [];
+    globalThis.ResizeObserver = class { constructor(cb) { this.cb = cb; this.observed = []; this.disconnected = false; ros.push(this); } observe(e) { this.observed.push(e); } disconnect() { this.disconnected = true; } };
+    return ros;
+}
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const setWidth = (el, w) => Object.defineProperty(el, 'clientWidth', { value: w, configurable: true });
+
+test('wiring: on a phone (body.hud-compact) the drawn board is .ded-narrow through renderIconBoard itself, not set by hand', async () => {
+    document.body.classList.add('hud-compact');
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const wrap = scene.container.querySelector('.ded-icons');
+        assert.ok(wrap.classList.contains('ded-narrow'), 'fitBoard ran after the board was appended');
+        assert.ok(!wrap.classList.contains('ded-2x'));
+        // and a re-render (a mark pick) keeps it
+        scene._deduction.render?.();
+        assert.ok(scene.container.querySelector('.ded-icons').classList.contains('ded-narrow'));
+    } finally { document.body.classList.remove('hud-compact'); }
+    const { social, globals } = pub(['a_okafor_pass']);
+    const { scene } = await open({ social, globals });
+    assert.ok(!scene.container.querySelector('.ded-icons').classList.contains('ded-narrow'), 'a desktop board with no layout stays the 1x grid');
+});
+
+test('wiring: the ResizeObserver re-fits on a width change, not on an equal width; teardown disconnects it', async () => {
+    const ros = fakeObservers();
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-icons').parentElement;
+        const ro = ros.filter((r) => r.observed.includes(body)).pop();
+        assert.ok(ro, 'renderIconBoard watches the board body');
+        const wrap = () => scene.container.querySelector('.ded-icons');
+        // a layout: 1100 wide, the 1x columns overflow at 700
+        setWidth(body, 1100);
+        Object.defineProperty(body, 'scrollWidth', { value: 1100, configurable: true });
+        ro.cb();
+        assert.ok(wrap().classList.contains('ded-2x'), 'the width changed to 1100 and fits: 2x');
+        setWidth(body, 700); Object.defineProperty(body, 'scrollWidth', { value: 900, configurable: true });
+        ro.cb();
+        assert.ok(wrap().classList.contains('ded-narrow') && !wrap().classList.contains('ded-2x'), 'the width fell to 700 and overflows: card layout');
+        wrap().classList.remove('ded-narrow');
+        ro.cb();
+        assert.ok(!wrap().classList.contains('ded-narrow'), 'an equal width is not a re-fit');
+        // the board is torn down: the observer goes
+        scene._deduction.destroy();
+        assert.ok(ro.disconnected, 'destroy() disconnects the ResizeObserver');
+        assert.equal(body._dedWatchOff, null);
+    } finally { delete globalThis.ResizeObserver; }
+});
+
+test('wiring: body.hud-compact toggling by height alone (same panel width) re-fits; fonts.ready re-fits once', async () => {
+    fakeObservers();
+    let fontsReady;
+    Object.defineProperty(document, 'fonts', { configurable: true, value: { ready: new Promise((r) => { fontsReady = r; }) } });
+    try {
+        const { social, globals } = pub(['a_okafor_pass']);
+        const { scene } = await open({ social, globals });
+        const body = scene.container.querySelector('.ded-icons').parentElement;
+        const wrap = () => scene.container.querySelector('.ded-icons');
+        setWidth(body, 1100); Object.defineProperty(body, 'scrollWidth', { value: 1100, configurable: true });
+        assert.ok(!wrap().classList.contains('ded-narrow'));
+        document.body.classList.add('hud-compact');
+        await wait(5);
+        assert.ok(wrap().classList.contains('ded-narrow'), 'the compact class turned on with no width change');
+        document.body.classList.remove('hud-compact');
+        await wait(5);
+        assert.ok(!wrap().classList.contains('ded-narrow') && wrap().classList.contains('ded-2x'), 'and off again');
+        // the fonts settle: the board is re-fit even though the width did not change
+        Object.defineProperty(body, 'scrollWidth', { value: 1300, configurable: true });
+        fontsReady();
+        await wait(5);
+        assert.ok(!wrap().classList.contains('ded-2x'), 'a late font swap that widened the columns re-fits');
+        scene._deduction.destroy();
+        document.body.classList.add('hud-compact'); await wait(5); document.body.classList.remove('hud-compact');
+    } finally { delete globalThis.ResizeObserver; delete document.fonts; document.body.classList.remove('hud-compact'); }
 });
 
 test('the view source sets text with textContent: no innerHTML, outerHTML, insertAdjacentHTML or document.write', () => {

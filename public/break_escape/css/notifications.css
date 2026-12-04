@@ -557,5 +557,5 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
     .game-confirm-overlay.ending-check-overlay .ending-check-dialog { padding: 16px 20px; }
 }
 
-/* a clue toast's icon is 48 px art shown at 2x (the img's width/height); a phone shows it at 1x */
-body.hud-compact .notification .notification-icon { width: 48px; height: 48px; }
+/* a clue toast's icon is the art at 2x (the img's width/height); a phone shows it at 1x (--clue-art-px is set on the img by notifications.js) */
+body.hud-compact .notification .notification-icon { width: var(--clue-art-px); height: var(--clue-art-px); }

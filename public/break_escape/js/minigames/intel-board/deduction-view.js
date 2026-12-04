@@ -25,13 +25,14 @@ import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } fro
 import { displayDashes } from '../../utils/display-dashes.js';
 import { deductionStrings } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
-import { renderIconBoard, closeIconLayers, newIconState, iconTestState } from './deduction-icon-view.js';
+import { ICON_ART_PX } from './icon-art.js';
+import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch } from './deduction-icon-view.js';
 
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
-/** The icon art size in px (one source of truth beside --ded-icon-size in the icon stylesheet). */
-export const ICON_PX = 48; // the art size; the board shows it at 1x, and the CSS scales it to 2x on wide desktops
+/** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
+export const ICON_PX = ICON_ART_PX;
 
 export const txt = (s) => displayDashes(s == null ? '' : String(s));
 
@@ -354,6 +355,7 @@ function suspectCard(s, model, social, handlers, pop) {
  * makeCall(), viewDebrief(), retryDue }. Returns { destroy, getState }.
  */
 export function renderDeductionBoard(root, model, handlers) {
+    stopWatch(root); // the text view replaces an icon board: its re-fit observers go
     teardownPop(root);
     root.textContent = '';
     const L = model.labels;
@@ -582,7 +584,7 @@ export class DeductionBoard {
     showView(view) {
         if (!DEDUCTION_VIEWS.includes(view)) return false;
         this._closeConfirm();
-        if (view !== 'board') teardownPop(this.body);
+        if (view !== 'board') { teardownPop(this.body); stopWatch(this.body); }
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }
         this._busy = false;
         this.view = view;
@@ -829,6 +831,7 @@ export class DeductionBoard {
 
     destroy() {
         teardownPop(this.body);
+        stopWatch(this.body); // the icon board's re-fit observers (ResizeObserver, body class, fonts)
         if (this._icon?.offTile) { this._icon.offTile(); this._icon.offTile = null; }
         this._closeConfirm();
         if (this._popLayer) { this._popLayer(); this._popLayer = null; }

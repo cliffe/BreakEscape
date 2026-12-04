@@ -2,12 +2,13 @@
    intel-board-deduction.css; every selector starts with .ded-root, so no other screen changes.
    Pixel art only: PNG frames and badges, 2px solid borders, no rounded corners, shadows or gradients.
    The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border).
-   All icon art is 48x48 (owner pick, 3 Dec 2026). ONE switch sets the art size: --ded-art-px below (and ICON_ART_PX in
-   deduction-icon-view.js / notifications.js, which a test keeps equal). Keep it at 32px until the 48 px art batch lands, then
-   flip the three together: 32 px art at 48 px is a 1.5x scale. Shown at 1x on the board, and at 2x (.ded-2x, set by
-   fitBoard() only when the board's own measured width holds the columns at 2x, see the container query below), in the count
-   tip and in the profile-picker popover. A phone or a narrow board (.ded-narrow) stays 1x and uses the card layout.
-   Integer scales only. */
+   All icon art is 48x48 (owner pick, 3 Dec 2026), and this branch needs the 48 px art batch: it lands together with it, and there
+   is no 32 px fallback (the 60 px tile frames, the 2x maths and the tests are built on 48). The art size has ONE source:
+   ICON_ART_PX in js/minigames/intel-board/icon-art.js (deduction-view.js ICON_PX and deduction-icon-view.js re-export it). The
+   mirrors that cannot import it are --ded-art-px below and ICON_ART_PX in systems/notifications.js; a test keeps them equal.
+   Shown at 1x on the board, and at 2x (.ded-2x, set by fitBoard() only when the board's own measured width holds the columns
+   at 2x, see the container query below), in the count tip and in the profile-picker popover. A phone or a narrow board
+   (.ded-narrow) stays 1x and uses the card layout. Integer scales only. */
 
 .ded-root {
     --ded-art-px: 48px;
@@ -173,9 +174,13 @@
 .ded-root .ded-nochip {
     gap: 4px;
     min-height: 44px;
-    padding: 0 8px;
+    padding: 0 4px;
     border-radius: 0;
-    background: url('../assets/icons/deduction/chip-no.png') center / 100% 100% no-repeat;
+    /* a 9-slice, so the 2 px edge of the 44x20 art stays 2 px art pixels drawn at 2x (4 px) instead of being stretched with the chip */
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: 4px;
+    border-image: url('../assets/icons/deduction/chip-no.png') 2 fill / 4px stretch;
     image-rendering: pixelated;
 }
 .ded-root .ded-no-word { font-size: 16px; line-height: 24px; color: var(--ded-paper); white-space: nowrap; image-rendering: pixelated; }
@@ -365,9 +370,9 @@
 
 /* The board is a size container: the 2x rules below also need the board to be at least 1000 px wide, whatever the viewport
    or the class says (fitBoard() adds .ded-2x only when the columns, supply icons included, were measured to fit at 2x). The panel
-   is not widened. 2x: 96 px icons in 120 px tiles (the 60 px frame art at exactly 2x). The key stays at 1x so it does not push the
+   is not widened. 2x: icons at twice the art (96 px) in tiles at twice the 60 px frame art (120 px). The key stays at 1x so it does not push the
    board off screen. */
-.ded-root .ded-body:has(> .ded-icons) { container: ded-board / inline-size; }
+.ded-root .ded-body:has(> .ded-icons) { container: ded-board / inline-size; scrollbar-gutter: stable; } /* a stable gutter: a vertical scrollbar appearing must not move the board across the 1000 px gate */
 @container ded-board (min-width: 1000px) {
     .ded-root .ded-icons.ded-2x {
         --ded-icon-size: calc(var(--ded-art-px) * 2);

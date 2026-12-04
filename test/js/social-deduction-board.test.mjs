@@ -25,7 +25,7 @@ const FX = JSON.parse(readFileSync(join(here, 'fixtures/social/deduction-board.j
 const dir = mkdtempSync(join(tmpdir(), 'social-deduction-board-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/intel-board/board-model.js',
-    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'systems/doom-model.js',
+    'minigames/intel-board/deduction-model.js', 'minigames/intel-board/deduction-view.js', 'minigames/intel-board/deduction-icon-view.js', 'minigames/intel-board/icon-art.js', 'systems/doom-model.js',
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'utils/global-condition.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',

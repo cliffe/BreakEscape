@@ -62,7 +62,7 @@ test('360 px phone: 48 px art tiles are 60 px, a six-tile group wraps inside the
 // The real chain: .intel-board-game-container (min(1100px, 96vw), 16 px border) > .ib-root.ded-root > .ib-scroll.ded-body > .ded-icons > .ded-board.
 // fitBoard() is lifted from the source so the test runs the real decision on real layout.
 const iconSrc = readFileSync(join(root, 'public/break_escape/js/minigames/intel-board/deduction-icon-view.js'), 'utf8');
-const fitSrc = iconSrc.match(/const BOARD_2X_MIN_PX = \d+;/)[0] + iconSrc.match(/export function fitBoard[\s\S]*?\n}\n/)[0].replace('export ', '');
+const fitSrc = [/const BOARD_2X_MIN_PX = \d+;/, /const num = [^\n]*\n/, /function contentWidth[\s\S]*?\n}\n/, /export function fitBoard[\s\S]*?\n}\n/].map((r) => iconSrc.match(r)[0]).join('\n').replace('export ', '');
 const boardPage = (slots, tiles, supply) => {
   const cols = Array.from({ length: slots }, () => `max(calc(${tiles} * (var(--ded-tile-size) + 4px)), calc(${supply} * (var(--ded-icon-size) + 8px)))`).join(' ');
   const head = Array.from({ length: slots }, () => `<div class="ded-colhead"><div class="ded-colhead-top"><img class="ded-slot-ic" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span>Slot</span></div><div class="ded-supply-row">${
