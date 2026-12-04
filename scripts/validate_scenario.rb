@@ -7798,7 +7798,9 @@ def check_gated_door_credit(json_data)
   # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
   # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
   ded_globals, ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)
-  server_owned = (worn + imported + credit_globals.to_a + GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
+  # pp_disguise joins the worn globals when the scenario has any (Game#wearable_read_only_globals).
+  server_owned = (worn + (worn.empty? ? [] : %w[pp_disguise]) + imported + credit_globals.to_a +
+                  GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
   split_rooms = {}  # connected_room -> open_for set (only splitting gates)
