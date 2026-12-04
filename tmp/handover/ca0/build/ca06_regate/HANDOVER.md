@@ -46,3 +46,12 @@ Stopped at step 1. No code changed.
 - Merge aborted with `git merge --abort` so the branch is clean at 03868cbada. Conflict output saved to suites/merge_conflict_main.log.
 - Not run: validator --strict-social (both ca06 scenarios), bin/test-js, Rails, check_mapping_index_drift.rb, test_proof5.py. Suites must run on the merge commit once the wording is settled.
 - Next: decide the brief wording, merge main (resolve the three files), then run steps 2 to 4.
+
+## Session 5 (CA0 check agent, pre-hash suites)
+
+- Hash under test: 57b3752ce1 (fix/ca06-regate, merge of main, clean tree at start). No code changed.
+- Logs: tmp/handover/ca0/build/ca06_regate/suites2/ (run_all.sh, test_js.log, and rails_test.log, mapping_drift.log, test_proof5.log, ALL_DONE when the chain ends).
+- Chain: setsid run_all.sh runs in order: bin/test-js, then flock tmp/tests.lock bin/rails test (BE_TEST_WORKERS=8), then check_mapping_index_drift.rb main, then test_proof5.py. Each log ends with an exit=N line.
+- At handover: test-js still running. 1239 files PASS, 1 non-PASS lines (none at handover, grep -v PASS was empty). Rails was queued on tmp/tests.lock behind other sessions' runs; it had not started at handover. Drift check and test_proof5 not yet run.
+- Result lines still to record: test-js exit, rails result, drift exit, test_proof5 exit.
+- Gotcha: the chain is detached. Check tmp/handover/ca0/build/ca06_regate/suites2/ALL_DONE before rerunning anything, and do not start a second chain.
