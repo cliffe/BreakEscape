@@ -67,7 +67,7 @@ export function radioGroup({ label, suspect, options, checked, onPick, onReclick
         const on = o.value === checked;
         const b = h('button', { type: 'button', class: `ded-radio${on ? ' is-on' : ''}`, role: 'radio', 'aria-checked': String(on),
             tabindex: on || (checked == null && o === options[0]) ? '0' : '-1', 'data-suspect': suspect, 'data-control': o.control, text: o.iconUrl ? null : o.label, 'aria-label': o.iconUrl ? o.label : null, title: o.iconUrl ? o.label : null },
-            o.iconUrl ? [h('img', { class: 'ded-radio-icon', src: o.iconUrl, alt: '', 'aria-hidden': 'true', width: 32, height: 32 }), h('span', { class: 'ded-radio-word', text: o.label })] : null);
+            o.iconUrl ? [h('img', { class: 'ded-radio-icon', src: o.iconUrl, alt: '', 'aria-hidden': 'true', width: 48, height: 48 }), h('span', { class: 'ded-radio-word', text: o.label })] : null);
         b.addEventListener('click', () => { if (!on) onPick(o.value, { viaArrow }); else if (onReclick) onReclick(o.value); });
         return b;
     });

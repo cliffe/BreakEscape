@@ -1058,8 +1058,8 @@ function renderNotification(message, type, title, duration, seen = false, option
             img.className = 'notification-icon';
             img.alt = '';
             img.setAttribute('aria-hidden', 'true');
-            img.width = 32;
-            img.height = 32;
+            img.width = 96;   // 48 px art at 2x; a phone shows it at 1x (css/notifications.css)
+            img.height = 96;
             img.style.cssText = 'image-rendering: pixelated; vertical-align: middle; margin-right: 6px;';
             img.src = options.icon;
             msgEl.insertBefore(img, msgEl.firstChild);
