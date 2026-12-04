@@ -1164,12 +1164,22 @@ export default class NPCManager {
 
   /** The busy rule: a ringer call that is connected or opening, or a scripted conversation (plan 2.9). */
   _scriptedCallBusy() {
-    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive() || this._endingModalOpen();
+    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive() || this._endingModalOpen() || this._endingInProgress();
   }
 
   /** The end-of-episode question (systems/ending-check.js) is up: a chat must wait, not open behind it (R3 m2). */
   _endingModalOpen() {
     return !!(typeof document !== 'undefined' && document.getElementById?.('ending-check-overlay'));
+  }
+
+  /**
+   * The player has chosen "End the episode" (CA, systems/ending-check.js caEpisodeEnded): the success
+   * screen and credits follow, so a queued call must not open over them. Only CA has a saved
+   * "ended" state to read; SAFETYNET endings (tag, credits, aim) have none, so they are unchanged.
+   */
+  _endingInProgress() {
+    const ec = window.endingCheck;
+    return !!(ec?.isCa?.() && ec.caEnded?.());
   }
 
   _openScriptedConversation(conv) {

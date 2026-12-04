@@ -418,3 +418,56 @@ test('a mapped chat waits while the end-episode modal is open and opens once it 
         assert.deepEqual(t.fw.opened, ['person-chat:victoria'], 'it opens after Keep or End');
     } finally { delete globalThis.document; t.restore(); }
 });
+
+// R1 MINOR 1: the start-delay guard. The modal opens after the call is queued but before its delay ends.
+test('a delayed call waits when the end-episode modal opens during its start delay', () => {
+    const t = setup();
+    let modal = false;
+    globalThis.document = { getElementById: (id) => (id === 'ending-check-overlay' && modal ? {} : null) };
+    try {
+        t.m._queueScriptedConversation({ npcId: 'victoria', label: 'closer', sceneType: 'person-chat', startDelayMs: 600, params: () => ({ npcId: 'victoria' }) });
+        assert.deepEqual(t.fw.opened, [], 'still in its start delay');
+        modal = true;
+        t.runDue();                       // the delay ends with the modal up
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, [], 'it does not open behind the modal');
+        modal = false;
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, ['person-chat:victoria'], 'it opens once the modal closes');
+    } finally { delete globalThis.document; t.restore(); }
+});
+
+test('a delayed auto-challenge (dropIfBusy) is dropped, not queued, when the modal opens in its delay', () => {
+    const t = setup();
+    let modal = false;
+    globalThis.document = { getElementById: (id) => (id === 'ending-check-overlay' && modal ? {} : null) };
+    try {
+        t.m._queueScriptedConversation({ npcId: 'marcus', label: 'noticed', sceneType: 'person-chat', startDelayMs: 600, dropIfBusy: true, params: () => ({ npcId: 'marcus' }) });
+        modal = true;
+        t.runDue();
+        modal = false;
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, [], 'dropped for good');
+        assert.equal(t.m._scriptedCallQueue.length, 0, 'nothing left in the queue');
+        assert.equal(t.m._scriptedCall, null, 'the slot is free');
+    } finally { delete globalThis.document; t.restore(); }
+});
+
+// R1 MINOR 2: after "End the episode" the success screen and credits follow; a queued call waits.
+test('a queued call does not open once the CA episode has been ended; SAFETYNET is unchanged', () => {
+    const t = setup();
+    let ended = true;
+    window.endingCheck = { isCa: () => true, caEnded: () => ended };
+    try {
+        fire(t.m, 'victoria', 'person-chat', 'closer');
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, [], 'held while the ending plays');
+    } finally { delete window.endingCheck; t.restore(); }
+    const u = setup();
+    window.endingCheck = { isCa: () => false, caEnded: () => true };   // a SAFETYNET game never reads caEnded as an ending
+    try {
+        fire(u.m, 'victoria', 'person-chat', 'closer');
+        u.runAll(5);
+        assert.deepEqual(u.fw.opened, ['person-chat:victoria'], 'non-CA games open as before');
+    } finally { delete window.endingCheck; u.restore(); }
+});
