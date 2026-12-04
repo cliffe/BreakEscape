@@ -557,7 +557,7 @@
           },
           {
             "id": "cafe_wifi",
-            "situation": "Two networks on your list were both called BeanBarrow Guest. The stronger one's page asked for your work email and password.",
+            "situation": "Two networks on your list were both called BeanBarrow Guest. The one whose page asked for your work email and password was the copy.",
             "world": { "optionGlobal": "ca20_wifi_pick" },
             "options": [
               {
@@ -1458,7 +1458,7 @@
           "sprite": "chalkboard",
           "position": { "x": 4.6, "y": 1.1 },
           "takeable": false,
-          "observations": "The menu board. At the bottom: \"Wi-Fi: BeanBarrow Guest. Just tick the box, we never ask for a password.\""
+          "observations": "The menu board. At the bottom: \"Wi-Fi: BeanBarrow Guest. Just tap Accept and connect, we never ask for a password.\""
         },
         {
           "type": "pc",
@@ -1519,7 +1519,7 @@
               "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
               "wordings": [ { "id": "w_copy", "match": true, "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online." } ],
               "fields": ["email", "password"],
-              "fieldLabels": { "email": "Work email" },
+              "fieldLabels": { "email": "Work email", "password": "Work password" },
               "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_copy", "wording": "w_copy", "fields": ["email", "password"], "logo": true, "padlock": false }
             },
             "button": "Sign in",
@@ -1540,7 +1540,7 @@
           "wifiTwin": true,
           "observations": "Your pocket box, tucked into the window plant. Click the plant to open its console.",
           "apScan": [
-            { "ssid": "BeanBarrow Guest", "security": "WPA2", "signal": 3, "clients": 3, "inScope": true,
+            { "ssid": "BeanBarrow Guest", "security": "Open", "signal": 3, "clients": 3, "inScope": true,
               "cloneGlobals": { "ca20_twin_guest": true },
               "cloneLog": "Copy of BeanBarrow Guest up, same name, louder than the café's own. Watch the Log for a laptop.",
               "knownClients": [ { "npcId": "jun_watanabe", "label": "Jun's laptop" } ] },
@@ -1565,14 +1565,14 @@
                   "purposes": [ { "id": "wifi", "label": "Sign in", "button": "Sign in" } ],
                   "wordings": [ { "id": "w_signin", "match": true, "text": "BeanBarrow Guest Wi-Fi. Sign in with your work email and password to get online." } ],
                   "fields": ["email", "password"],
-                  "fieldLabels": { "email": "Work email" },
+                  "fieldLabels": { "email": "Work email", "password": "Work password" },
                   "choices": { "brand": "beanbarrow", "purpose": "wifi", "domainId": "d_signin", "wording": "w_signin", "fields": ["email", "password"], "logo": true, "padlock": false }
                 } }
             ]
           },
           "apCaptureLog": [
             { "global": "ca20_trap_caught", "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.", "npcId": "jun_watanabe" },
-            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, ticked the box and got online. Nothing worth having.", "npcId": "jun_watanabe" }
+            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, tapped Accept and connect and got online. Nothing worth having.", "npcId": "jun_watanabe" }
           ]
         },
         {
