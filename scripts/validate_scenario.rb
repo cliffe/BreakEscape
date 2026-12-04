@@ -8075,7 +8075,17 @@ def check_task_complete_requires(json_data)
       next unless Array(m['completeTask']).map(&:to_s).include?(id)
       next unless m['delayMs'].is_a?(Numeric) && m['delayMs'] > 0
 
-      if reconcile_mapping?(m, id)
+      if reconcile_mapping?(m, id) && m['endingCheck'] == true
+        issues << if reconcile_mapping_persisted?(m)
+                    "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']} and carries " \
+                      'endingCheck. A reload while the delay runs leaves the fire unsaved (count 0), and the reload ' \
+                      'reconcile never posts it: the completion waits on the held ending question being answered.'
+        else
+                    "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']} and carries " \
+                      'endingCheck, and its fire is not saved. A reload during the delay loses that completion: the ' \
+                      'reconcile never takes the delayed shortcut for an endingCheck mapping.'
+        end
+      elsif reconcile_mapping?(m, id)
         issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}. A reload while " \
                   'the delay runs can leave the fire unsaved, and the reload reconcile then posts the completion at once, ' \
                   'ignoring the delay.'
