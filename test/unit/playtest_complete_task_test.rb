@@ -1,5 +1,7 @@
 require 'test_helper'
 require 'stringio'
+require 'tmpdir'
+require 'fileutils'
 
 # tools/playtest/new-game.rb --complete-task runs process_task_completion for the operator's head
 # start. The keyword trusted: is required (server trust S6), so a missing one raises ArgumentError;
@@ -10,6 +12,9 @@ class PlaytestCompleteTaskTest < ActiveSupport::TestCase
   def run_script(*args)
     old_argv = ARGV.dup
     ARGV.replace(args)
+    old_lock = ENV['BE_AVATAR_LOCK']
+    lock_dir = Dir.mktmpdir('avatar-lock')
+    ENV['BE_AVATAR_LOCK'] = File.join(lock_dir, 'avatar.lock') # never wait on the main tree's lock
     out = StringIO.new
     old_out = $stdout
     $stdout = out
@@ -20,6 +25,8 @@ class PlaytestCompleteTaskTest < ActiveSupport::TestCase
     ensure
       $stdout = old_out
       ARGV.replace(old_argv)
+      old_lock ? ENV['BE_AVATAR_LOCK'] = old_lock : ENV.delete('BE_AVATAR_LOCK')
+      FileUtils.remove_entry(lock_dir) if lock_dir && File.exist?(lock_dir)
     end
     out.string
   end
@@ -27,7 +34,18 @@ class PlaytestCompleteTaskTest < ActiveSupport::TestCase
   test '--complete-task completes the task and runs its onComplete as a trusted completion' do
     mission = BreakEscape::Mission.find_by(name: 'test_objectives') ||
               BreakEscape::Mission.create!(name: 'test_objectives', display_name: 'Test Objectives', published: true)
-    run_script(mission.name, '--complete-task', 'unlock_office')
+    seen = []
+    original = BreakEscape::Game.instance_method(:process_task_completion)
+    BreakEscape::Game.send(:define_method, :process_task_completion) do |task, **kw|
+      seen << kw
+      original.bind(self).call(task, **kw)
+    end
+    begin
+      run_script(mission.name, '--complete-task', 'unlock_office')
+    ensure
+      BreakEscape::Game.send(:define_method, :process_task_completion, original)
+    end
+    assert_equal [{ trusted: true }], seen
     game = BreakEscape::Game.where(mission: mission).order(:id).last
     tasks = game.player_state.dig('objectivesState', 'tasks')
     assert_equal 'completed', tasks.dig('unlock_office', 'status')
