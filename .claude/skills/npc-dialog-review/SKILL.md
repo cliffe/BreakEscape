@@ -245,6 +245,7 @@ Aim: quick, snappy conversations that entertain, immerse and tell the story with
 | P11 | Padding tail: a softener, sum-up or routing the UI already gives, tacked on the end | "A few of the others are worth a second look, and the debrief goes through them, so have a read before you go." becomes "The debrief covers a few others worth a second look." |
 | P12 | Telling the player what they just did, with nothing added | Keep it only when it adds the consequence or the attacker's reason ("You stopped the bank-change email, so Harlow got paid the right way."); otherwise cut |
 | P13 | Written punctuation in speech: semicolons, em or en dashes, colons introducing a list | Use a full stop, a comma or "and". The TTS key strips punctuation, so a punctuation-only fix keeps the clip and costs nothing |
+| P14 | Riddle-speak: a teaser whose meaning arrives lines later, a quotable button on the end of a line, or a metaphor standing in for a plain instruction. People don't talk like this, and players can't follow it | "You do. That's the easy half, and it's the half everyone plans for." (m02 HaX) becomes "You do. Getting through the front door is easy. The doors inside are the problem." "Or open it yourself. You're equipped for that, and it's a confession if anyone sees you do it." becomes "Or pick the lock yourself, but if staff see you do it, your cover's gone." Not every line may end on a zinger; one in a scene, where it is earned, is enough |
 
 **Short is not the same as choppy.** Short sentences are fine when each one makes a different point: "Read the address bar before you type a password. A padlock doesn't make a page ours." (ca05 Niamh) stays. They are P9 when they are pieces of one instruction or one list. The fix for P1 is one well-made sentence, never a string of fragments. At most one verbless fragment per line, and only as an opener or handover ("Both sides done."). Read the line aloud once: if you would not pause where the full stops are, join it; if you would run out of breath, split it. A rewrite may not be longer than the original unless it merges two lines.
 
@@ -289,7 +290,7 @@ Before recommending that a line be cut, grep the later missions for the line or 
 
 **Concision (2l), always its own section in the report**
 
-- Counts: P1 to P13 findings (strong / mild), repeat facts across NPCs, monologues of four or more lines, mannerism speakers skipped (named).
+- Counts: P1 to P14 findings (strong / mild), repeat facts across NPCs, monologues of four or more lines, mannerism speakers skipped (named).
 - Then the strong findings only, by file:line with the proposed line. Mild ones as a count unless asked.
 - Strong concision findings go under Should fix; mild under Worth considering.
 
