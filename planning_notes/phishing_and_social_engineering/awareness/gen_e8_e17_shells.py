@@ -1004,7 +1004,7 @@ EPISODES = {
             'display': 'Social media and oversharing: spot it',
             'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Sort a feed and an inbox at Merrin & Sallow Architects: some posts give too much away, and some messages were built to pull work details out of you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 8,
-            'defendIntro': "Go through the inbox and decide what to do with each message, mark the feed drafts Post, Tweak or Hold, and tighten your own settings. A friendly opener that steers to your firm's systems or who runs IT is still scouting; report it. There's no clock on you here.",
+            'defendIntro': "Go through the inbox and decide what to do with each message, mark the feed drafts Post, Tweak or Hold, and tighten your own settings. The tell is always what a message asks for, not how friendly it is. There's no clock on you here.",
             'conclusion': ('Feed and inbox done', "You've worked through the feed, the inbox and the settings. The debrief goes through each one."),
         },
     },
