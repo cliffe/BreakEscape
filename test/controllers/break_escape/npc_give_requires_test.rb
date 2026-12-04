@@ -1,0 +1,206 @@
+require 'test_helper'
+
+module BreakEscape
+  # SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH): an NPC itemsHeld entry with `giveRequires`
+  # is handed over (a give, a pickpocket, a KO drop) only once its ServerEvidence is on record.
+  # `koDrop: true` lets a KO release the entry anyway. Refusals read as an item that is not there.
+  #
+  # Fixture: a lobby with Relay (holds a card gated on the vault being unlocked), Brute (holds a
+  # badge gated the same way but with koDrop), Colin (holds a pass gated on his own KO record) and
+  # Plain (holds a note with no gate at all, as every shipped mission still does).
+  class NpcGiveRequiresTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    GATE = { 'unlocked' => 'vault' }.freeze
+    CARD = { 'type' => 'keycard', 'id' => 'relay_card', 'name' => 'Relay card', 'takeable' => true,
+             'giveRequires' => GATE }.freeze
+    BADGE = { 'type' => 'keycard', 'id' => 'brute_badge', 'name' => 'Brute badge', 'takeable' => true,
+              'giveRequires' => GATE, 'koDrop' => true }.freeze
+    PASS = { 'type' => 'keycard', 'id' => 'colin_pass', 'name' => 'Colin pass', 'takeable' => true,
+             'giveRequires' => { 'npcKo' => 'colin' } }.freeze
+    NOTE = { 'type' => 'notes', 'id' => 'plain_note', 'name' => 'Plain note', 'takeable' => true }.freeze
+    UNKNOWN_BODY = 'Item not found in scenario: keycard'.freeze
+
+    def scenario
+      {
+        'startRoom' => 'lobby',
+        'rooms' => {
+          'lobby' => {
+            'type' => 'room_office', 'connections' => { 'north' => 'vault' }, 'objects' => [],
+            'npcs' => [
+              { 'id' => 'relay', 'displayName' => 'Relay', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3 },
+                'itemsHeld' => [CARD.deep_dup] },
+              { 'id' => 'brute', 'displayName' => 'Brute', 'npcType' => 'person', 'position' => { 'x' => 4, 'y' => 3 },
+                'itemsHeld' => [BADGE.deep_dup] },
+              { 'id' => 'colin', 'displayName' => 'Colin', 'npcType' => 'person', 'position' => { 'x' => 5, 'y' => 3 },
+                'itemsHeld' => [PASS.deep_dup] },
+              { 'id' => 'plain', 'displayName' => 'Plain', 'npcType' => 'person', 'position' => { 'x' => 6, 'y' => 3 },
+                'itemsHeld' => [NOTE.deep_dup] }
+            ]
+          },
+          'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'vault_key',
+                       'connections' => { 'south' => 'lobby' }, 'objects' => [] }
+        }
+      }
+    end
+
+    def build(player: :test_user, **state)
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil),
+        player: break_escape_demo_users(player),
+        scenario: scenario,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby],
+                        'encounteredNPCs' => %w[relay brute colin plain] }.merge(state)
+      )
+    end
+
+    # Server-side evidence, as the real unlock would leave it
+    def open_vault
+      state = @game.reload.player_state.deep_dup
+      state['unlockedRooms'] = (state['unlockedRooms'] + ['vault']).uniq
+      @game.update!(player_state: state)
+    end
+
+    def add(item, source: nil, game: @game)
+      params = { action_type: 'add', item: item.except('giveRequires', 'koDrop') }
+      params[:source_npc_id] = source if source
+      post inventory_game_url(game), params: params, as: :json
+      response
+    end
+
+    def inventory_ids
+      Array(@game.reload.player_state['inventory']).map { |i| i['id'] }
+    end
+
+    def forge_ko(npc_id)
+      put sync_state_game_url(@game), params: { npcHostility: { npc_id => { hostile: true, ko: true } } }, as: :json
+      assert_response :success
+    end
+
+    def drop(npc_id, item)
+      post update_room_game_url(@game), params: {
+        roomId: 'lobby', actionType: 'add_object', data: item.except('giveRequires', 'koDrop').merge('x' => 64, 'y' => 64),
+        sourceNpcId: npc_id, sourceType: 'npc_defeated'
+      }, as: :json
+      response
+    end
+
+    def added
+      Array(@game.reload.player_state.dig('room_states', 'lobby', 'objects_added')).map { |o| o['id'] }
+    end
+
+    def room_npc(npc_id)
+      get room_game_url(@game, room_id: 'lobby'), as: :json
+      response.parsed_body['room']['npcs'].find { |n| n['id'] == npc_id }
+    end
+
+    # The body an item that does not exist in the scenario gets
+    def unknown_body
+      post inventory_game_url(@game), params: { action_type: 'add', item: { 'type' => 'keycard', 'id' => 'no_such_card', 'name' => 'Nothing' },
+                                                source_npc_id: 'relay' }, as: :json
+      assert_response :unprocessable_entity
+      response.parsed_body
+    end
+
+    test 'a hostile add before the evidence is refused with exactly the unknown-item body' do
+      build
+      body = add(CARD, source: 'relay').parsed_body
+      assert_response :unprocessable_entity
+      assert_equal UNKNOWN_BODY, body['message']
+      assert_equal unknown_body.except('message'), body.except('message'), 'same shape as an item that is not there'
+      assert_equal [], inventory_ids
+      assert_nil @game.player_state['npc_given_items']&.dig('relay'), 'no gift recorded'
+    end
+
+    test 'the pickpocket path (no source_npc_id) is refused the same way' do
+      build
+      body = add(CARD).parsed_body
+      assert_response :unprocessable_entity
+      assert_equal UNKNOWN_BODY, body['message']
+      assert_equal [], inventory_ids
+    end
+
+    test 'after the evidence is on record the give is accepted and the gift recorded' do
+      build
+      assert_equal 422, add(CARD, source: 'relay').status
+      open_vault
+      assert_equal 200, add(CARD, source: 'relay').status, response.body
+      assert_equal ['relay_card'], inventory_ids
+      given = @game.player_state.dig('npc_given_items', 'relay')
+      assert_equal ['relay_card'], Array(given).map { |g| g['id'] }
+    end
+
+    test 'the pickpocket path also passes once the evidence is on record' do
+      build('unlockedRooms' => %w[lobby vault])
+      assert_equal 200, add(CARD).status, response.body
+      assert_equal ['relay_card'], inventory_ids
+    end
+
+    test 'a repeated add is idempotent' do
+      build('unlockedRooms' => %w[lobby vault])
+      2.times { assert_equal 200, add(CARD, source: 'relay').status, response.body }
+      assert_equal ['relay_card'], inventory_ids
+      assert_equal 1, Array(@game.player_state.dig('npc_given_items', 'relay')).size
+    end
+
+    test 'an entry without the key is unchanged (m01 regression)' do
+      build
+      assert_equal 200, add(NOTE, source: 'plain').status, response.body
+      assert_equal ['plain_note'], inventory_ids
+      assert_equal 200, add(NOTE).status, 'and by the pickpocket path'
+    end
+
+    test 'a forged KO of a gated holder drops nothing' do
+      build
+      forge_ko('relay')
+      assert @game.reload.send(:npc_defeated?, 'relay'), 'the KO record stands for a met NPC'
+      assert_equal 422, drop('relay', CARD).status
+      assert_equal [], added
+      assert_equal 422, add(CARD, source: 'relay').status, 'a KO does not release a gated entry either'
+      assert_equal [], inventory_ids
+      assert_nil room_npc('relay')['koDropPending'], 'the gated id is not owed'
+    end
+
+    test 'koDrop: true lets the KO release a gated entry, in the drop, the list and the give' do
+      build
+      assert_equal 422, drop('brute', BADGE).status, 'not before the KO'
+      forge_ko('brute')
+      assert_equal ['brute_badge'], room_npc('brute')['koDropPending']
+      assert_equal 200, drop('brute', BADGE).status, response.body
+      assert_equal ['brute_badge'], added
+      assert_nil room_npc('brute')['koDropPending'], 'delivered'
+    end
+
+    test 'koDrop: true also lets the KO\'d NPC hand the entry over by a give' do
+      build
+      assert_equal 422, add(BADGE, source: 'brute').status
+      forge_ko('brute')
+      assert_equal 200, add(BADGE, source: 'brute').status, response.body
+      assert_equal ['brute_badge'], inventory_ids
+    end
+
+    test 'a give gated on the KO is refused before the KO record, then passes after it' do
+      build
+      assert_equal 422, add(PASS, source: 'colin').status
+      assert_equal [], inventory_ids
+      forge_ko('colin')
+      assert_equal 200, add(PASS, source: 'colin').status, response.body
+      assert_equal ['colin_pass'], inventory_ids
+    end
+
+    test 'koDropPending omits a gated id whose evidence is unmet and lists it once met' do
+      build('npcHostility' => { 'relay' => { 'hostile' => true, 'ko' => true } })
+      assert_nil room_npc('relay')['koDropPending']
+      open_vault
+      assert_equal ['relay_card'], room_npc('relay')['koDropPending']
+    end
+
+    test "another player's game is a 403 and records nothing" do
+      other = build(player: :other_user, 'unlockedRooms' => %w[lobby vault])
+      add(CARD, source: 'relay', game: other)
+      assert_response :forbidden
+      assert_equal [], Array(other.reload.player_state['inventory'])
+      assert_nil other.player_state['npc_given_items']&.dig('relay')
+    end
+  end
+end
