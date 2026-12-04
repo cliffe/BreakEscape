@@ -1136,14 +1136,13 @@ export class PhoneChatMinigame extends MinigameScene {
 
     /**
      * True when this terminal thread speaks its contact's lines though it is not a voiced call:
-     * the contact has a `voice` config and the player has not asked for reduced motion.
+     * the contact has a `voice` config. Reduced motion does not silence it: only the typeout
+     * changes (lines appear whole), as on a voiced call.
      */
     _terminalSpeaks() {
         if (!this.ui?.isTerminalTheme) return false;
         const contact = this.npcManager?.getNPC?.(this.currentNPCId);
-        let reduced = false;
-        try { reduced = globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true; } catch (e) { /* none */ }
-        return threadSpeaks(this.params, contact, reduced);
+        return threadSpeaks(this.params, contact);
     }
 
     /** The thread is showing and nothing sits over it (incoming-call panel, dialog, menu). */
@@ -1204,8 +1203,10 @@ export class PhoneChatMinigame extends MinigameScene {
         const speaks = line.type === 'npc' && (isVoicedCall(this.params) || !!this._terminalSpeaks?.());
         // The terminal look speaks while the line types out: the clip starts with the typeout and
         // the typeout is paced to it (ui.paceTypeout); the next line waits for both. A call
-        // screen and a voiced call elsewhere keep the clip after the line, as before.
-        const together = speaks && !!this.ui.isTerminalTheme && !this.ui.isCallMode;
+        // screen keeps the clip after the line, as before, and so does every voiced call, in the
+        // terminal look too (m07 Architect's ringer calls, test_phone_calls caller_terminal): the
+        // clip starts once the line has typed, the timing those calls had before this branch.
+        const together = speaks && !isVoicedCall(this.params) && !!this.ui.isTerminalTheme && !this.ui.isCallMode;
         const typed = this.ui.addMessage(line.type, line.text);
         const clip = together
             ? this._speakCallLine(line, raw, { delivery, together: true }).catch(e => console.warn('⚠️ terminal line voice failed:', e?.message))

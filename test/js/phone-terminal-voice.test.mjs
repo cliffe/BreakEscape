@@ -111,11 +111,11 @@ test('isTerminalThread: only the terminal theme', () => {
     assert.equal(V.isTerminalThread(null), false);
 });
 
-test('threadSpeaks: voiced call, or terminal + voice config + motion allowed', () => {
+test('threadSpeaks: voiced call, or terminal + voice config (reduced motion still speaks)', () => {
     const voice = { id: 'ghost', voice: { name: 'Iapetus', fx: 'voice-distortion' } };
     assert.equal(V.threadSpeaks({ voiced: true }, null), true);
     assert.equal(V.threadSpeaks({ theme: 'terminal' }, voice), true);
-    assert.equal(V.threadSpeaks({ theme: 'terminal' }, voice, true), false, 'reduced motion: silent');
+    assert.equal(V.threadSpeaks({ theme: 'terminal' }, voice, true), true, 'reduced motion only changes the typeout, not the voice');
     assert.equal(V.threadSpeaks({ theme: 'terminal' }, { id: 'x' }), false, 'no voice config');
     assert.equal(V.threadSpeaks({ theme: 'terminal' }, null), false);
     assert.equal(V.threadSpeaks({ theme: 'terminal' }, { voice: 'Iapetus' }), false, 'voice must be a config object');
@@ -238,7 +238,7 @@ function mgRig(params, contact) {
 }
 const GHOST = { id: 'ghost', voice: { name: 'Iapetus', fx: 'voice-distortion' } };
 
-test('_terminalSpeaks: terminal + voice config, off for reduced motion, other themes and no voice', () => {
+test('_terminalSpeaks: terminal + voice config; on under reduced motion; off for other themes and no voice', () => {
     assert.equal(mgRig({ theme: 'terminal' }, GHOST).mg._terminalSpeaks(), true);
     assert.equal(mgRig({ theme: 'terminal' }, { id: 'x' }).mg._terminalSpeaks(), false);
     const r = mgRig({ theme: 'terminal' }, GHOST);
@@ -247,7 +247,7 @@ test('_terminalSpeaks: terminal + voice config, off for reduced motion, other th
     const reduced = mgRig({ theme: 'terminal' }, GHOST);
     window.matchMedia = () => ({ matches: true });
     globalThis.window = window;
-    try { assert.equal(reduced.mg._terminalSpeaks(), false); } finally { delete window.matchMedia; }
+    try { assert.equal(reduced.mg._terminalSpeaks(), true, 'reduced motion still speaks'); } finally { delete window.matchMedia; }
 });
 
 test('_showStoryLine: a spoken terminal line starts its clip with the typeout and paces it; a plain terminal does not', async () => {
@@ -285,6 +285,27 @@ test('_showStoryLine: a spoken terminal line starts its clip with the typeout an
             }
         } finally { c.restore(); }
     }
+});
+
+test('_showStoryLine: a voiced call in the terminal look keeps its clip after the typeout, not beside it', async () => {
+    const c = clock();
+    try {
+        const { mg, ui } = mgRig({ theme: 'terminal', voiced: true }, GHOST);
+        mg.isConversationActive = true; mg._typeoutRun = 1;
+        mg.history = { addMessage() {} };
+        mg._pace = async () => {};
+        ui.showTypingIndicator = () => {}; ui.hideTypingIndicator = () => {};
+        const events = [];
+        mg._speakCallLine = async (line, raw, opts) => {
+            events.push([!!opts.together, document.querySelector('.message-text')?.textContent.length || 0]);
+        };
+        const p = mg._showStoryLine('Hello there friend', 0);
+        await c.advance(3000);
+        assert.equal(await p, true);
+        assert.equal(events.length, 1);
+        assert.equal(events[0][0], false, 'not the together path');
+        assert.equal(events[0][1], 18, 'the clip started only once the whole line had typed');
+    } finally { c.restore(); }
 });
 
 test('skip (Space) stops a playing terminal clip; closing the thread stops it too', () => {

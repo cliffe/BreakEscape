@@ -35,16 +35,15 @@ export function isTerminalThread(params) {
 /**
  * Whether a thread speaks its NPC's lines: a voiced call, or a terminal-theme contact that has a
  * `voice` config (it speaks every line it types, with its voice fx, whether or not the thread
- * was opened as a voiced call). Reduced motion keeps an unvoiced terminal silent: the lines
- * appear whole and nothing paces against a clip. A contact with no voice never speaks
- * (phoneLineVoice also refuses it).
+ * was opened as a voiced call). Reduced motion changes only the typeout (the lines appear
+ * whole, nothing paces against a clip); the voice still plays, as it does on a voiced call.
+ * A contact with no voice never speaks (phoneLineVoice also refuses it).
  * @param {Object} params - the minigame's params (voiced, theme)
  * @param {{voice?: Object}|null} contact - the thread's contact
- * @param {boolean} [reducedMotion=false]
  */
-export function threadSpeaks(params, contact, reducedMotion = false) {
+export function threadSpeaks(params, contact) {
     if (isVoicedCall(params)) return true;
-    return isTerminalThread(params) && !!contact?.voice && typeof contact.voice === 'object' && !reducedMotion;
+    return isTerminalThread(params) && !!contact?.voice && typeof contact.voice === 'object';
 }
 
 /**
