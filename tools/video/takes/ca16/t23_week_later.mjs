@@ -50,7 +50,7 @@ export default async (page, bridge, mark) => {
   }, [KEEP, FIRST]);
   mark('beat-boxes', boxes);
   if (boxes.err || boxes.visibleBeats.length !== 1) throw new Error('card not alone: ' + JSON.stringify(boxes).slice(0, 300));
-  mark('solo:' + KEEP); await sleep(700); mark('frame:solo'); await sleep(1200);
+  mark('solo:' + KEEP); await sleep(700); mark('frame:solo'); await sleep(5000);
   const left = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && getComputedStyle(e).visibility !== 'hidden' && /^(Your call|I'm done out there)/i.test((e.innerText || '').trim()) && (e.innerText || '').length < 60).length);
   mark('labels-left-visible', { left });
   if (left) throw new Error('forbidden labels visible: ' + left);
