@@ -168,7 +168,7 @@ try {
   await clearUi(page);
   await sleep(2500);
   w = await where(page);
-  check('3a a reload resumes in the foyer at (2.0, 6.0)', w.room === 'lodge_foyer' && Math.abs(w.tx - 2) < 0.8 && Math.abs(w.ty - 6) < 0.8, { room: w.room, tx: w.tx, ty: w.ty });
+  check('3a a reload resumes in the foyer at the medallion (5.0, 4.8)', w.room === 'lodge_foyer' && Math.abs(w.tx - 5) < 0.8 && Math.abs(w.ty - 4.8) < 0.8, { room: w.room, tx: w.tx, ty: w.ty });
   check('3b the foyer was served (no refused-room fallback)', !consoleLog.some(t => /refused/.test(t)) && w.room === 'lodge_foyer', {});
   await shot(page, '3-after-reload');
   const reg3 = await registry(page);
@@ -185,11 +185,13 @@ try {
   check('3d the handler is on the phone, the answered call recorded (not missed)', /Handler/.test(ph.text) && !/Missed call/.test(ph.text), { text: ph.text.slice(0, 160) });
   await page.evaluate(() => window.__test.minigame.clickControl(2));
   await sleep(1500);
-  const before3e = (await page.evaluate(() => window.__test.minigame.getState().text || '')).length;
+  const count3e = t => (t.match(/Start by talking/gi) || []).length;
+  const before3e = count3e(await page.evaluate(() => window.__test.minigame.getState().text || ''));
   const rep = await page.evaluate(() => window.__test.minigame.clickText('Where do I start?')).catch(e => ({ ok: false, err: String(e) }));
+  // count occurrences, not a text-length offset: the thread re-renders (choices swap out) so lengths shift
   let added = '';
-  for (let i = 0; i < 12 && !/Start by talking/i.test(added); i++) { await sleep(1000); added = await page.evaluate(n => (window.__test.minigame.getState().text || '').slice(n), before3e); }
-  check('3e the handler thread answers after the resume: "Where do I start?" is clicked and the reply ("Start by talking...") arrives as new text', rep?.ok === true && /Start by talking/i.test(added), { rep, clicked: rep?.clicked, added: added.slice(0, 200) });
+  for (let i = 0; i < 12 && count3e(added) <= before3e; i++) { await sleep(1000); added = await page.evaluate(() => window.__test.minigame.getState().text || ''); }
+  check('3e the handler thread answers after the resume: "Where do I start?" is clicked and the reply ("Start by talking...") appears in the thread', rep?.ok === true && count3e(added) > before3e, { rep, clicked: rep?.clicked, before3e, tail: added.slice(-200) });
   await shot(page, '3-handler');
   await clearUi(page);
   const dl = await page.evaluate(() => window.__test.interact('lodge_phone', { timeoutMs: 20000 })).catch(e => ({ ok: false, err: String(e) }));
@@ -207,7 +209,7 @@ try {
   await page.evaluate(() => window.__test.moveTo(window.player.x + 90, window.player.y - 40)).catch(() => {});
   await sleep(1500);
   const ko1 = await koAndRespawn(page);
-  check('4a a KO before the close respawns in the foyer at (2.0, 6.0), full HP', ko1.room === 'lodge_foyer' && Math.abs(ko1.tx - 2) < 0.8 && Math.abs(ko1.ty - 6) < 0.8 && ko1.hp === 100, { room: ko1.room, tx: ko1.tx, ty: ko1.ty, hp: ko1.hp });
+  check('4a a KO before the close respawns in the foyer at the medallion (5.0, 4.8), full HP', ko1.room === 'lodge_foyer' && Math.abs(ko1.tx - 5) < 0.8 && Math.abs(ko1.ty - 4.8) < 0.8 && ko1.hp === 100, { room: ko1.room, tx: ko1.tx, ty: ko1.ty, hp: ko1.hp });
 
   // ---------- 5. the finish (fed: M = 5), a KO after it respawns in the vestry ----------
   await page.evaluate(() => { window.objectivesManager.completeTask('lodge_answer_handler'); window.objectivesManager.completeTask('lodge_read_profiles'); }).catch(() => {});
@@ -274,8 +276,8 @@ try {
     await sleep(1500);
   }
   const chatMs = Date.now() - tChat;
-  const end6 = await page.evaluate(() => { const d = window.scenarioTimerDispatcher; return { backstopDone: d ? d.isDone('lodge_fed_backstop_t') : null, endDone: d ? d.isDone('lodge_fed_end_t') : null }; });
-  check('6e the fed chat runs to its last line and LOST lands within 60 s of the chat opening (so not by the 120 s backstop, nor the cancelled 45 s fallback)', lost && chatMs < 60000 && end6.backstopDone === false, { chatMs, sinceArrivalMs: Date.now() - tIn, end6 });
+  const end6 = await page.evaluate(() => { const d = window.scenarioTimerDispatcher; return { backstopFired: d ? d.firedTimers.has('lodge_fed_backstop_t') : null, endFired: d ? d.firedTimers.has('lodge_fed_end_t') : null, backstopCancelled: d ? d._cancelledTimers.has('lodge_fed_backstop_t') : null }; });
+  check('6e the fed chat runs to its last line and LOST lands within 60 s of the chat opening (so not by the 120 s backstop, nor the cancelled 45 s fallback)', lost && chatMs < 60000 && end6.backstopFired === false && end6.endFired === false, { chatMs, sinceArrivalMs: Date.now() - tIn, end6 });
   await shot(page, '6-lost');
   console.log((server().match(/.*[Uu]nlocked.*/g) || []).join('\n'));
   fs.writeFileSync(`${OUT || '/tmp'}/t0-results-${gameId}.json`, JSON.stringify({ gameId, results }, null, 1));
