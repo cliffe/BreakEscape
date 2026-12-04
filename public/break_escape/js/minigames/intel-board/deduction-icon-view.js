@@ -385,6 +385,42 @@ function markCell(model, s, sx, row, handlers, pop, st) {
 
 // ---------------------------------------------------------------- the board
 
+// The icon art size: ONE switch with --ded-art-px (css/intel-board-deduction-icons.css) and ICON_ART_PX in systems/notifications.js
+// (a test keeps the three equal). Flip all to 48 when the 48 px art batch lands; until then 32 px art would show at 1.5x.
+export const ICON_ART_PX = 48;
+
+// Picks the board's size from its own measured width, not the viewport: .ded-narrow (card layout, 1x) on a phone (body.hud-compact)
+// or when the 1x columns overflow the board; else .ded-2x when the columns, supply icons included, still fit at 2x. The panel
+// is never widened. With no layout (a test DOM) the board stays at 1x in the grid layout.
+const BOARD_2X_MIN_PX = 1000;
+export function fitBoard(wrap) {
+    if (!wrap) return;
+    wrap.classList.remove('ded-narrow', 'ded-2x');
+    if (typeof document !== 'undefined' && document.body && document.body.classList.contains('hud-compact')) { wrap.classList.add('ded-narrow'); return; }
+    const host = wrap.parentElement;
+    if (!host || !host.clientWidth) return;
+    const over = () => host.scrollWidth > host.clientWidth + 1;
+    if (over()) { wrap.classList.add('ded-narrow'); return; }
+    // the CSS container query gates 2x at a 1000 px content box (css/intel-board-deduction-icons.css); the same gate here
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(host) : null;
+    const content = host.clientWidth - (cs ? (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) : 0);
+    if (content < BOARD_2X_MIN_PX) return;
+    wrap.classList.add('ded-2x');
+    if (over()) wrap.classList.remove('ded-2x');
+}
+
+// re-fit when the panel is resized (the viewport, the HUD's compact class); one observer per host
+function watchBoard(host) {
+    if (host._dedWatch || typeof ResizeObserver === 'undefined') return;
+    let w = host.clientWidth;
+    host._dedWatch = new ResizeObserver(() => {
+        if (host.clientWidth === w) return;
+        w = host.clientWidth;
+        fitBoard(host.querySelector(':scope > .ded-icons'));
+    });
+    host._dedWatch.observe(host);
+}
+
 export function renderIconBoard(root, model, handlers, st) {
     teardownPop(root);
     if (st.offTile) { st.offTile(); st.offTile = null; }
@@ -510,6 +546,8 @@ export function renderIconBoard(root, model, handlers, st) {
     }
     if (foot.childNodes.length) wrap.appendChild(foot);
     root.appendChild(wrap);
+    fitBoard(wrap);
+    watchBoard(root);
 
     // a tap anywhere else closes the tile popover (the tile's own click toggles it)
     if (st.tilePop) {

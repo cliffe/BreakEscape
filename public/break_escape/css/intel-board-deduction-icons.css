@@ -2,11 +2,16 @@
    intel-board-deduction.css; every selector starts with .ded-root, so no other screen changes.
    Pixel art only: PNG frames and badges, 2px solid borders, no rounded corners, shadows or gradients.
    The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border).
-   All icon art is 48x48 (owner pick, 3 Dec 2026), shown at 1x (48 px) on the board, and at 2x (96 px) on wide desktops
-   (viewport 1600 px or more) where a six-slot row still fits, and in the count tip. Integer scales only. */
+   All icon art is 48x48 (owner pick, 3 Dec 2026). ONE switch sets the art size: --ded-art-px below (and ICON_ART_PX in
+   deduction-icon-view.js / notifications.js, which a test keeps equal). Keep it at 32px until the 48 px art batch lands, then
+   flip the three together: 32 px art at 48 px is a 1.5x scale. Shown at 1x on the board, and at 2x (.ded-2x, set by
+   fitBoard() only when the board's own measured width holds the columns at 2x, see the container query below), in the count
+   tip and in the profile-picker popover. A phone or a narrow board (.ded-narrow) stays 1x and uses the card layout.
+   Integer scales only. */
 
 .ded-root {
-    --ded-icon-size: 48px;
+    --ded-art-px: 48px;
+    --ded-icon-size: var(--ded-art-px);
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
     --ded-name-col: minmax(112px, 148px);
@@ -102,8 +107,11 @@
 .ded-root .ded-key-close { display: none; }
 
 .ded-root .ded-bulb {
-    width: 44px;
-    height: 44px;
+    box-sizing: border-box;
+    width: calc(var(--ded-icon-size) + 4px);
+    height: calc(var(--ded-icon-size) + 4px);
+    min-width: 44px;
+    min-height: 44px;
     padding: 0;
     background: transparent;
     border: 2px solid transparent;
@@ -215,7 +223,7 @@
 .ded-root .ded-icon-row .ded-headshot { width: 48px; height: 48px; background-size: 48px 48px; }
 .ded-root .ded-icon-row .ded-headshot[data-frame="headshot"] { background-size: 48px 48px !important; }
 .ded-root .ded-tilegroup { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
-.ded-root .ded-slot-mini { display: none; width: 16px; height: 16px; }
+.ded-root .ded-slot-mini { display: none; width: calc(var(--ded-art-px) / 2); height: calc(var(--ded-art-px) / 2); } /* half the art: an integer scale */
 
 /* a full row: the lock drawn in its corner, and a heavier edge */
 .ded-root .ded-card-full { border-color: var(--ded-ink); }
@@ -269,7 +277,7 @@
 .ded-root .ded-markcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ded-root .ded-icon-row .ded-radios { margin: 0; gap: 4px; flex-wrap: nowrap; }
 .ded-root .ded-icon-row .ded-radio { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; }
-.ded-root .ded-icons .ded-radio .ded-radio-icon { width: var(--ded-icon-size); height: var(--ded-icon-size); image-rendering: pixelated; }
+.ded-root .ded-icons .ded-radio .ded-radio-icon { width: var(--ded-art-px); height: var(--ded-art-px); image-rendering: pixelated; }
 .ded-root .ded-icons .ded-radio.is-on { border-width: 2px; }
 .ded-root .ded-icons .ded-radio.is-on::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; background: var(--ded-accent); border: 2px solid var(--ded-paper); box-sizing: border-box; }
 .ded-root .ded-icons .ded-profile-pick { flex-wrap: wrap; }
@@ -328,7 +336,11 @@
     border: 2px solid var(--ded-accent);
 }
 .ded-root .ded-tip .ded-line { flex: 1 1 auto; margin: 0; }
-.ded-root .ded-tip-ic { width: 96px; height: 96px; flex: 0 0 auto; } /* the count tip always shows its icon at 2x */
+/* the count tip shows its icon at 2x; a phone or narrow board (.ded-narrow) shows it at 1x */
+.ded-root .ded-tip-ic { width: calc(var(--ded-art-px) * 2); height: calc(var(--ded-art-px) * 2); flex: 0 0 auto; }
+.ded-root .ded-icons.ded-narrow .ded-tip-ic { width: var(--ded-art-px); height: var(--ded-art-px); }
+/* the any-clue star in a keyframe: sized to the icon, not its own natural size */
+.ded-root .ded-keyframe > .ded-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
 
 /* ---- the tile label popover (phone and keyboard) ---- */
 .ded-root .ded-tilepop {
@@ -347,22 +359,29 @@
 }
 .ded-root .ded-tilepop-text { flex: 1 1 auto; }
 
-/* 48 px art makes the key about 430 px tall; sticky it would cover half a 1000 px board. Desktop lets it scroll away
-   (the phone keeps its one-line sticky bar, below). */
-@media (min-width: 700px) {
-    .ded-root .ded-key { position: static; }
-}
+/* 48 px art makes the key about 430 px tall; sticky it would cover half a 1000 px board. Off a phone it scrolls away
+   (a narrow board keeps its one-line sticky bar, below). */
+.ded-root .ded-icons:not(.ded-narrow) .ded-key { position: static; }
 
-/* wide desktop: the board shows the art at 2x (96 px icons in 120 px tiles, the 60 px frame art at exactly 2x). A six-slot row is then
-   about 148 + 6 x 124 + gaps + marks = 1100 px, which is why this starts at a 1600 px viewport and not lower. */
-@media (min-width: 1600px) {
-    .ded-root {
-        --ded-icon-size: 96px;
+/* The board is a size container: the 2x rules below also need the board to be at least 1000 px wide, whatever the viewport
+   or the class says (fitBoard() adds .ded-2x only when the columns, supply icons included, were measured to fit at 2x). The panel
+   is not widened. 2x: 96 px icons in 120 px tiles (the 60 px frame art at exactly 2x). The key stays at 1x so it does not push the
+   board off screen. */
+.ded-root .ded-body:has(> .ded-icons) { container: ded-board / inline-size; }
+@container ded-board (min-width: 1000px) {
+    .ded-root .ded-icons.ded-2x {
+        --ded-icon-size: calc(var(--ded-art-px) * 2);
         --ded-tile-size: calc(var(--ded-icon-size) + 24px);
         --ded-badge-size: 32px;
         --ded-name-col: minmax(160px, 200px);
     }
-    .ded-root .ded-icons .ded-radio .ded-radio-icon { width: 48px; height: 48px; }
+    .ded-root .ded-icons.ded-2x .ded-key {
+        --ded-icon-size: var(--ded-art-px);
+        --ded-tile-size: calc(var(--ded-icon-size) + 12px);
+        --ded-badge-size: 16px;
+    }
+    /* the profile picker's popover radios are 2x with the board (provisional: BE0 to confirm "popover" with the owner) */
+    .ded-root .ded-icons.ded-2x .ded-popover .ded-radio-icon { width: calc(var(--ded-art-px) * 2); height: calc(var(--ded-art-px) * 2); }
 }
 
 @keyframes ded-flash {
@@ -379,50 +398,48 @@
     .ded-root .ded-cards-icons .ded-card.is-pulse { animation: none; }
 }
 
-/* ---- phone: the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
-@media (max-width: 699px) {
-    .ded-root .ded-body:has(> .ded-icons) { padding: 8px 16px 16px; }
-    .ded-root .ded-colheads { display: none; }
-    .ded-root .ded-key { padding: 0; border: 0; background: transparent; }
-    .ded-root .ded-keybar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        min-height: 44px;
-        padding: 4px 8px;
-        box-sizing: border-box;
-        background: #f4ecd8;
-        color: var(--ded-ink);
-        border: 2px solid var(--ded-edge);
-        font: inherit;
-        cursor: pointer;
-    }
-    /* The open sheet fills the board (absolute, inset 0). A sticky parent would be its containing block and clamp it to the
-       bar's own height, so the key stays in the flow while it is open. */
-    .ded-root .ded-key.is-open { position: static; }
-    .ded-root .ded-key-body { display: none; }
-    .ded-root .ded-key.is-open .ded-key-body {
-        display: block;
-        position: absolute;
-        inset: 0;
-        z-index: 8;
-        overflow-y: auto;
-        padding: 16px;
-        background: #f4ecd8;
-        box-sizing: border-box;
-    }
-    .ded-root .ded-key.is-open .ded-key-close { display: inline-flex; margin-top: 8px; }
-    .ded-root .ded-key-supply { display: block; }
-    .ded-root .ded-key-supply-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
-    .ded-root .ded-key-supply-slot .ded-slot-mini { display: inline-block; }
-    .ded-root .ded-cards.ded-cards-icons .ded-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    .ded-root .ded-icon-row .ded-card-head { flex: 1 1 100%; }
-    /* 48 px art: a 60 px tile is wider than the old 44 px one, so a group wraps inside the card rather than overflow it.
-       At 360 px a card holds four tiles in a line (4 x 60 + 3 x 4 = 252 px), and the groups flow on to the next line. */
-    .ded-root .ded-tilegroup { flex: 0 1 auto; flex-wrap: wrap; align-items: center; max-width: 100%; }
-    .ded-root .ded-tilegroup .ded-slot-mini { display: inline-block; }
-    .ded-root .ded-tilepop { left: 0; right: 0; }
-    .ded-root .ded-markcell { flex: 1 1 100%; }
-    .ded-root .ded-icon-row .ded-radios { flex-wrap: wrap; }
+/* ---- phone or narrow board (.ded-narrow: body.hud-compact, or the 1x columns measured not to fit): the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
+.ded-root .ded-body:has(> .ded-icons.ded-narrow) { padding: 8px 16px 16px; }
+.ded-root .ded-icons.ded-narrow .ded-colheads { display: none; }
+.ded-root .ded-icons.ded-narrow .ded-key { padding: 0; border: 0; background: transparent; }
+.ded-root .ded-icons.ded-narrow .ded-keybar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 8px;
+    box-sizing: border-box;
+    background: #f4ecd8;
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+    font: inherit;
+    cursor: pointer;
 }
+/* The open sheet fills the board (absolute, inset 0). A sticky parent would be its containing block and clamp it to the
+   bar's own height, so the key stays in the flow while it is open. */
+.ded-root .ded-icons.ded-narrow .ded-key.is-open { position: static; }
+.ded-root .ded-icons.ded-narrow .ded-key-body { display: none; }
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-body {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 8;
+    overflow-y: auto;
+    padding: 16px;
+    background: #f4ecd8;
+    box-sizing: border-box;
+}
+.ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; margin-top: 8px; }
+.ded-root .ded-icons.ded-narrow .ded-key-supply { display: block; }
+.ded-root .ded-icons.ded-narrow .ded-key-supply-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
+.ded-root .ded-icons.ded-narrow .ded-key-supply-slot .ded-slot-mini { display: inline-block; }
+.ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons .ded-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ded-root .ded-icons.ded-narrow .ded-icon-row .ded-card-head { flex: 1 1 100%; }
+/* 48 px art: a 60 px tile is wider than the old 44 px one, so a group wraps inside the card rather than overflow it.
+   At 360 px a card holds four tiles in a line (4 x 60 + 3 x 4 = 252 px), and the groups flow on to the next line. */
+.ded-root .ded-icons.ded-narrow .ded-tilegroup { flex: 0 1 auto; flex-wrap: wrap; align-items: center; max-width: 100%; }
+.ded-root .ded-icons.ded-narrow .ded-tilegroup .ded-slot-mini { display: inline-block; }
+.ded-root .ded-icons.ded-narrow .ded-tilepop { left: 0; right: 0; }
+.ded-root .ded-icons.ded-narrow .ded-markcell { flex: 1 1 100%; }
+.ded-root .ded-icons.ded-narrow .ded-icon-row .ded-radios { flex-wrap: wrap; }

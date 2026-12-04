@@ -547,35 +547,79 @@ test('phone width: the key is a bar of badges, tapping opens the sheet, X and Es
     window.innerWidth = 1024;
 });
 
-test('the stylesheet: one icon-size variable, 44px frames follow it, no rounding, a phone rule, no fixed widths past 390', () => {
+test('the stylesheet: one art-size switch, no stray 48/96 literals, no rounding, a narrow rule, no fixed widths past 390', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    assert.equal((css.match(/--ded-icon-size:\s*48px/g) || []).length, 1, 'the size is declared once');
-    assert.ok(!/(?<!var\()(?<![\w-])32px/.test(css.replace(/--ded-badge-size:\s*32px;/, '').replace(/--ded-icon-size:\s*48px;/, '').replace(/calc\(var\(--ded-icon-size\) \+ 12px\)/g, '')), 'no hard-coded icon size outside the variable');
+    assert.equal((css.match(/--ded-art-px:\s*48px/g) || []).length, 1, 'the art size is declared once');
+    assert.equal((css.match(/--ded-icon-size:\s*var\(--ded-art-px\)/g) || []).length, 2, 'the 1x size and the 2x key reset follow the switch');
+    // no hard-coded icon size: 32, 48 and 96 px appear only in the switch, the headshot rules (a portrait, not icon art) and the 2x badge / frame maths
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--ded-art-px:\s*48px;/, '').replace(/--ded-badge-size:\s*32px;/g, '')
+        .replace(/\.ded-headshot[^{]*\{[^}]*\}/g, '').replace(/calc\(var\(--ded-icon-size\) \+ (12|24)px\)/g, '');
+    assert.ok(!/(?<![\w.-])(32|48|96)px/.test(stripped), `stray literal icon size: ${(stripped.match(/.{30}(?<![\w.-])(32|48|96)px.{10}/) || [''])[0]}`);
     assert.ok(!/border-radius:\s*[1-9]/.test(css));
     assert.ok(!/box-shadow|linear-gradient|radial-gradient/.test(css));
-    assert.match(css, /@media \(max-width: 699px\)/);
+    assert.ok(!/@media \(max-width: 699px\)/.test(css), 'the phone rules key on .ded-narrow (body.hud-compact or a measured overflow), not a 699 px media query');
     assert.match(css, /prefers-reduced-motion: reduce/);
     assert.ok(!/[^-]width:\s*(?:[4-9]\d\d|\d{4,})px/.test(css), 'no fixed width that could force a horizontal scroll on a phone');
-    // pixel-art rules: whole-number font sizes, 2px borders only, and the icon PNG is shown at 1x (never scaled in between)
     for (const m of css.matchAll(/font-size:\s*([^;}]+)/g)) assert.match(m[1].trim(), /^\d+px$/, `font-size ${m[1]}`);
     for (const m of css.matchAll(/(?<![\w-])border(?:-(?:top|right|bottom|left))?:\s*(\d+)px/g)) assert.ok(m[1] === '0' || m[1] === '2', `border ${m[0]}`);
     assert.match(css, /\.ded-rowfull \{[^}]*width: var\(--ded-icon-size\); height: var\(--ded-icon-size\)/);
-    // the open phone sheet is absolute and inset 0, so its parent must not be the sticky key (it would clamp it to the bar)
-    const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
-    assert.match(phone, /\.ded-key\.is-open \{ position: static; \}/);
+    assert.match(css, /\.ded-bulb \{[^}]*width: calc\(var\(--ded-icon-size\) \+ 4px\)/, 'the bulb box follows the icon size');
+    assert.match(css, /\.ded-icons:not\(\.ded-narrow\) \.ded-key \{ position: static; \}/, 'off a phone the key is not sticky');
+    // the open narrow sheet is absolute and inset 0, so its parent must not be the sticky key (it would clamp it to the bar)
+    assert.match(css, /\.ded-narrow \.ded-key\.is-open \{ position: static; \}/);
 });
 
-test('48 px art: 2x only on wide desktops, integer scales, and the phone tile group wraps instead of overflowing', () => {
+test('48 px art: 2x is a board-width container query, integer scales, the key stays 1x, the narrow board wraps its tile groups', () => {
     const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
-    const wide = css.slice(css.indexOf('@media (min-width: 1600px)'), css.indexOf('@keyframes ded-flash'));
-    assert.match(wide, /--ded-icon-size: 96px/, 'the 2x size is exactly twice 48');
+    assert.match(css, /\.ded-body:has\(> \.ded-icons\) \{ container: ded-board \/ inline-size; \}/);
+    const a = css.indexOf('@container ded-board');
+    assert.ok(a > 0, 'a container query, not a viewport media query');
+    const wide = css.slice(a, css.indexOf('@keyframes ded-flash'));
+    assert.match(wide, /--ded-icon-size: calc\(var\(--ded-art-px\) \* 2\)/, 'the 2x size is exactly twice the art');
     assert.match(wide, /--ded-tile-size: calc\(var\(--ded-icon-size\) \+ 24px\)/, 'the 60 px frame art is shown at exactly 2x');
-    assert.match(wide, /--ded-badge-size: 32px/);
-    // the 2x rule sits before the phone rule, so a narrow window can never get the 96 px size
-    assert.ok(css.indexOf('@media (min-width: 1600px)') < css.indexOf('@media (max-width: 699px)'));
-    const phone = css.slice(css.indexOf('@media (max-width: 699px)'));
-    assert.match(phone, /\.ded-tilegroup \{[^}]*flex-wrap: wrap;[^}]*max-width: 100%/, 'a tile group wraps inside the card');
-    assert.ok(!/--ded-icon-size/.test(phone), 'the phone keeps the 1x size');
+    assert.match(wide, /\.ded-2x \.ded-key \{[^}]*--ded-icon-size: var\(--ded-art-px\)/, 'the key stays at 1x inside the 2x board');
+    assert.match(wide, /\.ded-2x \.ded-popover \.ded-radio-icon \{ width: calc\(var\(--ded-art-px\) \* 2\)/, 'the profile picker popover goes to 2x');
+    assert.ok(!/@media \(min-width: 1600px\)/.test(css));
+    // rule order: the 1x tip rule comes before the narrow reset, so a narrow board's tip is 1x
+    assert.ok(css.indexOf('.ded-tip-ic {') < css.indexOf('.ded-icons.ded-narrow .ded-tip-ic {'));
+    const narrow = css.slice(css.indexOf('/* ---- phone or narrow board'));
+    assert.match(narrow, /\.ded-tilegroup \{[^}]*flex-wrap: wrap;[^}]*max-width: 100%/, 'a tile group wraps inside the card');
+    assert.ok(!/--ded-icon-size/.test(narrow), 'the narrow board keeps the 1x size');
+});
+
+test('one art switch: CSS, ICON_ART_PX, ICON_PX and the toast constant agree', () => {
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    const art = Number(css.match(/--ded-art-px:\s*(\d+)px/)[1]);
+    const view = readFileSync(join(js, 'minigames/intel-board/deduction-view.js'), 'utf8');
+    const iv = readFileSync(join(js, 'minigames/intel-board/deduction-icon-view.js'), 'utf8');
+    const nt = readFileSync(join(js, 'systems/notifications.js'), 'utf8');
+    assert.equal(Number(view.match(/export const ICON_PX = (\d+)/)[1]), art, 'ICON_PX (the mark radio img attributes)');
+    assert.equal(Number(iv.match(/export const ICON_ART_PX = (\d+)/)[1]), art);
+    assert.equal(Number(nt.match(/const ICON_ART_PX = (\d+)/)[1]), art);
+    assert.match(nt, /const CLUE_ICON_PX = ICON_ART_PX \* 2/, 'the toast icon is the art at 2x');
+    assert.match(nt, /img\.width = CLUE_ICON_PX/);
+    const ncss = readFileSync(join(root, 'public/break_escape/css/notifications.css'), 'utf8');
+    assert.match(ncss, new RegExp(`body\\.hud-compact \\.notification \\.notification-icon \\{ width: ${art}px; height: ${art}px; \\}`), 'the compact HUD shows the toast icon at 1x');
+});
+
+test('fitBoard: compact HUD -> narrow; overflow at 1x -> narrow; fits at 2x -> 2x; overflows at 2x -> 1x grid; no layout -> 1x grid', async () => {
+    const { fitBoard } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-icon-view.js')).href);
+    const mk = (clientWidth, scroll1, scroll2) => {
+        const host = document.createElement('div');
+        const wrap = document.createElement('div'); wrap.className = 'ded-icons';
+        host.appendChild(wrap);
+        Object.defineProperty(host, 'clientWidth', { value: clientWidth });
+        Object.defineProperty(host, 'scrollWidth', { get: () => (wrap.classList.contains('ded-2x') ? scroll2 : scroll1) });
+        return wrap;
+    };
+    document.body.classList.remove('hud-compact');
+    let w = mk(1000, 1000, 1000); fitBoard(w); assert.ok(w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'));
+    w = mk(1000, 1000, 1200); fitBoard(w); assert.ok(!w.classList.contains('ded-2x') && !w.classList.contains('ded-narrow'), 'overflows at 2x: stays 1x');
+    w = mk(800, 900, 900); fitBoard(w); assert.ok(w.classList.contains('ded-narrow') && !w.classList.contains('ded-2x'), 'overflows at 1x: card layout');
+    w = mk(0, 0, 0); fitBoard(w); assert.equal(w.className, 'ded-icons', 'no layout: nothing changes');
+    document.body.classList.add('hud-compact');
+    w = mk(1000, 1000, 1000); fitBoard(w); assert.ok(w.classList.contains('ded-narrow') && !w.classList.contains('ded-2x'), 'the compact HUD is narrow');
+    document.body.classList.remove('hud-compact');
 });
 
 test('the view source sets text with textContent: no innerHTML, outerHTML, insertAdjacentHTML or document.write', () => {

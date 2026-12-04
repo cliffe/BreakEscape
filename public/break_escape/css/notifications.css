@@ -558,6 +558,4 @@ body.hud-compact .notification.error.placed-over-panel:not(.verbatim) .notificat
 }
 
 /* a clue toast's icon is 48 px art shown at 2x (the img's width/height); a phone shows it at 1x */
-@media (max-width: 699px) {
-    .notification .notification-icon { width: 48px; height: 48px; }
-}
+body.hud-compact .notification .notification-icon { width: 48px; height: 48px; }
