@@ -23,6 +23,11 @@ VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
 VAR gwen_remarked = false
+VAR lodge_got_cane = false
+VAR lodge_got_cable = false
+VAR lodge_got_umbrella = false
+VAR lodge_got_tin = false
+VAR lodge_got_notebook = false
 VAR deduction_outcome_ded_l_quayle = ""
 VAR deduction_outcome_ded_l_menon = ""
 VAR deduction_outcome_ded_l_oduya = ""
@@ -59,7 +64,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 + {not se_intel_lodge_hargreaves_where} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Has anything been handed in?] -> gwen_lost_property
 + [Where can I get something to eat?] -> gwen_food
-+ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
++ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned and not (lodge_got_cane and lodge_got_cable and lodge_got_umbrella and lodge_got_tin and lodge_got_notebook)} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
 + {not eh_circle_warned and not gwen_keys_given} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
@@ -84,7 +89,7 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
 ~ gwen_keys_given = true
 { has_key:
     #give_item:key:lodge_gwen_keys
-    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch. Saves me the stairs.
+    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch. Saves me a trip.
 - else:
     Gwen Pryce: Kind of you, love, but I've mislaid my keys. Again.
 }

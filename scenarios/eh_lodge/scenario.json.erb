@@ -2823,7 +2823,7 @@
           "name": "Umbrella",
           "takeable": true,
           "position": "as-type:lodge_gb_umbrella",
-          "observations": "A furled black umbrella, still wet from the harbour front."
+          "observations": "A furled black umbrella with a bone handle."
         },
         {
           "type": "bag",
@@ -4274,7 +4274,7 @@ CREDITS
         ]
       },
       "lodge_gate_tip": {
-        "text": "Prof. Quayle says the tide gate panel is in the undercroft's east wall, across the room from the font.",
+        "text": "Prof. Quayle says the tide gate panel is in the undercroft's back wall, east of the font.",
         "label": "The tide gate panel",
         "subject": "ded_l_quayle",
         "source": "ded_l_quayle"
@@ -4647,7 +4647,7 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
           { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
-          { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
+          { "type": "hint", "title": "The sea door", "message": "The sea door stays barred. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
 <% end %><% end %>          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
