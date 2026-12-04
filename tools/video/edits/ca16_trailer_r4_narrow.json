@@ -1,0 +1,730 @@
+{
+  "mission": "ca16",
+  "id": "ca16_trailer_r4_narrow",
+  "theme": "ca",
+  "title": "Cyber Aware ca16 trailer, round 4 (narrow take files for 9:16 and 1:1)",
+  "script": {
+    "heading": "ca16 trailer script r4 (insider risk)",
+    "owner_card": "none yet",
+    "brief": "See docs/video/scripts/ca16_trailer_script_r4.md. 177 beats, 74.570 s."
+  },
+  "fps": 30,
+  "length": 74.57,
+  "music": {
+    "track": "PeaceFolk/Quiet Reflection.mp3",
+    "analysis": "quiet_reflection_75.json",
+    "start": 52.667,
+    "length": 74.57,
+    "gain_db": -5,
+    "fade_in": 0,
+    "fade_out": 2.5,
+    "alternatives": []
+  },
+  "beat": {
+    "bpm": 142.4,
+    "period": 0.4213,
+    "offset": 0
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "seat_labels": {
+    "attack": "ATTACKER",
+    "defend": "DEFENDER"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "type": "gameplay",
+      "duration": 3.3704,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t20b_cooler_exchange_narrow.trimmed.mkv",
+        "in": 11.309,
+        "out": 14.729
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t20 Craig at his desk, bubble on, cut before Sofia answers; Craig clip from tts_cache over it | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chip": "CRAIG, TO SOFIA IN HR"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.458333,
+          "cy": 0.527778,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.351563,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.351563,
+          "cy": 0.527778,
+          "zoom": 2
+        }
+      },
+      "caption_breaks": true,
+      "lines": [
+        {
+          "start": 0.1,
+          "end": 3.27,
+          "text": "Ross and Samira, both in\nwith HR."
+        }
+      ]
+    },
+    {
+      "preset": "ca-open",
+      "id": "open",
+      "join": {
+        "type": "seam"
+      },
+      "snap": true,
+      "ca": {
+        "title": "Insider risk",
+        "company": "Quayholt Insurance",
+        "stripe": "#6b4c9a"
+      },
+      "duration": 6.3195
+    },
+    {
+      "id": "topic",
+      "type": "gameplay",
+      "duration": 8.8473,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t21_office_wide.trimmed.mkv",
+        "in": 6.533,
+        "out": 15.43
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t21 open plan wide, nothing readable | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chip": "QUAYHOLT INSURANCE"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "title_plate": {
+        "text": "Insider risk",
+        "style": "tag",
+        "from": 0,
+        "to": 5.166
+      }
+    },
+    {
+      "id": "desk_seat",
+      "type": "gameplay",
+      "duration": 4.6343,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t22b_ross_desk_narrow.trimmed.mkv",
+        "in": 17.781,
+        "out": 22.465
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t22 Ross lifts the USB stick and drops it in his box (drop 3.2 s in); a 'confidential waste' label shows at the foot of the 9:16 window | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chips": [
+          {
+            "from": 0,
+            "to": 2.3,
+            "text": "YOU'RE ROSS, THE LEAVER"
+          },
+          {
+            "from": 2.3,
+            "to": 4.6343,
+            "text": "HIS BOX, OR THE HANDOVER?"
+          }
+        ]
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.520833,
+          "cy": 0.407407,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.546875,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.520833,
+          "cy": 0.407407,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "desk_led",
+      "type": "gameplay",
+      "duration": 5.0556,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t23b_week_later_narrow.trimmed.mkv",
+        "in": 28.616,
+        "out": 33.722
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t23 'A week later' card alone, whole | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chip": "A WEEK LATER"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.537037,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.490741,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "their_seat",
+      "type": "gameplay",
+      "duration": 11.3751,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t26b_reply_board_narrow.trimmed.mkv",
+        "in": 0.802,
+        "out": 12.227
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t26 Your offer, Send at 2.645 s in, board with counter, pips and eight rows; the take runs to 12.27 s so no hold is needed (marker 'end' 11.8 is early); narrow take has the same 720 px panel so 9:16 is 0.5625 letterboxed and 1:1 is zoom 1 | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "attack",
+        "stripe": "#6b4c9a",
+        "chip": "THE OUTSIDER, NOT ROSS"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.466667,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "offer",
+      "type": "gameplay",
+      "duration": 3.7917,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03b_choices_reveal_narrow.trimmed.mkv",
+        "in": 10.184,
+        "out": 14.026
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03 offer card, both options, pick about 0.8 s in | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "defend",
+        "stripe": "#6b4c9a",
+        "chip": "YOU WERE ONE OF THE EIGHT"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "report",
+      "type": "gameplay",
+      "duration": 3.3704,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t04b_concern_form_narrow.trimmed.mkv",
+        "in": 3.4,
+        "out": 6.82
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t04 Raise a concern launch panel, paragraph hidden by the take | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "defend",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "copier",
+      "type": "gameplay",
+      "duration": 8.426,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t25b_copier_bin_narrow.trimmed.mkv",
+        "in": 1.038,
+        "out": 9.514
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t25 client list carried to the confidential bin; the visible drop is about 5.8 s in (the take's drop marker is 0.65 s late) | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chips": [
+          {
+            "from": 0,
+            "to": 3.5,
+            "text": "LEAVE IT, OR BIN IT?"
+          },
+          {
+            "from": 3.5,
+            "to": 8.426,
+            "text": "INTO THE CONFIDENTIAL BIN"
+          }
+        ]
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.3125,
+          "cy": 0.62037,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.421875,
+          "cy": 0.444444,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.395833,
+          "cy": 0.62037,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "cooler",
+      "type": "gameplay",
+      "duration": 8.0047,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t24b_craig_reply_narrow.trimmed.mkv",
+        "in": 43.102,
+        "out": 51.157
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t24 Craig asks, three replies, pointer hovers the tempting one, clicks the safe one 7.1 s in | CA: spoilers not an issue (owner) | script r4, built r4"
+      },
+      "seat": {
+        "seat": "full",
+        "stripe": "#6b4c9a",
+        "chip": "NOW HE ASKS YOU"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.75,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.555556,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.75,
+          "zoom": 2
+        }
+      },
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top",
+        "1:1": "top"
+      }
+    },
+    {
+      "preset": "ca-close",
+      "id": "close",
+      "join": {
+        "type": "seam"
+      },
+      "snap": true,
+      "ca": {
+        "name": "Insider risk",
+        "tagline": "Play the attack · Learn to stop it",
+        "hacktivity": "Hacktivity",
+        "cta": "Learn on Hacktivity.co.uk",
+        "wordmark": [
+          "HACKTIVITY",
+          "CYBER AWARE"
+        ],
+        "layout": {
+          "1:1": {
+            "mark_y": 0.14
+          }
+        },
+        "only": [
+          "The only security awareness",
+          "training where you play",
+          "the attacker first."
+        ],
+        "alsoInside": [
+          "Lent logins",
+          "Sign-in prompt floods",
+          "A colleague's hard week"
+        ],
+        "timing": {
+          "slide_end": 0.4,
+          "shrink_end": 0.8,
+          "text": 0.8,
+          "url": 0.9,
+          "tag": 1.0
+        },
+        "stages": {
+          "split": 6.741
+        }
+      },
+      "duration": 11.3751
+    }
+  ],
+  "vo": [
+    {
+      "id": "craig1",
+      "start": 0.1,
+      "end": 3.268,
+      "text": "Craig: Ross and Samira, both in with HR.",
+      "caption": "",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tts_cache/ca16_insider_risk/4473d0ff981837ea20822ce39000b1ae.mp3",
+      "cast": true
+    },
+    {
+      "id": "v1",
+      "start": 3.57,
+      "end": 8.682,
+      "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+      "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3"
+    },
+    {
+      "id": "v20",
+      "start": 9.89,
+      "end": 14.306,
+      "text": "Insider risk: harm from people who already have access.",
+      "caption": "Insider risk: harm from\npeople who already\nhave access.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v20.mp3"
+    },
+    {
+      "id": "v21",
+      "start": 14.856,
+      "end": 17.688,
+      "text": "Mostly accidents. Sometimes on purpose.",
+      "caption": "Mostly accidents.\nSometimes on purpose.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v21.mp3"
+    },
+    {
+      "id": "v32",
+      "start": 18.737,
+      "end": 21.281,
+      "text": "Your last day. Pack up your desk.",
+      "caption": "Your last day.\nPack up your desk.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v32.mp3"
+    },
+    {
+      "id": "v33",
+      "start": 23.372,
+      "end": 25.652,
+      "text": "The client notes walk out with Ross.",
+      "caption": "The client notes walk\nout with Ross.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v33.mp3"
+    },
+    {
+      "id": "v34",
+      "start": 28.427,
+      "end": 30.205,
+      "text": "Now you're the outsider.",
+      "caption": "Now you're the outsider.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v34.mp3"
+    },
+    {
+      "id": "v34b",
+      "start": 30.872,
+      "end": 33.275,
+      "text": "Send one offer to eight staff.",
+      "caption": "Send one offer\nto eight staff.",
+      "limit_db": 0,
+      "gain_db": 0
+    },
+    {
+      "id": "v35",
+      "start": 35.627,
+      "end": 37.739,
+      "text": "Any reply keeps them on your list.",
+      "caption": "Any reply keeps them\non your list.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v35.mp3"
+    },
+    {
+      "id": "v3",
+      "start": 39.802,
+      "end": 42.37,
+      "text": "Someone offers you money for access.",
+      "caption": "Someone offers you\nmoney for access.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v3.mp3"
+    },
+    {
+      "id": "v26",
+      "start": 43.594,
+      "end": 45.73,
+      "text": "Now you report that offer.",
+      "caption": "Now you report\nthat offer.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v26.mp3"
+    },
+    {
+      "id": "v36",
+      "start": 48.364,
+      "end": 52.804,
+      "text": "A client list left on a copier is for anyone who walks past.",
+      "caption": "A client list left on a\ncopier is for anyone\nwho walks past.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v36.mp3"
+    },
+    {
+      "id": "craig2",
+      "start": 55.49,
+      "end": 58.058,
+      "text": "Craig: She'd know, wouldn't she? What do you reckon?",
+      "caption": "",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tts_cache/ca16_insider_risk/aa13cbbb3b7a2dea6b093b8c9d50dfe0.mp3",
+      "cast": true
+    },
+    {
+      "id": "v28",
+      "start": 58.49,
+      "end": 62.234,
+      "text": "Facts to the right person, not a verdict on anyone.",
+      "caption": "Facts to the right person,\nnot a verdict on anyone.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v28.mp3"
+    },
+    {
+      "id": "only",
+      "start": 64.195,
+      "end": 68.947,
+      "text": "The only security awareness training where you play the attacker first.",
+      "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "cta",
+      "start": 70.136,
+      "end": 73.184,
+      "text": "Learn on Hacktivity.co.uk.",
+      "caption": "Learn on Hacktivity.co.uk.",
+      "limit_db": 0,
+      "gain_db": 0,
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+      "onCard": "hide"
+    }
+  ]
+}
