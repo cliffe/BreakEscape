@@ -267,6 +267,28 @@ module BreakEscape
       assert_equal ['relay_card'], room_npc('relay')['itemsHeld'].map { |i| i['id'] }
     end
 
+    # Review R1 m-2: the KO gate. A live NPC listing an id the player already holds keeps it listed.
+    test 'a live NPC that lists an item the player already holds keeps it listed' do
+      build('inventory' => [NOTE.except('giveRequires', 'koDrop')])
+      assert_equal ['plain_note'], room_npc('plain')['itemsHeld'].map { |i| i['id'] }
+    end
+
+    # Review R1 n-5: an NPC body injected through npcs_added (a hostile NPC that followed the player) goes
+    # through the same strip when it is KO'd, and is left alone when it is not.
+    test 'an npcs_added body is stripped when KO\'d and left alone when live' do
+      body = ->(id, item) { { 'id' => id, 'displayName' => id, 'npcType' => 'person', 'itemsHeld' => [item.deep_dup] } }
+      build('npcHostility' => { 'brute' => { 'hostile' => true, 'ko' => true } },
+            'inventory' => [BADGE.except('giveRequires', 'koDrop'), NOTE.except('giveRequires', 'koDrop')],
+            'room_states' => { 'lobby' => { 'objects_added' => [], 'objects_removed' => [], 'object_states' => {},
+                                            'npcs_added' => [body.call('brute', BADGE), body.call('plain', NOTE)] } })
+      get room_game_url(@game, room_id: 'lobby'), as: :json
+      npcs = response.parsed_body['room']['npcs']
+      assert_equal [[], []], npcs.select { |n| n['id'] == 'brute' }.map { |n| n['itemsHeld'].map { |i| i['id'] } }
+      assert_equal [%w[plain_note], %w[plain_note]], npcs.select { |n| n['id'] == 'plain' }.map { |n| n['itemsHeld'].map { |i| i['id'] } }
+      assert_equal [%w[plain_note]], [@game.reload.player_state['room_states']['lobby']['npcs_added'].last['itemsHeld'].map { |i| i['id'] }],
+                   'the stored injected body is not changed'
+    end
+
     test 'another player\'s KO\'d game serves no room to this player' do
       other = build(player: :other_user, 'npcHostility' => { 'brute' => { 'hostile' => true, 'ko' => true } })
       get room_game_url(other, room_id: 'lobby'), as: :json

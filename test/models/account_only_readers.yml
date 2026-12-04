@@ -236,8 +236,9 @@ app/models/break_escape/game.rb#stamp_scenario_object_ids!:
     can reach
 app/models/break_escape/game.rb#strip_delivered_from_ko_npcs!:
   action: keep
-  why: edits the itemsHeld of the NPCs in a room answer that already left the account
-    out; it adds nothing and reads no scenario record
+  why: only removes held entries from the NPCs in a room answer, which runs before an
+    account-only NPC is dropped whole from that answer; it adds nothing and reads no scenario
+    record
 app/models/break_escape/helpdesk_access.rb#helpdesk_keyring_entries:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

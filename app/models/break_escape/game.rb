@@ -2494,7 +2494,7 @@ module BreakEscape
       delivered = nil
       room['npcs'] = room['npcs'].map do |npc|
         next npc unless npc.is_a?(Hash) && npc['itemsHeld'].is_a?(Array) && !npc['itemsHeld'].empty?
-        next npc unless npc['id'].is_a?(String) && npc_ko_record_present?(npc['id'])
+        next npc unless npc['id'].is_a?(String) && npc_defeated?(npc['id'])
 
         delivered ||= delivered_item_ids
         kept = npc['itemsHeld'].reject { |i| i.is_a?(Hash) && i['id'].is_a?(String) && delivered.include?(i['id']) }

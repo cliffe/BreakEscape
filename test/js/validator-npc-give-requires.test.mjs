@@ -348,3 +348,23 @@ test('m5: an ungated item type or a different id raises nothing', { skip }, () =
     assert.deepEqual(withInk('=== start ===\n#give_item:notes\nHi.\n-> END\n'), []);
     assert.deepEqual(withInk('=== start ===\n#give_item:keycard:other\nHi.\n-> END\n'), []);
 });
+
+// R1 m-1: a knot that owns choices can be re-run by a reopen after a global changes, and an event knot can
+// preload as the opening when the start knot shows nothing first.
+test('R1 m-1: a conditional gated give in a hub that owns choices, reached by a choice, is a WARNING', { skip }, () => {
+    const hub = '=== start ===\nHi.\n+ [The card?]\n    -> card_hub\n=== card_hub ===\n{vault_open: Here it is. #give_item:keycard:relay_card}\n+ [Bye] #exit_conversation\n    -> card_hub\n';
+    const out = withInk(hub);
+    assertHas(warnings(out), "leading output of knot 'card_hub'");
+    assertHas(warnings(out), 'owns choices');
+});
+
+test('R1 m-1: an event knot with a gated give is a WARNING when the start knot shows no text, quiet when it does', { skip }, () => {
+    const mapping = [{ eventPattern: 'global_variable_changed:x', targetKnot: 'on_x' }];
+    const event = '=== on_x ===\nHere it is.\n#give_item:keycard:relay_card\n-> hub\n=== hub ===\n+ [Bye] #exit_conversation\n    -> hub\n';
+    const silent = '=== start ===\n-> hub\n' + event;
+    const out = withInk(silent, mapping);
+    assertHas(warnings(out), "leading output of knot 'on_x'");
+    assertHas(warnings(out), 'preload');
+    const spoken = '=== start ===\nHi there.\n-> hub\n' + event;
+    assert.deepEqual(withInk(spoken, mapping), []);
+});
