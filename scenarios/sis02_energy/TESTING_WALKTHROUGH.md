@@ -590,17 +590,17 @@ All minigames are implemented. The scenario can be played end to end without wor
 
 ```js
 // Skip the historian minigame (the review_historian task still needs completing separately):
-window.npcManager.setGlobalVariable('historian_flatline_found', true);
+window.stateSync.writeGlobal('historian_flatline_found', true, { emitAlways: true });
 
 // Skip the log-filter minigame (the identify_rdp_session task is separate):
-window.npcManager.setGlobalVariable('jump_server_confirmed', true);
+window.stateSync.writeGlobal('jump_server_confirmed', true, { emitAlways: true });
 
 // Fast-forward towards the debrief (safe state follows from Helen's mappings):
-window.npcManager.setGlobalVariable('esd_activated', true);
-window.npcManager.setGlobalVariable('network_isolated', true);
+window.stateSync.writeGlobal('esd_activated', true, { emitAlways: true });
+window.stateSync.writeGlobal('network_isolated', true, { emitAlways: true });
 ```
 
-> `setGlobalVariable` is the call the minigames themselves use, so eventMappings fire as they would in play.
+> `window.stateSync.writeGlobal` is the engine's own global writer (`systems/global-writer.js`). It writes `gameState.globalVariables`, the ink stories and then emits `global_variable_changed:<name>`, so eventMappings fire as in play. It emits only when the value changes; `emitAlways: true` re-emits when the global is already true. `window.npcManager.setGlobalVariable` does not exist in the engine (the minigames call it behind a guard and fall back to the same three steps), so calling it from the console throws "is not a function".
 
 ---
 

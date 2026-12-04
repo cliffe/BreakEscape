@@ -28,6 +28,7 @@ const hostileSrc = read('systems/npc-hostile.js')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
     .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
     .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
+    .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`);
 const mod = await import(dataUrl(hostileSrc));
@@ -144,6 +145,6 @@ test('malformed rows are skipped', () => {
     assert.equal(s.maxHP, 60, 'a non-positive value in the row falls through to base');
 });
 
-test('npc-behavior.js parseConfig copies statsWhen', () => {
-    assert.match(read('systems/npc-behavior.js'), /statsWhen: Array\.isArray\(config\.hostile\?\.statsWhen\)/);
+test('hostile-config.js (the parseConfig parser) copies statsWhen', () => {
+    assert.match(read('systems/hostile-config.js'), /statsWhen: Array\.isArray\(config\.hostile\?\.statsWhen\)/);
 });

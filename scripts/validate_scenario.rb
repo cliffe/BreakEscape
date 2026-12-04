@@ -634,36 +634,54 @@ end
 # Author notes and free data are skipped (FormatUpgrade.retired_keys_in). STEPS is empty in step 7,
 # so this adds no line to the corpus until a rename step lands.
 # combat.respawnCheckpoint { room, x, y, whenGlobal } (core/respawn-checkpoint.js): where a KO Respawn
-# boots the player. The room must exist, x,y (tiles) must lie inside it (below the two wall rows),
-# and whenGlobal, when given, must be a declared global. Without the key: nothing to check.
-def check_respawn_checkpoint(json_data, repo_root = nil)
+# boots the player. It may also be a list of those objects (the last whose whenGlobal holds wins).
+# The room must exist, x,y (tiles) must lie inside it (below the two wall rows), and whenGlobal, when
+# given, must be a declared global. Without the key: nothing to check.
+# The top-level resumeSpawn { room?, x, y, whenGlobal } (core/resume-spawn.js) takes the same checks, with
+# the room optional (absent: startRoom, whose size the x,y are checked against).
+def check_spawn_entry(label, spec, json_data, repo_root, room_required)
   issues = []
-  spec = json_data.is_a?(Hash) && json_data['combat'].is_a?(Hash) ? json_data['combat']['respawnCheckpoint'] : nil
-  return issues if spec.nil?
-  unless spec.is_a?(Hash)
-    return ["❌ ERROR: combat.respawnCheckpoint must be an object { room, x, y, whenGlobal }"]
-  end
+  return ["❌ ERROR: #{label} must be an object { room, x, y, whenGlobal }"] unless spec.is_a?(Hash)
+
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
   room = spec['room']
+  room = json_data['startRoom'] if room.nil? && !room_required
   if !room.is_a?(String) || !rooms.key?(room)
-    issues << "❌ ERROR: combat.respawnCheckpoint.room '#{room}' is not a room of this scenario"
+    issues << "❌ ERROR: #{label}.room '#{room}' is not a room of this scenario"
   elsif spec['x'].is_a?(Numeric) && spec['y'].is_a?(Numeric) && repo_root
     d = geom_room_dimensions(rooms[room]['type'], geom_type_to_tilemap(repo_root), repo_root, {})
-    if d
-      if spec['x'] < 0 || spec['x'] >= d[:w_tiles] || spec['y'] < 2 || spec['y'] >= d[:h_tiles]
-        issues << "❌ ERROR: combat.respawnCheckpoint x,y (#{spec['x']}, #{spec['y']}) lies outside room '#{room}' " \
-                  "(#{d[:w_tiles]}x#{d[:h_tiles]} tiles; the top 2 rows are wall, so y starts at 2)"
-      end
+    if d && (spec['x'] < 0 || spec['x'] >= d[:w_tiles] || spec['y'] < 2 || spec['y'] >= d[:h_tiles])
+      issues << "❌ ERROR: #{label} x,y (#{spec['x']}, #{spec['y']}) lies outside room '#{room}' " \
+                "(#{d[:w_tiles]}x#{d[:h_tiles]} tiles; the top 2 rows are wall, so y starts at 2)"
     end
   end
   wg = spec['whenGlobal']
-  if !wg.nil?
+  unless wg.nil?
     declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
     unless wg.is_a?(String) && declared.key?(wg)
-      issues << "❌ ERROR: combat.respawnCheckpoint.whenGlobal '#{wg}' is not a declared global (globalVariables)"
+      issues << "❌ ERROR: #{label}.whenGlobal '#{wg}' is not a declared global (globalVariables)"
     end
   end
   issues
+end
+
+def check_spawn_spec(label, spec, json_data, repo_root, room_required)
+  return [] if spec.nil?
+  return check_spawn_entry(label, spec, json_data, repo_root, room_required) unless spec.is_a?(Array)
+
+  spec.each_with_index.flat_map do |entry, i|
+    check_spawn_entry("#{label}[#{i}]", entry, json_data, repo_root, room_required)
+  end
+end
+
+def check_respawn_checkpoint(json_data, repo_root = nil)
+  spec = json_data.is_a?(Hash) && json_data['combat'].is_a?(Hash) ? json_data['combat']['respawnCheckpoint'] : nil
+  check_spawn_spec('combat.respawnCheckpoint', spec, json_data, repo_root, true)
+end
+
+def check_resume_spawn(json_data, repo_root = nil)
+  spec = json_data.is_a?(Hash) ? json_data['resumeSpawn'] : nil
+  check_spawn_spec('resumeSpawn', spec, json_data, repo_root, false)
 end
 
 def check_retired_keys(json_data)
@@ -9737,6 +9755,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
+  run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }

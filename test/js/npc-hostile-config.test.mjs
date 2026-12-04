@@ -26,6 +26,7 @@ const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
     .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
     .split("'../utils/global-condition.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/utils/global-condition.js', import.meta.url), 'utf8')).toString('base64')}'`)
+    .split("'./hostile-config.js'").join(`'data:text/javascript;base64,${Buffer.from(process.getBuiltinModule('fs').readFileSync(new URL('../../public/break_escape/js/systems/hostile-config.js', import.meta.url), 'utf8')).toString('base64')}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { initNPCHostileSystem } = await import(dataUrl(hostileSrc));
@@ -69,10 +70,8 @@ test('nonsense values are ignored', () => {
     assert.equal(s.attackRange, COMBAT_CONFIG.npc.defaultPunchRange);
 });
 
-test('npc-behavior.js parseConfig keeps maxHP, attackCooldown and attackRange', () => {
-    const behavior = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
-    const hostile = behavior.slice(behavior.indexOf('hostile: {\n                startHostile'));
-    const block = hostile.slice(0, hostile.indexOf('}'));
+test('hostile-config.js (the parseConfig parser) keeps maxHP, attackCooldown and attackRange', () => {
+    const block = readFileSync(join(js, 'systems/hostile-config.js'), 'utf8');
     for (const key of ['maxHP', 'attackCooldown', 'attackRange']) {
         assert.match(block, new RegExp(`${key}: config\\.hostile\\?\\.${key}`));
     }

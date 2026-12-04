@@ -142,7 +142,7 @@
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">5</td></tr>
       <tr><th>Rooms</th><td class="val">4</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">9 / 7</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">10 / 9</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
     </table>
   </div>
@@ -173,15 +173,18 @@
 
   door_sc1_study["Sir Aubrey's study<br/>PIN lock"]
   sc1_study("Sir Aubrey's study")
+  sc1_dining("Dining room")
+  your_phone{"Your phone"}
   lock_sc1_library_desk["Library desk<br/>Key lock"]
   lock_sc1_photo_tablet["Photo tablet<br/>PIN lock"]
   lock_sc1_briefcase["Leather briefcase<br/>Key lock"]
   lock_sc1_vanity_case["Vanity case<br/>Key lock"]
   sc1_kitchen("Kitchen")
-  sc1_dining("Dining room")
   sc1_library("Library")
 
   door_sc1_study --> sc1_study
+  sc1_dining --> your_phone
+  your_phone --> door_sc1_study
   sc1_library --> lock_sc1_library_desk
   sc1_library --> lock_sc1_photo_tablet
   sc1_library --> lock_sc1_briefcase
@@ -190,7 +193,8 @@
   sc1_dining --> sc1_library
 
   class door_sc1_study,lock_sc1_library_desk,lock_sc1_photo_tablet,lock_sc1_briefcase,lock_sc1_vanity_case lock
-  class sc1_study,sc1_kitchen,sc1_dining,sc1_library room
+  class sc1_study,sc1_dining,sc1_kitchen,sc1_library room
+  class your_phone item
   class node_start start`,
       story:      `flowchart TD
 
@@ -235,16 +239,19 @@
 
   door_sc1_study["Sir Aubrey's study<br/>PIN lock"]
   sc1_study("Sir Aubrey's study")
+  sc1_dining("Dining room")
+  your_phone{"Your phone"}
   lock_sc1_library_desk["Library desk<br/>Key lock"]
   lock_sc1_photo_tablet["Photo tablet<br/>PIN lock"]
   lock_sc1_briefcase["Leather briefcase<br/>Key lock"]
   lock_sc1_vanity_case["Vanity case<br/>Key lock"]
   sc1_kitchen("Kitchen")
-  sc1_dining("Dining room")
   sc1_library("Library")
   aim_sc1_case{{"The Last Course"}}
 
   door_sc1_study --> sc1_study
+  sc1_dining --> your_phone
+  your_phone --> door_sc1_study
   sc1_library --> lock_sc1_library_desk
   sc1_library --> lock_sc1_photo_tablet
   sc1_library --> lock_sc1_briefcase
@@ -253,7 +260,8 @@
   sc1_dining --> sc1_library
 
   class door_sc1_study,lock_sc1_library_desk,lock_sc1_photo_tablet,lock_sc1_briefcase,lock_sc1_vanity_case lock
-  class sc1_study,sc1_kitchen,sc1_dining,sc1_library room
+  class sc1_study,sc1_dining,sc1_kitchen,sc1_library room
+  class your_phone item
   class aim_sc1_case aim
   class node_start start`,
       rooms:      `flowchart TD

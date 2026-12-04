@@ -51,6 +51,7 @@ import { minigameBridge } from './minigames.js';
 import { accessBridge } from './access.js';
 import { networkBridge } from './network.js';
 import { wifiPanelBridge } from './wifi-panel.js';
+import { combatBridge } from './combat.js';
 import { lockStepBridge } from './lock-step.js';
 import { pickLock as pickLockImpl } from './pick-lock.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
@@ -2424,6 +2425,9 @@ const bridge = {
     /** The network view's two skins, driven by real clicks and key presses (see network.js). */
     network: networkBridge,
     wifiPanel: wifiPanelBridge,
+
+    /** Real-input punch and block, HP reads and fightProbe (see combat.js). */
+    combat: combatBridge,
 
     /** The second-step pane of a lock: state(), click(label), type(text), close() (see lock-step.js). */
     lockStep: lockStepBridge,

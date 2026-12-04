@@ -31,7 +31,7 @@ VAR ded_l_menon_named = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false
 VAR lodge_got_cable = false
-VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR menon_asked = false
 VAR menon_given = false
 VAR menon_met = false
@@ -127,10 +127,8 @@ Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. No
 ~ menon_asked = true
 Ravi Menon: Actually, yes. My spare projector cable is in my coat, in the cloakroom. Gwen's hatch hates me.
 Ravi Menon: Grab it before slide nine dies, would you? The speaker will call it an omen.
-{ not lodge_favour_warned:
-    ~ lodge_favour_warned = true
-    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === menon_favour_done ===
@@ -164,7 +162,7 @@ Ravi Menon: If anyone asks, could you not mention it? I'll fix it. Next week. Pr
 { doom_threshold_rite:
     Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Ravi, and it's final. If he's one of the circle, he walks into it, and the tide comes in harder than for a wrong name.
 }
 + [Not yet.] -> menon_not_yet
 + [Vouch for him.] -> menon_trust_go
@@ -186,7 +184,7 @@ Narrator: You tell him his secret's safe with you. #verdict:trust
 - deduction_outcome_ded_l_menon == "missed_guilty" and tide_capped:
     Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_menon == "missed_guilty":
-    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide comes in hard.
+    Narrator: Ravi Menon is one of the circle, and you've just vouched for him. The tide jumps a foot and a half.
 }
 { deduction_outcome_ded_l_menon == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.
@@ -227,7 +225,7 @@ Narrator: You tell him what you've found. #verdict:accuse
 - deduction_outcome_ded_l_menon == "wrong_guilty" and tide_capped:
     Narrator: Ravi Menon was never one of them. The water can't rise any higher, but the circle has heard. He won't help you again.
 - deduction_outcome_ded_l_menon == "wrong_guilty":
-    Narrator: Ravi Menon was never one of them, and the tide comes in hard. He won't help you again.
+    Narrator: Ravi Menon was never one of them. The circle has heard, and the tide jumps over a foot. He won't help you again.
 }
 { deduction_outcome_ded_l_menon == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.

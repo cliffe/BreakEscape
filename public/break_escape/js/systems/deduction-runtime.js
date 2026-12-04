@@ -22,7 +22,7 @@ import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
 
 export const PREFIX = {
-    hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', saved: 'ded_saved:', ran: 'ded_ran:',
+    hint: 'ded_hint', mark: 'ded_mark:', seen: 'ded_seen:', tip: 'ded_tip:', saved: 'ded_saved:', ran: 'ded_ran:',
     pv: 'ded_pv:', pf: 'ded_pf:', pr: 'ded_pr:', pc: 'ded_pc', nudged: 'ded_nudged:', kow: 'ded_kow:', faded: 'ded_faded:',
     fight: 'ded_fight:', fl: 'ded_fl:'
 };
@@ -30,10 +30,30 @@ export const VERDICT_LIMIT_MS = 5000;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
 export const IDLE_MS = 1000;
 export const POLL_MS = 250;
+/**
+ * The tide entries added since a snapshot of `doomBar.getView().recent` (the last three entries, oldest first).
+ * A local mirror of doom-bar.js `newEntries`, kept here so this module imports nothing from doom-bar.js (four
+ * test harnesses load this file with fixed import lists). A parity test holds the two together.
+ */
+export function tideEntriesSince(prev, next) {
+    const a = Array.isArray(prev) ? prev : [];
+    const b = Array.isArray(next) ? next : [];
+    const same = (x, y) => x && y && x.source === y.source && x.amount === y.amount && x.level === y.level;
+    for (let k = Math.min(a.length, b.length); k > 0; k--) {
+        let ok = true;
+        for (let i = 0; i < k && ok; i++) ok = same(a[a.length - k + i], b[i]);
+        if (ok) return b.slice(k);
+    }
+    return b.slice();
+}
+
 /** A concluded mission's Finish retry: the conclude's cadence (conclude-mission.js queueConcludeRetry). */
 export const FINISH_RETRY_MS = 30000;
 /** Finish holds movement until the credits are up, or this long. */
 export const CREDITS_WAIT_MS = 10000;
+/** The minigame scene types that are a chat (F1 holds its card while one is open). */
+export const CHAT_SCENES = Object.freeze(['person-chat', 'phone-chat', 'person-chat-minigame']);
+export const LOAD_SETTLED_CAP_MS = 10000;
 // Not yet in deduction-strings.js (H1's table): the offline verdict line of §5.5. Read from the table
 // first, so the line moves there without a change here.
 const VERDICT_NOTED = 'Your call is noted; it will be filed when the connection is back.';
@@ -228,7 +248,7 @@ export function installDeductionRuntime({
             if (typeof f !== 'string' || !f || !isObj(facts[f])) continue;
             if (skeleton && !Object.prototype.hasOwnProperty.call(skeleton, f)) continue;
             if (globals()[intelGlobal(f)] === true) continue;
-            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_server' });
+            const r = grantIntelFact(f, { scenario: window.gameScenario || scenario, source: 'deduction_restore' });
             if (r.granted) fixed.push(f);
         }
         if (fixed.length) console.log('[deduction] restored server-earned cells', fixed);
@@ -413,12 +433,34 @@ export function installDeductionRuntime({
         return { recorded: false, reason: answer?.reason || 'refused' };
     }
 
+    // The last verdict answer per suspect, in memory only (never a global, never saved): the board reads it
+    // for a call's result strip. Gone on a reload (icon board plan 1.5, choice b).
+    const lastVerdicts = new Map();
+    const tideRecent = () => {
+        try { const r = window.doomBar?.getView?.()?.recent; return Array.isArray(r) ? r.map(clone) : []; } catch (e) { return []; }
+    };
+    const lastVerdict = (s) => { const v = lastVerdicts.get(s); return v ? clone(v) : null; };
+
     /** The queued verdict job, for a first call and for a saved `ded_pv` retry alike. */
     async function sendVerdict(s, value, kind, source, earlyOpen) {
         const key = `${PREFIX.pv}${s}`;
         try {
             if (readG(key) === undefined) return { recorded: false, reason: 'settled' };
+            // The snapshot is taken here, inside the queued job just before the POST, so an earlier queued
+            // call has already landed and cannot pollute this one's diff (icon board plan 1.5).
+            const heldAtCall = heldIds();
+            const tideBefore = tideRecent();
             const answer = await request('verdict', { suspect: s, value, kind, source });
+            if (answer && answer.recorded) {
+                lastVerdicts.set(s, {
+                    outcome: answer.outcome ?? null,
+                    truth: isObj(answer.truth) ? clone(answer.truth) : null,
+                    heldAtCall,
+                    // A quiet entry (a source with `toast: false`, like the lodge's wrong_call) skips the rise toast, not the strip:
+                    // the call's own rise is what the result strip's tide chip is for, so it is kept.
+                    doomEntries: tideEntriesSince(tideBefore, tideRecent()).filter((e) => e && typeof e === 'object').map(clone)
+                });
+            }
             return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
@@ -554,7 +596,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000);
+        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -563,13 +605,14 @@ export function installDeductionRuntime({
      * The saved entries in the fixed order (ded_pf, ded_pr, ded_pv), each request built from its stored
      * value, never from its key (an id may hold `:`).
      */
+    const RESTORE = { source: 'deduction_restore' }; // saved entries re-sent after a load, sync or close: F1 stays silent for them
     function savedEntries() {
         const out = [];
         for (const { key, value } of entries(PREFIX.pf)) {
-            if (isObj(value)) out.push({ key, send: () => sendClaim(key, { fact: key.slice(PREFIX.pf.length), ...value }, {}) });
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, { fact: key.slice(PREFIX.pf.length), ...value }, RESTORE) });
         }
         for (const { key, value } of entries(PREFIX.pr)) {
-            if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, {}) });
+            if (isObj(value)) out.push({ key, send: () => sendClaim(key, value, RESTORE) });
         }
         for (const { key, value } of entries(PREFIX.pv)) {
             if (isObj(value)) out.push({ key, send: () => sendVerdict(key.slice(PREFIX.pv.length), value.value, value.kind, value.source || 'retry', value.earlyOpen === true) });
@@ -712,6 +755,25 @@ export function installDeductionRuntime({
         if (mark !== 'guilty' && mark !== 'clear') return { ok: false };
         writeState(key, { mark, profile: mark === 'guilty' ? (profile || null) : null, because: mark === 'clear' && Array.isArray(because) ? because.slice() : [] });
         return { ok: true };
+    }
+
+    /** The "Noted" toast's options: the clue's icon under the icon view, else none (plan 1.8). */
+    function clueToastOptions(factId) {
+        if (deduction.boardView !== 'icons') return {};
+        const bare = String(factId || '').replace(/^intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && (c.fact === factId || c.fact === bare));
+        const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
+        const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
+        return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
+    function markTipSeen(tip = 'count') {
+        if (tip !== 'count') return false;
+        const key = `${PREFIX.tip}count`;
+        if (readG(key) === true) return false;
+        writeState(key, true);
+        return true;
     }
 
     function markSeen() {
@@ -1005,13 +1067,26 @@ export function installDeductionRuntime({
         events.on(event, fn);
         listeners.push([event, fn]);
     }
+    // loadSettled(): the game_loaded chain, then a sentinel on the ordered queue (so every claim already queued has
+    // settled); never rejects; capped 10 s after game_loaded (request has no timeout). Created here, not on demand.
+    let settleLoad = () => {};
+    const loadSettledPromise = new Promise((resolve) => { settleLoad = resolve; });
+    let loadCapTimer = null;
     on('game_loaded', () => {
-        const effects = scenario.deductionEffects;
-        reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
-        // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
-        const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
-        Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
-            .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+        if (!loadCapTimer && installed) loadCapTimer = setTimeout(() => { loadCapTimer = null; settleLoad(); }, LOAD_SETTLED_CAP_MS);
+        try {
+            const effects = scenario.deductionEffects;
+            reconcileEarned(); // before the effects, so a tamper never fades a cell the server has earned
+            // A replayed fight verdict keeps the same walk-out deferral as the live path (d17, R1 m1)
+            const replayDefer = { deferLeave: (npc) => suspects.includes(npc) && isFightVerdict(npc) && deferWalkOut(npc, npc, false) };
+            const chain = Promise.resolve(runEffects(effects, replayDefer)).then(() => runWaitingTamper()).then(() => flushPending())
+                .then(() => { if (installed && closedNotFinished()) openDebrief(); });
+            chain.catch(() => {}).then(() => enqueue(() => null)).finally(() => { if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; } settleLoad(); });
+        } catch (e) {
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
+            throw e;
+        }
     });
     on('mission_concluded', () => {
         concludedSeen = true;
@@ -1028,7 +1103,7 @@ export function installDeductionRuntime({
     const DECIDABLE = 'deduction_decidable_';
     const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
     const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
-    const isChat = (m) => !!m && ['person-chat', 'phone-chat', 'person-chat-minigame'].includes(m._sceneType);
+    const isChat = (m) => !!m && CHAT_SCENES.includes(m._sceneType);
     // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
     // with a chat open removes at once and the chat stays open)
     const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
@@ -1369,11 +1444,16 @@ export function installDeductionRuntime({
         grantFact,
         setMark,
         markSeen,
+        markTipSeen,
+        lastVerdict,
+        clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
         fightBusy: () => !!fightAsking || fightPending.size > 0,
         runEffects,
         reconcileEarned,
+        /** Resolves (never rejects) once the game_loaded chain and every claim queued before it have settled, or 10 s after game_loaded. */
+        loadSettled: () => loadSettledPromise,
         flushPending,
         announce,
         isLocked,
@@ -1389,6 +1469,8 @@ export function installDeductionRuntime({
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (loadCapTimer) { clearTimeout(loadCapTimer); loadCapTimer = null; }
+            settleLoad();
             if (typeof window.removeEventListener === 'function') window.removeEventListener('online', onOnline);
             for (const [event, fn] of listeners) { try { events.off?.(event, fn); } catch (e) { /* gone */ } }
             listeners.length = 0;

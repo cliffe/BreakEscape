@@ -1,6 +1,6 @@
 // Helper utility functions for the game
 import { gameAlert } from '../systems/notifications.js';
-import { shouldShowBriefPopup, recordScenarioBriefShown } from './scenario-brief.js';
+import { shouldShowBriefPopup, recordScenarioBriefShown, briefSuppressedByGlobal } from './scenario-brief.js';
 
 // Introduce the scenario to the player
 export function introduceScenario() {
@@ -33,6 +33,12 @@ export function introduceScenario() {
     // A KO Respawn reloads the page mid-mission; the brief is in the Notepad, so don't pop it up over the fight
     if (popup && window.loadFollowsRespawn === true) {
         console.log('📋 Mission Brief popup skipped: this load follows a KO respawn (it is in the notepad)');
+        return;
+    }
+
+    // The scenario's own state makes the popup unwelcome (skip_brief_popup_if_global): Notepad only
+    if (briefSuppressedByGlobal(gameScenario, window.gameState?.globalVariables)) {
+        console.log('📋 Mission Brief popup skipped: skip_brief_popup_if_global is set (it is in the notepad)');
         return;
     }
 

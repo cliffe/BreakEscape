@@ -4,7 +4,7 @@
 
 Sir Aubrey Fane collapsed at dinner at Hollowmere House. The port in his study was poisoned between the soup and the fish, and one of the four guests did it. A storm has cut the road. Inspector Dace is on her way and wants a name she can act on. You set up this house's smart locks and gadgets, so you know where its records are.
 
-Poisoner: Was not seen elsewhere at nine, had the study code, and either inherits under the will or gains from the business.
+Poisoner: Was in the study corridor at nine, had the study code, and either inherits under the will or gains from the business.
 
 Name the wrong guest and the poisoner walks out with the storm.
 
@@ -20,7 +20,7 @@ Make the call on the case file in the dining room once the inspector arrives. Ma
 | Physical locks | 5 |
 | AND-gate convergences | 0 |
 | Rooms | 4 |
-| Puzzle graph nodes / edges | 9 / 7 |
+| Puzzle graph nodes / edges | 10 / 9 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -77,15 +77,18 @@ flowchart TD
 
   door_sc1_study["Sir Aubrey's study<br/>PIN lock"]
   sc1_study("Sir Aubrey's study")
+  sc1_dining("Dining room")
+  your_phone{"Your phone"}
   lock_sc1_library_desk["Library desk<br/>Key lock"]
   lock_sc1_photo_tablet["Photo tablet<br/>PIN lock"]
   lock_sc1_briefcase["Leather briefcase<br/>Key lock"]
   lock_sc1_vanity_case["Vanity case<br/>Key lock"]
   sc1_kitchen("Kitchen")
-  sc1_dining("Dining room")
   sc1_library("Library")
 
   door_sc1_study --> sc1_study
+  sc1_dining --> your_phone
+  your_phone --> door_sc1_study
   sc1_library --> lock_sc1_library_desk
   sc1_library --> lock_sc1_photo_tablet
   sc1_library --> lock_sc1_briefcase
@@ -94,7 +97,8 @@ flowchart TD
   sc1_dining --> sc1_library
 
   class door_sc1_study,lock_sc1_library_desk,lock_sc1_photo_tablet,lock_sc1_briefcase,lock_sc1_vanity_case lock
-  class sc1_study,sc1_kitchen,sc1_dining,sc1_library room
+  class sc1_study,sc1_dining,sc1_kitchen,sc1_library room
+  class your_phone item
   class node_start start
 ```
 
@@ -153,16 +157,19 @@ flowchart TD
 
   door_sc1_study["Sir Aubrey's study<br/>PIN lock"]
   sc1_study("Sir Aubrey's study")
+  sc1_dining("Dining room")
+  your_phone{"Your phone"}
   lock_sc1_library_desk["Library desk<br/>Key lock"]
   lock_sc1_photo_tablet["Photo tablet<br/>PIN lock"]
   lock_sc1_briefcase["Leather briefcase<br/>Key lock"]
   lock_sc1_vanity_case["Vanity case<br/>Key lock"]
   sc1_kitchen("Kitchen")
-  sc1_dining("Dining room")
   sc1_library("Library")
   aim_sc1_case{{"The Last Course"}}
 
   door_sc1_study --> sc1_study
+  sc1_dining --> your_phone
+  your_phone --> door_sc1_study
   sc1_library --> lock_sc1_library_desk
   sc1_library --> lock_sc1_photo_tablet
   sc1_library --> lock_sc1_briefcase
@@ -171,7 +178,8 @@ flowchart TD
   sc1_dining --> sc1_library
 
   class door_sc1_study,lock_sc1_library_desk,lock_sc1_photo_tablet,lock_sc1_briefcase,lock_sc1_vanity_case lock
-  class sc1_study,sc1_kitchen,sc1_dining,sc1_library room
+  class sc1_study,sc1_dining,sc1_kitchen,sc1_library room
+  class your_phone item
   class aim_sc1_case aim
   class node_start start
 ```
