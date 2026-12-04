@@ -83,12 +83,16 @@ VAR ca15_drop_said = false
 // server-known: ca15_red_stick is in his itemsHeld), sets ca15_drop_given, then the
 // learner can ask why it works or just take it. Both paths park the hub quietly.
 === red_stick ===
-Nilesh Solanki: Before we go on, try the attacker's side. One USB stick, no label, no note. #delivery: stepping into the attacker-side host role, conspiratorial but light
-Nilesh Solanki: To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in. #delivery: stepping into the attacker-side host role, conspiratorial but light
+// Give the stick on the first bubble so it reaches the bag even if the learner closes the chat
+// before the choices. The inventory give is idempotent (inventory.js returns reason 'already'),
+// so the hub re-offer re-running this knot cannot hand out a second stick. The flag is set
+// straight after the give, so give and flag stay consistent.
 #give_item:usb_storage_swivel:ca15_red_stick
+Nilesh Solanki: Before we go on, try the attacker's side. One USB stick, no label, no note. #delivery: stepping into the attacker-side host role, conspiratorial but light
+~ ca15_drop_given = true
+Nilesh Solanki: To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in. #delivery: stepping into the attacker-side host role, conspiratorial but light
 Nilesh Solanki: Leave it in the open-plan office next door, somewhere people stop for a minute, like the kettle or the water cooler. #delivery: stepping into the attacker-side host role, conspiratorial but light
 Nilesh Solanki: Open your bag, pick the stick and choose Drop here. Then watch who picks it up. #delivery: stepping into the attacker-side host role, conspiratorial but light
-~ ca15_drop_given = true
 + [Why would anyone plug in a stranger's stick?]
     Nilesh Solanki: To find out whose it is. Kindness does the attacker's work. #delivery: stepping into the attacker-side host role, conspiratorial but light
     Nilesh Solanki: No label is deliberate. A labelled stick gets opened out of nosiness. A blank one gets plugged in to find its owner. #delivery: stepping into the attacker-side host role, conspiratorial but light
