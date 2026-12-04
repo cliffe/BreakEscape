@@ -382,10 +382,10 @@
       },
       "source": {
         "file": "t12_attack_log.trimmed.mkv",
-        "in": 11.067,
-        "out": 13.737
+        "in": 11.066,
+        "out": 13.736
       },
-      "freezeAt": 11.067,
+      "freezeAt": 11.066,
       "audio": {
         "gain_db": -60
       },
@@ -499,10 +499,10 @@
       },
       "source": {
         "file": "t13_cafe_wifi.trimmed.mkv",
-        "in": 8.503,
-        "out": 9.09
+        "in": 8.5,
+        "out": 9.087
       },
-      "freezeAt": 8.503,
+      "freezeAt": 8.5,
       "audio": {
         "gain_db": -60
       },

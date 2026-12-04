@@ -382,10 +382,10 @@
       },
       "source": {
         "file": "t12n_attack_log.trimmed.mkv",
-        "in": 10.867,
-        "out": 13.537
+        "in": 10.866,
+        "out": 13.536
       },
-      "freezeAt": 10.867,
+      "freezeAt": 10.866,
       "audio": {
         "gain_db": -60
       },
