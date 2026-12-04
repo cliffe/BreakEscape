@@ -1,4 +1,4 @@
-# Server trust fixes: implementation plan (rev 4)
+# Server trust fixes: implementation plan (rev 5)
 
 Status: plan, ready for review then build. Code base: branch be0/server-trust at 2328139359 (main merged in).
 Planning only; no code changed. Line numbers are approximate and will drift, so find each function by name.
@@ -71,7 +71,9 @@ The server cannot prove more for these missions without a design change. This is
 1. **Opt-in per scenario.** Each new key changes behaviour only where a scenario writes it. Missions without the
    key behave exactly as today. Two changes are global and each is proved harmless by a sweep: the encounter
    check in S4 and the F8 guard in S6. A game keeps the scenario_data it was created with, so an opt-in reaches
-   new games only; in-progress games are untouched.
+   new games only; in-progress games are untouched. The one exception is a `mission.json` key such as `scoring`:
+   it is read from disk on every call and reaches running games; it is not frozen into the game's scenario copy
+   (see owner decision 3(c)).
 2. **The server hard-enforces secrets, keys and forged items.** Ink-gated story steps and tailgating stay
    best-effort, with an NPC sanity check (met, KO, or reached the room). This plan does not try to prove that a
    conversation happened. It requires server-recorded steps that every honest route passes through.
@@ -424,6 +426,9 @@ POST, before the client's mapping fires (`process_flag_task_completions!`, game.
   mapping NPC; spec met: true; `unlockable` path honours the spec.
 - Request, `test/controllers/break_escape/npc_door_evidence_test.rb` (fixture): hostile POST /unlock method npc
   before the evidence: 422 "Invalid attempt", room not in unlockedRooms; after: 200; another player: 403.
+- Validator, one fixture per rule plus a clean fixture (as `test/js/validator-access-reactive.test.mjs` does):
+  `npcUnlockRequires` on a room that is not locked WARNING; on a locked room that no unlockDoor mapping or
+  `unlockable` names WARNING; an invalid spec ERROR; a locked room named by a mapping with a valid spec: clean.
 - Regression: lab Len's gated tailgate still records the route room (`record_npc_route_room!`);
   `flag_reward_unlock_door_test.rb` and the existing NPC unlock tests pass.
 - Sweep (record the list in the slice notes): every scenario with an unlockDoor mapping (lab, m09, m10,
@@ -514,7 +519,9 @@ creditOnPass, not onComplete, so this is a regression check).
 - Order against the existing task keys `requireServerGlobal` and `refuseWhenServerGlobal`: `complete_task!` runs
   `task_global_key_refusal` first (refusal "Not available yet", not retryable), then the type check, then
   `completeRequires` (refusal "Not yet", retryable). `requireServerGlobal` and `refuseWhenServerGlobal` are left
-  as they are; the builder confirms by grep that no live mission uses either on a client-triggered task.
+  as they are. They appear in scenarios only in eh_lodge (plus game.rb), and none of its tasks is client-triggered,
+  so no live mission combines them with `completeRequires`; the builder need only re-run the grep to confirm
+  nothing changed.
 - Validator: WARNING when one task carries `completeRequires` together with `requireServerGlobal` or
   `refuseWhenServerGlobal` (two refusal paths with different retry behaviour). `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
   task with `completeRequires` has no `global_variable_changed` completeTask mapping (nothing would heal it after
@@ -538,6 +545,10 @@ the keylogger aim and with it the debrief.
 **Tests**
 - Model and request: hostile POST of `store_picked` before the unlock: refused, `retryable`, score unchanged;
   after a real lockpick unlock: completes; another player: 403.
+- Validator, one fixture per rule plus a clean fixture (as `test/js/validator-access-reactive.test.mjs` does):
+  `completeRequires` together with `requireServerGlobal` or `refuseWhenServerGlobal` WARNING; `completeRequires`
+  on a server-checked task type WARNING; `completeRequires` with no `global_variable_changed` completeTask mapping
+  ERROR; a task with a valid `completeRequires` and its mapping: clean.
 - JS (`test/js`): a retryable refusal is queued with no alert; it drains after a successful `completeTask`, after a
   successful `/unlock`, and on `online` (one test each); a non-retryable refusal still alerts; no duplicate
   entries; no drain re-enters itself; the reconcile re-posts an active gated task whose trigger global is true and
@@ -613,10 +624,19 @@ it is not closed.
 **Files and functions:** lock key `"requiresSample": true` on a biometric room or object. Client: `notifyServerUnlock`
 in `public/break_escape/js/systems/unlock-system.js` (the biometric case of the unlock switch calls it) and the
 reader callback in `public/break_escape/js/minigames/biometrics/fingerprint-reader-minigame.js` pass the accepted
-sample up so it rides the POST. In both biometric
+sample up so it rides the POST. Today the reader calls `this.onAccepted()` with no argument, and
+`notifyServerUnlock(lockable, type, method)` has no way to carry one: it calls `unlockWithRouteRoomRetry(type,
+targetId, null, method)` with no `extra`. The reader keeps the accepted sample and calls `onAccepted(sample)`; the
+biometric case in the unlock switch passes it as a fourth parameter to `notifyServerUnlock`, which forwards
+`{ biometricSamples: [sample] }` (trimmed to the fields the server's sanitiser reads) as the `extra` argument of
+`unlockWithRouteRoomRetry`, then `ApiClient.unlock`. `extra` is spread into the POST body, so a second-step lock
+(`lockStep.run(answer, body)`) re-posts it too. On the server, the `unlock` action itself reads
+`params[:biometricSamples]` and calls `merge_biometric_samples!` (the only existing reader,
+`merge_grow_only_sections`, is the sync path and never sees this POST). In both biometric
 branches of `validate_unlock`, when set, pass only if:
 - `player_state['biometricSamples']` holds a sample whose `owner` is in `Array(lock['requires'])` with
-  `quality >= threshold`, where the threshold mirrors `resolveBiometricThreshold` in
+  `quality + 1e-9 >= threshold` (the client accepts on `quality + 1e-9 >= needed`, so a sample at exactly the
+  threshold, such as m09's 0.5, must not fail on float noise), where the threshold mirrors `resolveBiometricThreshold` in
   `public/break_escape/js/systems/biometric-lock.js` (the lock's `biometricMatchThreshold`, 0..1 or a percent,
   else 0.4; a Ruby constant plus a test that keeps the two equal); and
 - a scenario node with that `fingerprintOwner` sits, by its authored room (never the client's `sourceRoomId`), in
@@ -628,7 +648,10 @@ unlock POST. Bluetooth stays as it is (no live mission uses it).
 
 **Opt-in:** m05 data_center (a two-owner lock: `requires` David Torres and Dr Ruth Halloran, but only torres_mug, in
 torres_office, a locked room, can be lifted, so it opens on Torres' print alone and the Halloran owner draws a
-validator WARNING), m09 plan_cabinet (sorensen_stamp, in
+validator WARNING; the builder adds an "Expected validator warning" `_comment` on the data_center room, the
+convention at m09's restricted_stacks, scenario.json.erb:1825). No test pins m05's warning list (the ops-unchanged
+validator fixture, `test/js/fixtures/ops_unchanged/validator_and_graph.json`, covers only the lab, m01, m02 and
+non-campaign scenarios), so nothing else needs updating; the builder re-greps `test/` before sending a hash), m09 plan_cabinet (sorensen_stamp, in
 restricted_stacks, a locked rfid room gated by S5; the cabinet itself is in restricted_cage), m06 satoshi_signing_case (executive_wing_plaque; builder records whether its room is
 locked), m04 plant_room (hall1_round_panel, in battery_hall_1, an unlocked room: floor only, accepted).
 
@@ -640,8 +663,11 @@ locked), m04 plant_room (hall1_round_panel, in battery_hall_1, an unlocked room:
 reload loses nothing; a refused unlock shows the reader's existing "no match" state and the player can dust again.
 
 **Tests:** hostile biometric POST with no sample: refused; invented owner: refused (the merge drops it);
-low-quality sample: refused; a sample whose source room was never reached: refused; honest sample: passes;
-another player: 403. Validator: a two-owner lock where only one owner has a liftable print: WARNING for the other
+low-quality sample: refused; a sample at exactly the threshold: passes (the 1e-9 tolerance); a sample whose
+source room was never reached: refused; honest sample: passes; a lock without `requiresSample`: behaves exactly as
+today (opt-in regression); on the m05 two-owner lock, a Halloran sample with no liftable node is refused (it
+cannot be reached honestly) while a Torres sample passes; a request test for each `validate_unlock` branch, room
+and object; another player: 403. Validator: a two-owner lock where only one owner has a liftable print: WARNING for the other
 owner, no ERROR; a lock where neither owner has a node: ERROR. JS test: the fingerprint reader's accepted sample is
 sent in the unlock POST body by `notifyServerUnlock` (`biometricSamples: [sample]`); if a new static import is
 added to an engine module, add it to each JS test harness copy list. **Live proof:** a Haiku run of the m09
