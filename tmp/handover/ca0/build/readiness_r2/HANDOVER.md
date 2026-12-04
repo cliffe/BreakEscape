@@ -17,3 +17,19 @@
 
 ## Voiced lines
 None touched. The annual push reportReply wording changed ("reset the password") and is a triage reply, not ink. Other sets (ca03, ca08) share the e3_push_early message copy and still say "asleep / your password": proposed same rewrite, left for a later batch.
+
+## Checks run 4 Dec (CA0 checks agent), on a2b6a9b303
+- Validator --strict-social: all six scenarios 0 errors (ca09_passwords 8 warn, ca09_passwords_defend 10, ca12_visitor_tailgater 8, ca12_visitor_tailgater_defend 5, ca_annual_2027_defend 0, ca17_acceptable_use_defend 10). Only ca17's own graph changed: committed as a2b6a9b303 (dungeon_graph.html/.md). No other graphs touched.
+- Main merge: no-op (main 9417edd9f8 already an ancestor).
+- bin/test-js: 1301 passed, 2 failed of 1303. Failing: social-awareness-office-kit.test.mjs (3 subtests: pin says ca_annual_2027_defend/scenario.json.erb changed, needs owner yes; ca12_visitor_tailgater host mapping on episode_step_away differs from tool export, and carries an 'actions' field outside the allow-list, from 12-2); social-triage-choice.test.mjs test 16 "a set with no choice message scores and reads as before" (result has an extra tellsCredited:false field from 09-1).
+- Rails: 7156 runs, 230315 assertions, 1 failure, 0 errors, 6 skips. The failure is AwarenessProof5PythonTest#test_proof5_regeneration_reproduces_HEAD (same cause as proof5).
+- check_mapping_index_drift main: MAPDRIFT-CHECK 5 scenarios, 0 failures.
+- test_proof5.py: 2 of 3 fail. test_differences_are_named (4 != 2: the kit ledger rejects the ca12 step_away mapping, "shell edited by hand or out of step; run --rebuild-ledger after checking"). test_head_passes_and_checkout_untouched (same ledger error, plus scenarios/ca09_passwords_defend/scenario.json.erb differs from HEAD in bytes).
+- Not re-recorded: the ledger rebuild would bless an 'actions' field that the kit test forbids, and the pin change needs the owner's yes. Both are decisions, not mechanical fixes.
+- Live proof (a) ca09, (b) ca17, (c) ca12: NOT attempted. No server started on 3468, no browser slot taken, no PROOF.md. Budget ran out first.
+
+## Next (owner or CA0 decisions)
+1. Owner yes on the awareness pin for ca_annual_2027_defend and ca09_passwords_defend (kit test 2, proof5 byte check).
+2. Decide the ca12 step_away mapping: drop the 'actions' field (12-2 hint wired another way) or extend the kit allow-list. Then rebuild the ledger and re-run test_proof5 and office-kit tests.
+3. Fix triage-choice test 16 expectation or make tellsCredited omitted when unset (09-1 scoring change).
+4. Then rerun bin/test-js, the Rails suite, and the live proofs (a) to (c).
