@@ -326,10 +326,19 @@
     }
 }
 
-/* Outcome screen — shown after confirm, before minigame closes */
+/* Outcome screen — shown after confirm; stays until the player closes the console with the X */
 
 .backup-recovery-shell--outcome {
-    grid-template-rows: auto auto;
+    grid-template-rows: auto auto auto;
+}
+
+.backup-recovery-outcome-close-note {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 8px;
+    line-height: 16px;
+    color: #9aa7b5;
+    border-top: 2px solid #3a4654;
+    padding-top: 12px;
 }
 
 /* The outcome heading is page content (what happened), not the window title */

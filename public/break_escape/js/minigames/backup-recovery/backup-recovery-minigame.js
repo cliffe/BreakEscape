@@ -406,6 +406,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
             bullets = source.outcomeBullets;
         }
 
+        this.outcomeShown = true;
         this.gameContainer.innerHTML = `
             <div class="backup-recovery-shell backup-recovery-shell--outcome pixel-scroll">
                 <div class="backup-recovery-header">${escapeText(headerText)}</div>
@@ -415,10 +416,27 @@ export class BackupRecoveryMinigame extends MinigameScene {
                         ${bullets.map((b) => `<li>${escapeText(b)}</li>`).join('')}
                     </ul>
                 </div>
+                <div class="backup-recovery-outcome-close-note">${escapeText('Close this window with the X when you have read the result.')}</div>
             </div>
         `;
 
-        setTimeout(() => this.complete(true), 2500);
+        // The result stays up until the player closes the console with the X (or Esc).
+        // The choice is already committed, so a close from here counts as the success it
+        // is: complete(true) runs once, from that close, instead of after a timer.
+        this.markSuccessPending();
+
+        // Keep a record of the outcome on the player's notepad, where they can reread it.
+        if (typeof window.addNote === 'function') {
+            try {
+                window.addNote(
+                    displayDashes(String(headerText)),
+                    [statusText, ...bullets].map((line) => displayDashes(String(line))).join('\n'),
+                    false
+                );
+            } catch (err) {
+                console.error('backup recovery outcome note failed:', err);
+            }
+        }
     }
 
     scheduleDelayedReinfection() {
