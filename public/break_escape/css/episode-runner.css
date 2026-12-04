@@ -265,8 +265,8 @@
     color: var(--ui-text, #eef1f8);
     box-sizing: border-box;
     max-width: 640px;
-    max-height: min(92vh, 760px);
-    overflow-y: auto;
+    /* E2c: no max-height or own scroll: the shell's .minigame-game-container scrolls (it is shorter than 92vh in a
+       short window), so the sticky row below pins to it. */
     margin: 2vh auto;
     padding: 12px;
     background: var(--ui-surface-opaque, rgb(24, 30, 48));
