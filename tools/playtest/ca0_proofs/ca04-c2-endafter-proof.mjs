@@ -44,7 +44,8 @@ await ev(() => window.__test.interact('thandiwe_moyo', { timeoutMs: 15000 }));
 await sleep(3500);
 await L.shot('c2_02_thandiwe');
 for (let i = 0; i < 12 && (await g()) !== true; i++) {
-  await clickBtn(/./); await sleep(1200);
+  // only the conversation's own buttons: never an objectives-panel "End the episode" button, which would release the held ending
+  await ev(() => { const b = document.querySelector('.person-chat-choice-button') || document.querySelector('.person-chat-continue-button'); if (b) b.click(); }); await sleep(1200);
 }
 step('global true after the chat', (await g()) === true, { g: await g() });
 await L.shot('c2_03_after_chat');
@@ -53,9 +54,9 @@ await sleep(1500);
 // the debrief reopened from the held state: ask the same question again, as the kiosk's cleanup does
 ev(() => window.endingCheck.confirmCaEnd({ config: window.breakEscapeConfig, lines: [], reask: true }));
 await waitFor(() => has('ending-check-overlay'), 15000);
-console.log('DBG', JSON.stringify(await ev(() => ({ held: window.endingCheck.hasHeldEnding?.(), asking: window.endingCheck.endingIsAsking?.(), conv: !!document.querySelector('.npc-conversation, #person-chat, [class*=person-chat]') }))));
+console.log('DBG', JSON.stringify(await ev(() => ({ held: window.endingCheck.hasHeld?.(), asking: window.endingCheck.isAsking?.(), conv: !!document.querySelector('.npc-conversation, #person-chat, [class*=person-chat]') }))));
 await L.shot('c2_04_warning_after');
 const w2 = await txt();
-step('modal no longer names Thandiwe', /Episode complete/i.test(w2) && !/word with Thandiwe|Thandiwe is at her desk/i.test(w2), { t: w2.slice(0, 400) });
+step('modal no longer names Thandiwe', /Episode complete/i.test(w2) && !/word with Thandiwe|Thandiwe is here in the training room/i.test(w2), { t: w2.slice(0, 400) });
 console.log('ERRS', JSON.stringify(L.errs.slice(0, 5)));
 await L.browser.close();
