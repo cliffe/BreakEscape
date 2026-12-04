@@ -2059,6 +2059,7 @@
             "tileUnknown": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue is not found; <slot label> is the slot label"},
             "tileDestroyed": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue was destroyed; <slot label> is the slot label"},
             "fitsStamp": {"type": "string", "minLength": 1, "description": "Icon board: the Fits stamp word"},
+            "deducedStamp": {"type": "string", "minLength": 1, "description": "Icon board and debrief: the Deduced stamp word (a right call the count settled when no line held on the tiles found)"},
             "byCount": {"type": "string", "minLength": 1, "description": "Icon board: the badge on a key term that holds only by counting"},
             "noneFit": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line when no key line fit what the player had found"},
             "settledByCount": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line for a call the count settled; <k> is the number to find"},
@@ -5505,14 +5506,18 @@
           "type": "string",
           "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
         },
+        "pickable": {
+          "type": "boolean",
+          "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
+        },
+        "wardedMessage": {
+          "type": "string",
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
+        },
         "npcUnlockRequires": {
           "x-id-map": false,
           "type": ["object", "array"],
           "description": "SERVER_TRUST_FIX_PLAN.md S4: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before an NPC (an unlockDoor mapping or `unlockable`) may open this room's door. One kind key ({ \"task\": \"submit_flag_1\" }, { \"roomReached\": \"blast_tunnel\" }, { \"serverGlobal\": { \"name\": n, \"equals\": v } }), a list (all), or { \"anyOf\": [...] }. Refused NPC unlocks answer 422 and the door stays shut and retryable. Needs locked: true."
-        },
-        "pickable": {
-          "type": "boolean",
-          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
         },
         "secondStep": {
           "type": "object",
@@ -6810,7 +6815,11 @@
         },
         "pickable": {
           "type": "boolean",
-          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
+          "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
+        },
+        "wardedMessage": {
+          "type": "string",
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
         "secondStep": {
           "type": "object",

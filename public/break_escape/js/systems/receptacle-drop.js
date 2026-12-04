@@ -49,8 +49,10 @@ const shown = (obj) => {
  * @param {string|null} tag - the item's needsTag
  * @param {number} [extraTiles] - widens every radius by this many tiles (the floating labels
  *   show a little before "Put in" is offered); 0 for the menu itself
+ * @param {number} [atLeastTiles] - every radius is at least this many tiles (the near-miss snap
+ *   of a floor drop, item-drop.js); a receptacle's own larger radius still wins
  */
-export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0) {
+export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0, atLeastTiles = 0) {
     if (!roomObjects || !point) return [];
     const list = Array.isArray(roomObjects) ? roomObjects : Object.values(roomObjects);
     const out = [];
@@ -58,7 +60,8 @@ export function receptaclesInRange(roomObjects, point, tag, extraTiles = 0) {
         const r = receptacleOf(obj);
         if (!r || !shown(obj)) continue;
         if (Array.isArray(r.accepts) && !r.accepts.includes(tag)) continue;
-        const radius = ((Number.isFinite(r.radius) && r.radius > 0 ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0)) * TILE_PX;
+        const own = (Number.isFinite(r.radius) && r.radius > 0 ? r.radius : DEFAULT_RECEPTACLE_RADIUS_TILES) + (extraTiles > 0 ? extraTiles : 0);
+        const radius = Math.max(own, atLeastTiles > 0 ? atLeastTiles : 0) * TILE_PX;
         const distance = distToRect(point, rectOf(obj));
         if (distance > radius) continue;
         const id = obj.scenarioData?.id ?? obj.objectId ?? '';

@@ -95,7 +95,7 @@ module BreakEscape
     test 'the bootstrap carries the case view, and deductionReveal only once disclosed' do
       body = bootstrap(case_game)
       assert_equal({ 'verdicts' => {}, 'closed' => false, 'retry' => 'none', 'disclosed' => false, 'finished' => false,
-                     'favours' => [], 'outcomes' => {}, 'earned' => [], 'fadedEarned' => [] }, body['deductionCase'])
+                     'favours' => [], 'outcomes' => {}, 'deduced' => {}, 'earned' => [], 'fadedEarned' => [] }, body['deductionCase'])
       assert_equal [], body['deductionEffects']
       assert_not body.key?('deductionReveal')
 
