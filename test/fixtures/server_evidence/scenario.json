@@ -1,0 +1,38 @@
+{
+  "scenario_brief": "Server evidence fixture: a takeable key opens a locked vault; the conclusion needs the vault unlocked.",
+  "startRoom": "lobby",
+  "globalVariables": { "story_done": false },
+  "objectives": [
+    {
+      "aimId": "finish",
+      "title": "Finish",
+      "status": "active",
+      "missionConclusion": true,
+      "concludeRequires": { "evidence": { "roomUnlocked": "vault" } },
+      "tasks": [
+        { "taskId": "story_a", "title": "Story A", "type": "manual", "status": "active" },
+        { "taskId": "story_b", "title": "Story B", "type": "manual", "status": "active" }
+      ]
+    }
+  ],
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "locked": false,
+      "connections": { "north": "vault" },
+      "objects": [
+        { "type": "key", "id": "vault_key", "name": "Vault key", "opens_lock": "vault_lock", "keyPins": [30, 40, 50, 60], "takeable": true }
+      ],
+      "npcs": []
+    },
+    "vault": {
+      "type": "room_office",
+      "locked": true,
+      "lockType": "key",
+      "requires": "vault_lock",
+      "connections": { "south": "lobby" },
+      "objects": [],
+      "npcs": []
+    }
+  }
+}
