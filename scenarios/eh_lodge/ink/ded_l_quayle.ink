@@ -38,7 +38,7 @@ VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR lodge_got_cane = false
 VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
-VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR quayle_asked = false
 VAR quayle_given = false
 VAR quayle_met = false
@@ -137,10 +137,8 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 ~ quayle_asked = true
 Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
 Prof. Harriet Quayle: Bring it here, would you? I'd rather not hobble across the foyer in front of the members.
-{ not lodge_favour_warned:
-    ~ lodge_favour_warned = true
-    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === quayle_favour_done ===
@@ -174,7 +172,7 @@ Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind 
 { doom_threshold_rite:
     Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Harriet, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
 }
 + [Not yet.] -> quayle_not_yet
 + [Vouch for her.] -> quayle_trust_go
@@ -196,7 +194,7 @@ Narrator: You tell her you'll back her, in front of anyone. #verdict:trust
 - deduction_outcome_ded_l_quayle == "missed_guilty" and tide_capped:
     Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_quayle == "missed_guilty":
-    Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The tide comes in hard.
+    Narrator: Prof. Harriet Quayle is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
 }
 { deduction_outcome_ded_l_quayle == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.
@@ -237,7 +235,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_quayle == "wrong_guilty" and tide_capped:
     Narrator: Prof. Harriet Quayle was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
 - deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Narrator: Prof. Harriet Quayle was never one of them, and the tide comes in hard. She won't help you again.
+    Narrator: Prof. Harriet Quayle was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
 }
 { deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.

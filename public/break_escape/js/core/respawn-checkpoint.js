@@ -6,9 +6,12 @@
 // x and y are tile units, as startPosition. It applies only to a load that follows a KO Respawn
 // (the respawn mark, systems/player-health.js) and, when whenGlobal is named, only once that global
 // is set. Without the key, or on any other load, the usual startRoom/startPosition spawn applies.
+// The key may also be a list of such objects: the last one whose whenGlobal holds (no whenGlobal
+// always holds) and whose room exists wins, e.g. a foyer waypoint once the player is inside and a
+// vestry one once he has gone below. A single object works as before.
 // The room layout is still keyed on startRoom; only the first room built and the spawn change.
 
-import { globalIsSet } from './resume-spawn.js';
+import { spawnEntries, whenGlobalHolds } from './resume-spawn.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -22,16 +25,13 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
  */
 export function respawnCheckpointFor(scenario, globals, respawned) {
     if (!respawned) return null;
-    const spec = scenario?.combat?.respawnCheckpoint;
-    if (!isObj(spec) || typeof spec.room !== 'string' || !spec.room || !isNum(spec.x) || !isNum(spec.y)) return null;
-    if (!isObj(scenario?.rooms) || !isObj(scenario.rooms[spec.room])) return null;
-    if (typeof spec.whenGlobal === 'string' && spec.whenGlobal) {
-        const saved = scenario?.savedGlobalVariables;
-        const value = isObj(globals) && spec.whenGlobal in globals ? globals[spec.whenGlobal]
-            : (isObj(saved) ? saved[spec.whenGlobal] : undefined);
-        if (!globalIsSet(value)) return null;
+    let pick = null;
+    for (const spec of spawnEntries(scenario?.combat?.respawnCheckpoint)) {
+        if (typeof spec.room !== 'string' || !spec.room || !isNum(spec.x) || !isNum(spec.y)) continue;
+        if (!isObj(scenario?.rooms) || !isObj(scenario.rooms[spec.room])) continue;
+        if (whenGlobalHolds(spec, scenario, globals)) pick = spec;
     }
-    return { room: spec.room, x: spec.x, y: spec.y };
+    return pick ? { room: pick.room, x: pick.x, y: pick.y } : null;
 }
 
 /**

@@ -23,7 +23,7 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat].freeze
+                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze

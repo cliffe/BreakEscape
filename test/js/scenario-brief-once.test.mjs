@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../public/break_escape/js/utils/scenario-brief.js'), 'utf8');
-const { shouldShowBriefPopup, recordScenarioBriefShown } =
+const { shouldShowBriefPopup, recordScenarioBriefShown, briefSuppressedByGlobal } =
     await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
 test('"once": shown on a first start, not once the save says it was shown', () => {
@@ -52,4 +52,13 @@ test('recording offline only marks the page state', () => {
     const win = { gameState: {} };
     assert.equal(recordScenarioBriefShown(win), null);
     assert.equal(win.gameState.scenarioBriefShown, true);
+});
+
+test('skip_brief_popup_if_global: any truthy named global keeps the brief in the Notepad only', () => {
+    const sc = { skip_brief_popup_if_global: 'lodge_fed_below' };
+    assert.equal(briefSuppressedByGlobal(sc, { lodge_fed_below: true }), true);
+    assert.equal(briefSuppressedByGlobal(sc, { lodge_fed_below: false }), false);
+    assert.equal(briefSuppressedByGlobal(sc, undefined), false);
+    assert.equal(briefSuppressedByGlobal({ skip_brief_popup_if_global: ['a', 'b'] }, { b: 1 }), true);
+    assert.equal(briefSuppressedByGlobal({}, { lodge_fed_below: true }), false, 'no field, no change');
 });

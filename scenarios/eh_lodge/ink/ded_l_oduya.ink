@@ -32,7 +32,7 @@ VAR ded_l_oduya_named = false
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR lodge_got_umbrella = false
-VAR lodge_favour_warned = false // Synced scenario global: the favour warning shows on the first ask anywhere, alike in all five
+VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR oduya_asked = false
 VAR oduya_given = false
 VAR oduya_met = false
@@ -128,10 +128,8 @@ Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
 ~ oduya_asked = true
 Delphine Oduya: You could, as it happens. My umbrella is on a hook in the cloakroom, and I'd rather not queue at the hatch.
 Delphine Oduya: It's raining on the harbour front, and the shop is three streets away.
-{ not lodge_favour_warned:
-    ~ lodge_favour_warned = true
-    Narrator: Think before you fetch it. Do a favour for one of the circle, and there'll be one more robe waiting below.
-}
+~ lodge_favour_warned = true
+Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
 
 === oduya_favour_done ===
@@ -165,7 +163,7 @@ Delphine Oduya: If he asks you, say I'm known here. That's all he needs to hear.
 { doom_threshold_rite:
     Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the circle has one more voice. The water can't rise any higher.
 - else:
-    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the tide comes in hard.
+    Narrator: Vouching is your call on Delphine, and it's final. If she's one of the circle, she walks into it, and the tide comes in harder than for a wrong name.
 }
 + [Not yet.] -> oduya_not_yet
 + [Vouch for her.] -> oduya_trust_go
@@ -187,7 +185,7 @@ Narrator: You tell her you'll speak for her to anyone who asks. #verdict:trust
 - deduction_outcome_ded_l_oduya == "missed_guilty" and tide_capped:
     Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The water can't rise any higher, but the circle has one more voice.
 - deduction_outcome_ded_l_oduya == "missed_guilty":
-    Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The tide comes in hard.
+    Narrator: Delphine Oduya is one of the circle, and you've just vouched for her. The tide jumps a foot and a half.
 }
 { deduction_outcome_ded_l_oduya == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.
@@ -228,7 +226,7 @@ Narrator: You tell her what you've found. #verdict:accuse
 - deduction_outcome_ded_l_oduya == "wrong_guilty" and tide_capped:
     Narrator: Delphine Oduya was never one of them. The water can't rise any higher, but the circle has heard. She won't help you again.
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
-    Narrator: Delphine Oduya was never one of them, and the tide comes in hard. She won't help you again.
+    Narrator: Delphine Oduya was never one of them. The circle has heard, and the tide jumps over a foot. She won't help you again.
 }
 { deduction_outcome_ded_l_oduya == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
     Narrator: Getting every call right is off the table now. The rest still count.

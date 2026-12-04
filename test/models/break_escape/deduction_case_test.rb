@@ -94,6 +94,61 @@ module BreakEscape
       assert_not plain.key?('showMarked')
     end
 
+    # Icon board (plan 2.4): boardView and countTip describe how the client draws clues it already sees, so they join
+    # PUBLIC_KEYS; clues, slots and profiles pass whole, so icon and short ride along. Sources stay withheld.
+    test 'the public view carries boardView and countTip (even false and text) and omits them when absent' do
+      [['icons', true], ['text', false]].each do |view_name, tip|
+        s = case_scenario
+        s['social']['deduction'].merge!('boardView' => view_name, 'countTip' => tip)
+        game = create(s)
+        view = game.send(:deduction_public_view, game.deduction_config)
+        assert_equal view_name, view['boardView']
+        assert view.key?('countTip'), 'countTip false must reach the client'
+        assert_equal tip, view['countTip']
+      end
+      plain = create(case_scenario).then { |g| g.send(:deduction_public_view, g.deduction_config) }
+      assert_not plain.key?('boardView')
+      assert_not plain.key?('countTip')
+      assert_includes DeductionCase::PUBLIC_KEYS, 'boardView'
+      assert_includes DeductionCase::PUBLIC_KEYS, 'countTip'
+    end
+
+    test 'icon, short and the new nudge value ride along in the public view, and the sources stay withheld' do
+      s = case_scenario
+      d = s['social']['deduction']
+      d['nudge'] = 'afterTip'
+      d['boardView'] = 'icons'
+      d['clues']['clue_motive'].merge!('icon' => 'keypad', 'short' => 'Motive')
+      d['slots'][0].merge!('icon' => 'slot-where', 'short' => 'Where')
+      d['profiles'][0]['icon'] = 'sigil'
+      d['stakes']['onRightGuilty'] << { 'type' => 'set_global', 'key' => 'leak_probe_onRight', 'value' => true }
+      game = create(s)
+      view = game.send(:deduction_public_view, game.deduction_config)
+      assert_equal 'afterTip', view['nudge']
+      assert_equal %w[keypad Motive], view['clues']['clue_motive'].values_at('icon', 'short')
+      assert_equal %w[slot-where Where], view['slots'][0].values_at('icon', 'short')
+      assert_equal 'sigil', view['profiles'][0]['icon']
+      # what stays on the server is still on the server
+      %w[solution onEarn onClose escalation allowEarly favourGrants].each { |k| assert_not view.key?(k), "#{k} must stay server-side" }
+      assert_not view['stakes'].key?('onRightGuilty')
+      assert_not view['stakes'].key?('twistNote')
+      json = view.to_json
+      %w[leak_probe_onRight a_key_sighted closed_x].each { |probe| assert_not_includes json, probe }
+      # the client case (the answer view) is unchanged by the new keys
+      assert_equal %w[closed disclosed earned fadedEarned favours finished outcomes retry verdicts],
+                   game.deduction_client_case.keys.sort
+    end
+
+    test 'doom sources are not in the doom public view the board draws its tide chip from' do
+      cfg = { 'label' => 'Tide', 'max' => 100, 'start' => 10,
+              'sources' => { 'wrong_call' => { 'amount' => 27, 'reason' => 'secret source' } },
+              'thresholds' => [{ 'id' => 't1', 'at' => 50, 'label' => 'High', 'actions' => [{ 'type' => 'set_global', 'key' => 'x', 'value' => true }] }] }
+      view = BreakEscape::Game.doom_public_view(cfg)
+      assert_not view.key?('sources')
+      assert_not_includes view.to_json, 'secret source'
+      assert_not view['thresholds'].first.key?('actions')
+    end
+
     # Guard: every social.deduction key the schema allows is either sent to the browser (PUBLIC_KEYS, or a
     # nested whitelist) or named here as server-only with its reason. A new key that is neither fails this
     # test, so a client-read key cannot be silently dropped (showMarked, verdictBeat).

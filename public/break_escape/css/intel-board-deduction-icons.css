@@ -1,0 +1,406 @@
+/* Intel board, deduction mode, the icon view (ICON_BOARD_PLAN packet B1). Linked at run time beside
+   intel-board-deduction.css; every selector starts with .ded-root, so no other screen changes.
+   Pixel art only: PNG frames and badges, 2px solid borders, no rounded corners, shadows or gradients.
+   The icon size is ONE variable (--ded-icon-size); the tile frame follows it (icon + 4px padding + 2px border). */
+
+.ded-root {
+    --ded-icon-size: 32px; /* the one icon size, matching the 32 px art at 1x; the 48 px art change (owner, 3 Dec) sets 48 */
+    --ded-tile-size: calc(var(--ded-icon-size) + 12px);
+    --ded-badge-size: 16px;
+    --ded-name-col: minmax(112px, 148px);
+    --ded-mark-col: max-content;
+    --ded-ink: #2a2118;
+    --ded-edge: #5a4632;
+    --ded-paper: #fffaf0;
+    --ded-accent: #b8362e;
+}
+
+.ded-root .ded-icons { display: flex; flex-direction: column; gap: 12px; }
+.ded-root .ded-icons img { image-rendering: pixelated; }
+
+/* Visually hidden text that screen readers and bridges still read; Words mode shows it. */
+.ded-root .ded-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.ded-root .ded-words-on .ded-sr.ded-rowfull-text,
+.ded-root .ded-icons.ded-words-on .ded-radio-word {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+}
+
+.ded-root .ded-icons .ded-radio-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---- the toolbar ---- */
+.ded-root .ded-iconbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.ded-root .ded-tidechip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-right: auto;
+    padding: 2px 8px;
+    min-height: 44px;
+    box-sizing: border-box;
+    background: var(--ded-paper);
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+}
+
+.ded-root .ded-tidechip .ded-chip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-tidechip.is-moving { animation: ded-flash 600ms steps(3) 1; }
+.ded-root .ded-tidechip.is-crossed { border-color: var(--ded-accent); animation: ded-flash 900ms steps(4) 1; }
+.ded-root .ded-tide-cross { border: 2px solid var(--ded-accent); padding: 0 4px; color: var(--ded-accent); }
+
+.ded-root .ded-words-btn[aria-pressed="true"],
+.ded-root .ded-info-btn[aria-expanded="true"] { background: var(--ded-ink); color: var(--ded-paper); }
+
+.ded-root .ded-info {
+    padding: 8px 12px;
+    background: var(--ded-paper);
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+}
+
+/* ---- the key ---- */
+.ded-root .ded-key {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    padding: 8px 12px;
+    background: #f4ecd8;
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+}
+
+.ded-root .ded-key-head { display: flex; align-items: center; gap: 8px; }
+.ded-root .ded-key-title { margin: 0; }
+.ded-root .ded-keybar,
+.ded-root .ded-key-close { display: none; }
+
+.ded-root .ded-bulb {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+}
+.ded-root .ded-bulb .ded-bulb-img { width: var(--ded-icon-size); height: var(--ded-icon-size); opacity: 0.55; }
+.ded-root .ded-bulb.is-lit .ded-bulb-img { opacity: 1; }
+.ded-root .ded-bulb:focus-visible,
+.ded-root .ded-icons .ded-cell:focus-visible,
+.ded-root .ded-keybar:focus-visible,
+.ded-root .ded-stamp:focus-visible { outline: 2px solid var(--ded-accent); outline-offset: 2px; }
+
+.ded-root .ded-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.ded-root .ded-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    min-height: 44px;
+    box-sizing: border-box;
+    background: var(--ded-paper);
+    border: 2px solid var(--ded-edge);
+}
+.ded-root .ded-chip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-chip-ready.is-new { animation: ded-flash 700ms steps(3) 1; }
+
+.ded-root .ded-keyline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 6px 0;
+    padding: 2px 4px;
+    border: 2px solid transparent;
+}
+.ded-root .ded-keyline.is-fit { border-color: var(--ded-accent); }
+.ded-root .ded-keybadge { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-keyname { min-width: 72px; }
+.ded-root .ded-alts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ded-root .ded-alt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ded-root .ded-join { color: #4a3d2e; }
+.ded-root .ded-anyof { display: inline-flex; align-items: center; gap: 4px; padding: 0 4px; border-left: 2px solid var(--ded-edge); border-right: 2px solid var(--ded-edge); }
+
+.ded-root .ded-keyframe,
+.ded-root .ded-nochip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: 0 0 auto;
+}
+.ded-root .ded-keyframe {
+    width: var(--ded-tile-size);
+    height: var(--ded-tile-size);
+    background: url('../assets/icons/deduction/tile-found.png') center / 100% 100% no-repeat;
+}
+/* the "no" chip: its edge is drawn in the PNG (no baked word; the word is DOM text); no CSS radius */
+.ded-root .ded-nochip {
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    border-radius: 0;
+    background: url('../assets/icons/deduction/chip-no.png') center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+}
+.ded-root .ded-no-word { font-size: 16px; line-height: 24px; color: var(--ded-paper); white-space: nowrap; image-rendering: pixelated; }
+.ded-root .ded-glyph { position: relative; display: inline-flex; width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-glyph-img,
+.ded-root .ded-glyph-slash { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-glyph-slash { position: absolute; inset: 0; }
+.ded-root .ded-cap { display: none; font-size: 16px; line-height: 16px; max-width: 64px; overflow-wrap: anywhere; text-align: center; }
+.ded-root .ded-words-on .ded-cap { display: block; }
+.ded-root .ded-term { display: inline-flex; flex-direction: column; align-items: center; }
+.ded-root .ded-term-has .ded-keyframe,
+.ded-root .ded-term-marked .ded-keyframe { margin: 0; }
+.ded-root .ded-term-marked { flex-direction: row; gap: 4px; }
+
+/* ---- supply pips ---- */
+.ded-root .ded-supply { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px; }
+.ded-root .ded-icons .ded-pips { display: inline-flex; gap: 2px; }
+.ded-root .ded-icons .ded-pip { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid var(--ded-edge); background: transparent; }
+.ded-root .ded-icons .ded-pip.ded-pip-on { background: var(--ded-ink); }
+.ded-root .ded-supply .ded-badge { position: absolute; top: 0; right: 0; }
+.ded-root .ded-supply-done { outline: 2px solid var(--ded-edge); outline-offset: -2px; }
+.ded-root .ded-key-supply { display: none; }
+
+/* ---- the board: column heads and rows share one grid ---- */
+.ded-root .ded-colheads,
+.ded-root .ded-cards.ded-cards-icons .ded-card {
+    display: grid;
+    grid-template-columns: var(--ded-cols);
+    column-gap: 8px;
+    align-items: start;
+}
+
+.ded-root .ded-colheads { padding: 0 12px; }
+.ded-root .ded-colhead { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.ded-root .ded-colhead-top { display: flex; align-items: center; gap: 4px; }
+.ded-root .ded-slot-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+.ded-root .ded-supply-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.ded-root .ded-colhead-done .ded-slot-short { text-decoration: underline; }
+
+.ded-root .ded-cards.ded-cards-icons { display: flex; flex-direction: column; gap: 8px; }
+.ded-root .ded-cards.ded-cards-icons .ded-card { position: relative; }
+.ded-root .ded-icon-row .ded-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ded-root .ded-icon-row .ded-role { display: none; }
+.ded-root .ded-words-on .ded-icon-row .ded-role { display: block; }
+.ded-root .ded-icon-row .ded-headshot { width: 48px; height: 48px; background-size: 48px 48px; }
+.ded-root .ded-icon-row .ded-headshot[data-frame="headshot"] { background-size: 48px 48px !important; }
+.ded-root .ded-tilegroup { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; }
+.ded-root .ded-slot-mini { display: none; width: 16px; height: 16px; }
+
+/* a full row: the lock drawn in its corner, and a heavier edge */
+.ded-root .ded-card-full { border-color: var(--ded-ink); }
+.ded-root .ded-rowfull { position: absolute; top: -2px; right: -2px; width: var(--ded-icon-size); height: var(--ded-icon-size); } /* the PNG is shown at 1x, never scaled in between */
+.ded-root .ded-cards-icons .ded-card.is-pulse { animation: ded-flash 900ms steps(4) 1; outline: 2px solid var(--ded-accent); outline-offset: 2px; }
+
+/* ---- tiles ---- */
+.ded-root .ded-cards-icons .ded-cell {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: var(--ded-tile-size);
+    height: var(--ded-tile-size);
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    border: 0;
+    background: transparent center / 100% 100% no-repeat;
+    color: var(--ded-ink);
+    cursor: pointer;
+    font: inherit;
+    image-rendering: pixelated;
+}
+.ded-root .ded-icons .ded-cell-shown { background-image: url('../assets/icons/deduction/tile-found.png') !important; }
+.ded-root .ded-icons .ded-cell-hidden { background-image: url('../assets/icons/deduction/tile-unknown.png') !important; }
+.ded-root .ded-icons .ded-cell-destroyed { background-image: url('../assets/icons/deduction/tile-destroyed.png') !important; }
+.ded-root .ded-icons .ded-cell .ded-q { font-size: 16px; line-height: 16px; color: #6b5a47; }
+.ded-root .ded-icons .ded-cell .ded-badge { position: absolute; top: -4px; right: -4px; width: var(--ded-badge-size); height: var(--ded-badge-size); }
+.ded-root .ded-icons .ded-cell .ded-badge ~ .ded-badge { top: auto; bottom: -4px; }
+.ded-root .ded-icons .ded-cell.is-fit { outline: 2px solid var(--ded-accent); outline-offset: 1px; }
+.ded-root .ded-words-on .ded-cell { margin-bottom: 20px; }
+.ded-root .ded-words-on .ded-cell .ded-cap { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); width: 64px; }
+
+.ded-root .ded-fits {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    border: 2px solid var(--ded-accent);
+    background: var(--ded-paper);
+    color: var(--ded-accent);
+}
+.ded-root .ded-fits.just-fit { animation: ded-flash 700ms steps(3) 1; }
+
+/* ---- marks ---- */
+.ded-root .ded-markcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ded-root .ded-icon-row .ded-radios { margin: 0; gap: 4px; flex-wrap: nowrap; }
+.ded-root .ded-icon-row .ded-radio { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; }
+.ded-root .ded-icons .ded-radio .ded-radio-icon { width: var(--ded-icon-size); height: var(--ded-icon-size); image-rendering: pixelated; }
+.ded-root .ded-icons .ded-radio.is-on { border-width: 2px; }
+.ded-root .ded-icons .ded-radio.is-on::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; background: var(--ded-accent); border: 2px solid var(--ded-paper); box-sizing: border-box; }
+.ded-root .ded-icons .ded-profile-pick { flex-wrap: wrap; }
+.ded-root .ded-icons .ded-popover .ded-radio-word { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+.ded-root .ded-icons .ded-reason .ded-glyph { flex: 0 0 auto; }
+
+.ded-root .ded-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+    box-sizing: border-box;
+    background: var(--ded-paper);
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+    font: inherit;
+    cursor: pointer;
+}
+.ded-root .ded-stamp.ded-bad { border-color: var(--ded-accent); }
+.ded-root .ded-stamp-noun { text-transform: none; }
+
+/* ---- the result strip ---- */
+.ded-root .ded-strip {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    background: var(--ded-paper);
+    border: 2px solid var(--ded-edge);
+}
+.ded-root .ded-strip[hidden] { display: none; }
+.ded-root .ded-leaves { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ded-root .ded-leaf { position: relative; display: inline-flex; align-items: center; gap: 4px; }
+.ded-root .ded-leaf-F .ded-glyph,
+.ded-root .ded-leaf-F .ded-ic { opacity: 0.6; }
+.ded-root .ded-leaf-F { border-bottom: 2px solid var(--ded-accent); }
+.ded-root .ded-leaf .ded-badge { position: absolute; top: -4px; right: -4px; }
+.ded-root .ded-leaf-U .ded-keyframe { background-image: url('../assets/icons/deduction/tile-unknown.png'); }
+.ded-root .ded-icons .ded-bycount { display: inline-flex; align-items: center; gap: 2px; }
+.ded-root .ded-icons .ded-bycount .ded-badge { position: static; }
+.ded-root .ded-icons .ded-bycount .ded-cap { display: block; max-width: none; }
+.ded-root .ded-broke { display: inline-flex; align-items: center; gap: 4px; }
+.ded-root .ded-tide-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ded-root .ded-chip-tide .ded-chip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); }
+
+/* ---- the count tip ---- */
+.ded-root .ded-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--ded-paper);
+    border: 2px solid var(--ded-accent);
+}
+.ded-root .ded-tip .ded-line { flex: 1 1 auto; margin: 0; }
+.ded-root .ded-tip-ic { width: var(--ded-icon-size); height: var(--ded-icon-size); flex: 0 0 auto; }
+
+/* ---- the tile label popover (phone and keyboard) ---- */
+.ded-root .ded-tilepop {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 100%;
+    z-index: 7;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    background: var(--ded-paper);
+    color: var(--ded-ink);
+    border: 2px solid var(--ded-edge);
+}
+.ded-root .ded-tilepop-text { flex: 1 1 auto; }
+
+@keyframes ded-flash {
+    0% { background-color: #e9dcc0; }
+    50% { background-color: #fff3c4; }
+    100% { background-color: var(--ded-paper); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ded-root .ded-tidechip.is-moving,
+    .ded-root .ded-tidechip.is-crossed,
+    .ded-root .ded-chip-ready.is-new,
+    .ded-root .ded-fits.just-fit,
+    .ded-root .ded-cards-icons .ded-card.is-pulse { animation: none; }
+}
+
+/* ---- phone: the key is a sticky bar of badges (tap opens the sheet); rows are cards ---- */
+@media (max-width: 699px) {
+    .ded-root .ded-body:has(> .ded-icons) { padding: 8px 16px 16px; }
+    .ded-root .ded-colheads { display: none; }
+    .ded-root .ded-key { padding: 0; border: 0; background: transparent; }
+    .ded-root .ded-keybar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 44px;
+        padding: 4px 8px;
+        box-sizing: border-box;
+        background: #f4ecd8;
+        color: var(--ded-ink);
+        border: 2px solid var(--ded-edge);
+        font: inherit;
+        cursor: pointer;
+    }
+    /* The open sheet fills the board (absolute, inset 0). A sticky parent would be its containing block and clamp it to the
+       bar's own height, so the key stays in the flow while it is open. */
+    .ded-root .ded-key.is-open { position: static; }
+    .ded-root .ded-key-body { display: none; }
+    .ded-root .ded-key.is-open .ded-key-body {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 8;
+        overflow-y: auto;
+        padding: 16px;
+        background: #f4ecd8;
+        box-sizing: border-box;
+    }
+    .ded-root .ded-key.is-open .ded-key-close { display: inline-flex; margin-top: 8px; }
+    .ded-root .ded-key-supply { display: block; }
+    .ded-root .ded-key-supply-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
+    .ded-root .ded-key-supply-slot .ded-slot-mini { display: inline-block; }
+    .ded-root .ded-cards.ded-cards-icons .ded-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .ded-root .ded-icon-row .ded-card-head { flex: 1 1 100%; }
+    .ded-root .ded-tilegroup { flex: 0 1 auto; flex-wrap: nowrap; align-items: center; }
+    .ded-root .ded-tilegroup .ded-slot-mini { display: inline-block; }
+    .ded-root .ded-tilepop { left: 0; right: 0; }
+    .ded-root .ded-markcell { flex: 1 1 100%; }
+    .ded-root .ded-icon-row .ded-radios { flex-wrap: wrap; }
+}
