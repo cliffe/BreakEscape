@@ -10,7 +10,7 @@
  *   policy 'stand-still'           the player does nothing
  *   policy 'punch-spam'            the player walks next to the NPC first, then presses F every 140 ms
  *   policy 'punch-spam-approach'   the player presses F every 140 ms from the start, while walking in
- *   policy 'block-punish'          Q is held through each swing; once the swing is over, two punches, then Q again
+ *   policy 'block-punish'          the player walks next to the NPC first, then Q is held through each swing; once the swing is over, two punches, then Q again
  * It reports swing opportunities (a swing begun with the player within 48 px), hits taken (player HP
  * drops, split into full hits and blocked hits), hits landed (NPC HP drops), swings cancelled (a swing
  * that ended before its windup time), hits taken per minute, fps, and why it stopped.
@@ -70,7 +70,7 @@ export const combatBridge = {
         };
         const walk = () => window.__test.moveToNear(npcId, { timeoutMs: 20000 }).catch(() => null);
         let walking = null;
-        if (policy === 'punch-spam') await walk();
+        if (policy === 'punch-spam' || policy === 'block-punish') await walk(); // block-punish needs the NPC in reach too
         else if (policy === 'punch-spam-approach') walking = walk();
 
         const t0 = performance.now();

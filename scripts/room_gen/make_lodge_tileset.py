@@ -27,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_uni_tileset import hashxy, shade  # noqa: E402
-from make_aes_tileset import base_walls, paint_floor, paint_line, paint_wear, floor_at  # noqa: E402
+from make_aes_tileset import base_walls, paint_floor, paint_line, paint_wear, floor_at, split_wide  # noqa: E402
 from make_m09_tileset import paint_stain  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,6 +48,12 @@ STEPS_WALLS = dict(back=(98, 118, 118), side=(88, 108, 108), mortar=(112, 134, 1
                    brand=(70, 104, 96), skirting=(70, 88, 90), skirting_dark=(54, 70, 72))
 CROFT_WALLS = dict(back=(92, 112, 114), side=(82, 102, 106), mortar=(108, 132, 134),
                    brand=(64, 112, 104), skirting=(66, 84, 88), skirting_dark=(52, 68, 72))
+HARBOUR_WALLS = dict(back=(96, 112, 130), side=(84, 100, 118), mortar=(112, 128, 146),
+                     brand=(128, 144, 156), skirting=(58, 88, 112), skirting_dark=(42, 66, 90))
+PORCH_WALLS = dict(back=(112, 118, 120), side=(98, 106, 110), mortar=(86, 94, 98),
+                   brand=(150, 150, 140), skirting=(78, 84, 88), skirting_dark=(58, 62, 66))
+CAVE_WALLS = dict(back=(48, 96, 88), side=(40, 84, 78), mortar=None,
+                  brand=(70, 120, 110), skirting=(30, 76, 68), skirting_dark=(24, 62, 56))
 
 
 # --- floor textures -----------------------------------------------------------
@@ -121,9 +127,36 @@ def wet_stone_pixel(x, y):
 
 
 def croft_stone_pixel(x, y):
-    c = flag_pixel(x, y, base=(124, 150, 148), seam=(84, 110, 112))
+    c = flag_pixel(x, y, base=(124, 150, 148), seam=(104, 132, 134))
     if hashxy(x * 3 + 2, y * 7) % 8 == 0:
         c = shade(c, 0.92)
+    return c
+
+
+def cobble_pixel(x, y):
+    """Wet harbour cobbles: rounded 14 x 10 setts, offset courses, dark wet seams, a blue sheen."""
+    course = y // 10
+    xo = x + (7 if course % 2 else 0)
+    if y % 10 == 0 or xo % 14 == 0:
+        return (60, 78, 104)
+    m = hashxy(xo // 14, course) % 5
+    base = ((112, 122, 128), (104, 116, 126), (118, 124, 126), (108, 120, 132), (100, 112, 122))[m]
+    if hashxy(x, y) % 17 == 0:
+        base = shade(base, 1.12)           # wet glint
+    return base
+
+
+def porch_flag_pixel(x, y):
+    return flag_pixel(x, y, base=(128, 134, 134), seam=(84, 90, 92))
+
+
+def cave_rock_pixel(x, y):
+    """Wet cave rock: broken dark slabs, green slick."""
+    c = flag_pixel(x, y, base=(78, 96, 94), seam=(40, 54, 54))
+    if hashxy(x * 3 + 1, y * 5 + 2) % 7 == 0:
+        c = shade(c, 0.85)
+    if hashxy(x // 4, y // 4) % 9 == 0:
+        c = (c[0] - 6, c[1] + 10, c[2] + 2)
     return c
 
 
@@ -231,7 +264,7 @@ def paint_waves(op, cx, cy, rx, ry, width=320):
                 op[x, yy] = (*((58, 138, 122) if (x // 8) % 2 else (88, 168, 148)), 255)
 
 
-def paint_frieze(img, width=320):
+def paint_frieze(img, width=320, pillars=(70, 160, 250)):
     """Undercroft: a carved frieze of waves and fish-scales in the back-wall face (y 18-34) and
     painted pillars (two-tone shafts with capitals) between, all in the wall face (G3: no solids)."""
     op = img.load()
@@ -250,7 +283,7 @@ def paint_frieze(img, width=320):
                     op[x, y] = (46, 92, 100, 255)
                 elif px in (3, 4) and r % 2 == 1:
                     op[x, y] = (110, 142, 136, 255)
-    for px in (70, 160, 250):                                 # painted pillars
+    for px in pillars:                                        # painted pillars
         for y in range(36, 58):
             for x in range(px - 7, px + 8):
                 lit = x < px - 2
@@ -347,19 +380,62 @@ def steps_sheet():
     return img
 
 
-def undercroft_sheet():
-    img = paint_floor(base_walls(CROFT_WALLS), croft_stone_pixel, shadow=0.86)
-    paint_frieze(img)
+def quay_sheet():
+    """The quay (20x10, outdoors, night): wet cobbles, a granite kerb along the south edge, black
+    harbour water beyond it with three moored hulls (decal; the builder's collision keeps the
+    player on the cobbles)."""
+    W = 640
+    img = paint_floor(base_walls(HARBOUR_WALLS, width=W), cobble_pixel, width=W, shadow=0.9)
     op = img.load()
-    # the brine channel from the font (192,112) across the floor to the culvert pool, SE
-    paint_runnel(op, [(200, 128), (222, 162), (246, 196), (262, 226)], w=4)
-    # the culvert pool: dressed-stone rim then green sea water (Dagon's stand, reserved 96x96)
-    paint_ellipse(op, 258, 250, 40, 34, lambda x, y: (40, 108, 100) if (x // 4 + y // 4) % 2 else (52, 124, 112),
-                  edge=(128, 156, 148))
-    paint_waves(op, 192, 128, 74, 58)                   # waves and flagstones round the font
-    paint_waves(op, 258, 250, 34, 26)
-    paint_wear(op, (32, 64, 96, 120), strength=0.94)
-    paint_wear(op, (224, 64, 288, 120), strength=0.94)
+    paint_box(op, (32, 240, 608, 247), lambda x, y: (150, 152, 144) if y < 243 else (104, 108, 104), W)   # the granite kerb
+    paint_box(op, (32, 247, 608, 308), lambda x, y: (14, 24, 34) if (x // 9 + y // 5) % 5 else (22, 36, 48), W)  # black water
+    for cx, cy, rx in ((150, 276, 52), (330, 282, 44), (500, 274, 58)):                   # moored hulls
+        paint_ellipse(op, cx, cy, rx, 11, lambda x, y: (46, 34, 28) if (y // 3) % 2 else (58, 42, 32),
+                      edge=(120, 100, 70), width=W)
+        paint_line(op, cx - rx + 8, cy - 2, cx + rx - 8, cy, c=(30, 24, 22), width=W)
+    paint_wear(op, (32, 150, 220, 230), width=W, strength=0.92)
+    paint_stain(op, 400, 130, 22, 8, width=W, f=0.85)
+    paint_stain(op, 240, 190, 18, 7, width=W, f=0.85)
+    paint_wear(op, (548, 64, 608, 120), width=W)           # the E lane, worn
+    return img
+
+
+def porch_sheet():
+    """The porch (10x10): the chapel's west front. Worn stone flags, a stone step band under the
+    great door (N), a puddle."""
+    img = paint_floor(base_walls(PORCH_WALLS), porch_flag_pixel, shadow=0.92)
+    op = img.load()
+    paint_box(op, (32, 64, 288, 92), lambda x, y: (150, 152, 146) if (x // 24) % 2 else (140, 144, 138))  # the step under the door
+    paint_stain(op, 200, 190, 24, 9, f=0.82)
+    paint_wear(op, (32, 64, 96, 120))
+    return img
+
+
+def culvert_sheet():
+    """The culvert (10x10): wet cave rock, the sea's channel across the floor, a tide line."""
+    img = paint_floor(base_walls(CAVE_WALLS), cave_rock_pixel, shadow=0.85)
+    op = img.load()
+    paint_runnel(op, [(40, 168), (110, 176), (180, 164), (250, 178), (280, 170)], w=9)
+    paint_waves(op, 160, 172, 100, 20)
+    paint_line(op, 32, 40, 288, 42, c=(30, 74, 70))        # the tide line, above head height
+    paint_wear(op, (232, 70, 290, 112), strength=0.94)
+    return img
+
+
+def undercroft_sheet():
+    """The undercroft at 20x10 (640 px, cut into two halves): wet stone, the carved frieze, the
+    sunken font under Dagon at tile (10, 6) as a floor decal (G3: no solid), waves round it, a
+    brine channel from the font to the culvert door (E)."""
+    W = 640
+    img = paint_floor(base_walls(CROFT_WALLS, width=W), croft_stone_pixel, width=W, shadow=0.86)
+    paint_frieze(img, width=W, pillars=(96, 224, 416, 544))
+    op = img.load()
+    paint_runnel(op, [(360, 188), (420, 170), (480, 140), (540, 104), (600, 92)], w=4, width=W)
+    paint_ellipse(op, 320, 204, 60, 34, lambda x, y: (40, 108, 100) if (x // 4 + y // 4) % 2 else (52, 124, 112),
+                  edge=(128, 156, 148), width=W)                        # the sunken font, Dagon's basin
+    paint_waves(op, 320, 200, 120, 52, width=W)
+    paint_wear(op, (32, 64, 96, 120), width=W, strength=0.94)
+    paint_wear(op, (548, 64, 608, 120), width=W, strength=0.94)
     return img
 
 
@@ -373,6 +449,13 @@ SHEETS = {
     "room_lodge_cloakroom": cloakroom_sheet,
     "room_lodge_vestry": vestry_sheet,
     "room_lodge_sea_steps": steps_sheet,
+    "room_lodge_porch": porch_sheet,
+    "room_lodge_culvert": culvert_sheet,
+}
+
+# 640 px sheets, cut into the west and east halves the map's room6 and room18 tilesets point at
+WIDE_SHEETS = {
+    "room_lodge_quay": quay_sheet,
     "room_lodge_undercroft": undercroft_sheet,
 }
 
@@ -383,6 +466,13 @@ def main(only=None):
             continue
         fn().save(OUT_DIR / f"{name}.png")
         print("wrote", name)
+    for name, fn in WIDE_SHEETS.items():
+        if only and name not in only:
+            continue
+        west, east = split_wide(fn())
+        west.save(OUT_DIR / f"{name}_w.png")
+        east.save(OUT_DIR / f"{name}_e.png")
+        print("wrote", name, "(w, e)")
 
 
 if __name__ == "__main__":

@@ -118,3 +118,9 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 No bother. Night, now.
 #exit_conversation
 -> DONE
+
+=== no_answer ===
+// lint: call-knot
+// The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+The line rings and rings. Nobody picks up. #exit_conversation
+-> DONE

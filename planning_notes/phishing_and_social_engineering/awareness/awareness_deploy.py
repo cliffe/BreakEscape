@@ -84,9 +84,18 @@ def mission_name(ep_id):
     raise ValueError(f'no folder name rule for episode id {ep_id!r}')
 
 
-def awareness_block():
-    """The social.awareness block every shell carries."""
-    return {'ruleOfThumb': {'heading': AWARENESS_RULE_OF_THUMB_HEADING, 'text': AWARENESS_RULE_OF_THUMB_TEXT}}
+# Named exceptions to the shared rule (aw4): an episode whose lesson is not an incoming message
+# carries its own wording. test/js/social-awareness-rule-of-thumb.test.mjs lists the same ids.
+AWARENESS_RULE_OF_THUMB_OVERRIDES = {
+    'e15_shadow_it': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
+    'e15_shadow_it_defend': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
+}
+
+
+def awareness_block(episode_id=None):
+    """The social.awareness block every shell carries (episode_id picks a named override, if any)."""
+    text = AWARENESS_RULE_OF_THUMB_OVERRIDES.get(episode_id, AWARENESS_RULE_OF_THUMB_TEXT)
+    return {'ruleOfThumb': {'heading': AWARENESS_RULE_OF_THUMB_HEADING, 'text': text}}
 
 
 def music_block():

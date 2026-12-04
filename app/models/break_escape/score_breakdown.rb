@@ -197,7 +197,8 @@ module BreakEscape
             skipped: counts_by[:skipped],
             share: total.zero? ? 0.0 : (counts_by[:done].to_f / total * 100).round(1)
           },
-          aims: { done: aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' }, total: aims.size },
+          # conclusionCredit: false on a completed task keeps its aim out of objectives_completed, so out of here too
+          aims: { done: aims.count { |a| aim_states.dig(a['aimId'], 'status') == 'completed' && !aim_credit_withheld?(a, task_states) }, total: aims.size },
           result: build_result(globals, facts),
           verified: {
             done: counts_by[:verified_done], total: counts_by[:verified_total],
@@ -210,6 +211,12 @@ module BreakEscape
           raw_task_score: raw,
           mission_scoring: facts[:scoring_mode] || 'tasks'
         }
+      end
+
+      def aim_credit_withheld?(aim, task_states)
+        Array(aim['tasks']).any? do |t|
+          t.is_a?(Hash) && t['conclusionCredit'] == false && task_states.dig(t['taskId'], 'status') == 'completed'
+        end
       end
 
       # 70 x tasks/total + 30 x aims/total, from the stored counters. The default
