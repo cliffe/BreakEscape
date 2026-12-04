@@ -363,7 +363,7 @@ def defend_only(bare=False):
     }
     sc = scenario(
         mission, 'Invoice fraud: the payments inbox',
-        "Awareness episode E1, inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.",
+        "Inbox only. You're covering the payments inbox at Brightwell Foods, before the afternoon payment run. Six messages are waiting: sort them, and report or check anything that doesn't sit right.",
         'Sort the six messages in the payments inbox at the training kiosk.',
         ('payments_inbox_aim', 'Cover the payments inbox', 'Sort the payments inbox at the training kiosk.'),
         ('sort_payments_inbox', 'Sort the payments inbox'),

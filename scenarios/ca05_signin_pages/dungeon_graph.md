@@ -2,7 +2,7 @@
 
 # ca05_signin_pages — Scenario Graph Reference
 
-Awareness episode E5. You're on a training day at Quayholt Insurance. First you play the attacker: research the company, build a look-alike sign-in page from ready-made parts, and send one email carrying its link. Then you swap seats and check the pages that land behind links in a Quayholt inbox. Only the inbox check is scored.
+You're on a training day at Quayholt Insurance. First you play the attacker: research the company, build a look-alike sign-in page from ready-made parts, and send one email carrying its link. Then you swap seats and check the pages that land behind links in a Quayholt inbox. Only the inbox check is scored.
 
 ## Scenario Statistics
 

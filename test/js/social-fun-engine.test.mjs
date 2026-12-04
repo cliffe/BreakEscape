@@ -319,6 +319,7 @@ test('aw6: the report sting plays a sound and the pop; the tally counts phish re
     const tally = () => q('.aw-team-tally');
     assert.ok(tally(), 'tally shown with the skin and immediate feedback');
     assert.equal(tally().textContent, 'Phish stopped for the team: 0');
+    assert.equal(q('.aw-team-tally img, .aw-team-tally svg'), null, '04-3: no tick beside a zero');
     // calls: impostor (phish), real (genuine), on behalf (phish), new starter (genuine); push (phish)
     answer(scene, 'e3_call_gordon_impostor', 'escalate');
     assert.deepEqual(played, ['ui_confirm'], 'the report sting sound');
@@ -327,6 +328,7 @@ test('aw6: the report sting plays a sound and the pop; the tally counts phish re
     assert.ok(q('.tri-card-verdict.aw-report-win'), 'the report pop');
     assert.equal(scene.getTestState().triage.teamTally, 1);
     assert.ok(tally().classList.contains('aw-team-pop'), 'the tally pops when it goes up');
+    assert.ok(q('.aw-team-tally img, .aw-team-tally svg'), '04-3: the tick appears once the tally is above zero');
     answer(scene, 'e3_call_gordon_real', 'escalate'); // a genuine caller escalated: thanked, but no tally
     assert.equal(played.length, 2);
     assert.equal(scene.getTestState().triage.teamTally, 1);

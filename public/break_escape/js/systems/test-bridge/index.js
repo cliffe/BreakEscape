@@ -54,6 +54,7 @@ import { wifiPanelBridge } from './wifi-panel.js';
 import { combatBridge } from './combat.js';
 import { lockStepBridge } from './lock-step.js';
 import { pickLock as pickLockImpl } from './pick-lock.js';
+import { doorNotOpenReason, isConversationMinigame } from './door-reason.js';
 import { throttleFps, unthrottleFps } from './throttle.js';
 // Imported directly rather than read off window: player.js exports this but
 // never assigns it globally. Used only by moveTo's documented off-screen
@@ -1348,6 +1349,9 @@ const bridge = {
                 logAction('enterRoom', { toRoom }, result);
                 return result;
             }
+            // A conversation left open (person-chat, phone-chat) swallows the door click; close it as a
+            // player would. Lock overlays and PC minigames are left alone.
+            if (isConversationMinigame(activeMinigameSummary())) await minigameBridge.close();
             await bridge.moveTo(near.x, near.y, { timeoutMs });
             const clicked = await bridge.interact(door.id, { timeoutMs });
             const open = await waitUntil(() => {
@@ -1377,10 +1381,11 @@ const bridge = {
             }
             if (!open.ok) {
                 const mg = activeMinigameSummary();
-                const result = fail(mg ? 'door-locked' : 'door-did-not-open', {
+                const why = doorNotOpenReason(mg);
+                const result = fail(why.reason, {
                     from, wanted: toRoom, doorway, interact: clicked, activeMinigame: mg,
-                    hint: mg ? 'The door opened a lock: solve it with the lock command, then enter again.'
-                        : 'Clicking the door did not open it. Check drainLog() for why.'
+                    ...(why.details || {}),
+                    hint: why.hint
                 });
                 logAction('enterRoom', { toRoom }, result);
                 return result;

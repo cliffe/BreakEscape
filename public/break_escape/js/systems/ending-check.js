@@ -29,6 +29,16 @@
  * objectives panel ends the mission, and it ends by itself once nothing optional is open.
  * Nothing in the story has to fire again.
  *
+ * Cyber Aware episodes (breakEscapeConfig.missionTitleStyle === 'ca') use the same warning for a
+ * different job (X1). Their mission concludes when the defend round completes, and the debrief
+ * comes after, so the success screen is held (a successScreenHolds entry) until the player has
+ * read the debrief and chosen to end. When the debrief closes, confirmCaEpisodeEnd asks with the
+ * CA copy ("Episode complete", "End the episode" / "Keep looking around"); "Keep looking around"
+ * leaves a panel button "End the episode" (the held-ending mechanism, reason 'ca-episode'), and
+ * ending releases the hold so the screen opens as before. No optional objective list, and
+ * endingCheck:false does not matter: that setting only governs the optional-objective warning.
+ * Other missions never see any of this.
+ *
  * Exposed as window.endingCheck for the modules that have no imports of their own.
  */
 import { displayDashes } from '../utils/display-dashes.js';
@@ -38,6 +48,14 @@ export const HEADING = 'Before the mission ends';
 export const END_LABEL = 'End the mission now';
 export const KEEP_LABEL = 'Keep going';
 export const PANEL_BUTTON_LABEL = 'End the mission';
+
+export const CA_HEADING = 'Episode complete';
+export const CA_BODY = "Look around and talk to anyone you like before you go. End the episode when you're ready.";
+export const CA_END_LABEL = 'End the episode';
+export const CA_KEEP_LABEL = 'Keep looking around';
+export const CA_REASON = 'ca-episode';
+const CA_CLOSED_GLOBAL = '__ca_debrief_closed';     // the debrief has closed and the question was put
+const CA_RELEASED_GLOBAL = '__ca_episode_ended';     // the player chose to end the episode
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 
@@ -169,7 +187,7 @@ export function registerHoldRebuilder(reason, fn) {
 export function _resetEndingCheck() {
     confirmed.clear();
     const g = win()?.gameState?.globalVariables;
-    if (g) delete g[CONFIRMED_GLOBAL];
+    if (g) { delete g[CONFIRMED_GLOBAL]; delete g[CA_CLOSED_GLOBAL]; delete g[CA_RELEASED_GLOBAL]; }
     held = null;
     watching = false;
     showing = null;
@@ -320,7 +338,7 @@ export function endHeldEnding() {
     held = null;
     writeHeldRecord(null);   // the hold is spent: a reload now must not restore it
     // The player asked to end it (or nothing optional is left): do not ask a second time.
-    confirmTasks(openOptionalObjectives().map((o) => o.taskId));
+    if (reason !== CA_REASON) confirmTasks(openOptionalObjectives().map((o) => o.taskId));
     console.log(`[ending-check] ending the held ${reason} ending`);
     try {
         const out = proceed();
@@ -337,11 +355,73 @@ function watchObjectives(manager = win()?.objectivesManager) {
     if (watching || !manager?.addListener) return;
     watching = true;
     manager.addListener(() => {
-        if (held && openOptionalObjectives(manager).length === 0) endHeldEnding();
+        if (held && held.reason !== CA_REASON && openOptionalObjectives(manager).length === 0) endHeldEnding();
     });
 }
 
-function openModal(open, done) {
+// ── Cyber Aware episodes (X1) ─────────────────────────────────────────────────────────────
+
+/** True for a Cyber Aware episode game (mission.json "title_style": "ca"). */
+export function isCaEpisode(config = win()?.breakEscapeConfig) {
+    return config?.missionTitleStyle === 'ca';
+}
+
+/** True once the player has chosen to end the episode (saved, so a reload keeps it). */
+export function caEpisodeEnded() {
+    return win()?.gameState?.globalVariables?.[CA_RELEASED_GLOBAL] === true;
+}
+
+/** Whether a CA episode is still waiting for the player to end it (the success screen's hold reads this, systems/episode-starter.js). */
+export function caEpisodeHeld(config = win()?.breakEscapeConfig) {
+    return isCaEpisode(config) && !caEpisodeEnded();
+}
+
+function releaseCaEpisode() {
+    const g = win()?.gameState?.globalVariables;
+    if (g) g[CA_RELEASED_GLOBAL] = true;
+}
+
+function holdCaEnding() {
+    return holdEnding(() => { releaseCaEpisode(); }, { reason: CA_REASON });
+}
+
+/**
+ * The debrief has closed (Finish, or the kiosk closed after it): ask the player to end the
+ * episode. Does nothing outside a CA episode, once it is ended, while it is already held (the
+ * panel button is there) or while the question is up. Resolves true when the episode ended,
+ * false otherwise.
+ */
+export function confirmCaEpisodeEnd(deps = {}) {
+    if (!caEpisodeHeld(deps.config) || held || showing || typeof document === 'undefined') return Promise.resolve(false);
+    const g = win()?.gameState?.globalVariables;
+    if (g) g[CA_CLOSED_GLOBAL] = true;
+    const copy = { heading: CA_HEADING, body: CA_BODY, end: CA_END_LABEL, keep: CA_KEEP_LABEL };
+    showing = new Promise((resolve) => {
+        finishOpen = openModal([], (endNow) => {
+            showing = null;
+            finishOpen = null;
+            if (endNow) releaseCaEpisode();
+            else holdCaEnding();
+            console.log(`[ending-check] ca-episode: ${endNow ? 'end the episode' : 'keep looking around'}`);
+            resolve(endNow);
+        }, copy);
+    });
+    return showing;
+}
+
+/** On load: a CA player who had closed the debrief and not ended gets the panel button back. */
+export function restoreCaEpisodeHold(deps = {}) {
+    if (held || !caEpisodeHeld(deps.config)) return false;
+    if (win()?.gameState?.globalVariables?.[CA_CLOSED_GLOBAL] !== true) return false;
+    return holdCaEnding();
+}
+
+/** The label of the panel button for the held ending: CA says "End the episode". */
+export function heldEndingLabel() {
+    return held?.reason === CA_REASON ? CA_END_LABEL : PANEL_BUTTON_LABEL;
+}
+
+function openModal(open, done, copy = null) {
     const doc = document;
     const overlay = doc.createElement('div');
     overlay.id = ENDING_CHECK_ID;
@@ -361,14 +441,14 @@ function openModal(open, done) {
     closeBtn.type = 'button';
     closeBtn.id = 'ending-check-close';
     closeBtn.className = 'game-modal-close';
-    closeBtn.setAttribute('aria-label', KEEP_LABEL);
+    closeBtn.setAttribute('aria-label', copy?.keep || KEEP_LABEL);
     closeBtn.textContent = '\u00d7';
     dialog.appendChild(closeBtn);
 
     const title = doc.createElement('h1');
     title.id = 'ending-check-title';
     title.className = 'game-display-title ending-check-heading';
-    title.textContent = displayDashes(HEADING);
+    title.textContent = displayDashes(copy?.heading || HEADING);
     dialog.appendChild(title);
 
     // Everything between the title and the buttons scrolls inside the frame.
@@ -378,7 +458,7 @@ function openModal(open, done) {
 
     const intro = doc.createElement('p');
     intro.className = 'ending-check-intro game-confirm-message';
-    intro.textContent = displayDashes(introText(open.length));
+    intro.textContent = displayDashes(copy ? copy.body : introText(open.length));
     content.appendChild(intro);
 
     // The intro already says they are optional, so a scenario's own "Optional:" lead-in is dropped
@@ -386,13 +466,13 @@ function openModal(open, done) {
     const list = doc.createElement('ul');
     list.className = 'ending-check-list';
     const extra = [];
-    open.forEach((o, i) => {
+    (copy ? [] : open).forEach((o, i) => {
         const li = doc.createElement('li');
         li.textContent = displayDashes(plainTitle(o.title));
         if (i >= LIST_VISIBLE) { li.hidden = true; extra.push(li); }
         list.appendChild(li);
     });
-    content.appendChild(list);
+    if (!copy) content.appendChild(list);
     let more = null;
     if (extra.length) {
         // A long list shows its first few and folds the rest behind a toggle.
@@ -416,7 +496,7 @@ function openModal(open, done) {
     const ask = doc.createElement('p');
     ask.className = 'ending-check-ask game-confirm-message';
     ask.textContent = 'End the mission now, or keep going?';
-    content.appendChild(ask);
+    if (!copy) content.appendChild(ask);
 
     const row = doc.createElement('div');
     row.className = 'game-confirm-buttons ending-check-buttons';
@@ -446,8 +526,8 @@ function openModal(open, done) {
         return b;
     };
     // Keep going is first and has the focus: Enter or Esc never ends the mission by accident.
-    const keep = button('ending-check-keep', KEEP_LABEL, true, false);
-    const endBtn = button('ending-check-end', END_LABEL, false, true);
+    const keep = button('ending-check-keep', copy?.keep || KEEP_LABEL, true, false);
+    const endBtn = button('ending-check-end', copy?.end || END_LABEL, false, true);
     closeBtn.addEventListener('click', () => finish(false));
     dialog.appendChild(row);
     doc.body.appendChild(overlay);
@@ -496,6 +576,11 @@ if (typeof window !== 'undefined') {
         registerRebuilder: registerHoldRebuilder,
         restoreHeld: restoreHeldEnding,
         confirmOpen: confirmOpenObjectives,
-        heldRecord: () => heldRecord
+        heldRecord: () => heldRecord,
+        isCa: isCaEpisode,
+        caHeld: caEpisodeHeld,
+        confirmCaEnd: confirmCaEpisodeEnd,
+        restoreCaHold: restoreCaEpisodeHold,
+        heldLabel: heldEndingLabel
     };
 }
