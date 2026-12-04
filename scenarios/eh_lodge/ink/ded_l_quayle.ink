@@ -91,14 +91,14 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 
 === quayle_talk_lecture ===
 ~ ded_l_quayle_questions += 1
-Prof. Harriet Quayle: Drowned reefs. Forty slides of coral and one of the speaker's boat. The boat got the applause.
+Prof. Harriet Quayle: Drowned reefs, and one slide of the speaker's boat. The boat got the applause.
 Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the hall chairs are no longer on speaking terms.
 -> hub.topics
 
 === quayle_talk_society ===
 ~ ded_l_quayle_questions += 1
 Prof. Harriet Quayle: Eleven years. Long enough to know every leak in the roof, and which members cause them.
-Prof. Harriet Quayle: Gwen has my cane in the cloakroom, so I'm marooned in this armchair. It's not the worst island.
+Prof. Harriet Quayle: Gwen has my cane in the cloakroom. I manage without it, at the pace of a glacier with opinions.
 -> hub.topics
 
 === quayle_talk_sea ===
@@ -136,7 +136,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 === quayle_favour_ask ===
 ~ quayle_asked = true
 Prof. Harriet Quayle: Since you offer. My cane is in the cloakroom, and Gwen's hatch has a mind of its own.
-Prof. Harriet Quayle: Bring it here, would you? I'd rather not hobble across the foyer in front of the members.
+Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not queue at her own cloakroom.
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
