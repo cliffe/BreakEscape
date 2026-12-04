@@ -732,7 +732,8 @@ export function announcePickup(sprite, result) {
     if (!toast || !window.gameAlert) return false;
     const held = (window.inventory?.items || []).find(item => item?.scenarioData === data);
     if (held && trayStateOf(held).holderId) return false;
-    window.gameAlert(toast.message, toast.type, toast.title, toast.duration);
+    // Feedback on the player's own click: it skips the waiting line behind aim and task toasts
+    window.gameAlert(toast.message, toast.type, toast.title, toast.duration, { immediate: true });
     return true;
 }
 
