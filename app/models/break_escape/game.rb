@@ -1140,9 +1140,23 @@ module BreakEscape
         owner = sample['owner']
         next unless owner.is_a?(String) && known_owners.include?(owner)
 
-        sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
+        # R3 MINOR 1: quality counts only as a number or a numeric string (true, an array or a hash
+        # would raise on to_f); anything else, or a non-finite number, drops the whole sample.
+        quality = biometric_quality_number(sample['quality'])
+        next if quality.nil?
+
+        sample['quality'] = quality.clamp(0.0, 1.0)
+        # collectedAt is an ISO string; any other type is dropped (a mixed-type pair would raise in the sort below).
+        sample.delete('collectedAt') unless sample['collectedAt'].nil? || sample['collectedAt'].is_a?(String)
         sample['identified'] = sample['identified'] == true
-        sample.each { |k, v| sample[k] = v.to_s[0, 200] if v.is_a?(String) }
+        # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
+        # Numbers: finite floats, or integers within +/-2**53 (a 20,000-digit integer is dropped).
+        sample.select! do |_k, v|
+          v.nil? || v == true || v == false || v.is_a?(String) ||
+            (v.is_a?(Integer) && v.abs <= MAX_BIOMETRIC_INTEGER) ||
+            (v.is_a?(Float) && v.finite?)
+        end
+        sample.each { |k, v| sample[k] = v[0, 200] if v.is_a?(String) }
         sample['owner'] = owner
 
         idx = merged.index { |m| m['owner'] == owner }
@@ -1150,16 +1164,102 @@ module BreakEscape
           merged << sample
         else
           existing = merged[idx]
-          best = sample['quality'] > existing['quality'].to_f ? sample : existing
+          # biometric_quality_number: a hand-edited non-numeric stored quality cannot raise here.
+          existing_quality = biometric_quality_number(existing['quality']) || 0.0
+          best = sample['quality'] > existing_quality ? sample : existing
           best = best.dup
           best['identified'] = existing['identified'] == true || sample['identified'] == true
-          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort
+          # sort_by(&:to_s): a bad value stored before the type check cannot raise here.
+          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort_by(&:to_s)
           best['collectedAt'] = dates.first if dates.any?
           merged[idx] = best
         end
       end
 
       player_state['biometricSamples'] = merged.first(MAX_BIOMETRIC_SAMPLES)
+    end
+
+    # A finite Float from a Numeric or a numeric String, else nil.
+    def biometric_quality_number(value)
+      number =
+        case value
+        when Numeric then value.to_f
+        when String then Float(value.strip, exception: false)
+        end
+      number if number&.finite?
+    end
+
+    # Server trust S10 (SERVER_TRUST_FIX_PLAN.md): the reader's default minimum lift quality. Mirrors
+    # DEFAULT_BIOMETRIC_THRESHOLD in public/break_escape/js/systems/biometric-lock.js
+    # (test/models/break_escape/biometric_requires_sample_test.rb keeps the two equal).
+    DEFAULT_BIOMETRIC_THRESHOLD = 0.4
+    MAX_BIOMETRIC_INTEGER = 2**53
+    # The client accepts on quality + 1e-9 >= needed, so a lift at exactly the threshold
+    # (m09's 0.5) must not fail here on float noise.
+    BIOMETRIC_QUALITY_EPSILON = 1e-9
+
+    # The minimum quality a lift needs for this lock, by resolveBiometricThreshold's rule: the
+    # lock's biometricMatchThreshold written 0..1 or as a percent (85 means 0.85), capped at 1;
+    # missing, negative or not a number falls back to 0.4.
+    def self.biometric_threshold(lock)
+      value = lock.is_a?(Hash) ? lock['biometricMatchThreshold'] : nil
+      n = case value
+      when Numeric then value.to_f
+      when String then value.strip.empty? ? nil : Float(value, exception: false)
+      end
+      return DEFAULT_BIOMETRIC_THRESHOLD if n.nil? || !n.finite? || n.negative?
+
+      [n > 1 ? n / 100.0 : n, 1.0].min
+    end
+
+    # Server trust S10: a biometric lock with requiresSample: true opens only when the server's
+    # own record holds a print of one of its `requires` owners, lifted well enough, whose source
+    # (the node with that fingerprintOwner, by its authored room) sits in a room the player has
+    # reached. The sample and its quality are client claims the merge bounds (known owner,
+    # 0..1), so this is a presence floor, not a proof. A lock without the key passes as before.
+    def biometric_sample_passes?(lock)
+      return true unless lock.is_a?(Hash) && lock['requiresSample'] == true
+
+      owners = Array(lock['requires']).select { |o| o.is_a?(String) }
+      threshold = self.class.biometric_threshold(lock)
+      ok = Array(player_state['biometricSamples']).any? do |s|
+        s.is_a?(Hash) && owners.include?(s['owner']) &&
+          s['quality'].to_f + BIOMETRIC_QUALITY_EPSILON >= threshold &&
+          fingerprint_source_reached?(s['owner'])
+      end
+      Rails.logger.info "[BreakEscape] requiresSample: no reached, matching sample for #{owners.inspect}" unless ok
+      ok
+    end
+
+    # True when some node naming this fingerprintOwner sits in a room the player has reached.
+    # The room is the node's authored room, never the sample's client-sent sourceRoomId. A node
+    # held by a room NPC counts in that NPC's room; one held by a top-level NPC, in the NPC's
+    # roomId; one in startItemsInInventory is carried from the start.
+    def fingerprint_source_reached?(owner)
+      fingerprint_source_rooms(owner).any? { |room_id| room_id == :carried || player_reached_room?(room_id) }
+    end
+
+    def fingerprint_source_rooms(owner)
+      rooms = []
+      return rooms unless owner.is_a?(String) && scenario_data.is_a?(Hash)
+
+      AuthorNotes.each_live(scenario_data, ScenarioSchema.root) do |node, _snode, keys|
+        next unless node.is_a?(Hash) && node['fingerprintOwner'] == owner
+
+        room = fingerprint_node_room(keys)
+        rooms << room if room
+      end
+      rooms.uniq
+    end
+
+    def fingerprint_node_room(keys)
+      case keys.first
+      when 'rooms' then keys[1]&.to_s
+      when 'startItemsInInventory' then :carried
+      when 'npcs'
+        npc = Array(scenario_data['npcs'])[keys[1].to_i] if keys[1].is_a?(Integer)
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String) ? npc['roomId'] : nil
+      end
     end
 
     def add_bluetooth_device!(device)
@@ -2837,13 +2937,21 @@ module BreakEscape
           # (access model 4.1). They name roles and NPC ids, nothing secret.
           # dustable, dustHint: a PIN door's opt-in to fingerprint-kit dusting and its hint line
           # (neither is secret), so a door pad that opens before its room loads sees them (pin dust R1 M1).
+          # requiresSample (and, only when it is true, biometricMatchThreshold): a biometric door's S10
+          # flag and its match threshold (neither is secret), so the reader's refusal path and its
+          # threshold match the server's. Non-opted doors keep the client default threshold.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
+          end
+          # The threshold travels only with an opted-in lock; every other biometric door keeps the
+          # client's 0.4 default exactly as before S10 (R2 MINOR 1).
+          if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
+            kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.
@@ -5530,10 +5638,15 @@ module BreakEscape
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # The reader decided the match on the client; a room with requiresSample also needs
+            # a reached, matching sample on the server (server trust S10)
+            is_valid = biometric_sample_passes?(room)
+            Rails.logger.info "[BreakEscape] biometric validation result: #{is_valid}"
+            is_valid
+          when 'bluetooth', 'ble'
             # Client validated these - trust it, now that the method is known to
-            # match the door's lockType
-            # (player had fingerprint, had bluetooth device)
+            # match the door's lockType (player had the bluetooth device)
             Rails.logger.info "[BreakEscape] #{method} validation passed (trusted client)"
             true
           when 'pin', 'password'
@@ -5665,7 +5778,11 @@ module BreakEscape
           when 'rfid'
             return true unless lock_in_force
             return rfid_lock_passes?(object, card_ids)
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # As the door branch: requiresSample needs a reached, matching sample (server trust S10)
+            return true unless lock_in_force
+            return biometric_sample_passes?(object)
+          when 'bluetooth', 'ble'
             # Client validated the unlock - trust it, now that the method is
             # known to match the object's lockType
             return true

@@ -5542,6 +5542,7 @@
         "showKeyboard": { "type": "boolean", "description": "Password locks: show the on-screen keyboard on the door pad." },
         "network": { "x-serverOnly": true, "type": "string", "x-ref": "network", "description": "Networks 3.2: the default network (a networks key) for this room's objects; an object's own network wins. Never sent to the browser (deleted from every room payload)." },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "requires": {
           "x-serverOnly": { "unlessLockType": ["biometric", "bluetooth", "rfid"] },
           "oneOf": [
@@ -6906,6 +6907,7 @@
           "description": "How many reference cards the Compare step shows (the lift's owner plus decoys); default from fingerprintDifficulty (easy 2, medium and hard 3)"
         },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "mac": { "type": "string" },
         "canScanBluetooth": { "type": "boolean" },
         "phoneId": { "type": "string" },

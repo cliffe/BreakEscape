@@ -2538,6 +2538,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     },
 
     "data_center": {
+      "_comment": "Expected validator warning (server trust S10): requiresSample names Dr Ruth Halloran, but no node carries her print, so her owner can never pass. Torres' print on torres_mug (torres_office, a locked room) is the only liftable one, so the vault opens on his print alone, as authored.",
       "type": "room_qdc_vault",
       "chatBackground": "assets/backgrounds/rooms/m05_data_center_blended.png",
       "lighting": {
@@ -2563,11 +2564,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       "lockType": "biometric",
       <%# Pass 5 A3: both Heisenberg leads are enrolled, so the sign and the lines
           about the reader no longer name the insider. An array is matched by
-          evaluateBiometricLock (biometric-lock.js:49-50: any enrolled owner);
-          the server trusts the client for biometric (game.rb:986-991). Only
-          Torres' print exists to lift (the mug), so the vault still opens on his
-          print alone in practice. %>
+          evaluateBiometricLock (biometric-lock.js:49-50: any enrolled owner).
+          Only Torres' print exists to lift (the mug), so the vault still opens
+          on his print alone in practice. Server trust S10: requiresSample makes
+          the server check that print too (owner, threshold, torres_office reached). %>
       "requires": ["David Torres", "Dr Ruth Halloran"],
+      "requiresSample": true,
       "door_sign": "Key Vault: Fingerprint Access. Heisenberg Leads Only.",
       "connections": {
         "south": "server_room"
