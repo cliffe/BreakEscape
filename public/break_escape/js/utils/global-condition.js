@@ -134,3 +134,44 @@ if (typeof window !== 'undefined') {
   // door-gates.js reads the parser for a gate's `activeIf` (a null parse means "not in the grammar")
   window.parseActionCondition = parseActionCondition;
 }
+
+// ---- conditional copy (CA R5 E2) ----
+const isObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isStr = (v) => typeof v === 'string' && v.length > 0;
+
+/** The first { condition?, text } entry that holds (a plain string is its own entry), else null. */
+export function pickCopyEntry(value, globals) {
+    if (isStr(value)) return { text: value };
+    if (!Array.isArray(value)) return null;
+    for (const entry of value) {
+        if (!isObj(entry) || !isStr(entry.text)) continue;
+        if (entry.condition === undefined) return entry;
+        if (isStr(entry.condition) && isObj(globals) && evaluateActionCondition(entry.condition, globals) === true) return entry;
+    }
+    return null;
+}
+
+/** True for a conditional copy list: a non-empty array whose every entry is an object with a text string. */
+export function isCopyList(value) {
+    return Array.isArray(value) && value.length > 0 && value.every((e) => isObj(e) && typeof e.text === 'string');
+}
+
+/**
+ * CA R5 E2: resolve every conditional copy list in an episode's `strings` against the live globals,
+ * so a view reads plain strings. A list whose entries all fail to hold drops the key, so the view
+ * falls back to its default (or draws nothing for an optional line). `conceptPanel` keeps its own
+ * array handling (it hides entries, not the whole key). A voicePanel entry keeps its heading.
+ * Returns `strings` itself when nothing needed resolving.
+ */
+export function resolveCopyStrings(strings, globals, keep = ['conceptPanel', 'briefCards', 'defendIntro']) {
+    if (!isObj(strings)) return strings;
+    let out = null;
+    for (const key of Object.keys(strings)) {
+        if (keep.includes(key) || !isCopyList(strings[key])) continue;
+        out = out || { ...strings };
+        const hit = pickCopyEntry(strings[key], globals);
+        if (!hit) delete out[key];
+        else out[key] = (key === 'voicePanel' && isStr(hit.heading)) ? { heading: hit.heading, text: hit.text } : hit.text;
+    }
+    return out || strings;
+}

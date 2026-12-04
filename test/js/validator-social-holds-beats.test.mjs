@@ -59,7 +59,8 @@ function mk() {
 const world = (j) => ep(j).world;
 const strs = (j) => (ep(j).strings ||= {});
 const declare = (j, ...names) => { j.globalVariables = { ...(j.globalVariables || {}) }; for (const n of names) j.globalVariables[n] = false; };
-const noIssues = (j) => assert.deepEqual(lint(j).filter((s) => /hold|stepAway|flipDefenderLineByGlobal/.test(s)), []);
+// the E1 cue warnings (stepAway beat '...') have their own test file
+const noIssues = (j) => assert.deepEqual(lint(j).filter((s) => /hold|stepAway|flipDefenderLineByGlobal/.test(s) && !/stepAway beat '/.test(s)), []);
 
 // ---- E2: the hold ----
 test('E2: a good hold is clean and schema-accepted', { skip }, () => {

@@ -3503,6 +3503,12 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "copyList": {
+      "type": "array",
+      "minItems": 1,
+      "description": "CA R5 E2: a conditional copy line. An array of { condition?, text }; the first entry whose global condition holds is shown (global-condition.js grammar), an entry with no condition always holds. End with an unconditional entry unless the line may be hidden (an optional line, or a default exists)",
+      "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}
+    },
     "socialConcernForm": {
       "type": "object",
       "description": "ENG-12 (also the config of an exercise-station with scene concern-form): a reusable 'raise a concern' form that runs inside the defend stage, after any sortDrill and before the triage set (concern-form-minigame.js). The learner builds a report from fact chips (what, when, where, who) and may add one conclusion chip; the feedback favours facts over a verdict. Teaching only: it is never scored. Linted by awareness.rb.",
@@ -4001,6 +4007,23 @@
         "oncePerLearner": {"type": "boolean", "description": "ENG-10: true shows the finished panel with strings.alreadySeen when doneGlobal is already true at open. Needs doneGlobal"},
         "durationTargetMin": {"type": "number", "minimum": 0},
         "scopeNote": {"type": "string"},
+        "flipHaul": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 Act, Watch, Haul, Trace: the attacker's take, drawn in the flip before the victim's seat. Each entry whose condition holds (none = always) is one row: label and value, then an optional next line. label, value and next may be conditional copy lists. Shown for a landed flip with something replayed; in a montage it shows whenever a row's condition holds, straight after the montage intro",
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {
+              "condition": {"type": "string", "description": "A scenario condition over declared globals (globalVars.x, !globalVars.x, comparisons, && and ||). Leave out to always show the row"},
+              "label": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "What was taken, for example 'Sign-ins captured'"},
+              "value": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "The take, in attacker terms, with no operational detail"},
+              "next": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "Optional: what the attacker would try next"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
         "flipAftermath": {
           "type": "object",
           "description": "ENG-01: after a landed attack the flip shows the victim's seat. items are authored inline: an 'email' (one read-only sent-items row) or a non-email kind (sms, voicemail, qr, page, call, push). Shown only when the attack landed",
@@ -4171,6 +4194,12 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "endAfter": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 E2b: closing beats the \"Episode complete\" question names. Each entry's line is added to the question while its global is false (for example a word at a desk before you go). End is still allowed; the hold is unchanged",
+          "items": {"type": "object", "required": ["global", "line"], "properties": {"global": {"type": "string", "pattern": "^\\w+$"}, "line": {"type": "string", "minLength": 1}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
+        },
         "sortDrill": {"$ref": "#/definitions/socialSortDrill"},
         "privacyPanel": {"$ref": "#/definitions/socialPrivacyPanel"},
         "strings": {
@@ -4208,16 +4237,16 @@
             "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
-            "flipHeading": {"type": "string"},
-            "flipIntro": {"type": "string"},
-            "flipDefenderLine": {"type": "string"},
-            "flipDefenderLineNoSpray": {"type": "string", "description": "The defender line instead of flipDefenderLine when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipDefenderLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipDefenderLineNoSpray": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The defender line instead of flipDefenderLine when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
             "flipDefenderLineByChoice": {
               "type": "object",
               "description": "aw2: the flip's defender line per chosen pretext, keyed by the template id the learner picked (state.sent.templateId). A matching entry replaces flipDefenderLine for that branch; any other branch falls back to flipDefenderLine. Keys are social.templates ids",
               "additionalProperties": {"type": "string"}
             },
-            "flipNoSend": {"type": "string"},
+            "flipNoSend": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "flipMontageByChoice": {
               "type": "object",
               "description": "ENG-04: the montage flip's line per beat and option, { <beatId>: { <optionId>: string } }. The learner's own option shows when it has a line, else the beat's unsafe option's. Keys are awarenessEpisode.mistake beat and option ids. Full consequence episodes only (the defend-only shell has no flip)",
@@ -4257,7 +4286,7 @@
                 "required": ["id", "options"]
               }
             },
-            "flipMontageIntro": {"type": "string", "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
+            "flipMontageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
             "sandbox": {
               "type": "object",
               "description": "ENG-04: the consequence sandbox's own lines over its defaults (consequence-sandbox.js). progress may hold {n} and {total}",
@@ -4273,13 +4302,13 @@
               "patternProperties": {"^_": {}},
               "additionalProperties": false
             },
-            "noBlameLine": {"type": "string", "description": "The debrief's no-blame line. It shows only after a wrong verdict (a phish not caught, a real one deleted or complied with), never after missed ticks alone (P5-5/P5-15); after a critical miss noBlameLineCritical stands in for it"},
-            "noBlameLineCritical": {"type": "string", "description": "The no-blame line after a critical miss (the result has just said what it cost), so it must not claim nobody is marked down. Default: the engine's own line"},
-            "mondayCard": {"type": "string"},
-            "habitLine": {"type": "string", "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
-            "defendOnly": {"type": "string"},
-            "allRight": {"type": "string", "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
-            "allPhishRight": {"type": "string", "description": "The debrief line on a clean round where a real one was reported (default 'Every phish was caught, with every tell named.'). For a non-phishing set where 'phish' is wrong (batch-6 C2)"},
+            "noBlameLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief's no-blame line. It shows only after a wrong verdict (a phish not caught, a real one deleted or complied with), never after missed ticks alone (P5-5/P5-15); after a critical miss noBlameLineCritical stands in for it"},
+            "noBlameLineCritical": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The no-blame line after a critical miss (the result has just said what it cost), so it must not claim nobody is marked down. Default: the engine's own line"},
+            "mondayCard": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "habitLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
+            "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
+            "allPhishRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a clean round where a real one was reported (default 'Every phish was caught, with every tell named.'). For a non-phishing set where 'phish' is wrong (batch-6 C2)"},
             "reportedPct": {"type": "string", "description": "The stored-reopen summary line 'Reported {pct}% of the phish' ({pct} is the percentage). Hidden when the set has no phish at all. For a non-phishing set (batch-6 C3). batch-8: the defend set's resultCopy.reportedPct wins over this and also covers the reopened result card; prefer setting it there so both read the same"},
             "weakestTell": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when one skill was missed most ({names} is the skill, {counts} is 'caught X of Y'; default 'The tell most often missed: {names} ({counts}).'). For a non-phishing set where 'tell' reads as phishing jargon"},
             "weakestTells": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when skills tied ({names} is the joined list, {counts} is 'caught X of Y'; default 'The tells most often missed: {names} ({counts} each).'). For a non-phishing set where 'tells' reads as phishing jargon"},
@@ -4310,16 +4339,17 @@
             "worldBeatCafeWaiting": {"type": "string", "description": "ca20: worldBeatCafeWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "defendIntro": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}}], "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set). m-14: may be an array of {condition?, text}; the first entry whose global condition holds is shown"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
-            "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
+            "flipMissed": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's line after a send that did not land"},
             "flipRepeated": {"type": "string", "description": "ca03 Part C: one fixed row put before a call flip's lines when an earlier answer was repeated and replaced (attack.callMode openBook)"},
             "callAgain": {"type": "object", "description": "ca03 Part C: the kiosk panel after an open-book call that did not land (attack.callMode openBook); each key falls back to the built-in text", "additionalProperties": false, "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "again": {"type": "string", "description": "Label of the Ring again button"}, "carryOn": {"type": "string", "description": "Label of the Carry on button"}}},
             "teamLine": {"type": "string", "description": "aw-ux2: the debrief's team thank-you, with {n} for the count and optionally {team} for the team size (only used when a team size is set). Default: 'Your reports and checks this round kept N phish away from ...'. For sets whose reported items are not all phish"},
-            "flipLandedNoTells": {"type": "string", "description": "The flip's line after a send that landed but has nothing to replay (no tells); falls back to flipMissed"},
-            "flipMissedHeading": {"type": "string", "description": "The flip's heading when nothing is replayed (a miss, or a landing with no tells); default 'Nothing to replay this time'"},
-            "flipPageIntro": {"type": "string", "description": "The flip's intro when it shows a built landing page"},
-            "flipPageHeading": {"type": "string", "description": "E10 MA4: the heading over the page section when the flip shows both a message and a page; default 'The page it links to'. A no-link design (a fake check on the site's own address) overrides it, e.g. 'The page you built', so it does not claim a link"},
-            "flipCallIntro": {"type": "string", "description": "The flip's intro when it shows a pretext call"},
-            "flipGuessIntro": {"type": "string", "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
+            "flipLandedNoTells": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's line after a send that landed but has nothing to replay (no tells); falls back to flipMissed"},
+            "flipMissedHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's heading when nothing is replayed (a miss, or a landing with no tells); default 'Nothing to replay this time'"},
+            "flipPageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a built landing page"},
+            "flipPageHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "E10 MA4: the heading over the page section when the flip shows both a message and a page; default 'The page it links to'. A no-link design (a fake check on the site's own address) overrides it, e.g. 'The page you built', so it does not claim a link"},
+            "flipCallIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a pretext call"},
+            "flipHaulHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "CA R5: the heading over the haul block (default: What you walked away with)"},
+            "flipGuessIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
             "flipPageIntroByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's page intro per chosen host option id (check.hosts[].id), used instead of flipPageIntro when the id matches; any other host keeps flipPageIntro"},
             "debriefHostLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "D286: one debrief line per chosen fake-check host option id (check.hosts[].id), drawn after the concept panels; no chosen host, or an id with no entry, draws nothing"},
             "flipDefenderLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's defender line per chosen host option id (check.hosts[].id); any other host keeps flipDefenderLine"},
@@ -4338,7 +4368,7 @@
                 "additionalProperties": false
               }
             },
-            "flipGuessIntroNoSpray": {"type": "string", "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipGuessIntroNoSpray": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
             "flipPlay": {
               "type": "object",
               "description": "caepfix: the flip's lead after a play stage that ran before it. landed is shown when play.landedGlobal is true, missed otherwise; both are required when play precedes the flip",
@@ -4380,9 +4410,10 @@
               ]
             },
             "voicePanel": {
-              "description": "A short debrief panel on copied voices (E4, E7: concept level only). A string, or { heading, text }",
+              "description": "A short debrief panel on copied voices (E4, E7: concept level only). A string, or { heading, text }, or (CA R5 E2) an array of { heading?, text, condition? }: the first entry that holds is drawn, none drawn when none holds",
               "oneOf": [
                 {"type": "string"},
+                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string", "minLength": 1}, "condition": {"type": "string"}}, "additionalProperties": false}},
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
               ]
             }
@@ -4626,7 +4657,9 @@
               "strings": {"type": "string", "minLength": 1, "description": "The strings prefix for this beat's copy (<prefix>, <prefix>Heading, <prefix>Waiting, <prefix>ReadyWait, <prefix>Go, <prefix>Skip, <prefix>Back, <prefix>Tag, <prefix>Time); default stepAway after defend, else worldBeat"},
               "facilitated": {"type": "boolean", "description": "Default true: a facilitated run shows Look up on the pause"},
               "role": {"type": "string", "enum": ["attack", "practice", "scene"], "description": "attack: the learner plays the attacker (tag \"Attacker's side\"); practice: a try-it-in-the-room moment (tag \"Try it in the room\"); scene: a world scene, no tag. Default practice after defend, else scene"},
-              "resumeOnDone": {"type": "boolean", "description": "true returns the learner when doneGlobal lands; needs a doneGlobal"}
+              "resumeOnDone": {"type": "boolean", "description": "true returns the learner when doneGlobal lands; needs a doneGlobal"},
+              "resumeGraceMs": {"type": "integer", "minimum": 2000, "maximum": 20000, "description": "resumeOnDone beats only: milliseconds the kiosk waits after doneGlobal lands (and no minigame is open) before it returns the learner. Default 4000. Raise it so an outcome toast or note stays on screen"},
+              "resumeAfterGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global that must also be true before the kiosk returns the learner (for example one an eventMapping sets when the outcome note is read). The grace then runs from that moment"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false

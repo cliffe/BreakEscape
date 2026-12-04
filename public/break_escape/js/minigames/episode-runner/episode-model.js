@@ -37,7 +37,7 @@
 // `mfa` may also sit straight after `flip`. `build` and `mfa` are attack stages.
 
 import { fieldLabel, checkHostFor } from '../landing-page-builder/landing-page-model.js';
-import { evaluateActionCondition } from '../../utils/global-condition.js';
+import { evaluateActionCondition, pickCopyEntry } from '../../utils/global-condition.js';
 
 export const STAGE_IDS = Object.freeze(['brief', 'osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip', 'defend', 'debrief', 'check']);
 export const ATTACK_STAGES = Object.freeze(['osint', 'build', 'write', 'mfa', 'mistake', 'guess', 'play', 'flip']);
@@ -75,6 +75,9 @@ export const STEP_AWAY_EVENT = 'episode_step_away';
 export const WORLD_BEAT_EVENT = 'episode_world_beat';
 /** E3: how long after a beat's done global lands (and no overlay is open) the watcher returns the learner. */
 export const RESUME_GRACE_MS = 4000;
+/** E1b: the clamp for a beat's own `resumeGraceMs` (a number outside it is pulled in; a non-number is ignored). */
+export const RESUME_GRACE_MIN_MS = 2000;
+export const RESUME_GRACE_MAX_MS = 20000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
 const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
@@ -98,7 +101,10 @@ const LEGACY_BEAT = Object.freeze({
  * `pickedKey` are each unseen so far; the beat after defend must be followed by the debrief and
  * is the only one that may emit episode_step_away. `resumeOnDone` needs a `doneGlobal`. `role` is kept when it is
  * one of BEAT_ROLES; otherwise it takes the position default (`practice` after defend, `scene` elsewhere).
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role }.
+ * E1b: `resumeGraceMs` (clamped to RESUME_GRACE_MIN_MS..MAX) replaces the 4 s grace for this beat, and
+ * `resumeAfterGlobal` holds the return until that global is true (for example once the outcome note is read).
+ * Both are null when absent, which keeps the old behaviour.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -131,7 +137,10 @@ export function stepAwayBeats(episode) {
             strings: isStr(b.strings) ? b.strings : (isDefend ? 'stepAway' : 'worldBeat'),
             facilitated: b.facilitated !== false,
             resumeOnDone: b.resumeOnDone === true,
-            role: BEAT_ROLES.includes(b.role) ? b.role : (isDefend ? 'practice' : 'scene')
+            role: BEAT_ROLES.includes(b.role) ? b.role : (isDefend ? 'practice' : 'scene'),
+            resumeGraceMs: Number.isFinite(b.resumeGraceMs)
+                ? Math.min(RESUME_GRACE_MAX_MS, Math.max(RESUME_GRACE_MIN_MS, Math.round(b.resumeGraceMs))) : null,
+            resumeAfterGlobal: isStr(b.resumeAfterGlobal) ? b.resumeAfterGlobal : null
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));
@@ -513,14 +522,7 @@ export function concernPending(episode, state) {
  * holds. No match, or a malformed entry, gives null so the caller falls back to its default.
  */
 export function pickCopyText(value, globals) {
-    if (isStr(value)) return value;
-    if (!Array.isArray(value)) return null;
-    for (const entry of value) {
-        if (!isObj(entry) || !isStr(entry.text)) continue;
-        if (entry.condition === undefined) return entry.text;
-        if (isStr(entry.condition) && isObj(globals) && evaluateActionCondition(entry.condition, globals) === true) return entry.text;
-    }
-    return null;
+    return pickCopyEntry(value, globals)?.text ?? null;
 }
 
 /** The launch panel before the form; `concernForm.strings.launchHeading|launchText|launchButton` replace each line. */
