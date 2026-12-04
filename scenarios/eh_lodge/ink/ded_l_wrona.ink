@@ -150,7 +150,7 @@ Narrator: Give Tomasz his tobacco tin?
 === wrona_favour_give ===
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
-Tomasz Wrona: Good. A pilot pays his debts. Listen.
+Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:

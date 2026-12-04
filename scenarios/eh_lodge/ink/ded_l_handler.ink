@@ -4,7 +4,7 @@
 // An opening-room NPC for DL8: he grants no fact and gives no code.
 // - brief_call: the call that rings on load (timedConversation, untilAnswered, callback on a miss). Seven lines,
 //   one fact each (P1 part 2): the hook first (a callback or a slow answer prefixes it, it adds no line), who you
-//   are, the five and the case board, how to name, the tide, the gauge's three marks (CULT_PENALTY §5, DAGON §2.9 C10),
+//   are, the five and the case board, how to name, the tide, the gauge's three warnings (CULT_PENALTY §5, DAGON §2.9 C10),
 //   and the board's marks are only notes. The joke is
 //   the "Go on." reply (LODGE_WAVE1_R1 m3). Ends #exit_conversation then -> DONE; never reaches the hub.
 // - start: the same brief as texts, for a player who opens the thread before answering; both set
@@ -189,7 +189,6 @@ Start by talking. Ask members about themselves first. Once they're chatting, the
 
 = forum
 The catalogue PC in the library has the forum. Who posts, and under what name.
-Tidings is on it too.
 Kwame and Gwen see everything. Barmen and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
@@ -289,7 +288,7 @@ That row's you, under someone else's name. A print row says whose print, not who
 { deduction_closed:
     -> after_close
 }
-// The ping says they've started tidying, and the tamper toast says what moved. This line adds the
+// The ping says "They know someone's asking", and the tamper toast says what moved. This line adds the
 // one thing left: the board keeps what the player wrote (FREEZE_R1 M1: one line for both branches;
 // wrong_said is kept as a var but no longer read here).
 Whatever they moved, your board still has. Watch yourself.
