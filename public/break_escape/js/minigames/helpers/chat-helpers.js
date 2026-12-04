@@ -152,6 +152,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             if (ui && !giveResult.inFlight) ui.showNotification(`⚠️ ${giveResult.error}`, 'warning');
                         }
                         result.success = giveResult.success;
+                        if (giveResult.notDelivered) result.notDelivered = true;
                     } else {
                         result.message = '⚠️ give_item requires item type parameter';
                         console.warn(result.message);

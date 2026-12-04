@@ -878,7 +878,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (result.tags && result.tags.length > 0) {
                 const wait = this._applyLineTags(result.tags, npcId, conversation);
                 if (wait) {
-                    await wait;
+                    // A gated give the server refused takes its line out (server trust S8 follow-up)
+                    this._withholdIfUndelivered(await wait, stepLines.length, accumulatedMessages, accumulatedDeliveries);
                     if (this.conversation !== conversation) {
                         this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
                         return;
@@ -1426,7 +1427,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (firstResult.tags && firstResult.tags.length > 0) {
             const wait = this._applyLineTags(firstResult.tags, npcId, conversation);
             if (wait) {
-                await wait;
+                this._withholdIfUndelivered(await wait, firstLines.length, accumulatedMessages, accumulatedDeliveries);
                 if (this.conversation !== conversation) {
                     this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
                     return;
@@ -1461,7 +1462,8 @@ export class PhoneChatMinigame extends MinigameScene {
             if (result.tags && result.tags.length > 0) {
                 const wait = this._applyLineTags(result.tags, npcId, conversation);
                 if (wait) {
-                    await wait;
+                    // A gated give the server refused takes its line out (server trust S8 follow-up)
+                    this._withholdIfUndelivered(await wait, stepLines.length, accumulatedMessages, accumulatedDeliveries);
                     if (this.conversation !== conversation) {
                         this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
                         return;
@@ -1945,6 +1947,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // branches on deduction_outcome_<s>): the caller awaits the returned promise, so the story
         // does not run ahead of the server's answer. Every other line returns at once, as before.
         let verdictWait = null;
+        let giveWait = null;
         try {
             if (fast.length > 0) {
                 const run = Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))
@@ -1965,11 +1968,44 @@ export class PhoneChatMinigame extends MinigameScene {
                     this._tagOptions(npcId, conversation)))
                     .finally(() => { if (window.currentConversationNPCId === npcId) window.currentConversationNPCId = prev; });
             };
-            this._slowTagChain = (this._slowTagChain || Promise.resolve())
-                .then(run)
-                .catch(err => console.error('❌ Error applying line tags:', err));
+            const chained = (this._slowTagChain || Promise.resolve()).then(run);
+            this._slowTagChain = chained.catch(err => console.error('❌ Error applying line tags:', err));
+            // A give the server gates (giveRequires) holds the line it sits on until the server has
+            // answered: the line says the item was sent, so it is shown only if it was. Ungated gives
+            // stay fire-and-forget, as before (later lines never wait on them).
+            if (slow.some(t => this._isGatedGiveTag(t, npcId))) {
+                giveWait = chained
+                    .then(results => ({ undelivered: Array.isArray(results) && results.some(r => r && r.action === 'give_item' && r.notDelivered) }))
+                    .catch(() => null);
+            }
+        }
+        if (giveWait) {
+            return verdictWait ? Promise.all([verdictWait, giveWait]).then(([, out]) => out) : giveWait;
         }
         return verdictWait;
+    }
+
+    /** True for a #give_item tag whose item the NPC holds behind a server gate (giveRequires). */
+    _isGatedGiveTag(tag, npcId) {
+        const m = /^\s*give_item\s*:(.*)$/i.exec(String(tag));
+        const id = npcId || window.currentConversationNPCId;
+        const held = (id && this.npcManager?.getNPC?.(id)?.itemsHeld) || [];
+        if (!m || !Array.isArray(held)) return false;
+        const [itemType, selector] = m[1].split(/[|:]/).map(x => x.trim());
+        const sel = selector ? selector.toLowerCase() : null;
+        return held.some(i => i && i.giveRequires && i.type === itemType &&
+            (!sel || [i.id, i.opens_lock, i.key_id, i.name].some(v => v && String(v).toLowerCase() === sel)));
+    }
+
+    /**
+     * A gated give the server refused (or that failed) leaves no line behind: the story step's lines
+     * come back out of the batch before they are typed or filed in the thread. `out` is what
+     * _applyLineTags' promise resolved to; `count` is how many lines the step added to the end.
+     */
+    _withholdIfUndelivered(out, count, messages, deliveries) {
+        if (!out || !out.undelivered || !(count > 0)) return;
+        messages.splice(messages.length - count, count);
+        if (Array.isArray(deliveries)) deliveries.splice(deliveries.length - count, count);
     }
 
     /** The story this phone reads is its own, not the cached one: see pushSetGlobalsToStory. */
