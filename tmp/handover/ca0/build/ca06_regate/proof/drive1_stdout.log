@@ -1,0 +1,3 @@
+interact {"ok":true}
+step-0 {"text":"Security Awareness | Close with X | × | TARROWBY | 1 | Brief | 2 | Research | 3 | Write | 4 | Your message | 5 | Defend | 6 | Debrief | Tarrowby Logistics | You're on a training day at Tarrowby Logistics in West Yorkshir","btns":[{"c":"minigame-close-button","t":"×"},{"c":"epr-button","t":"Start"}]}
+triage-reports []
