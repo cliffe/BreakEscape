@@ -9,11 +9,19 @@ VAR ded_l_secretary_wary = false
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_oduya_online = false // Synced scenario global
 VAR siobhan_met = false
+VAR siobhan_tide_noted = false
+VAR siobhan_print_noted = false
+VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { siobhan_met: -> hub }
 ~ siobhan_met = true
+{ lodge_desk_code_given:
+    Siobhan Doyle: Saltgate's man, are you? Your panel's by the front door.
+}
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 -> hub.topics
 
@@ -21,7 +29,16 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 { ded_l_secretary_wary:
     Siobhan Doyle: You've a habit of turning up where you shouldn't. Make it quick. #delivery: brisk, suspicious
 - else:
-    Siobhan Doyle: Back again? Go on, I've a minute.
+    {
+    - lodge_vestry_print == "lodge_print_c" and not siobhan_print_noted:
+        ~ siobhan_print_noted = true
+        Siobhan Doyle: The vestry log says I went in just now. I never set foot in it. Ravi's reader, I suppose.
+    - doom_threshold_stirs and not siobhan_tide_noted:
+        ~ siobhan_tide_noted = true
+        Siobhan Doyle: The cellar's damp, the phones are crackling, and Ravi says it's fine. Still a normal Members' Night, apparently.
+    - else:
+        Siobhan Doyle: {&Back again? Go on, I've a minute.|You again. Quickly, now.|Yes? The minutes are piling up.}
+    }
 }
 -> topics
 

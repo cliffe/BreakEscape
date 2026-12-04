@@ -120,7 +120,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { eh_briefing_done:
     -> hub
 }
-The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open.
+The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open. #set_global:eh_briefing_done:true
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Once you're inside, the case board on the foyer wall has their profiles: what marks a cultist of the circle.
 To name someone, say it to their face, or report them to me. Nothing else counts.
@@ -140,7 +140,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { unnamed_count() != last_unnamed:
     ~ last_unnamed = unnamed_count()
     { last_unnamed:
-    - 0: Every member has a verdict.
+    - 0: Every member has a verdict. Whatever's waiting below is waiting on you now.
     - 5: Nobody's named yet.
     - else: Some faces on the board still have no verdict.
     }
@@ -166,15 +166,16 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 + {not deduction_closed and unnamed_count() > 0} [I want to name someone.] -> name_menu
 
 === hub_wait ===
-Fine. I'll be here. Not panicking. #exit_conversation
+{&Fine. I'll be here. Not panicking.|Fine. I'll be in the van with a flask of tea.|Go on. I'll read the tide tables. They're gripping.} #exit_conversation
 -> hub
 
 === tips ===
 // Follows progress (dialog R1 E4): the tips run in order, but once a call is made or the rite mark has passed, the
-// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip repeats.
+// opening "start by talking" tip is stale, so it drops talk but keeps forum, then the key, then the favours. The last tip is the favours tip; on repeat reads it folds to a one-liner that restates the favour rule.
 { calls_made() or doom_threshold_rite:
     { not forum: -> forum }
     { not key: -> key }
+    { calls_made() and not deduced: -> deduced }
     -> favours
 }
 { not talk: -> talk }
@@ -188,6 +189,7 @@ Start by talking. Ask members about themselves first. Once they're chatting, the
 
 = forum
 The catalogue PC in the library has the forum. Who posts, and under what name.
+Tidings is on it too. Members post their own dates there.
 Kwame and Gwen see everything. Barmen and stewards always do.
 Ask people to show you things. What you see counts. What they claim doesn't.
 -> hub.choices
@@ -197,7 +199,15 @@ Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. Most of its lines want two signs, and half a line proves nothing.
 -> hub.choices
 
+= deduced
+You can name someone by ruling out everyone else. No single damning card, just the rest cleared. That call is stamped Deduced.
+-> hub.choices
+
 = favours
+{ favours > 1:
+    You've had all my wisdom. Favours only for the cleared. The rest is on your board, and in their pockets.
+    -> hub.choices
+}
 Members will ask favours. A favour earns you a tip or a tool, never an answer about them.
 Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
 Hold each of them up against the key. What you've seen beats what you've heard. That's all my wisdom.
@@ -231,6 +241,7 @@ Gwen and Kwame keep lost property if you need another go. Or put Kwame's fridge 
 
 === tool_devices_text ===
 Phones want a PIN, and people use dates: a birthday, an anniversary, a day that matters to them. Day, then month.
+The members post their dates on Tidings, the library catalogue PC.
 The print kit shows which keys get pressed.
 For a machine, your keylogger clips behind the keyboard while the owner's away, and catches the password when they come back.
 -> hub.choices
@@ -308,9 +319,9 @@ Report Prof. Harriet Quayle as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -331,9 +342,9 @@ Report Ravi Menon as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Ravi Menon was never theirs. The tide was already at the top.
+            That's a wrong one. Ravi Menon was never theirs, and he'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Ravi Menon was never theirs. Watch the tide.
+            That's a wrong one. Ravi Menon was never theirs, and he'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -354,9 +365,9 @@ Report Delphine Oduya as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Delphine Oduya was never theirs. The tide was already at the top.
+            That's a wrong one. Delphine Oduya was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Delphine Oduya was never theirs. Watch the tide.
+            That's a wrong one. Delphine Oduya was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -377,9 +388,9 @@ Report Tomasz Wrona as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Tomasz Wrona was never theirs. The tide was already at the top.
+            That's a wrong one. Tomasz Wrona was never theirs, and he'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Tomasz Wrona was never theirs. Watch the tide.
+            That's a wrong one. Tomasz Wrona was never theirs, and he'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -400,9 +411,9 @@ Report Mei Lin Hargreaves as a cultist? I'll act on it.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Mei Lin Hargreaves was never theirs. The tide was already at the top.
+            That's a wrong one. Mei Lin Hargreaves was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Mei Lin Hargreaves was never theirs. Watch the tide.
+            That's a wrong one. Mei Lin Hargreaves was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -443,9 +454,9 @@ Have it put to her, in your name? It can't be taken back.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -466,9 +477,9 @@ Have her stopped at the vestry? It counts as naming her.
     - "wrong_guilty":
         ~ wrong_said = true
         { doom_threshold_rite:
-            That's a wrong one. Harriet Quayle was never theirs. The tide was already at the top.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. The tide was already at the top.
         - else:
-            That's a wrong one. Harriet Quayle was never theirs. Watch the tide.
+            That's a wrong one. Harriet Quayle was never theirs, and she'll hear it was you. Watch the tide.
         }
         { deduction_wrong_calls + deduction_missed == 1:
             Getting every call right is off the table now. The rest still count.
@@ -512,7 +523,7 @@ Make too many mistakes tonight and there'll be nothing left to stop.
 { eh_sea_door_known:
     Tomasz's sea door will open too, so you can come at them from behind.
 }
-My debrief has your case file. Read it, and the way down opens. #verdict_close
+Then go and spoil their party. My debrief has your case file. Read it, and the way down opens. #verdict_close
 -> after_close
 
 === after_close ===

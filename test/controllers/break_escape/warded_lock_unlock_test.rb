@@ -128,6 +128,23 @@ module BreakEscape
       assert_includes response.body, 'Cellar secret line.'
     end
 
+    # S4b merge check (R2-m1): the unreached-room refusal in the controller runs before the warded
+    # reason is even computed, so no wardedMessage can leak from an unreached room, whatever the
+    # model-side scope guard in warded_lockpick_refusal does.
+    test 'the S4b unreached-room refusal wins before the warded reason is ever asked' do
+      asked = []
+      original = Game.instance_method(:warded_lockpick_refusal)
+      Game.send(:define_method, :warded_lockpick_refusal) { |*args| asked << args; original.bind(self).call(*args) }
+      begin
+        unlock('object', 'cellar_warded', 'lockpick')
+      ensure
+        Game.send(:define_method, :warded_lockpick_refusal, original)
+      end
+      assert_empty asked
+      assert_not_equal 'not_pickable', response.parsed_body['reason']
+      assert_not_includes response.body, 'Cellar secret line.'
+    end
+
     test 'the nested warded object is refused with its reason once the container above is open' do
       @game.player_state['unlockedObjects'] << 'outer_chest'
       @game.save!

@@ -6490,8 +6490,8 @@
     },
     "lodge_gb_rope1": {
       "id": 713,
-      "w": 22,
-      "h": 12,
+      "w": 32,
+      "h": 24,
       "gid": 1514
     },
     "mail_terminal": {
@@ -6637,6 +6637,90 @@
       "w": 12,
       "h": 7,
       "gid": 1538
+    },
+    "lodge_hook_board1": {
+      "id": 738,
+      "w": 84,
+      "h": 14,
+      "gid": 1539
+    },
+    "lodge_robe_row1": {
+      "id": 739,
+      "w": 52,
+      "h": 40,
+      "gid": 1540
+    },
+    "lodge_sigil_banner1": {
+      "id": 740,
+      "w": 20,
+      "h": 38,
+      "gid": 1541
+    },
+    "lodge_lost_property1": {
+      "id": 741,
+      "w": 56,
+      "h": 34,
+      "gid": 1542
+    },
+    "lodge_cable1": {
+      "id": 742,
+      "w": 30,
+      "h": 10,
+      "gid": 1543
+    },
+    "lodge_codex_lectern1": {
+      "id": 743,
+      "w": 30,
+      "h": 46,
+      "gid": 1544
+    },
+    "lodge_robing_chest1": {
+      "id": 744,
+      "w": 52,
+      "h": 32,
+      "gid": 1545
+    },
+    "lodge_writing_desk1": {
+      "id": 745,
+      "w": 44,
+      "h": 28,
+      "gid": 1546
+    },
+    "lodge_log_terminal1": {
+      "id": 746,
+      "w": 26,
+      "h": 20,
+      "gid": 1547
+    },
+    "lodge_reader_panel1": {
+      "id": 747,
+      "w": 11,
+      "h": 15,
+      "gid": 1548
+    },
+    "lodge_tide_gauge1": {
+      "id": 748,
+      "w": 12,
+      "h": 48,
+      "gid": 1549
+    },
+    "lodge_sodden_robe1": {
+      "id": 749,
+      "w": 32,
+      "h": 16,
+      "gid": 1550
+    },
+    "lodge_rope_tail1": {
+      "id": 750,
+      "w": 16,
+      "h": 14,
+      "gid": 1551
+    },
+    "lodge_pew1": {
+      "id": 751,
+      "w": 61,
+      "h": 32,
+      "gid": 1552
     }
   }
 }

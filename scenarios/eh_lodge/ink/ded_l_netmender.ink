@@ -8,7 +8,7 @@ VAR netmender_met = false
 === start ===
 { netmender_met: -> hub }
 ~ netmender_met = true
-Net-mender: Evening. You'll be for the chapel. Members' Night, isn't it.
+Net-mender: Evening. You'll be for the chapel. Members' Night, isn't it. Sea's gone flat, and there's fog sitting on the water. Don't like it quiet.
 -> hub.topics
 
 === hub ===

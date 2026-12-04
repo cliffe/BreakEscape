@@ -771,3 +771,33 @@ test('Deduced view: the stylesheet scopes the stamp under .ded-root, pixelates, 
     const [hi, lo] = [lum(paper), lum(gold)].sort((x, y) => y - x);
     assert.ok((hi + 0.05) / (lo + 0.05) >= 3, 'the gold border reads at 3:1 on the paper');
 });
+
+test('clear-reasons popover (icon board): a visible Done closes it, Esc and a click outside still do, and the sheet anchors it to the card, not the narrow mark cell', async () => {
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want']);
+    const { scene } = await open({ social, globals });
+    const popover = () => card(scene, 'okafor').querySelector('.ded-popover');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover(), 'the clear popover is open');
+    const done = popover().querySelector('[data-control="popover-done"]');
+    assert.ok(done, 'it has a Done button');
+    assert.equal(done.textContent, S0.popoverDone);
+    click(done);
+    assert.equal(popover(), null, 'Done closes it');
+    assert.ok(!card(scene, 'okafor').classList.contains('ded-card-pop'));
+    // Esc and a click outside still close it
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover());
+    esc();
+    assert.equal(popover(), null, 'Esc closes it');
+    click(card(scene, 'okafor').querySelector('[data-control="mark-clear"]'));
+    await tick();
+    assert.ok(popover());
+    document.body.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+    assert.equal(popover(), null, 'a click outside closes it');
+    // the CSS anchors it to the card with a real minimum width
+    const css = readFileSync(join(root, 'public/break_escape/css/intel-board-deduction-icons.css'), 'utf8');
+    assert.match(css, /\.ded-icons \.ded-markcell,\s*\.ded-root \.ded-icons \.ded-verdict-row \{ position: static; \}/);
+    assert.match(css, /\.ded-icons \.ded-popover \{ min-width: min\(280px, 100%\);/);
+});

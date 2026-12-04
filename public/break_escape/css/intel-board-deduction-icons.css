@@ -286,6 +286,13 @@
 .ded-root .ded-icons .ded-leaf.is-deduced { outline: 3px solid var(--ded-gold); outline-offset: 2px; }
 
 /* ---- marks ---- */
+/* The marks sit in a narrow cell, so the popover anchors to the card instead (the card is position: relative):
+   as wide as the card, at least 280px (or the card when it is narrower), above the rows that follow. */
+.ded-root .ded-icons .ded-markcell,
+.ded-root .ded-icons .ded-verdict-row { position: static; }
+.ded-root .ded-icons .ded-popover { min-width: min(280px, 100%); max-width: 100%; z-index: 20; }
+.ded-root .ded-icons .ded-card.ded-card-pop { z-index: 20; }
+.ded-root .ded-popover-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
 .ded-root .ded-markcell { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .ded-root .ded-icon-row .ded-radios { margin: 0; gap: 4px; flex-wrap: nowrap; }
 .ded-root .ded-icon-row .ded-radio { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; }
