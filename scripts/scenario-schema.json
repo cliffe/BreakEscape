@@ -5320,6 +5320,10 @@
               "type": "array",
               "items": { "type": "string" },
               "description": "Global variables that must be true. Client-reported, so the weaker form -- use for story state, not for gating technical work."
+            },
+            "evidence": {
+              "type": ["object", "array"],
+              "description": "Server-evidence spec (lib/break_escape/server_evidence.rb): records only the server writes, such as { \"roomUnlocked\": \"vault\" }, an array of specs (all must hold) or { \"anyOf\": [...] }. The kinds and their rules are checked by the validator, not by this schema."
             }
           },
           "additionalProperties": false

@@ -525,9 +525,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
       "aimId": "ncsc_debrief",
       "title": "NCSC Debrief",
       "missionConclusion": true,
-      "concludeRequires": {},
-<%# Mission conclusion (sis02 pattern). No VM or flag work, so there is nothing the server must hold
-    the ending for: the empty gate trusts the client. npc_sharma.ink debrief_end sets debrief_complete
+      "concludeRequires": { "evidence": [ { "roomUnlocked": "it_security_office" } ] },
+<%# Mission conclusion (sis02 pattern). No VM or flag work. The server holds the ending for one
+    record every honest route leaves: it_security_office unlocked with ravi_rfid_card (server trust
+    S3). Priya S. stands in major_incident_room, whose only door is from that office, so the normal
+    debrief, the ICO-deadline forced debrief and a KO of dr_sharma all pass it. Without it a
+    forged POST run cannot conclude and the score stays capped at 99. npc_sharma.ink debrief_end sets debrief_complete
     and completes attend_debrief straight after it; the music event on debrief_complete rolls the
     credits and POSTs /conclude. The old globals gate on debrief_complete, with attend_debrief
     completed as main_debrief began, answered "Not Yet..." at the start of every debrief. %>
