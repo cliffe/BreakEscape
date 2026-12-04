@@ -101,6 +101,8 @@ export class PinMinigame extends MinigameScene {
         this.hasFingerprintKit = params.hasFingerprintKit || false;
         this.dustable = params.dustable === true;
         this.dustHint = typeof params.dustHint === 'string' ? params.dustHint : '';
+        // Authored lockedHint, a plain-text line inside the pad (textContent only)
+        this.lockedHint = typeof params.lockedHint === 'string' ? params.lockedHint.trim() : '';
         this.dustSet = null;
         this.dustPending = false;
         this.dustButtonElement = null;
@@ -176,6 +178,17 @@ export class PinMinigame extends MinigameScene {
         this.createPinInterface();
     }
     
+    /** The authored lockedHint as a plain-text line (textContent) under the title; none when absent. */
+    addLockedHintLine(parent) {
+        if (!this.lockedHint) return null;
+        const el = document.createElement('div');
+        el.className = 'pin-minigame-locked-hint';
+        el.textContent = this.lockedHint;
+        parent.appendChild(el);
+        this.lockedHintElement = el;
+        return el;
+    }
+
     createPinInterface() {
         // Create main interface container
         const interfaceContainer = document.createElement('div');
@@ -189,6 +202,8 @@ export class PinMinigame extends MinigameScene {
             titleElement.textContent = this.params.title.replace(/ -- /g, ' \u2013 ');
             interfaceContainer.appendChild(titleElement);
         }
+
+        this.addLockedHintLine(interfaceContainer);
 
         // Create digital display
         const displayContainer = document.createElement('div');

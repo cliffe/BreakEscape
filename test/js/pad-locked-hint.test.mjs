@@ -1,7 +1,7 @@
-// lockedHint on PIN and password pads: the hint shows once, as a neutral info toast (no "Locked"
-// title, no error styling), as the pad opens and before the pad starts. A pad has no refusal
-// before the first try. A lock with no hint opens its pad with no toast, and the pad's own
-// refusal toasts do not repeat the hint.
+// lockedHint on PIN and password pads: the hint is a line inside the pad (see
+// pad-locked-hint-render.test.mjs), so handleUnlock raises NO toast for it before the pad
+// starts (a toast there is pulled into the held queue by the minigame start, review R2 M1).
+// The pad's own refusal toasts do not repeat the hint.
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: node test/js/pad-locked-hint.test.mjs
 import test from 'node:test';
@@ -55,21 +55,14 @@ function runDoor(lockType, props = {}) {
 }
 
 for (const [lockType, starter] of [['pin', 'pin'], ['password', 'password']]) {
-    test(`${lockType} pad with a lockedHint shows one neutral info toast, then opens the pad`, () => {
-        const log = run(lockType, { lockedHint: 'The code is on the whiteboard.' });
-        assert.equal(log.length, 2, 'exactly one toast, then the pad');
-        assert.deepEqual(log[0].slice(0, 4), ['alert', 'The code is on the whiteboard.', 'info', '']);
-        assert.ok(log[0][4] > 0, 'has a duration');
-        assert.equal(log[1], starter);
+    test(`${lockType} pad with a lockedHint raises no toast, only opens the pad`, () => {
+        assert.deepEqual(run(lockType, { lockedHint: 'The code is on the whiteboard.' }), [starter]);
     });
     test(`${lockType} pad without a hint opens with no toast`, () => {
         assert.deepEqual(run(lockType), [starter]);
     });
-    test(`${lockType} door with the hint on doorProperties shows it once`, () => {
-        const log = runDoor(lockType, { lockedHint: 'Ask the caretaker.' });
-        assert.equal(log.length, 2);
-        assert.deepEqual(log[0].slice(0, 4), ['alert', 'Ask the caretaker.', 'info', '']);
-        assert.equal(log[1], starter);
+    test(`${lockType} door with the hint on doorProperties raises no toast`, () => {
+        assert.deepEqual(runDoor(lockType, { lockedHint: 'Ask the caretaker.' }), [starter]);
         assert.deepEqual(runDoor(lockType), [starter]);
     });
 }

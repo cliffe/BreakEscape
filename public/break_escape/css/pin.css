@@ -736,3 +736,18 @@
 @media (max-height: 520px) and (min-width: 700px) {
     .pin-minigame-message { min-height: 32px; max-width: 400px; width: 100%; box-sizing: border-box; }
 }
+
+/* The authored lockedHint, a line under the title from open to close. VT323 at 24px, a 2px
+   edge, no radius. */
+.pin-minigame-locked-hint {
+    max-width: 360px;
+    font-family: 'VT323', monospace;
+    font-size: 24px;
+    line-height: 24px;
+    text-align: center;
+    color: #00ff41;
+    background: #000;
+    border: 2px solid #00ff41;
+    padding: 4px 8px;
+    overflow-wrap: anywhere;
+}
