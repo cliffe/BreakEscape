@@ -25,16 +25,17 @@ module BreakEscape
       nil
     end
 
-    # The set Game#server_owned_global_name? tests against, derived from scenario data alone.
-    def game_union(data)
-      names = BreakEscape::WearableModel.worn_globals(data)
-      names += Array(data['importGlobals']).filter_map { |e| BreakEscape::CarryOver.import_name(e) }
-      names += Game.credit_global_names_in(data)
-      names += Game.deduction_global_names_in(data)
-      names += Game.doom_global_names_in(data)
-      names += Game.lure_global_names_in(data)
-      names += Game::SERVER_OWNED_GLOBAL_NAMES
-      names.map(&:to_s).to_set
+    # The real Game: an unsaved row built from the scenario and run through the creation steps that
+    # derive the server-owned names (prepare_scenario_data!, resolve_imported_globals with no player,
+    # so no carry-over lookup, then initialize_player_state, which seeds every memo). The sets come
+    # from Game#server_owned_global_names and #server_completed_only_task_ids, the methods the
+    # server consults, so a change to how Game derives either shows here.
+    def real_game(data)
+      game = Game.new(scenario_data: data.deep_dup, player_state: {})
+      game.send(:prepare_scenario_data!)
+      game.send(:resolve_imported_globals)
+      game.send(:initialize_player_state)
+      game
     end
 
     def scenarios(files)
@@ -49,11 +50,12 @@ module BreakEscape
       pairs.each do |file, data|
         name = file.sub("#{ROOT}/", '')
         owned = scenario_server_owned_globals(data)
-        expected = game_union(data)
+        game = real_game(data)
+        expected = game.server_owned_global_names.map(&:to_s).to_set
         bad << "#{name}: server-owned globals differ (validator only: #{(owned - expected).to_a.sort}, Game only: #{(expected - owned).to_a.sort})" if owned != expected
 
         tasks = scenario_server_completed_only_tasks(data)
-        want = Game.completed_only_task_ids_in(data)
+        want = game.server_completed_only_task_ids
         bad << "#{name}: completed-only tasks differ (validator #{tasks}, Game #{want})" if tasks.sort != want.sort
       end
       assert_empty bad, bad.join("\n")
@@ -69,6 +71,34 @@ module BreakEscape
       pairs = scenarios(fixture_files)
       assert_operator pairs.size, :>=, 4, 'expected the fixture scenarios (doom, deduction, server_evidence)'
       assert_no_drift(pairs)
+    end
+
+    # The import rule resolve_imported_globals applies: an entry needs a String `from`, an empty
+    # `completed` names nothing, and a server-owned name is never imported (it stays server-owned
+    # through SERVER_OWNED_GLOBAL_NAMES either way).
+    test 'the validator imports exactly the entries Game imports' do
+      data = {
+        'startRoom' => 'r1',
+        'rooms' => { 'r1' => { 'type' => 'room_office' } },
+        'importGlobals' => [
+          { 'from' => 'm06_follow_the_money', 'var' => 'assets_seized', 'default' => false },
+          { 'from' => 'm06_follow_the_money', 'completed' => 'm06_completed' },
+          { 'from' => 'm06_follow_the_money', 'completed' => '' },
+          { 'from' => 'm05_x', 'as' => 'se_captures', 'default' => 0 },
+          { 'as' => 'no_from_name', 'default' => false },
+          { 'from' => 7, 'as' => 'numeric_from', 'default' => false },
+          { 'from' => 'm06_follow_the_money', 'var' => 'kept', 'as' => 'renamed', 'default' => 'x' }
+        ]
+      }
+      owned = scenario_server_owned_globals(data)
+      game = real_game(data)
+      assert_equal game.server_owned_global_names.map(&:to_s).to_set, owned
+      assert_includes owned, 'm06_assets_seized'
+      assert_includes owned, 'm06_completed'
+      assert_includes owned, 'renamed'
+      refute_includes owned, ''
+      refute_includes owned, 'no_from_name'
+      refute_includes owned, 'numeric_from'
     end
 
     test 'the corpus exercises each source of server-owned names' do

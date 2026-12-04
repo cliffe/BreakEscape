@@ -7755,7 +7755,13 @@ def scenario_server_owned_globals(json_data)
   return Set.new unless json_data.is_a?(Hash)
 
   names = BreakEscape::WearableModel.worn_globals(json_data)
-  names += Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }
+  # Game imports only what resolve_imported_globals writes: an entry with a String `from` and a
+  # non-empty name (CarryOver.import_name gives nil for `completed: ""`). A server-owned name is
+  # dropped there but stays in the set through GATED_SERVER_OWNED_GLOBALS below.
+  names += Array(json_data['importGlobals']).filter_map do |e|
+    name = carry_over_import_name(e)
+    name if e['from'].is_a?(String) && name.is_a?(String) && !name.empty?
+  end
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
   rooms.each_value do |room|
     next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
@@ -7838,17 +7844,11 @@ def validator_lure_global_names(json_data)
   end.uniq.sort
 end
 
-# True when the scenario defines any rfid_cloner object anywhere (nested contents included). This
-# mirrors Game#scenario_has_rfid_cloner?, the runtime split proxy for "a requires card is obtainable".
-def scenario_contains_rfid_cloner?(node)
-  case node
-  when Array then node.any? { |n| scenario_contains_rfid_cloner?(n) }
-  when Hash
-    return true if node['type'] == 'rfid_cloner'
-    node.each_value.any? { |v| scenario_contains_rfid_cloner?(v) }
-  else
-    false
-  end
+# True when a room object (or its nested contents) is an rfid_cloner: the runtime split proxy for
+# "a requires card is obtainable". Game#scenario_has_rfid_cloner? calls the same helper, so an
+# rfid_cloner held only by an NPC or in the start kit does not split here either.
+def scenario_contains_rfid_cloner?(json_data)
+  BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(json_data)
 end
 
 # True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+.
@@ -7912,11 +7912,6 @@ def check_gated_door_credit(json_data)
     end
   end
 
-  # Globals a client sync_state cannot write (mirrors Game#server_owned_global_name?): worn-costume
-  # globals, imported globals, the creditOnPass credit globals, and the runtime server-owned names.
-  worn = BreakEscape::WearableModel.worn_globals(json_data)
-  imported = Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }
-
   # The runtime serverCompletedOnly set (mirrors Game.completed_only_task_ids_in): every task named
   # by any door gate's creditOnPass.completeTask, independent of openFor or whether the gate splits.
   credited_task_ids = Set.new
@@ -7960,8 +7955,10 @@ def check_gated_door_credit(json_data)
 
   # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
   # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
-  ded_globals, ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)
-  server_owned = (worn + imported + credit_globals.to_a + GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
+  ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)[1]
+  # Globals a client sync_state cannot write: the full Game#server_owned_global_names union (worn,
+  # imported, creditOnPass, deduction, doom, lure, named), the set the drift test checks against Game.
+  server_owned = scenario_server_owned_globals(json_data)
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
   split_rooms = {}  # connected_room -> open_for set (only splitting gates)

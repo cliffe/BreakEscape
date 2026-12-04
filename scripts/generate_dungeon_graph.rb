@@ -31,6 +31,7 @@ require_relative '../lib/break_escape/npc_habits/clues'
 require_relative '../lib/break_escape/access_work'
 require_relative '../lib/break_escape/mfa_model'
 require_relative '../lib/break_escape/lock_step_model'
+require_relative '../lib/break_escape/server_evidence' # scenario_has_rfid_cloner? (the gate_splits? cloner proxy)
 require_relative 'validate_access_work'
 require_relative '../lib/break_escape/helpdesk_model'
 
@@ -522,19 +523,14 @@ end
 # opens on a server-owned pass (walk in behind the guard wearing it) or on a cloned/held requires
 # card at the reader, and the server credits the passage itself. Label it so the structure is
 # visible: the holdsDoors block above skips a gate with a playerMayPassIf, so these get no label
-# otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or an rfid_cloner present.
+# otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or a room rfid_cloner.
 DG_SERVER_OWNED_GLOBALS = (BreakEscape::WearableModel.worn_globals(scenario) +
   Array(scenario['importGlobals']).filter_map { |e| e.is_a?(Hash) ? (e['as'] || e['completed'] || e['var']) : nil } +
   %w[se_captures] +
   ValidateSocial::Deduction.server_owned_names(scenario).first).map(&:to_s).to_set # a case's globals (P10-C2a, §5.14)
-dg_cloner_walk = lambda do |node|
-  case node
-  when Array then node.any? { |n| dg_cloner_walk.call(n) }
-  when Hash then node['type'] == 'rfid_cloner' || node.each_value.any? { |v| dg_cloner_walk.call(v) }
-  else false
-  end
-end
-dg_has_cloner = dg_cloner_walk.call(scenario)
+# The runtime's split proxy: a room object (or its nested contents) is an rfid_cloner. An NPC's
+# itemsHeld or the start kit does not count. The same helper Game#gate_splits? and the validator use.
+dg_has_cloner = BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario)
 (habits_copy['rooms'].is_a?(Hash) ? BreakEscape::NpcHabits.gate_entries(habits_copy) : []).each do |entry|
   next if entry[:doorway]
 
@@ -544,7 +540,7 @@ dg_has_cloner = dg_cloner_walk.call(scenario)
   room = (habits_copy['rooms'][entry[:connected_room]] if habits_copy['rooms'].is_a?(Hash))
   room_requires = room.is_a?(Hash) ? Array(room['requires']).map(&:to_s).reject(&:empty?) : []
   # Split predicate mirrors runtime Game#gate_splits? and the validator exactly (R3 minor 3): a
-  # server-owned pass, or an rfid_cloner anywhere, with no room-requires condition. The credential
+  # server-owned pass, or a room rfid_cloner, with no room-requires condition. The credential
   # LABEL still needs a requires card (a cloner with nothing to clone opens no door); a gate that
   # splits only on a cloner with no card is labelled 'route only' (a shape no deployed scenario
   # ships, which the validator errors on). Keep in step with Game#gate_splits? and the validator.

@@ -13,14 +13,15 @@ module BreakEscape
       'importGlobals' => [{ 'from' => 'm01_first_contact', 'name' => 'met_rival', 'as' => 'rival_met_before' }],
       'globalVariables' => { 'plain_flag' => false, 'rival_met_before' => false, 'tailgated' => false,
                              'se_captures' => 0 },
-      'flags' => { 'vm1' => { 'root_flag' => 'flag{root}' } },
+      'flags' => { 'vm1' => { 'flag_1' => 'flag{root}' } },
       'objectives' => [
         { 'aimId' => 'a1', 'title' => 'A1', 'status' => 'active', 'tasks' => [
           { 'taskId' => 't_unlock_vault', 'title' => 'Vault', 'type' => 'unlock_room', 'targetRoom' => 'vault', 'status' => 'active' },
           { 'taskId' => 't_unlock_open', 'title' => 'Open', 'type' => 'unlock_room', 'targetRoom' => 'open_room', 'status' => 'active' },
           { 'taskId' => 't_enter_bio', 'title' => 'Bio', 'type' => 'enter_room', 'targetRoom' => 'bio_room', 'status' => 'active' },
           { 'taskId' => 't_safe', 'title' => 'Safe', 'type' => 'unlock_object', 'targetObject' => 'safe', 'status' => 'active' },
-          { 'taskId' => 't_flag', 'title' => 'Flag', 'type' => 'submit_flags', 'targetFlags' => ['vm1:root_flag'], 'status' => 'active' },
+          { 'taskId' => 't_flag', 'title' => 'Flag', 'type' => 'submit_flags', 'targetFlags' => ['vm1:flag_1'], 'status' => 'active' },
+          { 'taskId' => 't_station', 'title' => 'Station', 'type' => 'submit_flags', 'targetFlags' => ['drop:vm1-flag1'], 'status' => 'active' },
           { 'taskId' => 't_custom', 'title' => 'Custom', 'type' => 'custom', 'status' => 'active' },
           { 'taskId' => 't_manual', 'title' => 'Manual', 'type' => 'manual', 'status' => 'active' },
           { 'taskId' => 't_collect', 'title' => 'Collect', 'type' => 'collect_items', 'targetItems' => ['key'], 'status' => 'active' },
@@ -105,12 +106,40 @@ module BreakEscape
       refute met?({ 'objectivesState' => done('nope') }, { 'task' => 'nope' })
     end
 
-    test 'flag: met only when the resolved flag was submitted' do
-      refute met?({}, { 'flag' => 'vm1:root_flag' })
-      assert met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:root_flag' })
-      assert met?({ 'submitted_flags' => ['FLAG{ROOT}'] }, { 'flag' => 'vm1:root_flag' }), 'case-insensitive like flag_submitted?'
-      refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:missing' }), 'unknown ref'
+    test 'flag: a vm:flag_N ref is met only when the resolved flag was submitted' do
+      refute met?({}, { 'flag' => 'vm1:flag_1' })
+      assert met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:flag_1' })
+      assert met?({ 'submitted_flags' => ['FLAG{ROOT}'] }, { 'flag' => 'vm1:flag_1' }), 'case-insensitive like flag_submitted?'
+      refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:flag_2' }), 'unresolved ref'
       refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'no_colon' })
+    end
+
+    # H1: the station form (the targetFlags form every deployed task uses) through the real /flags record.
+    test 'flag: a station ref a submit_flags task lists is met once the server records the match' do
+      g = game({})
+      refute SE.met?(g, { 'flag' => 'drop:vm1-flag1' })
+      g.send(:process_flag_task_completions!, ['drop:vm1-flag1'])
+      assert_equal ['drop:vm1-flag1'], g.player_state.dig('flag_task_matches', 't_station')
+      assert SE.met?(g, { 'flag' => 'drop:vm1-flag1' })
+      refute SE.met?(g, { 'flag' => 'drop:vm1-flag2' }), 'a ref no task lists'
+    end
+
+    test 'flag: a station ref is not met by a submitted value or a client task record alone' do
+      refute met?({ 'submitted_flags' => ['drop:vm1-flag1', 'flag{root}'] }, { 'flag' => 'drop:vm1-flag1' })
+      refute met?({ 'objectivesState' => { 'tasks' => { 't_station' => { 'submittedFlags' => ['drop:vm1-flag1'] } }, 'aims' => {} } },
+                  { 'flag' => 'drop:vm1-flag1' })
+    end
+
+    test 'flag: the validator accepts exactly the refs the server can meet' do
+      assert_empty errors(check({ 'flag' => 'drop:vm1-flag1' })), 'listed by a submit_flags task'
+      assert_empty errors(check({ 'flag' => 'vm1:flag_1' }))
+      assert_empty errors(check({ 'flag' => 'vm1:flag_7' })), 'the VM is under flags; values arrive with the VM set'
+      assert(errors(check({ 'flag' => 'drop:vm1-flag9' })).any? { |m| m.include?('unknown flag ref') }, 'station ref no task lists')
+      assert(errors(check({ 'flag' => 'vm1:root_flag' })).any?, 'not the flag_N form and listed by no task')
+      assert(errors(check({ 'flag' => 'vm9:flag_1' })).any?, 'VM not under flags')
+      s = SCENARIO.deep_dup
+      s['objectives'][0]['tasks'] << { 'taskId' => 't_cust_flag', 'title' => 'C', 'type' => 'custom', 'targetFlags' => ['x:y'], 'status' => 'active' }
+      assert(errors(check({ 'flag' => 'x:y' }, scenario: s)).any?, 'only a submit_flags task makes a ref known')
     end
 
     test 'roomUnlocked: in unlockedRooms and a known room' do
@@ -182,6 +211,28 @@ module BreakEscape
       assert met?({ 'inventory' => [{ 'type' => 'key', 'id' => 'vault_key', 'name' => 'Key' }] }, { 'holding' => 'vault_key' })
       assert met?({ 'inventory' => [{ 'type' => 'key', 'scenarioData' => { 'id' => 'vault_key' } }] }, { 'holding' => 'vault_key' })
       refute met?({}, { 'holding' => 'vault_key' })
+    end
+
+    # m5: one identity rule, has_key_in_inventory?'s, on both sides
+    test 'holding: a key is addressed by its opens_lock as well as its id, at runtime and in the validator' do
+      key = { 'type' => 'key', 'opens_lock' => 'vault_lock', 'name' => 'Key' }
+      assert met?({ 'inventory' => [key] }, { 'holding' => 'vault_lock' })
+      assert met?({ 'inventory' => [{ 'type' => 'key', 'scenarioData' => key }] }, { 'holding' => 'vault_lock' })
+      assert met?({ 'inventory' => [{ 'type' => 'key', 'id' => 'vault_key', 'opens_lock' => 'vault_lock' }] }, { 'holding' => 'vault_key' })
+      refute met?({ 'inventory' => [key] }, { 'holding' => 'vault_key' }), 'no id on this copy'
+      refute met?({ 'inventory' => [key.merge('clientAdded' => true)] }, { 'holding' => 'vault_lock' }), 'forged'
+
+      assert_empty errors(check({ 'holding' => 'vault_lock' })), 'the lobby key opens vault_lock'
+      assert(warnings(check({ 'holding' => 'vault_lock' })).any? { |m| m.include?('the item is free') })
+      assert(errors(check({ 'holding' => 'vault' })).any? { |m| m.include?('no item with that id') })
+    end
+
+    test 'holding: the validator identity helper equals ItemIdentity.identity_candidates' do
+      [{ 'id' => 'a' }, { 'opens_lock' => 'l' }, { 'id' => 'a', 'opens_lock' => 'l' }, { 'key_id' => 'k' },
+       { 'id' => 'a', 'opens_lock' => 'l', 'key_id' => 'k' }, { 'opens_lock' => '', 'key_id' => 'k' }, { 'id' => '' },
+       { 'id' => 'a', 'opens_lock' => 'a' }, { 'id' => 3 }, {}].each do |item|
+        assert_equal BreakEscape::ItemIdentity.identity_candidates(item), SE.holding_ids(item), item.inspect
+      end
     end
 
     test 'holding: notepads, decor and dispensed items never count' do
@@ -353,6 +404,128 @@ module BreakEscape
       assert(errors(check({ 'roomReached' => 'vault' }, scenario: s)).any? { |m| m.include?('npcUnlockRequires') })
     end
 
+    # m8: the awareness world room is reached (and auto-unlocked on GET) for free
+    test 'the awareness world room is never room evidence, in the validator or at runtime' do
+      s = SCENARIO.deep_dup
+      s['social'] = { 'awarenessEpisode' => { 'world' => { 'room' => 'vault' } } }
+      %w[roomUnlocked roomReached].each do |kind|
+        assert(errors(check({ kind => 'vault' }, scenario: s)).any? { |m| m.include?('awareness') }, kind)
+      end
+      assert(errors(check({ 'task' => 't_unlock_vault' }, scenario: s)).any? { |m| m.include?('awareness') })
+      g = game({ 'unlockedRooms' => %w[lobby vault], 'objectivesState' => done('t_unlock_vault') }, scenario: s)
+      assert g.player_reached_room?('vault')
+      refute SE.met?(g, { 'roomUnlocked' => 'vault' })
+      refute SE.met?(g, { 'roomReached' => 'vault' })
+      refute SE.met?(g, { 'task' => 't_unlock_vault' })
+    end
+
+    # S4 m1: the validator's NPC list is the server's (room NPCs, then headless email records)
+    test 'npc_entries lists the records Game.scenario_npc_records lists, headless email records included' do
+      s = SCENARIO.deep_dup
+      s['social'] = {
+        'characters' => { 'pat' => { 'channels' => { 'email' => 'pat_mail' },
+                                     'emailRecord' => { 'eventMappings' => [{ 'eventPattern' => 'z', 'unlockDoor' => 'vault' }] } },
+                          'dup' => { 'channels' => { 'email' => 'guard' }, 'emailRecord' => {} },
+                          'nomail' => { 'emailRecord' => {} } },
+        'mailClient' => { 'contacts' => [{ 'npc' => 'ink_contact', 'emailRecord' => { 'unlockable' => ['safe'] } },
+                                         { 'npc' => 'pat_mail', 'emailRecord' => {} }, { 'npc' => 'bare' }] }
+      }
+      s['npcs'] = [{ 'id' => 'top_level_only' }]
+      ids = SE.npc_entries(s).map { |e| e[:npc]['id'] }
+      assert_equal Game.scenario_npc_records(s).map { |n| n['id'] }, ids
+      assert_includes ids, 'pat_mail'
+      assert_includes ids, 'ink_contact'
+      refute_includes ids, 'top_level_only'
+      assert_equal 1, ids.count('guard'), 'a room NPC wins over a headless record with its id'
+      %w[pat_mail ink_contact].each do |id|
+        assert_equal Game.scenario_npc_records(s).find { |n| n['id'] == id }.slice('itemsHeld', 'unlockable', 'eventMappings'),
+                     SE.npc_entries(s).find { |e| e[:npc]['id'] == id }[:npc].slice('itemsHeld', 'unlockable', 'eventMappings')
+      end
+      assert_includes SE.npc_unlock_targets(s), 'vault'
+      assert_includes SE.npc_unlock_targets(s), 'safe'
+      s['rooms']['lobby']['doors'] = []
+      assert(errors(check({ 'roomUnlocked' => 'vault' }, scenario: s)).any? { |m| m.include?('npcUnlockRequires') },
+             'a headless record that opens the vault blocks room evidence')
+    end
+
+    # ---- M1: the split-gate exemption mirrors the runtime (Game#gated_route_room?) -------------
+
+    # A vault behind a gate that opens for the guard; the guard's eventMapping opens it.
+    def split_scenario(pass: 'plain_flag')
+      s = SCENARIO.deep_dup
+      s['rooms']['lobby']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'north',
+                                        'gate' => { 'openFor' => ['guard'], 'playerMayPassIf' => pass } }]
+      s['rooms']['lobby']['npcs'][0]['eventMappings'] = [{ 'eventPattern' => 'x', 'unlockDoor' => 'vault' }]
+      s
+    end
+
+    # [validator errors for roomUnlocked:vault, the runtime split for the guard], both judged with the
+    # real game's server-owned globals.
+    def split_verdict(scenario)
+      g = game({}, scenario: scenario)
+      owned = (%w[tailgated_credit se_captures plain_flag] + Array(g.player_state['wearableGlobals']))
+              .select { |n| g.server_owned_global_name?(n) }
+      [errors(check({ 'roomUnlocked' => 'vault' }, scenario: scenario, owned: owned)), g.gated_route_room?('guard', 'vault')]
+    end
+
+    def cloner
+      { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'Cloner', 'takeable' => true }
+    end
+
+    test 'split exemption: an rfid_cloner in a room container splits, at runtime and in the validator' do
+      s = split_scenario
+      s['rooms']['lobby']['objects'] << { 'type' => 'safe', 'id' => 'box', 'name' => 'Box', 'locked' => true,
+                                          'lockType' => 'pin', 'requires' => '0000', 'contents' => [cloner] }
+      errs, splits = split_verdict(s)
+      assert splits, 'runtime splits'
+      assert_empty errs
+    end
+
+    test 'split exemption: an rfid_cloner held only by an NPC or in the start kit does not split' do
+      held = split_scenario
+      held['rooms']['lobby']['npcs'][0]['itemsHeld'] = [cloner]
+      kit = split_scenario
+      kit['startItemsInInventory'] = [cloner]
+      [held, kit].each do |s|
+        errs, splits = split_verdict(s)
+        refute splits, 'runtime does not split'
+        assert(errs.any? { |m| m.include?('npcUnlockRequires') }, 'so the validator refuses the room')
+      end
+    end
+
+    test 'split exemption: an NPC outside the gate openFor that also opens the room is not exempt' do
+      s = split_scenario(pass: 'tailgated_credit')
+      s['rooms']['lobby']['doors'][0]['gate']['creditOnPass'] = { 'viaPass' => { 'setGlobal' => { 'tailgated_credit' => true } } }
+      errs, splits = split_verdict(s)
+      assert splits
+      assert_empty errs, 'the guard alone opens it, through the split'
+
+      s['social'] = { 'mailClient' => { 'contacts' => [{ 'npc' => 'boss', 'emailRecord' => {
+        'eventMappings' => [{ 'eventPattern' => 'y', 'unlockDoor' => 'vault' }]
+      } }] } }
+      errs, = split_verdict(s)
+      assert(errs.any? { |m| m.include?('npcUnlockRequires') }, 'the boss opens it outside the split')
+      refute game({}, scenario: s).gated_route_room?('boss', 'vault'), 'runtime: the boss path is not split'
+    end
+
+    test 'split exemption: the first door with a gate decides, as at runtime' do
+      s = split_scenario(pass: 'plain_flag')
+      s['rooms']['open_room']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'east',
+                                            'gate' => { 'openFor' => ['guard'], 'playerMayPassIf' => 'tailgated_credit',
+                                                        'creditOnPass' => { 'viaPass' => { 'setGlobal' => { 'tailgated_credit' => true } } } } }]
+      errs, splits = split_verdict(s)
+      refute splits, 'the lobby door comes first and does not split'
+      assert(errs.any? { |m| m.include?('npcUnlockRequires') })
+    end
+
+    test 'the shared cloner rule matches the old Game walk on room objects' do
+      room_obj = { 'type' => 'box', 'contents' => [{ 'scenarioData' => { 'type' => 'rfid_cloner' } }] }
+      assert SE.object_subtree_rfid_cloner?(room_obj)
+      refute SE.object_subtree_rfid_cloner?({ 'type' => 'box', 'scenarioData' => 'not a hash' })
+      refute SE.scenario_has_rfid_cloner?({ 'rooms' => { 'a' => { 'npcs' => [{ 'itemsHeld' => [cloner] }] } } })
+      assert SE.scenario_has_rfid_cloner?({ 'rooms' => { 'a' => { 'objects' => [room_obj] } } })
+    end
+
     test 'validate: task evidence of an unlock_room task whose room is unlocked is an ERROR' do
       assert(errors(check({ 'task' => 't_unlock_open' })).any? { |m| m.include?('not server evidence') })
       assert_empty errors(check({ 'task' => 't_unlock_vault' }))
@@ -395,7 +568,7 @@ module BreakEscape
       assert(errors(check({ 'signedIn' => 'safe' })).any?)
       assert_empty errors(check({ 'foothold' => 'jack_1' }))
       assert(errors(check({ 'foothold' => 'safe' })).any?)
-      assert_empty errors(check({ 'flag' => 'vm1:root_flag' }))
+      assert_empty errors(check({ 'flag' => 'vm1:flag_1' }))
       assert(errors(check({ 'flag' => 'vm1:nope' })).any?)
       assert_empty errors(check({ 'objectUnlocked' => 'safe' }))
       assert(errors(check({ 'objectUnlocked' => 'jack_1' })).any? { |m| m.include?('not locked: true') })

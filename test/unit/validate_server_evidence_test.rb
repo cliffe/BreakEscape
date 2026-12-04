@@ -58,6 +58,45 @@ class ValidateServerEvidenceTest < ActiveSupport::TestCase
     refute_match(/flag_task: client-completable/, warn_text)
   end
 
+  # H1: shaped like a deployed VM mission rendered without a VM set (flags: { vm => {} }), with the
+  # station-form targetFlags every deployed task uses.
+  def vm_mission(evidence)
+    data = scenario('evidence' => { 'flag' => evidence })
+    data['flags'] = { 'shatter_server' => {} }
+    data['objectives'][0]['tasks'] << { 'taskId' => 'drop_flag', 'title' => 'Drop', 'type' => 'submit_flags',
+                                        'targetFlags' => ['drop_terminal:shatter_server-flag1'], 'status' => 'active' }
+    issues(data).grep(/ERROR/)
+  end
+
+  test 'flag evidence: a listed station ref and a vm:flag_N ref validate; an unlisted station ref does not' do
+    assert_empty vm_mission('drop_terminal:shatter_server-flag1')
+    assert_empty vm_mission('shatter_server:flag_1')
+    assert(vm_mission('drop_terminal:shatter_server-flag2').any? { |i| i.include?('unknown flag ref') })
+    assert(vm_mission('other_server:flag_1').any? { |i| i.include?('unknown flag ref') })
+  end
+
+  # M1: the validator's split proxy is the runtime one (room objects only), so an rfid_cloner an NPC
+  # holds does not make a client-writable pass gate "split".
+  def gated(cloner_place)
+    data = scenario('tasksCompleted' => [])
+    data['rooms']['lobby']['doors'] = [{ 'connectedRoom' => 'vault', 'direction' => 'north',
+                                         'gate' => { 'openFor' => ['guard'], 'playerMayPassIf' => 'story_done' } }]
+    guard = { 'id' => 'guard', 'displayName' => 'Guard', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3 } }
+    data['rooms']['lobby']['npcs'] = [guard]
+    item = { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'Cloner', 'takeable' => true }
+    case cloner_place
+    when :npc then guard['itemsHeld'] = [item]
+    when :room then data['rooms']['lobby']['objects'] << item
+    end
+    check_gated_door_credit(data).grep(/split gated door whose playerMayPassIf/)
+  end
+
+  test 'a cloner in a room object splits the gate (client-writable pass ERROR); one an NPC holds does not' do
+    refute_empty gated(:room)
+    assert_empty gated(:npc)
+    assert_empty gated(:none)
+  end
+
   test 'a scenario with no evidence key gets no evidence output' do
     out = issues(scenario('tasksCompleted' => []))
     refute(out.any? { |i| i.include?('concludeRequires.evidence') })

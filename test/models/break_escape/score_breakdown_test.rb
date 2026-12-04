@@ -370,6 +370,29 @@ module BreakEscape
       end
     end
 
+    test "a conclusion-gated game under the awareness policy is 0 before the conclusion and 100 after" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      assert_equal 0.0, game.policy_score("awareness")
+      assert_equal 0.0, Game.policy_score_for(Game.score_breakdowns(Game.where(id: game.id))[game.id], "awareness")
+      game.update!(mission_concluded_at: Time.current, status: "completed")
+      assert_equal 100.0, game.policy_score("awareness")
+      assert_equal 100.0, Game.policy_score_for(Game.score_breakdowns(Game.where(id: game.id))[game.id], "awareness")
+    end
+
+    test "a conclusion-gated game in partial_then_complete mode caps at 99 before the conclusion and is 100 after" do
+      mission = with_result_mission("scoring" => "partial_then_complete")
+      game = new_game(mission: mission, scenario: gated_scenario)
+      full_raw!(game)
+      assert_equal 99.0, game.calculate_task_score
+      assert_equal 99.0, game.policy_score("task_completion")
+      assert_equal 99.0, game.policy_score("completion")
+      game.update!(mission_concluded_at: Time.current, status: "completed")
+      assert_equal 100.0, game.calculate_task_score
+      assert_equal 100.0, game.policy_score("task_completion")
+      assert_equal 100.0, game.policy_score("completion")
+    end
+
     test "a game with no evidence key is not gated and its scores are unchanged" do
       game = new_game
       full_raw!(game)

@@ -207,11 +207,17 @@ module BreakEscape
     # global. The same union the viaPass check uses (§3.3a).
     def server_owned_global_name?(name)
       return false if name.blank?
-      (worn_global_names + imported_global_names + server_credit_global_names +
-       server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
-       server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
-       server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
-       self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
+      server_owned_global_names.include?(name.to_s)
+    end
+
+    # The union server_owned_global_name? tests against. Public so the validator drift test
+    # (test/unit/server_evidence_drift_test.rb) compares the validator's set with this real one.
+    def server_owned_global_names
+      worn_global_names + imported_global_names + server_credit_global_names +
+        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
+        server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
+        server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
+        self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
     # --- Server writes the client has not seen (tailgate sync) ---
@@ -287,15 +293,11 @@ module BreakEscape
     # True when the scenario defines any rfid_cloner object (presence is enough; §3.1). The
     # runtime split predicate does not trace whether a specific card is reachable from it;
     # the validator (§11) owns the sharper check.
+    # Room objects only (BreakEscape::ServerEvidence holds the shared rule).
     def scenario_has_rfid_cloner?
       return false unless scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return false unless rooms.is_a?(Hash)
 
-      rooms.each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['objects'].is_a?(Array)
-        room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
-      end
+      BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario_data)
     end
 
     # A gate splits (its NPC route unlock records the room in npcRouteRooms rather than
@@ -309,28 +311,16 @@ module BreakEscape
     # split predicate; scripts/validate_scenario.rb (check_gated_door_credit) and
     # scripts/generate_dungeon_graph.rb mirror it exactly (R3 minor 3). Change all three together.
     def gate_splits?(gate)
-      return false unless gate.is_a?(Hash)
-      pass_global = gate['playerMayPassIf']
-      return true if pass_global.present? && server_owned_global_name?(pass_global)
-      scenario_has_rfid_cloner?
+      BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
+    # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
     def gate_for_connected_room(room_id)
       return nil if room_id.blank? || !scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return nil unless rooms.is_a?(Hash)
 
-      rooms.each_value do |room|
-        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
-        room['doors'].each do |door|
-          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
-          gate = door['gate']
-          return gate if gate.is_a?(Hash) && gate['openFor'].present?
-        end
-      end
-      nil
+      BreakEscape::ServerEvidence.gate_for_connected_room(scenario_data, room_id)
     end
 
     # NPC-keyed (§3.1): true when a door into room_id has a gate.openFor naming npc_id and the
@@ -363,11 +353,7 @@ module BreakEscape
 
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
-      return false unless obj.is_a?(Hash)
-      type = obj['type'] || obj.dig('scenarioData', 'type')
-      return true if type == 'rfid_cloner'
-      contents = obj['contents']
-      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+      BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
     end
 
     # --- Gated-door credit, server-owned (GATED_DOOR_SERVER_CHECK_PLAN.md §3.3, §3.4) ---
@@ -5834,79 +5820,17 @@ module BreakEscape
       self.class.scenario_npc_records(scenario_data)
     end
 
+    # BreakEscape::NpcRecords holds the list (plain Ruby, shared with ServerEvidence.npc_entries).
     def self.scenario_npc_records(data)
-      return [] unless data.is_a?(Hash)
-
-      room_npcs = []
-      rooms = data['rooms']
-      if rooms.is_a?(Hash)
-        rooms.each_value do |room|
-          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
-
-          room['npcs'].each { |npc| room_npcs << npc if npc.is_a?(Hash) }
-        end
-      end
-      room_ids = room_npcs.map { |npc| npc['id'] }
-      room_npcs + headless_npc_records(data).reject { |rec| room_ids.include?(rec['id']) }
+      BreakEscape::NpcRecords.scenario_npc_records(data)
     end
 
-    # Headless NPC records: one per social.characters entry with an emailRecord,
-    # registered with no room and no sprite so mail can reach a character whose
-    # room has not loaded (00 S8, section 9). The record's id is the character's
-    # channels.email; an entry without one has no record. phoneId "mail_only" is
-    # a phone no scenario lists, so the record never shows as a phone contact.
-    HEADLESS_PHONE_ID = 'mail_only'
+    # Headless NPC records: one per social.characters entry with an emailRecord, then the
+    # mailClient contacts with an npc id and an emailRecord (BreakEscape::NpcRecords).
+    HEADLESS_PHONE_ID = BreakEscape::NpcRecords::HEADLESS_PHONE_ID
 
     def self.headless_npc_records(data)
-      social = data.is_a?(Hash) ? data['social'] : nil
-      characters = social.is_a?(Hash) ? social['characters'] : nil
-      characters = {} unless characters.is_a?(Hash)
-
-      characters.filter_map do |_character_id, character|
-        next unless character.is_a?(Hash)
-
-        record = character['emailRecord']
-        record_id = character['channels'].is_a?(Hash) ? character['channels']['email'] : nil
-        next unless record.is_a?(Hash) && record_id.is_a?(String) && !record_id.empty?
-
-        record.merge(
-          'id' => record_id,
-          'displayName' => record['displayName'] || character['displayName'] || record_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end + headless_contact_records(data, characters)
-    end
-
-    # Ink-email correspondents: a social.mailClient.contacts entry with an `npc`
-    # id and an `emailRecord` defines a headless record under that id, with no
-    # social.characters entry. A character's record with the same id wins.
-    def self.headless_contact_records(data, characters)
-      social = data['social']
-      mail_client = social.is_a?(Hash) ? social['mailClient'] : nil
-      contacts = mail_client.is_a?(Hash) ? mail_client['contacts'] : nil
-      return [] unless contacts.is_a?(Array)
-
-      taken = characters.values.filter_map do |ch|
-        ch['channels']['email'] if ch.is_a?(Hash) && ch['emailRecord'].is_a?(Hash) && ch['channels'].is_a?(Hash)
-      end
-      contacts.filter_map do |contact|
-        next unless contact.is_a?(Hash)
-
-        record = contact['emailRecord']
-        npc_id = contact['npc']
-        next unless record.is_a?(Hash) && npc_id.is_a?(String) && !npc_id.empty? && !taken.include?(npc_id)
-
-        taken << npc_id
-        record.merge(
-          'id' => npc_id,
-          'displayName' => record['displayName'] || contact['name'] || npc_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end
+      BreakEscape::NpcRecords.headless_npc_records(data)
     end
 
     # ==========================================
@@ -8808,8 +8732,12 @@ module BreakEscape
     def self.conclusion_evidence_spec_in(objectives)
       aim = Array(objectives).find { |a| a.is_a?(Hash) && a['missionConclusion'] }
       requires = aim.is_a?(Hash) ? aim['concludeRequires'] : nil
-      spec = requires.is_a?(Hash) ? requires['evidence'] : nil
-      spec.present? ? spec : nil
+      return nil unless requires.is_a?(Hash) && requires.key?('evidence')
+
+      # Any key present gates the score, even a blank or malformed value: unmet_conclude_requirements
+      # refuses such a spec for good (ServerEvidence fails closed), so the cap must hold as well.
+      spec = requires['evidence']
+      spec.nil? ? {} : spec
     end
 
     # Server trust S2: true while the scenario declares concludeRequires.evidence and the server

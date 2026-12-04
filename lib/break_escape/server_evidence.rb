@@ -3,6 +3,7 @@
 require 'set'
 require_relative 'capture_model' unless defined?(BreakEscape::CaptureModel)
 require_relative 'network_model' unless defined?(BreakEscape::NetworkModel)
+require_relative 'npc_records' unless defined?(BreakEscape::NpcRecords)
 
 module BreakEscape
   # Server evidence (planning_notes/security/SERVER_TRUST_FIX_PLAN.md section 3): does a record
@@ -34,6 +35,8 @@ module BreakEscape
     # Task types that are never evidence: the client completes them on its own say.
     CLIENT_TASK_TYPES = %w[collect_items custom manual npc_conversation].freeze
     INVALID = 'invalid'
+    # A flag ref the server resolves through scenario flags (Game#server_satisfied_target_flags).
+    VM_FLAG_REF = /\A[^:]+:flag_\d+\z/.freeze
 
     # ---------------------------------------------------------------- shape
 
@@ -131,12 +134,11 @@ module BreakEscape
         owned = ->(name) { game.server_owned_global_name?(name) }
         server_checked_task?(task, scenario, game.server_completed_only_task_ids, owned)
       when 'flag'
-        flag = game.resolve_flag_ref(value)
-        text?(flag) && game.flag_submitted?(flag) ? true : false
+        flag_met?(game, scenario, state, value)
       when 'roomUnlocked'
-        room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
+        room?(scenario, value) && !awareness_world_room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
       when 'roomReached'
-        room?(scenario, value) && game.player_reached_room?(value) ? true : false
+        room?(scenario, value) && !awareness_world_room?(scenario, value) && game.player_reached_room?(value) ? true : false
       when 'objectUnlocked'
         game.object_unlocked?(value) ? true : false
       when 'foothold'
@@ -158,12 +160,31 @@ module BreakEscape
       end
     end
 
+    # The rule Game#server_satisfied_target_flags uses: a ref some submit_flags task lists is met once
+    # that task's server record has it (station form, "drop_terminal:catalogue_server-flag1", recorded
+    # by /flags in flag_task_matches); a "vm:flag_N" ref is also met when its resolved value is in
+    # submitted_flags. Nothing else counts.
+    def flag_met?(game, scenario, state, ref)
+      if ref.match?(VM_FLAG_REF)
+        value = game.resolve_flag_ref(ref)
+        submitted = Array(state['submitted_flags']).map { |f| f.to_s.downcase }
+        return true if !value.nil? && text?(value.to_s) && submitted.include?(value.to_s.downcase)
+      end
+
+      flag_tasks_listing(scenario, ref).any? { |task| game.send(:server_satisfied_target_flags, task).include?(ref) }
+    end
+
+    def flag_tasks_listing(scenario, ref)
+      tasks_of(scenario).select { |t| t['type'] == 'submit_flags' && Array(t['targetFlags']).include?(ref) }
+    end
+
     def truthy?(value)
       !(value.nil? || value == false || value == 0 || value == '')
     end
 
-    # An unforged item with that id in the server inventory. Client-built notepads, decor cups and
-    # dispensed drinks never count (the same exclusions as Game#has_key_in_inventory?).
+    # An unforged inventory item addressed by that id, matched as Game#has_key_in_inventory? matches
+    # (ItemIdentity.identity_candidates: its id, or the lock it opens). Client-built notepads, decor cups
+    # and dispensed drinks never count (the same exclusions).
     def holding?(state, item_id)
       Array(state['inventory']).any? do |item|
         next false unless item.is_a?(Hash)
@@ -171,8 +192,17 @@ module BreakEscape
         next false if BreakEscape::ItemIdentity.client_forged?(item)
 
         data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
-        [item['id'], data['id']].compact.map(&:to_s).include?(item_id)
+        candidates = BreakEscape::ItemIdentity.identity_candidates(data) | BreakEscape::ItemIdentity.identity_candidates(item)
+        candidates.include?(item_id)
       end
+    end
+
+    # ItemIdentity.identity_candidates for a scenario item, in plain Ruby for the validator: the id, then
+    # opens_lock (or the legacy key_id). The holding rule on both sides; a test keeps the two equal.
+    def holding_ids(item)
+      return [] unless item.is_a?(Hash)
+
+      [item['id'], item['opens_lock'] || item['key_id']].compact.map(&:to_s).reject(&:empty?).uniq
     end
 
     # ---------------------------------------------------------------- scenario reads (shared)
@@ -195,14 +225,13 @@ module BreakEscape
       tasks_of(scenario).find { |t| t['taskId'].to_s == task_id.to_s }
     end
 
-    # Every room NPC (with its room id) and every top-level / headless record.
+    # The NPC records the server knows, as Game.scenario_npc_records lists them: each room's npcs (with
+    # the room id), then the headless email records (no room), a headless record whose id a room NPC
+    # already has dropped. Top-level `npcs` are not server records. One list with Game's (NpcRecords).
+    # Account-only NPCs stay in (manifest: keep): an account can be named by unlockDoor/unlockable, so
+    # keeping it makes the unlock rule stricter, and an account is never met or KO'd.
     def npc_entries(scenario)
-      out = []
-      rooms_of(scenario).each do |room_id, room|
-        Array(room['npcs']).grep(Hash).each { |npc| out << { npc: npc, room: room_id } } if room.is_a?(Hash)
-      end
-      Array(scenario.is_a?(Hash) ? scenario['npcs'] : nil).grep(Hash).each { |npc| out << { npc: npc, room: nil } }
-      out
+      NpcRecords.entries(scenario)
     end
 
     # Each object under rooms.<id>.objects through contents, with its room and whether every
@@ -259,34 +288,110 @@ module BreakEscape
       seen
     end
 
-    def contains_rfid_cloner?(node)
-      case node
-      when Array then node.any? { |n| contains_rfid_cloner?(n) }
-      when Hash then node['type'] == 'rfid_cloner' || node.each_value.any? { |v| contains_rfid_cloner?(v) }
-      else false
+    # ---------------------------------------------------------------- split gates (shared with Game)
+    #
+    # The single source for the gated-door split predicate. Game#scenario_has_rfid_cloner?,
+    # #object_subtree_rfid_cloner?, #gate_for_connected_room and #gate_splits? delegate here, and
+    # scripts/validate_scenario.rb (scenario_contains_rfid_cloner?) calls scenario_has_rfid_cloner?,
+    # so the runtime, the validator and the evidence exemption cannot drift.
+
+    # ActiveSupport's present? for the values a gate field holds, without ActiveSupport.
+    def present_value?(value)
+      case value
+      when nil, false then false
+      when String then !value.match?(/\A[[:space:]]*\z/)
+      when Array, Hash then !value.empty?
+      else true
       end
     end
 
-    # True when a door into room_id carries a gate.openFor that splits (Game#gate_splits?): its
-    # NPC path records npcRouteRooms, never unlockedRooms.
-    def split_gate_into?(scenario, room_id, owned)
+    # True when this object, or anything nested in its contents, is an rfid_cloner.
+    def object_subtree_rfid_cloner?(obj)
+      return false unless obj.is_a?(Hash)
+
+      data = obj['scenarioData']
+      type = obj['type'] || (data.is_a?(Hash) ? data['type'] : nil)
+      return true if type == 'rfid_cloner'
+
+      contents = obj['contents']
+      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+    end
+
+    # True when any room object (or its nested contents) is an rfid_cloner. Room objects only: an
+    # NPC's itemsHeld or the start kit does not count (the runtime split proxy, GATED_DOOR §3.1).
+    def scenario_has_rfid_cloner?(scenario)
       rooms_of(scenario).each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+        room.is_a?(Hash) && room['objects'].is_a?(Array) && room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
+      end
+    end
 
-        room['doors'].grep(Hash).any? do |door|
+    # The gate (with openFor) on the first door whose connectedRoom is room_id, or nil. Doors live
+    # per-room, so the door into a room sits in the adjacent room's doors array.
+    def gate_for_connected_room(scenario, room_id)
+      return nil unless present_value?(room_id)
+
+      rooms_of(scenario).each_value do |room|
+        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].each do |door|
+          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
+
           gate = door['gate']
-          next false unless door['connectedRoom'].to_s == room_id && gate.is_a?(Hash) && !Array(gate['openFor']).empty?
-
-          pass = gate['playerMayPassIf']
-          (text?(pass) && owned.call(pass)) || contains_rfid_cloner?(scenario)
+          return gate if gate.is_a?(Hash) && present_value?(gate['openFor'])
         end
       end
+      nil
+    end
+
+    # A gate splits when its playerMayPassIf is server-owned (`owned` answers that) or the scenario
+    # has a room rfid_cloner.
+    def gate_splits?(scenario, gate, owned)
+      return false unless gate.is_a?(Hash)
+
+      pass = gate['playerMayPassIf']
+      return true if present_value?(pass) && owned.call(pass)
+
+      scenario_has_rfid_cloner?(scenario)
+    end
+
+    # Ids of the NPCs that name target_id in `unlockable` or an eventMapping's unlockDoor.
+    def npc_openers(scenario, target_id)
+      npc_entries(scenario).filter_map do |entry|
+        npc = entry[:npc]
+        named = Array(npc['unlockable']).map(&:to_s) +
+                Array(npc['eventMappings']).grep(Hash).flat_map { |m| Array(m['unlockDoor']).map(&:to_s) }
+        npc['id'].to_s if named.include?(target_id)
+      end
+    end
+
+    # True when the NPC path into room_id never writes unlockedRooms: the first door with a gate
+    # (as Game#gate_for_connected_room picks it) splits, and every NPC that can open the room is in
+    # that gate's openFor (Game#gated_route_room? splits only those).
+    def split_gate_into?(scenario, room_id, owned)
+      gate = gate_for_connected_room(scenario, room_id)
+      return false unless gate && gate_splits?(scenario, gate, owned)
+
+      open_for = Array(gate['openFor']).map(&:to_s)
+      openers = npc_openers(scenario, room_id)
+      !openers.empty? && openers.all? { |id| open_for.include?(id) }
+    end
+
+    # Game#awareness_world_room? on scenario data: social.awarenessEpisode.world.room.
+    def awareness_world_room?(scenario, room_id)
+      social = scenario.is_a?(Hash) ? scenario['social'] : nil
+      episode = social.is_a?(Hash) ? social['awarenessEpisode'] : nil
+      world = episode.is_a?(Hash) ? episode['world'] : nil
+      world.is_a?(Hash) && world['room'].is_a?(String) && world['room'] == room_id
     end
 
     # Why a room is not evidence (empty when it is). kind 'roomUnlocked' or 'roomReached'.
     def room_rule_errors(scenario, room_id, kind, owned)
       room = rooms_of(scenario)[room_id]
       return ["room '#{room_id}' does not exist"] unless room.is_a?(Hash)
+      if awareness_world_room?(scenario, room_id)
+        return ["room '#{room_id}' is the awareness episode's world room, which the server serves and counts as " \
+                'reached without any unlock']
+      end
 
       errors = []
       unless room['locked'] == true
@@ -449,7 +554,10 @@ module BreakEscape
         task_errors(task, scenario, completed_only, owned).each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
         room_free_key_warning(out, tag, scenario, task['targetRoom'].to_s) if %w[unlock_room enter_room].include?(task['type'])
       when 'flag'
-        add_error(out, "#{tag}: unknown flag ref (use the targetFlags form, vm:flag)") unless flag_ref_known?(scenario, value)
+        unless flag_ref_known?(scenario, value)
+          add_error(out, "#{tag}: unknown flag ref (name an entry of a submit_flags task's targetFlags, or vm:flag_N " \
+                         'for a VM listed under flags)')
+        end
       when 'roomUnlocked', 'roomReached'
         errors = room_rule_errors(scenario, value, kind, owned)
         errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
@@ -491,14 +599,14 @@ module BreakEscape
       add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
     end
 
+    # The refs flag_met? can ever meet: one a submit_flags task lists, or a vm:flag_N ref whose VM is
+    # under flags (empty when the scenario is rendered without a VM set, as the validator renders it).
     def flag_ref_known?(scenario, ref)
-      return false unless ref.include?(':')
+      return true unless flag_tasks_listing(scenario, ref).empty?
+      return false unless ref.match?(VM_FLAG_REF)
 
-      vm, key = ref.split(':', 2)
       flags = scenario['flags']
-      return true if flags.is_a?(Hash) && flags[vm].is_a?(Hash) && flags[vm].key?(key)
-
-      tasks_of(scenario).any? { |t| Array(t['targetFlags']).map(&:to_s).include?(ref) }
+      flags.is_a?(Hash) && flags[ref.split(':', 2).first].is_a?(Hash)
     end
 
     def validate_npc_ko(out, tag, scenario, npc_id)
@@ -516,12 +624,12 @@ module BreakEscape
     end
 
     def validate_holding(out, tag, scenario, item_id)
-      known = Array(scenario['startItemsInInventory']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } ||
-              object_entries(scenario).any? { |e| e[:object]['id'].to_s == item_id } ||
-              npc_entries(scenario).any? { |e| Array(e[:npc]['itemsHeld']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } }
-      return add_error(out, "#{tag}: no item with that id in the scenario") unless known
+      known = Array(scenario['startItemsInInventory']).grep(Hash).any? { |i| holding_ids(i).include?(item_id) } ||
+              object_entries(scenario).any? { |e| holding_ids(e[:object]).include?(item_id) } ||
+              npc_entries(scenario).any? { |e| Array(e[:npc]['itemsHeld']).grep(Hash).any? { |i| holding_ids(i).include?(item_id) } }
+      return add_error(out, "#{tag}: no item with that id or opens_lock in the scenario") unless known
 
-      free = free_items(scenario).find { |e| e[:item]['id'].to_s == item_id }
+      free = free_items(scenario).find { |e| holding_ids(e[:item]).include?(item_id) }
       add_warning(out, "#{tag}: the item is free (#{free[:source]}), so holding it costs one POST") if free
     end
   end
