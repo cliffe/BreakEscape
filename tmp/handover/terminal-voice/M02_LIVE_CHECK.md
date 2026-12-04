@@ -67,3 +67,22 @@ All games were made with `tools/playtest/new-game.sh m02_ransomed_trust --unlock
 3. On the reopened contact list, one screenshot from an earlier run (game 16485, `C-2-reopen.png`, now moved to `tmp/delete/`) showed the preview "And I want you to sit with the word 'dri...'" while the thread showed only "You found it.". The list may preview a line the player has not reached. Not confirmed; check it.
 4. Earlier, the `start` knot's choice buttons appear while the first `>` line is still typing. The opening's remaining lines arrive after the choices show. A check that waits for "choices shown and nothing typing" can end before the opening is finished. The final runs wait for a quiet stream.
 5. Not run: the Space-to-skip check and the `503` path (the brief asked for WAV or 503; WAV was used).
+
+## Fix round: mid-stream close repeat (reopen FAIL fixed)
+
+Cause: `ui.addMessages` (first-open loop) returned on `shouldStop()` before `onLineTyped`, and `ui.cleanup()` cancels the typewriter, which resolved the same way for a line cut off and a line already fully on screen (closing blink). So a close during the blink or the clip left a fully typed row unread, and the reopen typed and voiced it again. `_showStoryLine` had the same gap: a close after the typeout flushed the row unread through `_flushPendingMessages`.
+
+Rule now: a row is heard, and marked read, once its typeout has finished, whether or not its clip has finished. The typewriter promise resolves `false` only when the close cut it off before the last character. `addMessages` calls `onLineTyped` for a finished line even after the stop; `_showStoryLine` marks the flushed row read via `_markFlushedRowHeard`. A row cut off mid-typeout stays unread and replays on reopen, as intended.
+
+Commits on `feat/terminal-theme-voice`: f22d2859d1 (fix and tests), f366f5b82e (live script), fb345c1fd2 (helper, keeps the finale-voiced-calls wiring regex passing).
+
+Tests: two new in `test/js/phone-terminal-voice.test.mjs` (close in the blink phase of the opening; `_showStoryLine` close after full typeout vs mid-typeout). Both fail on the code before the fix. phone-terminal-voice, phone-terminal-skip, finale-voiced-calls: 67 pass, 0 fail. Full `bin/test-js` with nothing of mine running: 1328 files passed, 0 failed. (An earlier full run failed only finale-voiced-calls, whose regex window the first version of the fix overran; fixed by the helper.)
+
+Live (keyless server :3137, PID 1501847, stopped by PID; headless; fresh games with `--unlock it_department`; 1.5 s silent WAV for each POST):
+- A, pickup (game 16520): PASS.
+- B, choice mid-opening (game 16521): PASS. The script now counts the opening rows from the first sample after the click (the first run counted only the `>` line and mislabelled fast-forwarded opening lines as unvoiced replies; not a product fault).
+- C, reopen after the opening (game 16520): PASS, no new Ghost POSTs.
+- C, close mid-stream, 1 s after the first Ghost POST (game 16522, `EARLY_CLOSE=2`): PASS. Reopen POSTed only the two lines the player had not reached ("You call yourself..." and "Took you rather longer..."); "You found it." was not voiced again. The same run before the fix (16496, 16501 earlier) is the failing case. In this mode the script's pass rule is "no line already shown is voiced again", since unreached lines are meant to speak.
+- No page errors, console errors or failed responses in any run.
+
+Third note (contact-list preview): not fixed. `createContactItem` previews the last stored row, and a first-open thread's rows are all stored before they type. After a close mid-opening, the list can therefore preview a line the player has not reached (seen once, game 16485). Hiding it needs a rule for which unread rows count as "reached", which is a design call beyond a small change. A close after the opening finishes is unaffected.
