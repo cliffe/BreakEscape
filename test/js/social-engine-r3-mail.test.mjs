@@ -245,7 +245,7 @@ test('P3 N15: a subject with `requires` is offered only once its intel facts are
         window.MinigameFramework = { currentMinigame: scene, endMinigame() {} };
         scene.init(); scene.start();
         scene.openCompose();
-        const opts = [...host.querySelectorAll('.mail-compose-subject option')].map((o) => o.value);
+        const opts = [...host.querySelectorAll('.mail-compose-subject option, .mail-compose-subject-fixed')].map((o) => o.value || o.dataset.subject);
         scene.cleanup();
         return opts;
     };
