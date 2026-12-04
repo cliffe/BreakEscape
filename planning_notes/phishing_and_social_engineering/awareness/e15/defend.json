@@ -38,7 +38,7 @@
         "verdictFeedback": {"delete": {"real": "That one was real, and deleting it left a colleague or a useful tool unseen. Acting on it, or checking it first, was the right call here."}},
         "teamBadge": "Risky shortcuts stopped for the team: {n}",
         "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-        "phishCaughtLabel": "Caught in time",
+        "phishCaughtLabel": "Stopped safely",
         "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
       },
       "channelTells": ["found_media", "unapproved_tool", "lookalike_domain", "vish_callback_pressure"],
@@ -268,7 +268,8 @@
         "doneLine": "You matched all {total} shortcuts to their approved way.",
         "launchHeading": "Swap Shop",
         "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked.",
-        "launchButton": "Open the Swap Shop"
+        "launchButton": "Open the Swap Shop",
+        "doneMissLine": "You went through {total} cards and {fit} matched the approved way. Nothing here is marked."
       }
     },
     "strings": {

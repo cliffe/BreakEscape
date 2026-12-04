@@ -67,11 +67,11 @@
 <% cp_backfire_hp = cp_fed ? 50 : 40 %>
 <% fb_backfire_damage = 3 unless cp_fed %>
 <% fed_name = 'Father Dagon in full flood' %>  <%# the fifth stage's displayName and its ink speaker (owner lodge_fed_stage_name a; DAGON_STORY_PLAN §2.9 C1) %>
-<%# The fed stage's post. Until LODGE_REDRESS_PLAN T0 rebuilds the undercroft at 20x10, the 10x10 room's centre. T0 moves it, and then points
-    the four fought tiers at it too (CULT_PENALTY §3 "one ERB local shared with the four tiers"); today they keep their far-corner post, tier_post,
-    because the 10x10 centre is within their wake of the font, the hooks and the gate. %>
-<% dagon_post = { 'x' => 5.0, 'y' => 5.0 } %>
-<% tier_post = { 'x' => 7.0, 'y' => 7.6 } %>
+<%# Dagon's post (LODGE_REDRESS_PLAN section 5, T0): the middle of the 20x10 undercroft, 9.7 tiles from the stair arrival (the pinned rule is 6 or more),
+    with the back-wall lane (y 2.5) 3.5 tiles away, so the plaque, hooks and gate are read with him asleep. The fed stage and the four fought tiers
+    share this one post (CULT_PENALTY §3 "one ERB local shared with the four tiers"). %>
+<% dagon_post = { 'x' => 10.0, 'y' => 6.0 } %>
+<% tier_post = dagon_post %>
 <%# The minimal (w, m, a, b) with w + m + a + b >= cp_fed_at, w <= 3 innocents named, m <= 2 cultists missed: one onClose row each (sim test (a)). %>
 <%
   fed_rows = []
@@ -109,11 +109,18 @@
     "ambient": "#c2bcbc",
     "darkAmbient": "#151b2e"
   },
-  "startRoom": "lodge_foyer",
+  "startRoom": "lodge_quay",
   "startPosition": {
-    "x": 5,
+    "x": 3,
     "y": 6
   },
+  <%# LODGE_REDRESS_PLAN T0: a reload resumes in the foyer once the player is inside (lodge_inside, set on entering the foyer through the one-way porch
+      door), in the vestry once they have gone below; a KO respawns at the same two places (E-SP: the last entry whose global holds wins). The foyer
+      point is two tiles in from the S door, clear of the lane and Gwen's frame; the vestry point is the old checkpoint. %>
+  "resumeSpawn": [
+    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
+  ],
 <% if fb_regen %>  "playerRegen": { <%= fb_regen.map { |k, v| %Q("#{k}": #{v}) }.join(', ') %> },
 <% end %>  "player": {
     "id": "player",
@@ -181,14 +188,238 @@
     }
   ],
   "rooms": {
+    "lodge_quay": {
+      <%# LODGE_REDRESS_PLAN T0 (act 1, the harbour front). The start room: the briefing call rings here (ded_l_handler's game_loaded timedConversation), and the
+          phone NPCs register only with the start room's NPCs, so the handler and the desk line live here, moved from the foyer unchanged and in their old order
+          (their eventMappings keep their indices). The foyer's lodge phone still dials ded_l_secretary_line by npcIds. The net-mender is a walking start-room NPC; after
+          a reload into the foyer he does not exist (the quay is never built again), which is fine. %>
+      "type": "room_lodge_quay",
+      "lighting": {
+        "mode": "on",
+        "ambient": "#5c6c92",
+        "lights": [
+          { "x": 7.5, "y": 1.6, "color": "#ffd9a0", "radius": 150, "intensity": 0.7 },
+          { "x": 14.3, "y": 1.5, "color": "#ffd9a0", "radius": 150, "intensity": 0.7 },
+          { "x": 4.5, "y": 4.5, "color": "#8aa8d8", "radius": 200, "intensity": 0.3 },
+          { "x": 12.0, "y": 5.0, "color": "#8aa8d8", "radius": 200, "intensity": 0.25 }
+        ]
+      },
+      "door_sign": "Quay",
+      "connections": {
+        "north": "lodge_porch"
+      },
+      "npcs": [
+        {
+          "id": "ded_l_handler",
+          "displayName": "Handler",
+          "npcType": "phone",
+          "phoneId": "player_phone",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
+          "currentKnot": "start",
+          "timedConversation": {
+            "delay": 1500,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "brief_call",
+            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
+            "callLabel": "Lodge desk, secure",
+            "skipIfGlobal": "eh_briefing_done"
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_bags",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
+                "targetKnot": "tool_bags"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_devices",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
+                "targetKnot": "tool_devices"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_raffle",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
+                "targetKnot": "tool_raffle"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_vestry",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
+                "targetKnot": "tool_vestry"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_taught_office",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
+                "targetKnot": "tool_office"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:lodge_vestry_print",
+              "condition": "value !== \"\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 1500,
+                "message": "You're through the vestry door. Before you read anything into whose print opened it, a word.",
+                "targetKnot": "print_row"
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:eh_circle_warned",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 8000,
+                "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
+                "targetKnot": "circle_warned"
+              }
+            },
+            {
+              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
+              "eventPattern": "global_variable_changed:lodge_hint_offered",
+              "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 20000,
+                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
+              }
+            },
+            {
+              "_why": "A wrong name (server-written deduction_wrong_calls) sends the how-to-look line.",
+              "eventPattern": "global_variable_changed:deduction_wrong_calls",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
+              "onceOnly": true,
+              "setGlobal": { "lodge_hint_offered": true }
+            },
+            {
+              "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
+              "eventPattern": "global_variable_changed:deduction_missed",
+              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
+              "onceOnly": true,
+              "setGlobal": { "lodge_hint_offered": true }
+            }
+          ]
+        },
+        {
+          "id": "ded_l_secretary_line",
+          "displayName": "Siobhan's desk line",
+          "npcType": "phone",
+          "phoneId": "lodge_phone",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
+          "currentKnot": "start",
+          "call": {
+            "knot": "desk_call",
+            "when": "!globalVars.lodge_desk_wary",
+            "unavailable": "no_answer"
+          }
+        },
+        {
+          "id": "ded_l_netmender",
+          "displayName": "Net-mender",
+          "npcType": "person",
+          "position": { "x": 9.0, "y": 4.8 },
+          "spriteSheet": "hamza_iqbal",
+          "spriteTalk": "assets/characters/hamza_iqbal_talk.png",
+          "spriteVisemes": "assets/characters/hamza_iqbal_visemes.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
+          "currentKnot": "start",
+          "koImmune": true,
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 55,
+              "pauseForPlayer": true,
+              "waypoints": [
+                { "x": 5.0, "y": 4.8, "dwellTime": 3000 },
+                { "x": 13.0, "y": 4.8, "dwellTime": 3000 }
+              ],
+              "waypointMode": "sequential",
+              "loop": true
+            }
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_quay_dottle",
+          "name": "Pipe dottle",
+          "takeable": false,
+          "position": { "x": 16.5, "y": 4.5 },
+          "sprite": "notes",
+          "observations": "Pipe dottle, knocked out on the cobbles under the lodge's terrace wall. Still warm, with a sweet cherry-tobacco smell. Somebody up there smokes a pipe."
+        }
+      ]
+    },
+    "lodge_porch": {
+      <%# LODGE_REDRESS_PLAN T0: the chapel's west front. Its N door is the one-way entry into the foyer (the gate is on the foyer's door, section 4). %>
+      "type": "room_lodge_porch",
+      "lighting": {
+        "mode": "on",
+        "ambient": "#6a748e",
+        "lights": [
+          { "x": 3.2, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
+          { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 }
+        ]
+      },
+      "door_sign": "Porch",
+      "connections": {
+        "south": "lodge_quay",
+        "north": "lodge_foyer"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_porch_notice",
+          "name": "Notice case",
+          "takeable": false,
+          "position": { "x": 4.4, "y": 0.85 },
+          "sprite": "notice_board1",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "SALTGATE SOCIETY. MEMBERS' NIGHT.\n\nGuest lecture at nine: \"The Harbour and Its Dead\". Visitors by invitation.\n\nThe great door closes behind members at the bell, and does not open outward."
+        }
+      ]
+    },
     "lodge_foyer": {
       "type": "room_lodge_foyer",
       "door_sign": "Foyer",
       "connections": {
         "north": "lodge_hall",
         "west": "lodge_office",
-        "east": "lodge_cloakroom"
+        "east": "lodge_cloakroom",
+        "south": "lodge_porch"
       },
+      <%# The one-way entry (LODGE_REDRESS_PLAN section 4, S0a): the door into the porch carries a gate with openFor [] and a playerMayPassIf global nothing
+          ever sets, so from the foyer side the player is barred; the porch-side player (inside the secured room) is never barred, so the walk in works. %>
+      "doors": [
+        { "connectedRoom": "lodge_porch", "direction": "south",
+          "gate": { "openFor": [], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "lodge_porch_never" } }
+      ],
       "npcs": [
         {
           "id": "ded_l_steward",
@@ -339,131 +570,6 @@
               "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
             }
           ]
-        },
-        {
-          "id": "ded_l_handler",
-          "displayName": "Handler",
-          "npcType": "phone",
-          "phoneId": "player_phone",
-          "storyPath": "scenarios/eh_lodge/ink/ded_l_handler.json",
-          "currentKnot": "start",
-          "timedConversation": {
-            "delay": 1500,
-            "waitForEvent": "game_loaded",
-            "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
-            "callLabel": "Lodge desk, secure",
-            "skipIfGlobal": "eh_briefing_done"
-          },
-          "eventMappings": [
-            {
-              "eventPattern": "global_variable_changed:lodge_taught_bags",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
-                "targetKnot": "tool_bags"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:lodge_taught_devices",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
-                "targetKnot": "tool_devices"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:lodge_taught_raffle",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
-                "targetKnot": "tool_raffle"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:lodge_taught_vestry",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
-                "targetKnot": "tool_vestry"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:lodge_taught_office",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
-                "targetKnot": "tool_office"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:lodge_vestry_print",
-              "condition": "value !== \"\"",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 1500,
-                "message": "You're through the vestry door. Before you read anything into whose print opened it, a word.",
-                "targetKnot": "print_row"
-              }
-            },
-            {
-              "eventPattern": "global_variable_changed:eh_circle_warned",
-              "condition": "value === true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 8000,
-                "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
-                "targetKnot": "circle_warned"
-              }
-            },
-            {
-              "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
-              "eventPattern": "global_variable_changed:lodge_hint_offered",
-              "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
-              "onceOnly": true,
-              "sendTimedMessage": {
-                "delay": 20000,
-                "message": "That call didn't land. Open the board and hold that row up against the key. What it has, and what it lacks."
-              }
-            },
-            {
-              "_why": "A wrong name (server-written deduction_wrong_calls) sends the how-to-look line.",
-              "eventPattern": "global_variable_changed:deduction_wrong_calls",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
-              "onceOnly": true,
-              "setGlobal": { "lodge_hint_offered": true }
-            },
-            {
-              "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
-              "eventPattern": "global_variable_changed:deduction_missed",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
-              "onceOnly": true,
-              "setGlobal": { "lodge_hint_offered": true }
-            }
-          ]
-        },
-        {
-          "id": "ded_l_secretary_line",
-          "displayName": "Siobhan's desk line",
-          "npcType": "phone",
-          "phoneId": "lodge_phone",
-          "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
-          "currentKnot": "start",
-          "call": {
-            "knot": "desk_call",
-            "when": "!globalVars.lodge_desk_wary",
-            "unavailable": "no_answer"
-          }
         }
       ],
       "objects": [
@@ -490,7 +596,7 @@
           "takeable": false,
           "position": {
             "x": 4,
-            "y": 7.66
+            "y": 6.66
           },
           "observations": "The lodge's guest terminal, signed out.",
           "minigameData": {
@@ -509,7 +615,7 @@
           "takeable": false,
           "position": {
             "x": 5,
-            "y": 7.8
+            "y": 6.8
           },
           "sprite": "pc4",
           "observations": "A PC that signs in to the Society's members' portal. A member's own name and password open their profile.",
@@ -615,7 +721,7 @@
           "takeable": false,
           "position": {
             "x": 2.5,
-            "y": 7.45
+            "y": 6.45
           },
           "observations": "A brass raffle drum for Members' Night.",
           "sprite": "sideboard1",
@@ -630,7 +736,7 @@
             "useSeconds": 14,
             "useFrom": {
               "dx": 0,
-              "dy": -1.5
+              "dy": -0.5
             }
           }
         },
@@ -640,8 +746,8 @@
           "name": "Visitors' book stand",
           "takeable": false,
           "position": {
-            "x": 6.19,
-            "y": 7.62
+            "x": 6.1,
+            "y": 6.52
           },
           "observations": "The visitors' book stands by the door.",
           "sprite": "lectern1",
@@ -652,7 +758,7 @@
             "useSeconds": 6,
             "useFrom": {
               "dx": 0,
-              "dy": -1.5
+              "dy": -0.4
             }
           }
         },
@@ -662,8 +768,8 @@
           "name": "AV cupboard",
           "takeable": false,
           "position": {
-            "x": 7.2,
-            "y": 7.25
+            "x": 7.5,
+            "y": 6.25
           },
           "observations": "A tall cupboard of lecture kit.",
           "sprite": "comms_cabinet1",
@@ -674,7 +780,7 @@
             "useSeconds": 22,
             "useFrom": {
               "dx": 0,
-              "dy": -1.5
+              "dy": -0.5
             }
           }
         },
@@ -1896,7 +2002,7 @@
       "door_sign": "Terrace",
       "connections": {
         "west": "lodge_bar",
-        "north": "lodge_sea_steps"
+        "east": "lodge_sea_steps"
       },
       "npcs": [],
       "objects": [
@@ -2653,10 +2759,7 @@
           "id": "lodge_coat_rail",
           "name": "Coat rail",
           "takeable": false,
-          "position": {
-            "x": 5.0,
-            "y": 2.6
-          },
+          "position": "as-type:filing_cabinet",
           "observations": "Members' coats on numbered hooks.",
           "sprite": "coat_stand1"
         },
@@ -2670,10 +2773,7 @@
           },
           "name": "Cane",
           "takeable": true,
-          "position": {
-            "x": 2.0,
-            "y": 3.6
-          },
+          "position": "as-type:filing_cabinet",
           "observations": "A walking cane with a brass head."
         },
         {
@@ -2686,10 +2786,7 @@
           },
           "name": "Projector cable",
           "takeable": true,
-          "position": {
-            "x": 3.0,
-            "y": 3.6
-          },
+          "position": "as-type:office-misc-cup",
           "observations": "A spare projector cable, left in a coat pocket."
         },
         {
@@ -2703,10 +2800,7 @@
           },
           "name": "Umbrella",
           "takeable": true,
-          "position": {
-            "x": 7.0,
-            "y": 3.6
-          },
+          "position": "as-type:filing_cabinet",
           "observations": "A furled umbrella with something tucked in the folds."
         },
         {
@@ -2721,10 +2815,7 @@
           },
           "name": "Tobacco tin",
           "takeable": true,
-          "position": {
-            "x": 8.0,
-            "y": 3.6
-          },
+          "position": "as-type:office-misc-lamp",
           "observations": "A dented tobacco tin."
         },
         {
@@ -2738,10 +2829,7 @@
           },
           "name": "Notebook",
           "takeable": true,
-          "position": {
-            "x": 6.0,
-            "y": 4.6
-          },
+          "position": "as-type:notes",
           "observations": "A notebook of handwritten transcriptions."
         }
       ]
@@ -2802,10 +2890,7 @@
           "id": "lodge_vestry_reader",
           "name": "Vestry reader log",
           "takeable": false,
-          "position": {
-            "x": 2.6,
-            "y": 4.0
-          },
+          "position": "as-type:pc",
           "observations": "The vestry reader's log panel.",
           "minigameData": {
             "logSource": "vestry_reader",
@@ -2853,12 +2938,9 @@
           "id": "lodge_robing_chest",
           "name": "Robing chest",
           "takeable": false,
-          "position": {
-            "x": 7.4,
-            "y": 4.0
-          },
+          "position": "as-type:safe",
           "observations": "A chest of officers' robes.",
-          "sprite": "safe3",
+          "sprite": "safe4",
           "locked": false,
           "contents": [
             {
@@ -2876,10 +2958,7 @@
           "id": "lodge_codex_lectern",
           "name": "Codex lectern",
           "takeable": false,
-          "position": {
-            "x": 7.4,
-            "y": 6.0
-          },
+          "position": "as-type:spooky-candles",
           "observations": "A lectern holding the Codex, the chapel's old book of Dagon.",
           "sprite": "lectern1",
           "readable": true,
@@ -2938,194 +3017,89 @@
       "requires": "lodge_sea_seal",
       "lockedHint": "Members of the inner circle only.",
       "connections": {
-        "south": "lodge_terrace",
-        "west": "lodge_undercroft"
+        "west": "lodge_terrace",
+        "north": "lodge_culvert"
       },
       "npcs": [],
       "objects": []
     },
+    "lodge_culvert": {
+      <%# LODGE_REDRESS_PLAN T0 grey box, lore only (owner culvert_tip b: no score change, the gate tip stays the cane favour's reward). The sea route runs
+          terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
+      "type": "room_lodge_culvert",
+      "lighting": {
+        "mode": "motion",
+        "panels": false,
+        "ambient": "#5a7c8a",
+        "darkAmbient": "#0c1624",
+        "lights": [
+          { "x": 5.0, "y": 5.0, "color": "#6fa8c8", "radius": 100, "intensity": 0.45 }
+        ]
+      },
+      "door_sign": "Culvert",
+      "connections": {
+        "south": "lodge_sea_steps",
+        "west": "lodge_undercroft"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "lodge_culvert_grille",
+          "name": "Rusted grille",
+          "takeable": false,
+          "position": { "x": 6.4, "y": 2.0 },
+          "sprite": "aes_floor_grate1",
+          "observations": "A rusted grille over a shaft in the rock. Behind it, a chain runs down toward the circle's font. The tide line on the walls is above head height: when the sea comes in here, it comes in all the way."
+        }
+      ]
+    },
     "lodge_undercroft": {
-      "type": "room_closet",
+      <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
+          (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
+      "type": "room_lodge_undercroft",
       "lighting": {
         "mode": "on",
         "panels": false,
         "ambient": "#4a526e",
         "lights": [
-          {
-            "x": 6.0,
-            "y": 3.5,
-            "color": "#4fbf9a",
-            "radius": 110,
-            "intensity": 0.6
-          },
-          {
-            "x": 1.8,
-            "y": 3.6,
-            "color": "#ffb066",
-            "radius": 80,
-            "intensity": 0.4
-          },
-          {
-            "x": 7.4,
-            "y": 3.4,
-            "color": "#ff8a5c",
-            "radius": 50,
-            "intensity": 0.3
-          },
-          {
-            "x": 4.6,
-            "y": 5.4,
-            "color": "#ffc080",
-            "radius": 100,
-            "intensity": 0.4
-          },
-          {
-            "x": 2.4,
-            "y": 7.0,
-            "color": "#ffb066",
-            "radius": 90,
-            "intensity": 0.4
-          },
-          {
-            "x": 6.8,
-            "y": 7.2,
-            "color": "#4fbf9a",
-            "radius": 100,
-            "intensity": 0.35
-          }
+          { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 150, "intensity": 0.6 },
+          { "x": 1.6, "y": 4.8, "color": "#ffb066", "radius": 80, "intensity": 0.4 },
+          { "x": 15.0, "y": 1.6, "color": "#ff8a5c", "radius": 60, "intensity": 0.3 },
+          { "x": 5.0, "y": 6.5, "color": "#ffc080", "radius": 100, "intensity": 0.4 },
+          { "x": 3.0, "y": 7.4, "color": "#ffb066", "radius": 90, "intensity": 0.4 },
+          { "x": 15.0, "y": 6.5, "color": "#4fbf9a", "radius": 110, "intensity": 0.35 }
         ],
         "emitters": {
-          "spooky-candles": [
-            {
-              "color": "#ffb066",
-              "radius": 42,
-              "intensity": 0.7,
-              "effect": "fire",
-              "flames": 5
-            }
-          ],
-          "torch-": [
-            {
-              "color": "#ffb066",
-              "radius": 56,
-              "intensity": 0.6,
-              "effect": "fire",
-              "flames": 4
-            }
-          ],
-          "lodge_font": [
-            {
-              "color": "#4fbf9a",
-              "radius": 54,
-              "intensity": 0.55,
-              "effect": "breathe"
-            }
-          ],
-          "lodge_tide_gate": [
-            {
-              "color": "#ff6a4a",
-              "radius": 28,
-              "intensity": 0.5,
-              "effect": "pulse"
-            }
-          ]
+          "spooky-candles": [ { "color": "#ffb066", "radius": 42, "intensity": 0.7, "effect": "fire", "flames": 5 } ],
+          "torch-": [ { "color": "#ffb066", "radius": 56, "intensity": 0.6, "effect": "fire", "flames": 4 } ],
+          "lodge_font": [ { "color": "#4fbf9a", "radius": 54, "intensity": 0.55, "effect": "breathe" } ],
+          "lodge_tide_gate": [ { "color": "#ff6a4a", "radius": 28, "intensity": 0.5, "effect": "pulse" } ]
         },
         "variants": [
           {
             "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.deduction_solved !== true",
             "ambient": "#444e72",
             "lights": [
-              {
-                "x": 6.0,
-                "y": 3.5,
-                "color": "#5fe0b0",
-                "radius": 140,
-                "intensity": 0.85
-              },
-              {
-                "x": 1.8,
-                "y": 3.6,
-                "color": "#9ab8e0",
-                "radius": 70,
-                "intensity": 0.3
-              },
-              {
-                "x": 7.4,
-                "y": 3.4,
-                "color": "#ff8a5c",
-                "radius": 50,
-                "intensity": 0.35
-              },
-              {
-                "x": 4.6,
-                "y": 5.4,
-                "color": "#9ab8e0",
-                "radius": 100,
-                "intensity": 0.4
-              },
-              {
-                "x": 2.4,
-                "y": 7.0,
-                "color": "#9ab8e0",
-                "radius": 90,
-                "intensity": 0.35
-              },
-              {
-                "x": 6.8,
-                "y": 7.2,
-                "color": "#5fe0b0",
-                "radius": 120,
-                "intensity": 0.55
-              }
-            ]
+          { "x": 10.0, "y": 6.0, "color": "#5fe0b0", "radius": 170, "intensity": 0.85 },
+          { "x": 1.6, "y": 4.8, "color": "#9ab8e0", "radius": 70, "intensity": 0.3 },
+          { "x": 15.0, "y": 1.6, "color": "#ff8a5c", "radius": 60, "intensity": 0.35 },
+          { "x": 5.0, "y": 6.5, "color": "#9ab8e0", "radius": 100, "intensity": 0.4 },
+          { "x": 3.0, "y": 7.4, "color": "#9ab8e0", "radius": 90, "intensity": 0.35 },
+          { "x": 15.0, "y": 6.5, "color": "#5fe0b0", "radius": 130, "intensity": 0.55 }
+        ]
           },
           {
             "condition": "globalVars.deduction_solved === true",
             "ambient": "#4e5470",
             "lights": [
-              {
-                "x": 6.0,
-                "y": 3.5,
-                "color": "#4fbf9a",
-                "radius": 80,
-                "intensity": 0.3
-              },
-              {
-                "x": 1.8,
-                "y": 3.6,
-                "color": "#ffc080",
-                "radius": 90,
-                "intensity": 0.45
-              },
-              {
-                "x": 7.4,
-                "y": 3.4,
-                "color": "#ff8a5c",
-                "radius": 50,
-                "intensity": 0.3
-              },
-              {
-                "x": 4.6,
-                "y": 5.4,
-                "color": "#ffc080",
-                "radius": 100,
-                "intensity": 0.4
-              },
-              {
-                "x": 2.4,
-                "y": 7.0,
-                "color": "#ffc080",
-                "radius": 90,
-                "intensity": 0.4
-              },
-              {
-                "x": 6.8,
-                "y": 7.2,
-                "color": "#4fbf9a",
-                "radius": 90,
-                "intensity": 0.25
-              }
-            ]
+          { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 90, "intensity": 0.3 },
+          { "x": 1.6, "y": 4.8, "color": "#ffc080", "radius": 90, "intensity": 0.45 },
+          { "x": 15.0, "y": 1.6, "color": "#ff8a5c", "radius": 60, "intensity": 0.3 },
+          { "x": 5.0, "y": 6.5, "color": "#ffc080", "radius": 100, "intensity": 0.4 },
+          { "x": 3.0, "y": 7.4, "color": "#ffc080", "radius": 90, "intensity": 0.4 },
+          { "x": 15.0, "y": 6.5, "color": "#4fbf9a", "radius": 90, "intensity": 0.25 }
+        ]
           }
         ]
       },
@@ -3136,7 +3110,7 @@
       "lockedHint": "Members of the inner circle only.",
       "connections": {
         "west": "lodge_vestry",
-        "east": "lodge_sea_steps"
+        "east": "lodge_culvert"
       },
       <%# L7 (plan 3, 10.2). Ten hidden hostiles, named by role (DL32(b)), every one `initiallyHidden` and revealed only by a `stakes.onClose` row at Finish.
           The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands in the far corner, (7.0, 7.6), at least 4 tiles from the hooks, the font and the gate (live run 3: reading hook B woke it), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
@@ -3150,65 +3124,65 @@
           "id": "ded_l_robed_doorman_1",
           "displayName": "Robed doorman",
           "npcType": "person",
-          "position": <%= fb_sea_hold ? '{ "x": 2.0, "y": 6.2 }' : '{ "x": 4.6, "y": 4.6 }' %>,
+          "position": <%= fb_sea_hold ? '{ "x": 3.2, "y": 5.6 }' : '{ "x": 4.6, "y": 4.6 }' %>,
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 2.4, "y": 3.4, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.6, "y": 2.8, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_doorman_2",
           "displayName": "Robed doorman",
           "npcType": "person",
-          "position": <%= fb_sea_hold ? '{ "x": 1.6, "y": 7.8 }' : '{ "x": 3.6, "y": 6.0 }' %>,
+          "position": <%= fb_sea_hold ? '{ "x": 2.5, "y": 7.0 }' : '{ "x": 3.6, "y": 6.0 }' %>,
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 2.2, "y": 4.4, "dwellTime": 500 } ] }<% end %> }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
         },
         {
           "id": "ded_l_robed_figure_1",
           "displayName": "One of the circle",
           "npcType": "person",
-          "position": { "x": 5.2, "y": 4.2 },
+          "position": { "x": 6.5, "y": 3.0 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_robed_figure_2",
           "displayName": "One of the circle",
           "npcType": "person",
-          "position": { "x": 5.6, "y": 2.4 },
+          "position": { "x": 13.5, "y": 3.0 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "figure",
           "globalVarOnKO": "lodge_ko_figure_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_a",
           "displayName": "One of the circle",
           "npcType": "person",
-          "position": { "x": 3.4, "y": 7.2 },
+          "position": { "x": 5.8, "y": 7.0 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_backfire_b",
           "displayName": "One of the circle",
           "npcType": "person",
-          "position": { "x": 3.4, "y": 8.4 },
+          "position": { "x": 14.0, "y": 7.0 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "backfire",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_backfire_damage %>, "maxHP": <%= cp_backfire_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": <%= (fb_staged ? 192 : 112) %> } }
         },
         {
           "id": "ded_l_manifest_dim",
@@ -3224,7 +3198,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": 45, "startHP": 30, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %><% if solved_wave %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
           }
@@ -3243,7 +3217,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 9000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3262,7 +3236,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": 140, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 12, "cooldownMs": 7000, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3281,7 +3255,7 @@
           "behavior": {
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 7000, "rings": <%= fb_stands_rings %>, "blockedBy": "lodge_ward_up", "hitMessage": "Get out of the ring, or hit back!" }
             }
           }
@@ -3320,16 +3294,16 @@
           "id": "lodge_font",
           "name": "The font",
           "takeable": false,
-          "position": { "x": 6.0, "y": 3.5 },
-          "sprite": "uni_fountain1",
-          "observations": "A stone font, brimming with seawater that has no way in. The tide gate's panel is set in the wall beside it."
+          "position": { "x": 10.0, "y": 1.0 },
+          "sprite": "plaque1",
+          "observations": "A bronze plaque on the back wall, over the sunken font: the circle's words, worn smooth by fingers. The font below it brims with seawater that has no way in. The tide gate's panel is set in the wall to the east."
         },
         {
           "type": "notes",
           "id": "lodge_hook_a",
           "name": "Robe hook",
           "takeable": false,
-          "position": { "x": 1.8, "y": 3.4 },
+          "position": { "x": 0.5, "y": 4.0 },
           "sprite": "m10_coat_hooks1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
@@ -3341,7 +3315,7 @@
           "id": "lodge_hook_b",
           "name": "Robe hook",
           "takeable": false,
-          "position": { "x": 3.0, "y": 3.4 },
+          "position": { "x": 0.5, "y": 6.0 },
           "sprite": "m10_coat_hooks1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
@@ -3354,8 +3328,8 @@
           "name": "Tide gate",
           "takeable": false,
           "locked": false,
-          "position": { "x": 7.4, "y": 3.4 },
-          "observations": "A brass sluice wheel in a yellow housing, set in the wall beside the font. A hinged flap covers the button. Closed, it sends the sea through the circle. The rite has held it open.",
+          "position": { "x": 15.0, "y": 1.0 },
+          "observations": "A brass sluice wheel in a yellow housing, set in the back wall across the room from the font. A hinged flap covers the button. Closed, it sends the sea through the circle. The rite has held it open.",
           "minigameData": {
             "interactionType": "esd_button",
             "label": "TIDE GATE",
@@ -5211,7 +5185,10 @@ CREDITS
       }
     ]
   },
-  "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" } },
+  "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": [
+    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
+  ] },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
@@ -5275,6 +5252,8 @@ CREDITS
     "lodge_codex_margin": 0,
     "deduction_solved": false,
     "lodge_gone_below": false,
+    "lodge_inside": false,
+    "lodge_porch_never": false,
     "eh_by_sea": false,
     "lodge_ward_up": false,
     "lodge_stair_held": false,
@@ -6392,6 +6371,18 @@ CREDITS
       ]
     },
     {
+      "id": "t_lodge_26",
+      "_why": "LODGE_REDRESS_PLAN section 4 (T0): the one-way entry. Walking through the porch's door into the foyer seals it (the gate on the foyer's door bars the way back, S0a), dips the lights and sets lodge_inside, which resumeSpawn and combat.respawnCheckpoint key on (a reload or a KO now lands in the foyer, E-SP). syncSoon so a reload right after the door reaches the server. The condition keeps a reload or respawn into the foyer from replaying the dip and hint.",
+      "on": "room_entered:lodge_foyer",
+      "once": true,
+      "condition": "!globalVars.lodge_inside",
+      "actions": [
+        { "type": "lighting_dip", "level": 0.2, "ms": 2500 },
+        { "type": "hint", "title": "The door", "message": "The door booms shut behind you. Members' night is in session." },
+        { "type": "set_global", "key": "lodge_inside", "value": true, "syncSoon": true }
+      ]
+    },
+    {
       "id": "t_lodge_word_out",
       "on": "global_variable_changed:ded_l_barman_reported",
       "where": {
@@ -6859,8 +6850,10 @@ CREDITS
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
         Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.
-        TODO(LODGE_REDRESS_PLAN rev 6, T0): a trigger zone about 3 tiles into the room as a second writer of lodge_fed_speaks
-        (condition lodge_fed_below === true && lodge_fed_speaks !== true), once the zone engine key exists; until then the 6 s timer is the only one. %>
+        TODO(LODGE_REDRESS_PLAN section 5): a trigger zone about 3 tiles into the room as a second writer of lodge_fed_speaks (fed-only, once only:
+        condition lodge_fed_below === true && lodge_fed_speaks !== true). T0 checked: no zone or proximity engine key exists yet (no `zone_entered`
+        event, no zone in any trigger), so it stays a TODO for the CP engine packet. Dagon stands 9 tiles from either arrival, off screen from the
+        door at 1366x768, so until the zone lands the 6 s timer (lodge_fed_rise_t) is the only writer. %>
     {
       "id": "t_lodge_fed_scene",
       "on": "room_entered:lodge_undercroft",
@@ -6884,11 +6877,13 @@ CREDITS
   ]<% if cp_fed %>,
   <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
       so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
-      line sets lodge_fed_chat_open; the fallback must not cut a voiced chat off); the 90 s backstop catches a chat that opened and never closed,
-      and is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. %>
+      line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
+      (LODGE_REDRESS_PLAN section 5; 120 s is the placeholder until S0e times the longest chat and adds 30 s) and catches a chat that opened and never
+      closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. A reload mid-chat does not replay
+      the chat (onceOnly): the backstop resumes from its saved run time and ends the scene. %>
   "timers": [
     { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
-    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_below", "delayMs": 90000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } }
+    { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
+    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } }
   ]<% end %>
 }

@@ -32,17 +32,24 @@ SHEETS = {
     "room_lodge_cloakroom": "room_lodge_cloakroom",
     "room_lodge_vestry": "room_lodge_vestry",
     "room_lodge_sea_steps": "room_lodge_sea_steps",
-    "room_lodge_undercroft": "room_lodge_undercroft",
+    "room_lodge_undercroft": ("room_lodge_undercroft_w", "room_lodge_undercroft_e"),   # 20x10: two 320 px halves
+    "room_lodge_quay": ("room_lodge_quay_w", "room_lodge_quay_e"),                     # 20x10
+    "room_lodge_porch": "room_lodge_porch",
+    "room_lodge_culvert": "room_lodge_culvert",
 }
 
 
 def _build(r, name, template="10x10"):
     room = r.build(name, template)
     sheet = SHEETS[name]
+    west, east = sheet if isinstance(sheet, tuple) else (sheet, None)
     for ts in room["tilesets"]:
         if ts.get("name") == "room6":
-            ts["name"] = sheet
-            ts["image"] = ts["image"].replace("room6.png", f"{sheet}.png")
+            ts["name"] = west
+            ts["image"] = ts["image"].replace("room6.png", f"{west}.png")
+        elif east and ts.get("name") == "room18":
+            ts["name"] = east
+            ts["image"] = ts["image"].replace("room18.png", f"{east}.png")
     return room
 
 
@@ -109,6 +116,8 @@ def room_lodge_foyer():
     cupboard (accepts). G7: Gwen stays. G6: every accepts object within half a tile of its
     scenario tile (drum (2.8,7.0), stand (6.1,7.7), AV (7.2,7.0)); their stand points (dy -1.5)
     fall on bare floor. Door lanes (W: x 32-92, E: x 228-288, N: x 32-64, y 64-118) are bare.
+    T0 (LODGE_REDRESS_PLAN): the porch lies below (S door, left corner x 32-64) and its wall overdraws
+    the foyer's rows y >= 256, so the south row was raised a tile; nothing stands lower than y 256.
     Slots (tile top-lefts): see the _slot lines.
     """
     r = G._Uni()
@@ -139,13 +148,15 @@ def room_lodge_foyer():
     _deco(r, "lodge_gb_stand1", 264, 214)                        # umbrella stand by the E door side
     _deco(r, "lodge_gb_coat_hooks1", 14, 200)
     # south row: the accepts objects and the portal desk
-    _slot(r, "sideboard1", 2.5, 7.45)                            # Raffle drum (accepts)
-    _slot(r, "sideboard1", 6.19, 7.62)                          # Visitors' book stand (accepts; sprite lectern1)
-    _slot(r, "filing_cabinet", 7.2, 7.25)                       # AV cupboard (accepts; sprite comms_cabinet1)
-    pdesk = _table(r, "exec_desk_mahogany1", 128, 236)
+    # T0: the porch now lies below the foyer and overdraws its y >= 256 rows, so this row stands one tile higher
+    # (every foot at or above y 256); the accepts objects' useFrom dy rose by the same tile (the stand points are unchanged)
+    _slot(r, "sideboard1", 2.5, 6.45)                            # Raffle drum (accepts)
+    _slot(r, "sideboard1", 6.1, 6.52)                          # Visitors' book stand (accepts; sprite lectern1)
+    _slot(r, "filing_cabinet", 7.5, 6.25)                       # AV cupboard (accepts; sprite comms_cabinet1)
+    pdesk = _table(r, "exec_desk_mahogany1", 128, 204)
     del pdesk
-    _slot(r, "mail_terminal", 4.0, 7.66, table=True)              # Guest PC
-    _slot(r, "pc4", 5.0, 7.8, table=True)                        # Members' portal PC
+    _slot(r, "mail_terminal", 4.0, 6.66, table=True)              # Guest PC
+    _slot(r, "pc4", 5.0, 6.8, table=True)                        # Members' portal PC
     return _build(r, "room_lodge_foyer")
 
 
@@ -337,6 +348,87 @@ def room_lodge_office():
     return _build(r, "room_lodge_office")
 
 
+def room_lodge_quay():
+    """
+    4x2 GU (20x10) the harbour quay (lodge_quay, the start room; T0 of the redress): wet cobbles
+    under a tarred harbour wall (N), a granite kerb along the south edge with the black water
+    beyond (an invisible collision strip keeps the player on the cobbles; the three hulls are on
+    the sheet), bollards along the kerb, lobster pots and crates by the harbour wall, two lamps.
+    The briefing call rings here (the handler is a phone contact registered with this room).
+    The net-mender patrols the kerb walk. Pipe dottle (a notes slot) lies at the east end under
+    the lodge's terrace wall. Door: N to the porch (left corner x 32-64, y 64-118 bare). Nothing
+    is south. The east end (x 548-608, y 64-118) is kept bare for the boathouse door (T3).
+    Slots: notes1 (the dottle).
+    """
+    r = G._Uni()
+    # back wall: harbour lamps
+    _deco(r, "outdoor-lamp1", 232, 18)
+    _deco(r, "outdoor-lamp2", 452, 16)
+    # the kerb: bollards and the water's edge (collision from y 244 down, the whole quay width)
+    for x in (130, 280, 430):
+        _solid(r, "aes_bollard1", x, 216, inset=1, depth=6)
+    r.collision(32.0, 244.0, 576.0, 64.0)
+    # lobster pots and crates by the harbour wall (W end), a stack mid-quay
+    for x, y in ((46, 150), (62, 160), (50, 176)):
+        _solid(r, "aes_drum1", x, y, inset=2, depth=8)
+    _solid(r, "m09_crate_alpha1", 92, 168, inset=2, depth=8)
+    _solid(r, "m10_kit_crate1", 330, 176, inset=2, depth=8)
+    _deco(r, "lodge_gb_rope1", 392, 196)
+    # pipe dottle under the terrace wall, east end
+    _slot(r, "notes1", 16.5, 4.5)                                 # Pipe dottle
+    return _build(r, "room_lodge_quay", "20x10_wide")
+
+
+def room_lodge_porch():
+    """
+    2x2 GU (10x10) the porch (lodge_porch): the chapel's west front, the one-way entry. Wet flags
+    under a pointed arch; a lit notice case on the back wall, a bell-pull rope and a caged lamp
+    beside the great door. S door to the quay and N door (the gate door) to the foyer, both in the
+    left corner (x 32-64). Hidden rows y >= 256 lie under the quay's wall: nothing stands lower.
+    Slots: notes5 (the notice case).
+    """
+    r = G._Uni()
+    _deco(r, "m10_caged_lamp1", 92, 30)
+    _deco(r, "m10_caged_lamp1", 250, 30)
+    _slot(r, "notes5", 4.4, 0.85)                                  # Notice case (sprite notice_board1)
+    _deco(r, "lodge_gb_rope1", 190, 40)                            # the bell-pull
+    _solid(r, "aes_bollard1", 252, 150, inset=1, depth=6)
+    _solid(r, "m09_crate_alpha1", 236, 190, inset=2, depth=8)      # a crate left by the door
+    return _build(r, "room_lodge_porch")
+
+
+def room_lodge_undercroft():
+    """
+    4x2 GU (20x10) the undercroft (lodge_undercroft; LODGE_REDRESS_PLAN section 5): wet stone, the
+    carved frieze along the back wall, the sunken font painted under Dagon's post (10, 6) as a floor
+    decal (G3: no floor solids), waves round it, a brine channel to the culvert door (E).
+    Doors: W (the vestry stair, arrival (1, 2.5)) and E (the culvert, sea arrival (19, 2.5)), both on
+    row 2 (lanes bare). Wall strip: the robe hooks A and B on the west wall at (0.5, 4.0) and
+    (0.5, 6.0), the inscription plaque (the font's text) at (10, 1.0), the tide gate at (15, 1.0).
+    Slots (tile top-lefts): notes1 plaque, notes5 hook A, notes5 hook B, emergency-button gate.
+    """
+    r = G._Uni()
+    _slot(r, "notes1", 10.0, 1.0)                                  # lodge_font: the inscription plaque (sprite plaque1)
+    _slot(r, "notes5", 0.5, 4.0)                                   # Robe hook A (sprite m10_coat_hooks1)
+    _slot(r, "notes5", 0.5, 6.0)                                   # Robe hook B (sprite m10_coat_hooks1)
+    _slot(r, "emergency-button", 15.0, 1.0)                        # Tide gate
+    return _build(r, "room_lodge_undercroft", "20x10_wide")
+
+
+def room_lodge_culvert():
+    """
+    2x2 GU (10x10) the culvert (lodge_culvert; T0 grey box, lore only): the sea's way into the font.
+    Wet cave rock, a channel of black water across the floor (painted, walkable shallows), a tide
+    line above head height, a rusted grille over the gate's mechanism. S door (from the sea steps,
+    left corner x 32-64) and W door (to the undercroft, row 2). Slots: notes1 (the grille).
+    """
+    r = G._Uni()
+    _slot(r, "notes1", 6.4, 2.0)                                   # The grille (sprite aes_floor_grate1)
+    _deco(r, "lodge_gb_rope1", 80, 220)
+    _solid(r, "aes_drum1", 250, 210, inset=2, depth=8)
+    return _build(r, "room_lodge_culvert")
+
+
 BUILDERS = {
     "room_lodge_foyer": room_lodge_foyer,
     "room_lodge_hall": room_lodge_hall,
@@ -344,6 +436,10 @@ BUILDERS = {
     "room_lodge_library": room_lodge_library,
     "room_lodge_terrace": room_lodge_terrace,
     "room_lodge_office": room_lodge_office,
+    "room_lodge_quay": room_lodge_quay,
+    "room_lodge_porch": room_lodge_porch,
+    "room_lodge_undercroft": room_lodge_undercroft,
+    "room_lodge_culvert": room_lodge_culvert,
 }
 
 

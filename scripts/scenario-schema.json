@@ -1816,7 +1816,7 @@
             "type": "object",
             "required": ["via"],
             "properties": {
-              "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "favour"]},
+              "via": {"type": "string", "enum": ["npc", "object", "trigger", "timer", "osint", "mail", "ops", "favour"]},
               "id": {"type": "string"},
               "place": {"type": "string"},
               "closedBy": {"type": "string"},
@@ -5496,6 +5496,10 @@
           "type": ["object", "array"],
           "description": "SERVER_TRUST_FIX_PLAN.md S4: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before an NPC (an unlockDoor mapping or `unlockable`) may open this room's door. One kind key ({ \"task\": \"submit_flag_1\" }, { \"roomReached\": \"blast_tunnel\" }, { \"serverGlobal\": { \"name\": n, \"equals\": v } }), a list (all), or { \"anyOf\": [...] }. Refused NPC unlocks answer 422 and the door stays shut and retryable. Needs locked: true."
         },
+        "pickable": {
+          "type": "boolean",
+          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
+        },
         "secondStep": {
           "type": "object",
           "additionalProperties": false,
@@ -6789,6 +6793,10 @@
         "lockType": {
           "type": "string",
           "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "login", "combination", "cryptex", "ble"]
+        },
+        "pickable": {
+          "type": "boolean",
+          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
         },
         "secondStep": {
           "type": "object",

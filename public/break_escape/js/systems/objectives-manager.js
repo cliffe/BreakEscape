@@ -1164,14 +1164,16 @@ export class ObjectivesManager {
    * @param {string[]} ids
    */
   applyServerSkippedTasks(ids) {
+    let changed = false;
     for (const id of Array.isArray(ids) ? ids : []) {
       const t = this.taskIndex[id];
       if (!t || this.isTaskSettled(t) || t.status === 'completing') continue;
       t.status = 'skipped';
       t.skippedAt = new Date().toISOString();
       this.eventDispatcher.emit('objective_task_skipped', { taskId: id, aimId: t.aimId, task: t });
+      changed = true;
     }
-    this.notifyListeners();
+    if (changed) this.notifyListeners(); // an empty (or all-settled) list must not re-render the panel
   }
 
   /**

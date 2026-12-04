@@ -399,7 +399,7 @@
      "visible": true,
      "width": 60,
      "x": 128.0,
-     "y": 289.0
+     "y": 257.0
     }
    ],
    "opacity": 1,
@@ -555,7 +555,7 @@
      "visible": true,
      "width": 44,
      "x": 80.0,
-     "y": 284.4
+     "y": 252.4
     },
     {
      "gid": 873,
@@ -566,8 +566,8 @@
      "type": "",
      "visible": true,
      "width": 44,
-     "x": 198.1,
-     "y": 289.8
+     "x": 195.2,
+     "y": 254.6
     },
     {
      "gid": 380,
@@ -578,8 +578,8 @@
      "type": "",
      "visible": true,
      "width": 27,
-     "x": 230.4,
-     "y": 286.0
+     "x": 240.0,
+     "y": 254.0
     }
    ],
    "opacity": 1,
@@ -711,7 +711,7 @@
      "visible": true,
      "width": 27,
      "x": 128.0,
-     "y": 270.1
+     "y": 238.1
     },
     {
      "gid": 364,
@@ -723,7 +723,7 @@
      "visible": true,
      "width": 26,
      "x": 160.0,
-     "y": 268.6
+     "y": 236.6
     }
    ],
    "opacity": 1,
@@ -803,7 +803,7 @@
      "visible": true,
      "width": 58,
      "x": 129.0,
-     "y": 255.0
+     "y": 223.0
     }
    ],
    "opacity": 1,
@@ -3247,7 +3247,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 708,
+   "tilecount": 715,
    "tileheight": 60,
    "tiles": [
     {
@@ -7497,6 +7497,48 @@
      "image": "../objects/lodge_gb_long_table1.png",
      "imageheight": 36,
      "imagewidth": 100
+    },
+    {
+     "id": 718,
+     "image": "../objects/lodge_gb_wide_table1.png",
+     "imageheight": 40,
+     "imagewidth": 116
+    },
+    {
+     "id": 719,
+     "image": "../objects/lodge_gb_longcase1.png",
+     "imageheight": 50,
+     "imagewidth": 20
+    },
+    {
+     "id": 720,
+     "image": "../objects/lodge_gb_bar_counter1.png",
+     "imageheight": 30,
+     "imagewidth": 112
+    },
+    {
+     "id": 721,
+     "image": "../objects/usb1.png",
+     "imageheight": 6,
+     "imagewidth": 14
+    },
+    {
+     "id": 722,
+     "image": "../objects/clipboard1.png",
+     "imageheight": 20,
+     "imagewidth": 15
+    },
+    {
+     "id": 723,
+     "image": "../objects/lodge_gb_bench1.png",
+     "imageheight": 31,
+     "imagewidth": 60
+    },
+    {
+     "id": 724,
+     "image": "../objects/lodge_gb_pedestal1.png",
+     "imageheight": 27,
+     "imagewidth": 16
     }
    ],
    "tilewidth": 60

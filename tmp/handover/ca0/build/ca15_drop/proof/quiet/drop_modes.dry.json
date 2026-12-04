@@ -1,0 +1,715 @@
+{
+ "take": "drop_modes",
+ "ok": true,
+ "marks": [
+  {
+   "t": 0,
+   "label": "frame:panel"
+  },
+  {
+   "t": 0.02,
+   "label": "text:panel",
+   "data": {
+    "body": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Open-Plan Office Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led 4 Defend 5 Debrief Attacker's side Nilesh's USB drop You're the attacker. Nilesh has a USB stick for you to drop where people stop, and you watch who picks it up. Who plugs in a stick they found? About 3 minutes Drop the stickSkip the attacker's side",
+    "glob": {
+     "ca15_drop_done": false,
+     "ca15_drop_used": false,
+     "ca15_drop_found": false,
+     "ca15_drop_given": false,
+     "ca15_drop_nudge": false,
+     "ca15_drop_dropped": false,
+     "ca15_drop_offered": false,
+     "ca15_drop_timeout": false,
+     "kit_ca15_stick_choice": ""
+    }
+   }
+  },
+  {
+   "t": 2.6,
+   "label": "chat:0",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Before we go on, try the attacker's side. One USB stick, no label, no note. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 9.05,
+   "label": "chat:7",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 16.35,
+   "label": "chat:15",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Leave it in the open-plan office next door, somewhere people stop for a minute, like the kettle or the water "
+   }
+  },
+  {
+   "t": 22.78,
+   "label": "chat:22",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Open your bag, pick the stick and choose Drop here. Then watch who picks it up. Skip [SPACE]"
+   }
+  },
+  {
+   "t": 30.07,
+   "label": "chat:30",
+   "data": {
+    "t": "Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. × Nilesh Solanki Open your bag, pick the stick and choose Drop here. Then watch who picks it up. 1. Why would anyone plug in a"
+   }
+  },
+  {
+   "t": 39.5,
+   "label": "chosen_on_it",
+   "data": {
+    "ok": true
+   }
+  },
+  {
+   "t": 41.77,
+   "label": "text:after_on_it",
+   "data": {
+    "body": "Picked up Unlabelled USB stick × Objectives ◆ Sort the shortcuts ◆ Try the attacker's side: the USB drop ○ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ○ When the kiosk sends you: watch who picks it up Training kiosk: A touch-screen training kiosk for the Tarrowby shadow-IT training: first the Friday shortcuts to take or not, then where each led, then the USB sticks that turned up and the shortcut messages to sort. Picked up Unlabelled USB stick",
+    "glob": {
+     "ca15_drop_done": false,
+     "ca15_drop_used": false,
+     "ca15_drop_found": false,
+     "ca15_drop_given": true,
+     "ca15_drop_nudge": false,
+     "ca15_drop_dropped": false,
+     "ca15_drop_offered": true,
+     "ca15_drop_timeout": false,
+     "kit_ca15_stick_choice": ""
+    }
+   }
+  },
+  {
+   "t": 42.88,
+   "label": "room",
+   "data": {
+    "r": {
+     "pos": {
+      "x": 320,
+      "y": 0
+     },
+     "w": null,
+     "h": null,
+     "keys": [
+      "map",
+      "deskBoxes",
+      "layers",
+      "wallsLayers",
+      "objects",
+      "position",
+      "doorSprites",
+      "wallCollisionBoxes",
+      "npcSprites",
+      "animatedDoors"
+     ]
+    },
+    "jp": {
+     "x": 779,
+     "y": 203,
+     "room": "open_plan",
+     "visible": true
+    },
+    "np": {
+     "x": 403,
+     "y": 236,
+     "room": "open_plan",
+     "visible": true
+    }
+   }
+  },
+  {
+   "t": 42.88,
+   "label": "spot",
+   "data": {
+    "x": 640,
+    "y": 64
+   }
+  },
+  {
+   "t": 45.92,
+   "label": "stood",
+   "data": {
+    "p": [
+     632,
+     45
+    ]
+   }
+  },
+  {
+   "t": 46.46,
+   "label": "frame:menu"
+  },
+  {
+   "t": 46.58,
+   "label": "dropped"
+  },
+  {
+   "t": 46.58,
+   "label": "frame:dropped"
+  },
+  {
+   "t": 49.08,
+   "label": "found",
+   "data": {
+    "s": 2.497
+   }
+  },
+  {
+   "t": 49.08,
+   "label": "frame:found"
+  },
+  {
+   "t": 49.1,
+   "label": "bubble-start:ca15_joanne_pell",
+   "data": {
+    "text": "Someone's dropped a memory\nstick. Whose is this?"
+   }
+  },
+  {
+   "t": 50.72,
+   "label": "bubble-end:ca15_joanne_pell",
+   "data": {
+    "text": "Someone's dropped a memory\nstick. Whose is this?"
+   }
+  },
+  {
+   "t": 50.72,
+   "label": "bubble-start:ca15_joanne_pell",
+   "data": {
+    "text": "I'll just plug it in and see\nwhose it is."
+   }
+  },
+  {
+   "t": 56.77,
+   "label": "used",
+   "data": {
+    "s": 10.186
+   }
+  },
+  {
+   "t": 56.77,
+   "label": "frame:used"
+  },
+  {
+   "t": 56.77,
+   "label": "done",
+   "data": {
+    "s": 10.187,
+    "g": {
+     "f": true,
+     "u": true,
+     "to": false
+    }
+   }
+  },
+  {
+   "t": 56.72,
+   "label": "bubble-end:ca15_joanne_pell",
+   "data": {
+    "text": "I'll just plug it in and see\nwhose it is."
+   }
+  },
+  {
+   "t": 59.27,
+   "label": "frame:end_toast"
+  },
+  {
+   "t": 59.3,
+   "label": "toasts",
+   "data": {
+    "toasts": [
+     "Picked up Unlabelled USB stick ×",
+     "Picked up Unlabelled USB stick×",
+     "Dropped Unlabelled USB stick ×",
+     "Dropped Unlabelled USB stick×",
+     "Task Complete ✓ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here) ×",
+     "Task Complete✓ When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)×",
+     "Task Complete ✓ When the kiosk sends you: watch who picks it up ×",
+     "Objective Complete! 🏆 Try the attacker's side: the USB drop ×"
+    ]
+   }
+  },
+  {
+   "t": 59.3,
+   "label": "inv",
+   "data": {
+    "inv": [
+     "inventory_notepad_inventory",
+     "ca15_session_note"
+    ]
+   }
+  },
+  {
+   "t": 59.31,
+   "label": "barks",
+   "data": {
+    "b": [
+     "Someone's dropped a memory\nstick. Whose is this?",
+     "I'll just plug it in and see\nwhose it is."
+    ]
+   }
+  },
+  {
+   "t": 65.34,
+   "label": "buttons_after",
+   "data": {
+    "b": [
+     "×",
+     "Continue"
+    ],
+    "body": "0/1 Sort the shortcuts Joanne Pell Picked up Session note: TL-OPS-04 Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led 4 Defend 5 Debrief Six months later Here is where each of those choices led. Your call The share has crawled to a halt and the client files are due Monday. Colin: \"Just email the files to your personal address and finish them off at home.\" The compose window offers \"Me (personal)\" in the autocomplete. Months on, the personal inbox was broken into. The client files were still in its sent items, and IT had never known the copy was there, so nobody could protect it or take it back. The client got a convincing fake invoice built from them. Your call: the safe route Colin: \"Add the client's night contact to the drivers' group chat on our own phones. It's how we pass round addresses and photos of signed notes anyway.\" IT set up a team channel within a day, and anyone who left lost access with their account. The version where the personal group chat stayed in use had a delivery note photo passed on outside the firm. Your call A visiting surveyor holds out their own USB stick with the site drawings on it: \"Just pop it in your laptop, it's quicker than emailing.\" The surveyor's USB stick had been in three other firms' laptops first. It carried a program that ran on yours and copied the folders it could reach, and Tarrowby had to tell two clients. Your call: the safe route Shauna rings: the delivery rota lives in a free app on a "
+   }
+  },
+  {
+   "t": 65.34,
+   "label": "frame:after"
+  },
+  {
+   "t": 65.35,
+   "label": "fin:0",
+   "data": {
+    "bs": [
+     "×",
+     "Continue"
+    ],
+    "body": "Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led 4 Defend 5 Debrief Six months later Here is where each of those choices led. Your call The share has crawled to a halt and the client files are due Monday. Colin: \"Just email the files to your personal address "
+   }
+  },
+  {
+   "t": 66.3,
+   "label": "fin:1",
+   "data": {
+    "bs": [
+     "×",
+     "Open the Swap Shop"
+    ],
+    "body": "Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led (done) 4 Defend 5 Debrief Swap Shop First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked. Open the Swap Shop"
+   }
+  },
+  {
+   "t": 67.27,
+   "label": "fin:2",
+   "data": {
+    "bs": [
+     "×",
+     "Start"
+    ],
+    "body": "Swap Shop × Match each shortcut to the approved way Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. Nothing here is marked. If you close or reload, the cards start again from the top. Start"
+   }
+  },
+  {
+   "t": 68.27,
+   "label": "fin:3",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT"
+    ],
+    "body": "Swap Shop × Card 1 of 4 Finishing Monday's client files on your partner's computer at home because your own is slow 1 Work laptop and remote access 2 File-sharing link with an end date 3 The team space (ask IT) 4 Hand it to IT Work laptop and remote access Nothing here yet File-sharing link with an "
+   }
+  },
+  {
+   "t": 69.21,
+   "label": "fin:4",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT",
+     "Next card"
+    ],
+    "body": "Swap Shop × That's the one. Work stays on the work laptop. Use remote access from home, where the firm can still protect and back up the data. Card 1 of 4 Finishing Monday's client files on your partner's computer at home because your own is slow 1 Work laptop and remote access 2 File-sharing link w"
+   }
+  },
+  {
+   "t": 70.14,
+   "label": "fin:5",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT"
+    ],
+    "body": "Swap Shop × Card 2 of 4 A signed contract a client needs today, sent as a link from your own free online drive 1 Work laptop and remote access 2 File-sharing link with an end date 3 The team space (ask IT) 4 Hand it to IT Work laptop and remote access Finishing Monday's client files on your partner'"
+   }
+  },
+  {
+   "t": 71.05,
+   "label": "fin:6",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT",
+     "Next card"
+    ],
+    "body": "Swap Shop × Approved way: File-sharing link with an end date. Share it from the file-sharing service, to a named person, with a link that expires, instead of a personal drive with no off switch. Card 2 of 4 A signed contract a client needs today, sent as a link from your own free online drive 1 Work"
+   }
+  },
+  {
+   "t": 71.98,
+   "label": "fin:7",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT"
+    ],
+    "body": "Swap Shop × Card 3 of 4 A folder of site photos kept on a colleague's phone, with everyone told to ask them for a copy 1 Work laptop and remote access 2 File-sharing link with an end date 3 The team space (ask IT) 4 Hand it to IT Work laptop and remote access Finishing Monday's client files on your "
+   }
+  },
+  {
+   "t": 72.9,
+   "label": "fin:8",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT",
+     "Next card"
+    ],
+    "body": "Swap Shop × Approved way: The team space (ask IT). Ask IT for a place in the team space, where everyone who needs the photos can reach them and access ends when someone leaves. Card 3 of 4 A folder of site photos kept on a colleague's phone, with everyone told to ask them for a copy 1 Work laptop an"
+   }
+  },
+  {
+   "t": 73.81,
+   "label": "fin:9",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT"
+    ],
+    "body": "Swap Shop × Card 4 of 4 Your old work laptop, replaced last month and now in a drawer at home 1 Work laptop and remote access 2 File-sharing link with an end date 3 The team space (ask IT) 4 Hand it to IT Work laptop and remote access Finishing Monday's client files on your partner's computer at hom"
+   }
+  },
+  {
+   "t": 74.72,
+   "label": "fin:10",
+   "data": {
+    "bs": [
+     "×",
+     "1\nWork laptop and remote access",
+     "2\nFile-sharing link with an end date",
+     "3\nThe team space (ask IT)",
+     "4\nHand it to IT",
+     "See where they went"
+    ],
+    "body": "Swap Shop × Approved way: Hand it to IT. Hand it to IT, who wipe it properly, keep the asset record straight and recycle it. Card 4 of 4 Your old work laptop, replaced last month and now in a drawer at home 1 Work laptop and remote access 2 File-sharing link with an end date 3 The team space (ask IT"
+   }
+  },
+  {
+   "t": 75.67,
+   "label": "fin:11",
+   "data": {
+    "bs": [
+     "×",
+     "Done"
+    ],
+    "body": "Swap Shop × Approved way: Hand it to IT. Hand it to IT, who wipe it properly, keep the asset record straight and recycle it. The approved swaps You went through 4 cards and 1 matched the approved way. Nothing here is marked. Work laptop and remote access Finishing Monday's client files on your partn"
+   }
+  },
+  {
+   "t": 76.59,
+   "label": "fin:12",
+   "data": {
+    "bs": [
+     "×",
+     "Open the inbox"
+    ],
+    "body": "Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led (done) 4 Defend 5 Debrief Defend Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you her"
+   }
+  },
+  {
+   "t": 77.52,
+   "label": "fin:13",
+   "data": {
+    "bs": [
+     "×",
+     "Start"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief 2 Sort 3 Review 4 Result × Inbox check: 6 messages It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Ve"
+   }
+  },
+  {
+   "t": 78.47,
+   "label": "fin:14",
+   "data": {
+    "bs": [
+     "×",
+     "Unread.\nTarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client",
+     "Unread.\nChuckbox\n11:48\nToo big for email? Upload it here, free",
+     "Unread.\nBenmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × 0 of 6 sorted Risky shortcuts stopped for the team: 0 Unread. Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Unread. Chuckbox 11:48 Too big for email? Upload it here, free Unread. Benmoor Packaging"
+   }
+  },
+  {
+   "t": 81.56,
+   "label": "inbox_row",
+   "data": {
+    "ri": 0,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Unread.\nChuckbox\n11:48\nToo big for email? Upload it here, free",
+     "Unread.\nBenmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "Next message"
+    ]
+   }
+  },
+  {
+   "t": 82.48,
+   "label": "fin:15",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Unread.\nChuckbox\n11:48\nToo big for email? Upload it here, free",
+     "Unread.\nBenmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "Next message"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 1 of 6 sorted Risky shortcuts stopped for the team: 1 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Unread. Chuckbox 11:48 Too big for email? Upload it here, free "
+   }
+  },
+  {
+   "t": 85.56,
+   "label": "inbox_row",
+   "data": {
+    "ri": 1,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Unread.\nBenmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "chuckbox-free.example/upload",
+     "Next message"
+    ]
+   }
+  },
+  {
+   "t": 86.47,
+   "label": "fin:16",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Unread.\nBenmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "chuckbox-free.example/upload",
+     "Next message"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 2 of 6 sorted Risky shortcuts stopped for the team: 2 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Chuckbox 11:48 Too big for email? Upload it here, free Reported"
+   }
+  },
+  {
+   "t": 89.51,
+   "label": "inbox_row",
+   "data": {
+    "ri": 2,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "Next message"
+    ]
+   }
+  },
+  {
+   "t": 90.42,
+   "label": "fin:17",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "Unread.\nPDFmangle Free\n10:05\nEdit any PDF free, everyone's using it",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "Next message"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 3 of 6 sorted Risky shortcuts stopped for the team: 3 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Chuckbox 11:48 Too big for email? Upload it here, free Reported"
+   }
+  },
+  {
+   "t": 93.46,
+   "label": "inbox_row",
+   "data": {
+    "ri": 3,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "pdfmangle-free.example/install",
+     "Next message"
+    ]
+   }
+  },
+  {
+   "t": 94.37,
+   "label": "fin:18",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Unread.\nTarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "pdfmangle-free.example/install",
+     "Next message"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 4 of 6 sorted Risky shortcuts stopped for the team: 4 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Chuckbox 11:48 Too big for email? Upload it here, free Reported"
+   }
+  },
+  {
+   "t": 97.4,
+   "label": "inbox_row",
+   "data": {
+    "ri": 4,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Tarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you\nReported",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "fileshare.tarrowby.example/s/monday-client-files",
+     "Next message"
+    ]
+   }
+  },
+  {
+   "t": 98.31,
+   "label": "fin:19",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Tarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you\nReported",
+     "Unread.\nNilesh Solanki\n11:15\nThe approved PDF editor is on the software portal",
+     "fileshare.tarrowby.example/s/monday-client-files",
+     "Next message"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 5 of 6 sorted Risky shortcuts stopped for the team: 4 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Chuckbox 11:48 Too big for email? Upload it here, free Reported"
+   }
+  },
+  {
+   "t": 101.35,
+   "label": "inbox_row",
+   "data": {
+    "ri": 5,
+    "rep": true,
+    "conf": true,
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Tarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you\nReported",
+     "Nilesh Solanki\n11:15\nThe approved PDF editor is on the software portal\nReported",
+     "See result"
+    ]
+   }
+  },
+  {
+   "t": 102.26,
+   "label": "fin:20",
+   "data": {
+    "bs": [
+     "×",
+     "Tarrowby Reception\n13:20\nA padded envelope came in for you, marked from the client\nReported",
+     "Chuckbox\n11:48\nToo big for email? Upload it here, free\nReported",
+     "Benmoor Packaging\n09:30\nGreat to meet you at the Expo, here's our catalogue on a USB\nReported",
+     "PDFmangle Free\n10:05\nEdit any PDF free, everyone's using it\nReported",
+     "Tarrowby File Share\n14:10\nShauna Lofthouse shared 'Client files for Monday, final' with you\nReported",
+     "Nilesh Solanki\n11:15\nThe approved PDF editor is on the software portal\nReported",
+     "See result"
+    ],
+    "body": "Shadow IT: the shortcuts 1 Brief (done) 2 Sort 3 Review 4 Result × Verdict locked: Report. 6 of 6 sorted Risky shortcuts stopped for the team: 4 Tarrowby Reception 13:20 A padded envelope came in for you, marked from the client Reported Chuckbox 11:48 Too big for email? Upload it here, free Reported"
+   }
+  },
+  {
+   "t": 103.17,
+   "label": "fin:21",
+   "data": {
+    "bs": [
+     "×",
+     "Check lost property",
+     "Straight to the debrief"
+    ],
+    "body": "Security Awareness Close with X × TARROWBY 1 Brief (done) 2 Choices (done) 3 Where it led (done) 4 Defend (done) 5 Debrief Try it in the room Before the debrief Go and see the lost property shelf for a minute. Someone may ask you something. Your place on the kiosk is saved. Check lost propertyStraig"
+   }
+  },
+  {
+   "t": 230.22,
+   "label": "finished",
+   "data": {
+    "ok": false
+   }
+  }
+ ],
+ "errors": [],
+ "setupS": 17.5,
+ "bodyS": 230.2
+}
