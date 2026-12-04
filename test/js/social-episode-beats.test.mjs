@@ -212,7 +212,8 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     const beats = M.stepAwayBeats(legacyEpisode());
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
-        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice'
+        pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice',
+        resumeGraceMs: null, resumeAfterGlobal: null
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');
@@ -536,6 +537,70 @@ test('E3 watcher: a chat that opens during the grace restarts it', async () => {
     tick(1000);
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(calls.returns, 1);
+});
+
+// ── E1b: per-beat resumeGraceMs / resumeAfterGlobal ─────────────────────────
+
+const midWith = (extra) => listEpisode({ stepAways: [{ ...MID, ...extra }, { ...POST }] });
+
+test('E1b model: resumeGraceMs is clamped to 2000..20000, a non-number is ignored, absent fields are null', () => {
+    const get = (extra) => M.stepAwayBeats(midWith(extra)).find((b) => b.id === 'red_stick');
+    assert.equal(get({}).resumeGraceMs, null);
+    assert.equal(get({}).resumeAfterGlobal, null);
+    assert.equal(get({ resumeGraceMs: 9000 }).resumeGraceMs, 9000);
+    assert.equal(get({ resumeGraceMs: 100 }).resumeGraceMs, 2000);
+    assert.equal(get({ resumeGraceMs: 99999 }).resumeGraceMs, 20000);
+    assert.equal(get({ resumeGraceMs: '9000' }).resumeGraceMs, null);
+    assert.equal(get({ resumeAfterGlobal: 'note_read' }).resumeAfterGlobal, 'note_read');
+    assert.equal(get({ resumeAfterGlobal: 7 }).resumeAfterGlobal, null);
+});
+
+test('E1b watcher: a beat with resumeGraceMs 9000 holds the kiosk for 9 s, not 4', async () => {
+    const ep = midWith({ resumeGraceMs: 9000 });
+    finishMistake(ep, { drop_done: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    tick();                       // starts the grace
+    tick(4000); tick(4000);       // 8 s: the old 4 s grace would have fired
+    assert.equal(calls.returns, 0, 'still waiting at 8 s');
+    assert.equal(cur(), null, 'the kiosk has not returned');
+    tick(1000);                   // 9 s
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+    assert.equal(scene(), 'episode-runner');
+});
+
+test('E1b watcher: resumeAfterGlobal holds the return until it is true, then the grace runs from there', async () => {
+    const ep = midWith({ resumeAfterGlobal: 'note_read' });
+    finishMistake(ep, { drop_done: false, note_read: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    tick(); tick(6000); tick(6000);
+    assert.equal(calls.returns, 0, 'done is true but the note is unread');
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // grace starts now
+    tick(3000);
+    assert.equal(calls.returns, 0);
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+});
+
+test('E1b reload: the watcher restarted from saved state keeps the beat\'s grace and hold', async () => {
+    const ep = midWith({ resumeGraceMs: 7000, resumeAfterGlobal: 'note_read' });
+    setup(ep, { drop_done: true, note_read: false },
+        { v: 1, done: ['brief', 'osint'], stage: 'mistake', worldBeatPicked: true, worldBeatPickedVia: 'lookup' });
+    const { watchStepAway } = await load('minigames/episode-runner/episode-runner-minigame.js');
+    const beat = await startStepAwayWatchFromState(window, (opts) => watchStepAway({ ...opts, schedule: deps.schedule, clearScheduled: deps.clearScheduled, now: deps.now }));
+    assert.equal(beat.resumeGraceMs, 7000);
+    tick(); tick(8000);
+    assert.equal(cur(), null, 'held by resumeAfterGlobal');
+    window.gameState.globalVariables.note_read = true;
+    tick(); tick(6000);
+    assert.equal(cur(), null, 'still inside 7 s');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
 });
 
 test('E3 watcher: another open of the runner stops it and clears the spot with no move', () => {

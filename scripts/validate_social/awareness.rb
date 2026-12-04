@@ -1623,6 +1623,7 @@ module ValidateSocial
       issues.concat(step_away_checks(ep))
       issues.concat(step_aways_global_checks(ctx, ep))
       issues.concat(step_away_look_up_checks(ctx, ep))
+      issues.concat(step_away_cue_checks(ctx, ep))
       issues
     end
 
@@ -1691,6 +1692,18 @@ module ValidateSocial
         ev = b['event']
         issues << err("#{at}.event is episode_step_away on a beat that is not after defend; only the post-defend beat may emit it") if ev == 'episode_step_away' && !defend
         issues << err("#{at}.resumeOnDone is true with no doneGlobal; there is nothing to wait for") if b['resumeOnDone'] == true && Mail.blank?(b['doneGlobal'])
+        # E1b: a per-beat return grace and a hold-until global; both only act on a resumeOnDone beat
+        if b.key?('resumeGraceMs')
+          g = b['resumeGraceMs']
+          if !g.is_a?(Integer) || g < 2000 || g > 20_000
+            issues << err("#{at}.resumeGraceMs #{g.inspect} must be a whole number of milliseconds from 2000 to 20000")
+          end
+          issues << warn_("#{at}.resumeGraceMs is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
+        if b.key?('resumeAfterGlobal')
+          issues << err("#{at}.resumeAfterGlobal must be the name of a declared global") if !b['resumeAfterGlobal'].is_a?(String) || b['resumeAfterGlobal'].strip.empty?
+          issues << warn_("#{at}.resumeAfterGlobal is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
@@ -1754,6 +1767,90 @@ module ValidateSocial
         done = b['doneGlobal']
         if done.is_a?(String) && server_owned_globals(ctx).include?(done)
           issues << err("stepAways[#{i}].doneGlobal '#{done}' is a server-owned global (worn, imported or credit); the client write of it would be refused on sync")
+        end
+        after = b['resumeAfterGlobal']
+        issues << err("stepAways[#{i}].resumeAfterGlobal '#{after}' is not declared in globalVariables; an undeclared name is never true") if after.is_a?(String) && !after.strip.empty? && !ctx.all_globals.key?(after)
+      end
+      issues
+    end
+
+    # E1 (CA R5): the step-away cue must tell the learner where to go and give the objective list
+    # something to show. WARN per beat when (1) the beat's copy (strings.<prefix> and its Go label)
+    # names no room (name, door_sign or id) and no NPC displayName (any word of three letters or more),
+    # or (2) no eventMapping on the beat's event has an unlockTask, or the task it unlocks is never
+    # completed by an eventMapping. The recipe is ca06 (9df016e9d8): an optional manual task, unlocked
+    # on the beat's event (unlockTask) and completed on global_variable_changed:<doneGlobal> (completeTask).
+    STEP_AWAY_NAME_STOP = %w[the and mr mrs ms dr miss mx sir].freeze
+
+    def self.step_away_beats_for_cue(ep)
+      return [] if check_mission?(ep) || ep['variant'] == 'brief'
+
+      if ep['stepAways'].is_a?(Array)
+        ep['stepAways'].select { |b| b.is_a?(Hash) }.map do |b|
+          defend = b['after'] == 'defend'
+          { id: b['id'], event: b['event'] || (defend ? 'episode_step_away' : 'episode_world_beat'),
+            prefix: b['strings'] || (defend ? 'stepAway' : 'worldBeat'), done: b['doneGlobal'] }
+        end
+      elsif ep['stepAway'] == true && %w[full defendOnly].include?(ep['variant'])
+        [{ id: 'found_stick', event: 'episode_step_away', prefix: 'stepAway', done: nil }]
+      else
+        []
+      end
+    end
+
+    def self.step_away_place_names(ctx)
+      names = []
+      ValidateSocial.rooms(ctx.json).each do |id, room|
+        names << id.to_s.tr('_', ' ')
+        %w[name door_sign roomName].each { |k| names << room[k] if room[k].is_a?(String) }
+      end
+      names.map { |n| n.downcase.strip }.reject { |n| n.length < 3 }.uniq
+    end
+
+    def self.step_away_person_words(ctx)
+      words = []
+      ValidateSocial.npc_records(ctx.json).each do |n|
+        [n['displayName'], n['name']].each do |full|
+          next unless full.is_a?(String)
+
+          full.downcase.scan(/[[:alpha:]][[:alpha:]'-]+/).each { |w| words << w if w.length >= 3 && !STEP_AWAY_NAME_STOP.include?(w) }
+        end
+      end
+      words.uniq
+    end
+
+    def self.step_away_cue_checks(ctx, ep)
+      beats = step_away_beats_for_cue(ep)
+      return [] if beats.empty?
+
+      strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+      places = step_away_place_names(ctx)
+      people = step_away_person_words(ctx)
+      maps = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          maps << node if node['eventPattern'].is_a?(String)
+          node.each_value { |v| walk.call(v) }
+        when Array
+          node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(ctx.json['rooms'])
+      walk.call(ctx.json['npcs']) if ctx.json['npcs'].is_a?(Array)
+
+      issues = []
+      beats.each_with_index do |b, i|
+        at = "stepAway beat '#{b[:id] || i}'"
+        copy = [strings[b[:prefix]], strings["#{b[:prefix]}Go"]].select { |t| t.is_a?(String) }.join(' ').downcase
+        named = places.any? { |n| copy.include?(n) } || people.any? { |w| copy.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/) }
+        issues << warn_("#{at}: strings.#{b[:prefix]} names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)") unless named
+        tasks = maps.select { |m| m['eventPattern'] == b[:event] && !Mail.blank?(m['unlockTask']) }.map { |m| m['unlockTask'] }.uniq
+        if tasks.empty?
+          issues << warn_("#{at}: no eventMapping on #{b[:event]} has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)")
+        else
+          open_tasks = tasks.reject { |t| maps.any? { |m| m['completeTask'] == t && m['eventPattern'].to_s.start_with?('global_variable_changed:') } }
+          issues << warn_("#{at}: the task #{open_tasks.join(', ')} unlocked on #{b[:event]} is never completed by a global_variable_changed eventMapping (completeTask)") unless open_tasks.empty?
         end
       end
       issues
