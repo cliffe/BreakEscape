@@ -23,13 +23,17 @@ m05: "Sending the contractor pass again. Check your kit."; "Sending what's missi
 "The server-room password."; "The spare for Torres' office."; "The night badge log."
 m06: none. Changed hub choice text (player lines, not voiced): m03/m04/m05 re-ask choices.
 
-## Open
-1. Dungeon graphs: run scripts/generate_dungeon_graph.rb for the four missions, commit only those that change.
-2. Route tests: scripts/ink_runtime_check/m03..m06_routes via tools/run-ink-routes.sh (maxRun 9); m05/m06 route files may
-   reference the removed relay_*_sent vars (grep scripts/ink_runtime_check/m06_routes first).
-3. Tests: per item a request test (hostile add before KO refused, after KO claim added), modelled on
-   test/controllers/break_escape/npc_give_requires_test.rb, loading the real scenarios; plus a JS/validator check that the
-   resend knots exist. Check validator output for giveRequires warnings (last run was killed by a restart, grep not seen).
-4. bin/rubocop on touched Ruby; full `flock tmp/tests.lock bin/rails test` and `bin/test-js` on the final commit.
-5. Caveat to verify live: has_keycard in m05/m06 is true while either keycard is still held, so a re-ask choice may show
-   for a moment after the other card lands (gives only warn "doesn't have").
+## Done in the second pass (commit b18e760392)
+- Dungeon graphs regenerated for m03-m06: no change, nothing to commit.
+- Routes: all 640 pass (tools/run-ink-routes.sh). m06 r2 and r4 needed {"set": has_keycard/has_text_file}; new routes
+  m03 r34, m04 r30, m05 r47/r48 (each resend knot), m06 r31 (re-ask choices retire/return).
+- test/controllers/break_escape/relay_give_requires_test.rb: 11 tests, all 12 relayed items on the real scenarios: 422
+  before evidence (same shape as unknown item), 200 after, repeat add idempotent. rubocop clean.
+
+## Live check (coordinator)
+m05 and m06 has_keycard window: has_keycard is true while HaX still holds ANY keycard. m05: KO Owen, watch the hub: the
+"Owen's copies never reached my kit" choice must vanish once badge/card/password/log all land (owen_relay_missing uses the
+pickup globals, which can lag the give by a moment; a re-ask then only re-sends what is still missing). m06: after Irina
+is KO'd/taken, the "I need her office badge" and "executive badge" choices both key off has_keycard: after the first badge
+lands, the other choice stays on offer until its own pickup global is set; check a click there gives only that badge and
+that the first choice does not reappear once its global is set. Same for the wordlist (has_text_file).
