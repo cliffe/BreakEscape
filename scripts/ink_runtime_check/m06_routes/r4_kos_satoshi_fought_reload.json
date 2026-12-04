@@ -8,6 +8,7 @@
 {"ko": "trader_npc"},
 {"ko": "blockchain_analyst"},
 {"expect": {"cover_strained": true, "irina_fate_decided": true, "exchange_infiltrated": false}},
+{"set": {"has_keycard": true, "has_text_file": true}},
 {"talk": "phone", "picks": ["Send me Volkova's wordlist", "I need her office badge", "I'm good for now"]},
 {"expect": {"found_password_lists": true, "irina_badge_obtained": true}},
 {"set": {"found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true}},

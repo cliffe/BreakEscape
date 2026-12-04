@@ -1,0 +1,13 @@
+{"steps":[
+{"note":"S9: Victoria is KO'd and HaX still holds the keycard (the first give was refused or lost): the hub offers a resend, and not once the card is cloned."},
+{"set":{"briefing_played":true,"mission_phase":"act2_infiltration","victoria_ko":true,"victoria_fate":"ko","has_keycard":false}},
+{"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},
+{"notSaid":["never reached my kit"]},
+{"set":{"has_keycard":true}},
+{"talk":"phone","picks":["never reached my kit","Where do I stand","Thanks","Nothing right now"]},
+{"said":["Her card never reached my kit","Sending the copy again"]},
+{"set":{"victoria_card_cloned":true}},
+{"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},
+{"notSaid":["never reached my kit"]},
+{"maxRun":9}
+]}

@@ -1,0 +1,10 @@
+{"steps":[
+{"note":"S9: Relay is defeated and HaX still holds the workshop card: the hub offers a resend only then."},
+{"set":{"operative_relay_defeated":true,"has_keycard":false}},
+{"talk":"phone","picks":["Not yet"]},
+{"notSaid":["never reached my kit"]},
+{"set":{"has_keycard":true}},
+{"talk":"phone","picks":["never reached my kit"]},
+{"said":["Relay's card never reached my kit","Sending the copy again"]},
+{"maxRun":9}
+]}
