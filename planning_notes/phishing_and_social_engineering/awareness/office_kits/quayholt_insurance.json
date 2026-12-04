@@ -433,6 +433,30 @@
       ]
     },
     "ca19_isolated_beside_running": {
+      "mappings": [
+        {
+          "_kitKey": "chg_ca19_done_restart_waiting_monday",
+          "eventPattern": "global_variable_changed:kit_ca19_done",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'monday'",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "setGlobal": {
+            "kit_ca19_restart_said": true
+          },
+          "bark": "Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him."
+        },
+        {
+          "_kitKey": "chg_ca19_done_restart_waiting_silent",
+          "eventPattern": "global_variable_changed:kit_ca19_done",
+          "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'silent'",
+          "onceOnly": true,
+          "delayMs": 2500,
+          "setGlobal": {
+            "kit_ca19_restart_said": true
+          },
+          "bark": "Darren's still waiting on his restart, and a laptop left waiting is what attackers look for. I'll have a word with him."
+        }
+      ],
       "globals": {
         "kit_ca19_there": false,
         "kit_ca19_asked": false,

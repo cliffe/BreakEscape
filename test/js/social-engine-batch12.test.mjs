@@ -214,3 +214,35 @@ test('item 3: a named flag brings the weakest-skill line back', () => {
     renderDebrief(h, { result, set: dset(), strings: {}, variant: 'full', onFinish() {} });
     assert.ok(h.querySelector('.aw-weakest'), 'the weakest line returns once a flag was named');
 });
+
+// ── p_ca09 R8: a right call with the tick skipped is "not named", not "missed / spotted 0" ──
+const rset = () => ({ id: 'r', messages: [
+    { id: 'm1', kind: 'email', truth: { isPhish: true, flags: ['senderTrust'] } },
+    { id: 'm2', kind: 'email', truth: { isPhish: true, flags: ['linkCredible'] } }],
+    skillNames: { senderTrust: 'Sender address', linkCredible: 'Link' } });
+test('R8: report with no tick reads "named 0 of 1", with the right-call frame', () => {
+    const h = host();
+    const result = { percent: 60, phishTotal: 1, phishCaught: 1, reportCount: 1, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
+    renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
+    const t = h.querySelector('.aw-weakest').textContent;
+    assert.match(t, /Your call was right, but you did not name this tell: Sender address \(named 0 of 1\)/);
+    assert.doesNotMatch(t, /missed|spotted/);
+});
+test('R8: a wrong verdict keeps the "most often missed" frame', () => {
+    const h = host();
+    const result = { percent: 0, phishTotal: 1, phishCaught: 0, reportCount: 0, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'trust', flags: [], isPhish: true, score: 0 }] };
+    renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'The tell most often missed: Sender address (spotted 0 of 1).');
+});
+test('R8: authored weakestUnnamed overrides the frame', () => {
+    const h = host();
+    const result = { percent: 60, phishTotal: 1, phishCaught: 1, reportCount: 1, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
+    renderDebrief(h, { result, set: rset(), strings: { weakestUnnamed: 'Right call. Not named: {names} ({counts}).' }, variant: 'full', onFinish() {} });
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'Right call. Not named: Sender address (named 0 of 1).');
+});

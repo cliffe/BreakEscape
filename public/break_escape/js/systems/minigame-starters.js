@@ -251,7 +251,8 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
     });
 }
 
-export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKeyId, unlockTargetCallback) {
+// opts.noPick (E-NP): a warded lock (pickable: false): no "Switch to Lockpicking"
+export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKeyId, unlockTargetCallback, opts = {}) {
     console.log('Starting key selection minigame', { playerKeys, requiredKeyId });
     
     // Initialize the minigame framework if not already done
@@ -455,7 +456,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
             (item.scenarioData.type === 'key' ||
              (item.scenarioData.type === 'key_ring' && item.scenarioData.allKeys?.length > 0))
         ),
-        canSwitchToPickMode: window.inventory.items.some(item => 
+        canSwitchToPickMode: !opts.noPick && window.inventory.items.some(item => 
             item && item.scenarioData && 
             item.scenarioData.type === 'lockpick'
         ),

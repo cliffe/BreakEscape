@@ -629,7 +629,7 @@ module ValidateSocial
       end
       # batch-8: the weakest-skill line overrides carry the skill name and the catch count through
       # {names} and {counts}; a non-empty string with neither would drop both.
-      %w[weakestTell weakestTells].each do |key|
+      %w[weakestTell weakestTells weakestUnnamed weakestUnnameds].each do |key|
         next unless strings.key?(key)
 
         t = strings[key]
