@@ -412,6 +412,16 @@ module BreakEscape
       out
     end
 
+    # The profile ids a call was settled on by counting alone (the "Deduced" stamp, plan section 11.8): the 'T'
+    # profiles of an evaluation that is guilty, decided by count and has a matched profile (the guiltyCount
+    # override sets matched to nil, so a guilty-count-only call gets none). Pure; the twin of countLines.
+    def count_lines(evaluation)
+      e = evaluation.is_a?(Hash) ? evaluation : {}
+      return [] unless e['status'] == GUILTY && e['decidedBy'] == 'count' && !e['matched'].nil?
+
+      (e['profiles'] || {}).select { |_, v| v == 'T' }.keys
+    end
+
     # Every suspect's evaluation for a held set:
     # { sid => { 'status', 'profiles', 'matched', 'byCount', 'decidedBy' } }, or nil on a bad rule.
     def evaluate_all(held_ids, deduction, intel_facts)
