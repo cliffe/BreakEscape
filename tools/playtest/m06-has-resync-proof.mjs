@@ -119,8 +119,8 @@ await page.evaluate(() => window.MinigameFramework.endMinigame?.(true));
 await page.waitForTimeout(3000); // let the flush go
 await page.reload({ waitUntil: 'domcontentloaded' });
 await ready();
+posts.length = 0;   // only the posts after the reload count for the global-write check (cleared before openHax, where the resync runs)
 await openHax();
-posts.length = 0;   // only the posts after the reload count for the global-write check
 await page.waitForTimeout(0);
 const b = await snap();
 console.log('B (after reload)', JSON.stringify(b));
