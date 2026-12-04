@@ -548,19 +548,36 @@ That's the vault account, and the recovery keys are in your kit.
 // her items drop beside her; the hub offers copies on request.
 
 === relay_wordlist ===
+{not has_text_file:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:text_file:relayed_password_dictionary
 Pulled off her workstation. Sent.
--> hub
+-> relay_done
 
 === relay_cto_badge ===
+{irina_badge_obtained or irina_badge_cloned or not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:keycard:relayed_cto_badge
 Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
--> hub
+-> relay_done
 
 === relay_exec_badge ===
+{irina_exec_badge_given or not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:keycard:relayed_executive_badge
 Rebuilt from the reader logs. Sent. The wing's east of the data centre.
--> hub
+-> relay_done
+
+=== relay_done ===
++ [Thanks.]
+    #exit_conversation
+    -> hub
 
 // npc_ko:satoshi_nakamoto. The asset decision comes to the player by phone.
 === on_satoshi_ko ===

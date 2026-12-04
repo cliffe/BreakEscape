@@ -36,6 +36,7 @@ VAR proftpd_guide_offered = false
 VAR proftpd_guide_hint_given = false
 // Server trust S9: true while HaX still holds a keycard (her one keycard is the relayed workshop copy), synced by the engine.
 VAR has_keycard = false
+VAR relay_card_received = false // Synced scenario global: set by the pickup of HaX's relayed card (S9)
 VAR relay_card_cloned = false        // PASS 4: Relay's card copied on the quiet route
 VAR operative_relay_defeated = false
 VAR fingerprint_kit_found = false
@@ -155,7 +156,7 @@ EXTERNAL player_name()
 
 // Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
 // with HaX, so ask again from here.
-+ {operative_relay_defeated and has_keycard} [Relay's card never reached my kit. Can you send it again?]
++ {operative_relay_defeated and not relay_card_received and has_keycard} [Relay's card never reached my kit. Can you send it again?]
     -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
@@ -621,15 +622,26 @@ Albion's grid is someone else's problem now.
 Relay's down. I've pulled her Level 2 number off the reader logs and pushed you a copy. That's the workshop.
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later
 // texts landed under it, so the hub (field guides included) looked gone until
-// the chat was closed and reopened. Straight to the hub instead.
--> support_hub
+// the chat was closed and reopened. S9 review M1: a text-free exit choice now ends the call, so the hub is not
+// built while the give is still in flight (a lone choice with nothing after it; later texts open a fresh call).
+-> relay_card_done
 
 // Server trust S9: a re-ask when the first give was refused or lost. One short new line.
 === resend_relay_card ===
 #speaker:agent_0x99
+// A choice kept from before a reload can outlive the item: say so, and give nothing.
+{not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_card_done
+}
 #give_item:keycard:relayed_workshop_keycard
 Sending the copy again. Check your kit.
--> support_hub
+-> relay_card_done
+
+=== relay_card_done ===
++ [Thanks.]
+    #exit_conversation
+    -> support_hub
 
 // ===========================================
 // THE 61°C TURN (round 2, re-review M2)

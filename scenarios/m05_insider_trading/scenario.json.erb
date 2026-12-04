@@ -713,6 +713,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   },
 
   "globalVariables": {
+    "relay_pass_received": false,
     "briefing_played": false,
     "player_name": "Agent 0x00",
     "player_approach": "",
@@ -1612,7 +1613,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "find_upload_schedule"
-            }
+            },
+            { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:id_badge", "condition": "data.itemId === 'relayed_contractor_pass'", "onceOnly": true, "setGlobal": { "relay_pass_received": true } }
           ]
         },
         {
