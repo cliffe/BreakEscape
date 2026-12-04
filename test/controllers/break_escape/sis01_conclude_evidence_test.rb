@@ -1,0 +1,267 @@
+require 'test_helper'
+
+module BreakEscape
+  # Server trust S3, sis01 half, against the REAL sis01_healthcare scenario file (not a fixture).
+  # Its ncsc_debrief aim requires `roomUnlocked: it_security_office` (rfid, ravi_rfid_card from Sarah).
+  # Every honest route to the debrief passes that door (tmp/handover/sis01_trust/SLICE_NOTES.md), so:
+  #   - a forged run of task POSTs plus /conclude is refused and its score is capped at 99 (S2);
+  #   - each honest ending still concludes and scores 100 through the real endpoints;
+  #   - the short forge sequence (card, real rfid unlock, tasks, conclude) still concludes. That is the
+  #     documented residue (SERVER_TRUST_FIX_PLAN.md section 1, sis01), NOT a regression: the server
+  #     cannot prove more here without a design change.
+  class Sis01ConcludeEvidenceTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    ROOM = 'it_security_office'.freeze
+    MISSING = ["evidence:roomUnlocked:#{ROOM}"].freeze
+    POLICIES = %w[tasks objectives task_completion].freeze
+
+    setup do
+      @owner = break_escape_demo_users(:test_user)
+      @other = break_escape_demo_users(:other_user)
+      PlayerPreference.find_or_create_by!(player: @owner) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name = 'TestAgent'
+      end
+      @completions = 0
+      @original_hook = BreakEscape.configuration.on_game_complete
+      BreakEscape.configuration.on_game_complete = ->(_game) { @completions += 1 }
+    end
+
+    teardown do
+      BreakEscape.configuration.on_game_complete = @original_hook
+    end
+
+    def mission
+      Mission.find_by(name: 'sis01_healthcare') ||
+        Mission.create!(name: 'sis01_healthcare', display_name: 'Northgate General', published: true, difficulty_level: 1)
+    end
+
+    def new_game(player: @owner)
+      Game.create!(mission: mission, player: player).reload
+    end
+
+    def aim(game)
+      game.scenario_data['objectives'].find { |a| a['aimId'] == 'ncsc_debrief' }
+    end
+
+    def task_ids(game)
+      game.scenario_data['objectives'].flat_map { |a| Array(a['tasks']).map { |t| t['taskId'] } }
+    end
+
+    # What serving a room does for honest play and for a forger alike (gap D): the NPCs in it are met.
+    def visit(game, room)
+      get room_game_url(game, room_id: room)
+      assert_response :success, "#{room}: #{response.body}"
+    end
+
+    def post_every_task(game)
+      task_ids(game).each { |id| post complete_task_game_url(game, task_id: id), as: :json }
+    end
+
+    def conclude(game)
+      post conclude_game_url(game), as: :json
+      JSON.parse(response.body)
+    end
+
+    def take_card(game)
+      visit(game, 'ward_7')
+      card = game.scenario_data['rooms']['ward_7']['npcs'].find { |n| n['id'] == 'sarah_mitchell' }['itemsHeld'].first
+      post inventory_game_url(game), params: { action_type: 'add', item: card, source_npc_id: 'sarah_mitchell' }, as: :json
+      assert_response :success, response.body
+    end
+
+    def rfid_unlock(game)
+      post unlock_game_url(game), params: { targetType: 'door', targetId: ROOM, method: 'rfid' }, as: :json
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['unlockedRooms'], ROOM
+    end
+
+    def assert_capped(game, label)
+      game.reload
+      assert game.conclusion_gated?, "#{label}: gated"
+      assert game.score_breakdown[:conclusion_gated], "#{label}: breakdown gated"
+      POLICIES.each do |policy|
+        assert_operator game.policy_score(policy), :<=, 99.0, "#{label}: #{policy} stays at 99 or less"
+      end
+    end
+
+    def assert_concluded(game, label)
+      game.reload
+      assert game.mission_concluded_at.present?, "#{label}: concluded"
+      assert_equal 'completed', game.status, label
+      refute game.score_breakdown[:conclusion_gated], "#{label}: no longer gated"
+    end
+
+    # The honest end of the three debrief routes, as the client does it (a complete_task POST):
+    # route 1 npc_sharma.ink debrief_end, route 3 the same ink after the forced start, route 4 taskOnKO.
+    def finish_debrief(game)
+      visit(game, 'major_incident_room')
+      post complete_task_game_url(game, task_id: 'attend_debrief'), as: :json
+      assert_response :success, response.body
+    end
+
+    # ---- the gate is on the rendered scenario ------------------------------------------------------
+
+    test 'the rendered ncsc_debrief aim requires roomUnlocked it_security_office and nothing else' do
+      game = new_game
+      assert_equal({ 'evidence' => [{ 'roomUnlocked' => ROOM }] }, aim(game)['concludeRequires'])
+      assert_equal true, aim(game)['missionConclusion']
+      room = game.scenario_data['rooms'][ROOM]
+      assert_equal 'rfid', room['lockType']
+      assert_equal true, room['locked']
+      assert_equal ['ravi_rfid_card'], Array(room['requires'])
+    end
+
+    # ---- forged ------------------------------------------------------------------------------------
+
+    test 'a forged run (room visits, every task POST, conclude) is refused and the score is capped at 99' do
+      game = new_game
+      visit(game, 'major_incident_room') # gap D: serves the unlocked room and marks Priya met
+      post_every_task(game)
+      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status'),
+                   'the forged tasks do complete'
+      refute_includes game.player_state['unlockedRooms'], ROOM
+      before = @completions
+
+      body = conclude(game)
+
+      assert_equal false, body['success']
+      assert_equal MISSING, body['missing']
+      assert_equal 'in_progress', body['status']
+      assert_nil body['missionConcludedAt']
+      assert_equal before, @completions, 'a refused conclusion fires no on_game_complete'
+      game.reload
+      assert_equal 'in_progress', game.status
+      assert_nil game.mission_concluded_at
+      assert_nil game.completed_at
+      assert_capped(game, 'forged')
+    end
+
+    test 'forged task POSTs alone (no conclude) also stay capped at 99 under every policy' do
+      game = new_game
+      visit(game, 'major_incident_room')
+      post_every_task(game)
+      assert_capped(game, 'tasks only')
+    end
+
+    test 'a forged unlock of the office with no card is refused and writes nothing' do
+      game = new_game
+      post unlock_game_url(game), params: { targetType: 'door', targetId: ROOM, method: 'rfid' }, as: :json
+      refute_includes game.reload.player_state['unlockedRooms'], ROOM
+      assert_equal MISSING, conclude(game)['missing']
+    end
+
+    test 'a forged item add of the card (no source NPC) is refused and the office stays locked' do
+      game = new_game
+      card = game.scenario_data['rooms']['ward_7']['npcs'].find { |n| n['id'] == 'sarah_mitchell' }['itemsHeld'].first
+      post inventory_game_url(game), params: { action_type: 'add', item: card }, as: :json
+      post unlock_game_url(game), params: { targetType: 'door', targetId: ROOM, method: 'rfid' }, as: :json
+      refute_includes game.reload.player_state['unlockedRooms'], ROOM
+    end
+
+    test "a /conclude on another player's game is 403 and changes nothing" do
+      theirs = new_game(player: @other)
+      before_state = theirs.player_state.deep_dup
+      before_cols = theirs.attributes.slice('status', 'mission_concluded_at', 'completed_at', 'score')
+      post conclude_game_url(theirs), as: :json
+      assert_response :forbidden
+      theirs.reload
+      assert_equal before_state, theirs.player_state
+      assert_equal before_cols, theirs.attributes.slice('status', 'mission_concluded_at', 'completed_at', 'score')
+      assert_nil theirs.mission_concluded_at
+    end
+
+    # ---- residue ---------------------------------------------------------------------------------
+
+    test 'RESIDUE (documented, not a regression): card, real rfid unlock, tasks and conclude still concludes' do
+      game = new_game
+      take_card(game)
+      rfid_unlock(game)
+      visit(game, ROOM)
+      visit(game, 'major_incident_room')
+      post_every_task(game)
+
+      body = conclude(game)
+
+      assert_equal true, body['success'], body.inspect
+      assert_equal 'completed', body['status']
+      assert_concluded(game, 'residue')
+      assert_equal 100.0, game.policy_score('tasks')
+    end
+
+    # ---- honest endings -----------------------------------------------------------------------------
+
+    test 'honest route 1, the normal debrief: card, door, debrief, conclude, score 100' do
+      game = new_game
+      take_card(game)
+      rfid_unlock(game)
+      visit(game, ROOM)
+      post_every_task(game)
+      assert_operator game.reload.policy_score('tasks'), :<=, 99.0, 'capped until the conclusion lands'
+      finish_debrief(game)
+
+      body = conclude(game)
+
+      assert_equal true, body['success'], body.inspect
+      assert_empty body['missing']
+      assert_concluded(game, 'route 1')
+      assert_equal 100.0, game.policy_score('tasks'), 'default policy scores 100'
+      assert_equal 100.0, game.calculate_task_score
+      assert_equal 1, @completions, 'the hook fires once'
+      assert_equal true, conclude(game)['success'], 'a repeated /conclude is accepted as already concluded'
+      assert_equal 1, @completions
+    end
+
+    test 'honest route 3, the ICO-deadline forced debrief: deadline global synced, tasks skipped, debrief, conclude' do
+      game = new_game
+      take_card(game)
+      rfid_unlock(game)
+      visit(game, ROOM)
+      # The 45-minute timer sets ico_deadline_missed in the client; Sarah's relay sets debrief_started.
+      st = game.reload.player_state.deep_dup
+      st['globalVariables'] = (st['globalVariables'] || {}).merge('ico_deadline_missed' => true, 'debrief_started' => true,
+                                                                  'debrief_forced' => true)
+      put sync_state_game_url(game), params: { globalVariables: st['globalVariables'] }, as: :json
+      assert_response :success, response.body
+      # The forced debrief closes the ICO advisory task off (skipTask mapping) and Priya completes attend_debrief.
+      post skip_task_game_url(game, task_id: 'helen_ico_advisory'), as: :json
+      finish_debrief(game)
+
+      body = conclude(game)
+
+      assert_equal true, body['success'], body.inspect
+      assert_equal 'completed', body['status']
+      assert_concluded(game, 'route 3')
+    end
+
+    test 'honest route 4, a KO of dr_sharma: taskOnKO completes attend_debrief, conclude succeeds' do
+      game = new_game
+      take_card(game)
+      rfid_unlock(game)
+      visit(game, ROOM)
+      visit(game, 'major_incident_room')
+      # taskOnKO: the client reports the KO, then posts the task (no conversation was held).
+      post complete_task_game_url(game, task_id: 'attend_debrief'), as: :json
+      assert_response :success, response.body
+
+      body = conclude(game)
+
+      assert_equal true, body['success'], body.inspect
+      assert game.reload.mission_concluded_at.present?
+    end
+
+    test 'honest route 5, a reload: the unlocked room and the finished tasks persist and the conclusion lands' do
+      game = new_game
+      take_card(game)
+      rfid_unlock(game)
+      reloaded = Game.find(game.id)
+      assert_includes reloaded.player_state['unlockedRooms'], ROOM
+      get game_url(reloaded)
+      assert_response :success
+      assert_includes reloaded.reload.player_state['unlockedRooms'], ROOM, 'opening the game page loses nothing'
+      finish_debrief(game)
+      assert_equal true, conclude(game)['success']
+    end
+  end
+end

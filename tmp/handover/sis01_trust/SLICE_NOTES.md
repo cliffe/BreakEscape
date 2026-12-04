@@ -29,7 +29,7 @@ Verdict: every honest route to the conclusion passes the it_security_office rfid
 it_security_office` is on record on each. No honest route reaches the conclusion without it. No owner question.
 
 Findings outside the slice:
-- F-a: scripts/scenario-schema.json had no `evidence` property under `concludeRequires` (additionalProperties
+- F-a: scripts/scenario-schema.json lacked `evidence` under concludeRequires; taken byte-identical from PEN01 ba09b20417 (BE0 instruction).
   false), so the validator reported "schema: unknown key 'evidence'" for any opted-in scenario. Added the
   property (the only edit outside sis01 and tests). PEN01 (lpp-trust-s3) will need the same line: expect a
   trivial merge conflict if it added it differently.
