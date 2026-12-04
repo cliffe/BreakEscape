@@ -992,34 +992,10 @@
       },
       {
         "id": "server1_suitcase_biometric",
-        "status": 200,
+        "status": 422,
         "body": {
-          "success": true,
-          "type": "object",
-          "hasContents": true,
-          "contents": [
-            {
-              "id": "server1_suitcase_2_content_0",
-              "name": "Project Sentinel Prototype",
-              "text": "PROJECT SENTINEL BIOMETRIC SCANNER PROTOTYPE\nSERIAL: PS-001-X\nCLASSIFICATION: TOP SECRET\n\nWARNING: Authorized handling only. Technology contains classified components.",
-              "type": "notes",
-              "readable": true,
-              "takeable": true,
-              "important": true,
-              "isEndGoal": true,
-              "observations": "The stolen prototype device, ready to be smuggled out. Congratulations! You've recovered the prototype and secured the sensitive research data. flag{biometric_breach_flag}"
-            },
-            {
-              "id": "server1_suitcase_2_content_1",
-              "name": "Buyer Details",
-              "text": "Buyer: Lazarus Hacking Group\nPayment: $2.5M total, $500K advance paid\nDelivery instructions: Loading dock 4:00 AM, March 10\nContact code name: Nighthawk\n\nDeliverable: Project Sentinel prototype + all research data",
-              "type": "notes",
-              "readable": true,
-              "takeable": true,
-              "important": true,
-              "observations": "Details of the buyer and the transaction"
-            }
-          ]
+          "success": false,
+          "message": "Invalid attempt"
         }
       },
       {
@@ -1202,8 +1178,7 @@
       "npc_given_items": {},
       "submitted_flags": [],
       "unlockedObjects": [
-        "closet_safe_0",
-        "server1_suitcase_2"
+        "closet_safe_0"
       ],
       "wearableGlobals": [],
       "biometricSamples": [],
