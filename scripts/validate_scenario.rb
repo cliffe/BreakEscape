@@ -8075,9 +8075,15 @@ def check_task_complete_requires(json_data)
       next unless Array(m['completeTask']).map(&:to_s).include?(id)
       next unless m['delayMs'].is_a?(Numeric) && m['delayMs'] > 0
 
-      issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}. A reload while " \
-                'the delay runs can leave the fire unsaved, and the reload reconcile then posts the completion at once, ' \
-                'ignoring the delay.'
+      if reconcile_mapping?(m, id)
+        issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}. A reload while " \
+                  'the delay runs can leave the fire unsaved, and the reload reconcile then posts the completion at once, ' \
+                  'ignoring the delay.'
+      else
+        issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}, and is not " \
+                  'reconcile-shaped (only global_variable_changed:<name> with `value === true` is reconciled). A reload ' \
+                  'during the delay loses that completion.'
+      end
     end
 
     flag_objects.each do |obj, room_at|

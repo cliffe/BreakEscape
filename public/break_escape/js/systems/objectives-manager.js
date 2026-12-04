@@ -371,7 +371,9 @@ export class ObjectivesManager {
    * this does not depend on whether restoreHeld has run yet. With no record for it, the
    * mapping ran (the player agreed, or nothing was open) and heals by the normal rule. An
    * unsaved endingCheck mapping is also skipped while any ending is held, since a sibling's
-   * hold means this one stood down (npc-manager hasHeld) and never ran.
+   * hold means this one stood down (npc-manager hasHeld) and never ran, and so is a persisted
+   * one at count 0 (it never ran either). endingCheck mappings never take the delayed load-time
+   * shortcut; with no ending held they follow the normal count rule.
    * Reads window.gameState.globalVariables, restored from the bootstrap before init.
    * Safe to call again: completeTask is a no-op for a task that is completing or done,
    * a task the queue owns is left to the queue, and a task the server refused for good is
@@ -401,7 +403,9 @@ export class ObjectivesManager {
         }
         if (!t.persisted) return true;
         if ((fired.get(t.key)?.count || 0) > 0) return true;
-        return loadTime && t.delayed; // a delayed fire may not have reached the server before the reload
+        // A delayed fire may not have reached the server before the reload. Not for endingCheck: it
+        // never re-runs, so a heal here would tick the task without its ending question (held or not).
+        return loadTime && t.delayed && !t.endingCheck;
       });
       if (!hit) return;
       console.log(`📋 Reconciled ${task.taskId}: trigger mapping already fired, global true`);

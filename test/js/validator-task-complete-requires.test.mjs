@@ -173,6 +173,18 @@ test('a delayed mapping that completes a gated task is a WARNING per mapping, sa
     assert.deepEqual(check(zero), []);
 });
 
+test('a delayed mapping that is not reconcile-shaped gets its own WARNING: a reload during the delay loses it', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs[0].eventMappings.push(
+        { eventPattern: 'npc_used', onceOnly: true, completeTask: 'store_picked', delayMs: 3000 });
+    const out = check(s);
+    assert.equal(errors(out).length, 0, out.join('\n'));
+    const w = warnings(out).filter(x => x.includes('delayMs 3000'));
+    assert.equal(w.length, 1, out.join('\n'));
+    assert.ok(w[0].includes('loses that completion'), w[0]);
+    assert.ok(!w[0].includes('at once'), w[0]);
+});
+
 test('a gated task whose only completing mappings are endingCheck is a WARNING; a plain sibling clears it', { skip }, () => {
     const s = clean();
     s.rooms.lobby.npcs[0].eventMappings[0].endingCheck = true;

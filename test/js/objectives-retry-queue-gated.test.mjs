@@ -449,6 +449,31 @@ test('reconcile: the per-NPC registration path leaves a persisted delayed mappin
     assert.deepEqual(posts, [], 'its timer may still be running');
 });
 
+test('reconcile: a delayed persisted endingCheck mapping at count 0 does not heal while a sibling is held (scenario A)', async () => {
+    const maps = [{ ...EC[0], delayMs: 5000 }];
+    // The record names another mapping (index 3): this one stood down and never ran, count 0.
+    const { posts } = harness(() => OK, {
+        globals: { kp_store_picked: true, __ending_held: heldRec({ handlerIndex: 3 }) }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, []);
+    // Ran (count > 0) under the same other-mapping hold: still heals by the count rule.
+    const ran = harness(() => OK, {
+        globals: { kp_store_picked: true, __ending_held: heldRec({ handlerIndex: 3 }) }, scenario: scenarioWithMappings(maps), fired: FIRED });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(ran.posts, ['gated']);
+});
+
+test('reconcile: a delayed persisted endingCheck mapping never takes the load-time delayed shortcut (scenario B)', async () => {
+    const maps = [{ ...EC[0], delayMs: 5000 }];
+    const { posts } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, [], 'no hold, count 0: the normal count rule leaves it alone');
+    const ran = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: FIRED });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(ran.posts, ['gated'], 'count > 0 heals as normal');
+});
+
 test('reconcile: a non-retryable refusal is not re-posted or re-toasted on later registrations', async () => {
     const alerts = [];
     const { m, posts } = harness(() => ({ success: false, error: 'Not available yet' }), {
