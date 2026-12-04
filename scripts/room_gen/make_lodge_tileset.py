@@ -228,7 +228,17 @@ def paint_medallion(op, cx, cy):
 
 
 def paint_boot_mat(op, box, width=320):
-    paint_box(op, box, lambda x, y: (74, 70, 62) if (x // 3 + y // 3) % 2 else (88, 82, 72), width)
+    """A coir mat: woven brown fibre with a paler binding round the edge and a dark rim."""
+    x0, y0, x1, y1 = box
+
+    def coir(x, y):
+        if x in (x0, x1 - 1) or y in (y0, y1 - 1):
+            return (58, 44, 30)                                         # the rim
+        if x < x0 + 3 or x >= x1 - 3 or y < y0 + 3 or y >= y1 - 3:
+            return (176, 150, 100) if (x + y) % 4 else (150, 126, 84)   # the binding
+        c = (116, 88, 56) if (x // 2 + y) % 2 else (96, 72, 46)         # woven fibre
+        return shade(c, 0.85) if hashxy(x * 3, y * 5) % 11 == 0 else c
+    paint_box(op, box, coir, width)
 
 
 def paint_runnel(op, pts, w=5, width=320):
@@ -376,7 +386,78 @@ def vestry_sheet():
     op = img.load()
     shade_band(op, 64, 72, 1.22)
     paint_wear(op, (232, 70, 290, 112), strength=0.94)  # the arrival square stays plain
+    # a worn runner of wine matting down the aisle between the pews to the lectern
+    def runner(x, y):
+        if x in (187, 207):
+            return (70, 28, 32)
+        if x in (188, 206):
+            return (176, 150, 92)                                       # the gold edging
+        c = (118, 46, 50) if (x // 2 + y // 2) % 2 else (104, 38, 44)
+        return shade(c, 0.88) if hashxy(x * 7, y * 3) % 9 == 0 else c  # worn patches
+    paint_box(op, (187, 124, 208, 256), runner)
     return img
+
+
+def _put(op, x, y, c):
+    if 0 <= x < 320 and 0 <= y < 320:
+        op[x, y] = (*c, 255)
+
+
+def paint_sea_stone(op):
+    """The sea steps' wet look, all floor and wall paint (no depth issues): a dark tide band with a ragged
+    top edge and weed along the foot of the back wall and the stair's west cheek, glossy highlights and green
+    slime on the lower treads, weed along the landing edge, a drip streak, and wet footprints coming up
+    the stair from the landing to the door (the sodden robe, a decor sprite, lies on the treads)."""
+    weed = (46, 90, 58)
+    weed_l = (74, 128, 78)
+    for x in range(36, 285):                                             # the tide line along the back wall
+        top = 49 + int(2 * math.sin(x / 9.0)) + hashxy(x, 1) % 2
+        for y in range(top, 61):
+            r, g, b, a = op[x, y]
+            op[x, y] = (*shade((r, g, b), 0.6 if y > top else 0.5), 255)
+        _put(op, x, top - 1, (150, 176, 168) if hashxy(x, 5) % 3 == 0 else (118, 142, 138))   # the wet edge
+        if hashxy(x, 2) % 6 == 0:                                        # a strand of weed standing on the band
+            for k in range(3 + hashxy(x, 3) % 5):
+                _put(op, x + (k % 2), top - 1 - k, weed if k % 2 else weed_l)
+    for x in (150, 251, 83):                                             # drip streaks down the wall to the floor
+        for y in range(40, 50):
+            _put(op, x, y, (128, 156, 154))
+            _put(op, x + 1, y, (104, 128, 128))
+    for x in (149, 150, 151, 152, 82, 83, 84):                           # ...and the splash and puddle under each
+        _put(op, x, 66 + x % 2, (156, 186, 188))
+    paint_stain(op, 150, 70, 8, 3, f=0.8)
+    for y in range(200, 250, 1):                                         # weed and a dark tide band up the stair's cheek
+        _put(op, 60 + (y % 2), y, (40, 62, 60))
+        if hashxy(y, 9) % 4 == 0:
+            _put(op, 59 + hashxy(y, 4) % 2, y, weed)
+            _put(op, 58, y, weed_l)
+    for i, ty in enumerate(range(128, 248, 12)):                         # lower treads: slime and a glossy sheen
+        if i < 5:
+            continue
+        for x in range(64, 160):
+            if hashxy(x, ty) % 7 == 0:
+                _put(op, x, ty + 1 + hashxy(x, 2 + ty) % 6, (72, 118, 82) if i > 7 else (96, 150, 132))
+        for x in range(70 + (i % 3) * 9, 156, 29):                       # gloss streaks
+            for k in range(7):
+                _put(op, x + k, ty + 3, (190, 214, 208))
+    for x in range(62, 206):                                             # weed along the landing edge
+        if hashxy(x, 11) % 5 == 0:
+            for k in range(2 + hashxy(x, 12) % 4):
+                _put(op, x, 251 + k, weed if k % 2 else weed_l)
+    for x in range(166, 204):                                            # wet gloss on the flags by the water
+        if hashxy(x, 13) % 6 == 0:
+            for k in range(5):
+                _put(op, x + k, 262 + hashxy(x, 14) % 6, (176, 204, 200))
+    # wet footprints: pairs of dark prints climbing the stair and on to the W door
+    prints = []
+    for i, y in enumerate(range(244, 126, -13)):
+        prints.append((78 + (i % 2) * 11 + (i // 4), y))
+    for j, (px, py) in enumerate([(74, 116), (62, 106), (66, 96), (56, 88)]):
+        prints.append((px, py))
+    for px, py in prints:
+        for dx, dy in ((0, 0), (1, 0), (2, 0), (0, 1), (1, 1), (2, 1), (0, 2), (1, 2), (2, 2), (1, 3), (1, 4)):
+            _put(op, px + dx, py + dy, (56, 78, 84))
+        _put(op, px, py, (150, 182, 186))                                # a glint on the toe
 
 
 def steps_sheet():
@@ -405,6 +486,7 @@ def steps_sheet():
     for cx, cy, rx in ((46, 150, 9), (44, 210, 8), (120, 268, 22), (170, 274, 14)):   # wet patches: the brine runs off the stair
         paint_stain(op, cx, cy, rx, 6, f=0.78)
     paint_wear(op, (32, 64, 96, 120))
+    paint_sea_stone(op)
     return img
 
 

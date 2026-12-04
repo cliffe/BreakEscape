@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="728" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="742" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2111,7 +2111,7 @@
   <image source="../objects/lodge_gb_stand1.png" width="14" height="26"/>
  </tile>
  <tile id="713">
-  <image source="../objects/lodge_gb_rope1.png" width="22" height="12"/>
+  <image source="../objects/lodge_gb_rope1.png" width="32" height="24"/>
  </tile>
  <tile id="714">
   <image source="../objects/mail_terminal.png" width="27" height="25"/>
@@ -2184,5 +2184,47 @@
  </tile>
  <tile id="737">
   <image source="../objects/lodge_gb_dottle1.png" width="12" height="7"/>
+ </tile>
+ <tile id="738">
+  <image source="../objects/lodge_hook_board1.png" width="84" height="14"/>
+ </tile>
+ <tile id="739">
+  <image source="../objects/lodge_robe_row1.png" width="52" height="40"/>
+ </tile>
+ <tile id="740">
+  <image source="../objects/lodge_sigil_banner1.png" width="20" height="38"/>
+ </tile>
+ <tile id="741">
+  <image source="../objects/lodge_lost_property1.png" width="56" height="34"/>
+ </tile>
+ <tile id="742">
+  <image source="../objects/lodge_cable1.png" width="30" height="10"/>
+ </tile>
+ <tile id="743">
+  <image source="../objects/lodge_codex_lectern1.png" width="30" height="46"/>
+ </tile>
+ <tile id="744">
+  <image source="../objects/lodge_robing_chest1.png" width="52" height="32"/>
+ </tile>
+ <tile id="745">
+  <image source="../objects/lodge_writing_desk1.png" width="44" height="28"/>
+ </tile>
+ <tile id="746">
+  <image source="../objects/lodge_log_terminal1.png" width="26" height="20"/>
+ </tile>
+ <tile id="747">
+  <image source="../objects/lodge_reader_panel1.png" width="11" height="15"/>
+ </tile>
+ <tile id="748">
+  <image source="../objects/lodge_tide_gauge1.png" width="12" height="48"/>
+ </tile>
+ <tile id="749">
+  <image source="../objects/lodge_sodden_robe1.png" width="32" height="16"/>
+ </tile>
+ <tile id="750">
+  <image source="../objects/lodge_rope_tail1.png" width="16" height="14"/>
+ </tile>
+ <tile id="751">
+  <image source="../objects/lodge_pew1.png" width="61" height="32"/>
  </tile>
 </tileset>
