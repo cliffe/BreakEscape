@@ -102,5 +102,18 @@ module BreakEscape
       room = @game.filtered_room_data('loft')
       assert_equal false, room['pickable']
     end
+
+    test 'the bootstrap scenario keeps pickable and wardedMessage, for a nil and a blank lockType too' do
+      @game.scenario_data['rooms']['loft']['wardedMessage'] = 'Fine wards.'
+      @game.scenario_data['rooms']['blank_type'] = { 'type' => 'room_office', 'locked' => true, 'lockType' => '',
+                                                     'requires' => 'loft_key', 'pickable' => false,
+                                                     'connections' => {}, 'objects' => [] }
+      rooms = @game.filtered_scenario_for_bootstrap['rooms']
+      assert_equal false, rooms['loft']['pickable']
+      assert_equal 'Fine wards.', rooms['loft']['wardedMessage']
+      assert_equal false, rooms['blank_type']['pickable']
+      assert_equal false, @game.validate_unlock('door', 'blank_type', nil, 'lockpick')
+      assert_equal 'not_pickable', @game.warded_lockpick_refusal('door', 'blank_type', 'lockpick')[:reason]
+    end
   end
 end

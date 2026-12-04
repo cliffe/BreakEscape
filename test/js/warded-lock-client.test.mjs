@@ -36,11 +36,11 @@ const unlockSrc = stubAll(read('systems/unlock-system.js'), {
     '../utils/remote-host-text.js': dataUrl(read('utils/remote-host-text.js')),
     '../minigames/biometrics/fingerprint-reader-minigame.js': dataUrl('export function startFingerprintReader() {}'),
     '../minigames/ble-scanner/ble-scanner-minigame.js': dataUrl('export function applyBlePairEffects() {}'),
-    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { return { ok: true }; }'),
+    '../utils/lock-scope-refusal.js': dataUrl('export async function unlockWithRouteRoomRetry() { if (globalThis.__throw) throw globalThis.__throw; return { ok: true }; }'),
     '../utils/dispense-on-unlock.js': dataUrl('export const wantsDispense = () => false; export const dispenseContents = async () => ({ ok: false }); export const afterContainerUnlock = async () => {};'),
     './lockpick-catch.js': dataUrl('export function catchLockpickInView() { return false; } export function anyKeyMightFitLock() { return true; } export function lockKeyPinsOf() { return undefined; }')
 });
-const { handleUnlock, wardedLockMessage, WARDED_DEFAULT_MESSAGE } = await import(dataUrl(unlockSrc));
+const { handleUnlock, notifyServerUnlock, unlockTarget, wardedLockMessage, WARDED_DEFAULT_MESSAGE } = await import(dataUrl(unlockSrc));
 
 const keyItem = { scenarioData: { type: 'key', name: 'k' } };
 const pickItem = { scenarioData: { type: 'lockpick' } };
@@ -108,6 +108,30 @@ test('wardedLockMessage: key locks only, locked only, blank message falls back',
     }
     assert.equal(wardedLockMessage(box({ pickable: false, locked: false })), null);
     assert.equal(wardedLockMessage(null), null);
+});
+
+test('a not_pickable 403 shows the server line and opens nothing locally', async () => {
+    const alerts = [];
+    window.gameAlert = (...a) => alerts.push(a);
+    window.eventDispatcher = { emit() {} };
+    window.ApiClient = {};
+    window.breakEscapeConfig = { gameId: 1 };
+    const err = Object.assign(new Error('403'), { status: 403, body: { success: false, reason: 'not_pickable', message: 'Fine wards.' } });
+    globalThis.__throw = err;
+    const lockable = box({ pickable: false });
+    const answer = await notifyServerUnlock(lockable, 'item', 'lockpick');
+    globalThis.__throw = null;
+    window.ApiClient = undefined;
+    assert.equal(answer.success, false);
+    assert.match(alerts[0][0], /Fine wards\./);
+    unlockTarget(lockable, 'item', null, answer, { method: 'lockpick' });
+    assert.equal(lockable.scenarioData.locked, true, 'the lock is not opened locally');
+});
+
+test('a warded lock keeps its lockedHint in the refusal line', () => {
+    const r = run(door({ pickable: false, lockedHint: 'Siobhan keeps the key.' }), 'door', [pickItem]);
+    assert.match(r.alerts[0][0], /too fine to pick/);
+    assert.match(r.alerts[0][0], /Siobhan keeps the key\./);
 });
 
 test('the key screen takes noPick and drops the switch to lockpicking', () => {

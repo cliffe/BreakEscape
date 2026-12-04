@@ -5300,6 +5300,15 @@ module BreakEscape
 
       lock = target_type.to_s == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return nil unless warded_key_lock?(lock)
+      # Review R4 m1 (as pin_cracker_feedback): an object never shown to the player (under a sign-in
+      # PC or profile with no session, behind a locked container, in an unpromoted route room)
+      # answers as an invented id, or a reason here would confirm a guessed id exists
+      if target_type.to_s != 'door'
+        return nil if unlock_scope_refused?(target_id) || object_in_unpromoted_route_room?(target_id)
+
+        located = login_scope_of(target_id)
+        return nil if located && !path_unlocked?(located[:path])
+      end
 
       { reason: 'not_pickable', message: lock['wardedMessage'].presence || WARDED_REFUSAL_MESSAGE }
     end

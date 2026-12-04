@@ -53,6 +53,13 @@ export async function notifyServerUnlock(lockable, type, method) {
                 try { window.lockStep?.cancelFeedback?.(error); } catch (e) { /* feedback must not break the unlock */ }
                 return { success: false, secondStepCancelled: true };
             }
+            // E-NP: the server refused a lockpick at a warded lock that was offered anyway (a stale
+            // bundle): show its line and open nothing locally
+            if (error?.status === 403 && error?.body?.reason === 'not_pickable') {
+                const line = error.body.message || WARDED_DEFAULT_MESSAGE;
+                window.gameAlert?.(appendLockedHint(line, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, line));
+                return { success: false, notPickable: true };
+            }
             console.error(`Failed to notify server of ${method} unlock:`, error);
         }
     }
@@ -1334,7 +1341,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 // player where the key comes from (SE lab F17). Doors without it keep the plain
                 // "Requires key" line unchanged, so shipped missions behave exactly as before.
                 if (wardedLine) {  // E-NP: say why no pick is offered, in place of 'Requires key'
-                    window.gameAlert(wardedLine, 'error', 'Locked', 4000);
+                    window.gameAlert(appendLockedHint(wardedLine, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, wardedLine));
                     break;
                 }
                 window.gameAlert(appendLockedHint('Requires key', lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, 'Requires key'));
@@ -1901,6 +1908,7 @@ export function getLockRequirementsForItem(item) {
 export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method } = {}) {
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
+    if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
 
     if (type === 'door') {

@@ -5496,7 +5496,7 @@
         },
         "wardedMessage": {
           "type": "string",
-          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.)."
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
         "secondStep": {
           "type": "object",
@@ -6798,7 +6798,7 @@
         },
         "wardedMessage": {
           "type": "string",
-          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.)."
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
         "secondStep": {
           "type": "object",

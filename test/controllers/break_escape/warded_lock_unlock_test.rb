@@ -18,9 +18,23 @@ module BreakEscape
                 'contents' => [{ 'type' => 'notes', 'id' => 'inside', 'name' => 'Note', 'takeable' => true }] },
               { 'id' => 'plain_box', 'type' => 'safe', 'name' => 'Plain box', 'locked' => true, 'lockType' => 'key',
                 'requires' => 'loft_key',
-                'contents' => [{ 'type' => 'notes', 'id' => 'inside2', 'name' => 'Note', 'takeable' => true }] }
+                'contents' => [{ 'type' => 'notes', 'id' => 'inside2', 'name' => 'Note', 'takeable' => true }] },
+              { 'id' => 'outer_chest', 'type' => 'safe', 'name' => 'Outer chest', 'locked' => true, 'lockType' => 'pin',
+                'requires' => '9999',
+                'contents' => [{ 'id' => 'nested_warded', 'type' => 'safe', 'name' => 'Nested', 'locked' => true,
+                                 'lockType' => 'key', 'requires' => 'loft_key', 'pickable' => false,
+                                 'wardedMessage' => 'Nested secret line.' }] },
+              { 'id' => 'sign_in_pc', 'type' => 'pc', 'name' => 'PC', 'locked' => true, 'lockType' => 'login',
+                'contents' => [{ 'id' => 'pc_warded', 'type' => 'safe', 'name' => 'Under PC', 'locked' => true,
+                                'lockType' => 'key', 'requires' => 'loft_key', 'pickable' => false,
+                                'wardedMessage' => 'PC secret line.' }] }
             ]
           },
+          'route_room' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '1',
+                            'connections' => {},
+                            'objects' => [{ 'id' => 'route_warded', 'type' => 'safe', 'name' => 'Route box', 'locked' => true,
+                                            'lockType' => 'key', 'requires' => 'loft_key', 'pickable' => false,
+                                            'wardedMessage' => 'Route secret line.' }] },
           'loft' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'loft_key',
                       'pickable' => false, 'connections' => { 'south' => 'hall' }, 'objects' => [] }
         }
@@ -72,6 +86,41 @@ module BreakEscape
       unlock('object', 'plain_box', 'lockpick')
       assert_response :success, response.body
       assert_includes @game.reload.player_state['unlockedObjects'], 'plain_box'
+    end
+
+    # Review R4 m1: a reason only for an object the player has already been shown
+    def assert_answers_as_invented(id, secret)
+      unlock('object', 'no_such_object_at_all', 'lockpick')
+      invented = [response.status, response.parsed_body]
+      unlock('object', id, 'lockpick')
+      assert_not_equal 'not_pickable', response.parsed_body['reason'], id
+      assert_not_includes response.body, secret
+      assert_equal invented, [response.status, response.parsed_body], "#{id} answers as an invented id"
+    end
+
+    test 'a warded object inside a locked container answers as an invented id' do
+      assert_answers_as_invented('nested_warded', 'Nested secret line.')
+    end
+
+    test 'a warded object under a sign-in PC with no session answers as an invented id' do
+      assert_answers_as_invented('pc_warded', 'PC secret line.')
+    end
+
+    test 'a warded object in an unpromoted route room gives no not_pickable reason' do
+      @game.player_state['npcRouteRooms'] = ['route_room']
+      @game.save!
+      unlock('object', 'route_warded', 'lockpick')
+      assert_not_equal 'not_pickable', response.parsed_body['reason']
+      assert_not_includes response.body, 'Route secret line.'
+      assert_not_includes @game.reload.player_state['unlockedObjects'], 'route_warded'
+    end
+
+    test 'the nested warded object is refused with its reason once the container above is open' do
+      @game.player_state['unlockedObjects'] << 'outer_chest'
+      @game.save!
+      unlock('object', 'nested_warded', 'lockpick')
+      assert_response :forbidden
+      assert_equal 'not_pickable', response.parsed_body['reason']
     end
   end
 end
