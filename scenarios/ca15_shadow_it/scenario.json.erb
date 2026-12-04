@@ -58,7 +58,7 @@
       "tasks": [
         {
           "taskId": "drop_the_stick",
-          "title": "When the kiosk sends you: leave the unlabelled USB stick where someone will find it",
+          "title": "When the kiosk sends you: leave the unlabelled USB stick in the open-plan office, where someone will find it (bag, stick, Drop here)",
           "type": "custom",
           "status": "active",
           "optional": true
@@ -179,7 +179,7 @@
     {
       "id": "ca15_drop_t_found",
       "startOnGlobal": "ca15_drop_dropped",
-      "delayMs": 90000,
+      "delayMs": 60000,
       "condition": "!globalVars.ca15_drop_found && !globalVars.ca15_drop_done",
       "setGlobal": {
         "ca15_drop_timeout": true,
@@ -202,7 +202,75 @@
       "condition": "!globalVars.ca15_drop_dropped && !globalVars.ca15_drop_done",
       "setGlobal": {
         "ca15_drop_nudge": true
-      }
+      },
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop",
+          "message": "Nilesh's stick is still in your bag. Leave it in the open-plan office next door, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_quiet",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && globalVars.ca15_drop_dropped && !globalVars.ca15_drop_found && !globalVars.ca15_drop_used",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: nobody found it",
+          "message": "Nobody picked the stick up while you watched. In a real office that proves little: an attacker would try busier spots, or leave several."
+        },
+        {
+          "type": "give_item",
+          "item": {
+            "type": "text_file",
+            "id": "ca15_session_note_quiet",
+            "name": "Session note: TL-OPS-04, no pickup",
+            "takeable": true,
+            "readable": true,
+            "text": "Session note: TL-OPS-04, no pickup. The stick sat in the open-plan office and nobody picked it up while you watched. No plug-in, nothing reported. A real attacker would leave several, in busier spots."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_found",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && globalVars.ca15_drop_found && !globalVars.ca15_drop_used",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: picked up, not plugged in",
+          "message": "Someone picked the stick up but never plugged it in. A real attacker only needs the next person to be a little less careful."
+        },
+        {
+          "type": "give_item",
+          "item": {
+            "type": "text_file",
+            "id": "ca15_session_note_found",
+            "name": "Session note: TL-OPS-04, picked up",
+            "takeable": true,
+            "readable": true,
+            "text": "Session note: TL-OPS-04, picked up. Someone picked the stick up but never plugged it in. Our tracker stayed quiet. A real attacker only needs the next person to be a little less careful."
+          }
+        }
+      ]
+    },
+    {
+      "id": "ca15_drop_t_end_kept",
+      "startOnGlobal": "ca15_drop_done",
+      "delayMs": 500,
+      "condition": "globalVars.ca15_drop_given && !globalVars.ca15_drop_dropped",
+      "actions": [
+        {
+          "type": "hint",
+          "title": "The USB drop: not left out",
+          "message": "The stick never left your bag, so nobody had the chance to find it. A stick only works for an attacker once it is out where people walk past."
+        }
+      ]
     },
     {
       "id": "ca15_drop_t_note",
@@ -252,7 +320,7 @@
           },
           "teamBadge": "Risky shortcuts stopped for the team: {n}",
           "teamBadgeTitle": "Unknown USB sticks and unsafe shortcuts you reported or checked this round rather than acting on them",
-          "phishCaughtLabel": "Caught in time",
+          "phishCaughtLabel": "Stopped safely",
           "scoreLine": "Right call is most of the score; naming what's wrong is the rest."
         },
         "channelTells": [
@@ -673,7 +741,27 @@
         "conceptPanel": [
           {
             "heading": "Shadow IT, and those USB sticks",
-            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Emailing client files to a personal address, running the rota in a free app, passing addresses round a personal group chat and plugging a visitor's USB stick into a work laptop are all shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found on the floor, posted in, handed over by a visitor or given away at a stand. The unlabelled one in Nilesh's drop test was ours: a harmless tracker IT knew about, which only reports that it was plugged in, and we name nobody. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged.\n\nTo a real attacker, the shortcut and the kindness are both openings. Whoever leaves a stick to be found gets a way onto a work machine. Whoever breaks into a personal inbox, or runs the free service the client files went to, gets a copy of a whole logistics client's consignment file: names, addresses and delivery schedules that nobody can account for. Handing unknown devices to IT and keeping files in approved tools closes both gaps.\n\nSix months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client."
+            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Emailing client files to a personal address, running the rota in a free app, passing addresses round a personal group chat and plugging a visitor's USB stick into a work laptop are all shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found on the floor, posted in, handed over by a visitor or given away at a stand. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged.\n\nTo a real attacker, the shortcut and the kindness are both openings. Whoever leaves a stick to be found gets a way onto a work machine. Whoever breaks into a personal inbox, or runs the free service the client files went to, gets a copy of a whole logistics client's consignment file: names, addresses and delivery schedules that nobody can account for. Handing unknown devices to IT and keeping files in approved tools closes both gaps.\n\nSix months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client."
+          },
+          {
+            "heading": "Nilesh's USB drop: it was plugged in",
+            "text": "The stick you left in the open-plan office was ours, a harmless tracker IT knew about. Someone picked it up and plugged it into a work PC to find its owner, and the tracker reported home. We name nobody. A real attacker's stick would have run its code the moment it went in.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_used === true"
+          },
+          {
+            "heading": "Nilesh's USB drop: picked up, not plugged in",
+            "text": "The stick you left was ours, a harmless tracker. Someone picked it up but never plugged it in, so it stayed quiet. That is the good outcome, and a real attacker only needs the next person to be a little less careful.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_found === true && globalVars.ca15_drop_used !== true"
+          },
+          {
+            "heading": "Nilesh's USB drop: nobody found it",
+            "text": "The stick you left in the open-plan office was ours, a harmless tracker, and nobody picked it up while you watched. That proves little. A real attacker would leave several, in busier places, and wait.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_dropped === true && globalVars.ca15_drop_found !== true && globalVars.ca15_drop_used !== true"
+          },
+          {
+            "heading": "Nilesh's USB drop: never left out",
+            "text": "You kept the stick in your bag, so nobody had the chance to find it. A stick only works for an attacker once it is out where people walk past.",
+            "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_dropped !== true"
           },
           {
             "heading": "The found USB stick: handed to IT",
@@ -775,7 +863,8 @@
           "doneLine": "You matched all {total} shortcuts to their approved way.",
           "launchHeading": "Swap Shop",
           "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked.",
-          "launchButton": "Open the Swap Shop"
+          "launchButton": "Open the Swap Shop",
+          "doneMissLine": "You went through {total} cards and {fit} matched the approved way. Nothing here is marked."
         }
       },
       "stepAways": [
@@ -805,7 +894,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do."
       }
     }
   },
@@ -892,7 +981,7 @@
               "active": true,
               "droppable": true,
               "needsTag": "tag_ca15_stick",
-              "observations": "Nilesh's test stick: no label, no note. To a work PC it is an unknown device. Leave it where staff stop for a minute."
+              "observations": "Nilesh's test stick: no label, no note. To a work PC it is an unknown device. To leave it where staff stop for a minute, in the open-plan office next door, open your bag, pick the stick and choose Drop here."
             }
           ],
           "eventMappings": [
@@ -1530,6 +1619,10 @@
             {
               "condition": "globalVars.kit_ca15_at_tray === true",
               "value": "Lost property. A USB stick has gone in with the rest, waiting for its owner."
+            },
+            {
+              "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_done !== true",
+              "value": "A box for lost property. Nilesh's stick doesn't go in here. Take it next door to the open-plan office, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
             }
           ]
         }

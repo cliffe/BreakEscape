@@ -86,7 +86,8 @@ VAR ca15_drop_said = false
 Nilesh Solanki: Before we go on, try the attacker's side. One USB stick, no label, no note. #delivery: stepping into the attacker-side host role, conspiratorial but light
 Nilesh Solanki: To a work PC it's an unknown device. Ours is harmless, it only tells us when it's plugged in. #delivery: stepping into the attacker-side host role, conspiratorial but light
 #give_item:usb_storage_swivel:ca15_red_stick
-Nilesh Solanki: Leave it next door, somewhere people stop. Then watch who picks it up. #delivery: stepping into the attacker-side host role, conspiratorial but light
+Nilesh Solanki: Leave it in the open-plan office next door, somewhere people stop for a minute, like the kettle or the water cooler. #delivery: stepping into the attacker-side host role, conspiratorial but light
+Nilesh Solanki: Open your bag, pick the stick and choose Drop here. Then watch who picks it up. #delivery: stepping into the attacker-side host role, conspiratorial but light
 ~ ca15_drop_given = true
 + [Why would anyone plug in a stranger's stick?]
     Nilesh Solanki: To find out whose it is. Kindness does the attacker's work. #delivery: stepping into the attacker-side host role, conspiratorial but light
