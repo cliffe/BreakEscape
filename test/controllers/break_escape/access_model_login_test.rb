@@ -164,8 +164,11 @@ module BreakEscape
 
     test 'a PC whose room is locked is not reachable' do
       build
-      login('jbrooks', JAKE_PASSWORD, pc_id: 'vault_pc')
-      assert_response :forbidden
+      # S4b R2 N2: at the keyboard a PC in a locked room answers as an invented id does
+      invented = login('jbrooks', JAKE_PASSWORD, pc_id: 'no_such_pc')
+      assert_response :not_found
+      assert_equal invented, login('jbrooks', JAKE_PASSWORD, pc_id: 'vault_pc')
+      assert_response :not_found
       post login_game_url(@game), params: { pc_id: 'finance_cabinet', username: 'jbrooks', password: JAKE_PASSWORD }, as: :json
       assert_response :not_found
     end

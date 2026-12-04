@@ -3724,10 +3724,13 @@ module BreakEscape
       end
       return nil if BreakEscape::Game.login_pc?(located[:object])
 
-      # S4b R2 N2: a folder under a sign-in PC with no admitting session is refused as an invented
-      # id is (as /unlock does through unlock_scope_refused?), so the id does not show it exists.
-      # A session that admits it, with a locked folder above or at it, keeps :locked.
-      return :not_found if located[:scope][:type] == 'login_pc' && !@game.session_admits?(located[:scope])
+      # S4b R2 N2: a folder under a sign-in PC where the player holds no session at all is refused as
+      # an invented id is (as /unlock does through unlock_scope_refused?), so the id does not show it
+      # exists. A held session keeps its answers (a locked screen, a route that is down, a locked
+      # folder above), because the player already knows the PC and its folders.
+      if located[:scope][:type] == 'login_pc' && @game.access_sessions[located[:scope][:id].to_s].blank?
+        return :not_found
+      end
 
       unless @game.session_admits?(located[:scope]) && @game.path_unlocked?(located[:path] + [located[:object]])
         return :locked
