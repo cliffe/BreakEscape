@@ -23,3 +23,12 @@ Worktree `.claude/worktrees/b-toast-timing`, branch `fix/lpp-toast-timing` (off 
 
 ## Still to do
 Implement both fixes, node tests under test/js/, commit with explicit paths, `bin/test-js` + relevant Rails tests, live proof on :3070 only (cloner Save toast + clean chat; kit pickup and locker toasts prompt; container-note announce once), screenshots, report.
+
+## Update 2026-12-04 (second agent): code DONE, live proof + suites NOT done
+Commits on fix/lpp-toast-timing: a788d5631a (engine + test), a follow-up test fix, 5cebd3fe0d (len.ink/json, route r13).
+- notifications.js: showsOverChat (options.overChat), holdRecentNotifications skips overChat toasts, IMMEDIATE_STACK_CAP (4) + pickImmediateOverflow in makeRoomForImmediate (immediate only).
+- inventory.js announcePickup and apply-actions.js hint (source object_interact only) raise {immediate:true}; rfid-minigame.js Card copied {immediate, overChat}.
+- Scenario: NO new mapping. Len's existing card_cloned (Records access badge) mapping already sets records_clone_held; len.ink now declares VAR records_clone_held and gates "Stand close and chat again" on `not records_clone_held`. check_mapping_index_drift: 0 failures. Validator 0 errors. Ops fixture lab_physical_pentest 17 pass, no re-record, graph unchanged.
+- Tests: test/js/toast-action-feedback.test.mjs (7 pass). lab routes r1-r13 all met (r13 new, route.js got len talk key).
+- TODO: bin/test-js full run (one started before the ink commit, output not confirmed; rerun, it takes >2 min so use run_in_background), Rails tests touching nothing changed (no Ruby edits), live proof on :3070 (a cloner Save toast + no loop option; b kit pickup toasts <1 s with aim/task toasts up; c container note announces once), screenshots.
+- Reliance grep still to list: npc-barks/bark-lifetime hold, showsOverEpisode, expectContainerAfterUnlock, doom-bar after:'held', clone_keycard users (overChat only affects the cloner toast and only with pendingConversationReturn or an open chat). "Added to your notes" uses announceNoteAdded, untouched.
