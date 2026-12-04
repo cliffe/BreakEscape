@@ -84,3 +84,85 @@ test('a stale true is cleared when HaX no longer holds the item', async () => {
     assert.equal(conv.engine.story.variablesState.has_keycard, false);
     assert.ok(!conv.engine.story.currentChoices.some(c => RELAY.test(c.text)));
 });
+
+// ---- B1/m1/m3: globals and ink-owned VARs are never touched by the resync ----
+const m01 = load(join(here, '../../scenarios/m01_first_contact/ink/m01_phone_agent0x99.json'));
+const helper = load(join(here, '../../scenarios/ink/helper-npc.json'));
+const makeWith = async (story, npcId, npc) => {
+    const conv = new PhoneChatConversation(npcId, { getNPC: () => npc }, new InkEngine(npcId));
+    await conv.loadStory(story);
+    return conv;
+};
+// the real observer's shape: a write to a scenario global lands in gameState (and would be queued for the server)
+const observe = (story, writes) => {
+    story.variablesState.variableChangedEvent = (n, v) => {
+        const u = v?.valueObject ?? v;
+        if (n in window.gameState.globalVariables && window.gameState.globalVariables[n] !== u) {
+            writes.push([n, u]);
+            window.gameState.globalVariables[n] = u;
+        }
+    };
+};
+const setGlobalsScenario = g => {
+    globalThis.window = { gameState: { globalVariables: { ...g } },
+        npcConversationStateManager: { isGlobalVariable: n => n in g,
+            discoverGlobalVariables() {}, syncGlobalVariablesToStory() {}, observeGlobalVariableChanges() {} } };
+};
+
+test('m01: has_lockpick (a global) survives a HaX reopen and [Lockpicking guidance] is still offered', async () => {
+    const G = { has_lockpick: true, derek_office_entered: false, lockpick_hint_given: false };
+    const held = [{ type: 'lab-workstation' }];   // HaX never holds the lockpick
+    setGlobalsScenario(G);
+    const a = await makeWith(m01, 'agent_0x99', { id: 'agent_0x99', itemsHeld: held });
+    syncGlobals(a.engine.story);
+    a.engine.story.ChoosePathString('support_hub');
+    while (a.engine.story.canContinue) a.engine.story.Continue();
+    const LOCK = /Lockpicking guidance/;
+    assert.ok(a.engine.story.currentChoices.some(c => LOCK.test(c.text)), 'first open offers it');
+    const saved = a.saveState();
+
+    const writes = [];
+    const b = await makeWith(m01, 'agent_0x99', { id: 'agent_0x99', itemsHeld: held });
+    syncGlobals(b.engine.story);
+    b.restoreState(saved);
+    observe(b.engine.story, writes);
+    b.reopenWithCurrentGlobals(syncGlobals, { homeKnot: 'start' });
+    b.syncItemsToInk();                       // the npc_items_changed path
+    assert.deepEqual(writes, [], 'no global write');
+    assert.equal(window.gameState.globalVariables.has_lockpick, true);
+    assert.equal(b.engine.story.variablesState.has_lockpick, true);
+    assert.ok(b.engine.story.currentChoices.some(c => LOCK.test(c.text)), 'reopen still offers it');
+});
+
+test('explicit-knot order: items first, globals second, so a global has_* wins', async () => {
+    const G = { has_lockpick: true };
+    setGlobalsScenario(G);
+    const c = await makeWith(m01, 'agent_0x99', { id: 'agent_0x99', itemsHeld: [{ type: 'lab-workstation' }] });
+    c.engine.story.variablesState.has_lockpick = false;   // a stale restored value
+    c.syncItemsToInk();                                    // phone-chat-minigame.js explicit-knot path, as ordered there
+    syncGlobals(c.engine.story);
+    assert.equal(c.engine.story.variablesState.has_lockpick, true);
+    const src = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+    const i = src.indexOf('this.conversation.syncItemsToInk();\n                window.npcConversationStateManager?.syncGlobalVariablesToStory');
+    assert.ok(i > 0, 'the minigame syncs items before globals on the explicit-knot restore');
+});
+
+test('ink-assigned has_* VARs (helper-npc has_greeted) are left alone even if the NPC holds items', async () => {
+    setGlobalsScenario({});
+    const conv = await makeWith(helper, 'helper_npc', { id: 'helper_npc', itemsHeld: [{ type: 'lockpick' }] });
+    const vs = conv.engine.story.variablesState;
+    vs.has_greeted = true; vs.has_unlocked_ceo = true;
+    conv.syncItemsToInk();
+    assert.equal(vs.has_greeted, true);
+    assert.equal(vs.has_unlocked_ceo, true);
+});
+
+test('the person-chat copy skips a global has_* (ded_a_marsh has_marsh_phone shape) and writes no global', async () => {
+    const dir2 = mkdtempSync(join(tmpdir(), 'person-has-test-'));
+    writeFileSync(join(dir2, 'ink-engine.mjs'), readFileSync(join(js, 'systems/ink/ink-engine.js'), 'utf8'));
+    const pc = readFileSync(join(js, 'minigames/person-chat/person-chat-conversation.js'), 'utf8');
+    const src = pc.match(/    syncItemsToInk\(\) \{[\s\S]*?\n    \}\n/)[0];
+    assert.match(src, /isGlobalVariable/);
+    assert.match(src, /getInkAssignedVarNames/);
+    assert.match(src, /variableChangedEvent = null/);
+});

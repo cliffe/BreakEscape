@@ -120,6 +120,8 @@ await page.waitForTimeout(3000); // let the flush go
 await page.reload({ waitUntil: 'domcontentloaded' });
 await ready();
 await openHax();
+posts.length = 0;   // only the posts after the reload count for the global-write check
+await page.waitForTimeout(0);
 const b = await snap();
 console.log('B (after reload)', JSON.stringify(b));
 check(b.hasStory, 'the reload restored the saved story state (the path under test ran)');
@@ -127,6 +129,8 @@ check(b.has_keycard === true && b.has_text_file === true, 'after the reload has_
 const all = JSON.stringify(b.choices) + JSON.stringify(b.ui);
 check(/office badge/.test(all) && /Volkova's wordlist/.test(all), 'the relay asks are offered');
 await page.screenshot({ path: `${outdir}/b-after-reload.png` });
+await page.waitForTimeout(4000);   // let a sync go
 console.log('sync posts', JSON.stringify(posts.slice(-6)));
+check(!posts.some(keys => keys.includes('globalVariables')), 'no globalVariables key in any sync_state post after the reload (the resync writes no global)');
 await browser.close();
 process.exit(bad ? 1 : 0);
