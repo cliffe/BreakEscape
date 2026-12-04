@@ -4,7 +4,8 @@ module BreakEscape
   # Server trust S3, sis01 half, against the REAL sis01_healthcare scenario file (not a fixture).
   # Its ncsc_debrief aim requires `roomUnlocked: it_security_office` (rfid, ravi_rfid_card from Sarah).
   # Every honest route to the debrief passes that door (tmp/handover/sis01_trust/SLICE_NOTES.md), so:
-  #   - a forged run of task POSTs plus /conclude is refused and its score is capped at 99 (S2);
+  #   - a forged run of task POSTs plus /conclude that never unlocks the office is refused and capped at 99 (S2);
+  #     the gate does not stop the card-plus-rfid-POST forge below (Sarah's card is free)
   #   - each honest ending still concludes and scores 100 through the real endpoints;
   #   - the short forge sequence (card, real rfid unlock, tasks, conclude) still concludes. That is the
   #     documented residue (SERVER_TRUST_FIX_PLAN.md section 1, sis01), NOT a regression: the server
