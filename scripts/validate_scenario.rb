@@ -8065,10 +8065,19 @@ def check_task_complete_requires(json_data)
     end
 
     reconcilers = mappings.select { |m, _| reconcile_mapping?(m, id) }
-    if reconcilers.any? && reconcilers.none? { |m, _| reconcile_mapping_persisted?(m) }
-      issues << "⚠️ WARNING: #{at}: the reconcile mapping(s) #{reconcilers.map(&:last).join(', ')} do not save their " \
-                'fire (they need onceOnly or maxTriggers and must open no conversation, minigame or ring). After a ' \
-                'reload the heal then relies on the trigger global alone and ignores delayMs.'
+    if reconcilers.any? && reconcilers.all? { |m, _| m['endingCheck'] == true }
+      issues << "⚠️ WARNING: #{at}: every mapping that completes '#{id}' (#{reconcilers.map(&:last).join(', ')}) carries " \
+                'endingCheck. After a reload the reconcile skips one while a saved hold names it and leaves the rest to ' \
+                'the held ending, so the completion waits on the player answering the ending question. Add a plain ' \
+                'mapping if the task must complete without that.'
+    end
+    mappings.each do |m, where|
+      next unless Array(m['completeTask']).map(&:to_s).include?(id)
+      next unless m['delayMs'].is_a?(Numeric) && m['delayMs'] > 0
+
+      issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}. A reload while " \
+                'the delay runs can leave the fire unsaved, and the reload reconcile then posts the completion at once, ' \
+                'ignoring the delay.'
     end
 
     flag_objects.each do |obj, room_at|

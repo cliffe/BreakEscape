@@ -10,7 +10,7 @@
 //  - an evidence refusal queues with no toast; the drain is not lost to a trigger that arrives
 //    mid-drain, and skips a task skipped since it was queued;
 //  - the reconcile requires a fired count (npcManager.triggeredEvents) only for a mapping whose fire is saved
-//    (onceOnly/maxTriggers, no scene), heals any other on the global alone, skips endingCheck mappings,
+//    (onceOnly/maxTriggers, no scene), heals any other on the global alone, skips an endingCheck mapping only while a held record names it,
 //    never re-posts a task the server refused for good, and the npc-manager registration hook
 //    drives it;
 //  - the queue is client-only (state-sync.js never reads it).
@@ -382,13 +382,71 @@ test('reconcile: a Hash-form mapping is read like the client fires it', async ()
     assert.deepEqual(posts, ['gated']);
 });
 
-test('reconcile: an endingCheck mapping is skipped, fired or not (no per-mapping confirmed signal)', async () => {
-    const maps = [{ ...TRIGGER[0], endingCheck: true }];
+const EC = [{ ...TRIGGER[0], endingCheck: true }];
+const heldRec = (over = {}) => ({ reason: 'mapping', npcId: 'n1', eventPattern: 'global_variable_changed:kp_store_picked', handlerIndex: 0, ...over });
+
+test('reconcile: an endingCheck mapping that a held record names is skipped, fired or not', async () => {
     for (const fired of [FIRED, []]) {
-        const { posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired });
+        const { posts } = harness(() => OK, {
+            globals: { kp_store_picked: true, __ending_held: heldRec() }, scenario: scenarioWithMappings(EC), fired });
         await new Promise(r => setTimeout(r, 30));
         assert.deepEqual(posts, []);
     }
+});
+
+test('reconcile: an endingCheck mapping heals after "End now" and a reload (no record, count saved)', async () => {
+    const { posts, m } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(EC), fired: FIRED });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+    assert.equal(m.taskIndex.gated.status, 'completed');
+    // Ran with no question asked: same state, same heal. A count of 0 (never ran) still leaves a persisted one alone.
+    const never = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(EC), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(never.posts, []);
+});
+
+test('reconcile: a held record for a different mapping does not skip this endingCheck mapping', async () => {
+    for (const other of [{ npcId: 'n2' }, { handlerIndex: 3 }]) {
+        const { posts } = harness(() => OK, {
+            globals: { kp_store_picked: true, __ending_held: heldRec(other) }, scenario: scenarioWithMappings(EC), fired: FIRED });
+        await new Promise(r => setTimeout(r, 30));
+        assert.deepEqual(posts, ['gated'], JSON.stringify(other));
+    }
+});
+
+test('reconcile: an unsaved endingCheck mapping is skipped while any ending is held, healed once none is', async () => {
+    const maps = [{ eventPattern: 'global_variable_changed:kp_store_picked', condition: 'value === true',
+                    endingCheck: true, completeTask: 'gated' }];
+    const held = harness(() => OK, {
+        globals: { kp_store_picked: true, __ending_held: heldRec({ npcId: 'n9' }) }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(held.posts, []);
+    const none = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(none.posts, ['gated']);
+});
+
+const DELAYED = [{ ...TRIGGER[0], delayMs: 5000 }];
+
+test('reconcile: at load a persisted delayed mapping heals on a true global at count 0', async () => {
+    const { posts, m } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(DELAYED), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+    assert.equal(m.taskIndex.gated.status, 'completed');
+    const off = harness(() => OK, { globals: { kp_store_picked: false }, scenario: scenarioWithMappings(DELAYED), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(off.posts, [], 'a false global never heals');
+});
+
+test('reconcile: the per-NPC registration path leaves a persisted delayed mapping at count 0 alone', async () => {
+    const { m, posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: { rooms: { r1: {} } }, fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    globalThis.window.npcManager.npcs.set('n1', { eventMappings: DELAYED });
+    m.reconcileGatedTasks('n1');
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, [], 'its timer may still be running');
 });
 
 test('reconcile: a non-retryable refusal is not re-posted or re-toasted on later registrations', async () => {

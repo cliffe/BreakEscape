@@ -352,17 +352,26 @@ export class ObjectivesManager {
    * conversation, minigame or ring has its fire persisted: triggeredEvents survives a reload
    * (exportTriggeredEvents / restoreTriggeredEvents, restored by game.js before this manager
    * initialises), so the heal also requires a count there for its
-   * `${npcId}:${eventPattern}:${handlerIndex}` key. That keeps its delayMs, maxTriggers and KO
-   * gates intact: a mapping that has not fired is left to fire itself. Any other mapping has no
-   * saved fire (no onceOnly/maxTriggers, or it opens a scene that is saved only on close, or the
-   * window between a fire and the next state sync), and nothing re-emits a restored global on
-   * load, so it would never fire again. For those the trigger global alone decides: true means
-   * re-post, and ignoring delayMs is accepted (the validator WARNs). A re-post is safe because
-   * the server's completeRequires evidence check still guards trust and refuses it while the
-   * evidence is unmet. A mapping carrying endingCheck is skipped entirely: the engine raises its
-   * triggered count before the confirm and records no per-mapping "confirmed" signal, so the
-   * reconcile cannot tell a held ending from an agreed one. (completeTask's own ending check
-   * still asks.)
+   * `${npcId}:${eventPattern}:${handlerIndex}` key. That keeps its maxTriggers and KO gates
+   * intact: a mapping that has not fired is left to fire itself. Any other mapping has no
+   * saved fire (no onceOnly/maxTriggers, or it opens a scene that is saved only on close), and
+   * nothing re-emits a restored global on load, so it would never fire again. For those the
+   * trigger global alone decides: true means re-post, and ignoring delayMs is accepted (the
+   * validator WARNs). A fire reaches the server at the next state sync. An evidence refusal
+   * syncs before its inline re-post, so a refused completion cannot lose its count to a
+   * reload. The gap that stays is a delayMs mapping: its timer and its count can lag a reload.
+   * So at load time only (no `onlyNpcId`), a persisted mapping with delayMs and a true global
+   * heals at count 0 as well. The per-NPC registration path never does, because there the
+   * mapping may be legitimately waiting on its timer.
+   * A re-post is safe because the server's completeRequires evidence check still guards trust
+   * and refuses it while the evidence is unmet.
+   * A mapping carrying endingCheck is skipped only while the saved `__ending_held` global
+   * names it (npcId and handlerIndex): a held or unanswered ending finishes itself through
+   * restoreHeld, whose confirmed re-run posts completeTask. The global is read directly, so
+   * this does not depend on whether restoreHeld has run yet. With no record for it, the
+   * mapping ran (the player agreed, or nothing was open) and heals by the normal rule. An
+   * unsaved endingCheck mapping is also skipped while any ending is held, since a sibling's
+   * hold means this one stood down (npc-manager hasHeld) and never ran.
    * Reads window.gameState.globalVariables, restored from the bootstrap before init.
    * Safe to call again: completeTask is a no-op for a task that is completing or done,
    * a task the queue owns is left to the queue, and a task the server refused for good is
@@ -375,16 +384,24 @@ export class ObjectivesManager {
     this._pruneRetryQueue();
     const gated = this._activeGatedTasks();
     if (!gated.length) return;
+    const loadTime = !onlyNpcId;
     const fired = window.npcManager?.triggeredEvents;
     if (!fired || typeof fired.get !== 'function') return;
     const triggers = this._gatedTaskTriggers(onlyNpcId);
     gated.forEach(task => {
       if (this.retryQueue.has(task.taskId)) return; // the queue owns it (no duplicate POST)
       if (this._reconcileRefused.has(task.taskId)) return; // refused for good already
+      const heldRec = globals.__ending_held;
+      const held = heldRec && typeof heldRec === 'object' ? heldRec : null;
       const hit = (triggers[task.taskId] || []).some(t => {
-        if (t.endingCheck) return false;
         if (globals[t.name] !== true) return false;
-        return t.persisted ? (fired.get(t.key)?.count || 0) > 0 : true;
+        if (t.endingCheck && held) {
+          const names = held.reason === 'mapping' && held.npcId === t.npcId && held.handlerIndex === t.index;
+          if (names || !t.persisted) return false;
+        }
+        if (!t.persisted) return true;
+        if ((fired.get(t.key)?.count || 0) > 0) return true;
+        return loadTime && t.delayed; // a delayed fire may not have reached the server before the reload
       });
       if (!hit) return;
       console.log(`📋 Reconciled ${task.taskId}: trigger mapping already fired, global true`);
@@ -408,7 +425,7 @@ export class ObjectivesManager {
   }
 
   /**
-   * Map taskId -> [{ name, key, persisted, endingCheck }]: the trigger global names, the triggeredEvents key
+   * Map taskId -> [{ name, key, npcId, index, persisted, delayed, endingCheck }]: the trigger global names, the triggeredEvents key
    * (`${npcId}:${eventPattern}:${handlerIndex}`) of every eventMappings entry that completes
    * the task. Reads the registered NPCs (or just `onlyNpcId`), plus any NPC still carried whole
    * in the scenario object. Only `global_variable_changed:<name>` patterns whose condition is
@@ -434,9 +451,10 @@ export class ObjectivesManager {
         const persisted = !!(m.onceOnly || m.once || m.maxTriggers)
           && !m.conversationMode && !m.openMinigame && !m.ring;
         const endingCheck = m.endingCheck === true;
+        const delayed = Number(m.delayMs) > 0;
         const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
         ids.filter(id => typeof id === 'string').forEach(id => {
-          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key, persisted, endingCheck });
+          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key, npcId, index, persisted, delayed, endingCheck });
         });
       });
     };

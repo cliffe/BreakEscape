@@ -144,19 +144,44 @@ test('a reconcile mapping in Hash form is a valid reconcile mapping (the client 
     assert.deepEqual(check(s), []);
 });
 
-test('a reconcile mapping that does not save its fire is a WARNING (heal relies on the global, ignores delayMs), not an ERROR', { skip }, () => {
+test('an unsaved reconcile mapping with no delayMs raises nothing (the heal fires it at once, as the live mapping would)', { skip }, () => {
     for (const edit of [m => { delete m.onceOnly; }, m => { m.conversationMode = 'person-chat'; }, m => { m.openMinigame = 'x'; }]) {
+        const s = clean();
+        edit(s.rooms.lobby.npcs[0].eventMappings[0]);
+        assert.deepEqual(check(s), []);
+    }
+});
+
+test('a delayed mapping that completes a gated task is a WARNING per mapping, saved or not', { skip }, () => {
+    // Saved (onceOnly) and unsaved (no limit) both warn; so does a mixed set with one delayed unsaved sibling.
+    for (const edit of [m => { m.delayMs = 5000; }, m => { m.delayMs = 5000; delete m.onceOnly; }]) {
         const s = clean();
         edit(s.rooms.lobby.npcs[0].eventMappings[0]);
         const out = check(s);
         assert.equal(errors(out).length, 0, out.join('\n'));
-        assertHas(warnings(out), 'do not save their fire');
-        assertHas(warnings(out), 'ignores delayMs');
+        assert.equal(warnings(out).filter(w => w.includes('delayMs 5000')).length, 1, out.join('\n'));
+        assertHas(warnings(out), 'at once, ignoring the delay');
     }
-    const ok = clean();
-    ok.rooms.lobby.npcs[0].eventMappings[0].maxTriggers = 1;
-    delete ok.rooms.lobby.npcs[0].eventMappings[0].onceOnly;
-    assert.deepEqual(check(ok), [], 'maxTriggers also saves the fire');
+    const mixed = clean();
+    mixed.rooms.lobby.npcs[0].eventMappings.push(
+        { eventPattern: 'global_variable_changed:kp_other', condition: 'value === true', completeTask: 'store_picked', delayMs: 8000 });
+    const out = check(mixed);
+    assert.equal(warnings(out).filter(w => w.includes('delayMs 8000')).length, 1, out.join('\n'));
+    assert.equal(warnings(out).filter(w => w.includes('delayMs 5000')).length, 0);
+    const zero = clean();
+    zero.rooms.lobby.npcs[0].eventMappings[0].delayMs = 0;
+    assert.deepEqual(check(zero), []);
+});
+
+test('a gated task whose only completing mappings are endingCheck is a WARNING; a plain sibling clears it', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.npcs[0].eventMappings[0].endingCheck = true;
+    const out = check(s);
+    assert.equal(errors(out).length, 0, out.join('\n'));
+    assertHas(warnings(out), 'carries endingCheck');
+    s.rooms.lobby.npcs[0].eventMappings.push(
+        { eventPattern: 'global_variable_changed:kp_other', condition: 'value === true', onceOnly: true, completeTask: 'store_picked' });
+    assert.deepEqual(check(s), []);
 });
 
 test('a reconcile mapping on a non-NPC holder is an ERROR that says only NPC mappings are read', { skip }, () => {
