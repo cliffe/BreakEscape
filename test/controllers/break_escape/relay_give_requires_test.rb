@@ -127,5 +127,40 @@ module BreakEscape
         assert_equal 1, given.size
       end
     end
+
+    # Review R5 m1: the bootstrap ships the relayed item without its text (giveRequires: true,
+    # textWithheld: true), and the client posts that stripped copy. The add must answer with the
+    # released text and store it. The copy is built with the server's own key list. Text is checked by
+    # presence and length only, never by value (the password note carries a password).
+    WITHHELD_CASES = [
+      ['m05_insider_trading', 'agent_0x99_handler', 'relayed_server_password_note', { 'npcKo' => 'owen_gallagher' }],
+      ['m05_insider_trading', 'agent_0x99_handler', 'relayed_door_log', { 'npcKo' => 'owen_gallagher' }],
+      ['m06_follow_the_money', 'agent_0x99_handler', 'relayed_password_dictionary', { 'npcMet' => 'irina_volkova' }]
+    ].freeze
+
+    WITHHELD_CASES.each do |name, npc_id, item_id, gate|
+      test "#{name} #{item_id}: the stripped client copy is answered with released text and stored with it" do
+        build(name)
+        meet(npc_id)
+        authored = self.class.npcs(self.class.load_scenario(name)).flat_map { |n| Array(n['itemsHeld']) }.find { |i| i['id'] == item_id }
+        text_keys = BreakEscape::Game::GATED_TEXT_KEYS.select { |k| authored[k].to_s.length > 20 }
+        assert_not_empty text_keys, 'the authored item carries text under a gated key'
+
+        shipped = authored.except(*BreakEscape::Game::GATED_TEXT_KEYS).merge('giveRequires' => true, 'textWithheld' => true)
+        text_keys.each { |k| assert_not shipped.key?(k), "the shipped copy has no #{k}" }
+
+        meet(gate['npcKo']) if gate['npcKo'] # the KO target was met before being knocked out
+        give_evidence(gate)
+        assert_equal 200, add(shipped, npc_id).status, response.body
+
+        released = response.parsed_body['released']
+        assert_kind_of Hash, released, 'the add answers with released fields'
+        text_keys.each { |k| assert_operator released[k].to_s.length, :>, 20, "released #{k} is present" }
+
+        stored = @game.reload.player_state['inventory'].find { |i| i['id'] == item_id }
+        assert_not_nil stored
+        text_keys.each { |k| assert_operator stored[k].to_s.length, :>, 20, "stored copy has its #{k}" }
+      end
+    end
   end
 end
