@@ -11,9 +11,9 @@
    {"k": "quiet_off_debrief", "h": "19a8dc02"},
    {"k": "quiet_off_debrief_seen", "h": "e56e8ceb"},
    {"k": "step_away", "h": "0dd30441"},
-   {"k": null, "h": "797c8b84"},
-   {"k": null, "h": "1c9849cb"},
-   {"k": null, "h": "3c39e8e2"}
+   {"k": "step_away_unlock_see_darren", "h": "14c422cb"},
+   {"k": "chg_ca05_done_complete_see_darren", "h": "0f861452"},
+   {"k": "state_debrief_skip_see_darren", "h": "1498aa56"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_out", "h": "fb04f2a1"},

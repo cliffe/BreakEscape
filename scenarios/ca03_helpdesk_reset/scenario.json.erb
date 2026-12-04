@@ -1210,6 +1210,12 @@
                 "kit_ca03_done": true
               },
               "bark": "Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out."
+            },
+            {
+              "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
+              "condition": "value !== \"\" && value !== \"got_it\"",
+              "onceOnly": true,
+              "skipTask": "place_vishing_call"
             }
           ]
         },
