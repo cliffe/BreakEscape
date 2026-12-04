@@ -280,7 +280,8 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
       assert.ok(!String(m.condition || '').includes('||'), where('no || in a condition'));
       // test_ca_office_kit is the hand-authored chain fixture: its barks carry kit_e1_* targetKnots and gate on the event itself
       if (m.bark && name !== 'test_ca_office_kit') assert.ok(/kit_defend_done|kit_[a-z0-9]+_out/.test(m.condition || ''), where('a bark is gated'));
-      if (m.eventPattern.endsWith('_state')) assert.ok(m.onceOnly === true && Object.keys(m.setGlobal).every((k) => k.startsWith('kit_')), where('state mappings set kit_ only, once'));
+      // a state mapping may be task-only (ca06's skipTask at debrief): then it sets no global at all
+      if (m.eventPattern.endsWith('_state')) assert.ok(m.onceOnly === true && Object.keys(m.setGlobal || {}).every((k) => k.startsWith('kit_')) && (m.setGlobal || m.skipTask || m.completeTask), where('state mappings set kit_ only, once'));
     }
     if (convention) assert.ok(maps.length === 0, where('a convention shell carries no kit host mapping'));
     else assert.ok(maps.some((m) => m.setGlobal && m.setGlobal.kit_defend_done === true), where('sets kit_defend_done'));
@@ -393,8 +394,10 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
       assert.ok(globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
-    const steps = maps.filter((x) => x.m.eventPattern === 'episode_step_away');
+    // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
+    const steps = maps.filter((x) => x.m.eventPattern === 'episode_step_away' && x.m.setGlobal);
     assert.ok(steps.length === 1 && steps[0].host, where('one step-away mapping, on the host'));
+    assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && x.m.unlockTask && !x.m.bark), where('other step-away mappings are host-only, once, unlockTask only'));
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
@@ -885,7 +888,7 @@ const W3 = {
   ca19_malware_and_updates: { ep: 'ca19', setPiece: 'ca19_isolated_beside_running', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca19_there', hostReply: false, push: false, verdicts: ['report', 'verify'] },
 };
 const W4 = {
-  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 2, arrayWrap: true },
+  ca06_texts_and_qr: { ep: 'ca06', company: 'tarrowby_logistics', setPiece: 'ca06_notice', walker: 'kit_zainab_hussain', partner: 'kit_fatima_begum', hostId: 'chidi_okeke', there: 'kit_ca06_there', choice: 'kit_ca06_notice_choice', silent: 'silent', knot: 'ca06_notice', stub: 'zainab_hussain', staffBarks: 2, verdicts: ['report', 'verify'], values: ['check', 'fine', 'silent'], panelEntries: 3, extraReads: ['kit_key_caught'], arrayWrap: true },
   ca09_passwords: { ep: 'ca09', company: 'tarrowby_logistics', setPiece: 'ca09_note_on_screen', walker: 'kit_chidi_okeke', partner: 'kit_fatima_begum', hostId: 'nilesh_solanki', there: 'kit_ca09_note_up', choice: 'kit_ca09_note_choice', silent: 'silent', knot: 'ca09_note', stub: 'chidi_okeke', staffBarks: 2, verdicts: undefined, values: ['mention', 'fine', 'silent'], panelEntries: 2, arrayWrap: false },
   ca15_shadow_it: { ep: 'ca15', company: 'tarrowby_logistics', setPiece: 'ca15_found_stick', walker: 'kit_fatima_begum', partner: 'kit_chidi_okeke', hostId: 'nilesh_solanki', there: 'kit_ca15_there', choice: 'kit_ca15_stick_choice', silent: 'leave', knot: 'ca15_stick', stub: 'fatima_begum', staffBarks: 3, verdicts: ['report', 'verify'], values: ['handin', 'lost', 'leave'], panelEntries: 3, arrayWrap: true },
   ca16_insider_risk: { ep: 'ca16', company: 'quayholt_insurance', setPiece: 'ca16_borrowed_login', walker: 'kit_niamh_doherty', partner: 'kit_darren_price', hostId: 'anjali_rao', there: 'kit_ca16_there', choice: 'kit_ca16_signin_choice', silent: 'silent', knot: 'ca16_signin', stub: 'niamh_doherty', staffBarks: 2, verdicts: ['report', 'verify'], values: ['desk', 'lend', 'silent'], panelEntries: 6, extraReads: ['kit_key_caught'], arrayWrap: false },
@@ -1337,7 +1340,7 @@ test('wave 4: strings.stepAway is the shared line and the first key; the kiosk a
     const sc = w4Shell(name);
     const sa = sc.social.awarenessEpisode.strings;
     assert.equal(Object.keys(sa)[0], 'stepAway', `${name}: stepAway first`);
-    assert.ok(/^Go and see /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
+    assert.ok(/^Go and (see|read) /.test(sa.stepAway) && /Your place on the kiosk is saved\.$/.test(sa.stepAway) && typeof sa.stepAwayGo === 'string' && sa.stepAwayGo.length > 0, `${name}: stepAway text and its own go verb`);
     assert.ok(!('stepAwayHeading' in sa), `${name}: no stepAwayHeading`);
     const panel = sa.conceptPanel;
     assert.ok(Array.isArray(panel), `${name}: conceptPanel is an array`);
