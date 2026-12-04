@@ -765,6 +765,7 @@
     },
     "deduction": {
       "title": "Who Opened the Weir",
+      "boardView": "icons",
       "verdictNoun": {
         "guilty": "Weir opener",
         "clear": "Not the opener"
@@ -776,34 +777,46 @@
       "slots": [
         {
           "id": "key",
+          "icon": "slot-access",
+          "short": "Key",
           "label": "The weir key at 21:32",
           "perSuspect": "exactlyOne"
         },
         {
           "id": "where",
+          "icon": "slot-where",
+          "short": "Where",
           "label": "Where at 21:32",
           "perSuspect": "exactlyOne"
         }
       ],
       "clues": {
         "key_out": {
+          "icon": "key",
+          "short": "Had the key",
           "slot": "key",
           "label": "had the weir key",
           "count": 1,
           "clause": "had the weir key when the gates opened"
         },
         "key_back": {
+          "icon": "key-hook",
+          "short": "Key signed back",
           "slot": "key",
           "label": "had signed the key back",
           "count": 1
         },
         "at_weir": {
+          "icon": "weir",
+          "short": "At the weir",
           "slot": "where",
           "label": "at the weir",
           "count": 1,
           "clause": "was at the weir"
         },
         "in_station": {
+          "icon": "station",
+          "short": "In the station",
           "slot": "where",
           "label": "on watch in the station",
           "count": 1

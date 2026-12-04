@@ -107,7 +107,7 @@ function whoseText(S, hiddenBy) {
 /** True when two labels read the same, so the profile need not repeat the verdict word in brackets. */
 function sameWord(a, b) { return String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase(); }
 
-export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false } = {}) {
+export function buildDeductionModel(social, globals, caseView, { allowSubmit = false, hideScore = false, iconSession = null, lastVerdicts = null, doomView = null } = {}) {
     const g = globals || {};
     const cv = caseView || {};
     const ded = social.deduction;
@@ -123,6 +123,8 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const nudgeOn = ded.nudge === true;
     // R3-1.2: "summary" shows one nameless line instead of per-card nudges; R3-1.1: "grid" counts show pips and found names only
     // FUN_AUDIT item 1(c): a mission that sets nothing gets the leak-free forms (summary nudge, grid counts); "list" and true are opt-in
+    // ICON_BOARD_PLAN §1.9: "afterTip" and "afterFull" are icon-view values (the ready chip appears after the count tip or the first
+    // full row); the text view treats them like false, as it does `false` and (for the summary line) `true`.
     const nudgeSummaryOn = ded.nudge === 'summary' || ded.nudge === undefined || ded.nudge === null;
     const gridCounts = ded.countsView !== 'list';
     // showMarked (boolean or global condition, absent = true): whether the board draws the marked star (markedLabel).
@@ -295,7 +297,10 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const notesHow = notesMode ? notesHowLine(ded, S, allowed) : null;
     const anyVerdict = suspects.some((x) => x.verdict);
 
+    const iconBoard = buildIconBoard({ ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN, iconSession, lastVerdicts, doomView });
     return {
+        boardView: iconBoard ? 'icons' : 'text',
+        iconBoard,
         title: ded.title || '',
         nouns,
         labels: {
@@ -675,4 +680,334 @@ export function buildDebriefModel(social, globals, caseView, opts) {
         summary,
         finishLine: finishLineOf(ded, S, opts && opts.finishEnds)
     };
+}
+
+
+// ---------------------------------------------------------------- the icon board (ICON_BOARD_PLAN §1, §2.2, §9)
+// Everything below reads held cells, the case view, in-session memory passed in by the caller and the doom view the
+// caller passes in. It never calls truth, grade or gradeVerdict, and writes nothing.
+
+const hasKey = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+/** One Term of §9 for a leaf rule, or null when it cannot be drawn. */
+function iconTerm(S, ded, leaf) {
+    const clues = ded.clues || {};
+    if (!isObj(leaf)) return null;
+    const k = keyOf(leaf);
+    if (k === 'has' || (k === 'not' && isObj(leaf.not) && keyOf(leaf.not) === 'has')) {
+        const c = k === 'has' ? leaf.has : leaf.not.has;
+        const def = hasKey(clues, c) ? clues[c] : null;
+        if (!def || typeof def.icon !== 'string' || !def.icon) return null;
+        if (k === 'has') return { kind: 'has', clue: c, icon: def.icon, alt: def.label || '', clause: def.clause || def.label || '' };
+        const none = fillString(S.whyNoClue, { label: def.label || '' });
+        return { kind: 'not', clue: c, icon: def.icon, alt: none, clause: def.notClause || none };
+    }
+    if (k === 'markedAtLeast' && Number.isInteger(leaf.markedAtLeast)) {
+        const alt = fillString(S.markedAtLeastAlt, { n: leaf.markedAtLeast, 'marked label': ded.markedLabel || S.markedWord });
+        return { kind: 'marked', icon: 'star', alt, n: leaf.markedAtLeast, clause: alt };
+    }
+    return null;
+}
+
+/** §2.2 grammar: the rule as alternative lines of terms ([[Term]]), or null when it cannot be drawn. */
+export function iconAlts(S, ded, rule) {
+    if (!isObj(rule)) return null;
+    const k = keyOf(rule);
+    const allOf = (r) => { // AllOfTerms or a Term, as one line of terms
+        if (isObj(r) && keyOf(r) === 'all' && Array.isArray(r.all) && r.all.length) {
+            const ts = r.all.map((x) => iconTerm(S, ded, x));
+            return ts.every(Boolean) ? ts : null;
+        }
+        const t = iconTerm(S, ded, r);
+        return t ? [t] : null;
+    };
+    if (k === 'any') {
+        if (!Array.isArray(rule.any) || !rule.any.length) return null;
+        const alts = rule.any.map(allOf);
+        return alts.every(Boolean) ? alts : null;
+    }
+    if (k === 'all') {
+        if (!Array.isArray(rule.all) || !rule.all.length) return null;
+        const line = [];
+        for (const item of rule.all) {
+            if (isObj(item) && keyOf(item) === 'any') {
+                if (!Array.isArray(item.any) || !item.any.length) return null;
+                const of = item.any.map(allOf);
+                if (!of.every(Boolean)) return null;
+                line.push({ kind: 'anyOf', of });
+            } else {
+                const t = iconTerm(S, ded, item);
+                if (!t) return null;
+                line.push(t);
+            }
+        }
+        return [line];
+    }
+    const t = iconTerm(S, ded, rule);
+    return t ? [[t]] : null;
+}
+
+const termSentence = (S, t) => (t.kind === 'anyOf' ? t.of.map((alt) => altSentence(S, alt)).join(` ${S.partsOr} `) : t.clause);
+const altSentence = (S, alt) => alt.map((t) => termSentence(S, t)).join(` ${S.partsAnd} `);
+
+/** The key lines, or null when any profile's rule cannot be drawn (the board then falls back to the text view). */
+function iconKeyLines(S, ded) {
+    const out = [];
+    for (const p of ded.profiles || []) {
+        const alts = iconAlts(S, ded, p.rule);
+        if (!alts) return null;
+        out.push({ profile: p.id, label: p.label, icon: (typeof p.icon === 'string' && p.icon) || 'suspect-guilty', aria: `${p.label}: ${alts.map((a) => altSentence(S, a)).join(` ${S.partsOr} `)}`, alts });
+    }
+    return out;
+}
+
+/** The leaf rules (has, not has, markedAtLeast) of a rule, in order. With `isTrue`, an `any` shows only its first true branch. */
+function ruleLeaves(rule, isTrue) {
+    const k = isObj(rule) ? keyOf(rule) : null;
+    if (k === 'all') return rule.all.flatMap((r) => ruleLeaves(r, isTrue));
+    if (k === 'any') {
+        const t = isTrue ? rule.any.find(isTrue) : null;
+        return (t ? [t] : rule.any).flatMap((r) => ruleLeaves(r, isTrue));
+    }
+    return [rule];
+}
+
+/**
+ * The clue ids (and a marked flag) a rule that holds without counting rests on, for the "Fits" outline:
+ * has gives its clue, markedAtLeast the marked tiles, not nothing; all gives every part, any its first true branch.
+ */
+function supportOf(rule, s, ctx) {
+    const k = keyOf(rule);
+    const T = (r) => D.evalRule(r, s, ctx, { counting: false }) === 'T';
+    if (k === 'has') return { clues: [rule.has], marked: false };
+    if (k === 'markedAtLeast') return { clues: [], marked: true };
+    if (k === 'not') return { clues: [], marked: false };
+    if (k === 'all') {
+        const parts = rule.all.map((r) => supportOf(r, s, ctx));
+        return { clues: parts.flatMap((x) => x.clues), marked: parts.some((x) => x.marked) };
+    }
+    if (k === 'any') {
+        const first = rule.any.find(T);
+        return first ? supportOf(first, s, ctx) : { clues: [], marked: false };
+    }
+    return { clues: [], marked: false };
+}
+
+/** The Sherlock click (§1.4): the profile's line holds on found tiles alone (counting off). Pure; the soundness test calls it. */
+export function iconFits(ded, intel, heldIds, suspect, profileId) {
+    const p = (ded.profiles || []).find((q) => q.id === profileId);
+    if (!p) return false;
+    const ctx = D.buildContext(heldIds, ded, intel);
+    return D.evalRule(p.rule, suspect, ctx, { counting: false }) === 'T';
+}
+
+function buildIconBoard(a) {
+    const { ded, S, intel, g, cv, held, evals, cellList, slots, clues, info, nouns, suspects, closed, starOn, settleN, cardsWithClue, unmarkedN } = a;
+    if (ded.boardView !== 'icons') return null;
+    const keyLines = iconKeyLines(S, ded);
+    if (!keyLines) return null;
+    if (Object.values(clues).some((c) => !c || typeof c.icon !== 'string' || !c.icon)) return null;
+    const session = isObj(a.iconSession) ? a.iconSession : {};
+    const lastVerdicts = isObj(a.lastVerdicts) ? a.lastVerdicts : {};
+    const lineOf = (id) => keyLines.find((l) => l.profile === id) || null;
+    const profileById = Object.fromEntries((ded.profiles || []).map((p) => [p.id, p]));
+    const ctxNow = D.buildContext(held, ded, intel);
+
+    // heads and supply pips: every clue icon in the slot, one pip per copy, filled once found. Never whose.
+    const foundOf = (c) => cellList.filter((x) => x.clue === c && held.has(x.fact)).length;
+    const heads = slots.map((y) => {
+        const supply = Object.entries(clues).filter(([, def]) => def.slot === y.id).map(([c, def]) => {
+            const count = Math.max(0, Number(def.count) || 0);
+            const found = Math.min(foundOf(c), count);
+            return { clue: c, icon: def.icon, alt: def.label || '', count, found, marked: starOn && def.marked === true, allFound: count > 0 && found >= count };
+        });
+        return { slot: y.id, icon: (typeof y.icon === 'string' && y.icon) || null, short: (typeof y.short === 'string' && y.short) || y.label || '', label: y.label || '', supply, allFound: supply.length > 0 && supply.every((x) => x.allFound) };
+    });
+    const anyEmptyPip = heads.some((h) => h.supply.some((x) => x.found < x.count));
+
+    const baseline = Array.isArray(session.baseline) ? new Set(session.baseline) : null;
+    const tipSeen = session.tipSeen === true;
+    const tipEnabled = ded.countTip !== false;
+
+    const rows = suspects.map((sx) => {
+        const s = sx.id;
+        const tiles = [];
+        for (const y of slots) {
+            const slotCell = sx.slots.find((z) => z.id === y.id);
+            for (const c of slotCell ? slotCell.cells : []) {
+                if (c.state === 'shown') {
+                    const def = clues[c.clue] || {};
+                    const badges = [];
+                    if (c.isNew) badges.push('new');
+                    if (c.recovered) badges.push('recovered');
+                    if (c.marked) badges.push('marked');
+                    let aria = c.aria;
+                    if (c.isNew) aria += S.cellNewSuffix;
+                    if (c.marked) aria += fillString(S.cellMarkedSuffix, { 'marked label': ded.markedLabel || S.markedWord });
+                    tiles.push({ slot: y.id, state: 'found', fact: c.fact, clue: c.clue, icon: def.icon, alt: c.label, short: (typeof def.short === 'string' && def.short) || c.label, aria, badges });
+                } else {
+                    const destroyed = c.state === 'destroyed';
+                    tiles.push({ slot: y.id, state: destroyed ? 'destroyed' : 'unknown', alt: fillString(destroyed ? S.tileDestroyed : S.tileUnknown, { 'slot label': y.label || '' }), aria: fillString(destroyed ? S.tileDestroyed : S.tileUnknown, { 'slot label': y.label || '' }), badges: destroyed ? ['destroyed'] : [] });
+                }
+            }
+        }
+        const foundTiles = tiles.filter((t) => t.state === 'found').length;
+        const full = tiles.length > 0 && foundTiles === tiles.length;
+        const newlyFull = full && baseline !== null && !baseline.has(s);
+        const row = {
+            suspect: s, tiles, full, newlyFull, fullText: full ? fillString(S.rowFull, { k: tiles.length }) : null,
+            fits: null, result: null
+        };
+        // the Sherlock click: a mark with a picked line, still open, and the line holds on found tiles alone
+        const picked = sx.mark === 'guilty' && !sx.locked && !closed && sx.profile && profileById[sx.profile] ? profileById[sx.profile] : null;
+        if (picked && D.evalRule(picked.rule, s, ctxNow, { counting: false }) === 'T') {
+            const sup = supportOf(picked.rule, s, ctxNow);
+            const tileIdx = [];
+            tiles.forEach((t, i) => {
+                if (t.state !== 'found') return;
+                if (sup.clues.includes(t.clue) || (sup.marked && clues[t.clue] && clues[t.clue].marked === true)) tileIdx.push(i);
+            });
+            const own = cellList.filter((x) => x.suspect === s && held.has(x.fact)).map((x) => x.fact).join(',');
+            row.fits = { profile: picked.id, tileIdx, sig: own, live: fillString(S.fitsLive, { name: sx.name, clues: tileIdx.map((i) => (clues[tiles[i].clue] || {}).label || tiles[i].alt).join(` ${S.partsAnd} `), 'profile label': picked.label }) };
+        }
+        row.result = buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdicts, ctxNow });
+        return row;
+    });
+
+    const fullRows = rows.filter((r) => r.full).map((r) => r.suspect);
+    const tipRow = tipEnabled && !tipSeen && anyEmptyPip ? rows.find((r) => r.newlyFull) : null;
+    const tip = { enabled: tipEnabled, seen: tipSeen, fire: !!tipRow, text: S.countTip };
+    const pulsed = rows.some((r) => r.newlyFull);
+
+    // the ready chip: one switch, the `nudge` value (§1.9)
+    const mode = ded.nudge;
+    const chipOn = mode === 'summary' || mode === undefined || mode === null
+        || (mode === 'afterTip' && (tipSeen || tip.fire))
+        || (mode === 'afterFull' && (session.fullPulsed === true || pulsed));
+    const guardsOk = !closed && settleN > 0 && cardsWithClue >= 2 && unmarkedN >= 2;
+    const ready = chipOn && guardsOk ? settleN : null;
+    const k = Number.isInteger(ded.guiltyCount) ? ded.guiltyCount : null;
+    const dv = isObj(a.doomView) ? a.doomView : null;
+
+    return {
+        guiltyCount: k,
+        ready,
+        readyAppears: ready !== null && session.readySeen !== true,
+        keyHeading: S.keyHeading,
+        keyLines,
+        heads,
+        rows,
+        full: fullRows,
+        anyEmptyPip,
+        tip,
+        tideChip: dv ? { shown: dv.shown === true, readout: dv.readout === undefined ? null : dv.readout, labels: dv.labels === undefined ? null : dv.labels, level: typeof dv.level === 'number' ? dv.level : null } : null,
+        labels: {
+            keyGuilty: k === null ? null : fillString(S.keyGuilty, { k }), readyChip: ready === null ? null : fillString(S.readyChip, { n: ready }),
+            wordsToggle: S.wordsToggle, fitsStamp: S.fitsStamp, byCount: S.byCount, noneFit: S.noneFit, holdNow: S.holdNow, allFound: S.allFound,
+            countTip: S.countTip, readyLive: S.readyLive, guiltyNoun: nouns.guilty, clearNoun: nouns.clear
+        },
+        wordsDefault: false
+    };
+}
+
+/** The leaves of a line at a held set, as the strip shows them: tri-state, with by-count and the tiles behind each. */
+function triLeaves(a, s, tiles, rule, heldSet) {
+    const { ded, S, intel } = a;
+    const clues = ded.clues || {};
+    const ctx = D.buildContext(heldSet, ded, intel);
+    const out = [];
+    for (const leaf of ruleLeaves(rule, (r) => D.evalRule(r, s, ctx, null) === 'T')) {
+        const term = iconTerm(S, ded, leaf);
+        if (!term) continue;
+        let value = D.evalRule(leaf, s, ctx, null);
+        const reduced = D.evalRule(leaf, s, ctx, { counting: false });
+        const mine = tiles.map((t, i) => [t, i]).filter(([t]) => t.state === 'found' && heldSet.has(t.fact));
+        const tilesFor = term.kind === 'marked' ? mine.filter(([t]) => clues[t.clue] && clues[t.clue].marked === true).map(([, i]) => i)
+            : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
+        const item = { term, value, byCount: value !== 'U' && value !== reduced, tiles: tilesFor };
+        if (value === 'F') {
+            if (term.kind === 'not') item.brokeBy = tilesFor.slice();
+            else if (term.kind === 'has') {
+                const y = (ded.slots || []).find((z) => z.id === clues[term.clue].slot);
+                item.brokeBy = y && y.perSuspect === 'exactlyOne' ? mine.filter(([t]) => t.slot === y.id && t.clue !== term.clue).map(([, i]) => i) : [];
+            }
+        }
+        out.push(item);
+    }
+    return out;
+}
+
+function buildStrip({ a, s, sx, tiles, keyLines, lineOf, profileById, lastVerdicts, ctxNow }) {
+    const { ded, S, intel, cv, nouns, held } = a;
+    const live = !!isObj(lastVerdicts[s]) && typeof lastVerdicts[s].outcome === 'string';
+    const outcome = live ? lastVerdicts[s].outcome : (isObj(cv.outcomes) && typeof cv.outcomes[s] === 'string' ? cv.outcomes[s] : null);
+    if (!['right_guilty', 'wrong_guilty', 'missed_guilty', 'right_clear'].includes(outcome)) return null;
+    const lv = live ? lastVerdicts[s] : null;
+    const heldSet = live && Array.isArray(lv.heldAtCall) ? new Set(lv.heldAtCall) : held;
+    const saved = readMark(a.g, s);
+    const pick = saved && saved.mark === 'guilty' && saved.profile && profileById[saved.profile] ? saved.profile : null;
+    const stamp = { badge: outcome === 'right_guilty' || outcome === 'right_clear' ? 'tick' : 'cross', noun: outcome === 'right_guilty' || outcome === 'missed_guilty' ? nouns.guilty : nouns.clear };
+    const res = { outcome, stamp, line: null, case: null, leaves: [], tide: [], live, heldNow: !live, text: null, lines: null };
+    if (live && Array.isArray(lv.doomEntries)) res.tide = lv.doomEntries.filter((e) => isObj(e)).map((e) => ({ amount: e.amount, reason: e.reason || '', level: e.level }));
+    const tri = (p) => triLeaves(a, s, tiles, p.rule, heldSet);
+    const broken = () => D.brokenClause(s, heldSet, ded, intel).filter((e) => e.leaves.length);
+    const leavesOfBroken = (entries) => {
+        const out = [];
+        for (const e of entries) {
+            const p = profileById[e.profile];
+            for (const l of tri({ rule: { all: e.leaves.length ? e.leaves : [p.rule] } })) {
+                if (!out.some((o) => JSON.stringify(o.term) === JSON.stringify(l.term))) out.push(l);
+            }
+        }
+        return out;
+    };
+    const fitsNow = (p) => D.evalRule(p.rule, s, D.buildContext(heldSet, ded, intel), { counting: false }) === 'T';
+    const profiles = ded.profiles || [];
+
+    if (outcome === 'wrong_guilty') {
+        const entries = broken();
+        if (entries.length) {
+            const chosen = (pick && entries.find((e) => e.profile === pick)) || (entries.length === 1 ? entries[0] : null);
+            res.case = 'a';
+            res.line = chosen ? lineOf(chosen.profile) : null;
+            res.leaves = leavesOfBroken(chosen ? [chosen] : entries);
+        } else if (pick) {
+            res.case = 'b'; res.line = lineOf(pick); res.leaves = tri(profileById[pick]);
+        } else if (profiles.length === 1) {
+            res.case = 'c'; res.line = lineOf(profiles[0].id); res.leaves = tri(profiles[0]);
+        } else {
+            res.case = 'd'; res.text = S.noneFit;
+        }
+    } else if (outcome === 'missed_guilty') {
+        const tp = live && isObj(lv.truth) && profileById[lv.truth.profile] ? profileById[lv.truth.profile] : null;
+        if (tp) {
+            res.line = lineOf(tp.id); res.leaves = tri(tp);
+        } else if (live) {
+            if (Number.isInteger(ded.guiltyCount)) res.text = fillString(S.settledByCount, { k: ded.guiltyCount });
+        } else {
+            // after a reload the profile is unknown: the lines their found tiles do not rule out
+            const open = profiles.filter((p) => D.evalRule(p.rule, s, D.buildContext(heldSet, ded, intel), null) !== 'F');
+            res.lines = open.map((p) => ({ line: lineOf(p.id), leaves: tri(p) }));
+            if (open.length === 1) { res.line = res.lines[0].line; res.leaves = res.lines[0].leaves; }
+        }
+    } else if (outcome === 'right_guilty') {
+        const fitting = (pick && profileById[pick] && fitsNow(profileById[pick]) ? profileById[pick] : null) || profiles.find(fitsNow) || null;
+        const m = fitting ? null : D.matchedClause(s, heldSet, ded, intel);
+        if (fitting) {
+            res.line = lineOf(fitting.id); res.leaves = tri(fitting);
+        } else if (m) {
+            res.line = lineOf(m.profile); res.leaves = tri(profileById[m.profile]);
+        } else if (D.evaluateAll(heldSet, ded, intel)[s].decidedBy === 'count') {
+            res.case = 'count';
+            res.text = Number.isInteger(ded.guiltyCount) ? fillString(S.settledByCount, { k: ded.guiltyCount }) : S.settledByCountPlain;
+        } else {
+            res.case = 'e'; res.text = S.noLineComplete;
+            if (pick) { res.line = lineOf(pick); res.leaves = tri(profileById[pick]); }
+        }
+    } else {
+        const entries = broken();
+        res.leaves = leavesOfBroken(entries);
+        if (entries.length === 1) res.line = lineOf(entries[0].profile);
+    }
+    return res;
 }
