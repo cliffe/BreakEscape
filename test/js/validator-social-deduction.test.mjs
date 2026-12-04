@@ -2198,14 +2198,14 @@ test('DL46: allowEarly suspects are not counted; a cascade (picked box yields th
 });
 
 // M-2: the default PICK_BASELINE rows are found and read on the real scenarios (full checkout only)
-test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, () => {
+test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, (t) => {
   const paths = ['eh_lodge', 'test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
-  if (!paths.every((p) => existsSync(p))) return; // sparse checkout: the lodge is not here
+  if (!paths.every((p) => existsSync(p))) return t.skip('sparse checkout: the lodge is not here');
   const out = rubyEval(`
     D = ValidateSocial::Deduction
     res = ${JSON.stringify(paths)}.map do |p|
       j = render_erb_to_json(p)
-      ctx = ValidateSocial::Context.new(json: j, repo_root: Dir.pwd, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(p))
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(p))
       d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
       iss = D.dl46(d)
       { row: D::PICK_BASELINE.key?(d.suspects.sort), same: D::PICK_BASELINE[d.suspects.sort] == D.pick_verdicts(d),
@@ -2230,5 +2230,25 @@ test('DL46: facts_at restores d.memo[:walking_pick], nested or not', { skip }, (
       D.facts_at(d, D.opening(d)[:rooms], [], pick: false)
       puts JSON.generate(after_pick: after_pick, nested: d.memo[:walking_pick])`);
     assert.deepEqual(out, { after_pick: null, nested: true });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+// m-C: a pick walk leaves DL8's d.memo[:lures_landable] alone
+test('DL46: the pick walk does not write d.memo[:lures_landable]', { skip }, () => {
+  const [tmp] = tempCopy('good');
+  try {
+    const j = pickCase(lureCase('guest_mail'));
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      D.opening_facts(d)
+      plain = Marshal.load(Marshal.dump(d.memo[:lures_landable] || {})).transform_values(&:to_a)
+      D.opening_facts(d, pick: true)
+      after = (d.memo[:lures_landable] || {}).transform_values(&:to_a)
+      puts JSON.generate(plain: plain, after: after, landed: plain.values.flatten.size)`);
+    assert.deepEqual(out.after, out.plain);
+    assert.ok(out.landed > 0, 'the plain walk lands a lure, so the check is not vacuous');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
