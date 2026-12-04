@@ -1,7 +1,37 @@
 # CA R5 C1 (Brightwell: ca01, ca07, ca13) — handover
 
 Branch `fix/ca-r5-c1`, worktree `.claude/worktrees/b-ca-r5-c1`, port 3449, from main 81af10b9ae.
-Status: **analysis complete, no content edits applied yet.** This note is execution-ready; a fresh agent should apply, test, proof, commit. I stopped at the 150k context guard after mapping the pipeline and designing every C1 fix.
+
+## PROGRESS (agent 2, stopped at context guard mid-ca01)
+Commits on branch (newest last):
+- `dd9ed657e3` ca13: window copy matches behaviour, narrow deepfake conceptPanel (both shells).
+- `9539fc8924` ca07: fixture note (no scenario change needed, see below).
+- `16261770b3` ca01 DEFEND+SOURCE only (e1/defend.json + ca01_invoice_fraud_defend erb regen).
+- `145d70160a` ca13: sync e13/defend.json conceptPanel fragment to the A1 shell copy (office-kit twin parity - the A1 edit to the ca13 defend shell MUST be mirrored in e13/defend.json or test/js/social-awareness-office-kit.test.mjs fails tests 22 and 36). Office-kit now 90/90.
+
+TEST STATE (on 145d70160a): ca-debrief-skip-path 3 pass/1 skip; social-awareness-office-kit 90/90; test_proof5.py 3 OK; validator 0-err on ca13 (both), ca01 defend. bin/test-js and mapping drift NOT yet run.
+
+KEY GOTCHA for the full-erb mirror: ca13 conceptPanel "Where the fakes came from" is single-sourced in e13/defend.json; the ca01 equivalent fragment is e1/defend.json (already edited). When you mirror ca01 into the FULL erb, you are NOT changing any conceptPanel, so no fragment resync is needed for ca01 - but DO re-run office-kit after, to be safe.
+
+DONE:
+- ca13 (dd9ed657e3): full erb window copy at `assistant.intro` now "Once you've checked or sent the draft, close the window with the X." (was false "The window closes once..."). A1 narrowed in BOTH shells (defend l488 / full l524): "...so when a message asks you to move money, send data or sign in, check another way." ca13 defend validates 0 err, full 0 err. "counted twice"/"Also ticked" copy does NOT exist anywhere (engine or shells, main included) -> that F2/m sub-part already resolved. "Read the summary" (stepAwayGo) showing summary content is ENGINE behaviour (step-away beat, episode-model.js), not content -> report/verify live. ca13 P1 (Q4) left as instructed.
+- ca07 (9539fc8924): O2/A1 + P1 ALREADY SATISFIED in current copy. conceptPanel entries "Ringing back" and "What the call bought" are already conditioned on `kit_ca07_call_choice` (ringback / pay|silent); world outcomes exist (full erb ~l1312-1320). On the skip path the only "voicemail" the debrief renders is the generic mondayCard ("If a call or voicemail asks for money...") = correct take-home, must NOT be gated. Engine stores NO voicemail-heard global (triage-kinds.js: no play count/player_state). So I left ca07 scenario copy UNCHANGED and only updated test/fixtures/ca_debrief_claims.json: repointed `requires` to `globalVars.kit_ca07_call_choice`, rewrote the pending note to record this. ca07 "m" sub-parts (result card, write-half tick on SEND, keep-Verify-across-switches) are all ENGINE/E3 lane (no resultCard key in engine; mail-composer is E3) -> report, do not add.
+- ca01 DEFEND+SOURCE (16261770b3) via e1/defend.json -> gen_e1_shells.py -> copied back erb+mission (byte-identical generator confirmed). Applied: A2 (verdictPoints {report:30} on the 3 genuine items e1_harlow_invoice/e1_po_pennine/e1_bank_confirmed; set.genuineCopy {reportCostOnlyWhenMarkedDown, costReport}; set.labels.reportScoredLess; set.bands); brief + _defendOnly.brief reworded to ca08 pattern + "Seven messages"/"seven messages"; P1/O3 new phish `e1_harlow_bank_change` (13:45) appended after e1_bank_confirmed. Validator 0 err, test_proof5.py OK (3 tests). A/B forms finance_form_a/b left unchanged per BE0 ruling.
+
+LEFT (next agent, fresh context):
+1. **ca01 FULL erb mirror** (parity). `scenarios/ca01_invoice_fraud/scenario.json.erb` is handAuthored (generators skip it) and still has the OLD set. Hand-mirror the SAME e1_payments_inbox edits made in e1/defend.json: (a) set `brief` l113ish: "Six messages"->"Seven messages" + swap the cost clause to "...always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first." (b) add set `genuineCopy`/`labels`/`bands` blocks (copy verbatim from e1/defend.json set head, now after `"glossary": "closed",`). (c) add `"verdictPoints": { "report": 30 },` as first line of truth on the 3 genuine items. (d) append the `e1_harlow_bank_change` message (verbatim from e1/defend.json) as the LAST message of e1_payments_inbox. DO NOT touch the keyMessage mapping `e1_lookalike_bank: kit_key_caught`. Also check the full erb's own `_defendOnly`-equivalent/attack brief that says "six" if any. Then validate `--strict-social --no-graph --skip-ink`, restore any other scenarios' graphs.
+2. **test_ca01_panel** (handAuthored tier O test fixture, also carries e1_payments_inbox): decide leave vs mirror. Recommend LEAVE (it is a frozen panel test fixture) and note; if the office-kit test fails because of it, revisit.
+3. **ca01 m**: `bands` added to defend set (and must be added to full in step 1). The "68%"/"read-right" label: LIVE-CHECK on main (debrief-view.js:49,511) whether the bare % is already labelled; if yes record done. "stale objectives after kiosk closes": LIVE-CHECK, engine/E1 lane -> report not fix. ca01 tab title (Q6): SKIP (owner).
+4. **ca01 F4** (voiced kit bark, Brightwell staff agnieszka_duda/gwen_pritchard, host Adaeze): LAST, only if budget. Edit `office_kits/brightwell_foods.json` set-piece/staff bark SOURCE -> regen -> apply_training_room.py --kit -> --rebuild-ledger ca01. New spoken line -> list for voicing, npc-dialog-review first. STILL UNDONE.
+
+TESTS STILL TO RUN before final hash: `node --test test/js/social-awareness-office-kit.test.mjs` (office-kit; do NOT edit the pins fixture), `node --test test/js/ca-debrief-skip-path.test.mjs` (currently PASSES: 3 pass, 1 skipped), `bin/test-js` (background, counts), `ruby tools/check_mapping_index_drift.rb main` (only if an eventMapping was added - none yet), ca01 ink routes ONLY if full-erb mirror touches ink (it should not). Validator already clean on ca13 (both) and ca01 defend.
+
+LIVE PROOFS: none run yet. Keyless :3449, BE_SPRITE=female_office_worker_v2, headless, throttleFps(20), drivers tools/playtest/ca0_proofs/. Prove: ca01 new 7th message + report-scores-less debrief line; ca13 window closes only via X.
+
+Original execution-ready analysis below (still valid reference).
+
+---
+Status (agent 1): **analysis complete, no content edits applied yet.** This note is execution-ready; a fresh agent should apply, test, proof, commit. I stopped at the 150k context guard after mapping the pipeline and designing every C1 fix.
 
 ## Scope (from CA_R5_FIX_PLAN.md C1). DO all rows EXCEPT:
 - ca13 P1 (Graham beat) — waits on owner Q4. NOTE only.
