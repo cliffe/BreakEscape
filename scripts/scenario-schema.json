@@ -5323,7 +5323,8 @@
             },
             "evidence": {
               "type": ["object", "array"],
-              "description": "Server-evidence spec (lib/break_escape/server_evidence.rb): records only the server writes, such as { \"roomUnlocked\": \"vault\" }, an array of specs (all must hold) or { \"anyOf\": [...] }. The kinds and their rules are checked by the validator, not by this schema."
+              "x-id-map": false,
+              "description": "SERVER_TRUST_FIX_PLAN.md S1/S3, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before it accepts the conclusion. Same grammar as a task's completeRequires: one kind key ({ \"roomUnlocked\": \"vault\" }), a list (all), or { \"anyOf\": [...] }. While unmet, POST /conclude refuses and the score is held at 99. Every listed record must be on every honest route."
             }
           },
           "additionalProperties": false
