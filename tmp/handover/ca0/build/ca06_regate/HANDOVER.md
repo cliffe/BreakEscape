@@ -1,0 +1,3 @@
+# ca06 re-gate fixes (branch fix/ca06-regate)
+Done: new local tell new_number_claims_known (flagChips/tellStrings/skillNames, chipsOmit on other 5 items) on ca06 + defend twin; step-away cue names the west wall; locked aim parking_notice_aim/task read_parking_notice (unlock on episode_step_away, complete on kit_ca06_done, skip at debrief), mappings appended last on Chidi; conceptPanel gated on kit_key_caught !== true; "no new permit scheme" reworded; "email" -> "message" in ca06 briefs.
+Left: 76% vs stored 100, pretext clears permit slot, no QR outcome for Kaylee, "caught 0 of 1" (engine string, debrief-view.js weakestTell template).

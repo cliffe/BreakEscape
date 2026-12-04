@@ -75,8 +75,7 @@
           "taskId": "read_parking_notice",
           "title": "Read the parking notice on the west wall of the training room",
           "type": "manual",
-          "status": "locked",
-          "optional": true
+          "status": "locked"
         }
       ]
     }
@@ -186,6 +185,9 @@
         ],
         "flagChips": {
           "new_number_claims_known": "Someone I know is texting from a number I haven't saved"
+        },
+        "skillNames": {
+          "new_number_claims_known": "Spotting a new number"
         },
         "tellStrings": {
           "new_number_claims_known": "A colleague you know is writing from a number you haven't saved, and asking you for something"
@@ -984,6 +986,12 @@
               "condition": "value === true && globalVars.kit_ca06_out === true",
               "onceOnly": true,
               "completeTask": "read_parking_notice"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
+              "onceOnly": true,
+              "skipTask": "read_parking_notice"
             }
           ]
         },
