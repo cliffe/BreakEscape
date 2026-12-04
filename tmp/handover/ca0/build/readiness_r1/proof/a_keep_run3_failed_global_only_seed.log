@@ -1,0 +1,9 @@
+STEP mission concluded, no success screen yet PASS {"concluded":false}
+STEP debrief on screen PASS {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Task Complete: ✓ Sort the PA's inbox. O"}
+STEP warning is up with CA copy FAIL {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Training kiosk: A touch-screen training kiosk for the Merrin & Sallow training. That's this one finished. Task Complete: ✓ Sort the PA's inbox. Objective Complete!: 🏆 Cover the P"}
+STEP success screen still held behind it PASS {}
+STEP warning gone, no success screen, panel button present FAIL {}
+STEP conversation with Thandiwe opened PASS {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Thandiwe Moyo × Thandiwe Moyo Money, in a hurry, or kept from finance? Ring her"}
+STEP still no success screen after the chat PASS {}
+STEP success screen shows after End the episode FAIL {"t":"Objectives ✓ Send the email in Catherine's name ✓ Send your email to the PA ✓ Cover the PA's inbox ✓ Sort the PA's inbox Thandiwe Moyo"}
+ERRS []

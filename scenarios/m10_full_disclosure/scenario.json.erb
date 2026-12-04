@@ -2952,6 +2952,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "locked": true,
       "lockType": "rfid",
       "requires": "tg_story_lock_blast_tunnel",
+      "npcUnlockRequires": { "task": "submit_flag_1" },
       "lockedHint": "Not a badge door. It answers to their gate terminal at the forward post.",
       "connections": { "west": "forward_post", "east": "security_office" },
       "npcs": [
@@ -3068,6 +3069,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "locked": true,
       "lockType": "rfid",
       "requires": "tg_story_lock_security_office",
+      "npcUnlockRequires": { "roomReached": "blast_tunnel" },
       "connections": { "west": "blast_tunnel", "south": "workshop_floor" },
       "npcs": [
         {
@@ -3357,6 +3359,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "locked": true,
       "lockType": "rfid",
       "requires": "tg_story_lock_workshop_floor",
+      "npcUnlockRequires": { "roomReached": "security_office" },
       "connections": { "north": "security_office", "east": "power_room" },
       "npcs": [
 <% [['imran', '!globalVars.ghost_watch_on_route', true], ['imran_watched', 'globalVars.ghost_watch_on_route === true', false]].each do |iid, cond, card| %>
@@ -4064,6 +4067,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "locked": true,
       "lockType": "rfid",
       "requires": "tg_story_lock_gallery",
+      "npcUnlockRequires": [ { "task": "submit_flag_2" }, { "task": "submit_flag_3" } ],
       "connections": { "west": "server_hall", "east": "core" },
       "npcs": [
         {

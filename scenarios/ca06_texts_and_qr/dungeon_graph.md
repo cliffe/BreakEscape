@@ -2,7 +2,7 @@
 
 # ca06_texts_and_qr — Scenario Graph Reference
 
-Awareness episode E6, phone only. You're on a training day at Tarrowby Logistics. First you play the attacker: research the depot, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.
+Phone only. You're on a training day at Tarrowby Logistics. First you play the attacker: research the depot, then write one message to depot staff, as Facilities, asking them to scan a code. Then you swap seats and go through a work phone the same kind of message lands on. Only the phone is scored.
 
 ## Scenario Statistics
 

@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_ca04_host_said": true,
+  "episode_e4_exec_whaling_defend_complete": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "Both seats done"
+   ],
+   "notSaid": [
+    "went out on"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

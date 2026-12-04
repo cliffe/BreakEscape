@@ -99,6 +99,19 @@ test('defaults: a title with no body, and buttonText renames Return', () => {
     assert.equal(document.getElementById('success-screen-return').textContent, 'Back to the course');
 });
 
+test('00-2: a Cyber Aware episode says Return to episodes; other missions and an explicit buttonText are unchanged', () => {
+    window.breakEscapeConfig = { missionTitleStyle: 'ca' };
+    S.showSuccessScreen({}, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Return to episodes');
+    S._resetSuccessScreen();
+    S.showSuccessScreen({ buttonText: 'Back to the course' }, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Back to the course');
+    S._resetSuccessScreen();
+    window.breakEscapeConfig = {};
+    S.showSuccessScreen({}, syncDeps());
+    assert.equal(document.getElementById('success-screen-return').textContent, 'Return to missions');
+});
+
 test('waits while a minigame is open, then opens after a second idle', () => {
     window.MinigameFramework.currentMinigame = { id: 'episode-runner' };
     const m = manualDeps();
