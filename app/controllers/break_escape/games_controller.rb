@@ -1271,6 +1271,12 @@ module BreakEscape
           badge = @game.write_badge_swipe_denied!(target_type, target_id)
           @game.save! if badge&.stored?
         end
+        # E-NP: a lockpick at a warded lock (pickable: false) is refused with a line the client shows
+        warded = @game.warded_lockpick_refusal(target_type, target_id, method)
+        if warded
+          return render json: { success: false, reason: warded[:reason], message: warded[:message] }, status: :forbidden
+        end
+
         # Under a session the player holds at a PC that is off, or over a route that is down
         # (review R3 m1): say why, so the pad counts no attempt. Nil where that would tell the
         # player something new; those answer as any wrong code.
