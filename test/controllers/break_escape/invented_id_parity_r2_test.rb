@@ -39,6 +39,11 @@ module BreakEscape
       [response.status, response.body]
     end
 
+    def post_cred(pc_id, credential, extra = {})
+      post login_game_url(@game), params: { pc_id: pc_id, credential: credential }.merge(extra), as: :json
+      [response.status, response.body]
+    end
+
     def inventory_add(item)
       post "/break_escape/games/#{@game.id}/inventory", params: { action_type: 'add', item: item }, as: :json
       [response.status, response.body]
@@ -138,12 +143,12 @@ module BreakEscape
       assert_equal invented_from, post_login('jake_pc', from: 'no_such_pc')
       assert_equal 404, invented_from.first
       # S4b R5 m2: a credential body gets the same answers as a typed one
-      invented_cred_foothold = post_login('no_such_pc', credential: 'no_such_cred', foothold: 'no_such_foothold')
+      invented_cred_foothold = post_cred('no_such_pc', 'no_such_cred', foothold: 'no_such_foothold')
       assert_equal 404, invented_cred_foothold.first
-      assert_equal invented_cred_foothold, post_login('jake_pc', credential: 'no_such_cred', foothold: 'no_such_foothold')
-      invented_cred_from = post_login('no_such_pc', credential: 'no_such_cred', from: 'no_such_pc')
+      assert_equal invented_cred_foothold, post_cred('jake_pc', 'no_such_cred', foothold: 'no_such_foothold')
+      invented_cred_from = post_cred('no_such_pc', 'no_such_cred', from: 'no_such_pc')
       assert_equal 404, invented_cred_from.first
-      assert_equal invented_cred_from, post_login('jake_pc', credential: 'no_such_cred', from: 'no_such_pc')
+      assert_equal invented_cred_from, post_cred('jake_pc', 'no_such_cred', from: 'no_such_pc')
       assert_equal before, @game.reload.player_state, 'nothing written'
     end
 
