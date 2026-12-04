@@ -469,6 +469,10 @@ export function returnToTray(w, data) {
     return true;
 }
 
+/** A floor drop this close (tiles, from the receptacle's edge) to a receptacle that takes the item
+ *  is a "Put in" (ca16: a plain "Drop here" a few tiles from the returns tray lost the credit). */
+export const NEAR_RECEPTACLE_SNAP_TILES = 3;
+
 export function dropInventoryItem(sprite) {
     const w = window;
     const scene = w.game;
@@ -481,6 +485,16 @@ export function dropInventoryItem(sprite) {
     }
     const data = { ...(sprite.scenarioData || {}) };
     const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
+
+    // Near a receptacle that takes it: this is "Put in", not a floor drop (nearest wins)
+    if (room.objects) {
+        const tag0 = typeof data.needsTag === 'string' ? data.needsTag : null;
+        const near = receptaclesInRange(room.objects, feet, tag0, 0, NEAR_RECEPTACLE_SNAP_TILES)[0];
+        if (near) {
+            const put = putInventoryItem(sprite, near.id, { snapTiles: NEAR_RECEPTACLE_SNAP_TILES });
+            if (put) return put;
+        }
+    }
 
     // The item's own picture (see dropTextureKey). The tray element is a DOM <img>
     // with no texture, and its `type` (for a device, "usb") is often no picture at all.
@@ -628,7 +642,7 @@ export function putInventoryItem(sprite, receptacleId, deps = {}) {
     const data = sprite.scenarioData;
     const tag = typeof data.needsTag === 'string' ? data.needsTag : null;
     const feet = { x: player.body?.center?.x ?? player.x, y: player.body?.center?.y ?? player.y };
-    const target = receptaclesInRange(room.objects, feet, tag).find(r => r.id === receptacleId);
+    const target = receptaclesInRange(room.objects, feet, tag, 0, deps.snapTiles || 0).find(r => r.id === receptacleId);
     if (!target) {
         w.gameAlert?.('Too far away to put that there.', 'warning', '', 2000, { low: true, plainText: true });
         return null;
