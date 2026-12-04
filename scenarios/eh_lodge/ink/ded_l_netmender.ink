@@ -1,35 +1,34 @@
 // Eldritch Hacker lodge, "Members' Night" (LODGE_REDRESS_PLAN section 2.2, T0). The net-mender on the quay: optional flavour for
-// the harbour act. No fact, no clue, no topics: the sea, the old chapel, and one fair warning about the door (it closes behind you).
+// the harbour act. No fact, no clue: a greeting, then two topics, the tide and the old chapel. The door is told by the porch
+// notice and the handler's brief, so he leaves it alone (dialogue review R1 A2).
 // Nothing here is the only route to anything; the quay cannot be re-entered once the player is inside.
+// Resting point: hub.topics. The hub line prints only when the player comes back to him (R1 A1).
 VAR netmender_met = false
 
 === start ===
 { netmender_met: -> hub }
 ~ netmender_met = true
-Net-mender: Evening. You'll be for the chapel. Members' Night, the board says.
-Net-mender: Tide's making early tonight. It's been making early all week.
--> hub
+Net-mender: Evening. You'll be for the chapel. Members' Night, isn't it.
+-> hub.topics
 
 === hub ===
-Net-mender: Anything else? Nets don't mend themselves.
+Net-mender: Still here? Nets don't mend themselves.
+-> topics
+
+= topics
 + [What's the tide doing?] -> tide
 + [Tell me about the chapel.] -> chapel
-+ [How do I get in?] -> door
 + [I'll let you work.] -> leave
 
 === tide ===
-Net-mender: Higher than the tables say. Old folk here say it comes up to be fed. I just mend the nets.
--> hub
+Net-mender: Higher than the tables say, and making early all week. Old folk here say it comes up to be fed. I just mend the nets.
+-> hub.topics
 
 === chapel ===
 Net-mender: Seamen's chapel, once. Drowned crews are in the yard, and the sea wall has a hole under it that never quite stays dry. They call it the culvert.
 Net-mender: Society took it over. Quiet lot. Pay in cash.
--> hub
-
-=== door ===
-Net-mender: Up the steps to the big door, and in. Mind it, though: it closes behind folk and won't open outward. Say what you need to say first.
--> hub
+-> hub.topics
 
 === leave ===
 Net-mender: Mind the kerb. It's a long way down in the dark. #exit_conversation
--> hub
+-> hub.topics

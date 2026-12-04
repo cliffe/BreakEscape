@@ -28,11 +28,11 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 = topics
 + {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_menon_online} [Who moderates the forum?] -> siobhan_menon
-+ {not se_intel_lodge_oduya_online} [Does anyone else use the moderator's login?] -> siobhan_oduya
++ {not se_intel_lodge_oduya_online} [Does anyone share the forum login?] -> siobhan_oduya
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
-Siobhan Doyle: Forty members, one door system, and a volunteer who installed it from a manual in three languages.
+Siobhan Doyle: Forty members, one door system, and a volunteer who installed it himself.
 Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody will change. It's a normal Members' Night.
 -> hub.topics
 
@@ -43,7 +43,7 @@ Siobhan Doyle: A moderator's handle should be boring. That one came with the for
 -> hub.topics
 
 === siobhan_oduya ===
-Siobhan Doyle: Delphine posts her sale notices as DeepOne too. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_oduya_online
+Siobhan Doyle: Delphine posts her sale notices as DeepOne{se_intel_lodge_menon_online: too}. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_oduya_online
 ~ se_intel_lodge_oduya_online = true
 Siobhan Doyle: One login, two people. Nobody knows who wrote what. That's exactly why we don't share them.
 -> hub.topics
