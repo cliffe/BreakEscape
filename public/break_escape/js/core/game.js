@@ -261,6 +261,9 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lodge_porch', 'rooms/room_lodge_porch.json'); // eh_lodge: the porch: the chapel's west front, the one-way entry (10x10)
     this.load.tilemapTiledJSON('room_lodge_undercroft', 'rooms/room_lodge_undercroft.json'); // eh_lodge: the undercroft: wet stone, frieze, the sunken font under Dagon's post (4x2 GU, 20x10)
     this.load.tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'); // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
+    this.load.tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'); // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
+    this.load.tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'); // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
+    this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
     this.load.tilemapTiledJSON('room_se_ops', 'rooms/room_se_ops.json'); // lab_social_engineering operations: desk banks with PCs and a phone (2x2 GU; from room_qdc_open)
@@ -398,6 +401,9 @@ export function preload() {
     this.load.image('room_lodge_undercroft_w', 'tiles/rooms/room_lodge_undercroft_w.png'); // eh_lodge sheet
     this.load.image('room_lodge_undercroft_e', 'tiles/rooms/room_lodge_undercroft_e.png'); // eh_lodge sheet
     this.load.image('room_lodge_culvert', 'tiles/rooms/room_lodge_culvert.png'); // eh_lodge sheet
+    this.load.image('room_lodge_cloakroom', 'tiles/rooms/room_lodge_cloakroom.png'); // eh_lodge sheet
+    this.load.image('room_lodge_vestry', 'tiles/rooms/room_lodge_vestry.png'); // eh_lodge sheet
+    this.load.image('room_lodge_sea_steps', 'tiles/rooms/room_lodge_sea_steps.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)
     this.load.image('room_se_charcoal', 'tiles/rooms/room_se_charcoal.png'); // lab_social_engineering: Tarnside teal wall line, charcoal carpet (blue team)
@@ -469,6 +475,18 @@ export function preload() {
     this.load.image('clipboard1', 'objects/clipboard1.png');
     this.load.image('lodge_gb_bench1', 'objects/lodge_gb_bench1.png');
     this.load.image('lodge_gb_pedestal1', 'objects/lodge_gb_pedestal1.png');
+    this.load.image('lodge_gb_cask1', 'objects/lodge_gb_cask1.png');
+    this.load.image('lodge_gb_mooring1', 'objects/lodge_gb_mooring1.png');
+    this.load.image('lodge_gb_crate1', 'objects/lodge_gb_crate1.png');
+    this.load.image('lodge_gb_umbrella1', 'objects/lodge_gb_umbrella1.png');
+    this.load.image('lodge_gb_cane1', 'objects/lodge_gb_cane1.png');
+    this.load.image('lodge_gb_pot1', 'objects/lodge_gb_pot1.png');
+    this.load.image('lodge_gb_tidepost1', 'objects/lodge_gb_tidepost1.png');
+    this.load.image('lodge_gb_bellpull1', 'objects/lodge_gb_bellpull1.png');
+    this.load.image('lodge_gb_coat1', 'objects/lodge_gb_coat1.png');
+    this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
+    this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
+    this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite

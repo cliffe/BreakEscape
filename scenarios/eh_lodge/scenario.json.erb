@@ -116,9 +116,9 @@
   },
   <%# LODGE_REDRESS_PLAN T0: a reload resumes in the foyer once the player is inside (lodge_inside, set on entering the foyer through the one-way porch
       door), in the vestry once they have gone below; a KO respawns at the same two places (E-SP: the last entry whose global holds wins). The foyer
-      point is two tiles in from the S door, clear of the lane and Gwen's frame; the vestry point is the old checkpoint. %>
+      point is the brass medallion on the open floor mid-room (5.0, 4.8): clear of the raffle drum and Quayle's stand point (2.5, 5.95), which the old point (2.0, 6.0) sat 0.5 tile from, of the S door lane and of Gwen's frame; the vestry point is the old checkpoint. %>
   "resumeSpawn": [
-    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
     { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
   ],
 <% if fb_regen %>  "playerRegen": { <%= fb_regen.map { |k, v| %Q("#{k}": #{v}) }.join(', ') %> },
@@ -370,6 +370,15 @@
           "position": { "x": 16.5, "y": 4.5 },
           "sprite": "notes",
           "observations": "Pipe dottle, knocked out on the cobbles under the lodge's terrace wall. Still warm, with a sweet cherry-tobacco smell. Somebody up there smokes a pipe."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_quay_tidepost",
+          "name": "Harbour tide post",
+          "takeable": false,
+          "position": "as-type:lodge_gb_tidepost",
+          "sprite": "lodge_gb_tidepost1",
+          "observations": "The harbour's tide post: feet painted in white bars up the weathered timber, the high-water mark in red. The weed on it is already above the second bar, and the water is still coming up the steps below the quay."
         }
       ]
     },
@@ -402,6 +411,15 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "SALTGATE SOCIETY. MEMBERS' NIGHT.\n\nGuest lecture at nine: \"The Harbour and Its Dead\". Visitors by invitation.\n\nThe great door closes behind members at the bell, and does not open outward."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_porch_bellpull",
+          "name": "Bell-pull",
+          "takeable": false,
+          "position": "as-type:lodge_gb_bellpull",
+          "sprite": "lodge_gb_bellpull1",
+          "observations": "A braided bell-pull beside the great door, its brass grip worn bright by hands. Somewhere inside a bell answers when it is pulled; nobody comes to this door."
         }
       ]
     },
@@ -2734,7 +2752,9 @@
       ]
     },
     "lodge_cloakroom": {
-      "type": "room_archive_1x2gu",
+      <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
+          the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
+      "type": "room_lodge_cloakroom",
       "lighting": {
         "mode": "motion"
       },
@@ -2759,13 +2779,14 @@
           "id": "lodge_coat_rail",
           "name": "Coat rail",
           "takeable": false,
-          "position": "as-type:filing_cabinet",
+          "position": "as-type:coat_stand",
           "observations": "Members' coats on numbered hooks.",
           "sprite": "coat_stand1"
         },
         {
           "type": "cable",
           "id": "lodge_fav_cane",
+          "sprite": "lodge_gb_cane1",
           "onPickup": {
             "setVariable": {
               "lodge_got_cane": true
@@ -2773,12 +2794,13 @@
           },
           "name": "Cane",
           "takeable": true,
-          "position": "as-type:filing_cabinet",
+          "position": "as-type:lodge_gb_cane",
           "observations": "A walking cane with a brass head."
         },
         {
           "type": "cable",
           "id": "lodge_fav_cable",
+          "sprite": "cable",
           "onPickup": {
             "setVariable": {
               "lodge_got_cable": true
@@ -2786,13 +2808,13 @@
           },
           "name": "Projector cable",
           "takeable": true,
-          "position": "as-type:office-misc-cup",
+          "position": "as-type:cable",
           "observations": "A spare projector cable, left in a coat pocket."
         },
         {
           "type": "bag",
           "id": "lodge_fav_umbrella",
-          "sprite": "bag2",
+          "sprite": "lodge_gb_umbrella1",
           "onPickup": {
             "setVariable": {
               "lodge_got_umbrella": true
@@ -2800,7 +2822,7 @@
           },
           "name": "Umbrella",
           "takeable": true,
-          "position": "as-type:filing_cabinet",
+          "position": "as-type:lodge_gb_umbrella",
           "observations": "A furled umbrella with something tucked in the folds."
         },
         {
@@ -2815,7 +2837,7 @@
           },
           "name": "Tobacco tin",
           "takeable": true,
-          "position": "as-type:office-misc-lamp",
+          "position": "as-type:qdc_collection_tin",
           "observations": "A dented tobacco tin."
         },
         {
@@ -2829,13 +2851,14 @@
           },
           "name": "Notebook",
           "takeable": true,
-          "position": "as-type:notes",
+          "position": "as-type:notes_notebook",
           "observations": "A notebook of handwritten transcriptions."
         }
       ]
     },
     "lodge_vestry": {
-      "type": "room_closet",
+      <%# T0: room_lodge_vestry (10x10, cold flags). The Robing chest draws as the robing press (plan_chest2), the Codex lectern has its own slot, the reader display sits on the west wall. %>
+      "type": "room_lodge_vestry",
       "lighting": {
         "mode": "motion",
         "ambient": "#a8b0c0",
@@ -2913,8 +2936,8 @@
           "name": "Reader display",
           "takeable": false,
           "position": {
-            "x": 2.6,
-            "y": 5.4
+            "x": 0.6,
+            "y": 3.3
           },
           "observations": "The reader's small display.",
           "observationVariants": [
@@ -2938,9 +2961,9 @@
           "id": "lodge_robing_chest",
           "name": "Robing chest",
           "takeable": false,
-          "position": "as-type:safe",
+          "position": "as-type:plan_chest",
           "observations": "A chest of officers' robes.",
-          "sprite": "safe4",
+          "sprite": "plan_chest2",
           "locked": false,
           "contents": [
             {
@@ -2958,7 +2981,7 @@
           "id": "lodge_codex_lectern",
           "name": "Codex lectern",
           "takeable": false,
-          "position": "as-type:spooky-candles",
+          "position": "as-type:lectern",
           "observations": "A lectern holding the Codex, the chapel's old book of Dagon.",
           "sprite": "lectern1",
           "readable": true,
@@ -2974,8 +2997,9 @@
       ]
     },
     "lodge_sea_steps": {
-      <%# L7: a room_closet (10x10), not the 5x6 small room, so the loop terrace - sea steps - undercroft - vestry - hall - bar - terrace lays out with every door pair aligned (check_door_alignment.py); the BFS places the undercroft above the bar. %>
-      "type": "room_closet",
+      <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
+          - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
+      "type": "room_lodge_sea_steps",
       "lighting": {
         "mode": "motion",
         "panels": false,
@@ -3113,7 +3137,7 @@
         "east": "lodge_culvert"
       },
       <%# L7 (plan 3, 10.2). Ten hidden hostiles, named by role (DL32(b)), every one `initiallyHidden` and revealed only by a `stakes.onClose` row at Finish.
-          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands in the far corner, (7.0, 7.6), at least 4 tiles from the hooks, the font and the gate (live run 3: reading hook B woke it), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
+          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands at the room's centre, dagon_post (10, 6), on the font (every tier's tier_post), at least 7 tiles from the hooks and the gate (live run 3: reading hook B woke it, in the old 10x10 room), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
           figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
           per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
           male_spy_v2 for the Dreamer (A1), tinted and made see-through by spriteStyle, until the art lands. blockedBy is lodge_ward_up, a client-writable mirror
@@ -3304,7 +3328,7 @@
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 4.0 },
-          "sprite": "m10_coat_hooks1",
+          "sprite": "lodge_gb_robe1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
             { "condition": "globalVars.deduction_outcome_ded_l_quayle === \"right_guilty\"", "value": "A robe hangs unworn on the hook, still creased from the cupboard. Whoever owned it is not here." }
@@ -3316,7 +3340,7 @@
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 6.0 },
-          "sprite": "m10_coat_hooks1",
+          "sprite": "lodge_gb_robe1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
             { "condition": "globalVars.deduction_outcome_ded_l_oduya === \"right_guilty\"", "value": "A robe hangs unworn on the hook, still creased from the cupboard. Whoever owned it is not here." }
@@ -5186,7 +5210,7 @@ CREDITS
     ]
   },
   "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": [
-    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
     { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
   ] },
   "doom": {

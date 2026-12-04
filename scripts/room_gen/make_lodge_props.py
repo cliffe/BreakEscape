@@ -24,6 +24,9 @@ art replaces sprite for sprite (the real names, e.g. lodge_porter_desk1, stay fr
   clipboard1              clipboard_chart1 copied under a 'clipboard' base-type name (slot)
   lodge_gb_stand1         hand-drawn stick/umbrella stand (foyer and cloakroom)
   lodge_gb_rope1          hand-drawn rope coil (terrace)
+  T0 dressing (python3 make_lodge_props.py --t0): lodge_gb_cask1 (aes_drum1 as a tarred cask), lodge_gb_mooring1 (aes_bollard1
+    as an iron post), lodge_gb_crate1 (m09_crate_alpha1 without the stencil), hand-drawn lodge_gb_umbrella1, _cane1, _pot1
+    (lobster pot), _tidepost1, _bellpull1
 
 Usage: python3 scripts/room_gen/make_lodge_props.py
        python3 scripts/room_gen/register_object.py lodge_gb_porter_desk1 ...   (once)
@@ -250,6 +253,192 @@ def rope():
     print("wrote lodge_gb_rope1", c.img.size)
 
 
+# --- T0 dressing: quay, porch, cloakroom, sea steps (harbour props, the favour items) ---------
+
+def cask(h, s, v, r, g, b):
+    """aes_drum1 (a hazard drum) to a tarred oak cask: every coloured pixel to oak, the dark outline kept."""
+    if s > 0.15 and v > 0.4:
+        return hsv(27, 0.55, 0.24 + v * 0.42)
+    if s < 0.2 and v > 0.5:                      # the white label and rim: iron hoop
+        return hsv(210, 0.12, 0.28 + v * 0.3)
+    return None
+
+
+def mooring(h, s, v, r, g, b):
+    """aes_bollard1 (yellow and black traffic bollard) to a dark iron mooring post."""
+    if v > 0.35:
+        return hsv(212, 0.14, 0.20 + v * 0.30)
+    return None
+
+
+def plain_crate():
+    """m09_crate_alpha1 with the ALPHA stencil painted out: a plain slatted harbour crate."""
+    im = Image.open(OBJ / "m09_crate_alpha1.png").convert("RGBA")
+    px = im.load()
+    for y in range(8, 17):                       # the stencil sits on a lighter panel: paint the letters in its colour
+        for x in range(4, im.width - 4):
+            r, g, b, a = px[x, y]
+            if a and r < 60 and g < 60:
+                px[x, y] = (196, 152, 100, 255)
+    im.save(OBJ / "lodge_gb_crate1.png")
+    print("wrote lodge_gb_crate1", im.size)
+
+
+def umbrella():
+    """A furled black umbrella with a brass band and a crook handle, 10 x 30 (the Umbrella favour)."""
+    w, h = 10, 30
+    c = Canvas(w, h)
+    out, cloth, cloth_l, brass = (24, 24, 30), (52, 54, 66), (86, 90, 108), (196, 160, 74)
+    for y, (x0, x1) in enumerate(((4, 5), (3, 6), (3, 6), (2, 7), (2, 7), (2, 7), (2, 7), (3, 6), (3, 6), (4, 5))):
+        for x in range(x0, x1 + 1):
+            c.px(x, 2 + y, out if x in (x0, x1) else cloth)
+    for y in range(3, 11):
+        c.px(4, y, cloth_l)
+    c.hline(3, 6, 12, brass)                     # the tie band
+    c.rect(4, 13, 5, 23, (120, 80, 48))          # shaft
+    c.px(4, 13, out); c.px(5, 13, out)
+    for x, y in ((4, 24), (4, 25), (4, 26), (5, 27), (6, 27), (7, 26), (7, 25)):
+        c.px(x, y, (84, 56, 34))                 # the crook
+    c.px(6, 26, (120, 80, 48))
+    c.img.save(OBJ / "lodge_gb_umbrella1.png")
+    print("wrote lodge_gb_umbrella1", c.img.size)
+
+
+def cane():
+    """A walking cane lying flat, dark shaft and a brass head, 34 x 10 (the Cane favour)."""
+    w, h = 34, 10
+    c = Canvas(w, h)
+    out, wood, wood_l, brass, brass_l = (30, 20, 14), (186, 140, 86), (224, 186, 124), (196, 160, 74), (240, 214, 120)
+    c.rect(8, 5, 32, 7, out)
+    c.rect(9, 6, 31, 6, wood)
+    c.hline(10, 28, 6, wood_l)
+    c.rect(32, 5, 33, 7, (70, 70, 74))           # the ferrule
+    c.rect(1, 2, 9, 7, out)                      # the brass head
+    c.rect(2, 3, 8, 6, brass)
+    c.hline(3, 7, 3, brass_l)
+    c.rect(1, 0, 4, 3, out); c.rect(2, 1, 3, 3, brass)
+    c.hline(8, 10, 5, brass)                     # the collar
+    c.img.save(OBJ / "lodge_gb_cane1.png")
+    print("wrote lodge_gb_cane1", c.img.size)
+
+
+def lobster_pot():
+    """A wicker lobster pot, a half-barrel of slats with a funnel mouth and a rope loop, 26 x 18."""
+    w, h = 26, 18
+    c = Canvas(w, h)
+    out, wick, wick_l, wick_d, rope = (44, 30, 20), (150, 112, 64), (184, 146, 90), (104, 74, 44), (200, 176, 120)
+    rows = ((5, 20), (3, 22), (2, 23), (1, 24), (1, 24), (1, 24), (1, 24), (1, 24), (2, 23), (3, 22), (4, 21))
+    for j, (x0, x1) in enumerate(rows):
+        for x in range(x0, x1 + 1):
+            edge = x in (x0, x1) or j in (0, len(rows) - 1)
+            c.px(x, 4 + j, out if edge else (wick_d if (x + j) % 4 == 0 else (wick_l if (x - j) % 5 == 0 else wick)))
+    c.rect(10, 8, 15, 12, out)                   # the funnel mouth
+    c.rect(11, 9, 14, 11, (22, 16, 12))
+    c.hline(3, 22, 14, wick_d)                   # the lower hoop
+    for x, y in ((9, 3), (8, 2), (9, 1), (12, 0), (15, 1), (16, 2), (16, 3)):
+        c.px(x, y, rope)                         # the rope loop on top
+    c.px(12, 1, rope); c.px(13, 0, rope); c.px(14, 0, rope)
+    c.img.save(OBJ / "lodge_gb_pot1.png")
+    print("wrote lodge_gb_pot1", c.img.size)
+
+
+def tide_post():
+    """The harbour tide post: a tall weathered post with a painted gauge (a bar every foot, a red
+    mark at the high-water line) and a small lamp bracket, 14 x 48."""
+    w, h = 14, 48
+    c = Canvas(w, h)
+    out, post, post_l, white, red = (30, 22, 16), (92, 66, 44), (128, 94, 62), (222, 220, 206), (190, 52, 46)
+    c.rect(4, 2, 9, 47, out)
+    c.rect(5, 3, 8, 46, post)
+    c.rect(5, 3, 5, 46, post_l)
+    for y in range(8, 44, 6):                    # the gauge: a white tick bar every six px, longer every other
+        c.hline(2 if (y // 6) % 2 == 0 else 3, 11 if (y // 6) % 2 == 0 else 10, y, out)
+        c.hline(3 if (y // 6) % 2 == 0 else 4, 10 if (y // 6) % 2 == 0 else 9, y + 1, white)
+    c.hline(2, 11, 20, red); c.hline(2, 11, 21, red)   # the 21.13 high-water mark
+    c.rect(3, 0, 10, 2, out)                     # the cap
+    c.rect(4, 1, 9, 1, (150, 150, 140))
+    c.rect(4, 44, 9, 47, (60, 70, 74))           # the weed-stained foot
+    c.img.save(OBJ / "lodge_gb_tidepost1.png")
+    print("wrote lodge_gb_tidepost1", c.img.size)
+
+
+def bell_pull():
+    """A bell-pull: a braided rope hanging down the door-jamb ending in a brass grip, 8 x 40."""
+    w, h = 8, 40
+    c = Canvas(w, h)
+    out, rope1, rope2, brass, brass_l = (44, 34, 24), (200, 176, 120), (150, 124, 78), (196, 160, 74), (240, 214, 120)
+    c.rect(1, 0, 6, 2, brass)
+    c.hline(1, 6, 0, brass_l)
+    for y in range(3, 30):
+        c.px(3, y, out); c.px(4, y, out)
+        c.px(3 if y % 2 else 4, y, rope1)
+        c.px(4 if y % 2 else 3, y, rope2)
+    c.rect(2, 30, 5, 37, out)                    # the grip
+    c.rect(3, 31, 4, 36, brass)
+    c.hline(3, 3, 32, brass_l)
+    c.rect(2, 37, 5, 39, rope2)                  # the tassel
+    c.hline(2, 5, 39, out)
+    c.img.save(OBJ / "lodge_gb_bellpull1.png")
+    print("wrote lodge_gb_bellpull1", c.img.size)
+
+
+def hanging_garment(name, body, hood=False, trim=None):
+    """A coat or a hooded robe hanging on a brass peg, 16 x 36: hanger, shoulders, sleeves down both
+    sides, a dark opening line with three buttons (a robe: a cord and a hood), an A-line hem."""
+    w, h = 16, 36
+    c = Canvas(w, h)
+    out = (26, 20, 20)
+    dark = tuple(int(v * 0.68) for v in body)
+    light = tuple(min(255, int(v * 1.25)) for v in body)
+    brass = (196, 160, 74)
+    c.rect(7, 0, 8, 1, brass)
+    c.px(6, 2, brass); c.px(9, 2, brass)
+    for y in range(3, 35):
+        half = 4 if y < 5 else (5 if y < 9 else 5 + (y - 9) // 9)
+        x0, x1 = 8 - half - 1, 7 + half + 1
+        for x in range(x0, x1 + 1):
+            edge = x in (x0, x1) or y in (3, 34)
+            c.px(x, y, out if edge else body)
+        if y > 6:                                    # the sleeves: a shade line each side
+            c.px(x0 + 3, y, dark); c.px(x1 - 3, y, dark)
+        c.px(x0 + 1, y, light) if y > 4 and y < 33 else None
+        c.px(7, y, dark); c.px(8, y, dark)           # the opening
+    if hood:
+        for y, (x0, x1) in enumerate(((5, 10), (4, 11), (4, 11), (5, 10))):
+            for x in range(x0, x1 + 1):
+                c.px(x, 3 + y, out if x in (x0, x1) or y == 0 else dark)
+        c.rect(7, 5, 8, 6, (16, 14, 14))             # the shadowed face opening
+        for y in range(15, 18):                      # a rope cord at the waist
+            c.rect(5, y, 10, y, trim or (196, 176, 120))
+        c.px(8, 18, trim or (196, 176, 120)); c.px(8, 19, trim or (196, 176, 120))
+    else:
+        for y in (12, 18, 24):
+            c.px(8, y, brass)
+        c.hline(4, 6, 8, light)                      # a lapel
+        c.hline(9, 11, 8, light)
+    c.img.save(OBJ / f"{name}.png")
+    print("wrote", name, c.img.size)
+
+
+def garments():
+    hanging_garment("lodge_gb_coat1", (110, 76, 48))
+    hanging_garment("lodge_gb_coat2", (46, 62, 100))
+    hanging_garment("lodge_gb_coat3", (96, 102, 90))
+    hanging_garment("lodge_gb_robe1", (46, 110, 98), hood=True)
+
+
+def t0_props():
+    recolour("aes_drum1", "lodge_gb_cask1", cask)
+    recolour("aes_bollard1", "lodge_gb_mooring1", mooring)
+    plain_crate()
+    umbrella()
+    cane()
+    lobster_pot()
+    tide_post()
+    bell_pull()
+    garments()
+
+
 def main():
     recolour("reception_counter1", "lodge_gb_porter_desk1", porter_desk)
     recolour("lecture_seat_row1", "lodge_gb_pew_row1", pews)
@@ -272,4 +461,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--t0" in sys.argv:
+        t0_props()
+    else:
+        main()

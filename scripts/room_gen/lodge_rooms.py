@@ -144,9 +144,9 @@ def room_lodge_foyer():
     _slot(r, "binders1", 7.16, 3.92, table=True)                  # lever item
     _slot(r, "book1", 8.16, 3.92, table=True)                     # lever item
     _slot(r, "safe2", 8.2, 5.4)                                  # Key safe
-    _deco(r, "lodge_gb_coat_hooks1", 291, 168)
+    _deco(r, "lodge_gb_coat2", 291, 168)
     _deco(r, "lodge_gb_stand1", 264, 214)                        # umbrella stand by the E door side
-    _deco(r, "lodge_gb_coat_hooks1", 14, 200)
+    _deco(r, "lodge_gb_coat1", 14, 200)
     # south row: the accepts objects and the portal desk
     # T0: the porch now lies below the foyer and overdraws its y >= 256 rows, so this row stands one tile higher
     # (every foot at or above y 256); the accepts objects' useFrom dy rose by the same tile (the stand points are unchanged)
@@ -308,9 +308,9 @@ def room_lodge_terrace():
     _slot(r, "notes5", 4.0, 5.0)                                 # Smokers' bench (sprite lodge_gb_bench1)
     # the sea edge
     _deco(r, "lodge_gb_rope1", 236, 240)
-    _solid(r, "aes_bollard1", 272, 238, inset=1, depth=6)
-    _solid(r, "m10_kit_crate1", 40, 246, inset=2, depth=8)
-    _solid(r, "m09_crate_alpha1", 78, 250, inset=2, depth=8)
+    _solid(r, "lodge_gb_mooring1", 272, 238, inset=1, depth=6)
+    _solid(r, "lodge_gb_crate1", 40, 246, inset=2, depth=8)
+    _solid(r, "lodge_gb_crate1", 78, 250, inset=2, depth=8)
     return _build(r, "room_lodge_terrace")
 
 
@@ -353,27 +353,37 @@ def room_lodge_quay():
     4x2 GU (20x10) the harbour quay (lodge_quay, the start room; T0 of the redress): wet cobbles
     under a tarred harbour wall (N), a granite kerb along the south edge with the black water
     beyond (an invisible collision strip keeps the player on the cobbles; the three hulls are on
-    the sheet), bollards along the kerb, lobster pots and crates by the harbour wall, two lamps.
+    the sheet), iron mooring posts along the kerb, the harbour tide post by the start, lobster pots
+    and a stack of plain crates and a cask by the harbour wall, a coil of rope, two lamps.
     The briefing call rings here (the handler is a phone contact registered with this room).
     The net-mender patrols the kerb walk. Pipe dottle (a notes slot) lies at the east end under
     the lodge's terrace wall. Door: N to the porch (left corner x 32-64, y 64-118 bare). Nothing
     is south. The east end (x 548-608, y 64-118) is kept bare for the boathouse door (T3).
-    Slots: notes1 (the dottle).
+    The player starts at about (3.0, 6.0) = (96, 192): the pots stand west of it (x <= 76), the tide
+    post east of it.
+    Slots: notes1 (the dottle), lodge_gb_tidepost1 (the tide post).
     """
     r = G._Uni()
     # back wall: harbour lamps
     _deco(r, "outdoor-lamp1", 232, 18)
     _deco(r, "outdoor-lamp2", 452, 16)
-    # the kerb: bollards and the water's edge (collision from y 244 down, the whole quay width)
-    for x in (130, 280, 430):
-        _solid(r, "aes_bollard1", x, 216, inset=1, depth=6)
+    # the kerb: iron mooring posts and the water's edge (collision from y 244 down, the whole quay width)
+    for x in (130, 330, 470):
+        _solid(r, "lodge_gb_mooring1", x, 216, inset=1, depth=6)
     r.collision(32.0, 244.0, 576.0, 64.0)
-    # lobster pots and crates by the harbour wall (W end), a stack mid-quay
-    for x, y in ((46, 150), (62, 160), (50, 176)):
-        _solid(r, "aes_drum1", x, y, inset=2, depth=8)
-    _solid(r, "m09_crate_alpha1", 92, 168, inset=2, depth=8)
-    _solid(r, "m10_kit_crate1", 330, 176, inset=2, depth=8)
-    _deco(r, "lodge_gb_rope1", 392, 196)
+    # the harbour tide post, at the kerb a few steps from the start
+    _slot(r, "lodge_gb_tidepost1", 5.9, 5.8)                      # the tide post (sprite lodge_gb_tidepost1)
+    # lobster pots by the harbour wall (W end), a rope coil and a cask beside them
+    _solid(r, "lodge_gb_pot1", 44, 150, inset=2, depth=8)
+    _solid(r, "lodge_gb_pot1", 60, 172, inset=2, depth=8)
+    _deco(r, "lodge_gb_rope1", 42, 198)
+    _solid(r, "lodge_gb_cask1", 78, 140, inset=2, depth=8)
+    # plain crates and a cask mid-quay, a pot and a coil by the second mooring post
+    _solid(r, "lodge_gb_crate1", 300, 170, inset=2, depth=8)
+    _solid(r, "lodge_gb_crate1", 334, 176, inset=2, depth=8)
+    _solid(r, "lodge_gb_cask1", 372, 168, inset=2, depth=8)
+    _solid(r, "lodge_gb_pot1", 396, 188, inset=2, depth=8)
+    _deco(r, "lodge_gb_rope1", 436, 214)
     # pipe dottle under the terrace wall, east end
     _slot(r, "notes1", 16.5, 4.5)                                 # Pipe dottle
     return _build(r, "room_lodge_quay", "20x10_wide")
@@ -382,19 +392,100 @@ def room_lodge_quay():
 def room_lodge_porch():
     """
     2x2 GU (10x10) the porch (lodge_porch): the chapel's west front, the one-way entry. Wet flags
-    under a pointed arch; a lit notice case on the back wall, a bell-pull rope and a caged lamp
-    beside the great door. S door to the quay and N door (the gate door) to the foyer, both in the
-    left corner (x 32-64). Hidden rows y >= 256 lie under the quay's wall: nothing stands lower.
-    Slots: notes5 (the notice case).
+    under a pointed arch; a lit notice case on the back wall, the bell-pull hanging down the
+    door-jamb beside the great door (the N door in the left corner, x 32-64) and a caged lamp
+    each side, an oak and iron bench under the notice case's wall, a stick stand and a rain cask in the east
+    corner. S door to the quay and N door (the gate door) to the foyer, both in the left corner.
+    Hidden rows y >= 256 lie under the quay's wall: nothing stands lower.
+    Slots: notes5 (the notice case), lodge_gb_bellpull1 (the bell-pull).
     """
     r = G._Uni()
     _deco(r, "m10_caged_lamp1", 92, 30)
     _deco(r, "m10_caged_lamp1", 250, 30)
     _slot(r, "notes5", 4.4, 0.85)                                  # Notice case (sprite notice_board1)
-    _deco(r, "lodge_gb_rope1", 190, 40)                            # the bell-pull
-    _solid(r, "aes_bollard1", 252, 150, inset=1, depth=6)
-    _solid(r, "m09_crate_alpha1", 236, 190, inset=2, depth=8)      # a crate left by the door
+    _slot(r, "lodge_gb_bellpull1", 2.35, 0.55)                     # the bell-pull (sprite lodge_gb_bellpull1)
+    _solid(r, "lodge_gb_bench1", 150, 196, inset=2, depth=12)      # a waiting bench
+    _solid(r, "lodge_gb_cask1", 258, 136, inset=2, depth=8)        # a rain cask
+    _deco(r, "lodge_gb_stand1", 236, 100)                          # a stick and umbrella stand by the cask
     return _build(r, "room_lodge_porch")
+
+
+def room_lodge_cloakroom():
+    """
+    10x6 (3x1 GU, the stock room_archive_1x2gu's size) the cloakroom (lodge_cloakroom; no NPC; key
+    lock; motion light): pale boards and a boot mat by the W door (the foyer, lane x 32-92, y 64-118
+    bare). Back wall: a stick and umbrella stand with the Umbrella leaning on it (x 98, 116), a run
+    of four coats on their hooks (x 136-202) with the Projector cable trailing from a pocket on the
+    floor under them, and a low credenza at the east end holding the Tobacco tin and the Notebook
+    (34 px apart). An oak and iron bench mid-floor with the Cane laid on it, and a coat tree east
+    of it (the Coat rail). Hidden: nothing is south, rows to y 180 are floor.
+    Slots: coat_stand1, lodge_gb_umbrella1, lodge_gb_cane1 (on the bench), cable, qdc_collection_tin1
+    and notes_notebook1 (on the credenza).
+    """
+    r = G._Uni()
+    # back wall: the stand and its umbrella, the coats
+    _deco(r, "lodge_gb_stand1", 98, 44)
+    _slot(r, "lodge_gb_umbrella1", 3.63, 1.3)                      # the Umbrella (sprite lodge_gb_umbrella1)
+    for x, n in ((136, 1), (158, 2), (180, 3), (202, 1)):
+        _deco(r, f"lodge_gb_coat{n}", x, 22)
+    _slot(r, "cable", 4.5, 2.2)                                    # Projector cable on the floor under the coats
+    # the credenza and what is on it
+    _table(r, "lw_credenza1", 222, 34, depth=26)
+    _slot(r, "qdc_collection_tin1", 7.2, 1.0, table=True)          # Tobacco tin
+    _slot(r, "notes_notebook1", 8.25, 1.0, table=True)             # Notebook
+    # the bench and the cane
+    _table(r, "lodge_gb_bench1", 120, 112, depth=14)
+    _slot(r, "lodge_gb_cane1", 3.95, 3.55, table=True)             # the Cane (sprite lodge_gb_cane1)
+    # the coat tree
+    _slot(r, "coat_stand1", 7.85, 3.1)                             # Coat rail (sprite coat_stand1)
+    return _build(r, "room_lodge_cloakroom", "10x6_hall")
+
+
+def room_lodge_vestry():
+    """
+    2x2 GU (10x10) the vestry (lodge_vestry; biometric lock; motion light with a flicker): cold
+    flags (the NW corner x 32-64 is kept bare for the T2 belfry door), the robing press (the Robing chest, a safe with a drawer press sprite) and the Codex
+    lectern beside a candle stand on the back wall, a bell-pull from the tower, the reader's
+    log desk and the reader on the west wall, two short pews. Doors: S to the hall (left
+    corner, hidden rows), E to the undercroft (row 2, lane x 228-288 bare; the respawn checkpoint
+    (8.0, 2.5) is in it). Hidden rows y >= 256 lie under the hall: nothing stands lower.
+    Slots: plan_chest2 (the Robing chest), lectern1 (the Codex lectern), pc (the log terminal, on
+    the desk), notes1 (the reader display, sprite hq_badge_reader1).
+    """
+    r = G._Uni()
+    # back wall
+    _deco(r, "torch-1", 134, 26)
+    _slot(r, "plan_chest2", 2.25, 0.7)                            # Robing chest (sprite plan_chest2)
+    _slot(r, "lectern1", 4.65, 0.65)                               # Codex lectern (sprite lectern1)
+    _deco(r, "spooky-candles2", 190, 14)
+    _deco(r, "lodge_gb_bellpull1", 246, 20)                       # the tide bell's rope, from the tower
+    # the log desk and the reader, west wall
+    _table(r, "smalldesk1", 40, 132, depth=26)
+    _slot(r, "pc", 1.4, 4.0, table=True)                          # Vestry reader log terminal
+    _slot(r, "notes1", 0.6, 3.3)                                  # Reader display (sprite hq_badge_reader1)
+    # two short pews facing the lectern (feet y 182; a 27 px aisle between them)
+    _solid(r, "lodge_gb_pew_row1", 108, 150, inset=3, depth=12)
+    _solid(r, "lodge_gb_pew_row1", 196, 150, inset=3, depth=12)
+    return _build(r, "room_lodge_vestry")
+
+
+def room_lodge_sea_steps():
+    """
+    2x2 GU (10x10) the sea steps (lodge_sea_steps; RFID lock; motion light; no NPC and no scenario
+    object): a narrow wet stair (x 64-160, y 128-248) down to a flagged landing at the sea's edge
+    (y 248-288), the sea beyond a stone lip to the east (an invisible collision keeps the player on
+    the stone), two wall torches, an iron mooring post and a lobster pot on the landing and a
+    coil of rope. Doors: W (the terrace, row 2 lane x 32-92, y 64-118) and N (the culvert, left
+    corner x 32-64): both stay bare. No rugs, no candles, no ring.
+    """
+    r = G._Uni()
+    _deco(r, "torch-1", 112, 24)
+    _deco(r, "torch-1", 224, 24)
+    r.collision(164.0, 126.0, 124.0, 170.0)                        # the sea
+    _solid(r, "lodge_gb_mooring1", 190, 244, inset=1, depth=6)
+    _solid(r, "lodge_gb_pot1", 120, 258, inset=2, depth=8)
+    _deco(r, "lodge_gb_rope1", 78, 262)
+    return _build(r, "room_lodge_sea_steps")
 
 
 def room_lodge_undercroft():
@@ -409,8 +500,8 @@ def room_lodge_undercroft():
     """
     r = G._Uni()
     _slot(r, "notes1", 10.0, 1.0)                                  # lodge_font: the inscription plaque (sprite plaque1)
-    _slot(r, "notes5", 0.5, 4.0)                                   # Robe hook A (sprite m10_coat_hooks1)
-    _slot(r, "notes5", 0.5, 6.0)                                   # Robe hook B (sprite m10_coat_hooks1)
+    _slot(r, "notes5", 0.5, 4.0)                                   # Robe hook A (sprite lodge_gb_robe1, a hooded sea-green robe: 36 px on a 32 px slot)
+    _slot(r, "notes5", 0.5, 6.0)                                   # Robe hook B (the same sprite)
     _slot(r, "emergency-button", 15.0, 1.0)                        # Tide gate
     return _build(r, "room_lodge_undercroft", "20x10_wide")
 
@@ -425,7 +516,7 @@ def room_lodge_culvert():
     r = G._Uni()
     _slot(r, "notes1", 6.4, 2.0)                                   # The grille (sprite aes_floor_grate1)
     _deco(r, "lodge_gb_rope1", 80, 220)
-    _solid(r, "aes_drum1", 250, 210, inset=2, depth=8)
+    _solid(r, "lodge_gb_cask1", 250, 210, inset=2, depth=8)
     return _build(r, "room_lodge_culvert")
 
 
@@ -436,6 +527,9 @@ BUILDERS = {
     "room_lodge_library": room_lodge_library,
     "room_lodge_terrace": room_lodge_terrace,
     "room_lodge_office": room_lodge_office,
+    "room_lodge_cloakroom": room_lodge_cloakroom,
+    "room_lodge_vestry": room_lodge_vestry,
+    "room_lodge_sea_steps": room_lodge_sea_steps,
     "room_lodge_quay": room_lodge_quay,
     "room_lodge_porch": room_lodge_porch,
     "room_lodge_undercroft": room_lodge_undercroft,

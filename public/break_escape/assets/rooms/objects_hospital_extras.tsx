@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="715" columns="0">
+<tileset version="1.10" tiledversion="1.11.2" name="objects/hospital_extras" tilewidth="60" tileheight="60" tilecount="727" columns="0">
  <grid orientation="orthogonal" width="1" height="1"/>
  <tile id="0">
   <image source="../objects/iv_stand1.png" width="25" height="60"/>
@@ -2145,5 +2145,41 @@
  </tile>
  <tile id="724">
   <image source="../objects/lodge_gb_pedestal1.png" width="16" height="27"/>
+ </tile>
+ <tile id="725">
+  <image source="../objects/lodge_gb_cask1.png" width="17" height="24"/>
+ </tile>
+ <tile id="726">
+  <image source="../objects/lodge_gb_mooring1.png" width="10" height="24"/>
+ </tile>
+ <tile id="727">
+  <image source="../objects/lodge_gb_crate1.png" width="32" height="24"/>
+ </tile>
+ <tile id="728">
+  <image source="../objects/lodge_gb_umbrella1.png" width="10" height="30"/>
+ </tile>
+ <tile id="729">
+  <image source="../objects/lodge_gb_cane1.png" width="34" height="10"/>
+ </tile>
+ <tile id="730">
+  <image source="../objects/lodge_gb_pot1.png" width="26" height="18"/>
+ </tile>
+ <tile id="731">
+  <image source="../objects/lodge_gb_tidepost1.png" width="14" height="48"/>
+ </tile>
+ <tile id="732">
+  <image source="../objects/lodge_gb_bellpull1.png" width="8" height="40"/>
+ </tile>
+ <tile id="733">
+  <image source="../objects/lodge_gb_coat1.png" width="16" height="36"/>
+ </tile>
+ <tile id="734">
+  <image source="../objects/lodge_gb_coat2.png" width="16" height="36"/>
+ </tile>
+ <tile id="735">
+  <image source="../objects/lodge_gb_coat3.png" width="16" height="36"/>
+ </tile>
+ <tile id="736">
+  <image source="../objects/lodge_gb_robe1.png" width="16" height="36"/>
  </tile>
 </tileset>

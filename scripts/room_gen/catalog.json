@@ -6559,6 +6559,78 @@
       "w": 16,
       "h": 27,
       "gid": 1525
+    },
+    "lodge_gb_cask1": {
+      "id": 725,
+      "w": 17,
+      "h": 24,
+      "gid": 1526
+    },
+    "lodge_gb_mooring1": {
+      "id": 726,
+      "w": 10,
+      "h": 24,
+      "gid": 1527
+    },
+    "lodge_gb_crate1": {
+      "id": 727,
+      "w": 32,
+      "h": 24,
+      "gid": 1528
+    },
+    "lodge_gb_umbrella1": {
+      "id": 728,
+      "w": 10,
+      "h": 30,
+      "gid": 1529
+    },
+    "lodge_gb_cane1": {
+      "id": 729,
+      "w": 34,
+      "h": 10,
+      "gid": 1530
+    },
+    "lodge_gb_pot1": {
+      "id": 730,
+      "w": 26,
+      "h": 18,
+      "gid": 1531
+    },
+    "lodge_gb_tidepost1": {
+      "id": 731,
+      "w": 14,
+      "h": 48,
+      "gid": 1532
+    },
+    "lodge_gb_bellpull1": {
+      "id": 732,
+      "w": 8,
+      "h": 40,
+      "gid": 1533
+    },
+    "lodge_gb_coat1": {
+      "id": 733,
+      "w": 16,
+      "h": 36,
+      "gid": 1534
+    },
+    "lodge_gb_coat2": {
+      "id": 734,
+      "w": 16,
+      "h": 36,
+      "gid": 1535
+    },
+    "lodge_gb_coat3": {
+      "id": 735,
+      "w": 16,
+      "h": 36,
+      "gid": 1536
+    },
+    "lodge_gb_robe1": {
+      "id": 736,
+      "w": 16,
+      "h": 36,
+      "gid": 1537
     }
   }
 }
