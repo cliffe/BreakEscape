@@ -46,7 +46,10 @@
 #                          x/y in the new room, so use for position-free NPCs.
 #   --unlock ROOM_ID       also mark a room unlocked (the start room always is)
 #   --set name=value       set a global variable. value is parsed as JSON when it
-#                          can be (true, false, 3, "x"), else kept as a string
+#                          can be (true, false, 3, "x"), else kept as a string. An NPC
+#                          setVisible mapping on global_variable_changed:<name> with a
+#                          plain condition is applied (npcVisibility seeded, as a reload
+#                          would keep it); its bark/unlockAim etc. are not replayed.
 #   --give ITEM_ID         put a scenario item in the inventory, found by its
 #                          object id (rooms, containers, NPC itemsHeld, startItems);
 #                          the room copy is marked removed so it is not doubled
@@ -270,6 +273,37 @@ if [start_room_opt, unlock_opts, set_opts, give_opts, carry_opts, capture_opts].
       v
     end
     head_start_notes << "set #{k}=#{gv[k].inspect}"
+  end
+  # A global that is already set at load never "changes", so a `global_variable_changed:<name>`
+  # eventMapping with setVisible never fires (priya_s stayed "unknown-entity"). A real reload keeps
+  # such an NPC through player_state['npcVisibility'] (savedNpcVisibility), so seed that for each
+  # --set global. Only a plain condition (none, or `[data.]value === <literal>`) is evaluated;
+  # other effects (bark, unlockAim, needs...) are NOT replayed and are named in a warning.
+  if set_opts.any?
+    vis = (ps['npcVisibility'] ||= {})
+    each_npc = lambda do |&blk|
+      (g.scenario_data['rooms'] || {}).each_value { |rd| Array(rd['npcs']).each { |n| blk.call(n) } }
+    end
+    each_npc.call do |n|
+      Array(n['eventMappings']).each do |m|
+        pat = m['eventPattern'].to_s
+        next unless pat.start_with?('global_variable_changed:')
+        name = pat.sub('global_variable_changed:', '')
+        next unless set_opts.any? { |kv| kv.split('=', 2).first == name }
+        cond = m['condition'].to_s.strip
+        lit = cond[/\A(?:data\.)?value === (true|false|-?\d+(?:\.\d+)?|"[^"]*")\z/, 1]
+        if cond.empty? || (lit && JSON.parse(lit) == gv[name])
+          if m.key?('setVisible')
+            vis[n['id']] = (m['setVisible'] == true || m['setVisible'] == 'true')
+            head_start_notes << "npcVisibility #{n['id']}=#{vis[n['id']]} (mapping on #{name})"
+          end
+          others = m.keys - %w[eventPattern condition onceOnly setVisible cooldown maxTriggers]
+          warn "NOTE: #{n['id']} mapping on #{name} also has #{others.join(', ')}; not replayed by --set." if others.any?
+        elsif !lit
+          warn "NOTE: #{n['id']} mapping on #{name} has condition #{cond.inspect}, not evaluated by --set; its effects are not replayed."
+        end
+      end
+    end
   end
   if set_opts.any?
     # GamesController sends objectivesState to the client only when it is present, and
