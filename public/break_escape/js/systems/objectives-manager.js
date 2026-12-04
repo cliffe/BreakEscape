@@ -34,12 +34,14 @@ export class ObjectivesManager {
     this.syncTimeouts = {};   // Debounced sync timers
     this.initialized = false;
 
-    // Bounded in-memory re-send queue of enter_room completions that failed for a
-    // transient or network reason (plan section 8.3). A Set keyed by task id, so
-    // re-queuing an id is a no-op and the queue holds at most one entry per
-    // enter_room task. Never part of any sync payload (SYNC SIZE RULE).
-    this.enterRoomQueue = new Set();
-    this._drainingEnterRoomQueue = false;
+    // Bounded in-memory re-send queue of completions the server refused as
+    // `retryable` (a task's completeRequires evidence not on record yet, an
+    // enter_room route race) or that failed for a transient or network reason on an
+    // enter_room / completeRequires task (plans section 8.3 and S7). A Set keyed by
+    // task id, so re-queuing an id is a no-op and the queue holds at most one entry
+    // per task. Client-only: never part of any sync payload (SYNC SIZE RULE).
+    this.retryQueue = new Set();
+    this._drainingRetryQueue = false;
 
     this.setupEventListeners();
 
@@ -50,9 +52,9 @@ export class ObjectivesManager {
         (record?.taskId ? () => this.completeTask(record.taskId) : null));
 
       // Reconnect drain: when the browser comes back online, re-post any queued
-      // enter_room completions (the load-bearing reconnect trigger, plan section 8.3).
+      // queued completions (the load-bearing reconnect trigger, plan section 8.3).
       if (typeof window.addEventListener === 'function') {
-        window.addEventListener('online', () => this.drainEnterRoomQueue());
+        window.addEventListener('online', () => this.drainRetryQueue());
       }
     }
   }
@@ -327,6 +329,68 @@ export class ObjectivesManager {
           break;
       }
     });
+
+    this.reconcileGatedTasks();
+  }
+
+  /**
+   * Server trust S7 reload reconcile. A task with `completeRequires` is refused
+   * ('Not yet', retryable) until its evidence is on the server. If the refusal was
+   * lost with the in-memory retry queue (a reload), the mapping that completed the
+   * task is onceOnly and never fires again, so heal it here: for each active gated
+   * task, find the eventMappings whose completeTask names it and whose pattern is
+   * `global_variable_changed:<name>` with condition `value === true`, and when that
+   * global is true now, post the completion again. Reads window.gameState.globalVariables,
+   * which game.js restores from the bootstrap (savedGlobalVariables) before it
+   * initialises the objectives. Safe to call again later: completeTask is a no-op for
+   * a task that is completing or done, and the server answers a repeat idempotently.
+   * Client-only: nothing here is synced.
+   */
+  reconcileGatedTasks() {
+    const globals = window.gameState?.globalVariables;
+    if (!globals) return;
+    const gated = Object.values(this.taskIndex).filter(t => t.status === 'active' && t.completeRequires);
+    if (!gated.length) return;
+    const triggers = this._gatedTaskTriggers();
+    gated.forEach(task => {
+      const names = triggers[task.taskId] || [];
+      if (names.some(name => globals[name] === true)) {
+        console.log(`📋 Reconciled ${task.taskId}: trigger global already true`);
+        this.completeTask(task.taskId);
+      }
+    });
+  }
+
+  /**
+   * Map taskId -> trigger global names, from every eventMappings array in the scenario
+   * (NPCs sit under rooms, but this walks the whole scenario so no holder is missed).
+   * Cached. Only `global_variable_changed:<name>` patterns whose condition is
+   * `value === true` count, the shape the validator requires for a gated task.
+   */
+  _gatedTaskTriggers() {
+    if (this._gatedTriggers) return this._gatedTriggers;
+    const out = {};
+    const seen = new Set();
+    const walk = (node, depth) => {
+      if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
+      seen.add(node);
+      if (Array.isArray(node)) { node.forEach(n => walk(n, depth + 1)); return; }
+      if (Array.isArray(node.eventMappings)) {
+        node.eventMappings.forEach(m => {
+          const pat = typeof m?.eventPattern === 'string' ? m.eventPattern : '';
+          if (!pat.startsWith('global_variable_changed:')) return;
+          if (String(m.condition || '').replace(/\s+/g, '') !== 'value===true') return;
+          const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
+          ids.filter(id => typeof id === 'string').forEach(id => {
+            (out[id] = out[id] || []).push(pat.slice('global_variable_changed:'.length));
+          });
+        });
+      }
+      Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
+    };
+    walk(window.gameScenario, 0);
+    this._gatedTriggers = out;
+    return out;
   }
   
   /**
@@ -721,44 +785,54 @@ export class ObjectivesManager {
   }
 
   /**
-   * Add an enter_room completion that failed for a transient or network reason to
-   * the bounded re-send queue (plan section 8.3). Keyed by task id (a Set), so
-   * re-queuing is a no-op and the queue cannot grow per attempt. Only enter_room
-   * tasks enter it; every other task keeps its current behaviour.
+   * Add a completion the server refused as retryable, or that failed for a transient
+   * or network reason, to the bounded re-send queue (plans section 8.3 and S7). Keyed
+   * by task id (a Set), so re-queuing is a no-op and the queue cannot grow per attempt.
    */
-  enqueueEnterRoom(taskId) {
+  enqueueRetry(taskId) {
     const task = this.taskIndex[taskId];
-    if (!task || task.type !== 'enter_room') return;
-    this.enterRoomQueue.add(taskId);
+    if (!task) return;
+    this.retryQueue.add(taskId);
   }
 
   /**
-   * Re-post queued enter_room completions. Fired from the browser `online` event
-   * (the reconnect trigger) and, opportunistically, after the syncs this manager
-   * itself awaits (the enter_room pre-flush and the inline retryable re-sync).
-   * Removes each entry, then re-runs the full this.completeTask(taskId) path, so a
-   * drained completion that ends a mission still fires the end-screen and
-   * conclude-race handling. A fresh transient, a still-`retryable` enter_room refusal
-   * (R1 minor 2) or a thrown failure re-adds the id (the feed rule in completeTask);
-   * a drained entry that comes back success or a genuinely non-retryable refusal is
-   * dropped. A re-added id cannot retry forever: each drain is one completeTask run
-   * and is triggered only by the `online` event or a manager sync, never by the drain
-   * itself (re-entry guarded, so a drain-triggered sync does not recurse), so a forge
-   * stays queued without spinning. The server's already-completed branch makes a
-   * duplicate a no-op.
+   * Re-post queued completions. Fired from the browser `online` event, after a
+   * successful completeTask answer, after a successful /unlock answer (the evidence
+   * for a gated task often lands there), and after the syncs this manager itself
+   * awaits (the enter_room pre-flush and the inline retryable re-sync). Removes each
+   * entry, then re-runs the full this.completeTask(taskId) path, so a drained
+   * completion that ends a mission still fires the end-screen and conclude-race
+   * handling. A still-`retryable` refusal, a fresh transient or a thrown failure
+   * re-adds the id (the feed rule in completeTask); a success or a genuinely
+   * non-retryable refusal drops it. The drain is re-entry guarded (a drain never
+   * starts a drain, so no duplicate POSTs). It repeats a pass only while the last pass
+   * completed at least one more task (a completion can be the evidence another queued
+   * task waits on), so it ends after at most one pass per task; a forge that is never
+   * satisfied stays queued without spinning. Dedupe is by task id, and completeTask
+   * ignores a task that is already completing or done.
    */
-  async drainEnterRoomQueue() {
-    if (this._drainingEnterRoomQueue) return;
-    if (!this.enterRoomQueue || this.enterRoomQueue.size === 0) return;
-    this._drainingEnterRoomQueue = true;
+  async drainRetryQueue() {
+    if (this._drainingRetryQueue) return;
+    if (!this.retryQueue || this.retryQueue.size === 0) return;
+    this._drainingRetryQueue = true;
     try {
-      const ids = Array.from(this.enterRoomQueue);
-      for (const taskId of ids) {
-        this.enterRoomQueue.delete(taskId);
-        await this.completeTask(taskId);
+      const doneCount = () => Object.values(this.taskIndex).filter(t => t.status === 'completed').length;
+      let progressed = true;
+      while (progressed && this.retryQueue.size > 0) {
+        const before = doneCount();
+        const ids = Array.from(this.retryQueue);
+        for (const taskId of ids) {
+          this.retryQueue.delete(taskId);
+          try {
+            await this.completeTask(taskId);
+          } catch (_e) {
+            // completeTask handles its own failures; never let one entry stop the pass.
+          }
+        }
+        progressed = doneCount() > before;
       }
     } finally {
-      this._drainingEnterRoomQueue = false;
+      this._drainingRetryQueue = false;
     }
   }
 
@@ -829,7 +903,7 @@ export class ObjectivesManager {
       // queued enter_room completions while we are flushing.
       if (task.type === 'enter_room') {
         await this.safeSyncOnce();
-        void this.drainEnterRoomQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue(); // fire-and-forget: drain swallows its own errors
       }
 
       let response = await this.serverCompleteTaskWithRetry(taskId);
@@ -846,13 +920,12 @@ export class ObjectivesManager {
       // refused. A forge is refused there too, stays queued and never completes (the
       // server keeps refusing; each drain is one completeTask run). A transient
       // re-post result (a network blip during that single re-post) also falls to the
-      // transient path below (R9 minor 1). Scoped to enter_room (review R2 minor 1): the
-      // pre-flush and the enqueue are already enter_room-only, and only the enter_room branch
-      // of complete_task! returns `retryable`, so this matches the retry to its stated scope
-      // and keeps a future task type that gains a `retryable` refusal from a spurious re-post.
-      if (!response.success && response.retryable && task.type === 'enter_room') {
+      // transient path below (R9 minor 1). Applies to any task the server refuses as
+      // `retryable` (S7: a completeRequires task whose evidence is not on record yet, as
+      // well as the enter_room route race); the pre-flush above stays enter_room-only.
+      if (!response.success && response.retryable) {
         await this.safeSyncOnce();
-        void this.drainEnterRoomQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue(); // fire-and-forget: drain swallows its own errors
         response = await this.serverCompleteTask(taskId);
       }
 
@@ -866,7 +939,7 @@ export class ObjectivesManager {
       if (!response.success) {
         task.status = 'active'; // Revert on server rejection
         this.replayPendingPickups(task);
-        if (task.type === 'enter_room' && (response.transient || response.retryable)) {
+        if (response.retryable || (response.transient && this._retriesTransient(task))) {
           // Offline, a 5xx, an exhausted retry, an inline retryable re-post that then
           // dropped offline (R9 minor 1), or a still-`retryable` refusal after the one
           // re-sync and re-post (R1 minor 2 -- an honest route-room race whose
@@ -877,7 +950,7 @@ export class ObjectivesManager {
           // no hard block here; a forge simply stays queued and never completes (the
           // server keeps refusing, and each drain is one completeTask run triggered by
           // `online` or a manager sync, so the queue cannot spin).
-          this.enqueueEnterRoom(taskId);
+          this.enqueueRetry(taskId);
           if (window.gameAlert) {
             window.gameAlert('Could not save that objective yet. It will retry. Keep playing.',
                              'warning', 'Sync Pending');
@@ -932,8 +1005,8 @@ export class ObjectivesManager {
       // An enter_room completion that threw (the second failure feed, plan
       // section 8.3) also enters the re-send queue, so it re-posts on reconnect or
       // the next awaited sync rather than waiting for the next boundary crossing.
-      if (task.type === 'enter_room') {
-        this.enqueueEnterRoom(taskId);
+      if (this._retriesTransient(task)) {
+        this.enqueueRetry(taskId);
       }
       if (window.gameAlert) {
         window.gameAlert('Could not save that objective. It will retry. Keep playing.',
@@ -943,6 +1016,17 @@ export class ObjectivesManager {
     }
 
     this._completeTaskLocally(task, taskId);
+    // A completion can be the evidence a queued task waits on (S7): drain after a success.
+    void this.drainRetryQueue();
+  }
+
+  /**
+   * Which tasks go to the retry queue after a transient failure (offline, 5xx, a
+   * thrown fetch): enter_room tasks (plan section 8.3) and tasks gated by
+   * completeRequires (S7). Any task goes there on a `retryable` refusal.
+   */
+  _retriesTransient(task) {
+    return task.type === 'enter_room' || !!task.completeRequires;
   }
 
   /**
