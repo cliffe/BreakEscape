@@ -16,7 +16,7 @@ export default class InkEngine {
   loadStory(storyJson) {
     if (!storyJson) throw new Error('No story JSON provided');
     this._assignedVarNames = null;
-    this._storySource = storyJson;
+    this._storySource = typeof storyJson === 'string' ? storyJson : null;
     // inkjs may accept either an object or a string; the test harness provides parsed JSON
     // inkjs library is available as global `inkjs` (loaded via assets/vendor/ink.js)
     if (typeof storyJson === 'string') {
@@ -24,8 +24,10 @@ export default class InkEngine {
       // An unbound EXTERNAL runs its ink fallback function instead of throwing (00 S1)
       this.story.allowExternalFunctionFallbacks = true;
     } else {
-      // If it's an object, stringify then pass to constructor
-      this.story = new inkjs.Story(JSON.stringify(storyJson));
+      // If it's an object, stringify then pass to constructor (kept for getInkAssignedVarNames)
+      const text = JSON.stringify(storyJson);
+      this._storySource = text;
+      this.story = new inkjs.Story(text);
       this.story.allowExternalFunctionFallbacks = true;
     }
     
@@ -142,7 +144,7 @@ export default class InkEngine {
     if (this._assignedVarNames) return this._assignedVarNames;
     const names = new Set();
     try {
-      const src = typeof this._storySource === 'string' ? this._storySource : JSON.stringify(this._storySource);
+      const src = this._storySource;
       const re = /"VAR=":"([^"]+)","re":true/g;
       let m;
       while ((m = re.exec(src || '')) !== null) names.add(m[1]);

@@ -166,3 +166,9 @@ test('the person-chat copy skips a global has_* (ded_a_marsh has_marsh_phone sha
     assert.match(src, /getInkAssignedVarNames/);
     assert.match(src, /variableChangedEvent = null/);
 });
+
+test('getInkAssignedVarNames gives the same names for an object source and a string source', () => {
+    const a = new InkEngine('obj'); a.loadStory(m06);
+    const b = new InkEngine('str'); b.loadStory(JSON.stringify(m06));
+    assert.deepEqual([...a.getInkAssignedVarNames()].sort(), [...b.getInkAssignedVarNames()].sort());
+});
