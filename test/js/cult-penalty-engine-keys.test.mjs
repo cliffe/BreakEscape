@@ -91,6 +91,19 @@ test('skippedTasks leaves a settled task and an unknown id alone; a locked task 
     m.applyServerSkippedTasks('not a list');
 });
 
+test('an empty, absent or all-settled skippedTasks list does not notify the listeners (no panel re-render)', () => {
+    const m = manager();
+    let calls = 0;
+    m.notifyListeners = () => { calls += 1; };
+    m.applyServerSkippedTasks([]);
+    m.applyServerSkippedTasks(undefined);
+    m.taskIndex.find_gate.status = 'completed';
+    m.applyServerSkippedTasks(['find_gate', 'nope']);
+    assert.equal(calls, 0);
+    m.applyServerSkippedTasks(['close_gate']);
+    assert.equal(calls, 1, 'a real skip notifies once');
+});
+
 test('a refused completion mirrors nothing', async () => {
     const m = manager();
     m.serverCompleteTask = async () => ({ success: false, error: 'Not available yet' });

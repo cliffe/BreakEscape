@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -2084,4 +2084,171 @@ test('LJ-D mail: intel the server cannot verify, a landed global that is not one
   assert.ok(r[3].some((x) => x.includes('neither server-owned nor this target')), r[3].join('\n'));
   assert.ok(r[4].some((x) => x.includes('must be a set_global row')), r[4].join('\n'));
   assert.ok(r[5].some((x) => x.includes('has a character')), r[5].join('\n'));
+});
+
+// ---- DL46: a lockpick opens no more of the case than the pick-mode baseline ---------------------------------------
+
+test('DL46: a pickable room holding the deciding facts fails; the same room behind a non-pickable lock passes', { skip }, () => {
+  const pick = { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true };
+  const withPick = (lock) => mut((j) => { lockServer(lock)(j); j.startItemsInInventory = [...(j.startItemsInInventory || []), pick]; });
+  const r = lintAll([
+    { json: withPick({ lockType: 'key', requires: 'b_server_key' }) },
+    { json: withPick({ lockType: '', requires: 'b_server_key' }) },
+    { json: withPick({ lockType: 'key', requires: 'b_server_key', pickable: false }) },
+    { json: withPick({ lockType: 'pin', requires: '9182' }) },
+    { json: withPick({ lockType: 'rfid', requires: ['b_server_card'] }) },
+    { json: mut((j) => { lockServer({ lockType: 'key', requires: 'b_server_key' })(j); }) },
+  ]);
+  const DL46 = 'beyond the pick-mode baseline';
+  expectOnly(r[0], 46, DL46);
+  expectOnly(r[1], 46, DL46);
+  for (const [i, why] of [[2, 'pickable: false'], [3, 'a pin lock'], [4, 'an rfid lock'], [5, 'no lockpick held']]) {
+    assert.deepEqual(r[i].filter((s) => rule(s) === 46), [], `${why} is not opened by the pick`);
+  }
+});
+
+test('DL46: a lockpick is a start item whose scenarioData.type is lockpick; a key lock on a container holding the server key counts too', { skip }, () => {
+  const wrapped = { type: 'notes', id: 'b_kit', name: 'Kit', takeable: true, scenarioData: { type: 'lockpick' } };
+  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
+  const boxed = (extra) => mut((j) => {
+    lockServer({ lockType: 'key', requires: 'b_server_key', pickable: false })(j); // only the key opens the server
+    j.rooms.b_office.objects.push({ type: 'safe', id: 'b_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_box_key', ...extra, contents: [key] });
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), wrapped];
+  });
+  const r = lintAll([{ json: boxed({}) }, { json: boxed({ pickable: false }) }, { json: boxed({ lockType: 'pin', requires: '1234' }) }]);
+  expectOnly(r[0], 46, 'beyond the pick-mode baseline');
+  assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'a pickable: false container stays closed');
+  assert.deepEqual(r[2].filter((s) => rule(s) === 46), [], 'a pin container stays closed');
+});
+
+// ---- DL46 review round 1 fixes: baseline table (H1/M3), pick-mode cloner (M2), allowEarly (L) ------------------
+
+const pickCase = (extra) => mut((j) => {
+  lockServer({ lockType: 'key', requires: 'b_server_key' })(j);
+  j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true }];
+  if (extra) extra(j);
+});
+
+// Runs DL46 on a mutated good fixture with an injected baseline table built by `table`
+// (a Ruby lambda body over `now`, the pick-mode verdicts, returning { suspect => verdict }; nil for no row)
+function dl46Table(json, tableRuby) {
+  const [tmp] = tempCopy('good');
+  try {
+    return rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      now = ValidateSocial::Deduction.pick_verdicts(d)
+      row = (${tableRuby})
+      table = row.nil? ? {} : { d.suspects.sort => row }
+      puts JSON.generate(now: now, issues: ValidateSocial::Deduction.dl46(d, table))`);
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
+test('DL46: an injected baseline row: matching row warns, anything beyond it errors', { skip }, () => {
+  const j = pickCase();
+  const exact = dl46Table(j, 'now');
+  assert.ok(Object.keys(exact.now).length > 0, 'the pick decides something in the fixture');
+  assert.equal(exact.issues.filter((s) => s.includes('DL46') && s.includes('beyond')).length, 0, exact.issues.join('\n'));
+  assert.equal(exact.issues.filter((s) => s.startsWith('⚠️') && s.includes('DL46: known gap')).length, 1, exact.issues.join('\n'));
+  const first = Object.keys(exact.now)[0];
+  const err = (r) => r.issues.filter((s) => s.startsWith('❌') && s.includes('beyond the pick-mode baseline'));
+  // a suspect missing from the row
+  const missing = dl46Table(j, `now.reject { |k, _| k == ${JSON.stringify(first)} }`);
+  assert.equal(err(missing).length, 1, missing.issues.join('\n'));
+  assert.ok(err(missing)[0].includes(first));
+  // a flipped verdict
+  const flipped = dl46Table(j, `now.merge(${JSON.stringify(first)} => (now[${JSON.stringify(first)}] == 'guilty' ? 'clear' : 'guilty'))`);
+  assert.equal(err(flipped).length, 1, flipped.issues.join('\n'));
+  // no row: the plain opening walk is the baseline, and there is no known-gap warning
+  const none = dl46Table(j, 'nil');
+  assert.equal(none.issues.filter((s) => s.includes('known gap')).length, 0);
+});
+
+test('DL46 M2: a cloner inside a pick-opened container counts in the pick walk only', { skip }, () => {
+  const [tmp, dir] = tempCopy('good');
+  try {
+    const j = pickCase((x) => {
+      x.rooms[x.startRoom].objects.push({ type: 'safe', id: 'b_cloner_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_nobody_has_this',
+        contents: [{ type: 'rfid_cloner', id: 'b_cloner', name: 'Cloner', takeable: true }] });
+    });
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: ${JSON.stringify(dir)})
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      puts JSON.generate(plain: D.opening_cloner?(d), pick: D.opening_cloner?(d, pick: true))`);
+    assert.deepEqual(out, { plain: false, pick: true });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('DL46: allowEarly suspects are not counted; a cascade (picked box yields the server key) still fires', { skip }, () => {
+  const boxed = (j) => {
+    lockServer({ lockType: 'key', requires: 'b_server_key', pickable: false })(j);
+    j.rooms.b_office.objects.push({ type: 'safe', id: 'b_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_box_key',
+      contents: [{ type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true }] });
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true }];
+  };
+  const r = lintAll([
+    { json: mut(boxed) },
+    { json: mut((j) => { boxed(j); ded(j).allowEarly = [...ded(j).suspects]; ded(j)._why = 'every suspect may be decided early in this test'; }) },
+  ]);
+  expectOnly(r[0], 46, 'beyond the pick-mode baseline');
+  assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'allowEarly suspects are not counted by DL46');
+});
+
+// M-2: the default PICK_BASELINE rows are found and read on the real scenarios (full checkout only)
+test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, (t) => {
+  const paths = ['eh_lodge', 'test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
+  if (!paths.every((p) => existsSync(p))) return t.skip('sparse checkout: the lodge is not here');
+  const out = rubyEval(`
+    D = ValidateSocial::Deduction
+    res = ${JSON.stringify(paths)}.map do |p|
+      j = render_erb_to_json(p)
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(p))
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      iss = D.dl46(d)
+      { row: D::PICK_BASELINE.key?(d.suspects.sort), same: D::PICK_BASELINE[d.suspects.sort] == D.pick_verdicts(d),
+        errors: iss.count { |i| i.start_with?('❌') }, gaps: iss.count { |i| i.include?('known gap') } }
+    end
+    puts JSON.generate(res)`);
+  for (const r of out) assert.deepEqual(r, { row: true, same: true, errors: 0, gaps: 1 });
+});
+
+// m-6: the walking_pick flag is restored by facts_at (and a pick walk leaves DL8's lures_landable alone)
+test('DL46: facts_at restores d.memo[:walking_pick], nested or not', { skip }, () => {
+  const [tmp] = tempCopy('good');
+  try {
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(pickCase()))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      D.opening_facts(d, pick: true)
+      after_pick = d.memo[:walking_pick]
+      d.memo[:walking_pick] = true
+      D.facts_at(d, D.opening(d)[:rooms], [], pick: false)
+      puts JSON.generate(after_pick: after_pick, nested: d.memo[:walking_pick])`);
+    assert.deepEqual(out, { after_pick: null, nested: true });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+// m-C: a pick walk leaves DL8's d.memo[:lures_landable] alone
+test('DL46: the pick walk does not write d.memo[:lures_landable]', { skip }, () => {
+  const [tmp] = tempCopy('good');
+  try {
+    const j = pickCase(lureCase('guest_mail'));
+    const out = rubyEval(`
+      j = JSON.parse(${JSON.stringify(JSON.stringify(j))})
+      ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(tmp)}, social: j['social'], imports: [], scenario_dir: nil)
+      d = ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])
+      D = ValidateSocial::Deduction
+      D.opening_facts(d)
+      plain = Marshal.load(Marshal.dump(d.memo[:lures_landable] || {})).transform_values(&:to_a)
+      D.opening_facts(d, pick: true)
+      after = (d.memo[:lures_landable] || {}).transform_values(&:to_a)
+      puts JSON.generate(plain: plain, after: after, landed: plain.values.flatten.size)`);
+    assert.deepEqual(out.after, out.plain);
+    assert.ok(out.landed > 0, 'the plain walk lands a lure, so the check is not vacuous');
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });

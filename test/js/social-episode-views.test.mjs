@@ -266,7 +266,7 @@ test('F-E10-2: the debrief summary keeps the score but does not repeat the band 
         phishTotal: 1, phishCaught: 1, reportCount: 1, answers: [{ id: 'm1', verdict: 'report', flags: [], score: 100, isPhish: true }] },
         set: set(), strings: {}, onFinish() {} });
     const t = h.querySelector('.aw-summary').textContent;
-    assert.match(t, /Round score: 72%/);
+    assert.match(t, /How much you read right: 72%/);
     assert.doesNotMatch(t, /Getting there/, 'the band headline is the result card title, not repeated in the summary');
 });
 
@@ -274,7 +274,7 @@ test('round-1 fix E1: showScore false drops the score figures (round score, repo
     const hidden = host();
     renderDebrief(hidden, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {}, showScore: false });
     const hs = hidden.querySelector('.aw-summary')?.textContent ?? '';
-    assert.doesNotMatch(hs, /Round score/);
+    assert.doesNotMatch(hs, /How much you read right/);
     assert.doesNotMatch(hs, /Reported/);
     assert.doesNotMatch(hs, /%/, 'no percentage left in the summary');
     assert.ok(hidden.querySelector('.aw-card-score') === null, 'no per-message score line');
@@ -285,7 +285,7 @@ test('round-1 fix E1: showScore false drops the score figures (round score, repo
     const shown = host();
     renderDebrief(shown, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {} });
     const ss = shown.querySelector('.aw-summary').textContent;
-    assert.match(ss, /Round score: 72%/);
+    assert.match(ss, /How much you read right: 72%/);
     assert.match(ss, /Reported 50% of the phish/);
     assert.ok(shown.querySelector('.aw-card-score'), 'per-message score shows by default');
 });
@@ -304,7 +304,8 @@ test('debrief (Cut A): a weakest-skill line appears when a tell was missed and p
     assert.equal(h.querySelectorAll('.aw-card').length, 1);
     const weak = h.querySelector('.aw-weakest');
     assert.ok(weak, 'the weakest-skill line is shown');
-    assert.match(weak.textContent, /caught 0 of 2/);
+    assert.match(weak.textContent, /spotted 0 of 2/);
+    assert.doesNotMatch(weak.textContent, /caught/, 'the tally says what it counts (tells spotted), not "caught"');
 });
 
 test('debrief: call and prompt cards use their own action words and lines (D3), never a raw id heading (D2)', () => {
@@ -780,4 +781,20 @@ test('episode-runner.css: the Continue row is sticky at the bottom of .epr-body,
     assert.doesNotMatch(rule, /box-shadow/);
     assert.doesNotMatch(rule, /border-radius: [1-9]/);
     assert.doesNotMatch(er.slice(i, er.indexOf('padding-bottom: 0; }', i) + 20), /border-radius: [1-9]|box-shadow/);
+});
+
+test('score label: the debrief percentage reads as how much was read right, never as a score', () => {
+    // Unfolded: the summary line.
+    const plain = host();
+    renderDebrief(plain, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {} });
+    assert.match(plain.querySelector('.aw-summary').textContent, /^How much you read right: 72%/);
+    assert.doesNotMatch(plain.textContent, /Round score/);
+    // Folded: the big figure carries a plain-words label and an aria-label without "Score".
+    const folded = host();
+    renderDebrief(folded, { result: result(), set: set(), strings: {}, variant: 'full', onFinish() {}, folded: true });
+    assert.equal(folded.querySelector('.aw-band-score').textContent, '72%');
+    assert.equal(folded.querySelector('.aw-band-score-label').textContent, 'How much you read right');
+    assert.equal(folded.querySelector('.aw-band-score').getAttribute('aria-label'), 'How much you read right: 72 percent');
+    assert.doesNotMatch(folded.querySelector('.aw-band').textContent, /score/i);
+    assert.doesNotMatch(folded.querySelector('.aw-summary')?.textContent ?? '', /score/i);
 });
