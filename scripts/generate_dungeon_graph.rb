@@ -22,6 +22,7 @@ require_relative 'validate_cracking'
 require_relative '../lib/break_escape/crack_difficulty'
 require_relative '../lib/break_escape/declared_grants'
 require_relative 'validate_social/deduction' # Deduction.server_owned_names (the gate_splits? mirror)
+require_relative 'server_owned_globals' # scenario_server_owned_globals: the one server-owned list
 require_relative '../lib/break_escape/cached_accounts'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/network_model'
@@ -524,11 +525,9 @@ end
 # card at the reader, and the server credits the passage itself. Label it so the structure is
 # visible: the holdsDoors block above skips a gate with a playerMayPassIf, so these get no label
 # otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or a room rfid_cloner.
-DG_WORN_GLOBALS = BreakEscape::WearableModel.worn_globals(scenario)
-DG_SERVER_OWNED_GLOBALS = (DG_WORN_GLOBALS + (DG_WORN_GLOBALS.empty? ? [] : %w[pp_disguise]) + # pp_disguise: Game#wearable_read_only_globals
-  Array(scenario['importGlobals']).filter_map { |e| e.is_a?(Hash) ? (e['as'] || e['completed'] || e['var']) : nil } +
-  %w[se_captures] +
-  ValidateSocial::Deduction.server_owned_names(scenario).first).map(&:to_s).to_set # a case's globals (P10-C2a, §5.14)
+# The shared server-owned list (scripts/server_owned_globals.rb, mirroring Game#client_unwritable_global_names):
+# a global outside it is client-writable and must not be drawn as a server pass.
+DG_SERVER_OWNED_GLOBALS = scenario_server_owned_globals(scenario)
 # The runtime's split proxy: a room object (or its nested contents) is an rfid_cloner. An NPC's
 # itemsHeld or the start kit does not count. The same helper Game#gate_splits? and the validator use.
 dg_has_cloner = BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario)
