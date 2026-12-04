@@ -556,3 +556,9 @@ lib/break_escape/ops_log_events.rb#profile_owner:
   action: keep
   why: returns the owner whose existence check needs it; the shown name goes through
     profile_shown_name, which gives the profile id for an account-only owner (R1-SERVER6)
+
+lib/break_escape/server_evidence.rb#npc_entries:
+  action: keep
+  why: evidence and validator reads; an account named by unlockDoor or unlockable must
+    still count as an NPC opener (stricter), and an account is never met or KO'd so
+    npcMet and npcKo on one stay unmet
