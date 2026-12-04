@@ -1164,7 +1164,9 @@ module BreakEscape
           merged << sample
         else
           existing = merged[idx]
-          best = sample['quality'] > existing['quality'].to_f ? sample : existing
+          # biometric_quality_number: a hand-edited non-numeric stored quality cannot raise here.
+          existing_quality = biometric_quality_number(existing['quality']) || 0.0
+          best = sample['quality'] > existing_quality ? sample : existing
           best = best.dup
           best['identified'] = existing['identified'] == true || sample['identified'] == true
           # sort_by(&:to_s): a bad value stored before the type check cannot raise here.
