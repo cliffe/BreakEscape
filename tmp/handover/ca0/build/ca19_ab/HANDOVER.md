@@ -63,3 +63,28 @@ Gotcha: _kitKey is stripped in the shell; tests identify ca19 records by content
 - TTS: every POST /tts 200 (9, 9, 7 in the three runs; 34 incl. the dropped first run); keyless log has 34 `Started POST .../tts`, 8938 Completed all 200, none 4xx/5xx; no generation lines (only the boot warning). Pairing is by request count: Rails log has no request id, so I could not pair strictly one by one, and Started/Completed totals differ by 1 (the unfinished GET at kill time).
 - Not applicable: debrief does not auto-open after the set piece (ca19 has no resumeOnDone, unlike ca16), so the debrief is reopened from the kiosk; the script records this as INFO.
 - Item 8 status: `ruby tools/check_mapping_index_drift.rb main` 0 failures (2 scenarios); `tools/run-ink-routes.sh` 628 routes, 0 failed. Both on 752154f4dd + untracked proof files. STILL TO RUN on one commit (the commit holding this note): validator --strict-social on ca19 and ca19_malware_and_updates_defend; bin/test-js; full Rails suite under tests.lock (BE_TEST_WORKERS=8); test_proof5.py; rubocop (no Ruby touched on this branch since main); tts:wasted 0 on both; commit ca19 graphs, restore others. The next agent should record the hash these ran on.
+
+## Update 6 (CA0 check agent, 4 Dec): proof C passed, suites stopped at ask-cue
+
+Code commit the checks ran on: 67ca0912ec (main already an ancestor, `git merge main` said "Already up to date"). No code or graph changes; the validator regenerated both ca19 dungeon graphs byte-identical, so nothing to commit for them.
+
+Proof C ("Check the two workstations", route `now`): PASS. Server :3472 (keyless, started and stopped by PID 2374586, cwd checked), fresh game 16224, BE_SPRITE=female_office_worker_v2, throttleFps(20), run under `flock ca0_browser_d.lock`. Script `proof_c/ca19-proofc.mjs` is proof_b's script copied unchanged.
+- Step-away button "Check the two workstations" clicked; the panel reached and the text read "Step away from the kiosk... Press \"Check the two workstations\"".
+- Niamh's bark at 2.5 s, Darren's ask at 7.2 s, choice `now` at 21.5 s, `kit_ca19_done` true; Anjali follow-up and the closing line seen; Darren "Restarted, and the updates are in."
+- Server log: 2234 `Completed 200 OK`, 0 4xx/5xx; 9 POST /tts, all 200. Page errors: none.
+- Shots in proof_c/: now_step_away_panel, now_ask_cue, now_flip, now_flip_bottom, now_debrief_1, now_debrief_end, now_after_done, now_darren_choices, now_darren_reply, now_anjali_line1, 2, 3, 5, 6, now_walk_2, now_walk_10, now_beat1_checked, now_beat5_checked. Result: now_result.json. Log: run_now.log.
+- The debrief did not auto-open (ca19 has no resumeOnDone); the script records this as INFO.
+
+Suites on 67ca0912ec, run in order:
+- validate_scenario.rb --strict-social, ca19_malware_and_updates: exit 0, "Result: 0 errors (0 known), 10 warnings".
+- validate_scenario.rb --strict-social, ca19_malware_and_updates_defend: exit 0, "Result: 0 errors (0 known), 12 warnings".
+- bin/test-js: FAILED. "Files: 1304 passed, 1 failed, 1305 total. Failed: ask-cue.test.mjs". Three subtests fail, all with the same cause: `test/js/ask-cue.test.mjs` pins 12 scenarios with a step-away reply timer (lines 155, 366, 431, `assert.equal(n, 12)`), and this branch finds 13. The 13th is ca19_malware_and_updates. Main's copy of that scenario has no `_asked` timer, so this branch adds one (kit_ca19_t_tail, kit_ca19_t_done). The pin is stale. Failing subtests: "every shell with a step-away reply timer" ("found 13 step-away reply timers"), "every step-away shell: backstop from out..." ("checked 13 shells"), and "backstop: an ask held for 100+ s..." (13 !== 12, line 431). Full log: proof_c/suites/test-js.log; solo rerun: proof_c/suites/ask-cue.solo.log.
+- bin/rails test: NOT RUN (stopped on the test-js failure, as the brief says).
+- ruby tools/check_mapping_index_drift.rb main: NOT RUN.
+- tools/run-ink-routes.sh: NOT RUN.
+- test_proof5.py: NOT RUN.
+- tts:wasted for ca19_malware_and_updates and _defend: NOT RUN.
+
+To clear the failure, either update the pin in test/js/ask-cue.test.mjs from 12 to 13 (after checking that the new ca19 step-away ask is meant to be a shell) or give ca19 a different shape. That is a code change, so it goes to the owner or the next agent, not this check. After it is fixed, rerun bin/test-js, then the rest of the list on the new commit.
+
+The tmp/ proof files and this note were committed afterwards as a tmp-only commit (no code change).
