@@ -278,8 +278,8 @@ line are measured (§2.0), and at T3 neither decides anyone but Quayle.
      (warning): a PIN lock whose code appears as a date in an OSINT post (`9 June` -> `0906`, either order) and has no
      `codeFrom` is flagged, so an unmarked birthday PIN is caught.
   2. **`captureProof`**, linked by password: a password lock opens in the walk when some account holder NPC's
-     `creds.password` equals its `requires` (or the capture model maps the account to it, `cm` `proofs_for`, cm:163; the
-     proof list sits on the holder NPC, cm:23), and one of that NPC's proofs is met in the walk: `planted` names a device
+     `creds.password` equals its `requires` (checked per lock with `password_opens_lock?`, cm:384; the proof list sits on the holder NPC, cm:23, read
+     through `proofs_for`, cm:163, `proof_kind`, cm:392, and `proof_satisfiable?`, cm:488), and one of that NPC's proofs is met in the walk: `planted` names a device
      held in the start inventory (or the walk's held items) and `on` a dock in a room of the walk; `dropped` names an
      item reachable in the walk. In the lodge this opens the AV laptop by the hall keylogger or Menon's raffle card, and
      Siobhan's PC only once the office is walked. No other suspect password opens an object holding a deciding cell.
@@ -700,7 +700,55 @@ L-Q9 the opening: lift a print and enter the vestry first: Quayle is decided, Wr
 | PQ-L live | Haiku | scratch logs | all |
 Then a TTS top-up for new lines and a dungeon graph refresh.
 
-## 9. Owner questions (each with a recommendation)
+## 9. Build must-settle
+Each item is settled in the build by the packet named. None needs another design round.
+- **M1. PQ-T (then PQ-D0, PQ-D2).** Rewrite the Oduya cover note (erb:4938, "Leaf 213 ... covered") to name no leaf and no
+  Codex ("Your transit cover for tonight's consignment is confirmed."), and drop the highlight and `lodge_h_cover`. From T2
+  the robe (erb:2952, "H. QUAYLE" with the sigil) is a plain officer's robe: no name tape, or a name tape with no sigil.
+  Record both in the §3 rows, the §5.2 Leaves cells and the PQ-T and PQ-D2 lists. Rule (§5.2): a grant removed from an item
+  means its text is rewritten or the item goes. Data test (§8.3): no kept lore item or message contains its moved clue's
+  words ("Leaf 213", "Codex", "three wavy lines", "wave tattoo", "spare keys") where that cell has no route.
+- **m1. PQ-B (E-RO).** Wrap steps 2-9 in `try { ... } finally { doomBar.release(token) }`; `release` is safe to call twice
+  (the 60 s safety may have released it). `doFavour` arms the 3 s safety at step 6 with `doomBar.armSafety(token, 3000)`;
+  the bar arms only the 60 s unanswered cap. Reword test 5: "doFavour stalls after the chat closes (a fake throw or a
+  blocked step): the safety releases at 3 s".
+- **m2. PQ-B (E-RO).** Subscribe to `deduction_link_shown{suspect}` before step 3, and define it as firing when the card
+  appears. Start the 1.5 s timer only when `linkCardPending(s)` is false; otherwise the 3 s safety bounds the wait.
+- **m3. PQ-T and PQ-B.** Ink in the same chat after `#deduction_favour` must not read `deduction_favour_<s>`,
+  `deduction_favour_count` or `deduction_quest_closed_*` (use an ink-local flag, as `hargreaves_given`,
+  `ded_l_hargreaves.ink:142`); PQ-T states the rule and the inkcheck tests it. Add to §8.3 E-RO: (11) a verdict in the same
+  chat after the give (doom replayed in `rev` order after the favour's, `verdictBeat` still shows); (12) a throw between
+  steps 3 and 7 releases the hold; (13) two overlapping holds (a second give within 1.5 s): release per token, replay waits
+  for the last; (14) `serverCompletedTasks` and the quest-task toast arrive after the card.
+- **m4. PQ-V (§2.1 and §2.2).** rfid locks go in the key class (a held key or card; pickable: the pick layout; warded or
+  given: a key step; cf. val:2386-2398). The `session` proof kind (cm:31, cm:488) is classified as a read: opening when the
+  session PC is in a walked room. `dropped` has one wording in §2.1 and §2.2: the item is reachable and the holder NPC is in
+  a walked room. DL-Q3S's finder for codes behind gated ink choices is `gated_code_given?`, like `code_given?` (val:2401)
+  but over every line of the NPC or phone. DL-Q3S loops to a fixed point (the office's third print, `lodge_print_c`,
+  erb:2609, feeds the vestry step).
+- **m5. PQ-V and the train script.** A `deduction.strictOpening: true` scenario setting, set on eh_lodge at T3, makes DL-Q3S
+  and DL-Q4S errors. One-train guard: PQ-D0, D2 and D3 stay on one lodge branch, or the train-cut refuses eh_lodge while
+  DL-Q3S warns. Expected DL-Q4S warnings (§2.0.1): at D0 all four innocents' quests are decided from opening + vestry +
+  office; at T2 Menon's is (the key-loan book in the office).
+- **m6. PQ-V.** Done in place in §2.2 item 2: `password_opens_lock?` (cm:384), not `proofs_for` (cm:163), links an account to
+  a lock.
+- **m7. PQ-V.** Re-run SC3 and `test_social_deduction_a` for the DL6 change (with no favour set, DL6 measures the no-quest
+  full map, which is what the lodge wants); fix or accept new DL6 findings in the build log. Remove the dead
+  `[false, true].each` loops (val:2541, :2884).
+- **m8. PQ-D3.** `lodge_archive_signout` is `readable: true` with `text` and no `readDisplay`: only that route emits
+  `item_picked_up:notes` with the id (interactions.js:2186-2196; the non-readable take skips it,
+  container-minigame.js:2888-2891; `gameDisplay` does not emit, interactions.js:2141-2149). The server gate
+  `{unlocked: lodge_siobhan_pc}` stands.
+- **m9. PQ-V.** Fix `t2_options.rb` to add a `robing_chest` place at T2 so the record shows the sigil-kept case (vestry
+  decides Quayle and Wrona; DL-Q3 fails 9/15). The walk is a hand-built place graph; PQ-V's fixtures and the §5.5 measured
+  sets are the real check.
+- **m10. PQ-T.** Photo caption: "Harbour Pilots' Choir, lodge carol service" (today's is a pilots' annual dinner, erb:693).
+  The robe text has no sigil (M1). At T3 the sigil is a seal impression on Quayle's research notes marked H.Q., beside the
+  spectacles-case trace on the same register.
+- **m11. Accepted (owner question 9).** There is no clock, so a thorough player can solve first and then help innocents
+  risk-free.
+
+## 10. Owner questions (each with a recommendation)
 1. **Cap completions at two per game?** (a) Yes, `favourLimit: 2`; (b) no cap. **Recommend (a).** Honestly measured, two
    favours with the rooms they need finish the case in 6 of 10 pairs, and three helps leave fewer than 2 of 2 undecided in
    8 of 10 sets, so without a cap the end game disappears. With it, each favour is still a gamble when it is taken (no
@@ -725,9 +773,15 @@ Then a TTS top-up for new lines and a dungeon graph refresh.
    captures with a planted or dropped device (keyloggers, raffle cards, OSINT dates, onEarn mailboxes); prints and the
    pretext call are real steps, measured as a second layout and warned on; PQ-D0, PQ-D2 and PQ-D3 reach players in one
    train; (b) count prints and the pretext call as opening too and make DL-Q3S an error, which D0 and T2 cannot pass
-   (their full maps need the vestry's sigil and photo and the office's key-loan book). **Recommend (a):** at T3 both
-   layouts pass every lint and decide Quayle alone, by design; the gaps exist only in builds no player sees.
+   (their full maps need the vestry's sigil and photo and the office's key-loan book). **Recommend (a), with the m5 guard** (PQ-D0, D2 and D3 on one lodge branch, or the train-cut refuses eh_lodge while
+   DL-Q3S warns; `strictOpening` at T3): at T3 both layouts pass every lint and decide Quayle alone, by design; the gaps
+   exist only in builds no player sees, and the guard makes that true.
 8. **A reload in the middle of a hand-over's pacing shows no rise or mark toast** (the state is all there: the row, the
    gauge, the record). (a) Accept it; (b) show the `fed_favour` cause once on load from the bar's `recent`, with a
    seen-mark. **Recommend (a):** a reload inside a 1.5 to 3 s window is rare, nothing is lost or repeated, and (b) adds a
    second seen-state for one edge case.
+9. **Should quests expire, given there's no clock and a thorough player can solve first and then help risk-free?**
+   (a) No expiry: the quest is an optional shortcut and the reveal is its reward; (b) open quests close at a story beat,
+   for example when the first final verdict is recorded. **Recommend (a):** the gamble is real for players who help early
+   as a shortcut, solving first is the designed "trust earned by evidence" path, and a clock adds a new system. Question
+   1's "each favour is a gamble" holds only at readiness from the opening.
