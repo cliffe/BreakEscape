@@ -575,6 +575,7 @@
     .pin-minigame-interface:has(.pin-minigame-toggle-container) { gap: 6px; }
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-keypad { padding: 10px; }
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-key { padding: 2px; min-height: 32px; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-log { max-height: 64px; }
 }
 
 /* A short narrow phone keeps the 400px display size, so its digits are never larger than
@@ -597,7 +598,11 @@
         max-width: 720px;
     }
     .pin-minigame-interface > * { grid-column: 1; }
-    .pin-minigame-interface > .pin-minigame-keypad { grid-column: 2; grid-row: 1 / span 6; width: 260px; }
+    .pin-minigame-interface > .pin-minigame-keypad { grid-column: 2; grid-row: 3 / span 5; width: 260px; }
+    /* The hint sits over the keypad in the right column, level with the display's row (a row of
+       its own in the left column, or sharing the title's row, pushed the keypad or the log off
+       the plate); two lines of 16px at the keypad's width (R3 m1) */
+    .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 2; grid-row: 2; width: 260px; max-width: none; align-self: end; }
     .pin-minigame-key { min-height: 36px; padding: 6px; }
     .pin-minigame-attempts-log { max-height: 88px; }
 }
@@ -750,4 +755,21 @@
     border: 2px solid #00ff41;
     padding: 4px 8px;
     overflow-wrap: anywhere;
+}
+
+/* Short screens (R3 m1): 840px high and below the hint loses 4px of padding; 760px and below
+   (1280x720, 360x640) it drops to 16px/16px lines (the cracker help text is 16px too), so a
+   two-line hint costs 40px instead of 60 and the attempts log and cracker help still fit
+   with no scroll. */
+@media (max-height: 840px) {
+    .pin-minigame-locked-hint { padding: 2px 8px; }
+}
+/* A narrow phone (360x640) has no spare height for the hint's two lines, so a hinted pad takes
+   4px off each key (40 to 36) and 4px off the keypad padding: 24px, which the hint needs */
+@media (max-height: 840px) and (max-width: 400px) {
+    .pin-minigame-interface:has(.pin-minigame-locked-hint) .pin-minigame-keypad { padding: 10px; }
+    .pin-minigame-interface:has(.pin-minigame-locked-hint) .pin-minigame-key { min-height: 36px; }
+}
+@media (max-height: 760px) {
+    .pin-minigame-locked-hint { font-size: 16px; line-height: 16px; max-width: 380px; }
 }

@@ -100,3 +100,45 @@ test('the starters pass the hint into the pad params; no on-open toast exists an
     assert.doesNotMatch(unlock, /showLockedHintOnOpen/);
     assert.doesNotMatch(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8'), /showLockedHintOnOpen/);
 });
+
+// The real startPasswordMinigame, with its imports stubbed: the params handed to the pad.
+// A note-only post-it view (submitText) must pass an empty lockedHint even when the lockable has one;
+// a normal call passes the hint through (pinned by running the starter, not by matching its source).
+{
+    const stub = (s) => 'data:text/javascript;base64,' + Buffer.from(s).toString('base64');
+    const stubs = {
+        './key-lock-system.js': 'export const generateKeyCutsForLock = () => {}; export const doesKeyMatchLock = () => true; export const PREDEFINED_LOCK_CONFIGS = {};',
+        '../utils/key-cut-calculator.js': 'export default class KeyCutCalculator {}',
+        './lockpick-catch.js': 'export const catchLockpickInView = () => false;',
+        '../utils/lock-titles.js': 'export const keypadTitle = (t) => t;',
+        '../utils/conditional-text.js': 'export const resolveObjectField = (o) => o;',
+        '../minigames/framework/social-overlay.js': 'export const socialOverlayParams = () => ({});',
+        './triage-starter.js': 'export const startInboxTriageMinigame = () => {};',
+        '../utils/flag-wording.js': 'export const rejectionAlert = (l, t, d) => d;',
+        './episode-starter.js': 'export const startEpisodeRunner = () => {};',
+        './global-writer.js': 'export const writeGlobal = () => {};',
+        './ink-minigame-launch.js': '',
+        './mapping-minigame.js': '',
+        '../utils/locked-hint.js': readFileSync(join(js, 'utils/locked-hint.js'), 'utf8'),
+    };
+    let src = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
+    for (const [spec, body] of Object.entries(stubs)) src = src.split(`'${spec}'`).join(`'${stub(body)}'`);
+    let seen = null;
+    globalThis.window = { MinigameFramework: { mainGameScene: {}, startMinigame: (name, _x, params) => { seen = { name, params }; } }, gameAlert() {} };
+    const { startPasswordMinigame } = await import(stub(src));
+    const lockable = { scenarioData: { type: 'safe', name: 'Safe', lockedHint: 'Ask the caretaker.' } };
+
+    test('startPasswordMinigame passes the lockable hint to the pad', () => {
+        seen = null;
+        startPasswordMinigame(lockable, 'item', 'pw', () => {}, { maxAttempts: 3 });
+        assert.equal(seen.name, 'password');
+        assert.equal(seen.params.lockedHint, 'Ask the caretaker.');
+    });
+    test('startPasswordMinigame with submitText (the note-only post-it view) passes no hint', () => {
+        seen = null;
+        startPasswordMinigame(lockable, 'item', null, () => {}, { postitNote: 'Remember milk', showPostit: true, maxAttempts: 3, submitText: 'Noted.' });
+        assert.equal(seen.name, 'password');
+        assert.equal(seen.params.lockedHint, '', 'a post-it view shows no lock hint');
+        assert.equal(seen.params.submitText, 'Noted.');
+    });
+}
