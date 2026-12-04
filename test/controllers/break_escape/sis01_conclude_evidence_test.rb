@@ -14,7 +14,7 @@ module BreakEscape
 
     ROOM = 'it_security_office'.freeze
     MISSING = ["evidence:roomUnlocked:#{ROOM}"].freeze
-    POLICIES = %w[tasks objectives task_completion].freeze
+    POLICIES = %w[completion completion_objectives objectives task_completion].freeze
 
     setup do
       @owner = break_escape_demo_users(:test_user)
@@ -51,6 +51,9 @@ module BreakEscape
 
     # What serving a room does for honest play and for a forger alike (gap D): the NPCs in it are met.
     def visit(game, room)
+      # The client reports every door it walks through (an unlocked door as method 'unlocked'); the
+      # server then lets the room be served. A forger can send the same POST (finding in the handover).
+      post unlock_game_url(game), params: { targetType: 'door', targetId: room, method: 'unlocked' }, as: :json unless room == 'ward_7'
       get room_game_url(game, room_id: room)
       assert_response :success, "#{room}: #{response.body}"
     end
@@ -187,7 +190,7 @@ module BreakEscape
       assert_equal true, body['success'], body.inspect
       assert_equal 'completed', body['status']
       assert_concluded(game, 'residue')
-      assert_equal 100.0, game.policy_score('tasks')
+      assert_equal 100.0, game.policy_score('completion')
     end
 
     # ---- honest endings -----------------------------------------------------------------------------
@@ -198,7 +201,7 @@ module BreakEscape
       rfid_unlock(game)
       visit(game, ROOM)
       post_every_task(game)
-      assert_operator game.reload.policy_score('tasks'), :<=, 99.0, 'capped until the conclusion lands'
+      assert_operator game.reload.policy_score('completion'), :<=, 99.0, 'capped until the conclusion lands'
       finish_debrief(game)
 
       body = conclude(game)
@@ -206,8 +209,8 @@ module BreakEscape
       assert_equal true, body['success'], body.inspect
       assert_empty body['missing']
       assert_concluded(game, 'route 1')
-      assert_equal 100.0, game.policy_score('tasks'), 'default policy scores 100'
-      assert_equal 100.0, game.calculate_task_score
+      assert_equal 100.0, game.policy_score('completion'), 'default policy scores 100'
+      assert_equal game.calculate_task_score, game.policy_score('objectives'), 'objectives is the raw task score once concluded (no 99 cap)'
       assert_equal 1, @completions, 'the hook fires once'
       assert_equal true, conclude(game)['success'], 'a repeated /conclude is accepted as already concluded'
       assert_equal 1, @completions

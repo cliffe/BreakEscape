@@ -19,7 +19,7 @@ Result: PASS (refused).
 - `POST /conclude` returned 200 with `success: false`, `missing: ["evidence:roomUnlocked:it_security_office"]`, `status: in_progress`, `missionConcludedAt: null`.
 - Game row: `in_progress`, not concluded, `conclusion_gated?` true, `score_breakdown[:conclusion_gated]` true, score 48, `unlockedRooms` still [ward_7].
 
-Difference from the request test: the test's forged visit to major_incident_room returns 200 (the test game starts with that room served), live it is 403 and `attend_debrief` is refused. The live server is stricter than the test assumes. The gate refuses either way.
+Note on gap D: the live GET above was refused because that forger skipped the step the client takes at every door, `POST /unlock` with `method: unlocked` for the room it is walking into (the server logs "Door is unlocked in scenario data, granting access" and records the room). The request tests send it, so their forger does reach Priya and complete `attend_debrief`, and the gate still refuses the conclusion (test run, 11/11). This live run did not repeat that variant.
 
 ## 3. ICO-deadline path (game 16312)
 
