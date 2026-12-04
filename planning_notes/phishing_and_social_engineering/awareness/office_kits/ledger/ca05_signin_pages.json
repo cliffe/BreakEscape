@@ -10,12 +10,15 @@
    {"k": "caught", "h": "66c0537f"},
    {"k": "quiet_off_debrief", "h": "19a8dc02"},
    {"k": "quiet_off_debrief_seen", "h": "e56e8ceb"},
-   {"k": "step_away", "h": "0dd30441"}
+   {"k": "step_away", "h": "0dd30441"},
+   {"k": null, "h": "797c8b84"},
+   {"k": null, "h": "1c9849cb"},
+   {"k": null, "h": "3c39e8e2"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_out", "h": "fb04f2a1"},
    {"k": "chg_out_2", "h": "4cb088b7"},
-   {"k": "chg_ca05_prompt_choice", "h": "cc3bbfaf"},
+   {"k": "chg_ca05_prompt_choice", "h": "9c7950e2"},
    {"k": "chg_ca05_done", "h": "cff5c65c"}
   ],
   "npc:kit_darren_price": [
