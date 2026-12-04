@@ -2358,6 +2358,26 @@ module BreakEscape
     end
     public :npc_ko_gate_released_ids
 
+    # Review R3 m2: the released ids of npc_ko_gate_released_ids with the text fields each one has
+    # (a note's text, a file's content), keyed by id. The gate is met, so this shows the player
+    # nothing the entry will not show on the next room load. Built as every item answer is: from a
+    # filtered copy, through item_for_answer. Ids with no text field are left out.
+    def npc_ko_gate_released_fields(npc_id)
+      npc = find_npc_in_scenario(npc_id)
+      return {} unless npc.is_a?(Hash)
+
+      ids = npc_ko_gate_released_ids(npc_id)
+      Array(npc['itemsHeld']).each_with_object({}) do |i, fields|
+        next unless i.is_a?(Hash) && ids.include?(i['id'])
+
+        copy = i.deep_dup
+        filter_requires_and_contents_recursive(copy)
+        found = self.class.released_text_fields(item_for_answer(copy))
+        fields[i['id']] = found if found
+      end
+    end
+    public :npc_ko_gate_released_fields
+
     # Server trust S8 (SERVER_TRUST_FIX_PLAN.md S8, Personal Quests E-GH): an itemsHeld entry's
     # `giveRequires` is a ServerEvidence spec that must be met before the NPC hands the item over
     # (a give or a pickpocket, the npc branch of GamesController#validate_item_collectible). An
@@ -8052,6 +8072,12 @@ module BreakEscape
       withheld = unmet ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
       withheld.each { |k| obj.delete(k) }
       obj['textWithheld'] = true unless withheld.empty?
+      # Review R3 m1: a gated container's contents carry their own text, so they stay home too. The
+      # honest open is GET /container (npc_container_released?), once the give has been recorded.
+      if unmet && obj.key?('contents')
+        obj.delete('contents')
+        obj['hasContents'] = true
+      end
       obj['giveRequires'] = true
     end
 
@@ -8277,6 +8303,9 @@ module BreakEscape
 
         # `awareness` picks the preset prompt habit when none is authored (MfaModel.prompt_habit)
         record.delete('awareness')
+        # S8 review R3 M1: a held entry ships as a room NPC's does (gate spec out, withheld text
+        # out, lock answers out), by the same filter.
+        record['itemsHeld'].each { |i| filter_requires_and_contents_recursive(i) } if record['itemsHeld'].is_a?(Array)
         next unless record.key?('habits')
 
         habits = record['habits']

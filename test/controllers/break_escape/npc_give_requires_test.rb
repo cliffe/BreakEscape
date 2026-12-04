@@ -335,10 +335,86 @@ module BreakEscape
       assert_equal 'Scribe note', held['name']
     end
 
-    test 'm6: the bootstrap payload does not carry the withheld text either' do
-      build
-      get game_url(@game), as: :json
+    # A headless record (no room, no NPC sprite): the bootstrap (GET /scenario) is the only payload that carries it
+    def headless_game(item)
+      data = scenario
+      data['social'] = { 'characters' => { 'quill' => { 'displayName' => 'Quill', 'channels' => { 'email' => 'quill_mail' },
+                                                         'emailRecord' => { 'storyPath' => 'scenarios/x/quill_mail.ink',
+                                                                            'itemsHeld' => [item] } } } }
+      @game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario: data,
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby], 'encounteredNPCs' => [] }
+      )
+    end
+
+    def bootstrap_held(index = 0)
+      get scenario_game_url(@game), as: :json
+      assert_response :success
+      response.parsed_body.dig('social', 'characters', 'quill', 'emailRecord', 'itemsHeld', index)
+    end
+
+    test 'm6, R3 M1: the bootstrap payload does not carry a headless record\'s withheld text' do
+      headless_game(SCRIBE_NOTE.merge('id' => 'quill_note'))
+      held = bootstrap_held
       refute_includes response.body, SECRET_TEXT
+      assert_equal true, held['textWithheld']
+      assert_equal true, held['giveRequires']
+      refute held.key?('text')
+      assert_equal 'Scribe note', held['name']
+    end
+
+    test 'R3 M1: a headless record\'s gated contents are not in the bootstrap either' do
+      headless_game(CASE.merge('id' => 'quill_case', 'contents' => [CASE_CONTENT.merge('text' => 'INNER SECRET MEMO')]))
+      held = bootstrap_held
+      refute_includes response.body, 'INNER SECRET MEMO'
+      refute held.key?('contents')
+      assert_equal true, held['hasContents']
+    end
+
+    test 'R3 M1: a met headless gate gives the text back, in the answer to the honest give' do
+      headless_game(SCRIBE_NOTE.merge('id' => 'quill_note'))
+      assert_equal 422, add(SCRIBE_NOTE.merge('id' => 'quill_note'), source: 'quill_mail').status
+      refute_includes response.body, SECRET_TEXT
+      open_vault
+      assert_equal 200, add(SCRIBE_NOTE.merge('id' => 'quill_note'), source: 'quill_mail').status, response.body
+      assert_equal({ 'text' => SECRET_TEXT }, response.parsed_body['released'])
+      held = bootstrap_held
+      assert_equal SECRET_TEXT, held['text'], 'a met gate ships the entry whole, as a room NPC copy does'
+    end
+
+    test 'R3 m1: a gated container ships no contents while the gate is unmet, and says it has some' do
+      build
+      held = room_npc('carrier')['itemsHeld'].find { |i| i['id'] == 'carrier_case' }
+      refute held.key?('contents')
+      assert_equal true, held['hasContents']
+      assert_equal true, held['giveRequires']
+      refute_includes response.body, 'case_memo'
+      refute_includes response.body, 'Case memo'
+    end
+
+    test 'R3 m1: a gated container\'s inner text stays home, and the honest open after the give serves it' do
+      build
+      data = @game.scenario_data.deep_dup
+      data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'carrier' }['itemsHeld'][0]['contents'] =
+        [CASE_CONTENT.merge('text' => 'INNER SECRET MEMO')]
+      @game.update!(scenario_data: data)
+      room_npc('carrier')
+      refute_includes response.body, 'INNER SECRET MEMO'
+      open_vault
+      room_npc('carrier')
+      held = response.parsed_body['room']['npcs'].find { |n| n['id'] == 'carrier' }['itemsHeld'].first
+      assert_equal 'INNER SECRET MEMO', held['contents'].first['text'], 'a met gate ships the entry whole'
+      assert_equal 200, add(CASE, source: 'carrier').status, response.body
+      res = open_container('carrier_case')
+      assert_equal 200, res.status, res.body
+      assert_equal 'INNER SECRET MEMO', res.parsed_body['contents'].first['text']
+      assert_equal 'INNER SECRET MEMO', container('carrier_case').parsed_body['contents'].first['text']
+    end
+
+    test 'R3 m1: a koDrop container keeps its contents in the payload' do
+      build
+      held = room_npc('carrier')['itemsHeld'].find { |i| i['id'] == 'open_case' }
+      assert_equal ['open_memo'], held['contents'].map { |c| c['id'] }
     end
 
     test 'm6: the text is served again once the gate is met' do
@@ -386,7 +462,13 @@ module BreakEscape
       build
       held = room_npc('relay')['itemsHeld'].first
       assert_equal true, held['giveRequires']
-      get game_url(@game), as: :json
+      refute_match(/"unlocked"\s*:\s*"vault"/, response.body)
+    end
+
+    test 'R3 M1: the bootstrap carries a boolean for a headless entry, not the giveRequires spec' do
+      headless_game(CARD.merge('id' => 'quill_card'))
+      held = bootstrap_held
+      assert_equal true, held['giveRequires']
       refute_match(/"unlocked"\s*:\s*"vault"/, response.body)
     end
 
@@ -402,6 +484,24 @@ module BreakEscape
       assert_equal 200, ko_sync('relay').status, response.body
       assert_equal ['relay_card'], response.parsed_body['koReleased']
       assert_equal 200, drop('relay', CARD).status, 'the server accepts that drop'
+    end
+
+    test 'R3 m2: the KO sync answer carries the released text of a gated note whose gate is met' do
+      build('unlockedRooms' => %w[lobby vault])
+      assert_equal 200, ko_sync('scribe').status, response.body
+      assert_equal ['scribe_note'], response.parsed_body['koReleased']
+      assert_equal({ 'scribe_note' => { 'text' => SECRET_TEXT } }, response.parsed_body['koReleasedFields'])
+      refute_includes response.body, 'giveRequires'
+    end
+
+    test 'R3 m2: an own-KO gate releases its text with the KO, and an unmet gate carries none' do
+      build
+      assert_equal 200, ko_sync('scribe').status
+      refute response.parsed_body.key?('koReleasedFields')
+      refute_includes response.body, SECRET_TEXT
+      assert_equal 200, ko_sync('colin').status
+      assert_equal ['colin_pass'], response.parsed_body['koReleased']
+      refute response.parsed_body.key?('koReleasedFields'), 'a keycard with no text has no fields to send'
     end
 
     test 'R2 m3: the KO sync answer names nothing while the gate is unmet, or for an ungated or koDrop entry' do

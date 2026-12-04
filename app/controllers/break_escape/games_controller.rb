@@ -1168,6 +1168,7 @@ module BreakEscape
         npc_updated = @game.update_npc_state!(room_id, npc_id, npc_state_params)
         if npc_updated && (state_changes['isKO'] == true || state_changes[:isKO] == true)
           ko_released = @game.npc_ko_gate_released_ids(npc_id)
+          ko_released_fields = @game.npc_ko_gate_released_fields(npc_id) if ko_released.present?
         end
         npc_updated
 
@@ -1234,6 +1235,7 @@ module BreakEscape
       if success
         answer = { success: true }
         answer[:koReleased] = ko_released if ko_released.present?
+        answer[:koReleasedFields] = ko_released_fields if ko_released_fields.present?
         render json: answer
       else
         render json: { success: false, message: 'Failed to update room state' }, status: :unprocessable_entity
@@ -1546,7 +1548,7 @@ module BreakEscape
           if @collectible_item.is_a?(Hash) &&
              ((@collectible_location.is_a?(Hash) && @collectible_location[:type] == 'npc' && @collectible_item.key?('giveRequires')) ||
               client_withheld)
-            released = BreakEscape::Game.released_text_fields(stored_item)
+            released = BreakEscape::Game.released_text_fields(@game.item_for_answer(stored_item))
             answer[:released] = released if released
           end
           @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)

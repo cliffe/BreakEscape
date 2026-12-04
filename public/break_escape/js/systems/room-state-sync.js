@@ -251,6 +251,17 @@ export async function updateNpcState(roomId, npcId, stateChanges, options = {}) 
                     // names those ids, and npc-hostile.js drops them once the sync has resolved.
                     if (Array.isArray(result.koReleased) && result.koReleased.length > 0) {
                         npc.koDropPending = result.koReleased.filter(id => typeof id === 'string');
+                        // The text a released entry was served without (review R3 m2): merged in before the
+                        // drop, so the item lands in the world with it and its pickup reads the note.
+                        const fields = result.koReleasedFields;
+                        if (fields && typeof fields === 'object' && Array.isArray(npc.itemsHeld)) {
+                            for (const held of npc.itemsHeld) {
+                                if (held && npc.koDropPending.includes(held.id) && fields[held.id] && typeof fields[held.id] === 'object') {
+                                    Object.assign(held, fields[held.id]);
+                                    delete held.textWithheld;
+                                }
+                            }
+                        }
                     }
                 }
             }

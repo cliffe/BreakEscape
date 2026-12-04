@@ -8145,10 +8145,16 @@ def check_npc_give_requires(json_data)
     if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
       issues << "⚠️ WARNING: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop is never read."
     end
-    content_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS.select { |k| item.key?(k) }
+    # Review R3 n1: only text a reader shows as the item's content is worth the author's attention. A
+    # plain examine line (observations, its variants) is withheld too but comes back with the item, so
+    # a keycard that only has `observations` raises nothing.
+    reader_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS - %w[observations observationVariants]
+    content_keys = reader_keys.select { |k| item.key?(k) }
+    Array(item['contents']).grep(Hash).each { |c| content_keys |= reader_keys.select { |k| c.key?(k) }.map { |k| "contents/#{k}" } }
     unless content_keys.empty?
       issues << "⚠️ WARNING: #{at}/giveRequires: #{content_keys.join('/')} of a gated #{item['type']} is withheld from the client until the gate " \
-                'is met; the add answer returns it (`released`) once the server accepts the give, so a reader that is handed the item by a give, a ' \
+                'is met (a gated container ships no contents at all; GET /container serves them once the give is recorded); the add answer ' \
+                'returns the text (`released`) once the server accepts the give, so a reader that is handed the item by a give, a ' \
                 'drop or a pickpocket shows it. A reader that opens the NPC record before the give sees none.'
     end
     if BreakEscape::ServerEvidence.holding_ids(item).empty?

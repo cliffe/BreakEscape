@@ -258,13 +258,25 @@ test('m6: a gated note with text is a WARNING about the withheld text', { skip }
     assertHas(warnings(check(s)), 'withheld from the client');
 });
 
-for (const [type, key] of [['text_file', 'fileContent'], ['keycard', 'observations'], ['notes2', 'textVariants'], ['text_file', 'content'], ['notes', 'noteContent']]) {
+for (const [type, key] of [['text_file', 'fileContent'], ['notes2', 'textVariants'], ['text_file', 'content'], ['notes', 'noteContent']]) {
     test(`R2 m2: a gated ${type} with ${key} is a WARNING about withheld content`, { skip }, () => {
         const s = clean();
         Object.assign(held(s), { type, [key]: 'x' });
         assertHas(warnings(check(s)), key);
     });
 }
+
+test('R3 n1: a gated keycard that only has observations raises no withheld warning', { skip }, () => {
+    const s = clean();
+    Object.assign(held(s), { observations: 'A plain card', observationVariants: [{ condition: 'true', value: 'x' }] });
+    assert.ok(!warnings(check(s)).some(w => w.includes('withheld')));
+});
+
+test('R3 n1: a gated container whose contents hold text is a WARNING', { skip }, () => {
+    const s = clean();
+    Object.assign(held(s), { type: 'briefcase', contents: [{ type: 'notes', id: 'inner', name: 'Inner', text: 'x' }] });
+    assertHas(warnings(check(s)), 'contents/text');
+});
 
 test('R2 m2: a gated entry with no content key raises no withheld warning', { skip }, () => {
     assert.ok(!warnings(check(clean())).some(w => w.includes('withheld')));
