@@ -2794,6 +2794,17 @@ module ValidateSocial
         'ded_a_delacroix' => 'clear', 'ded_a_ishikawa' => 'clear', 'ded_a_marsh' => 'guilty',
         'ded_a_okafor' => 'guilty', 'ded_a_venn' => 'clear'
       },
+      # showcase_deduction_kit, _tamper and _verdicts (showcase scenarios whose openings a start lockpick decides;
+      # known until their cells move behind pickable: false, or the demo keeps the pick as its tool)
+      %w[sc5_contractor sc5_facilities sc5_finance sc5_tech] => {
+        'sc5_finance' => 'guilty', 'sc5_tech' => 'clear'
+      },
+      %w[sc4_choir sc4_scholar sc4_treasurer sc4_verger] => {
+        'sc4_choir' => 'guilty', 'sc4_scholar' => 'clear', 'sc4_treasurer' => 'guilty', 'sc4_verger' => 'clear'
+      },
+      %w[sc2_archivist sc2_caretaker sc2_collector sc2_lecturer] => {
+        'sc2_archivist' => 'clear', 'sc2_caretaker' => 'guilty', 'sc2_collector' => 'guilty', 'sc2_lecturer' => 'clear'
+      },
       # test_social_deduction_c (known fixture)
       %w[ded_c_ahmed ded_c_baptiste ded_c_novak] => {
         'ded_c_ahmed' => 'clear', 'ded_c_baptiste' => 'clear', 'ded_c_novak' => 'guilty'
