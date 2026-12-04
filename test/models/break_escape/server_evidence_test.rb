@@ -13,14 +13,15 @@ module BreakEscape
       'importGlobals' => [{ 'from' => 'm01_first_contact', 'name' => 'met_rival', 'as' => 'rival_met_before' }],
       'globalVariables' => { 'plain_flag' => false, 'rival_met_before' => false, 'tailgated' => false,
                              'se_captures' => 0 },
-      'flags' => { 'vm1' => { 'root_flag' => 'flag{root}' } },
+      'flags' => { 'vm1' => { 'flag_1' => 'flag{root}' } },
       'objectives' => [
         { 'aimId' => 'a1', 'title' => 'A1', 'status' => 'active', 'tasks' => [
           { 'taskId' => 't_unlock_vault', 'title' => 'Vault', 'type' => 'unlock_room', 'targetRoom' => 'vault', 'status' => 'active' },
           { 'taskId' => 't_unlock_open', 'title' => 'Open', 'type' => 'unlock_room', 'targetRoom' => 'open_room', 'status' => 'active' },
           { 'taskId' => 't_enter_bio', 'title' => 'Bio', 'type' => 'enter_room', 'targetRoom' => 'bio_room', 'status' => 'active' },
           { 'taskId' => 't_safe', 'title' => 'Safe', 'type' => 'unlock_object', 'targetObject' => 'safe', 'status' => 'active' },
-          { 'taskId' => 't_flag', 'title' => 'Flag', 'type' => 'submit_flags', 'targetFlags' => ['vm1:root_flag'], 'status' => 'active' },
+          { 'taskId' => 't_flag', 'title' => 'Flag', 'type' => 'submit_flags', 'targetFlags' => ['vm1:flag_1'], 'status' => 'active' },
+          { 'taskId' => 't_station', 'title' => 'Station', 'type' => 'submit_flags', 'targetFlags' => ['drop:vm1-flag1'], 'status' => 'active' },
           { 'taskId' => 't_custom', 'title' => 'Custom', 'type' => 'custom', 'status' => 'active' },
           { 'taskId' => 't_manual', 'title' => 'Manual', 'type' => 'manual', 'status' => 'active' },
           { 'taskId' => 't_collect', 'title' => 'Collect', 'type' => 'collect_items', 'targetItems' => ['key'], 'status' => 'active' },
@@ -105,12 +106,40 @@ module BreakEscape
       refute met?({ 'objectivesState' => done('nope') }, { 'task' => 'nope' })
     end
 
-    test 'flag: met only when the resolved flag was submitted' do
-      refute met?({}, { 'flag' => 'vm1:root_flag' })
-      assert met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:root_flag' })
-      assert met?({ 'submitted_flags' => ['FLAG{ROOT}'] }, { 'flag' => 'vm1:root_flag' }), 'case-insensitive like flag_submitted?'
-      refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:missing' }), 'unknown ref'
+    test 'flag: a vm:flag_N ref is met only when the resolved flag was submitted' do
+      refute met?({}, { 'flag' => 'vm1:flag_1' })
+      assert met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:flag_1' })
+      assert met?({ 'submitted_flags' => ['FLAG{ROOT}'] }, { 'flag' => 'vm1:flag_1' }), 'case-insensitive like flag_submitted?'
+      refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'vm1:flag_2' }), 'unresolved ref'
       refute met?({ 'submitted_flags' => ['flag{root}'] }, { 'flag' => 'no_colon' })
+    end
+
+    # H1: the station form (the targetFlags form every deployed task uses) through the real /flags record.
+    test 'flag: a station ref a submit_flags task lists is met once the server records the match' do
+      g = game({})
+      refute SE.met?(g, { 'flag' => 'drop:vm1-flag1' })
+      g.send(:process_flag_task_completions!, ['drop:vm1-flag1'])
+      assert_equal ['drop:vm1-flag1'], g.player_state.dig('flag_task_matches', 't_station')
+      assert SE.met?(g, { 'flag' => 'drop:vm1-flag1' })
+      refute SE.met?(g, { 'flag' => 'drop:vm1-flag2' }), 'a ref no task lists'
+    end
+
+    test 'flag: a station ref is not met by a submitted value or a client task record alone' do
+      refute met?({ 'submitted_flags' => ['drop:vm1-flag1', 'flag{root}'] }, { 'flag' => 'drop:vm1-flag1' })
+      refute met?({ 'objectivesState' => { 'tasks' => { 't_station' => { 'submittedFlags' => ['drop:vm1-flag1'] } }, 'aims' => {} } },
+                  { 'flag' => 'drop:vm1-flag1' })
+    end
+
+    test 'flag: the validator accepts exactly the refs the server can meet' do
+      assert_empty errors(check({ 'flag' => 'drop:vm1-flag1' })), 'listed by a submit_flags task'
+      assert_empty errors(check({ 'flag' => 'vm1:flag_1' }))
+      assert_empty errors(check({ 'flag' => 'vm1:flag_7' })), 'the VM is under flags; values arrive with the VM set'
+      assert(errors(check({ 'flag' => 'drop:vm1-flag9' })).any? { |m| m.include?('unknown flag ref') }, 'station ref no task lists')
+      assert(errors(check({ 'flag' => 'vm1:root_flag' })).any?, 'not the flag_N form and listed by no task')
+      assert(errors(check({ 'flag' => 'vm9:flag_1' })).any?, 'VM not under flags')
+      s = SCENARIO.deep_dup
+      s['objectives'][0]['tasks'] << { 'taskId' => 't_cust_flag', 'title' => 'C', 'type' => 'custom', 'targetFlags' => ['x:y'], 'status' => 'active' }
+      assert(errors(check({ 'flag' => 'x:y' }, scenario: s)).any?, 'only a submit_flags task makes a ref known')
     end
 
     test 'roomUnlocked: in unlockedRooms and a known room' do
@@ -472,7 +501,7 @@ module BreakEscape
       assert(errors(check({ 'signedIn' => 'safe' })).any?)
       assert_empty errors(check({ 'foothold' => 'jack_1' }))
       assert(errors(check({ 'foothold' => 'safe' })).any?)
-      assert_empty errors(check({ 'flag' => 'vm1:root_flag' }))
+      assert_empty errors(check({ 'flag' => 'vm1:flag_1' }))
       assert(errors(check({ 'flag' => 'vm1:nope' })).any?)
       assert_empty errors(check({ 'objectUnlocked' => 'safe' }))
       assert(errors(check({ 'objectUnlocked' => 'jack_1' })).any? { |m| m.include?('not locked: true') })

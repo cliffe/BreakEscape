@@ -58,6 +58,23 @@ class ValidateServerEvidenceTest < ActiveSupport::TestCase
     refute_match(/flag_task: client-completable/, warn_text)
   end
 
+  # H1: shaped like a deployed VM mission rendered without a VM set (flags: { vm => {} }), with the
+  # station-form targetFlags every deployed task uses.
+  def vm_mission(evidence)
+    data = scenario('evidence' => { 'flag' => evidence })
+    data['flags'] = { 'shatter_server' => {} }
+    data['objectives'][0]['tasks'] << { 'taskId' => 'drop_flag', 'title' => 'Drop', 'type' => 'submit_flags',
+                                        'targetFlags' => ['drop_terminal:shatter_server-flag1'], 'status' => 'active' }
+    issues(data).grep(/ERROR/)
+  end
+
+  test 'flag evidence: a listed station ref and a vm:flag_N ref validate; an unlisted station ref does not' do
+    assert_empty vm_mission('drop_terminal:shatter_server-flag1')
+    assert_empty vm_mission('shatter_server:flag_1')
+    assert(vm_mission('drop_terminal:shatter_server-flag2').any? { |i| i.include?('unknown flag ref') })
+    assert(vm_mission('other_server:flag_1').any? { |i| i.include?('unknown flag ref') })
+  end
+
   # M1: the validator's split proxy is the runtime one (room objects only), so an rfid_cloner an NPC
   # holds does not make a client-writable pass gate "split".
   def gated(cloner_place)

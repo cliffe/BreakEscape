@@ -34,6 +34,8 @@ module BreakEscape
     # Task types that are never evidence: the client completes them on its own say.
     CLIENT_TASK_TYPES = %w[collect_items custom manual npc_conversation].freeze
     INVALID = 'invalid'
+    # A flag ref the server resolves through scenario flags (Game#server_satisfied_target_flags).
+    VM_FLAG_REF = /\A[^:]+:flag_\d+\z/.freeze
 
     # ---------------------------------------------------------------- shape
 
@@ -131,8 +133,7 @@ module BreakEscape
         owned = ->(name) { game.server_owned_global_name?(name) }
         server_checked_task?(task, scenario, game.server_completed_only_task_ids, owned)
       when 'flag'
-        flag = game.resolve_flag_ref(value)
-        text?(flag) && game.flag_submitted?(flag) ? true : false
+        flag_met?(game, scenario, state, value)
       when 'roomUnlocked'
         room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
       when 'roomReached'
@@ -156,6 +157,24 @@ module BreakEscape
       else
         false
       end
+    end
+
+    # The rule Game#server_satisfied_target_flags uses: a ref some submit_flags task lists is met once
+    # that task's server record has it (station form, "drop_terminal:catalogue_server-flag1", recorded
+    # by /flags in flag_task_matches); a "vm:flag_N" ref is also met when its resolved value is in
+    # submitted_flags. Nothing else counts.
+    def flag_met?(game, scenario, state, ref)
+      if ref.match?(VM_FLAG_REF)
+        value = game.resolve_flag_ref(ref)
+        submitted = Array(state['submitted_flags']).map { |f| f.to_s.downcase }
+        return true if !value.nil? && text?(value.to_s) && submitted.include?(value.to_s.downcase)
+      end
+
+      flag_tasks_listing(scenario, ref).any? { |task| game.send(:server_satisfied_target_flags, task).include?(ref) }
+    end
+
+    def flag_tasks_listing(scenario, ref)
+      tasks_of(scenario).select { |t| t['type'] == 'submit_flags' && Array(t['targetFlags']).include?(ref) }
     end
 
     def truthy?(value)
@@ -513,7 +532,10 @@ module BreakEscape
         task_errors(task, scenario, completed_only, owned).each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
         room_free_key_warning(out, tag, scenario, task['targetRoom'].to_s) if %w[unlock_room enter_room].include?(task['type'])
       when 'flag'
-        add_error(out, "#{tag}: unknown flag ref (use the targetFlags form, vm:flag)") unless flag_ref_known?(scenario, value)
+        unless flag_ref_known?(scenario, value)
+          add_error(out, "#{tag}: unknown flag ref (name an entry of a submit_flags task's targetFlags, or vm:flag_N " \
+                         'for a VM listed under flags)')
+        end
       when 'roomUnlocked', 'roomReached'
         errors = room_rule_errors(scenario, value, kind, owned)
         errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
@@ -555,14 +577,14 @@ module BreakEscape
       add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
     end
 
+    # The refs flag_met? can ever meet: one a submit_flags task lists, or a vm:flag_N ref whose VM is
+    # under flags (empty when the scenario is rendered without a VM set, as the validator renders it).
     def flag_ref_known?(scenario, ref)
-      return false unless ref.include?(':')
+      return true unless flag_tasks_listing(scenario, ref).empty?
+      return false unless ref.match?(VM_FLAG_REF)
 
-      vm, key = ref.split(':', 2)
       flags = scenario['flags']
-      return true if flags.is_a?(Hash) && flags[vm].is_a?(Hash) && flags[vm].key?(key)
-
-      tasks_of(scenario).any? { |t| Array(t['targetFlags']).map(&:to_s).include?(ref) }
+      flags.is_a?(Hash) && flags[ref.split(':', 2).first].is_a?(Hash)
     end
 
     def validate_npc_ko(out, tag, scenario, npc_id)
