@@ -7851,6 +7851,15 @@ def scenario_contains_rfid_cloner?(node)
   end
 end
 
+# True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+.
+def npc_unlock_spec_names_room?(node, room_id)
+  case node[0]
+  when :all, :any then node[1].any? { |kid| npc_unlock_spec_names_room?(kid, room_id) }
+  when :leaf then %w[roomUnlocked roomReached].include?(node[1]) && Array(node[2]).map(&:to_s).include?(room_id)
+  else false
+  end
+end
+
 # SERVER_TRUST_FIX_PLAN.md S4: a room's npcUnlockRequires is a ServerEvidence spec that Game#validate_unlock
 # reads on the 'npc' path (an unlockDoor mapping or an NPC's `unlockable`). A bad spec is an ERROR (it is
 # never met, so the NPC's door would never open); a key on a room no NPC path can open is never read.
@@ -7874,6 +7883,10 @@ def check_npc_unlock_requires(json_data)
     end
     unless room['locked'] == true
       issues << "⚠️ WARNING: #{at}: room '#{room_id}' is not locked, so its doors open on any POST and the key is never read."
+    end
+    parsed = BreakEscape::ServerEvidence.parse(room['npcUnlockRequires'])
+    if parsed && npc_unlock_spec_names_room?(parsed, room_id.to_s)
+      issues << "❌ ERROR: #{at}: the spec names its own room '#{room_id}' (roomUnlocked/roomReached), so the NPC can never open it."
     end
     unless npc_targets.include?(room_id.to_s)
       issues << "⚠️ WARNING: #{at}: no NPC unlockDoor mapping or `unlockable` names '#{room_id}', so the key is never read."

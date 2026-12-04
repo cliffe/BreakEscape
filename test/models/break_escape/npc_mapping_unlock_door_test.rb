@@ -111,6 +111,11 @@ module BreakEscape
       assert_not game.validate_unlock('door', 'vault', 'handler', 'npc')
     end
 
+    test 'a null npcUnlockRequires fails closed rather than reading as no key' do
+      game = build(scenario_data: with_spec('vault', nil), met: %w[handler])
+      assert_not game.validate_unlock('door', 'vault', 'handler', 'npc')
+    end
+
     test 'the unlockable path honours the room spec too' do
       refused = build(scenario_data: with_spec('strongroom', { 'roomUnlocked' => 'cellar' }), met: %w[porter])
       assert_not refused.validate_unlock('door', 'strongroom', 'porter', 'npc')

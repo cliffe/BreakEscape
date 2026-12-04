@@ -5317,8 +5317,14 @@ module BreakEscape
             npc_id = attempt  # NPC id is passed as 'attempt'
             return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
 
+            # A present key is always read: `null` is malformed and fails closed.
+            return true unless room.key?('npcUnlockRequires')
+
             spec = room['npcUnlockRequires']
-            return spec.nil? || BreakEscape::ServerEvidence.met?(self, spec)
+            return true if BreakEscape::ServerEvidence.met?(self, spec)
+
+            Rails.logger.info "[BreakEscape] npcUnlockRequires unmet for #{target_id}: #{BreakEscape::ServerEvidence.unmet(self, spec).join(', ')}"
+            return false
           end
 
           unless unlock_method_matches_lock?(room['lockType'], method)

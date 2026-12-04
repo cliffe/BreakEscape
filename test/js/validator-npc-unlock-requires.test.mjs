@@ -71,6 +71,14 @@ test('a spec naming a room that does not exist is an ERROR', { skip }, () => {
     assert.ok(errors(check(s)).length > 0);
 });
 
+test('a spec naming its own room is an ERROR, alone or inside anyOf', { skip }, () => {
+    const s = clean();
+    s.rooms.vault.npcUnlockRequires = { roomUnlocked: 'vault' };
+    assertHas(errors(check(s)), 'names its own room');
+    s.rooms.vault.npcUnlockRequires = { anyOf: [{ roomUnlocked: 'office' }, { roomReached: 'vault' }] };
+    assertHas(errors(check(s)), 'names its own room');
+});
+
 test('a spec on an unlocked room is a WARNING', { skip }, () => {
     const s = clean();
     s.rooms.vault.locked = false;

@@ -222,7 +222,11 @@ module BreakEscape
       post complete_task_game_url(game, task_id: 'finale'), as: :json
       assert_response :success
       post wear_game_url(game), params: { item_id: 'vest', worn: true }, as: :json
+      get room_game_url(game, room_id: 'lobby'), as: :json
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['encounteredNPCs'], 'len'
       post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json
+      assert_response :success, response.body
 
       put sync_state_game_url(game), params: { currentRoom: 'secure_area' }, as: :json
       assert_response :success, response.body
