@@ -2085,3 +2085,38 @@ test('LJ-D mail: intel the server cannot verify, a landed global that is not one
   assert.ok(r[4].some((x) => x.includes('must be a set_global row')), r[4].join('\n'));
   assert.ok(r[5].some((x) => x.includes('has a character')), r[5].join('\n'));
 });
+
+// ---- DL46: a lockpick opens no more of the case than the pick-mode baseline ---------------------------------------
+
+test('DL46: a pickable room holding the deciding facts fails; the same room behind a non-pickable lock passes', { skip }, () => {
+  const pick = { type: 'lockpick', id: 'b_lockpick', name: 'Lock pick set', takeable: true };
+  const withPick = (lock) => mut((j) => { lockServer(lock)(j); j.startItemsInInventory = [...(j.startItemsInInventory || []), pick]; });
+  const r = lintAll([
+    { json: withPick({ lockType: 'key', requires: 'b_server_key' }) },
+    { json: withPick({ lockType: '', requires: 'b_server_key' }) },
+    { json: withPick({ lockType: 'key', requires: 'b_server_key', pickable: false }) },
+    { json: withPick({ lockType: 'pin', requires: '9182' }) },
+    { json: withPick({ lockType: 'rfid', requires: ['b_server_card'] }) },
+    { json: mut((j) => { lockServer({ lockType: 'key', requires: 'b_server_key' })(j); }) },
+  ]);
+  const DL46 = 'beyond the pick-mode baseline';
+  expectOnly(r[0], 46, DL46);
+  expectOnly(r[1], 46, DL46);
+  for (const [i, why] of [[2, 'pickable: false'], [3, 'a pin lock'], [4, 'an rfid lock'], [5, 'no lockpick held']]) {
+    assert.deepEqual(r[i].filter((s) => rule(s) === 46), [], `${why} is not opened by the pick`);
+  }
+});
+
+test('DL46: a lockpick is a start item whose scenarioData.type is lockpick; a key lock on a container holding the server key counts too', { skip }, () => {
+  const wrapped = { type: 'notes', id: 'b_kit', name: 'Kit', takeable: true, scenarioData: { type: 'lockpick' } };
+  const key = { type: 'key', id: 'b_server_key', key_id: 'b_server_key', name: 'Server room key', takeable: true };
+  const boxed = (extra) => mut((j) => {
+    lockServer({ lockType: 'key', requires: 'b_server_key', pickable: false })(j); // only the key opens the server
+    j.rooms.b_office.objects.push({ type: 'safe', id: 'b_box', name: 'Box', takeable: false, locked: true, lockType: 'key', requires: 'b_box_key', ...extra, contents: [key] });
+    j.startItemsInInventory = [...(j.startItemsInInventory || []), wrapped];
+  });
+  const r = lintAll([{ json: boxed({}) }, { json: boxed({ pickable: false }) }, { json: boxed({ lockType: 'pin', requires: '1234' }) }]);
+  expectOnly(r[0], 46, 'beyond the pick-mode baseline');
+  assert.deepEqual(r[1].filter((s) => rule(s) === 46), [], 'a pickable: false container stays closed');
+  assert.deepEqual(r[2].filter((s) => rule(s) === 46), [], 'a pin container stays closed');
+});
