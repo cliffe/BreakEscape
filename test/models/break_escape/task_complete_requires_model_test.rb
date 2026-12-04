@@ -60,6 +60,59 @@ module BreakEscape
       assert_equal 'active', status(game, 'never_seen')
     end
 
+    test 'an unlockTask naming a skipped task leaves it skipped, as the client does' do
+      game = build
+      assert game.skip_task!('first')[:success]
+      assert_equal 'skipped', status(game, 'first')
+      game.send(:unlock_objective_task!, 'first')
+      assert_equal 'skipped', status(game, 'first')
+    end
+
+    def two_aim_scenario
+      {
+        'startRoom' => 'lobby',
+        'objectives' => [
+          { 'aimId' => 'a', 'title' => 'A', 'status' => 'active', 'tasks' => [
+            { 'taskId' => 'a1', 'title' => 'A1', 'type' => 'manual', 'status' => 'active',
+              'onComplete' => { 'unlockAim' => 'b' } }
+          ] },
+          { 'aimId' => 'b', 'title' => 'B', 'status' => 'active', 'tasks' => [
+            { 'taskId' => 'b1', 'title' => 'B1', 'type' => 'manual', 'status' => 'active' },
+            { 'taskId' => 'b2', 'title' => 'B2', 'type' => 'manual', 'status' => 'active', 'optional' => true }
+          ] }
+        ],
+        'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [] } }
+      }
+    end
+
+    test 'an unlockAim naming a completed aim leaves it completed, so it is not counted twice' do
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                                scenario: two_aim_scenario,
+                                player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] })
+      assert game.complete_task!('b1')[:success]
+      assert_equal 'completed', game.player_state.dig('objectivesState', 'aims', 'b', 'status')
+      completed_before = game.objectives_completed
+
+      assert game.complete_task!('a1')[:success]
+      assert_equal 'completed', game.player_state.dig('objectivesState', 'aims', 'b', 'status'),
+                   'a1.onComplete.unlockAim must not reopen the completed aim b'
+      game.complete_task!('b2')
+      game.reload
+      assert_equal completed_before + 1, game.objectives_completed, 'only aim a is newly completed; b is not counted again'
+      raw = Game.raw_score(game.tasks_completed, game.total_tasks, game.objectives_completed, game.total_aims)
+      assert_operator raw, :<=, 100.0
+    end
+
+    test 'an unlockAim still moves a locked aim to active' do
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                                scenario: two_aim_scenario,
+                                player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] })
+      game.initialize_objectives
+      game.player_state['objectivesState']['aims']['b'] = { 'status' => 'locked' }
+      game.send(:unlock_objective_aim!, 'b')
+      assert_equal 'active', game.player_state.dig('objectivesState', 'aims', 'b', 'status')
+    end
+
     test 'completeRequires refuses an untrusted completion and lets a trusted one through' do
       game = build
       result = game.complete_task!('gated')

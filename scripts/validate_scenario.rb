@@ -7906,7 +7906,10 @@ def check_npc_unlock_requires(json_data)
 end
 
 # Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path].
-def all_npc_event_mappings(json_data)
+# Only Array-form eventMappings count: npc-manager fires only an Array, and the client's reload
+# reconcile walks only Arrays. With hash_form: true it returns the Hash-form mappings instead, which
+# the client never fires, so a check can name them.
+def all_npc_event_mappings(json_data, hash_form: false)
   out = []
   holders = []
   (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
@@ -7920,10 +7923,39 @@ def all_npc_event_mappings(json_data)
   holders.each do |npc, path|
     next unless npc.is_a?(Hash)
 
-    walk_event_mappings(npc).each_with_index do |m, idx|
+    maps = npc['eventMappings']
+    maps = maps.values if hash_form && maps.is_a?(Hash)
+    next unless maps.is_a?(Array)
+    next if !hash_form && !npc['eventMappings'].is_a?(Array)
+
+    maps.each_with_index do |m, idx|
       out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash)
     end
   end
+  out
+end
+
+# Reconcile-shaped Array mappings on holders that are not an NPC the client registers (an object, a
+# room, a door...). npcManager never fires them and the reload reconcile never reads them.
+def non_npc_event_mappings(json_data)
+  npc_maps = all_npc_event_mappings(json_data).map { |m, _| m.object_id }
+  out = []
+  walk = lambda do |node, path, depth|
+    return if depth > 12
+
+    case node
+    when Hash
+      if node['eventMappings'].is_a?(Array)
+        node['eventMappings'].each_with_index do |m, i|
+          out << [m, "#{path}/eventMappings[#{i}]"] if m.is_a?(Hash) && !npc_maps.include?(m.object_id)
+        end
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}", depth + 1) if v.is_a?(Hash) || v.is_a?(Array) }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]", depth + 1) if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '', 0)
   out
 end
 
@@ -8004,7 +8036,15 @@ def check_task_complete_requires(json_data)
       near = mappings.select do |m, _|
         m['eventPattern'].to_s.start_with?('global_variable_changed:') && Array(m['completeTask']).map(&:to_s).include?(id)
       end
-      detail = if near.any?
+      hash_near = all_npc_event_mappings(json_data, hash_form: true).select { |m, _| reconcile_mapping?(m, id) }
+      stray = non_npc_event_mappings(json_data).select { |m, _| reconcile_mapping?(m, id) }
+      detail = if stray.any?
+                 " #{stray.map(&:last).join(', ')} has the right shape but is not on an NPC; only an NPC's " \
+                   'eventMappings (room NPCs, npcs, phoneNPCs, Array form) is fired and reconciled.'
+      elsif hash_near.any?
+                 " #{hash_near.map(&:last).join(', ')} has the right shape but its eventMappings is a Hash; the " \
+                   'client fires and reconciles only an Array, so it never runs.'
+      elsif near.any?
                  " #{near.map(&:last).join(', ')} completes it on a global but without the condition `value === true`, " \
                    'which is the shape the reconcile reads.'
       else

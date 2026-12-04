@@ -126,3 +126,34 @@ test('a flag-locked object completing the gated task is a WARNING', { skip }, ()
                                  requires: 'vm:flag_1', completesTask: 'store_picked' });
     assertHas(warnings(check(s)), "flag-locked object 'flag_safe'");
 });
+
+test('a gated task completed only by the server credit is a WARNING that the key is never read', { skip }, () => {
+    const s = clean();
+    s.rooms.lobby.doors = [{ connectedRoom: 'store_room', direction: 'north', requires: 'badge',
+                             gate: { openFor: ['ruth'], creditOnPass: { viaPass: { completeTask: 'store_picked' } } } }];
+    const out = check(s);
+    assertHas(warnings(out), "completes only through the server's own credit");
+    assert.ok(!out.some(l => l.includes('the server already checks')), `no duplicate server-checked WARNING:\n${out.join('\n')}`);
+    assert.equal(errors(out).length, 0, out.join('\n'));
+});
+
+test('a reconcile mapping whose eventMappings is a Hash is an ERROR that says the client ignores it', { skip }, () => {
+    const s = clean();
+    const m = s.rooms.lobby.npcs[0].eventMappings[0];
+    s.rooms.lobby.npcs[0].eventMappings = { reconcile: m };
+    const out = errors(check(s));
+    assertHas(out, 'no eventMapping');
+    assertHas(out, 'its eventMappings is a Hash');
+    assertHas(out, 'rooms/lobby/npcs[0]/eventMappings[0]');
+});
+
+test('a reconcile mapping on a non-NPC holder is an ERROR that says only NPC mappings are read', { skip }, () => {
+    const s = clean();
+    const m = s.rooms.lobby.npcs[0].eventMappings[0];
+    s.rooms.lobby.npcs[0].eventMappings = [];
+    s.rooms.lobby.objects.push({ type: 'safe', id: 'box', name: 'Box', eventMappings: [m] });
+    const out = errors(check(s));
+    assertHas(out, 'no eventMapping');
+    assertHas(out, 'is not on an NPC');
+    assertHas(out, 'rooms/lobby/objects[0]/eventMappings[0]');
+});

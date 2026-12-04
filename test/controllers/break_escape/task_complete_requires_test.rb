@@ -154,6 +154,33 @@ module BreakEscape
       assert_equal 1, game.tasks_completed
     end
 
+    # ---- POST /unlock on a flag-locked object whose completesTask names a gated task ----
+
+    test 'a flag-locked object opens before the evidence, leaves the gated task undone, and sends nothing back' do
+      s = scenario
+      s['flags'] = { 'target_vm' => { 'flag_1' => FLAG_ONE } }
+      s['rooms']['lobby']['objects'] << { 'type' => 'safe', 'id' => 'flag_safe', 'name' => 'Flag Safe', 'locked' => true,
+                                          'lockType' => 'flag', 'requires' => 'target_vm:flag_1',
+                                          'completesTask' => 'story_a' }
+      game = build(s)
+
+      post unlock_game_url(game), params: { targetType: 'object', targetId: 'flag_safe', attempt: FLAG_ONE, method: 'flag' }, as: :json
+      assert_response :success, response.body
+      body = JSON.parse(response.body)
+      assert_equal true, body['success']
+      assert_equal [], body['completedTasks'], 'the gate refused silently: nothing is reported completed'
+      game.reload
+      assert_includes Array(game.player_state['unlockedObjects']), 'flag_safe'
+      assert_nil status(game), 'the gated task stays undone'
+      assert_equal 0, game.tasks_completed.to_i
+
+      take_key_and_unlock(game)
+      complete(game)
+      assert_response :success
+      assert_equal 'completed', status(game)
+      assert_equal 1, game.reload.tasks_completed
+    end
+
     # ---- POST /flags: the flag credit is the server's own record, so it bypasses ----
 
     test 'a gated submit_flags task completes from the /flags credit; a forged POST of it is refused' do
