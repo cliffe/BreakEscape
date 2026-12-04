@@ -77,6 +77,7 @@
    and the score in large type (the old result card's .tri-score size). */
 .aw-band { margin: 0 0 12px; }
 .aw-band-headline { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.aw-band-score-label { margin: 0 0 4px; font-size: 16px; }
 .aw-band-score { margin: 0; font-size: 48px; font-weight: 700; line-height: 1; }
 /* C-X9: one awareness primary button, square with a 2px border, matching .epr-button and the
    password-guesser's action button so every action in the awareness windows reads the same.

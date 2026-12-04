@@ -1,0 +1,64 @@
+{
+  "result": {
+    "label": "ca16D1",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 19.7,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Be Ross for a minute",
+        "Skip Ross's desk"
+      ]
+    },
+    {
+      "t": 20.3,
+      "k": "click",
+      "d": {
+        "re": "^Skip Ross",
+        "hit": "Skip Ross's desk",
+        "buttons": [
+          "×",
+          "Continue"
+        ]
+      }
+    },
+    {
+      "t": 22.8,
+      "k": "click",
+      "d": {
+        "re": "^Continue",
+        "hit": "Continue",
+        "buttons": [
+          "×",
+          "Take the seat"
+        ]
+      }
+    },
+    {
+      "t": 24.4,
+      "k": "log:seat1",
+      "d": {
+        "buttons": [
+          "×",
+          "Take the seat"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier\nTraining kiosk: A touch-screen training kiosk for the Quayholt leaver-week training: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern.\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n5\nDefend\n6\nDebrief\nTheir seat"
+      }
+    },
+    {
+      "t": 24.5,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D1_seat1.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n◆\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n○\nWhen the kiosk sends you: answer Craig at the cooler\n○\nWhen the kiosk sends you: deal with the printout on the copier"
+        }
+      }
+    }
+  ]
+}
