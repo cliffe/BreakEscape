@@ -666,7 +666,7 @@ export class PhoneChatMinigame extends MinigameScene {
         window.npcConversationStateManager?.applySavedInkVariables?.(npcId, this.conversation.engine?.story);
         // The saved has_<item> values may be stale (saved before a give, or before the VARs
         // existed): bring them back in line with what the NPC holds
-        this.conversation.syncItemsToInk();
+        this.conversation.syncItemsToInk?.();
         
         // Check if we have saved story state to restore
         // BUT: if startKnot was explicitly provided (e.g., from timed message),

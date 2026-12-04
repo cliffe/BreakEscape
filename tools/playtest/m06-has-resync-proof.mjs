@@ -130,7 +130,10 @@ const all = JSON.stringify(b.choices) + JSON.stringify(b.ui);
 check(/office badge/.test(all) && /Volkova's wordlist/.test(all), 'the relay asks are offered');
 await page.screenshot({ path: `${outdir}/b-after-reload.png` });
 await page.waitForTimeout(4000);   // let a sync go
+await page.evaluate(() => window.stateSync?.sync?.());   // force the next delta sync now
+await page.waitForTimeout(3000);
 console.log('sync posts', JSON.stringify(posts.slice(-6)));
+check(posts.length > 0, 'a sync_state went out after the reload (so the next check looks at real posts)');
 check(!posts.some(keys => keys.includes('globalVariables')), 'no globalVariables key in any sync_state post after the reload (the resync writes no global)');
 await browser.close();
 process.exit(bad ? 1 : 0);
