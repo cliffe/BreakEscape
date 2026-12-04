@@ -58,6 +58,16 @@ module BreakEscape
       assert_response :success, "#{room}: #{response.body}"
     end
 
+    # Gap D used to serve major_incident_room (no lock) to a forger and mark Priya met. Its only
+    # neighbour is the locked office, so the door POST is refused (lockless door reach) and the room
+    # is not served; the forger's task POSTs below then run without it.
+    def forged_visit_refused(game)
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'major_incident_room', method: 'unlocked' }, as: :json
+      assert_response :unprocessable_entity
+      get room_game_url(game, room_id: 'major_incident_room')
+      assert_response :forbidden
+    end
+
     def post_every_task(game)
       task_ids(game).each { |id| post complete_task_game_url(game, task_id: id), as: :json }
     end
@@ -120,10 +130,11 @@ module BreakEscape
 
     test 'a forged run (room visits, every task POST, conclude) is refused and the score is capped at 99' do
       game = new_game
-      visit(game, 'major_incident_room') # gap D: serves the unlocked room and marks Priya met
+      forged_visit_refused(game) # lockless door reach: the door of the unlocked room is refused now
       post_every_task(game)
-      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status'),
-                   'the forged tasks do complete'
+      # Priya was never served, so her debrief task no longer completes for the forger either
+      refute_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status'),
+                   'attend_debrief needs the unserved room'
       refute_includes game.player_state['unlockedRooms'], ROOM
       before = @completions
 
@@ -143,7 +154,7 @@ module BreakEscape
 
     test 'forged task POSTs alone (no conclude) also stay capped at 99 under every policy' do
       game = new_game
-      visit(game, 'major_incident_room')
+      forged_visit_refused(game)
       post_every_task(game)
       assert_capped(game, 'tasks only')
     end

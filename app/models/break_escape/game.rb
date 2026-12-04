@@ -660,6 +660,40 @@ module BreakEscape
       room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
+    # The rooms on the other side of room_id's doors: every room it names in its connections and
+    # every room that names it (a connection may be declared on one side only).
+    def neighbour_room_ids(room_id)
+      rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+      return [] unless rooms.is_a?(Hash) && room_id.present?
+
+      exits = ->(room) { room.is_a?(Hash) && room['connections'].is_a?(Hash) ? room['connections'].values.flat_map { |v| Array(v) }.map(&:to_s) : [] }
+      named = exits.call(rooms[room_id])
+      naming = rooms.select { |id, room| id != room_id && exits.call(room).include?(room_id) }.keys
+      (named + naming).uniq - [room_id]
+    end
+
+    # Lockless door reach (gap D, the door half for a room with no lock). validate_unlock grants a
+    # door whose room has no lock whatever the method, and serving it adds the room to unlockedRooms
+    # and marks its NPCs met, so one hand-built POST used to open any such room on the map. True when
+    # a POST /unlock for this door must be refused: the room has no lock, the player has not reached
+    # it, no room next to it is reached (room_reached_durably?: unlockedRooms, the start room, an NPC
+    # route room, the awareness world room), and the request is not an NPC opening it under its own
+    # permission (an unlockDoor mapping or `unlockable`, the same check a locked door makes).
+    #
+    # Honest play is never refused: the client sends this POST only for a door sprite, and a door
+    # sprite exists only in a loaded room. GET /room serves only a reached room, so the room the
+    # player (or an NPC opening a doorway, openRoomForNpc) stands in is reached on the server. A
+    # locked door keeps its own checks (S11 in SERVER_TRUST_FIX_PLAN.md would add reach there too).
+    def lockless_door_unreachable?(room_id, method, attempt)
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && !room['locked']
+      return false if room_reached_durably?(room_id)
+      return false if method.to_s == 'npc' && attempt.is_a?(String) &&
+                      (npc_mapping_unlocks_door?(attempt, room_id) || validate_npc_unlock(attempt, room_id))
+
+      neighbour_room_ids(room_id).none? { |id| room_reached_durably?(id) }
+    end
+
     # True when a sync_state request may set the saved currentRoom to this room. The acceptance set
     # mirrors player_reached_room? minus its own circular currentRoom disjunct: the player
     # legitimately occupies the room, so saving it is not a forge. A room outside this set is a
