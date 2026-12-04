@@ -578,6 +578,70 @@ test('a put out of range does nothing and says so', () => {
     assert.equal(events.length + removes.length + removed.length, 0);
 });
 
+// ---- near-miss snap: a floor drop close to a receptacle that takes the item is a "Put in" ----
+const recObj = (id, x, y, receptacle) => ({ x, y, displayWidth: 20, displayHeight: 24, active: true, visible: true, scenarioData: { id, receptacle } });
+function snapWorld(objects, player = { x: 100, y: 200 }) {
+    const w = world(fakeScene(['usb']));
+    window.rooms.lab.objects = objects;
+    window.player = { x: player.x, y: player.y, body: { center: { x: player.x, y: player.y } } };
+    const removes = []; const alerts = [];
+    window.sendInventoryRemove = (id) => removes.push(id);
+    window.gameAlert = (...a) => alerts.push(a);
+    return { w, removes, alerts };
+}
+const passEl = () => trayEl({ id: 'ca16_ross_pass', type: 'usb', name: 'Pass', droppable: true, needsTag: 'ca16_desk_item' });
+
+test('snap: a drop 60px from a tray that takes it is a Put in (into set, nothing on the floor)', () => {
+    const { w, removes, alerts } = snapWorld({ tray: recObj('tray', 100, 140, { label: 'IT returns', accepts: ['ca16_desk_item'] }) });
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, 'tray');
+    assert.deepEqual(w.emitted.map(e => e.name), ['item_dropped:ca16_ross_pass']);
+    assert.deepEqual(removes, ['ca16_ross_pass']);
+    assert.equal(w.added.length, 0);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 1, 'no world object made');
+    assert.match(alerts[0][0], /Put in IT returns/);
+});
+
+test('snap: out of range is an ordinary floor drop (no into)', () => {
+    const { w } = snapWorld({ tray: recObj('tray', 100, 20, { label: 'IT returns' }) });   // ~168px away
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 2, 'the dropped item is in the room');
+});
+
+test('snap: two receptacles in range: no snap, stays on the floor, toast says to choose', () => {
+    const { w, alerts } = snapWorld({
+        far: recObj('far', 100, 120, { label: 'Far' }),
+        near: recObj('near', 100, 160, { label: 'Near' })
+    });
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+    assert.equal(Object.keys(window.rooms.lab.objects).length, 3, 'the dropped item is in the room');
+    assert.ok(alerts.some(a => /Choose where it goes/.test(a[0])));
+});
+
+test('snap: two in range but only one accepts the item: that one snaps', () => {
+    snapWorld({
+        a: recObj('a', 100, 120, { label: 'A', accepts: ['other'] }),
+        b: recObj('b', 100, 160, { label: 'B' })
+    });
+    assert.equal(dropInventoryItem(passEl()).into, 'b');
+});
+
+test('snap: a receptacle that does not accept the item is ignored', () => {
+    const { w } = snapWorld({ bin: recObj('bin', 100, 170, { label: 'Bin', accepts: ['something_else'] }) });
+    const payload = dropInventoryItem(passEl());
+    assert.equal(payload.into, undefined);
+    assert.equal(w.emitted[0].into, undefined);
+});
+
+test('snap: a receptacle with its own bigger radius still reaches further', () => {
+    snapWorld({ big: recObj('big', 100, 60, { label: 'Big', radius: 6 }) });   // ~128px from the edge
+    assert.equal(dropInventoryItem(passEl()).into, 'big');
+});
+
 // ---- F-089: opt-in doorway notice (itemDrop.doorwayNotice) ----
 test('isDoorwayDrop: overlapping or within the margin of a door or a shared strip, not clear of it', () => {
     const door = { x: 100, y: 0, w: 32, h: 32 };
