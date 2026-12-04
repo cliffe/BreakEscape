@@ -1,4 +1,4 @@
-# Server trust fixes: implementation plan (rev 3)
+# Server trust fixes: implementation plan (rev 4)
 
 Status: plan, ready for review then build. Code base: branch be0/server-trust at 2328139359 (main merged in).
 Planning only; no code changed. Line numbers are approximate and will drift, so find each function by name.
@@ -427,8 +427,10 @@ POST, before the client's mapping fires (`process_flag_task_completions!`, game.
 - Regression: lab Len's gated tailgate still records the route room (`record_npc_route_room!`);
   `flag_reward_unlock_door_test.rb` and the existing NPC unlock tests pass.
 - Sweep (record the list in the slice notes): every scenario with an unlockDoor mapping (lab, m09, m10,
-  test_access_habits, test_exercise_station, test_gate_tailgate, test_social_deduction_d, test_unlock_silence)
-  and every headless holder: confirm on the real path that the NPC is met before its mapping fires.
+  test_access_habits, test_exercise_station, test_gate_tailgate, test_social_deduction_d, test_unlock_silence),
+  every headless holder, and every unlockDoor/`unlockable` NPC that is not in any room's `npcs` list and is not a
+  headless email record (for example a contact listed only in a phone's `npcIds`; it would never be met, so its
+  door would stop opening, and it needs a route to being met or no `npcUnlockRequires`): confirm on the real path that the NPC is met before its mapping fires.
 
 **Live proof:** lab tailgate end to end (Len opens secure_area), with a reload just before the tailgate. m10's
 first door after S5.
@@ -509,7 +511,12 @@ creditOnPass, not onComplete, so this is a regression check).
      `reconcileWithGameState` runs inside init (objectives-manager.js around :119). The builder confirms the
      order on the real load path; if globals can arrive later, re-run the gated-task part of the reconcile once
      they are restored.
-- Validator: `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
+- Order against the existing task keys `requireServerGlobal` and `refuseWhenServerGlobal`: `complete_task!` runs
+  `task_global_key_refusal` first (refusal "Not available yet", not retryable), then the type check, then
+  `completeRequires` (refusal "Not yet", retryable). `requireServerGlobal` and `refuseWhenServerGlobal` are left
+  as they are; the builder confirms by grep that no live mission uses either on a client-triggered task.
+- Validator: WARNING when one task carries `completeRequires` together with `requireServerGlobal` or
+  `refuseWhenServerGlobal` (two refusal paths with different retry behaviour). `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
   task with `completeRequires` has no `global_variable_changed` completeTask mapping (nothing would heal it after
   a reload).
 
@@ -603,7 +610,10 @@ node names as `fingerprintOwner` and clamps a client-sent `quality` to 0..1, so 
 client claims. The check that carries weight is "the print's source room was reached". F3 drops to that floor;
 it is not closed.
 
-**Files and functions:** lock key `"requiresSample": true` on a biometric room or object. In both biometric
+**Files and functions:** lock key `"requiresSample": true` on a biometric room or object. Client: `notifyServerUnlock`
+in `public/break_escape/js/systems/unlock-system.js` (the biometric case of the unlock switch calls it) and the
+reader callback in `public/break_escape/js/minigames/biometrics/fingerprint-reader-minigame.js` pass the accepted
+sample up so it rides the POST. In both biometric
 branches of `validate_unlock`, when set, pass only if:
 - `player_state['biometricSamples']` holds a sample whose `owner` is in `Array(lock['requires'])` with
   `quality >= threshold`, where the threshold mirrors `resolveBiometricThreshold` in
@@ -616,19 +626,26 @@ The unlock request carries the one matching sample (`biometricSamples: [sample]`
 `merge_biometric_samples!` before validation (same sanitiser and cap; no growth), because sync_state can lag the
 unlock POST. Bluetooth stays as it is (no live mission uses it).
 
-**Opt-in:** m05 data_center (torres_mug, in torres_office, a locked room), m09 plan_cabinet (sorensen_stamp, in
-sorensen_office, locked), m06 satoshi_signing_case (executive_wing_plaque; builder records whether its room is
+**Opt-in:** m05 data_center (a two-owner lock: `requires` David Torres and Dr Ruth Halloran, but only torres_mug, in
+torres_office, a locked room, can be lifted, so it opens on Torres' print alone and the Halloran owner draws a
+validator WARNING), m09 plan_cabinet (sorensen_stamp, in
+restricted_stacks, a locked rfid room gated by S5; the cabinet itself is in restricted_cage), m06 satoshi_signing_case (executive_wing_plaque; builder records whether its room is
 locked), m04 plant_room (hall1_round_panel, in battery_hall_1, an unlocked room: floor only, accepted).
 
 **Validator:** `requiresSample` is boolean; ERROR when set on a lock whose lockType is not biometric, or when no
-node with a matching `fingerprintOwner` exists for each `requires` owner.
+`requires` owner has a node with a matching `fingerprintOwner` (nothing could ever pass). WARNING naming each
+`requires` owner that has no such node (that owner can never pass `requiresSample`).
 
 **Honest route and reload:** the sample is re-sent with each unlock attempt and samples persist through sync, so a
 reload loses nothing; a refused unlock shows the reader's existing "no match" state and the player can dust again.
 
 **Tests:** hostile biometric POST with no sample: refused; invented owner: refused (the merge drops it);
 low-quality sample: refused; a sample whose source room was never reached: refused; honest sample: passes;
-another player: 403. **Live proof:** a Haiku run of the m09 cabinet (dust the stamp, reload, open the cabinet).
+another player: 403. Validator: a two-owner lock where only one owner has a liftable print: WARNING for the other
+owner, no ERROR; a lock where neither owner has a node: ERROR. JS test: the fingerprint reader's accepted sample is
+sent in the unlock POST body by `notifyServerUnlock` (`biometricSamples: [sample]`); if a new static import is
+added to an engine module, add it to each JS test harness copy list. **Live proof:** a Haiku run of the m09
+cabinet (dust the stamp in restricted_stacks, reload, reach the cage, open plan_cabinet).
 
 ### S11. Door reachability (optional). Opus 5.5.
 
@@ -713,7 +730,10 @@ show; manager of another org 403 on both; another player 403; demo user per the 
    - (c) `"scoring": "completion"` in each mission.json (0 until concluded). One line each; drops partial credit
      for honest students who do not finish; only bites under the `task_completion` listing policy, since the other
      policies do not read the mission mode. sis01 and the lab: the forge moves from task POSTs to the short
-     script. sis02: no protection, since its conclusion is forgeable.
+     script. `Mission#scoring_mode` reads mission.json from disk on every call, not from a game's scenario copy, so
+     this also changes games already running: every in-progress sis01, sis02 and lab game under a `task_completion`
+     listing drops to 0 at once (unlike rule 1, where opt-ins reach new games only). Land it between events, or
+     with the owner's yes for running ones. sis02: no protection, since its conclusion is forgeable.
    - (d) A design change that puts a deeper server-checked beat (a flag, or a password or PIN lock whose secret
      is found mid-mission and not in a start-room container) on every route to each debrief. Required for sis02 to
      get any protection, and its evacuation route must carry the beat too, which today needs only time in the
