@@ -25,7 +25,7 @@ import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../u
 // Helper function to notify server of unlock and get room/container data.
 // sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
 // server keeps (sampleForServer); it rides the POST as biometricSamples: [sample], so a lock with
-// requiresSample is checked against it even before the next sync. Omitted, the POST is unchanged.
+// requiresSample is checked against it even before the next sync. Omitted, the sample is simply not sent (the POST otherwise carries the same fields).
 export async function notifyServerUnlock(lockable, type, method, sample) {
     let serverResponse;
     const apiClient = window.ApiClient || window.APIClient;
@@ -1469,13 +1469,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                     // S10: the server found no reached, matching print. Nothing opens; the player
                     // can dust the print again and retry (an honest lift always passes).
                     if (!serverResponse?.success && lockRequiresSample(lockable)) {
-                        window.gameAlert('No match. The reader did not accept that lift. Dust the print again and retry.',
+                        window.gameAlert('The reader rejected the print. Try again.',
                             'error', 'Fingerprint Reader', 5000);
                         refusedWithHint('biometric_missing');
                         return;
                     }
-                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now
-                    if (serverResponse?.success && lockHasSecondStep(lockable)) {
+                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
+                    // S10 too: a requiresSample lock says nothing until the server agrees.
+                    if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
                         window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000);
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);

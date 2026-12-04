@@ -10,7 +10,7 @@
 export const DEFAULT_BIOMETRIC_THRESHOLD = 0.4;
 
 // A threshold may be written 0..1 or as a percentage (85 means 0.85).
-function toThreshold(value) {
+export function toThreshold(value) {
     if (value === null || value === undefined || value === '') return null;
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return null;

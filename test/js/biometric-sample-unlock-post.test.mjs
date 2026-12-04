@@ -101,21 +101,22 @@ test('the biometric case forwards the accepted sample into the POST body', async
     assert.equal(o.scenarioData.locked, false);
 });
 
-test('requiresSample: a server refusal opens nothing and says the reader refused', async () => {
+test('requiresSample: a server refusal opens nothing and says the reader rejected the print', async () => {
     reset(refusal());
     const o = object({ requiresSample: true });
     handleUnlock(o, 'object');
     globalThis.__accept(sampleForServer(LIFT));
     await settle();
     assert.equal(o.scenarioData.locked, true);
-    assert.ok(alerts.some(a => a[1] === 'error' && /No match/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(alerts.some(a => a[1] === 'error' && /rejected the print/.test(a[0])), JSON.stringify(alerts));
     assert.ok(!events.some(e => e[0] === 'item_unlocked'));
 });
 
-test('requiresSample on a door is read from the connected room', async () => {
+test('requiresSample on a door rides doorProperties (doors.js copies it from the bootstrap room)', async () => {
     reset(refusal());
-    window.gameScenario = { rooms: { vault: { requiresSample: true } } };
-    const door = { layer: 'L', doorProperties: { roomId: 'lobby', connectedRoom: 'vault', locked: true, lockType: 'biometric', requires: 'Ann' } };
+    // The bootstrap room stub carries requiresSample (Game#filtered_scenario_for_bootstrap keeps it) and
+    // doors.js copies it into doorProperties; window.gameScenario is deliberately left without it.
+    const door = { layer: 'L', doorProperties: { roomId: 'lobby', connectedRoom: 'vault', locked: true, lockType: 'biometric', requires: 'Ann', requiresSample: true } };
     handleUnlock(door, 'door');
     assert.equal(typeof globalThis.__accept, 'function', 'the reader started');
     globalThis.__accept(sampleForServer(LIFT));
@@ -123,6 +124,26 @@ test('requiresSample on a door is read from the connected room', async () => {
     assert.equal(calls[0][4].biometricSamples[0].owner, 'Ann');
     assert.equal(door.doorProperties.locked, true);
     assert.ok(!events.some(e => e[0] === 'door_unlocked'));
+    assert.ok(alerts.some(a => a[1] === 'error' && /rejected the print/.test(a[0])), JSON.stringify(alerts));
+});
+
+test('doors.js copies requiresSample and the threshold from the room into doorProperties', () => {
+    const doors = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+    assert.match(doors, /requiresSample: lockProps\.requiresSample \?\? connectedRoomData\?\.requiresSample/);
+    assert.match(doors, /biometricMatchThreshold: lockProps\.biometricMatchThreshold \?\? connectedRoomData\?\.biometricMatchThreshold/);
+});
+
+test('requiresSample: the unlock toast comes only after the server says yes', async () => {
+    reset({ success: true, type: 'object' });
+    handleUnlock(object({ requiresSample: true }), 'object');
+    globalThis.__accept(sampleForServer(LIFT));
+    await settle();
+    assert.ok(alerts.some(a => a[1] === 'success' && /You unlocked the object/.test(a[0])), JSON.stringify(alerts));
+    reset(refusal());
+    handleUnlock(object({ requiresSample: true }), 'object');
+    globalThis.__accept(sampleForServer(LIFT));
+    await settle();
+    assert.ok(!alerts.some(a => a[1] === 'success'), JSON.stringify(alerts));
 });
 
 test('the reader passes its accepted, trimmed lift to onAccepted', () => {

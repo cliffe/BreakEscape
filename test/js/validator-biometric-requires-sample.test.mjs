@@ -84,3 +84,27 @@ test('a print parked in an author note (_ key) does not count', { skip }, () => 
     const out = check(s);
     assert.equal(errors(out).length, 2, out.join('\n'));
 });
+
+// m2: the validator reads print nodes by the server's rule (Game#fingerprint_node_room)
+function printElsewhere(place) {
+    const s = clean();
+    s.rooms.lobby.objects[0] = { type: 'office-misc-cup', id: 'mug' };
+    Object.assign(s, place);
+    return s;
+}
+
+test('a print reachable only through a phone NPC is an ERROR', { skip }, () => {
+    const out = check(printElsewhere({ phoneNPCs: [{ id: 'p', itemsHeld: [{ type: 'notes', id: 'n', fingerprintOwner: 'Ann' }] }] }));
+    assert.equal(errors(out).length, 2, out.join('\n'));
+    assert.match(errors(out)[0], /no `requires` owner/);
+});
+
+test('a print on a top-level NPC with no roomId is an ERROR; with a roomId it counts', { skip }, () => {
+    const item = { type: 'notes', id: 'n', fingerprintOwner: 'Ann' };
+    assert.equal(errors(check(printElsewhere({ npcs: [{ id: 'x', itemsHeld: [item] }] }))).length, 2);
+    assert.deepEqual(check(printElsewhere({ npcs: [{ id: 'x', roomId: 'lobby', itemsHeld: [item] }] })), []);
+});
+
+test('a print in startItemsInInventory counts (carried)', { skip }, () => {
+    assert.deepEqual(check(printElsewhere({ startItemsInInventory: [{ type: 'notes', id: 'n', fingerprintOwner: 'Ann' }] })), []);
+});

@@ -201,5 +201,168 @@ module BreakEscape
       bio_unlock(game, 'door', 'data_center', [sample('David Torres', 0.9, room: 'torres_office')])
       assert_door_refused(game, 'data_center')
     end
+
+    # No growth on the POST path (review m4)
+
+    test 'object: the same owner posted twice, and 60 samples in one POST, leave one entry per owner and at most 50' do
+      game = build
+      2.times { bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7)]) }
+      assert_equal ['Cat'], game.reload.player_state['biometricSamples'].map { |s| s['owner'] }
+      flood = Array.new(60) { |i| sample('Cat', 0.1).merge(id: "f#{i}") } + Array.new(60) { |i| sample("Invented#{i}", 0.9) }
+      bio_unlock(game, 'object', 'signing_case', flood)
+      samples = game.reload.player_state['biometricSamples']
+      assert_equal ['Cat'], samples.map { |s| s['owner'] }
+      assert_operator samples.size, :<=, Game::MAX_BIOMETRIC_SAMPLES
+    end
+
+    test 'a nested or oversized value in a posted sample is dropped or capped (review m3)' do
+      game = build
+      hostile = sample('Cat', 0.7).merge(pattern: { 'a' => ['x' * 5000] * 50 }, surface: 'y' * 5000, id: ['z'])
+      bio_unlock(game, 'object', 'signing_case', [hostile])
+      assert_response :success, response.body
+      kept = game.reload.player_state['biometricSamples'].first
+      assert_not kept.key?('pattern')
+      assert_not kept.key?('id')
+      assert_equal 200, kept['surface'].length
+      assert kept.values.none? { |v| v.is_a?(Hash) || v.is_a?(Array) }
+    end
+
+    # Second step: the re-posted sample is merged and checked again
+
+    test 'a requiresSample lock with a second step: the sample rides both posts, and nothing opens until both agree' do
+      sc = scenario
+      sc['rooms']['lobby']['objects'][1]['secondStep'] = { 'kind' => 'code', 'owner' => 'sam' }
+      game = build(scenario: sc)
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7)])
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['secondStep'], response.body
+      assert_not_includes Array(game.reload.player_state['unlockedObjects']), 'signing_case'
+      assert_equal ['Cat'], game.player_state['biometricSamples'].map { |s| s['owner'] }
+      game.lock_steps_map['object:signing_case'] = { 'id' => 'object:signing_case', 'kind' => 'code', 'n' => 0, 'tries' => 0,
+                                                      'nonce' => 1, 'at' => 0, 'npcId' => 'sam', 'passed' => true }
+      game.save!
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7)])
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['unlockedObjects'], 'signing_case'
+    end
+
+    test 'a requiresSample lock with a second step that passed still refuses a post with no print' do
+      sc = scenario
+      sc['rooms']['lobby']['objects'][1]['secondStep'] = { 'kind' => 'code', 'owner' => 'sam' }
+      game = build(scenario: sc)
+      game.lock_steps_map['object:signing_case'] = { 'id' => 'object:signing_case', 'kind' => 'code', 'n' => 0, 'tries' => 0,
+                                                      'nonce' => 1, 'at' => 0, 'npcId' => 'sam', 'passed' => true }
+      game.save!
+      bio_unlock(game, 'object', 'signing_case')
+      assert_object_refused(game, 'signing_case')
+    end
+
+    # Where a print node's room comes from (review m4)
+
+    def node_room_scenario(holder)
+      sc = scenario
+      sc['rooms']['lobby']['objects'].reject! { |o| o['id'] == 'cat_stamp' }
+      holder.call(sc)
+      sc
+    end
+
+    test 'a print in a room NPC itemsHeld takes that room; the lock opens only once the room is reached' do
+      sc = node_room_scenario(lambda { |c|
+        c['rooms']['office']['npcs'] = [{ 'id' => 'clerk', 'displayName' => 'Clerk', 'npcType' => 'person',
+                                           'itemsHeld' => [{ 'type' => 'notes', 'id' => 'cat_note', 'name' => 'Note', 'takeable' => true,
+                                                              'hasFingerprint' => true, 'fingerprintOwner' => 'Cat' }] }]
+      })
+      game = build(scenario: sc)
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9, room: 'office')])
+      assert_object_refused(game, 'signing_case')
+      game.player_state['unlockedRooms'] << 'office'
+      game.save!
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9, room: 'office')])
+      assert_response :success, response.body
+    end
+
+    test 'a print on a top-level NPC takes the NPC roomId' do
+      sc = node_room_scenario(lambda { |c|
+        c['npcs'] = [{ 'id' => 'guard', 'displayName' => 'Guard', 'npcType' => 'person', 'roomId' => 'office',
+                       'itemsHeld' => [{ 'type' => 'notes', 'id' => 'cat_note', 'name' => 'Note', 'takeable' => true,
+                                          'hasFingerprint' => true, 'fingerprintOwner' => 'Cat' }] }]
+      })
+      game = build(scenario: sc)
+      assert_equal ['office'], game.fingerprint_source_rooms('Cat')
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9, room: 'lobby')])
+      assert_object_refused(game, 'signing_case')
+      game.player_state['unlockedRooms'] << 'office'
+      game.save!
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9, room: 'lobby')])
+      assert_response :success, response.body
+    end
+
+    test 'a print in startItemsInInventory is carried: always reached' do
+      sc = node_room_scenario(lambda { |c|
+        c['startItemsInInventory'] = [{ 'type' => 'notes', 'id' => 'cat_note', 'name' => 'Note',
+                                        'hasFingerprint' => true, 'fingerprintOwner' => 'Cat' }]
+      })
+      game = build(scenario: sc)
+      assert_equal [:carried], game.fingerprint_source_rooms('Cat')
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9, room: 'lobby')])
+      assert_response :success, response.body
+    end
+
+    test 'a print only on a phone NPC has no room, so the lock refuses' do
+      sc = node_room_scenario(lambda { |c|
+        c['phoneNPCs'] = [{ 'id' => 'ph', 'displayName' => 'Phone', 'npcType' => 'phone',
+                            'itemsHeld' => [{ 'type' => 'notes', 'id' => 'cat_note', 'name' => 'Note',
+                                              'hasFingerprint' => true, 'fingerprintOwner' => 'Cat' }] }]
+      })
+      game = build(scenario: sc)
+      assert_empty game.fingerprint_source_rooms('Cat')
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.9)])
+      assert_object_refused(game, 'signing_case')
+    end
+
+    # The shipped locks, from the rendered scenarios (review m4)
+
+    def shipped(dir)
+      JSON.parse(BreakEscape::ScenarioBinding.render(
+        BreakEscape::Engine.root.join('scenarios', dir, 'scenario.json.erb').read, {}
+      ))
+    end
+
+    test 'm04 plant_room: no sample, a wrong owner and a print from an unreached room are refused; the honest lift opens it' do
+      m04 = shipped('m04_critical_failure')
+      game = build(scenario: m04, rooms: [m04['startRoom'], 'battery_hall_1'])
+      bio_unlock(game, 'door', 'plant_room')
+      assert_door_refused(game, 'plant_room')
+      bio_unlock(game, 'door', 'plant_room', [sample('Nobody Else', 1.0)])
+      assert_door_refused(game, 'plant_room')
+      bio_unlock(game, 'door', 'plant_room', [sample('Robert Vance', 0.9, room: 'battery_hall_1')])
+      assert_response :success, response.body
+      other = build(scenario: m04)
+      other_rooms = other.player_state['unlockedRooms']
+      assert_not_includes other_rooms, 'battery_hall_1'
+      bio_unlock(other, 'door', 'plant_room', [sample('Robert Vance', 0.9, room: 'battery_hall_1')])
+      assert_door_refused(other, 'plant_room')
+    end
+
+    test 'm06 satoshi_signing_case: refused without a reached print, opens with the executive_wing lift' do
+      m06 = shipped('m06_follow_the_money')
+      game = build(scenario: m06, rooms: [m06['startRoom']])
+      bio_unlock(game, 'object', 'satoshi_signing_case', [sample('Satoshi Nakamoto II', 1.0, room: 'executive_wing')])
+      assert_object_refused(game, 'satoshi_signing_case')
+      game = build(scenario: m06, rooms: [m06['startRoom'], 'executive_wing', 'satoshi_office'])
+      bio_unlock(game, 'object', 'satoshi_signing_case')
+      assert_object_refused(game, 'satoshi_signing_case')
+      bio_unlock(game, 'object', 'satoshi_signing_case', [sample('Satoshi Nakamoto II', 0.9, room: 'executive_wing')])
+      assert_response :success, response.body
+    end
+
+    test 'm09 plan_cabinet: its 0.5 threshold is enforced on the real object' do
+      m09 = shipped('m09_digital_archaeology')
+      game = build(scenario: m09, rooms: [m09['startRoom'], 'restricted_stacks'])
+      bio_unlock(game, 'object', 'plan_cabinet', [sample('Margaret Sorensen', 0.49, room: 'restricted_stacks')])
+      assert_object_refused(game, 'plan_cabinet')
+      bio_unlock(game, 'object', 'plan_cabinet', [sample('Margaret Sorensen', 0.5, room: 'restricted_stacks')])
+      assert_response :success, response.body
+    end
   end
 end

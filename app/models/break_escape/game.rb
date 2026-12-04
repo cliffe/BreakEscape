@@ -1068,7 +1068,9 @@ module BreakEscape
 
         sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
         sample['identified'] = sample['identified'] == true
-        sample.each { |k, v| sample[k] = v.to_s[0, 200] if v.is_a?(String) }
+        # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
+        sample.select! { |_k, v| v.nil? || v == true || v == false || v.is_a?(Numeric) || v.is_a?(String) }
+        sample.each { |k, v| sample[k] = v[0, 200] if v.is_a?(String) }
         sample['owner'] = owner
 
         idx = merged.index { |m| m['owner'] == owner }
@@ -2768,12 +2770,14 @@ module BreakEscape
           # (access model 4.1). They name roles and NPC ids, nothing secret.
           # dustable, dustHint: a PIN door's opt-in to fingerprint-kit dusting and its hint line
           # (neither is secret), so a door pad that opens before its room loads sees them (pin dust R1 M1).
+          # requiresSample, biometricMatchThreshold: a biometric door's S10 flag and its match threshold
+          # (neither is secret), so the reader's refusal path and its threshold match the server's.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample biometricMatchThreshold].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
           strip_account_only_people!(kept_fields)

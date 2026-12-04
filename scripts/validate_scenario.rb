@@ -7919,23 +7919,28 @@ def check_biometric_requires_sample(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
 
+  # The server's own walk and rule (Game#fingerprint_node_room): a print node counts only when it sits
+  # under rooms/<id>/..., in startItemsInInventory, or in a top-level NPC that has a roomId. A print
+  # reachable only through a phone NPC or a roomless NPC can never be reached, so it is not an owner here.
   locks = []
   owners = Set.new
-  walk = lambda do |node, path|
-    case node
-    when Hash
-      locks << [node, path] if node.key?('requiresSample')
-      owners << node['fingerprintOwner'] if node['fingerprintOwner'].is_a?(String)
-      node.each do |k, v|
-        next if k.to_s.start_with?('_')
+  BreakEscape::AuthorNotes.each_live(json_data, BreakEscape::ScenarioSchema.root) do |node, _snode, keys|
+    next unless node.is_a?(Hash)
 
-        walk.call(v, path.empty? ? k.to_s : "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array)
+    at = keys.each_with_object(+'') { |k, acc| acc << (k.is_a?(Integer) ? "[#{k}]" : "#{acc.empty? ? '' : '/'}#{k}") }
+    locks << [node, at] if node.key?('requiresSample')
+    next unless node['fingerprintOwner'].is_a?(String)
+
+    reachable =
+      case keys.first
+      when 'rooms', 'startItemsInInventory' then true
+      when 'npcs'
+        npc = keys[1].is_a?(Integer) ? Array(json_data['npcs'])[keys[1]] : nil
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String)
+      else false
       end
-    when Array
-      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") if v.is_a?(Hash) || v.is_a?(Array) }
-    end
+    owners << node['fingerprintOwner'] if reachable
   end
-  walk.call(json_data, '')
 
   locks.each do |lock, path|
     at = "#{path}/requiresSample"

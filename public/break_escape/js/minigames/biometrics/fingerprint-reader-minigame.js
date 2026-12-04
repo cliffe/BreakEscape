@@ -231,7 +231,9 @@ export class FingerprintReaderMinigame extends MinigameScene {
         this.scanning = false;
         // A lock with a second step is not open yet: an accepted print says only that
         const gated = this.isGated();
-        this.setResult(gated && result === 'accepted'
+        // S10: a requiresSample lock opens only when the server agrees, so no early success toast either
+        const holdToast = gated || this.requiresSample();
+        this.setResult(holdToast && result === 'accepted'
             ? 'Print accepted.'
             : messageForOutcome(result, { sample, threshold: this.threshold, signText: this.signText }), result);
 
@@ -250,7 +252,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
             this.markSuccessPending();
             this.setLed('ok');
             window.playUISound?.('confirm');
-            if (!gated) {
+            if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
                     'success', 'Biometric Unlock Successful', 5000);
             }
@@ -283,6 +285,15 @@ export class FingerprintReaderMinigame extends MinigameScene {
         if (!props) return false;
         if (props.secondStep) return true;
         return !!(props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.secondStep);
+    }
+
+    // Server trust S10: the lock asks the server to confirm the print (room flag read as isGated does)
+    requiresSample() {
+        const lockable = this.lockable;
+        if (lockable?.scenarioData?.requiresSample) return true;
+        const props = lockable?.doorProperties;
+        if (!props) return false;
+        return !!(props.requiresSample || (props.connectedRoom && window.gameScenario?.rooms?.[props.connectedRoom]?.requiresSample));
     }
 
     setResult(message, result) {
