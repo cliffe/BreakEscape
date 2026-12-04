@@ -795,9 +795,15 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
   // A gated entry (giveRequires, no koDrop) stays with the NPC on a KO: the server refuses its room
   // add until the gate is met. When it is met the KO sync answer names it (koReleased, review R2 m3),
   // and after a reload koDropPending does.
-  const toDrop = Array.isArray(onlyIds)
+  // An entry whose give to the player is awaiting the server stays out of the drop: that give
+  // splices it from itemsHeld on success (it lands in the tray, once). If the give fails the NPC
+  // still holds it, so a later drop (a re-drop after reload, or another KO) places it on the floor.
+  // Reached through window so this module needs no import of the bridge.
+  const inFlight = (i) => !!(i && window.NPCGameBridge?.isGiveInFlight?.(i));
+  const toDrop = (Array.isArray(onlyIds)
     ? npc.itemsHeld.filter(i => i && onlyIds.includes(i.id))
-    : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true));
+    : npc.itemsHeld.filter(i => !(i && i.giveRequires && i.koDrop !== true))
+  ).filter(i => !inFlight(i));
   if (toDrop.length === 0) return 0;
 
   // A needs-carried object (NPC_CARRIED_ITEMS_PLAN.md) is not a scenario gift: its live

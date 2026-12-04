@@ -37,6 +37,11 @@ export function findAllDoorSpritesForRoom(roomId) {
 // entry used to add a second copy, then splice the next item by a stale index).
 const _givesInFlight = new WeakSet();
 
+/** True while a give of this NPC entry is awaiting the server (the KO drop leaves such entries alone). */
+export function isGiveInFlight(item) {
+  return !!item && _givesInFlight.has(item);
+}
+
 export class NPCGameBridge {
   constructor() {
     this.actionLog = [];
@@ -247,6 +252,11 @@ export class NPCGameBridge {
     }
   }
 
+  /** Instance form of isGiveInFlight, for modules that reach the bridge through window.NPCGameBridge. */
+  isGiveInFlight(item) {
+    return isGiveInFlight(item);
+  }
+
   /**
    * Give an item from NPC's inventory to the player immediately
    * @param {string} npcId - NPC identifier
@@ -299,7 +309,7 @@ export class NPCGameBridge {
       });
       if (itemIndex === -1) {
         if (npc.itemsHeld.some(item => _givesInFlight.has(item) && item.type === itemType)) {
-          const result = { success: false, error: `${itemType} from ${npcId} is already being given` };
+          const result = { success: false, inFlight: true, error: `${itemType} from ${npcId} is already being given` };
           this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
           return result;
         }
@@ -311,7 +321,7 @@ export class NPCGameBridge {
       // Give first item that is not already being given
       itemIndex = npc.itemsHeld.findIndex(item => !_givesInFlight.has(item));
       if (itemIndex === -1) {
-        const result = { success: false, error: `Items from ${npcId} are already being given` };
+        const result = { success: false, inFlight: true, error: `Items from ${npcId} are already being given` };
         this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
         return result;
       }
