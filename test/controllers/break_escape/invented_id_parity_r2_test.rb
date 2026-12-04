@@ -9,8 +9,9 @@ module BreakEscape
   class InventedIdParityR2Test < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    def build(unlocked: %w[lobby], encountered: [])
+    def build(unlocked: %w[lobby], encountered: [], open_finance: false)
       data = AccessModelScenario.routes_scenario
+      data['rooms']['finance'].delete('locked') if open_finance
       pc = data['rooms']['finance']['objects'].find { |o| o['id'] == 'jake_pc' }
       pc['contents'] << { 'id' => 'jake_folder', 'type' => 'safe', 'name' => 'Folder',
                           'contents' => [{ 'type' => 'notes', 'name' => 'Inside', 'text' => 'inside' }] }
@@ -66,17 +67,60 @@ module BreakEscape
       assert_equal 'no_session', JSON.parse(body)['reason'], 'a reached PC with no session still asks to sign in'
       assert_equal 'Incorrect username or password', JSON.parse(post_login('jake_pc').last)['message']
 
-      build # unreached room: a named route is judged as before, not as an invented id
-      assert_equal 403, get_container('jake_pc', '?foothold=no_such_foothold').first
-      assert_equal 403, post_login('jake_pc', foothold: 'no_such_foothold').first
+      build # unreached room: a route naming nothing real is no route (S4b R3 m1)
+      invented = get_container('no_such_pc')
+      %w[?foothold=no_such_foothold ?from=no_such_pc].each do |query|
+        assert_equal invented[1].sub('no_such_pc', 'X'), get_container('jake_pc', query)[1].sub('jake_pc', 'X'), query
+        assert_equal 404, get_container('jake_pc', query).first, query
+      end
+      invented_login = post_login('no_such_pc')
+      assert_equal invented_login, post_login('jake_pc', foothold: 'no_such_foothold')
+      assert_equal invented_login, post_login('jake_pc', from: 'no_such_pc')
+    end
+
+    test 'GET /login_accounts answers an unreachable sign-in PC as an invented id, and a reached one as before' do
+      build
+      get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'no_such_pc' }, as: :json
+      invented = [response.status, response.body]
+      assert_equal 404, invented.first
+      get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'jake_pc' }, as: :json
+      assert_equal invented.first, response.status
+      assert_equal invented.last.sub('no_such_pc', 'X'), response.body.sub('jake_pc', 'X')
+      build(unlocked: %w[lobby finance])
+      get "/break_escape/games/#{@game.id}/login_accounts", params: { pc_id: 'jake_pc' }, as: :json
+      assert_response :success
+    end
+
+    test 'a folder under a sign-in PC with no session keeps its 403 no_session when a route is named' do
+      build(unlocked: %w[lobby finance])
+      before = @game.reload.player_state.deep_dup
+      status, body = get_container('jake_folder', '?relay=1')
+      assert_equal 403, status
+      assert_equal 'no_session', JSON.parse(body)['reason']
+      # a route naming nothing real is no route: the invented-id answer
+      invented = get_container('no_such_folder')
+      %w[?foothold=no_such_foothold ?from=no_such_pc].each do |query|
+        assert_equal 404, get_container('jake_folder', query).first, query
+        assert_equal invented[1].sub('no_such_folder', 'X'),
+                     get_container('jake_folder', query)[1].sub('jake_folder', 'X'), query
+      end
+      assert_equal before, @game.reload.player_state, 'nothing written'
     end
 
     test 'an unmet NPC holding an item in an unreached room answers as an invented item' do
       build
+      before = @game.reload.player_state.deep_dup
       invented = inventory_add(id: 'no_such_note', type: 'notes', name: 'Nope')
       assert_equal 422, invented.first
       assert_equal invented, inventory_add({ id: 'dana_memo', type: 'notes', name: 'Memo' }.merge(npc_id: 'dana')),
                    'named NPC, unmet'
+      assert_equal invented, inventory_add(id: 'dana_memo', type: 'notes', name: 'Memo')
+      assert_equal before, @game.reload.player_state, 'nothing written'
+    end
+
+    test 'an unmet NPC holding an item in an unlocked room the player has not entered answers as an invented item' do
+      build(open_finance: true)
+      invented = inventory_add(id: 'no_such_note', type: 'notes', name: 'Nope')
       assert_equal invented, inventory_add(id: 'dana_memo', type: 'notes', name: 'Memo')
     end
 

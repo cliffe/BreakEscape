@@ -71,10 +71,13 @@ module BreakEscape
 
     test 'a sign-in with no foothold, an invented foothold or one on the other network is 403' do
       with_office_foothold
-      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD)
-      assert_response :forbidden
-      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
-      assert_response :forbidden
+      body = sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD)
+      # S4b R2 N2: at the keyboard of a PC in a room not reached, this is the invented-id answer
+      assert_response :not_found
+      assert_equal sign_in('no_such_pc', 'lfox', NS::LENA_PASSWORD), body
+      # S4b R3 m1: a foothold naming nothing real is no route, so it answers the same
+      assert_equal body, sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
+      assert_response :not_found
       sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_comms_port_x')
       assert_response :forbidden
 
@@ -253,8 +256,11 @@ module BreakEscape
       body = container('lena_pc', foothold: OFFICE)
       assert_response :forbidden
       assert_equal 'no_session', body['reason']
+      invented = container('no_such_pc')
+      assert_response :not_found
       body = container('lena_pc')
-      assert_equal 'no_session', body['reason']
+      assert_response :not_found, 'no route, no session, a PC in a room not reached: answered as an invented id'
+      assert_equal invented['error'].sub('no_such_pc', 'X'), body['error'].sub('lena_pc', 'X')
       container('sam_pc')
       assert_response :success
       assert_equal({ 'sam_pc' => { 'id' => 'sam', 'via' => 'password' } }, state['sessions'])

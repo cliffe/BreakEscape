@@ -1541,6 +1541,25 @@ module BreakEscape
       ended
     end
 
+    # S4b R3 m1: does a request's named route (a desktop_route_params Hash) name something the
+    # player really holds: a held foothold, a held session at the `from` source, or a
+    # relay request? (A relay request is always honest: its session may be the one that just ended,
+    # and the client reads the 403 it gets then.) A route naming nothing real is no route: a sign-in PC the keyboard cannot reach
+    # then answers as an invented id, so one extra parameter does not tell a real PC from a made-up one.
+    def named_route_held?(route)
+      return false unless route.is_a?(Hash)
+
+      if route[:foothold]
+        network_footholds.key?(route[:foothold].to_s)
+      elsif route[:from]
+        route[:from].is_a?(String) && access_sessions.key?(route[:from])
+      elsif route[:relay]
+        true
+      else
+        false
+      end
+    end
+
     # "Host reachable through a foothold" (section 5.1): the foothold is held, the target is
     # a sign-in object on a network, and that network is in the foothold's player_reach (its
     # own network, or a linked network reached through a held, up pivot session).
