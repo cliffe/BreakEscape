@@ -1045,7 +1045,18 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
     assert.ok(!globalsRead(first.condition).includes(w.there), `${name}: first bark does not read what it sets`);
     // timer: the fallback resumes even if the walk never arrives
     const t = (sc.timers || []).find((x) => x.id === `kit_${w.ep}_t_done`);
-    assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
+    if (w.ep === 'ca19') {
+      // ca19 (Train B, 2026-12-04) became an ask shell: the step-away default moves t_done to start on the ask
+      // (12000 - 20000 floors at 20000, plus the 45000 reply window = 65000) and adds t_done_out from out
+      // (65000 + the 60000 backstop = 125000); t_there is the arrival fallback and t_tail lapses the answer to silent.
+      const T = (id) => (sc.timers || []).find((x) => x.id === `kit_ca19_t_${id}`);
+      assert.deepEqual([t.startOnGlobal, t.delayMs, t.condition, t.setGlobal], ['kit_ca19_asked', 65000, `!globalVars.${done}`, { [done]: true }], `${name}: t_done starts on the ask`);
+      assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
+      assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [out, 12000, '!globalVars.kit_ca19_there', { kit_ca19_there: true }], `${name}: t_there`);
+      assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca19_asked', 45000, "globalVars.kit_ca19_restart_choice === ''", { kit_ca19_restart_choice: 'silent' }], `${name}: t_tail`);
+    } else {
+      assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
+    }
     // partner: suspend then resume
     if (w.partner) {
       const pm = w3Maps(w3Npc(sc, w.partner));
@@ -1067,11 +1078,26 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.ok(!globalsRead(reply.condition).includes(done), `${name}: reply bark does not read the global it sets`);
       assert.ok(/kit_quiet === true/.test(reply.condition) && new RegExp(`kit_${w.ep}_out === true`).test(reply.condition), `${name}: host reply is gated on kit_quiet === true and the out global`);
     }
-    // ca19: the second line is the partner's, said on the first line's "there" global after a gap, and it sets done
+    // ca19 (Train B, 2026-12-04): Darren's second line is now the restart ask. The old record that set done
+    // (chg_ca19_there_sets_ca19_done, index 2) is retired in place; the ask is wired on the "there" global
+    // as in the other ask shells, and the answer, not the line, sets done.
     if (w.ep === 'ca19') {
-      const d2 = w3Maps(w3Npc(sc, w.partner)).find((m) => m.bark && m.eventPattern === `global_variable_changed:${w.there}`);
-      assert.ok(d2 && d2.delayMs >= 4000 && d2.setGlobal && d2.setGlobal[done] === true && /kit_quiet === true/.test(d2.condition), `${name}: D2 is wired on ${w.there}, sets done, gated on kit_quiet`);
-      assert.ok(!globalsRead(d2.condition).includes(done), `${name}: D2 does not read the global it sets`);
+      const pm0 = w3Maps(w3Npc(sc, w.partner));
+      const retired = pm0[2];
+      assert.ok(retired && /^Retired 2026-12-04/.test(retired._comment) && retired.eventPattern === `global_variable_changed:${w.there}` && !retired.bark && !retired.setGlobal && !retired.delayMs && /^data\.retired_2026_12_04 === true /.test(retired.condition), `${name}: the old D2 record is retired in place at index 2`);
+      const twin = pm0.find((m) => m.targetKnot === 'ca19_restart' && m.eventPattern === `global_variable_changed:${w.there}`);
+      const ask = pm0.find((m) => m.setGlobal && m.setGlobal.kit_ca19_asked === true && m.eventPattern === `global_variable_changed:${w.there}`);
+      assert.ok(twin && ask && twin.bark && twin.targetKnot === 'ca19_restart' && twin.eventPattern === `global_variable_changed:${w.there}` && twin.delayMs === 4500 && twin.whenPerceivable === true, `${name}: the ask twin has a bark and a targetKnot, waits for the player`);
+      assert.ok(ask.eventPattern === twin.eventPattern && ask.delayMs === 4500 && ask.setGlobal.kit_ca19_asked === true && ask.askCue === true && ask.whenPerceivable === true && ask.askCueUntil === 'kit_ca19_restart_choice', `${name}: the asked mapping carries the ask cue`);
+      assert.ok(!/kit_quiet/.test(twin.condition) && !/kit_quiet/.test(ask.condition), `${name}: the ask does not depend on the quiet flag`);
+      // the ask records come last, twin bark first (the order the kit data gives), then the re-arm copies
+      assert.deepEqual([pm0.indexOf(twin), pm0.indexOf(ask)], [4, 5], `${name}: ask records appended last, bark twin first`);
+      assert.ok(pm0[6].eventPattern === 'conversation_closed:kit_darren_price' && pm0[6].setGlobal.kit_ca19_restart_choice === 'silent', `${name}: closing the chat unanswered lapses to silent`);
+      assert.ok(pm0[8].eventPattern === `global_variable_changed:${done}` && pm0[8].setGlobal.kit_ca19_restart_choice === 'silent' && /=== 'asked'/.test(pm0[8].condition), `${name}: done turns asked into silent`);
+      assert.deepEqual(pm0.slice(9).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], `${name}: the three re-arm records are last`);
+      assert.ok(pm0[11].askCue === true && pm0[11].whenPerceivable === true && pm0[9].bark === twin.bark, `${name}: re-arm copies of the twin and the cue`);
+      const dn = pm0[7];
+      assert.ok(dn.delayMs === 4000 && dn.setGlobal[done] === true && dn.eventPattern === 'global_variable_changed:kit_ca19_restart_choice', `${name}: an answer sets done after four seconds`);
       // D2 is said from his desk: the partner is walked home right after the suspend
       const pm = w3Maps(w3Npc(sc, w.partner));
       const home = pm.find((m) => m.patrolOverride && m.eventPattern === `global_variable_changed:${out}`);
@@ -1138,13 +1164,24 @@ test('wave 3: ca19 notice states (plain before the look-up, isolated after) and 
   assert.ok(iso.interactable === true && iso.takeable === false);
   assert.ok(!('lighting' in iso) && iso.lockType !== 'ransomware_display', 'no emitter, no ransomware_display');
   const run = w3Obj(sc, 'kit_ca19_running');
-  assert.ok(run.sprite === 'pc1' && !run.spriteVariants && !run.observationVariants, 'the running machine never changes');
+  // Train B (2026-12-04): Darren's machine now shows his restart answer. The sprite stays pc1 in every state (no
+  // padlock beside Niamh's isolated PC); five observation variants read only the choice and done globals, none
+  // uses ||, and monday and silent sit side by side with the same text.
+  assert.ok(run.sprite === 'pc1' && !run.spriteVariants && run.interactable === true, 'the running machine keeps pc1 and has no sprite variants');
+  const vs = run.observationVariants;
+  assert.equal(vs.length, 5, 'five observation variants');
+  assert.ok(vs.every((v) => !/\|\|/.test(v.condition) && globalsRead(v.condition).every((g) => /^kit_ca19_(restart_choice|done)$/.test(g))), 'variants read only restart_choice and done');
+  assert.ok(/'now'/.test(vs[0].condition) && /kit_ca19_done/.test(vs[0].condition), 'now with done comes first');
+  const mi = vs.findIndex((v) => /'monday'/.test(v.condition));
+  assert.ok(/'silent'/.test(vs[mi + 1].condition) && vs[mi].value === vs[mi + 1].value, 'monday and silent are side by side with the same text');
+  assert.ok(vs[0].value.includes('back at the sign-in screen'), 'now, after done, reads back at the sign-in screen');
 });
 
 test('wave 3: every spriteVariants / revealOnGlobal / timer start in the four kits names a kit_<ep>_ global set at or after the look-up', () => {
   for (const [name, w] of Object.entries(W3)) {
     const sc = readShell(name);
-    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray)$`);
+    // ca19 also reads asked (the reply timers start on it) and restart_choice (Darren's machine shows the answer)
+    const ok = new RegExp(`^kit_${w.ep}_(out|there|done|at_tray${w.ep === 'ca19' ? '|asked|restart_choice' : ''})$`);
     for (const o of sc.rooms.training_room.objects.filter((x) => x.id.startsWith('kit_'))) {
       if (o.revealOnGlobal) assert.ok(ok.test(o.revealOnGlobal), `${name} ${o.id} reveal`);
       for (const v of o.spriteVariants || []) assert.ok(globalsRead(v.condition).every((g) => ok.test(g)), `${name} ${o.id} sprite variant`);

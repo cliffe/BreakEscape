@@ -1,0 +1,76 @@
+{
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ca19_out": true,
+    "kit_quiet": true
+  },
+  "steps": [
+    {
+      "bark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_there",
+        "data": {
+          "value": true
+        },
+        "has": "quarterly claims"
+      }
+    },
+    {
+      "said": []
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "asked"
+      }
+    },
+    {
+      "said": [
+        "quarterly claims"
+      ]
+    },
+    {
+      "set": {
+        "kit_ca19_done": true
+      }
+    },
+    {
+      "noBark": {
+        "npc": "darren",
+        "event": "global_variable_changed:kit_ca19_done",
+        "data": {
+          "value": true
+        }
+      }
+    },
+    {
+      "expect": {
+        "kit_ca19_restart_choice": "silent"
+      }
+    },
+    {
+      "talk": "darren"
+    },
+    {
+      "said": [
+        "Still says restart pending"
+      ],
+      "notSaid": [
+        "Can it wait till Monday"
+      ]
+    },
+    {
+      "talk": "anjali"
+    },
+    {
+      "said": [
+        "Darren's still waiting on his restart"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

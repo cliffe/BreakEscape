@@ -469,7 +469,7 @@ export function sandboxRecap(episode, choices) {
     for (const beat of mistakeBeats(episode)) {
         const chosen = beat.options.find((o) => o.id === picked[beat.id]);
         if (!chosen || chosen.safe) continue;
-        const safe = beat.options.find((o) => o.safe) || null;
+        const safe = beat.options.find((o) => o.approvedRoute && o.safe) || beat.options.find((o) => o.safe) || null;
         const lines = isObj(byChoice[beat.id]) ? byChoice[beat.id] : {};
         out.push({
             beat: beat.id,
@@ -980,9 +980,49 @@ export function mistakeBeats(episode) {
         ...(isObj(b.world) && isStr(b.world.optionGlobal) ? { optionGlobal: b.world.optionGlobal } : {}),
         situation: isStr(b.situation) ? b.situation : '',
         options: (Array.isArray(b.options) ? b.options : []).filter((o) => isObj(o) && isStr(o.id)).map((o) => ({
-            id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true
+            id: o.id, label: isStr(o.label) ? o.label : o.id, safe: o.safe === true, approvedRoute: o.approvedRoute === true,
+            // per-beat reveal (ca19): how shut the door is, and why. Default mark follows `safe`.
+            mark: MARKS.includes(o.mark) ? o.mark : (o.safe === true ? 'shut' : 'open'),
+            why: isStr(o.why) ? o.why : ''
         }))
     }));
+}
+
+const MARKS = Object.freeze(['shut', 'partly', 'open']);
+
+/** Whether the episode's sandbox shows a mark and a reason after each beat (mistake.reveal "perBeat"). */
+export function revealOn(episode) {
+    return isObj(episode?.mistake) && episode.mistake.reveal === 'perBeat';
+}
+
+/**
+ * Marks of the unsafe sandbox picks, read only from the saved recap (state.sandbox, which survives the
+ * flip): { <beatId>: 'open' | 'partly' }. Null when an entry has no beat id or no option label matches;
+ * {} when no sandbox key. Nothing new is written to state.
+ */
+export function sandboxMarksOf(episode, state) {
+    const list = Array.isArray(state?.sandbox) ? state.sandbox : [];
+    const beats = mistakeBeats(episode);
+    const out = {};
+    for (const r of list) {
+        if (!isObj(r) || !isStr(r.beat)) return null;
+        const beat = beats.find((b) => b.id === r.beat);
+        const opt = beat ? beat.options.find((o) => o.label === r.chosen) : null;
+        if (!opt) return null;
+        if (opt.mark !== 'shut') out[beat.id] = opt.mark;
+    }
+    return out;
+}
+
+/** { shut, partly, open, total } from the saved recap, or null (marks unreadable, or no reveal). */
+export function sandboxTallyOf(episode, state) {
+    if (!revealOn(episode)) return null;
+    const marks = sandboxMarksOf(episode, state);
+    if (!marks) return null;
+    const beats = mistakeBeats(episode).filter((b) => !b.optionGlobal);
+    const t = { shut: 0, partly: 0, open: 0, total: beats.length };
+    for (const b of beats) t[marks[b.id] || 'shut']++;
+    return t;
 }
 
 /**

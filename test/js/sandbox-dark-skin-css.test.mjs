@@ -93,3 +93,15 @@ test('picked frame has a hard 2px inset accent ring so it reads by shape, not hu
     assert.ok(/box-shadow:\s*inset 0 0 0 2px var\(--ui-accent/.test(p), 'picked rule has a 2px inset accent box-shadow, no blur');
     assert.ok(!/border-radius/.test(p), 'picked rule adds no radius');
 });
+
+test('per-beat reveal chip: dark surface, 2px border, no radius, 16px text (ca19)', () => {
+    const c = rule('.epr-sbx-chip');
+    assert.ok(c !== '', 'chip rule present');
+    assert.ok(/background:\s*var\(--ui-surface-opaque/.test(c), 'dark surface token');
+    assert.ok(/border:\s*2px solid/.test(c), '2px border');
+    assert.ok(/border-radius:\s*0\s*;/.test(c), 'no radius');
+    assert.ok(/font-size:\s*16px/.test(c), '16px text');
+    for (const mark of ['shut', 'partly', 'open']) {
+        assert.ok(/border-color:/.test(rule(`.epr-sbx-chip-${mark}`)), `${mark} chip sets a border colour`);
+    }
+});
