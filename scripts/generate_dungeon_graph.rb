@@ -524,7 +524,8 @@ end
 # card at the reader, and the server credits the passage itself. Label it so the structure is
 # visible: the holdsDoors block above skips a gate with a playerMayPassIf, so these get no label
 # otherwise. Mirrors Game#gate_splits?: a server-owned playerMayPassIf, or a room rfid_cloner.
-DG_SERVER_OWNED_GLOBALS = (BreakEscape::WearableModel.worn_globals(scenario) +
+DG_WORN_GLOBALS = BreakEscape::WearableModel.worn_globals(scenario)
+DG_SERVER_OWNED_GLOBALS = (DG_WORN_GLOBALS + (DG_WORN_GLOBALS.empty? ? [] : %w[pp_disguise]) + # pp_disguise: Game#wearable_read_only_globals
   Array(scenario['importGlobals']).filter_map { |e| e.is_a?(Hash) ? (e['as'] || e['completed'] || e['var']) : nil } +
   %w[se_captures] +
   ValidateSocial::Deduction.server_owned_names(scenario).first).map(&:to_s).to_set # a case's globals (P10-C2a, §5.14)

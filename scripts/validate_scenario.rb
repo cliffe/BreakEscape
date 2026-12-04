@@ -7746,15 +7746,20 @@ DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHi
 # carry_over_server_owned_globals_test, which guards that the two literals agree.
 GATED_SERVER_OWNED_GLOBALS = %w[se_captures].freeze
 
-# Server trust S1: the scenario's server-owned globals, the same union Game#server_owned_global_name?
-# uses (worn, imported, creditOnPass, deduction, doom, lure and the named constant). The validator
-# cannot load the Rails concerns that hold the deduction, doom and lure lists, so it derives them here;
+# Server trust S1: the scenario's server-owned globals, the same union Game#client_unwritable_global_names
+# holds (worn with pp_disguise, imported, creditOnPass, deduction, doom, lure and the named constant),
+# which server_owned_global_name?, sync and the S6 setGlobal guard all read. The validator cannot load
+# the Rails concerns that hold the deduction, doom and lure lists, so it derives them here;
 # test/unit/server_evidence_drift_test.rb asserts this equals the Game union on every deployed and
-# fixture scenario, so the two cannot drift.
+# fixture scenario, so the two cannot drift. Game's union also holds the fade globals of cells the
+# player has earned (deduction_earned_fade_global_names); none is earned when a game starts, so a
+# static set has none, and the drift test compares against a game at creation.
 def scenario_server_owned_globals(json_data)
   return Set.new unless json_data.is_a?(Hash)
 
-  names = BreakEscape::WearableModel.worn_globals(json_data)
+  worn = BreakEscape::WearableModel.worn_globals(json_data)
+  # pp_disguise joins the worn globals when the scenario has any (Game#wearable_read_only_globals).
+  names = worn + (worn.empty? ? [] : %w[pp_disguise])
   # Game imports only what resolve_imported_globals writes: an entry with a String `from` and a
   # non-empty name (CarryOver.import_name gives nil for `completed: ""`). A server-owned name is
   # dropped there but stays in the set through GATED_SERVER_OWNED_GLOBALS below.
@@ -7966,8 +7971,9 @@ def check_gated_door_credit(json_data)
   # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
   # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
   ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)[1]
-  # Globals a client sync_state cannot write: the full Game#server_owned_global_names union (worn,
-  # imported, creditOnPass, deduction, doom, lure, named), the set the drift test checks against Game.
+  # Globals a client sync_state cannot write: the full Game#client_unwritable_global_names union (worn
+  # with pp_disguise, imported, creditOnPass, deduction, doom, lure, named), the set the drift test
+  # checks against Game.
   server_owned = scenario_server_owned_globals(json_data)
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
