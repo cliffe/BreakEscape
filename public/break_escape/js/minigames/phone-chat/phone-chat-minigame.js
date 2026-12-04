@@ -1247,13 +1247,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const typedInFull = await typed;
         if (!stillOurs()) {
             if (clip) this._callVoice?.stop();
-            // A close that came after the line was all on screen: the close flushed it unread, but
-            // it was heard (only a typeout cut off by the close replays on reopen)
-            if (line.type === 'npc' && typedInFull !== false && npcId) {
-                const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
-                const row = [...rows].reverse().find(m => m && m.type === 'npc' && !m.read && m.text === raw.trim());
-                if (row) row.read = true;
-            }
+            if (line.type === 'npc' && typedInFull !== false) this._markFlushedRowHeard(npcId, raw.trim());
             return false;
         }
         // Typed into the open thread, so already read (else the badge sticks after closing)
@@ -1270,6 +1264,17 @@ export class PhoneChatMinigame extends MinigameScene {
             await this._speakCallLine(line, raw, { delivery });
         }
         return true;
+    }
+
+    /**
+     * A close that came after a line was all on screen: the close's flush stored it unread, but it
+     * was heard, so mark it read (only a typeout cut off by the close replays on reopen).
+     */
+    _markFlushedRowHeard(npcId, text) {
+        if (!npcId) return;
+        const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
+        const row = [...rows].reverse().find(m => m && m.type === 'npc' && !m.read && m.text === text);
+        if (row) row.read = true;
     }
 
     /**
