@@ -412,10 +412,16 @@ export default class NPCManager {
 
     // Server trust S7: the bootstrap strips room NPCs, so a reload cannot read this NPC's
     // mappings until its room loads. Now that they are known, let the objectives manager
-    // re-run the gated-task reconcile (a completeRequires task whose trigger global is
-    // already true was refused or lost with the in-memory retry queue). No-op otherwise.
-    if (entry.eventMappings) {
-      try { window.objectivesManager?.reconcileGatedTasks?.(); } catch (_e) { /* never block registration */ }
+    // re-run the gated-task reconcile for this NPC (a completeRequires task whose trigger mapping
+    // already fired was refused or lost with the in-memory retry queue). Does nothing unless this
+    // NPC has mappings and some active task is gated by completeRequires.
+    {
+      const em = entry.eventMappings;
+      const hasMappings = Array.isArray(em) ? em.length > 0 : !!em && typeof em === 'object' && Object.keys(em).length > 0;
+      const om = window.objectivesManager;
+      if (hasMappings && om?.hasActiveGatedTasks?.()) {
+        try { om.reconcileGatedTasks(realId); } catch (_e) { /* never block registration */ }
+      }
     }
 
     // Timed messages and conversations are scheduled once per NPC; a

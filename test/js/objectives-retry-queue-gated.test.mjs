@@ -7,7 +7,12 @@
 //    after a successful /unlock, is re-entry guarded, dedupes by task id and cannot spin;
 //  - reconcileGatedTasks re-posts an active completeRequires task whose trigger global
 //    (global_variable_changed:<name>, condition value === true) is already true;
-//  - the queue is client-only (no sync payload carries it).
+//  - an evidence refusal queues with no toast; the drain is not lost to a trigger that arrives
+//    mid-drain, and skips a task skipped since it was queued;
+//  - the reconcile heals only a mapping that has already fired (npcManager.triggeredEvents),
+//    never re-posts a task the server refused for good, and the npc-manager registration hook
+//    drives it;
+//  - the queue is client-only (state-sync.js never reads it).
 //
 // Run with: node test/js/objectives-retry-queue-gated.test.mjs
 import test from 'node:test';
@@ -32,11 +37,11 @@ function aims() {
     return [{
         aimId: 'a', title: 'A', status: 'active', order: 0,
         tasks: [
-            { taskId: 'gated', title: 'Gated', type: 'manual', status: 'active',
+            { taskId: 'gated', title: 'Gated', type: 'custom', status: 'active',
               completeRequires: { roomUnlocked: 'store_room' } },
-            { taskId: 'second', title: 'Second', type: 'manual', status: 'active',
+            { taskId: 'second', title: 'Second', type: 'custom', status: 'active',
               completeRequires: { task: 'gated' } },
-            { taskId: 'plain', title: 'Plain', type: 'manual', status: 'active' }
+            { taskId: 'plain', title: 'Plain', type: 'custom', status: 'active' }
         ]
     }];
 }
@@ -46,14 +51,15 @@ const scenarioWithMappings = (mappings) => ({
 });
 
 // answer(taskId, callNo) -> response object | {__throw} | {__status5xx}
-function harness(answer, { globals = {}, scenario = null, tasks = aims() } = {}) {
+function harness(answer, { globals = {}, scenario = null, tasks = aims(), fired = [], alerts = [] } = {}) {
     const posts = [];
     const onlineListeners = [];
     globalThis.window = {
         gameState: { globalVariables: globals },
         gameScenario: scenario,
         breakEscapeConfig: { gameId: 1 },
-        gameAlert: () => {},
+        gameAlert: (...a) => { alerts.push(a); },
+        npcManager: { npcs: new Map(), triggeredEvents: new Map(fired.map(k => [k, { count: 1, lastTime: 1 }])) },
         stateSync: { sync: async () => true },
         addEventListener: (type, fn) => { if (type === 'online') onlineListeners.push(fn); }
     };
@@ -147,12 +153,120 @@ test('a transient failure queues a gated task but not a plain one', async () => 
     assert.ok(m.retryQueue.has('gated'), 'a gated task survives a network blip');
 });
 
-test('the queue is client-only: nothing the manager exposes for sync carries it', () => {
-    const { m } = harness(() => OK);
-    assert.ok(m.retryQueue instanceof Set);
-    for (const k of ['getState', 'serialize', 'toJSON']) {
-        if (typeof m[k] === 'function') assert.ok(!JSON.stringify(m[k]()).includes('retryQueue'));
+test('the queue is client-only: state-sync never reads it, and a built payload does not carry it', async () => {
+    const src = readFileSync(join(js, 'state-sync.js'), 'utf8');
+    for (const name of ['retryQueue', '_drainRequested', '_reconcileRefused', '_retryAlerted']) {
+        assert.ok(!src.includes(name), `state-sync.js must not mention ${name}`);
     }
+    const { m } = harness(() => REFUSE);
+    await m.completeTask('gated');
+    assert.ok(m.retryQueue.has('gated'));
+    for (const k of ['getState', 'serialize', 'toJSON']) {
+        if (typeof m[k] === 'function') assert.ok(!JSON.stringify(m[k]()).includes('gated'));
+    }
+});
+
+// --- alerts ---
+
+test('an evidence refusal queues with no toast, on the first attempt and on every drain', async () => {
+    const alerts = [];
+    const { m, fireOnline } = harness(() => REFUSE, { alerts });
+    await m.completeTask('gated');
+    assert.ok(m.retryQueue.has('gated'));
+    assert.equal(alerts.length, 0, 'no Sync Pending toast for "not yet"');
+    await fireOnline(); await fireOnline();
+    assert.equal(alerts.length, 0, 'drains stay silent too');
+    assert.ok(m.retryQueue.has('gated'));
+});
+
+test('a non-evidence retryable refusal toasts once per task, not on every drain', async () => {
+    const alerts = [];
+    const route = { success: false, error: 'Room not reached', reason: 'route', retryable: true };
+    const { m, fireOnline } = harness(() => route, { alerts });
+    await m.completeTask('gated');
+    assert.equal(alerts.filter(a => a[2] === 'Sync Pending').length, 1);
+    await fireOnline(); await fireOnline();
+    assert.equal(alerts.filter(a => a[2] === 'Sync Pending').length, 1, 'one toast per id per page load');
+});
+
+test('a non-retryable refusal of a gated task still alerts "Objective Blocked"', async () => {
+    const alerts = [];
+    const { m } = harness(() => ({ success: false, error: 'Task is server-completed only' }), { alerts });
+    await m.completeTask('gated');
+    assert.equal(m.retryQueue.size, 0);
+    assert.deepEqual(alerts.map(a => a[2]), ['Objective Blocked']);
+});
+
+// --- drain robustness ---
+
+test('a trigger that arrives mid-drain is not lost: the running drain loops once more', async () => {
+    let evidence = false;
+    let release;
+    const gate = new Promise(r => { release = r; });
+    let held = false;
+    const { m, posts } = harness(() => (evidence ? OK : REFUSE));
+    await m.completeTask('gated');
+    assert.ok(m.retryQueue.has('gated'));
+    // Hold the next fetch of the drain open so a second trigger lands while it runs.
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (...a) => {
+        if (!held) { held = true; await gate; }
+        return realFetch(...a);
+    };
+    const first = m.drainRetryQueue();
+    await new Promise(r => setTimeout(r, 5));
+    evidence = true;                       // the /unlock that is the evidence succeeds...
+    await m.drainRetryQueue();             // ...and its trigger hits the guard
+    assert.equal(m._drainRequested, true, 'the skipped trigger leaves a note');
+    release();
+    await first;
+    assert.equal(m.taskIndex.gated.status, 'completed', 'completed with no further trigger');
+    assert.equal(m.retryQueue.size, 0);
+    assert.ok(posts.length >= 3);
+});
+
+test('a task skipped after it was queued is dropped, not re-posted', async () => {
+    const { m, posts } = harness(() => REFUSE);
+    await m.completeTask('gated');
+    assert.ok(m.retryQueue.has('gated'));
+    m.taskIndex.gated.status = 'skipped';
+    const before = posts.length;
+    await m.drainRetryQueue();
+    assert.equal(posts.length, before, 'no POST for a skipped task');
+    assert.equal(m.retryQueue.size, 0, 'removed from the queue');
+});
+
+test('the /unlock drain: ApiClient.unlock re-posts the queue after a successful answer, plain and lock-step', async () => {
+    const { ApiClient } = await import(dataUrl(
+        readFileSync(join(js, 'api-client.js'), 'utf8').replace(/^import .*$/gm, '')));
+    let evidence = false;
+    const { m, posts } = harness(() => (evidence ? OK : REFUSE));
+    await m.completeTask('gated');
+    assert.ok(m.retryQueue.has('gated'));
+    globalThis.window.objectivesManager = m;
+    // A refused unlock drains nothing.
+    ApiClient.post = async () => ({ success: false });
+    await ApiClient.unlock('door', 'vault', '1234', 'pin');
+    const refusedPosts = posts.length;
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(posts.length, refusedPosts, 'a refused unlock does not drain');
+    // An accepted unlock drains.
+    evidence = true;
+    ApiClient.post = async () => ({ success: true });
+    await ApiClient.unlock('door', 'vault', '1234', 'pin');
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(m.taskIndex.gated.status, 'completed');
+    // Lock-step: the FINAL answer drains.
+    const t2 = harness(() => (evidence ? OK : REFUSE));
+    evidence = false;
+    await t2.m.completeTask('gated');
+    globalThis.window.objectivesManager = t2.m;
+    globalThis.window.lockStep = { run: async () => ({ success: true }) };
+    ApiClient.post = async () => ({ success: false, secondStep: true });
+    evidence = true;
+    await ApiClient.unlock('door', 'vault', '1234', 'pin');
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(t2.m.taskIndex.gated.status, 'completed', 'lock-step final answer drained the queue');
 });
 
 // --- reload reconcile ---
@@ -160,9 +274,11 @@ test('the queue is client-only: nothing the manager exposes for sync carries it'
 const TRIGGER = [{ eventPattern: 'global_variable_changed:kp_store_picked', condition: 'value === true',
                    onceOnly: true, completeTask: 'gated' }];
 
-test('reconcile: an active gated task whose trigger global is true is re-posted on init', async () => {
+const FIRED = ['n1:global_variable_changed:kp_store_picked:0'];
+
+test('reconcile: an active gated task whose mapping fired and whose trigger global is true is re-posted on init', async () => {
     const { posts, m } = harness(() => OK, {
-        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER) });
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: FIRED });
     await new Promise(r => setTimeout(r, 30));
     assert.deepEqual(posts, ['gated']);
     assert.equal(m.taskIndex.gated.status, 'completed');
@@ -193,7 +309,7 @@ test('reconcile: only value === true global_variable_changed mappings count; ung
 
 test('reconcile: a still-refused gated task is queued, not lost', async () => {
     const { m } = harness(() => REFUSE, {
-        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER) });
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: FIRED });
     await new Promise(r => setTimeout(r, 30));
     assert.ok(m.retryQueue.has('gated'));
     assert.equal(m.taskIndex.gated.status, 'active');
@@ -201,19 +317,87 @@ test('reconcile: a still-refused gated task is queued, not lost', async () => {
 
 test('reconcile: the bootstrap strips room NPCs, so registered NPCs are read and a late registration re-runs it', async () => {
     // Init sees no NPC (their rooms are not loaded yet): nothing posts.
-    const { m, posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: { rooms: { r1: {} } } });
+    const { m, posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: { rooms: { r1: {} } }, fired: FIRED });
     await new Promise(r => setTimeout(r, 30));
     assert.deepEqual(posts, [], 'no mapping known at init, so no guess');
     // The NPC registers as its room loads (npc-manager calls reconcileGatedTasks).
-    globalThis.window.npcManager = { npcs: new Map([['n1', { eventMappings: TRIGGER }]]) };
-    m.reconcileGatedTasks();
+    globalThis.window.npcManager.npcs.set('n1', { eventMappings: TRIGGER });
+    m.reconcileGatedTasks('n1');
     await new Promise(r => setTimeout(r, 30));
     assert.deepEqual(posts, ['gated']);
     assert.equal(m.taskIndex.gated.status, 'completed');
 });
 
+test('reconcile: a mapping that has NOT fired (delayMs wait, maxTriggers spent elsewhere, KO) is left alone', async () => {
+    const { posts } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, [], 'the global is true but the mapping never fired: it fires itself');
+});
+
+test('reconcile: a non-retryable refusal is not re-posted or re-toasted on later registrations', async () => {
+    const alerts = [];
+    const { m, posts } = harness(() => ({ success: false, error: 'Not available yet' }), {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: FIRED, alerts });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+    assert.equal(alerts.length, 1, 'one Objective Blocked toast');
+    assert.equal(m.taskIndex.gated.status, 'active');
+    for (let i = 0; i < 3; i++) { m.reconcileGatedTasks(); m.reconcileGatedTasks('n1'); }
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated'], 'no repeat POST');
+    assert.equal(alerts.length, 1, 'no repeat toast');
+});
+
+test('reconcile: a skipped task is not reconciled', async () => {
+    const tasks = aims(); tasks[0].tasks[0].status = 'skipped';
+    const { posts } = harness(() => OK, { globals: { kp_store_picked: true },
+        scenario: scenarioWithMappings(TRIGGER), fired: FIRED, tasks });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, []);
+});
+
+// --- npc-manager registration hook (the real registerNPC) ---
+
+test('npc-manager: registerNPC re-runs the reconcile for the new NPC only when a gated task is active', async () => {
+    const { mkdtempSync, writeFileSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { pathToFileURL } = await import('node:url');
+    const dir = mkdtempSync(join(tmpdir(), 's7-npcm-'));
+    const rd = (p) => readFileSync(join(js, p), 'utf8');
+    writeFileSync(join(dir, 'npc-los.mjs'), rd('systems/npc-los.js'));
+    writeFileSync(join(dir, 'phone-chat-speaker.mjs'), rd('minigames/phone-chat/phone-chat-speaker.js'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'")
+        .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
+    const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
+
+    const onlyGated = aims(); onlyGated[0].tasks = onlyGated[0].tasks.filter(t => t.taskId !== 'second');
+    const { m, posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: { rooms: { r1: {} } }, fired: FIRED, tasks: onlyGated });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, []);
+    const bus = { on() {}, off() {}, emit() {}, registerNPC() {}, unregisterNPC() {} };
+    const mgr = new NPCManager(bus, {});
+    globalThis.window.objectivesManager = m;
+    globalThis.window.npcManager = mgr;
+    mgr.triggeredEvents.set(FIRED[0], { count: 1, lastTime: 1 });
+    let calls = 0;
+    const orig = m.reconcileGatedTasks.bind(m);
+    m.reconcileGatedTasks = (id) => { calls++; return orig(id); };
+
+    mgr.registerNPC('other', { npcType: 'person' });   // no mappings: the hook does nothing
+    assert.equal(calls, 0, 'no mappings, no reconcile');
+    mgr.registerNPC('n1', { npcType: 'person', eventMappings: TRIGGER });
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(calls, 1);
+    assert.deepEqual(posts, ['gated'], 'the late registration completed the task');
+    assert.equal(m.taskIndex.gated.status, 'completed');
+
+    mgr.registerNPC('n2', { npcType: 'person', eventMappings: TRIGGER });
+    assert.equal(calls, 1, 'no active gated task left: a registration is a no-op');
+});
+
 test('reconcile: a task the retry queue already owns is not posted a second time', async () => {
-    const { m, posts } = harness(() => REFUSE, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER) });
+    const { m, posts } = harness(() => REFUSE, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: FIRED });
     await new Promise(r => setTimeout(r, 30));
     assert.ok(m.retryQueue.has('gated'));
     const before = posts.length;

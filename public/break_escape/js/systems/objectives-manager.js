@@ -42,6 +42,13 @@ export class ObjectivesManager {
     // per task. Client-only: never part of any sync payload (SYNC SIZE RULE).
     this.retryQueue = new Set();
     this._drainingRetryQueue = false;
+    // A trigger that arrives while a drain runs sets this, so the running drain loops once more.
+    this._drainRequested = false;
+    // Ids whose "could not save yet" toast has already shown this page load (one toast per id).
+    this._retryAlerted = new Set();
+    // Gated tasks the registration/init reconcile already posted and the server refused for good:
+    // not re-posted (or re-toasted) on every later NPC registration. Client-only, per page load.
+    this._reconcileRefused = new Set();
 
     this.setupEventListeners();
 
@@ -337,51 +344,83 @@ export class ObjectivesManager {
    * Server trust S7 reload reconcile. A task with `completeRequires` is refused
    * ('Not yet', retryable) until its evidence is on the server. If the refusal was
    * lost with the in-memory retry queue (a reload), the mapping that completed the
-   * task is onceOnly and never fires again, so heal it here: for each active gated
+   * task is onceOnly and never fires again, so heal it here. For each active gated
    * task, find the eventMappings whose completeTask names it and whose pattern is
-   * `global_variable_changed:<name>` with condition `value === true`, and when that
-   * global is true now, post the completion again. Reads window.gameState.globalVariables,
-   * which game.js restores from the bootstrap (savedGlobalVariables) before it
-   * initialises the objectives. Safe to call again later: completeTask is a no-op for
-   * a task that is completing or done, and the server answers a repeat idempotently.
-   * Client-only: nothing here is synced.
+   * `global_variable_changed:<name>` with condition `value === true`. The heal runs only
+   * when that mapping has already FIRED (npcManager.triggeredEvents holds a count for its
+   * `${npcId}:${eventPattern}:${handlerIndex}` key) and the global is still true, so a
+   * mapping's delayMs, maxTriggers, KO and endingCheck gates are never bypassed: a mapping
+   * that has not fired is left to fire itself. triggeredEvents survives a reload for
+   * onceOnly/maxTriggers mappings (exportTriggeredEvents / restoreTriggeredEvents, restored
+   * by game.js before this manager initialises). One that opens a conversation is saved
+   * only when the conversation closes, so a reload mid-scene leaves it to fire again.
+   * Reads window.gameState.globalVariables, restored from the bootstrap before init.
+   * Safe to call again: completeTask is a no-op for a task that is completing or done,
+   * a task the queue owns is left to the queue, and a task the server refused for good is
+   * not re-posted this page load. Client-only: nothing here is synced.
+   * @param {string} [onlyNpcId] a just-registered NPC: only its mappings are read
    */
-  reconcileGatedTasks() {
+  reconcileGatedTasks(onlyNpcId) {
     const globals = window.gameState?.globalVariables;
     if (!globals) return;
-    const gated = Object.values(this.taskIndex).filter(t => t.status === 'active' && t.completeRequires);
+    this._pruneRetryQueue();
+    const gated = this._activeGatedTasks();
     if (!gated.length) return;
-    const triggers = this._gatedTaskTriggers();
+    const fired = window.npcManager?.triggeredEvents;
+    if (!fired || typeof fired.get !== 'function') return;
+    const triggers = this._gatedTaskTriggers(onlyNpcId);
     gated.forEach(task => {
       if (this.retryQueue.has(task.taskId)) return; // the queue owns it (no duplicate POST)
-      const names = triggers[task.taskId] || [];
-      if (names.some(name => globals[name] === true)) {
-        console.log(`📋 Reconciled ${task.taskId}: trigger global already true`);
-        this.completeTask(task.taskId);
-      }
+      if (this._reconcileRefused.has(task.taskId)) return; // refused for good already
+      const hit = (triggers[task.taskId] || []).some(t =>
+        globals[t.name] === true && (fired.get(t.key)?.count || 0) > 0);
+      if (!hit) return;
+      console.log(`📋 Reconciled ${task.taskId}: trigger mapping already fired, global true`);
+      Promise.resolve(this.completeTask(task.taskId)).then(() => {
+        // Still active and not queued: the server refused it for good (or the ending hold took it).
+        if (task.status === 'active' && !this.retryQueue.has(task.taskId)) {
+          this._reconcileRefused.add(task.taskId);
+        }
+      }, () => {});
     });
   }
 
+  /** Active tasks with a completeRequires. Cheap: the npc-manager hook asks it on every registration. */
+  _activeGatedTasks() {
+    return Object.values(this.taskIndex).filter(t => t.status === 'active' && t.completeRequires);
+  }
+
+  /** True when some active task is gated by completeRequires (the registration hook's guard). */
+  hasActiveGatedTasks() {
+    return this._activeGatedTasks().length > 0;
+  }
+
   /**
-   * Map taskId -> trigger global names, from every eventMappings array in the scenario
-   * (the registered NPCs, plus any NPC still carried whole in the scenario). Only
-   * `global_variable_changed:<name>` patterns whose condition is
-   * `value === true` count, the shape the validator requires for a gated task.
+   * Map taskId -> [{ name, key }]: the trigger global names and the triggeredEvents key
+   * (`${npcId}:${eventPattern}:${handlerIndex}`) of every eventMappings entry that completes
+   * the task. Reads the registered NPCs (or just `onlyNpcId`), plus any NPC still carried whole
+   * in the scenario object. Only `global_variable_changed:<name>` patterns whose condition is
+   * `value === true` count, the shape the validator requires for a gated task. Both the array
+   * and the { pattern: config } forms are read; the index is the handlerIndex.
    */
-  _gatedTaskTriggers() {
+  _gatedTaskTriggers(onlyNpcId) {
     const out = {};
-    const collect = (eventMappings) => {
+    const seenKeys = new Set();
+    const collect = (npcId, eventMappings) => {
       const list = Array.isArray(eventMappings) ? eventMappings
         : (eventMappings && typeof eventMappings === 'object'
           ? Object.entries(eventMappings).map(([pattern, cfg]) => ({ eventPattern: pattern, ...(cfg && typeof cfg === 'object' ? cfg : {}) }))
           : []);
-      list.forEach(m => {
+      list.forEach((m, index) => {
         const pat = typeof m?.eventPattern === 'string' ? m.eventPattern : '';
         if (!pat.startsWith('global_variable_changed:')) return;
         if (String(m.condition || '').replace(/\s+/g, '') !== 'value===true') return;
+        const key = `${npcId}:${pat}:${index}`;
+        if (seenKeys.has(key)) return;
+        seenKeys.add(key);
         const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
         ids.filter(id => typeof id === 'string').forEach(id => {
-          (out[id] = out[id] || []).push(pat.slice('global_variable_changed:'.length));
+          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key });
         });
       });
     };
@@ -389,15 +428,19 @@ export class ObjectivesManager {
     // strips room NPCs, so at init only the start room's (and phone) NPCs are here; the rest
     // register as their rooms load, and npc-manager re-runs this reconcile on each registration.
     const registered = window.npcManager?.npcs;
-    const regList = registered instanceof Map ? [...registered.values()]
-      : (registered && typeof registered === 'object' ? Object.values(registered) : []);
-    regList.forEach(npc => collect(npc?.eventMappings));
+    const entries = registered instanceof Map ? [...registered.entries()]
+      : (registered && typeof registered === 'object' ? Object.entries(registered) : []);
+    entries.forEach(([id, npc]) => {
+      if (onlyNpcId && id !== onlyNpcId) return;
+      collect(id, npc?.eventMappings);
+    });
+    if (onlyNpcId) return out;
     // Any NPC still carried whole in the scenario object (small test scenarios, static data).
     const seen = new Set();
     const walk = (node, depth) => {
       if (!node || typeof node !== 'object' || depth > 12 || seen.has(node)) return;
       seen.add(node);
-      if (Array.isArray(node.eventMappings)) collect(node.eventMappings);
+      if (node.eventMappings && typeof node.id === 'string') collect(node.id, node.eventMappings);
       (Array.isArray(node) ? node : Object.values(node)).forEach(v => { if (v && typeof v === 'object') walk(v, depth + 1); });
     };
     walk(window.gameScenario?.rooms, 0);
@@ -820,30 +863,57 @@ export class ObjectivesManager {
    * completed at least one more task (a completion can be the evidence another queued
    * task waits on), so it ends after at most one pass per task; a forge that is never
    * satisfied stays queued without spinning. Dedupe is by task id, and completeTask
-   * ignores a task that is already completing or done.
+   * ignores a task that is already completing or done. A trigger that arrives while a drain
+   * runs (an /unlock, a success elsewhere) sets `_drainRequested`, so the running drain loops
+   * once more; the drain's own completeTask calls (`opts.from`) do not count as triggers.
    */
-  async drainRetryQueue() {
-    if (this._drainingRetryQueue) return;
+  async drainRetryQueue(opts = {}) {
+    if (this._drainingRetryQueue) {
+      // A trigger (an /unlock, a success) arrived mid-drain. Leave a note so the running
+      // drain makes one more pass instead of losing the wake-up.
+      // (Set whatever the queue holds now: the task being re-posted is out of it until it settles.)
+      // The drain's own completeTask run asks for a drain too (after a refusal or a success);
+      // that is not a new trigger, or a forge that is never satisfied would spin.
+      if (!(opts && opts.from && opts.from === this._drainCurrentId)) this._drainRequested = true;
+      return;
+    }
     if (!this.retryQueue || this.retryQueue.size === 0) return;
     this._drainingRetryQueue = true;
     try {
       const doneCount = () => Object.values(this.taskIndex).filter(t => t.status === 'completed').length;
-      let progressed = true;
-      while (progressed && this.retryQueue.size > 0) {
+      let again = true;
+      while (again) {
+        this._drainRequested = false;
+        this._pruneRetryQueue();
+        if (this.retryQueue.size === 0) break;
         const before = doneCount();
         const ids = Array.from(this.retryQueue);
         for (const taskId of ids) {
           this.retryQueue.delete(taskId);
+          // A task skipped (or otherwise settled) since it was queued is not re-posted: the
+          // server would overwrite 'skipped' with 'completed' if the evidence now exists.
+          if (this.taskIndex[taskId]?.status !== 'active') continue;
+          this._drainCurrentId = taskId;
           try {
             await this.completeTask(taskId);
           } catch (_e) {
             // completeTask handles its own failures; never let one entry stop the pass.
+          } finally {
+            this._drainCurrentId = null;
           }
         }
-        progressed = doneCount() > before;
+        again = (doneCount() > before || this._drainRequested) && this.retryQueue.size > 0;
       }
     } finally {
       this._drainingRetryQueue = false;
+      this._drainRequested = false;
+    }
+  }
+
+  /** Drop queued ids whose task is gone or no longer active (skipped, completed). */
+  _pruneRetryQueue() {
+    for (const id of Array.from(this.retryQueue)) {
+      if (this.taskIndex[id]?.status !== 'active') this.retryQueue.delete(id);
     }
   }
 
@@ -914,7 +984,7 @@ export class ObjectivesManager {
       // queued enter_room completions while we are flushing.
       if (task.type === 'enter_room') {
         await this.safeSyncOnce();
-        void this.drainRetryQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
       }
 
       let response = await this.serverCompleteTaskWithRetry(taskId);
@@ -936,7 +1006,7 @@ export class ObjectivesManager {
       // well as the enter_room route race); the pre-flush above stays enter_room-only.
       if (!response.success && response.retryable) {
         await this.safeSyncOnce();
-        void this.drainRetryQueue(); // fire-and-forget: drain swallows its own errors
+        void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
         response = await this.serverCompleteTask(taskId);
       }
 
@@ -962,9 +1032,16 @@ export class ObjectivesManager {
           // server keeps refusing, and each drain is one completeTask run triggered by
           // `online` or a manager sync, so the queue cannot spin).
           this.enqueueRetry(taskId);
-          if (window.gameAlert) {
-            window.gameAlert('Could not save that objective yet. It will retry. Keep playing.',
-                             'warning', 'Sync Pending');
+          if (response.reason === 'evidence') {
+            // "Not yet": the evidence is not on record. Queue it quietly. The next success,
+            // /unlock or online event re-posts it; telling the player of a "sync problem" is wrong.
+            console.info(`📋 ${taskId}: evidence not on record yet, queued`);
+          } else if (!this._retryAlerted.has(taskId)) {
+            this._retryAlerted.add(taskId); // once per task: drains re-queue the same id
+            if (window.gameAlert) {
+              window.gameAlert('Could not save that objective yet. It will retry. Keep playing.',
+                               'warning', 'Sync Pending');
+            }
           }
         } else {
           console.warn(`⚠️ Server rejected task completion: ${response.error}`);
@@ -1028,7 +1105,7 @@ export class ObjectivesManager {
 
     this._completeTaskLocally(task, taskId);
     // A completion can be the evidence a queued task waits on (S7): drain after a success.
-    void this.drainRetryQueue();
+    void this.drainRetryQueue({ from: taskId });
   }
 
   /**
