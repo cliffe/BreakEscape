@@ -85,7 +85,7 @@ for (const [label, objectId] of [
         assert.equal(window.inventory.items.length, 1);
         assert.equal(window.inventory.items[0].scenarioData.technique_card, 'factory_accounts');
         assert.equal(inv.announcePickup(s, res), true);
-        assert.deepEqual(toasts, [['Picked up Field note: factory accounts', 'info', '', 2500]]);
+        assert.deepEqual(toasts, [['Picked up Field note: factory accounts', 'info', '', 2500, { immediate: true }]]);
     });
 }
 

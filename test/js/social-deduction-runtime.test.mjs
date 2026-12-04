@@ -686,7 +686,7 @@ test('submitFinal: refusals send nothing; otherwise reconcileKOs, one close with
     assert.equal(out.ok, true);
     assert.deepEqual(t.log.map((l) => l.route), ['verdict', 'close']);
     assert.deepEqual(t.log[0].body, { suspect: 'ded_y', value: 'guilty', kind: 'ko', source: 'ko' });
-    assert.deepEqual(t.log[1].body, { ko: ['ded_y'], verdicts: [{ suspect: 'ded_x', value: 'guilty' }] });
+    assert.deepEqual(t.log[1].body, { ko: ['ded_y'], verdicts: [{ suspect: 'ded_x', value: 'guilty', profile: 'insider' }] });
     assert.deepEqual(views, ['debrief']);
     // the reveal merged: cells join intelFacts, the rest joins social.deduction.reveal
     assert.ok(window.gameScenario.social.deduction.reveal);
@@ -1355,6 +1355,69 @@ test('icon B3: markTipSeen writes ded_tip:count once, through writeState, and ge
     assert.deepEqual(seen, ['x_badge']);
     assert.equal(seen.includes('count'), false);
     t.rt.uninstall();
+});
+
+test('Deduced stamp: emptyCaseView carries deduced: {}; an answer\'s case replaces it', async () => {
+    assert.deepEqual(RT.emptyCaseView().deduced, {});
+    const t = setup({ stub: { case: { deduced: { ded_x: 'insider' } } } });
+    assert.deepEqual(t.rt.case.deduced || {}, {}, 'nothing before an answer');
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: the pick (the mark\'s profile) goes with a guilty verdict and with each close entry; never for a clear call or a knockout', async () => {
+    const t = setup();
+    t.rt.setMark('ded_x', 'guilty', { profile: 'insider' });
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.deepEqual(t.log[0].body, { suspect: 'ded_x', value: 'guilty', kind: 'accuse', source: 'scenario', profile: 'insider' });
+    t.rt.uninstall();
+    const none = setup();
+    none.rt.setMark('ded_x', 'guilty', {});
+    await none.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    assert.equal('profile' in none.log[0].body, false, 'no pick, no key');
+    await none.rt.recordVerdict('ded_y', 'clear', 'trust');
+    assert.equal('profile' in none.log[1].body, false, 'a clear call sends none');
+    none.rt.uninstall();
+    const ko = setup({ hostile: { isNPCKO: (id) => id === 'ded_y' } });
+    ko.rt.setMark('ded_y', 'guilty', { profile: 'insider' });
+    ko.rt.reconcileKOs();
+    await settle();
+    assert.equal(ko.log.find((l) => l.body.kind === 'ko').body.profile, undefined, 'a knockout sends none');
+    ko.rt.uninstall();
+});
+
+test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeState, lists it in getState, and a retry that clears the verdict clears it', async () => {
+    const views = [];
+    const board = { mode: 'deduction', showView: (v) => views.push(v) };
+    const fx = FX.D;
+    const [s0] = fx.social.deduction.suspects;
+    const t = setup({ fixture: fx, board, globals: { d_last_stop: true }, stub: { retryDue: true, reveal: revealOf(fx) }, opts: FAST });
+    assert.equal(t.rt.markDeducedSeen('nobody'), false, 'only a suspect');
+    assert.equal(t.rt.markDeducedSeen(s0), true);
+    assert.equal(t.g[`ded_dseen:${s0}`], true);
+    assert.equal(t.rt.markDeducedSeen(s0), false, 'idempotent');
+    assert.equal(t.writes.filter(([k]) => k === `ded_dseen:${s0}`).length, 1);
+    assert.deepEqual(t.rt.getState().state.dseen, [s0]);
+    assert.equal(t.rt.getState().state.seen.includes(s0), false, 'not a ded_seen: fact mark');
+    for (const s of fx.social.deduction.suspects) t.rt.setMark(s, 'clear', { because: [] });
+    await t.rt.submitFinal();
+    assert.equal(t.g[`ded_dseen:${s0}`], true, 'a close keeps it');
+    await t.rt.retryCall();
+    assert.equal(t.g[`ded_dseen:${s0}`], undefined, 'the retry removed the verdict, so the seen mark goes');
+    assert.deepEqual(t.rt.getState().state.dseen, []);
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: a case adopted at bootstrap clears a ded_dseen mark whose verdict is gone, and keeps one whose verdict stands', () => {
+    const fx = FX.D;
+    const [s0, s1] = fx.social.deduction.suspects;
+    const gone = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: {} } } });
+    assert.equal(gone.g[`ded_dseen:${s0}`], undefined, 'a retry done elsewhere left no verdict, so the stale mark goes at install');
+    assert.deepEqual(gone.rt.getState().state.dseen, []);
+    gone.rt.uninstall();
+    const kept = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: { [s0]: { value: 'guilty', kind: 'final' } } } } });
+    assert.equal(kept.g[`ded_dseen:${s0}`], true, 'a standing verdict keeps its mark');
+    assert.equal(s1 !== s0, true);
+    kept.rt.uninstall();
 });
 
 test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {

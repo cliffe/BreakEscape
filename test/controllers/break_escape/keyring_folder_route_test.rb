@@ -126,10 +126,15 @@ module BreakEscape
       build
       take_drop_box
       plant('comms_port')
-      [{}, { relay: 1 }, { foothold: OFFICE }].each do |params|
+      # S4b R3 M1: a named route keeps its 403 (the client reads it to drop a dead session); with no
+      # route named the folder answers as an invented id, so its existence is not shown
+      [{ relay: 1 }, { foothold: OFFICE }].each do |params|
         get_container('jake_docs', params)
         assert_response :forbidden, params.inspect
       end
+      get_container('jake_docs')
+      assert_response :not_found
+      assert_equal 'Container not found: X', response.parsed_body['error'].sub('jake_docs', 'X')
     end
 
     test "another player's relay folder is never served" do

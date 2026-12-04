@@ -704,6 +704,9 @@ NPC door from a reached neighbour: 200; another player: 403. **Live proof:** sis
 flag on. After S11 is on in a mission, the section 3 room rule could accept unlocked rooms there; leave that to a
 later plan.
 
+S4b's unreached-room guard covers only `locked: true` rooms. Where `serverChecks.doorReach` is on, widen it to
+`!room_reached_durably?` for that mission only; never globally.
+
 ### S12. `grantRequires` on declared grants (optional). Sonnet.
 
 Optional `grantRequires` (ServerEvidence) on a declared grant, checked in the declared-grant branch of

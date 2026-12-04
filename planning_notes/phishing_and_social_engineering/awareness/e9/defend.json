@@ -254,6 +254,8 @@
       "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
       "weakestTells": "The risks most often missed: {names} ({counts} each).",
       "weakestTell": "The risk most often missed: {names} ({counts}).",
+      "weakestUnnameds": "Your calls were right, but you did not name these risks: {names} ({counts} each).",
+      "weakestUnnamed": "Your call was right, but you did not name this risk: {names} ({counts}).",
       "brief": "You're on a training day at Tarrowby Logistics in the depot office. First you play the attacker: look at what a colleague has put online (click a line to note it), build a guess list from it, and watch how fast a reused password opens his work account. Then it's your own account under attack, and you lock it down. Only the lock-down part is scored.",
       "flipHeading": "Now it's your phone.",
       "flipGuessIntro": "You watched a reused password open a colleague's account. Here is the other end: your own phone.",

@@ -377,7 +377,7 @@
      "y": 232.0
     },
     {
-     "gid": 1071,
+     "gid": 1526,
      "height": 24,
      "id": 3,
      "name": "",
@@ -2899,7 +2899,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 715,
+   "tilecount": 723,
    "tileheight": 60,
    "tiles": [
     {
@@ -7191,6 +7191,54 @@
      "image": "../objects/lodge_gb_pedestal1.png",
      "imageheight": 27,
      "imagewidth": 16
+    },
+    {
+     "id": 725,
+     "image": "../objects/lodge_gb_cask1.png",
+     "imageheight": 24,
+     "imagewidth": 17
+    },
+    {
+     "id": 726,
+     "image": "../objects/lodge_gb_mooring1.png",
+     "imageheight": 24,
+     "imagewidth": 10
+    },
+    {
+     "id": 727,
+     "image": "../objects/lodge_gb_crate1.png",
+     "imageheight": 24,
+     "imagewidth": 32
+    },
+    {
+     "id": 728,
+     "image": "../objects/lodge_gb_umbrella1.png",
+     "imageheight": 30,
+     "imagewidth": 10
+    },
+    {
+     "id": 729,
+     "image": "../objects/lodge_gb_cane1.png",
+     "imageheight": 10,
+     "imagewidth": 34
+    },
+    {
+     "id": 730,
+     "image": "../objects/lodge_gb_pot1.png",
+     "imageheight": 18,
+     "imagewidth": 26
+    },
+    {
+     "id": 731,
+     "image": "../objects/lodge_gb_tidepost1.png",
+     "imageheight": 48,
+     "imagewidth": 14
+    },
+    {
+     "id": 732,
+     "image": "../objects/lodge_gb_bellpull1.png",
+     "imageheight": 40,
+     "imagewidth": 8
     }
    ],
    "tilewidth": 60

@@ -58,6 +58,13 @@ export async function notifyServerUnlock(lockable, type, method, sample) {
                 try { window.lockStep?.cancelFeedback?.(error); } catch (e) { /* feedback must not break the unlock */ }
                 return { success: false, secondStepCancelled: true };
             }
+            // E-NP: the server refused a lockpick at a warded lock that was offered anyway (a stale
+            // bundle): show its line and open nothing locally
+            if (error?.status === 403 && error?.body?.reason === 'not_pickable') {
+                const line = error.body.message || WARDED_DEFAULT_MESSAGE;
+                window.gameAlert?.(appendLockedHint(line, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, line));
+                return { success: false, notPickable: true };
+            }
             console.error(`Failed to notify server of ${method} unlock:`, error);
             // S10 R2 n4: a request that never got an HTTP answer (no status) on a lock that needs the
             // server's word is a network problem, not a rejected print; say so apart from a 422.
@@ -1254,7 +1261,9 @@ export function handleUnlock(lockable, type, opts = {}) {
             }
             
             // Check for lockpick kit
-            const hasLockpick = window.inventory.items.some(item => 
+            // E-NP: a warded lock (pickable: false) is never offered the pick
+            const wardedLine = wardedLockMessage(lockable);
+            const hasLockpick = !wardedLine && window.inventory.items.some(item => 
                 item && item.scenarioData && 
                 item.scenarioData.type === 'lockpick'
             );
@@ -1284,7 +1293,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
-                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification);
+                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine });
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
@@ -1344,10 +1353,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }, keyPins);  // Pass keyPins to minigame starter
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
-                emitDoorUnlockFailed('no_key');
+                emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
                 // Opt-in hint: a scenario may author `lockedHint` on the door/room to tell the
                 // player where the key comes from (SE lab F17). Doors without it keep the plain
                 // "Requires key" line unchanged, so shipped missions behave exactly as before.
+                if (wardedLine) {  // E-NP: say why no pick is offered, in place of 'Requires key'
+                    window.gameAlert(appendLockedHint(wardedLine, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, wardedLine));
+                    break;
+                }
                 window.gameAlert(appendLockedHint('Requires key', lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, 'Requires key'));
             }
             break;
@@ -1796,6 +1809,20 @@ export function handleUnlock(lockable, type, opts = {}) {
     }
 }
 
+// E-NP: a key lock authored `pickable: false` (warded) takes only its key. The server refuses the
+// pick (reason not_pickable); the client offers none and shows this line instead. Other lock types
+// and unlocked locks ignore the flag. Not the needs layer's runtime `pickable` (npc-needs.js).
+export const WARDED_DEFAULT_MESSAGE = 'This lock is too fine to pick.';
+export function wardedLockMessage(lockable) {
+    if (!lockable || typeof lockable !== 'object') return null;
+    for (const src of [lockable.doorProperties, lockable.scenarioData, lockable.properties]) {
+        if (!src || src.pickable !== false || src.locked === false) continue;
+        if (src.lockType && src.lockType !== 'key') continue;
+        return (typeof src.wardedMessage === 'string' && src.wardedMessage.trim()) ? src.wardedMessage : WARDED_DEFAULT_MESSAGE;
+    }
+    return null;
+}
+
 export function getLockRequirementsForDoor(doorSprite) {
     // First, check if the door sprite has lock properties directly
     if (doorSprite.doorProperties) {
@@ -1910,6 +1937,7 @@ export function getLockRequirementsForItem(item) {
 export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method } = {}) {
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
+    if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
 
     if (type === 'door') {
