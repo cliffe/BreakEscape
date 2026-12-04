@@ -132,7 +132,12 @@ if (MODE === 'layout') {
         }
         return res;
     };
-    out.opening = (await panel()).texts;   // the opening is preloaded on first open (instant, not voiced: see the report)
+    // The opening lines are preloaded on first open; a speaking terminal types and voices them in order
+    await waitChoices();
+    for (let i = 0; i < 400; i++) { const p = await panel(); if (p.texts.length >= 3 && !p.typing) break; await t(50); }   // the choices show before the opening has finished typing
+    await t(2500);   // the last clip's POST and its run-out
+    out.openingPosts = out.ttsPosts.map(p => p.body.text);
+    out.opening = (await panel()).texts;
     await page.screenshot({ path: `${outDir}/${MODE}-1-opening.png` });
 
     // Branch 1 "Who is this?": a `> SIGNAL STRENGTH` line (silent), two spoken lines; Space during the first clip

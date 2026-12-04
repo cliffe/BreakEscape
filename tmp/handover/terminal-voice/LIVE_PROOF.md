@@ -27,29 +27,28 @@ Screenshots: `tmp/terminal-voice-shots/layout-wide-1200x800.png`, `layout-small-
 
 Page errors: none. Console errors: none.
 
-## (b) One POST /tts per spoken line, none for `>` lines: PASS with two caveats
+## (b) One POST /tts per spoken line, none for `>` lines: PASS (re-run on the opening-line fix)
 
-Voiced run, five `/tts` requests in total:
+Re-run on a keyless server on :3137 (PID 342876, stopped after), game 16394 of `test-phone-terminal`, feature fix in `phone-chat-minigame.js` (`_speakFirstOpenLine`) and `phone-chat-ui.js` (`addMessages` `speakLine`). Voiced run, seven `/tts` requests in total, each `{npc_id, text}`:
 
-- Branch 1 ("Who is this?"): `> SIGNAL STRENGTH: LOW` made no request. Two spoken lines made one request each. A third line ("That is all anyone asks.") was requested after the player chose "think about it" and left the thread.
+- First open: `> DEVICE ACTIVE` made no request. "You found the channel." and "Most people do not look." made one request each, in that order, typed and spoken one after the other (`openingPosts` in the report).
+- Branch 1 ("Who is this?"): `> SIGNAL STRENGTH: LOW` made no request; "Someone who reached a conclusion months ago." and the follow-up line one request each.
 - Branch 2 ("What do you want?"): two spoken lines, one request each.
-- `anySystemLineRequested: false`.
-- Contact fx on the client: `voice-distortion`.
+- `anySystemLineRequested: false`. Contact fx on the client: `voice-distortion`.
+- Skip: `_callVoice` active and playing before Space, inactive and not playing after. No page or console errors.
+- Reopen: rows already read are redrawn silently (node test `reopen: rows already read are redrawn without a clip`). The live script does not reopen a thread.
 
-Typeout pacing: a 45-character line typed in about 1.8 s against the 2 s clip (branch 1), and about 1.8 s and 1.9 s for the two branch 2 lines. Skip: `_callVoice` active and playing before Space, inactive and not playing 120 ms after Space. The typeout completed on skip.
+The proof script opens the thread with no start knot (the contact list path), so it also exercises the widened first-open rule: a speaking terminal whose preloaded lines are all still unread types and speaks them. The real m02 path (`item_picked_up:phone`, `targetKnot: "start"`) takes the existing explicit-knot route into the same code.
 
-Caveats:
-
-1. The request body is `{npc_id, text}` only. The voice is not on the wire by design: the server reads the voice from the game's NPC record (`games_controller.rb` `tts`) and resolves the line through `TtsLineResolver` against the game's own ink. The proof stubs `/tts`, so it cannot show that the server accepts these Ghost lines. The voice check is client side only (`npc.voice` = Iapetus, `voice-distortion`). A real server proof needs a game whose scenario row carries the Ghost voice and ink (the missing `test-terminal-voice` row, see Open).
-2. The two opening lines ("You found the channel.", "Most people do not look.") are preloaded on first open and made no `/tts` request. They are spoken lines, so requirement (b) is not met for them. This matches the known gap in HANDOVER.md ("preloaded first-open terminal lines are not voiced for non-`voiced` contacts (not wired)"). Not fixed here, per the brief.
+The server side of caveat 1 is proved without a DB row by `test/unit/break_escape/tts_terminal_ghost_m02_test.rb`: m02's real Ghost lines (opening, mid-thread) resolve through `TtsLineResolver` and `> ` lines do not. The /tts stub here still stands in for the audio.
 
 Log: `tmp/terminal-voice-shots/voiced-report.json`.
 
 ## (c) 503 path types out and closes cleanly: PASS with one caveat
 
-Five `/tts` POSTs, each answered 503. Each line still typed out (about 0.6 to 1.2 s per line, unpaced). The thread closed on the endMinigame call (`phoneOpenAfterClose: false`). Page errors: none.
+Seven `/tts` POSTs (the two opening lines included), each answered 503. Each line still typed out (about 0.6 to 1.2 s per line, unpaced). The thread closed on the endMinigame call (`phoneOpenAfterClose: false`). Page errors: none.
 
-Console: five `Failed to load resource: the server responded with a status of 503` messages. These are Chrome's own network log lines for the 503 responses. The app logged no errors of its own. The brief asked for "no console errors", so read this as a strict fail on the literal wording and a pass on the app behaviour. Screenshots: `tmp/terminal-voice-shots/503-1-opening.png`, `503-3-branch1.png`, `503-4-branch2.png`. Report: `tmp/terminal-voice-shots/503-report.json`.
+Console: seven `Failed to load resource: the server responded with a status of 503` messages. These are Chrome's own network log lines for the 503 responses. The app logged no errors of its own. The brief asked for "no console errors", so read this as a strict fail on the literal wording and a pass on the app behaviour. Screenshots: `tmp/terminal-voice-shots/503-1-opening.png`, `503-3-branch1.png`, `503-4-branch2.png`. Report: `tmp/terminal-voice-shots/503-report.json`.
 
 ## Tests and checks
 
@@ -64,6 +63,4 @@ Console: five `Failed to load resource: the server responded with a status of 50
 ## Open
 
 - No `test-terminal-voice` mission row in the dev DB, so the scenario cannot be played as a game. Creating one is a DB seed and needs the owner's yes (memory: ask before DB rows).
-- Opening lines are not voiced (caveat 2 above).
-- Server-side acceptance of the Ghost lines is not exercised by the stubbed run (caveat 1).
 - The 503 console lines (above).

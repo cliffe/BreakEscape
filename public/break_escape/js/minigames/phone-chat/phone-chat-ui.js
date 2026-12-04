@@ -1523,7 +1523,11 @@ export default class PhoneChatUI {
         if (opts.typeTerminalOpening && savedTheme) {
             (async () => {
                 for (const msg of messages) {
-                    await this.addMessage(msg.type, msg.text, true, msg);
+                    // A speaking terminal voices the line as it types (opts.speakLine, which
+                    // never rejects); the next line waits for both
+                    const typed = this.addMessage(msg.type, msg.text, true, msg);
+                    const clip = opts.speakLine ? opts.speakLine(msg) : null;
+                    await Promise.all([typed, clip]);
                 }
                 this.scrollToBottom();
             })();

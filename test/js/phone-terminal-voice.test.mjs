@@ -26,6 +26,7 @@ writeFileSync(join(dir, 'phone-call-voice.mjs'), readFileSync(join(chat, 'phone-
     .replace("'./phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 const V = await import(pathToFileURL(join(dir, 'phone-call-voice.mjs')).href);
 globalThis.__threadSpeaks = V.threadSpeaks;
+globalThis.__phoneLineVoice = V.phoneLineVoice;
 
 // ---- UI (typewriter) and minigame, stubbed imports as phone-terminal-skip.test.mjs
 const uiStubs = `
@@ -48,16 +49,20 @@ class MinigameScene {
   addEventListener() {}
 }
 const openModalCount = () => 0;
-class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class PhoneCallVoice {} class TTSManager {}
+class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class TTSManager {}
+class PhoneCallVoice {
+  skip() {} stop() {}
+  async speak(speakerId, text, fx, opts = {}) { (globalThis.__spoken ||= []).push({ speakerId, text, fx }); opts.onStart?.(1000); }
+}
 class PhoneChatConversation { static stepKnot() { return null; } static async waitForPreload() {} static isPreloadedOpening() { return false; } }
 const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_MS = 0, TERMINAL_CALL_END_READ_MS = 0,
   attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
-  displayPhoneLine = () => ({}), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
+  displayPhoneLine = (type, text) => ({ type, text }), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
   whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = (p) => !!p && p.voiced === true,
   threadSpeaks = (...a) => globalThis.__threadSpeaks(...a),
-  phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
+  phoneLineVoice = (...a) => globalThis.__phoneLineVoice(...a), outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({});
 `;
@@ -295,6 +300,76 @@ test('skip (Space) stops a playing terminal clip; closing the thread stops it to
     mg._resetSkip = () => {}; mg._flushPendingMessages = () => {};
     try { mg.closeConversation(); } catch (_) { /* bare rig */ }
     assert.equal(stops, 1);
+});
+
+// ---- first open: the preloaded opening lines
+const OPENING = [
+    { type: 'npc', text: '> DEVICE ACTIVE', preloaded: true, read: false },
+    { type: 'npc', text: 'You found the channel.', preloaded: true, read: false },
+    { type: 'npc', text: 'Most people do not look.', preloaded: true, read: false },
+];
+
+// What openConversation does around the real ui.addMessages and the real _speakFirstOpenLine
+async function openThread(history, contact = GHOST) {
+    const c = clock();
+    globalThis.__spoken = [];
+    const { mg, ui } = mgRig({ theme: 'terminal' }, contact);
+    mg.conversation = {}; mg._typeoutRun = 1;
+    const conversation = mg.conversation;
+    const unread = new Set(history.filter(m => m.type === 'npc' && !m.read));
+    const speakLine = mg._terminalSpeaks() ? (m) => mg._speakFirstOpenLine(m, unread, conversation) : null;
+    ui.addMessages(history, { typeTerminalOpening: true, speakLine });
+    await c.advance(20000);
+    c.restore();
+    return { mg, ui, spoken: globalThis.__spoken };
+}
+
+test('first open: each spoken preloaded line is voiced in order with the contact fx, the > line is silent', async () => {
+    const { ui, spoken } = await openThread(OPENING.map(m => ({ ...m })));
+    assert.deepEqual(spoken.map(s => s.text), ['You found the channel.', 'Most people do not look.']);
+    assert.ok(spoken.every(s => s.speakerId === 'ghost'));
+    const typed = [...ui.elements.messagesContainer.querySelectorAll('.message-text')].map(n => n.textContent);
+    assert.equal(typed.length, 3, 'all three lines still type out');
+});
+
+test('first open: the clip paces the typeout and the next line waits for it', async () => {
+    const c = clock();
+    globalThis.__spoken = [];
+    const { mg, ui } = mgRig({ theme: 'terminal' }, GHOST);
+    mg.conversation = {}; mg._typeoutRun = 1;
+    const order = [];
+    mg._speakCallLine = async (m) => { order.push('start:' + m.text); await new Promise(r => setImmediate(r)); order.push('end:' + m.text); };
+    const history = OPENING.map(m => ({ ...m }));
+    const unread = new Set(history);
+    ui.addMessages(history, { typeTerminalOpening: true, speakLine: (m) => mg._speakFirstOpenLine(m, unread, mg.conversation) });
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(order, ['> DEVICE ACTIVE', 'You found the channel.', 'Most people do not look.']
+        .flatMap(t => ['start:' + t, 'end:' + t]), 'one line at a time, in order');
+});
+
+test('reopen: rows already read are redrawn without a clip', async () => {
+    const { spoken } = await openThread(OPENING.map(m => ({ ...m, read: true })));
+    assert.deepEqual(spoken, []);
+});
+
+test('first open: only the lines new to the player speak (a mix of read and unread)', async () => {
+    const h = OPENING.map(m => ({ ...m }));
+    h[1].read = true;
+    const { spoken } = await openThread(h);
+    assert.deepEqual(spoken.map(s => s.text), ['Most people do not look.']);
+});
+
+test('first open: a contact with no voice, or a stale thread, stays silent', async () => {
+    assert.deepEqual((await openThread(OPENING.map(m => ({ ...m })), { id: 'x' })).spoken, []);
+    const { mg } = mgRig({ theme: 'terminal' }, GHOST);
+    globalThis.__spoken = [];
+    mg.conversation = {};
+    const m = { type: 'npc', text: 'Hello.' };
+    await mg._speakFirstOpenLine(m, new Set([m]), {});          // another conversation now
+    mg.conversation = null;
+    await mg._speakFirstOpenLine(m, new Set([m]), null);        // closed
+    assert.deepEqual(globalThis.__spoken, []);
 });
 
 // ---- widescreen

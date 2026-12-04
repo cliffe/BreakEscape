@@ -600,7 +600,18 @@ export class PhoneChatMinigame extends MinigameScene {
         // stays in the thread; the terminal look draws a thread, so it keeps it (A2b proof).
         const callScreenOnly = !!safeParams.ringerCall && safeParams.theme !== 'terminal';
         if (history.length > 0) {
-            if (!callScreenOnly) this.ui.addMessages(history, { typeTerminalOpening: wasPreloadedFirstOpen });
+            // A speaking terminal voices its first-open lines as they type, only those the
+            // player has not read (a reopen draws the same preloaded rows, already read).
+            // Snapshot before markAllRead below. A voiced call speaks its own opening elsewhere.
+            // Opened with no explicit knot (from the contact list) while the preloaded lines are
+            // still unread is a first open too: it types and speaks the same way.
+            const unreadNpc = new Set(history.filter(m => m.type === 'npc' && !m.read));
+            const speaking = !isVoicedCall(this.params) && this._terminalSpeaks();
+            const firstOpen = wasPreloadedFirstOpen ||
+                (speaking && conversationHistory.length > 0 && conversationHistory.every(m => m.preloaded) && unreadNpc.size > 0);
+            const speakLine = firstOpen && speaking
+                ? (msg) => this._speakFirstOpenLine(msg, unreadNpc, conversation) : null;
+            if (!callScreenOnly) this.ui.addMessages(history, { typeTerminalOpening: firstOpen, speakLine });
             // Mark messages as read, and update the HUD badge now rather than on close
             this.history.markAllRead();
             if (window.updatePhoneBadge && this.phoneId) window.updatePhoneBadge(this.phoneId);
@@ -1298,6 +1309,23 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui?.setCallSpeaking?.(false);
         }
         if (mine !== null && run === this._typeoutRun && this._pendingNpcMessages === pending) pending.unshift(mine);
+    }
+
+    /**
+     * Voice one preloaded line of a speaking terminal's first open, beside its typeout
+     * (ui.addMessages opts.speakLine). Only lines in `unread` speak: a reopen redraws the
+     * same rows, already read, silently. `>` lines are refused by phoneLineVoice. Never
+     * rejects; does nothing once the thread is closed or swapped.
+     * @param {{type: string, text: string, deliveryTags?: string[]}} msg
+     * @param {Set<Object>} unread - the history rows the player had not read at open
+     * @param {Object} conversation - this open's conversation; a close or another contact makes it stale
+     */
+    async _speakFirstOpenLine(msg, unread, conversation) {
+        if (msg.type !== 'npc' || !unread.has(msg)) return;
+        if (!conversation || this.conversation !== conversation) return;
+        try {
+            await this._speakCallLine(msg, msg.text, { preloaded: true, together: true, delivery: deliveryFromTags(msg.deliveryTags) });
+        } catch (e) { console.warn('⚠️ terminal opening line voice failed:', e?.message); }
     }
 
     /**
