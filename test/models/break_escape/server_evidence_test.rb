@@ -371,6 +371,22 @@ module BreakEscape
       assert(warnings(out).any? { |m| m.include?('startItemsInInventory') })
     end
 
+    test 'validate: an rfid keycard identified only by card_id is a free-key warning' do
+      s = SCENARIO.deep_dup
+      s['rooms']['lobby']['objects'].reject! { |o| o['id'] == 'vault_key' }
+      s['rooms']['lobby']['objects'] << { 'type' => 'keycard', 'name' => 'Card', 'card_id' => 'vault_card', 'takeable' => true }
+      s['rooms']['vault']['lockType'] = 'rfid'
+      s['rooms']['vault']['requires'] = 'vault_card'
+      out = check({ 'roomUnlocked' => 'vault' }, scenario: s)
+      assert_empty errors(out)
+      assert(warnings(out).any? { |m| m.include?('takeable in lobby') })
+    end
+
+    test 'item_ids includes card_id and leaves other items unchanged' do
+      assert_equal ['c1'], SE.send(:item_ids, { 'type' => 'keycard', 'card_id' => 'c1' })
+      assert_equal %w[a b], SE.send(:item_ids, { 'id' => 'a', 'key_id' => 'b' })
+    end
+
     test 'validate: roomUnlocked on an unlocked room is an ERROR' do
       assert(errors(check({ 'roomUnlocked' => 'open_room' })).any? { |m| m.include?('is not locked') })
       assert(errors(check({ 'roomReached' => 'lobby' })).any? { |m| m.include?('is not locked') })

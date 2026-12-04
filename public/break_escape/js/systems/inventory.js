@@ -956,7 +956,11 @@ export async function addToInventory(sprite) {
                 // in case the player moved rooms after picking up the item.
                 if (window.RoomStateSync && !isDecor) {
                     const roomId = sprite.roomId || window.currentPlayerRoom;
-                    window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId).catch(err => {
+                    // A just-dropped copy: let its add_object land first so the remove follows it
+                    const afterDrop = typeof sprite._dropSync?.then === 'function'
+                        ? Promise.resolve(sprite._dropSync).catch(() => {})
+                        : Promise.resolve();
+                    afterDrop.then(() => window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId)).catch(err => {
                         console.error('Failed to sync object removal to server:', err);
                         // Don't fail the pickup - local state is already updated
                     });
