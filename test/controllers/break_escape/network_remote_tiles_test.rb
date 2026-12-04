@@ -46,9 +46,13 @@ module BreakEscape
 
     test 'step 2: a short foothold that is not held or does not reach the host is 403' do
       with_office_foothold
-      body = remote_tiles('lena_pc', 'jack_not_held')
+      # a declared foothold the player does not hold (S4b R4 m1: an undeclared id is the invented-id answer)
+      body = remote_tiles('lena_pc', 'jack_bench_port')
       assert_response :forbidden
       assert_equal 'PC not reachable: lena_pc', body['error']
+      invented = remote_tiles('no_such_pc', 'jack_not_held')
+      assert_response :not_found
+      assert_equal invented['error'].sub('no_such_pc', 'X'), remote_tiles('lena_pc', 'jack_not_held')['error'].sub('lena_pc', 'X')
     end
 
     test 'step 2: a held foothold that reaches a different host but not this one is 403 (R1 m3)' do

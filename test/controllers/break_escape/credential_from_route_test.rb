@@ -658,9 +658,11 @@ module BreakEscape
         typed = typed_from('lena_pc', 'lfox', NS::LENA_PASSWORD, from)
         cred = cred_login('lena_pc', 'lena_rdp', from: from)
         if from == 'no_such_pc'
-          assert_equal 403, response.status
-          assert_equal 'PC not reachable', cred['message']
-          assert_equal 'PC not reachable', typed['message']
+          # S4b R4 m1: a from= that is no sign-in PC cannot be honest, so a PC the player cannot
+          # reach answers as an invented id
+          assert_equal 404, response.status
+          assert_equal 'Sign-in PC not found', cred['message']
+          assert_equal 'Sign-in PC not found', typed['message']
         else
           assert_equal 422, response.status, from.inspect
           assert_equal GENERIC, typed, from.inspect
@@ -677,7 +679,8 @@ module BreakEscape
       lena_from_sam
       HOSTILE.each do |from|
         login_accounts('lena_pc', from: from)
-        assert_includes [400, 403], response.status, "login_accounts #{from.inspect}"
+        # S4b R4 m1: a from= that is no sign-in PC answers an unreached PC as an invented id
+        assert_includes [400, 403, (404 if from == 'no_such_pc')].compact, response.status, "login_accounts #{from.inspect}"
         refute_includes response.body, 'loginAccounts'
 
         body = keyring(pc_id: 'lena_pc', from: from)

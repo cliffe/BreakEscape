@@ -1549,7 +1549,10 @@ module BreakEscape
     # reads their 403 no_session to drop a dead session. route is desktop_route_params' shape.
     def route_could_be_honest?(route)
       return true unless route.is_a?(Hash)
-      return declared_foothold_id?(route[:foothold].to_s) if route[:foothold].present?
+      if route[:foothold].present?
+        # an over-long id keeps its own 400 (remote_login_accounts step 1), judged elsewhere
+        return route[:foothold].to_s.length > 64 || declared_foothold_id?(route[:foothold].to_s)
+      end
       if route.key?(:from)
         # a malformed from= keeps its own refusal (400 or the generic one), judged elsewhere
         return true unless valid_from_param?(route[:from])
