@@ -20,6 +20,8 @@ VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
 VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
 VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
+VAR wrona_tide_noted = false
 VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
 VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
 VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
@@ -61,6 +63,9 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary:
     Tomasz Wrona: You. I keep an eye on my bag now. You taught me that. #delivery: gruff, slow
+- doom_threshold_stirs and not wrona_tide_noted:
+    ~ wrona_tide_noted = true
+    Tomasz Wrona: The tide is two hours early, and the harbour has not rung me. Both are wrong.
 - else:
     Tomasz Wrona: {&Good to see you. Most people only talk to me when they want a boat moved.|You again. Good. Sit.|Still ashore? So am I, for now.}
 }
@@ -75,7 +80,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
 + {wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
-+ {not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
++ {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
 + {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
 + {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are.] -> wrona_accuse
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -94,7 +99,7 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
 
 === wrona_talk_pipe ===
 ~ ded_l_wrona_questions += 1
-Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace like a criminal.
+Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
 Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place for it. Never mind.
 -> hub.topics
 
@@ -126,8 +131,12 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 
 === wrona_favour_ask ===
 ~ wrona_asked = true
-Tomasz Wrona: Yes. My tobacco tin, in my coat in the cloakroom. My knees are too old for that hatch.
-Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+{ lodge_got_tin:
+    Tomasz Wrona: That is my tin in your hand. Good. The terrace is waiting.
+- else:
+    Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
+    Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+}
 ~ lodge_favour_warned = true
 Narrator: Think before you fetch it. A favour for one of the circle weighs below as much as a wrong name.
 -> hub.topics
@@ -142,7 +151,7 @@ Narrator: Give Tomasz his tobacco tin?
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
 Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: He leans in and tells you, low. It goes in your notes.
+Narrator: Something for your notes.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:

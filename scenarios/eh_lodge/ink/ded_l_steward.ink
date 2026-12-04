@@ -22,6 +22,24 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR gwen_remarked = false
+VAR gwen_stirs_noted = false
+VAR gwen_cloak_noted = false
+VAR gwen_clear_noted = false
+VAR gwen_robes_noted = false
+VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
+VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
+VAR lodge_got_cane = false
+VAR lodge_got_cable = false
+VAR lodge_got_umbrella = false
+VAR lodge_got_tin = false
+VAR lodge_got_notebook = false
+VAR deduction_outcome_ded_l_quayle = ""
+VAR deduction_outcome_ded_l_menon = ""
+VAR deduction_outcome_ded_l_oduya = ""
+VAR deduction_outcome_ded_l_wrona = ""
+VAR deduction_outcome_ded_l_hargreaves = ""
+VAR lodge_favour_warned = false // Synced scenario global: set at the first favour ask anywhere; read here for the cloakroom choice (M1)
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -36,10 +54,30 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 { eh_circle_warned:
     Gwen Pryce: Folk are on edge tonight, love. Somebody's been saying things. #delivery: worried, lowered voice
     { not gwen_keys_given:
-        Gwen Pryce: And I'm keeping my keys on me. Sorry.
+        Gwen Pryce: And I'm keeping my keys on me. Sorry. That hatch lock's older than I am, mind.
     }
 - else:
-    Gwen Pryce: Hello again, love. Need anything?
+    Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
+}
+{ not gwen_cloak_noted and not gwen_keys_given and (lodge_got_cane or lodge_got_cable or lodge_got_umbrella or lodge_got_tin or lodge_got_notebook):
+    ~ gwen_cloak_noted = true
+    Gwen Pryce: Somebody's been in my cloakroom without my keys, love. That lock fights me every night. I'm almost impressed.
+}
+{ not gwen_clear_noted and (deduction_outcome_ded_l_quayle == "right_clear" or deduction_outcome_ded_l_menon == "right_clear" or deduction_outcome_ded_l_oduya == "right_clear" or deduction_outcome_ded_l_wrona == "right_clear" or deduction_outcome_ded_l_hargreaves == "right_clear"):
+    ~ gwen_clear_noted = true
+    Gwen Pryce: Word is somebody vouched for one of ours tonight. That's kind of them, love.
+}
+{ doom_threshold_robes and not gwen_robes_noted:
+    ~ gwen_robes_noted = true
+    Gwen Pryce: Somebody's tracked wet footprints up the vestry corridor. Bare feet, love. I'm not mopping that.
+}
+{ doom_threshold_stirs and not doom_threshold_robes and not gwen_stirs_noted:
+    ~ gwen_stirs_noted = true
+    Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
+}
+{ not gwen_remarked and (deduction_outcome_ded_l_quayle == "right_guilty" or deduction_outcome_ded_l_menon == "right_guilty" or deduction_outcome_ded_l_oduya == "right_guilty" or deduction_outcome_ded_l_wrona == "right_guilty" or deduction_outcome_ded_l_hargreaves == "right_guilty"):
+    ~ gwen_remarked = true
+    Gwen Pryce: They say someone had a quiet word with a member tonight. Never thought I'd see it, love.
 }
 -> topics
 
@@ -48,6 +86,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 + {not se_intel_lodge_hargreaves_where} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Has anything been handed in?] -> gwen_lost_property
 + [Where can I get something to eat?] -> gwen_food
++ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned and not (lodge_got_cane and lodge_got_cable and lodge_got_umbrella and lodge_got_tin and lodge_got_notebook)} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
 + {not eh_circle_warned and not gwen_keys_given} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
@@ -72,7 +111,7 @@ Gwen Pryce: Put it out near where folk are sitting. Anyone peckish will come for
 ~ gwen_keys_given = true
 { has_key:
     #give_item:key:lodge_gwen_keys
-    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch.
+    Gwen Pryce: Would you, love? Bless you. Here's my keys, and the brass one's the cloak hatch. Saves me a trip.
 - else:
     Gwen Pryce: Kind of you, love, but I've mislaid my keys. Again.
 }
@@ -179,5 +218,5 @@ Gwen Pryce: Membership forms, Siobhan's.
 -> gwen_lp_menu
 
 === gwen_leave ===
-Gwen Pryce: Off you go, love. Mind the step by the font. #exit_conversation
+Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 -> hub.topics

@@ -1,0 +1,55 @@
+// eh_lodge blind playtest R1 fixes: Deduced is taught, the tamper toast is generic, the first-tap texts carry the how,
+// the desk line has a calling card, and the handler tips name Tidings. Run with: bin/test-js test/js/lodge-blind-r1.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'puts ERB.new(STDIN.read).result(binding)'],
+    { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8' });
+assert.equal(r.status, 0, r.stderr);
+const sc = JSON.parse(r.stdout);
+const words = (t) => t.trim().split(/\s+/).length;
+const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
+
+test('the board tip teaches Deduced in 30 words or fewer and names no suspect', () => {
+    const tip = sc.social.deduction.strings.countTip;
+    assert.match(tip, /Deduced/);
+    assert.ok(words(tip) <= 30, `${words(tip)} words`);
+    assert.doesNotMatch(tip, /Quayle|Menon|Oduya|Wrona|Hargreaves/);
+});
+
+test('the handler tips teach Deduced after the first call, within 25 words a line', () => {
+    const stitch = ink.split('= deduced\n')[1].split('-> hub.choices')[0].trim().split('\n');
+    assert.ok(stitch.length >= 1);
+    for (const l of stitch) assert.ok(words(l) <= 25, l);
+    assert.match(ink, /\{ calls_made\(\) and not deduced: -> deduced \}/);
+    assert.match(ink, /Members post their own dates there/);
+    assert.match(ink, /post their dates on Tidings, the library catalogue PC/);
+});
+
+test('the tamper toast no longer claims a door was wiped (the fade picks the fact)', () => {
+    const tamper = JSON.stringify(sc).match(/"type":"deduction_tamper"[^}]*"text":"([^"]*)"/)[1];
+    assert.doesNotMatch(tamper, /door/);
+    assert.match(tamper, /leads has gone cold/);
+});
+
+test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {
+    const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const tool = handler.eventMappings.filter((m) => /lodge_taught_/.test(m.eventPattern));
+    assert.equal(tool.length, 5);
+    for (const m of tool) {
+        const t = m.sendTimedMessage.message;
+        assert.doesNotMatch(t, /Here's/);
+        assert.ok(words(t) <= 25, t);
+    }
+});
+
+test('the desk line previews a calling card', () => {
+    const line = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_secretary_line');
+    assert.equal(line.livePreview, true);
+    assert.match(readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8'), /Front desk\. Call any time\./);
+});

@@ -231,9 +231,9 @@ for (const order of [[WG, WG, WG, RG, RG], [RG, RG, WG, WG, WG]]) {
         // D1: the stirs and robes marks carry their handler text in toast (actions: []), so no hint line reaches run.lines
         assert.deepEqual(run.lines, []);
         // CULT_PENALTY §5: the marks speak once, in the toast, carrying the gauge's legend
-        assert.equal(doom.thresholds.find((t) => t.id === 'stirs').toast, `Your handler: "Past the wave on your gauge. The tide's turned early: Dagon wakes stronger."`);
-        assert.equal(doom.thresholds.find((t) => t.id === 'robes').toast, `Your handler: "Past the eye: robes on the vestry stairs now."`);
-        assert.equal(doom.thresholds.find((t) => t.id === 'rite').toast, `Your handler: "The skull: the rite has begun."`);
+        assert.equal(doom.thresholds.find((t) => t.id === 'stirs').toast, `Your handler: "Past the wave. The tide's turned early, and Dagon wakes stronger. I've stopped finding the weather funny."`);
+        assert.equal(doom.thresholds.find((t) => t.id === 'robes').toast, `Your handler: "Past the eye. Robes on the vestry stairs now, and somebody's ironed them."`);
+        assert.equal(doom.thresholds.find((t) => t.id === 'rite').toast, `Your handler: "The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea."`);
         if (order[0] === WG) assert.deepEqual(steps, [51, 78, 100, 100, 100]);
     });
 }

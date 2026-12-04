@@ -220,7 +220,7 @@
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
+            "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
             "callLabel": "Lodge desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
@@ -231,7 +231,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
+                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. The kit menu has more.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -241,7 +241,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
+                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. The kit menu has more.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -251,7 +251,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
+                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room, and they'll scan it at the drum. The kit menu has more.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -261,7 +261,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
+                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. The kit menu has more.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -271,7 +271,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
+                "message": "The office is locked, and a spare card sits in the key safe. Siobhan set its code. People tell callers things. Try the notice board.",
                 "targetKnot": "tool_office"
               }
             },
@@ -293,6 +293,56 @@
                 "delay": 8000,
                 "message": "They've started tidying up. I'd tell you not to panic, but I never do.",
                 "targetKnot": "circle_warned"
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_quayle",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_menon",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_oduya",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_wrona",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_hargreaves",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
               }
             },
             {
@@ -328,6 +378,7 @@
           "phoneId": "lodge_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
+          "livePreview": true,
           "call": {
             "knot": "desk_call",
             "when": "!globalVars.lodge_desk_wary",
@@ -2088,7 +2139,7 @@
               "id": "lodge_keepsake_quayle",
               "name": "Society badge",
               "takeable": true,
-              "observations": "An enamel Society badge, a wave on a blue ground. A gift from the chair."
+              "observations": "An enamel Society badge, a ship's bell on a blue ground. A gift from the chair."
             }
           ],
           "needsHome": "lodge_quayle_handbag",
@@ -2784,6 +2835,10 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
+          "observations": "Members' coats on numbered hooks.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_got_cane === true && globalVars.lodge_got_cable === true && globalVars.lodge_got_umbrella === true && globalVars.lodge_got_tin === true && globalVars.lodge_got_notebook === true", "value": "Members' coats on numbered hooks. The pockets are lighter than they were." }
+          ],
           "sprite": "coat_stand1"
         },
         {
@@ -2838,7 +2893,7 @@
           "name": "Umbrella",
           "takeable": true,
           "position": "as-type:lodge_gb_umbrella",
-          "observations": "A furled umbrella with something tucked in the folds."
+          "observations": "A furled black umbrella with a bone handle."
         },
         {
           "type": "bag",
@@ -3046,7 +3101,7 @@
       "locked": true,
       "lockType": "rfid",
       "requires": "lodge_sea_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockedHint": "Barred from the far side. Whoever uses these steps comes up from the water.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -4290,7 +4345,7 @@ CREDITS
         ]
       },
       "lodge_gate_tip": {
-        "text": "Prof. Quayle says the tide gate panel is behind the font in the undercroft.",
+        "text": "Prof. Quayle says the tide gate panel is in the undercroft's back wall, east of the font.",
         "label": "The tide gate panel",
         "subject": "ded_l_quayle",
         "source": "ded_l_quayle"
@@ -4640,7 +4695,7 @@ CREDITS
                   "lodge_oduya_where",
                   "lodge_quayle_where"
                 ],
-                "text": "They know someone is asking. A door's history has been wiped, and things have been moved.",
+                "text": "Someone's been tidying up. One of the leads has gone cold.",
                 "emptyText": "They know someone is asking, but there was nothing left of yours to move."
               }
             ]
@@ -4662,8 +4717,8 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
-          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door swings on its chain.", "condition": "globalVars.eh_sea_door_known" },
-          { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
+          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The sea door", "message": "The sea door stays barred. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
 <% end %><% end %>          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
@@ -4802,6 +4857,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
+        "countTip": "Full rows have no room left, so a missing sign sits elsewhere. Rule out everyone else and name the last: no single damning card, and the call is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
         "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
@@ -5244,17 +5300,17 @@ CREDITS
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "Wave: the circle stirs (Dagon wakes stronger)", "icon": "wave",
-        "toast": "Your handler: \"Past the wave on your gauge. The tide's turned early: Dagon wakes stronger.\"",
+        "toast": "Your handler: \"Past the wave. The tide's turned early, and Dagon wakes stronger. I've stopped finding the weather funny.\"",
         "actions": []
       },
       {
         "id": "robes", "at": 70, "label": "Eye: robes on the stair", "icon": "eye",
-        "toast": "Your handler: \"Past the eye: robes on the vestry stairs now.\"",
+        "toast": "Your handler: \"Past the eye. Robes on the vestry stairs now, and somebody's ironed them.\"",
         "actions": []
       },
       {
         "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
-        "toast": "Your handler: \"The skull: the rite has begun.\"",
+        "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
         "actions": [
           {
             "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
@@ -5689,7 +5745,8 @@ CREDITS
       "_why": "The browser emits doom_threshold with the mark's id in its data, and since 75ed20f14 also doom_threshold:<id> (doom-bar.js, emit pair); this trigger keeps the first form with the id in where (the sim reads either). Silent after the close (checklist 18). The lighting_dip does nothing until the lodge has a lighting block (the lodge lighting pass, a later stage; plan 10.1).",
       "actions": [
         { "type": "lighting_dip", "level": 0.6, "ms": 2500 },
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 },
+        { "type": "hint", "title": "The vestry", "message": "Somewhere in the vestry, a pen scratches. Nobody is holding it." }
       ]
     },
     {
@@ -5699,7 +5756,8 @@ CREDITS
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "actions": [
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 },
+        { "type": "hint", "title": "The vestry", "message": "The vestry candles gutter all at once." }
       ]
     },
     {
@@ -6741,6 +6799,13 @@ CREDITS
     },
 <% end %>
     {
+      "id": "t_lodge_vestry_hint",
+      "on": "room_entered:lodge_vestry",
+      "once": true,
+      "_why": "c3r1 J2: the vestry had no entry flavour. Once-only, grants nothing.",
+      "actions": [ { "type": "hint", "title": "The vestry", "message": "Candles, lit, in a locked room. Somebody's expecting company." } ]
+    },
+    {
       "id": "t_lodge_not_by_sea",
       "on": "room_entered:lodge_vestry",
       "once": false,
@@ -6876,7 +6941,7 @@ CREDITS
       "on": "global_variable_changed:lodge_dreamer_down",
       "where": { "value": true },
       "once": true,
-      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. The gate's yours." } ]
+      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
