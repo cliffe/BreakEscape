@@ -1243,8 +1243,19 @@ export class PhoneChatMinigame extends MinigameScene {
         const clip = together
             ? this._speakCallLine(line, raw, { delivery, together: true }).catch(e => console.warn('⚠️ terminal line voice failed:', e?.message))
             : null;
-        await typed;
-        if (!stillOurs()) { if (clip) this._callVoice?.stop(); return false; }
+        const npcId = this.currentNPCId;
+        const typedInFull = await typed;
+        if (!stillOurs()) {
+            if (clip) this._callVoice?.stop();
+            // A close that came after the line was all on screen: the close flushed it unread, but
+            // it was heard (only a typeout cut off by the close replays on reopen)
+            if (line.type === 'npc' && typedInFull !== false && npcId) {
+                const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
+                const row = [...rows].reverse().find(m => m && m.type === 'npc' && !m.read && m.text === raw.trim());
+                if (row) row.read = true;
+            }
+            return false;
+        }
         // Typed into the open thread, so already read (else the badge sticks after closing)
         this.history.addMessage(line.type, line.text, { read: true });
         if (together) {

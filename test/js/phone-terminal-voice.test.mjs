@@ -294,6 +294,28 @@ test('_showStoryLine: a spoken terminal line starts its clip with the typeout an
     }
 });
 
+test('_showStoryLine: a close once the line is all on screen leaves its flushed row read; a close mid-typeout leaves it unread', async () => {
+    for (const [wait, expectRead] of [[800, true], [100, false]]) {
+        const c = clock();
+        try {
+            const { mg, ui } = mgRig({ theme: 'terminal' }, GHOST);
+            const store = [{ type: 'npc', text: 'Hello there friend', read: false }];   // what the close's flush stored
+            mg.npcManager = { getConversationHistory: () => store };
+            mg.currentNPCId = 'ghost';
+            mg.isConversationActive = true; mg._typeoutRun = 1;
+            mg.history = { addMessage() {} };
+            mg._pace = async () => {};
+            ui.showTypingIndicator = () => {}; ui.hideTypingIndicator = () => {};
+            mg._speakCallLine = async () => { await new Promise(() => {}); };
+            const p = mg._showStoryLine('Hello there friend', 0);
+            await c.advance(wait);
+            mg.isConversationActive = false; ui._typewriterCancel();       // the close
+            assert.equal(await p, false);
+            assert.equal(store[0].read, expectRead);
+        } finally { c.restore(); }
+    }
+});
+
 test('_showStoryLine: a voiced call in the terminal look keeps its clip after the typeout, not beside it', async () => {
     const c = clock();
     try {
@@ -474,6 +496,39 @@ test('close mid-opening: the untyped rows stay unread and speak the next time', 
     await c.advance(20000);
     c.restore();
     assert.deepEqual(r.spoken(), ['Most people do not look.']);
+});
+
+test('close after a line has typed but while its clip plays (cursor blink): the row is read and does not speak again', async () => {
+    const c = clock();
+    const r = openRig(fresh());
+    globalThis.__hold = true;                  // the clip keeps playing past the typeout
+    r.open();
+    await c.advance(10);
+    await c.advance(3000);                     // line 2 typed: its clip holds the opening
+    assert.equal(r.store[1].read, true);
+    assert.ok(r.spoken().includes('You found the channel.'));
+    // close lands while line 3 is typing and the whole text is on screen (blink phase), as the live close does
+    for (let t = 0; t < 40 && !r.ui._typewriterCancel; t++) await c.advance(100);
+    globalThis.__release();                    // line 2's clip ends; line 3 starts typing
+    for (let t = 0; t < 400; t++) {
+        await c.advance(20);
+        const last = r.ui.elements.messagesContainer.querySelectorAll('.message-text');
+        if (last.length === 3 && last[2].textContent === OPENING[2].text) break;
+    }
+    assert.equal(r.rows()[2], OPENING[2].text, 'line 3 is fully on screen');
+    assert.equal(r.store[2].read, false, 'still in its blink, not marked yet');
+    r.mg.conversation = null; r.mg.history = null; r.ui._typewriterCancel();       // closeConversation + ui.cleanup
+    globalThis.__release?.();
+    await c.advance(20000);
+    assert.equal(r.store[2].read, true, 'typed out in full, so heard: read');
+    globalThis.__hold = false; globalThis.__spoken = [];
+    r.mg.history = new PhoneChatHistory('ghost', r.mg.npcManager);
+    document.body.innerHTML = '<div id="messages-container"></div>';
+    r.ui.elements.messagesContainer = document.getElementById('messages-container');
+    r.open();
+    await c.advance(20000);
+    c.restore();
+    assert.deepEqual(r.spoken(), [], 'a reopen speaks nothing it already typed');
 });
 
 test('choice mid-opening: the opening finishes at once, its clip stops, then the choice is taken (no line lost)', async () => {

@@ -1422,7 +1422,9 @@ export default class PhoneChatUI {
                 if (this._typewriterCancel === cancel) this._typewriterCancel = null;
                 if (this._typewriterRepace === repace) this._typewriterRepace = null;
                 this.syncSkipHint();
-                resolve();
+                // false when the close cut the line off before its last character; true once it
+                // was all on screen (the closing blink), which counts as read
+                resolve(i >= chars.length);
             };
             this._typewriterCancel = cancel;
             const repace = (clipMs) => {
@@ -1549,18 +1551,23 @@ export default class PhoneChatUI {
             const run = (async () => {
                 for (const msg of messages) {
                     if (shouldStop()) return;
-                    let clip = null;
+                    let clip = null, typed;
                     if (this._openingFast) {
                         // A choice was made: finish the opening at once, no typeout and no clip
                         this.isTerminalTheme = false;
                         try { this.addMessage(msg.type, msg.text, true, msg); } finally { this.isTerminalTheme = savedTheme; }
                     } else {
                         // A speaking terminal voices the line as it types; the next line waits for both
-                        const typed = this.addMessage(msg.type, msg.text, true, msg);
+                        typed = this.addMessage(msg.type, msg.text, true, msg);
                         clip = opts.speakLine ? opts.speakLine(msg) : null;
-                        await typed;
+                        typed = await typed;
                     }
-                    if (shouldStop()) return;
+                    // A close that lands after the line was all on screen still counts it heard; one that
+                    // cut the typeout off (typed === false) leaves it unread to replay on reopen
+                    if (shouldStop()) {
+                        if (typed !== false) opts.onLineTyped?.(msg);
+                        return;
+                    }
                     opts.onLineTyped?.(msg);
                     await clip;
                 }
