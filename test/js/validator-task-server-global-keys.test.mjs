@@ -83,3 +83,26 @@ test('a scenario with none of the keys raises no DL33 from them', { skip }, () =
   const [issues] = lintAll([base()]);
   assert.deepEqual(dl33(issues), []);
 });
+
+// A scenario with no social.deduction still has the task keys checked (the check used to run only under a case).
+test('task keys are checked in a scenario with no social.deduction', { skip }, () => {
+  const noCase = (extra, rooms = {}) => ({
+    scenario_brief: 'x',
+    startRoom: 'r',
+    rooms,
+    objectives: [{ aimId: 'a', title: 'A', tasks: [{ taskId: 't1', title: 'T1', type: 'manual', status: 'active', ...extra }] }],
+  });
+  const credit = { r: { doors: [{ gate: { creditOnPass: { setGlobal: { gate_passed: true } } } }] } };
+  const r = lintAll([
+    noCase({}),
+    noCase({ requireServerGlobal: 'never_written' }),
+    noCase({ requireServerGlobal: 'gate_passed' }, credit),
+    noCase({ refuseWhenServerGlobal: 'se_captures' }),
+    noCase({ skipsOnComplete: ['nope'] }),
+  ]);
+  assert.deepEqual(dl33(r[0]), []);
+  assert.match(dl33(r[1]).join('\n'), /task 't1' requireServerGlobal 'never_written' is not a global a server list writes/);
+  assert.deepEqual(dl33(r[2]), []);
+  assert.deepEqual(dl33(r[3]), []);
+  assert.match(dl33(r[4]).join('\n'), /skipsOnComplete names 'nope'/);
+});

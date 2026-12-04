@@ -58,12 +58,12 @@ module ValidateSocial
       social = json['social'].is_a?(Hash) ? json['social'] : nil
       ded = social && social.key?('deduction') ? social['deduction'] : nil
       boards = boards(ctx)
-      return [] if ded.nil? && boards.empty?
+      return task_keys_without_case(ctx) if ded.nil? && boards.empty?
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
       issues.concat(dl_x10(ctx)) if ded
-      return issues unless ded
+      return issues.concat(task_keys_without_case(ctx)) unless ded
 
       return issues << err('DL1: social.deduction must be an object') unless ded.is_a?(Hash)
 
@@ -913,6 +913,24 @@ module ValidateSocial
         end
         out
       end
+    end
+
+    # The task keys apply to any scenario with objectives, not only a deduction case. Without social.deduction
+    # the server-owned set is the engine's constant, every door creditOnPass setGlobal and the doom names the
+    # scenario spells out (the same lists Game#server_owned_global_name? draws on, less the worn/imported ones
+    # no task key names).
+    def self.task_keys_without_case(ctx)
+      json = ctx.json
+      return [] unless json['objectives'].is_a?(Array)
+
+      server = %w[se_captures]
+      each_hash(json['rooms']) do |h|
+        cr = h['creditOnPass']
+        server.concat(cr['setGlobal'].keys) if cr.is_a?(Hash) && cr['setGlobal'].is_a?(Hash)
+      end
+      server.concat(JSON.generate(json['social'] || {}).scan(/\bdoom_(?:level|threshold_[a-z][a-z0-9_]*)\b/))
+      d = Struct.new(:json).new(json)
+      dl33_task_keys(d, server.to_set)
     end
 
     # global => [where...] for every client route that writes a global

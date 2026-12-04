@@ -161,6 +161,17 @@ module BreakEscape
       assert_equal 'completed', status(game, 'find_gate')
     end
 
+    test 'skipsOnComplete leaves a server-completed-only (credited) task alone' do
+      game = build
+      game.player_state['serverCompletedOnly'] = %w[find_gate]
+      done(game, 'go_down')
+      set_global(game, SERVER_GLOBAL, true)
+      result = game.complete_task!('rite_lost')
+      assert result[:success]
+      assert_equal %w[close_gate], result[:skippedTasks]
+      assert_not_equal 'skipped', status(game, 'find_gate')
+    end
+
     # ---------------------------------------------------------------- scored: false
 
     test 'scored: false keeps a task out of total_tasks and out of tasks_completed' do
@@ -235,6 +246,22 @@ module BreakEscape
       set_global(game, SERVER_GLOBAL, true)
       game.complete_task!('rite_lost')
       assert_equal 2, game.objectives_completed
+    end
+
+    test 'the breakdown aims line agrees with the stored score: a conclusionCredit: false aim is not counted done' do
+      lost = lost_game(find_gate: false, conclude_first: true)
+      assert_equal 1, lost.objectives_completed
+      assert_equal 1, lost.score_breakdown[:aims][:done]
+      assert_equal 2, lost.score_breakdown[:aims][:total]
+
+      objectives = aims
+      objectives[1]['tasks'].last.delete('conclusionCredit')
+      game = build(objectives)
+      done(game, 'b1', 'b2', 'b3', 'go_down')
+      game.skip_task!('b4', trusted: true)
+      set_global(game, SERVER_GLOBAL, true)
+      game.complete_task!('rite_lost')
+      assert_equal game.objectives_completed, game.score_breakdown[:aims][:done]
     end
   end
 end

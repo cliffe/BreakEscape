@@ -7875,6 +7875,8 @@ module BreakEscape
       skipped = []
       ids.each do |id|
         next if id == task['taskId'].to_s
+        # a credited (server-completed-only) task is never skipped, trusted or not (skip_task! says so)
+        next if server_completed_only_task_ids.include?(id)
 
         result = skip_task!(id, trusted: true)
         skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
