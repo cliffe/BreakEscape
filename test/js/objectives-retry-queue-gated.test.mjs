@@ -474,6 +474,15 @@ test('reconcile: a delayed persisted endingCheck mapping never takes the load-ti
     assert.deepEqual(ran.posts, ['gated'], 'count > 0 heals as normal');
 });
 
+test('reconcile: an unsaved delayed endingCheck mapping never takes the load-time delayed shortcut', async () => {
+    const maps = [{ eventPattern: 'global_variable_changed:kp_store_picked', condition: 'value === true',
+                    endingCheck: true, delayMs: 5000, completeTask: 'gated' }];
+    const { posts } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, [], 'unsaved, delayed, endingCheck: left alone on load');
+});
+
 test('reconcile: a non-retryable refusal is not re-posted or re-toasted on later registrations', async () => {
     const alerts = [];
     const { m, posts } = harness(() => ({ success: false, error: 'Not available yet' }), {
