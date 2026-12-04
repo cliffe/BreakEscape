@@ -1945,7 +1945,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const { fast, slow } = partitionSlowTags(tags.filter(t => !/^\s*lookup\s*:/i.test(String(t))));
         // A #verdict line is the one tag the next ink line must see the answer of (the named call beat
         // branches on deduction_outcome_<s>): the caller awaits the returned promise, so the story
-        // does not run ahead of the server's answer. Every other line returns at once, as before.
+        // does not run ahead of the server's answer. A gated give (giveRequires) also returns a promise, resolving
+        // to { undelivered }; every other line returns at once, as before.
         let verdictWait = null;
         let giveWait = null;
         try {
@@ -1974,9 +1975,14 @@ export class PhoneChatMinigame extends MinigameScene {
             // answered: the line says the item was sent, so it is shown only if it was. Ungated gives
             // stay fire-and-forget, as before (later lines never wait on them).
             if (slow.some(t => this._isGatedGiveTag(t, npcId))) {
+                // The typing indicator shows while the give waits (a refused one retries for up to a few
+                // seconds), so the thread is not blank (review R1 m4).
+                try { ui?.showTypingIndicator?.(); } catch (e) { /* cosmetic */ }
+                const hideWait = () => { try { ui?.hideTypingIndicator?.(); } catch (e) { /* cosmetic */ } };
                 giveWait = chained
                     .then(results => ({ undelivered: Array.isArray(results) && results.some(r => r && r.action === 'give_item' && r.notDelivered) }))
-                    .catch(() => null);
+                    .catch(() => ({ undelivered: true }))
+                    .finally(hideWait);
             }
         }
         if (giveWait) {

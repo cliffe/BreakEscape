@@ -646,7 +646,7 @@ function redropAfterRefusedGive(npcId, item) {
   const named = Array.isArray(npc.koDropPending) && npc.koDropPending.includes(item.id);
   if (!freed && !named) return 0;
   if (named) npc.koDropPending = npc.koDropPending.filter(id => id !== item.id);
-  return dropNPCItems(npcId, null, [item.id]);
+  return dropNPCItems(npcId, pendingKoSyncs.get(npcId) || null, [item.id]);
 }
 
 /**

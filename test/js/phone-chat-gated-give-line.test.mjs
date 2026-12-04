@@ -69,8 +69,8 @@ function harness({ held, accept }) {
         _resetSkip() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),
         conversation: null, isConversationActive: true, currentNPCId: 'hax',
         npcManager: { getNPC: () => ({ id: 'hax', itemsHeld: held }) },
-        presented: [], kept: [],
-        ui: { elements: { choicesContainer: { querySelectorAll: () => [{ dataset: { text: 'Go' } }] } }, addMessage() {}, clearChoices() {}, addChoices() {} },
+        presented: [], kept: [], typing: [],
+        ui: { showTypingIndicator() { mg.typing.push('show'); }, hideTypingIndicator() { mg.typing.push('hide'); }, elements: { choicesContainer: { querySelectorAll: () => [{ dataset: { text: 'Go' } }] } }, addMessage() {}, clearChoices() {}, addChoices() {} },
         history: { addMessage() {} },
         _tagOptions() { return {}; }, _pretext: null, _saveStoryStateFor() {},
         async _presentOutput(messages, tags, last, opts) { this.presented.push({ messages, tags, opts }); },
@@ -136,4 +136,43 @@ test('handleChoice: a refused gated give on the first reply line leaves that lin
     const shown = [...typed, ...mg.presented.flatMap(x => x.messages), ...mg.kept.flatMap(x => x.messages)];
     assert.equal(shown.includes('Done.'), true, 'the rest of the reply is still shown');
     assert.equal(shown.includes('Sending it now.'), false, 'the claim is not shown');
+});
+
+test('handleChoice: a refused gated give on a later reply line leaves that line out (second path)', async () => {
+    const { mg } = harness({ held: GATED, accept: false });
+    mg.conversation = story([{ text: 'Hold on.' }, { text: 'Sending it now.', tags: ['give_item:keycard:relayed_card'] }, { text: 'Done.' }]);
+    mg.conversation.makeChoice = function () { return this.continue(); };
+    const typed = [];
+    mg._showStoryLine = async (raw) => { typed.push(raw); return true; };
+    mg.saveStoryState = () => {}; mg.complete = () => {};
+    await mg.handleChoice(0);
+    const shown = [...typed, ...mg.presented.flatMap(x => x.messages), ...mg.kept.flatMap(x => x.messages)];
+    assert.equal(shown.includes('Hold on.'), true);
+    assert.equal(shown.includes('Done.'), true);
+    assert.equal(shown.includes('Sending it now.'), false, 'the claim is not shown');
+});
+
+test('continueStory: the typing indicator shows while a gated give waits and is cleared after (m4)', async () => {
+    const { mg } = harness({ held: GATED, accept: true });
+    mg.conversation = story(lines());
+    const done = mg.continueStory();
+    await new Promise(r => setTimeout(r, 2));
+    assert.deepEqual(mg.typing, ['show'], 'visible during the wait');
+    await done;
+    assert.deepEqual(mg.typing, ['show', 'hide']);
+});
+
+test('continueStory: an ungated give shows no typing indicator (m4)', async () => {
+    const { mg } = harness({ held: [{ type: 'keycard', id: 'relayed_card' }], accept: true });
+    mg.conversation = story(lines());
+    await mg.continueStory();
+    assert.deepEqual(mg.typing, []);
+});
+
+test('chat-helpers processGameActionTags passes notDelivered from the bridge through to the tag result', async () => {
+    const { processGameActionTags } = await import(join(js, 'minigames/helpers/chat-helpers.js'));
+    globalThis.window = { currentConversationNPCId: 'hax', NPCGameBridge: { giveItem: async () => ({ success: false, notDelivered: true, error: 'no' }) } };
+    const out = await processGameActionTags(['give_item:keycard:relayed_card'], null, {});
+    const row = out.find(r => r.action === 'give_item');
+    assert.equal(row.notDelivered, true);
 });
