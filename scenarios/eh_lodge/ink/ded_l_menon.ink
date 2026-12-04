@@ -155,7 +155,6 @@ Narrator: Give Ravi his cable?
 ~ menon_given = true
 Narrator: You hand him the cable. #deduction_favour
 Ravi Menon: Legend. Right, one good turn. Keep this to yourself.
-Narrator: Something for your notes.
 #give_item:cable:lodge_keepsake_menon
 Ravi Menon: Oh, and have my spare charger. Tonight's going to be a long one.
 { deduction_verdict_ded_l_menon == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:

@@ -156,7 +156,6 @@ Narrator: Give Mei Lin her notebook?
 ~ hargreaves_given = true
 Narrator: You hand her the notebook. #deduction_favour
 Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
-Narrator: Something for your notes.
 #give_item:key-ring:lodge_ward_charm
 Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
 { deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:

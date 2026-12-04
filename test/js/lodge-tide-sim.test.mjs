@@ -1045,7 +1045,7 @@ test('blocker: the lodge desk phone dials Siobhan\'s desk line (npcIds and phone
     // the code is on the line's gated branch and nowhere else in the opening rooms (the plan's condition 1 stays)
     const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_secretary_line.ink'), 'utf8');
     // X1 P4: the code choice is gated on the pretext being made, the code not yet given, and the desk not closed (R1 m6: hidden after the close)
-    assert.match(ink, /^\+ \{ eh_called_alarm && not code_given && not deduction_closed \} \[My engineer's at the panel[^\]]*\]\n\s*-> give_code$/m);
+    assert.match(ink, /^\+ \{ eh_called_alarm && not code_given && not deduction_closed \} \[My engineer's on site[^\]]*\]\n\s*-> give_code$/m);
 });
 test('the two ops-log terminals say what the flag flow is: Flag it, then CONFIRM', () => {
     for (const [room, id] of [['lodge_secretary', 'lodge_door_controller'], ['lodge_vestry', 'lodge_vestry_reader']]) {
@@ -1169,6 +1169,6 @@ test('C8: a wrong call raises the tide and queues the handler look line; no hint
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     const on = (g) => handler.eventMappings.find((m) => m.eventPattern === `global_variable_changed:${g}`);
     for (const g of ['deduction_wrong_calls', 'deduction_missed']) assert.deepEqual(on(g).setGlobal, { lodge_hint_offered: true });
-    assert.match(on('lodge_hint_offered').sendTimedMessage.message, /second look|hold that row up against the key/);
+    assert.match(on('lodge_hint_offered').sendTimedMessage.message, /second look|hold each row up against the key/);
     assert.equal(on('lodge_hint_offered').sendTimedMessage.targetKnot, undefined);
 });

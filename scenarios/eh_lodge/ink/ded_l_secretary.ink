@@ -20,7 +20,7 @@ VAR lodge_desk_code_given = false // Synced scenario global: set on the desk lin
 { siobhan_met: -> hub }
 ~ siobhan_met = true
 { lodge_desk_code_given:
-    Siobhan Doyle: Saltgate's man, are you? Your panel's by the front door.
+    Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
 -> hub.topics

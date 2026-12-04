@@ -120,7 +120,7 @@ Tomasz Wrona: No. Not for you, not now. #delivery: cold
 -> hub.topics
 
 === wrona_gossip ===
-Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Prof. H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
+Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behind the bar. "Professor H. Quayle", every one. Never a handle. #grant_fact:lodge_quayle_online
 ~ se_intel_lodge_quayle_online = true
 Tomasz Wrona: She signs everything. I respect that. A pilot signs the log.
 -> hub.topics
@@ -150,8 +150,7 @@ Narrator: Give Tomasz his tobacco tin?
 === wrona_favour_give ===
 ~ wrona_given = true
 Narrator: You hand him the tin. #deduction_favour
-Tomasz Wrona: Good. A pilot pays his debts. Listen.
-Narrator: Something for your notes.
+Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
 Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
 { deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
