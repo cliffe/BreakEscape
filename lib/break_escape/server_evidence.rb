@@ -181,8 +181,9 @@ module BreakEscape
       !(value.nil? || value == false || value == 0 || value == '')
     end
 
-    # An unforged item with that id in the server inventory. Client-built notepads, decor cups and
-    # dispensed drinks never count (the same exclusions as Game#has_key_in_inventory?).
+    # An unforged inventory item addressed by that id, matched as Game#has_key_in_inventory? matches
+    # (ItemIdentity.identity_candidates: its id, or the lock it opens). Client-built notepads, decor cups
+    # and dispensed drinks never count (the same exclusions).
     def holding?(state, item_id)
       Array(state['inventory']).any? do |item|
         next false unless item.is_a?(Hash)
@@ -190,8 +191,17 @@ module BreakEscape
         next false if BreakEscape::ItemIdentity.client_forged?(item)
 
         data = item['scenarioData'].is_a?(Hash) ? item['scenarioData'] : item
-        [item['id'], data['id']].compact.map(&:to_s).include?(item_id)
+        candidates = BreakEscape::ItemIdentity.identity_candidates(data) | BreakEscape::ItemIdentity.identity_candidates(item)
+        candidates.include?(item_id)
       end
+    end
+
+    # ItemIdentity.identity_candidates for a scenario item, in plain Ruby for the validator: the id, then
+    # opens_lock (or the legacy key_id). The holding rule on both sides; a test keeps the two equal.
+    def holding_ids(item)
+      return [] unless item.is_a?(Hash)
+
+      [item['id'], item['opens_lock'] || item['key_id']].compact.map(&:to_s).reject(&:empty?).uniq
     end
 
     # ---------------------------------------------------------------- scenario reads (shared)
@@ -602,12 +612,12 @@ module BreakEscape
     end
 
     def validate_holding(out, tag, scenario, item_id)
-      known = Array(scenario['startItemsInInventory']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } ||
-              object_entries(scenario).any? { |e| e[:object]['id'].to_s == item_id } ||
-              npc_entries(scenario).any? { |e| Array(e[:npc]['itemsHeld']).grep(Hash).any? { |i| item_ids(i).include?(item_id) } }
-      return add_error(out, "#{tag}: no item with that id in the scenario") unless known
+      known = Array(scenario['startItemsInInventory']).grep(Hash).any? { |i| holding_ids(i).include?(item_id) } ||
+              object_entries(scenario).any? { |e| holding_ids(e[:object]).include?(item_id) } ||
+              npc_entries(scenario).any? { |e| Array(e[:npc]['itemsHeld']).grep(Hash).any? { |i| holding_ids(i).include?(item_id) } }
+      return add_error(out, "#{tag}: no item with that id or opens_lock in the scenario") unless known
 
-      free = free_items(scenario).find { |e| e[:item]['id'].to_s == item_id }
+      free = free_items(scenario).find { |e| holding_ids(e[:item]).include?(item_id) }
       add_warning(out, "#{tag}: the item is free (#{free[:source]}), so holding it costs one POST") if free
     end
   end

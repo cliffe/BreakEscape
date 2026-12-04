@@ -213,6 +213,28 @@ module BreakEscape
       refute met?({}, { 'holding' => 'vault_key' })
     end
 
+    # m5: one identity rule, has_key_in_inventory?'s, on both sides
+    test 'holding: a key is addressed by its opens_lock as well as its id, at runtime and in the validator' do
+      key = { 'type' => 'key', 'opens_lock' => 'vault_lock', 'name' => 'Key' }
+      assert met?({ 'inventory' => [key] }, { 'holding' => 'vault_lock' })
+      assert met?({ 'inventory' => [{ 'type' => 'key', 'scenarioData' => key }] }, { 'holding' => 'vault_lock' })
+      assert met?({ 'inventory' => [{ 'type' => 'key', 'id' => 'vault_key', 'opens_lock' => 'vault_lock' }] }, { 'holding' => 'vault_key' })
+      refute met?({ 'inventory' => [key] }, { 'holding' => 'vault_key' }), 'no id on this copy'
+      refute met?({ 'inventory' => [key.merge('clientAdded' => true)] }, { 'holding' => 'vault_lock' }), 'forged'
+
+      assert_empty errors(check({ 'holding' => 'vault_lock' })), 'the lobby key opens vault_lock'
+      assert(warnings(check({ 'holding' => 'vault_lock' })).any? { |m| m.include?('the item is free') })
+      assert(errors(check({ 'holding' => 'vault' })).any? { |m| m.include?('no item with that id') })
+    end
+
+    test 'holding: the validator identity helper equals ItemIdentity.identity_candidates' do
+      [{ 'id' => 'a' }, { 'opens_lock' => 'l' }, { 'id' => 'a', 'opens_lock' => 'l' }, { 'key_id' => 'k' },
+       { 'id' => 'a', 'opens_lock' => 'l', 'key_id' => 'k' }, { 'opens_lock' => '', 'key_id' => 'k' }, { 'id' => '' },
+       { 'id' => 'a', 'opens_lock' => 'a' }, { 'id' => 3 }, {}].each do |item|
+        assert_equal BreakEscape::ItemIdentity.identity_candidates(item), SE.holding_ids(item), item.inspect
+      end
+    end
+
     test 'holding: notepads, decor and dispensed items never count' do
       [{ 'type' => 'notepad', 'id' => 'vault_key' },
        { 'type' => 'cup', 'id' => 'vault_key', 'decor' => true },
