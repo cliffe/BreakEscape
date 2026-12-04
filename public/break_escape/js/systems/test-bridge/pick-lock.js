@@ -45,7 +45,12 @@ export async function pickLock(deps, target = null, { timeoutMs = 15000, reason 
                 return fail('interact-failed', { target, interact: clicked });
             }
             const opened = await deps.waitForMinigame('lockpicking', { timeoutMs: Math.min(timeoutMs, 6000) });
-            if (!opened.ok) return fail('lockpicking-never-opened', { target, interact: clicked ?? null, active: deps.summary() });
+            if (!opened.ok) {
+                // An NPC who sees the pick opens person-chat instead of the lockpick (catchLockpickInView): name it, so a catch is not read as a broken lock.
+                const active = deps.summary();
+                const caught = /^person-chat/.test(active?.id || '');
+                return fail(caught ? 'caught-in-view' : 'lockpicking-never-opened', { target, interact: clicked ?? null, active });
+            }
             mg = deps.active();
         }
 
