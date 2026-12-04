@@ -103,7 +103,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. Asking staff to confirm the name does the same job."
+              "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. The same rule holds anywhere on the road, including a hotel room later: pick the name the venue has posted, and treat a stronger signal, or one shouting FREE, as no proof of who runs it, because anyone can name a hotspot to look like the venue's. Asking staff to confirm the name does the same job."
             },
             "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
           }
@@ -257,8 +257,8 @@
     "strings": {
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
-      "finished": "That's this part of Tarrowby's training done. Close this screen to look around, or end the episode when you're ready.",
-      "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+      "finished": "That's this part of Tarrowby's training done.",
+      "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
       "flipHeading": "Later that day",
       "allPhishRight": "Every trap was caught, with every sign named.",
       "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",

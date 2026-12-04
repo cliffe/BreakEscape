@@ -2,7 +2,7 @@
 
 # ca17_acceptable_use_defend — Scenario Graph Reference
 
-You're on an authorised exercise at Tarrowby Logistics, a fictional firm. Three answers: Allowed, Not allowed, Ask first. You'll sort a set of everyday 'can I?' moments against the firm's own rules, with the reason on screen, and handle a few messages that arrive in the inbox. When you're not sure, ask first.
+You start as someone outside Tarrowby Logistics, with a free converter on the dispatch desk's PC and one file to take. Then you sit at that desk for a week of five everyday calls and see what held. Then sort 'can I?' moments into Allowed, Not allowed or Ask first against the firm's own rules, and handle a short inbox.
 
 ## Scenario Statistics
 
@@ -197,13 +197,19 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_nilesh_solanki_2("Nilesh Solanki")
+  rc_kit_vending_2{"Drinks machine"}
+  rc_npc_nilesh_solanki_3("Nilesh Solanki")
+  rc_npc_fatima_begum_4("Fatima Begum")
+  rc_npc_chidi_okeke_5("Chidi Okeke")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_nilesh_solanki_2
+  training_room --> rc_kit_vending_2
+  training_room --> rc_npc_nilesh_solanki_3
+  training_room --> rc_npc_fatima_begum_4
+  training_room --> rc_npc_chidi_okeke_5
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_nilesh_solanki_2 npc
+  class rc_training_kiosk_1,rc_kit_vending_2 item
+  class rc_npc_nilesh_solanki_3,rc_npc_fatima_begum_4,rc_npc_chidi_okeke_5 npc
   class node_start start
 ```
