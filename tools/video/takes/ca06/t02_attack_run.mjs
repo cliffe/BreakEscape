@@ -55,6 +55,8 @@ export async function body(page, bridge, mark, narrow) {
     await sleep(500);
   };
   const slot = async (name, re, label) => {
+    // E3: a one-option blank is fixed text now (.mail-blank-fixed), nothing to click.
+    if (!(await page.$(`button.mail-blank[data-slot="${name}"]`))) { mark(label + '-fixed'); return; }
     await reveal(`button.mail-blank[data-slot="${name}"]`);
     await mouseClick(page, `button.mail-blank[data-slot="${name}"]`, null, { steps: 10, dwell: 450 });
     await waitVisible(page, '.mail-picker-option').catch(async (e) => { const d = await page.evaluate((n) => { const b = document.querySelector(`button.mail-blank[data-slot="${n}"]`); return { blank: !!b, chosen: b && b.dataset.chosen, expanded: b && b.getAttribute('aria-expanded'), pickers: [...document.querySelectorAll('[class*="picker"]')].map(x => x.className + ':' + (x.offsetParent ? 'v' : 'h') + ':' + x.children.length).slice(0, 8), scrollers: [...document.querySelectorAll('.mail-client *')].filter(x => x.scrollHeight > x.clientHeight + 4 && getComputedStyle(x).overflowY !== 'visible').map(x => x.className + ' ' + x.scrollTop + '/' + x.scrollHeight + '/' + x.clientHeight) }; }, name); throw new Error(e.message + ' ' + JSON.stringify(d)); });

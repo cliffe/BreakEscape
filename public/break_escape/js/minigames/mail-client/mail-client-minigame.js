@@ -789,6 +789,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             inkChoice: Number.isInteger(extra.inkChoice) ? extra.inkChoice : null,
             onInkSent: (res, contact) => this._onInkSent(res, contact),
             meterDefault: this.config.showRedFlagMeter === true,
+            fixSingleOptions: this.params.fixSingleOptions === true,
             // Free-text flavour body (01 §2, 00 §13): the scenario turns the extra box on
             // with mailClient.bodyMode "freeText" or freeTextFlavour; the composer keeps it
             // unscored and unread.

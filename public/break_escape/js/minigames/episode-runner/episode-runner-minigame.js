@@ -142,7 +142,9 @@ const PHONE_KINDS = new Set(['sms', 'qr', 'push']);
 const FINISHED_TEXT = 'You have finished this training. You can close this window.';
 // X1: the same card inside a Cyber Aware game world (breakEscapeConfig.missionTitleStyle 'ca'): closing it
 // opens the "Episode complete" question, so the card says what comes next.
-const CA_FINISHED_TEXT = "That's the episode done. Close this screen to look around, or end the episode when you're ready.";
+// The default shows on the reopened "Episode finished" card. The two-button end-episode modal leads with the
+// send-off unless strings.finished is authored, and carries its own instructions, so this is a plain statement.
+const CA_FINISHED_TEXT = "That's the episode done.";
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';

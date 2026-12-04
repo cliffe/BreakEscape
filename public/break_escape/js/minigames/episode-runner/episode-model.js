@@ -933,7 +933,9 @@ export function childLaunch(episode, stage) {
         const params = {
             accountIds: Array.isArray(attack.accountIds) ? [...attack.accountIds] : [],
             defaultAccount: attack.defaultAccount ?? null,
-            maxSends: 1
+            maxSends: 1,
+            // E3: the awareness skin shows a one-option To/From/blank as fixed text, not a control.
+            fixSingleOptions: true
         };
         if (isStr(attack.layout)) params.layout = attack.layout;
         return { kind: 'mail', sceneType: 'mail-client', params };
