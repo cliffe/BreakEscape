@@ -397,6 +397,13 @@ export class StateSync {
     const tasks = answer?.serverCompletedTasks;
     if (Array.isArray(tasks) && tasks.length) {
       const manager = typeof window !== 'undefined' ? window.objectivesManager : null;
+      // skipsOnComplete: tasks the server closed with the completion go first, so the aim check the
+      // completions run sees the gaps (the answer carries serverSkippedTasks only beside serverCompletedTasks)
+      try {
+        manager?.applyServerSkippedTasks?.(answer.serverSkippedTasks);
+      } catch (e) {
+        console.warn("State sync: could not apply the server's skipped tasks:", e?.message || e);
+      }
       for (const taskId of tasks) {
         if (typeof taskId !== 'string' || !taskId) continue;
         try {

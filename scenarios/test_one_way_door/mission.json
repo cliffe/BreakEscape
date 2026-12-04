@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: One-way door",
+  "description": "Throwaway engine test (lodge spike S0a): a door between two unlocked rooms that can be passed in one direction only, using a gate door whose playerMayPassIf names a global that is never set. Walk in; the door booms shut behind you. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "gate_doors",
+  "test_objective": "Verify the porch door passes the player inward, then bars him from walking back out, with a dip of the lights and a hint on entry"
+}

@@ -2282,7 +2282,9 @@ export async function create() {
     const roomPositions = calculateRoomPositions(this);
     // combat.respawnCheckpoint (opt-in): after a KO Respawn boot into that room, not startRoom
     let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
-    let startRoomId = checkpoint ? checkpoint.room : gameScenario.startRoom;
+    // resumeSpawn (opt-in): a reload may start in the room it names, once its whenGlobal holds
+    let resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
+    let startRoomId = checkpoint ? checkpoint.room : (resumeAt?.room || gameScenario.startRoom);
     let startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
@@ -2303,10 +2305,12 @@ export async function create() {
 
         // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
         // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
-        if (!response.ok && checkpoint) {
-            console.warn(`respawnCheckpoint room ${startRoomId} refused (${response.status}); using startRoom`);
+        // (resumeSpawn.room likewise: its x,y are in that room's tiles, so they go with it)
+        if (!response.ok && (checkpoint || resumeAt?.room)) {
+            console.warn(`${checkpoint ? 'respawnCheckpoint' : 'resumeSpawn'} room ${startRoomId} refused (${response.status}); using startRoom`);
             checkpoint = null;
             window.loadFollowsRespawn = false;
+            resumeAt = null;
             startRoomId = gameScenario.startRoom;
             startingRoomPosition = roomPositions[startRoomId];
             response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
@@ -2339,9 +2343,9 @@ export async function create() {
             }
         }
 
-        // respawnCheckpoint: the start room is not built, but its NPC definitions still register
+        // respawnCheckpoint or resumeSpawn.room: the start room is not built, but its NPC definitions still register
         // (phone contacts such as a handler live there; they are not re-registered on entry)
-        if (checkpoint && gameScenario.startRoom && gameScenario.startRoom !== startRoomId && window.npcLazyLoader) {
+        if (gameScenario.startRoom && gameScenario.startRoom !== startRoomId && window.npcLazyLoader) {
             try {
                 const sr = await fetch(`/break_escape/games/${gameId}/room/${gameScenario.startRoom}`);
                 const sd = sr.ok ? (await sr.json()).room : null;
@@ -2394,7 +2398,6 @@ export async function create() {
         let playerX, playerY;
         // batch 13: a scenario may name where a reloaded player respawns (resumeSpawn, opt-in,
         // e.g. by an awareness kiosk). Null for a fresh game or a scenario without the key.
-        const resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
         if (checkpoint) {
             playerX = startingRoom.position.x + checkpoint.x * TILE_SIZE;
             playerY = startingRoom.position.y + checkpoint.y * TILE_SIZE;

@@ -26,6 +26,7 @@ const hostileSrc = read('systems/npc-hostile.js')
     .split("'../config/combat-config.js'").join(`'${configUrl}'`)
     .split("'../events/combat-events.js'").join(`'${eventsUrl}'`)
     .split("'../utils/global-condition.js'").join(`'${dataUrl(read('utils/global-condition.js'))}'`)
+    .split("'./hostile-config.js'").join(`'${dataUrl(read('systems/hostile-config.js'))}'`)
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(read('systems/interaction-walls.js'))}'`);
 const mod = await import(dataUrl(hostileSrc));

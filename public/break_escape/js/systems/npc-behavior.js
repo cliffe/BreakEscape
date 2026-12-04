@@ -24,6 +24,7 @@
 import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
+import { parseHostileConfig } from './hostile-config.js';
 import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 
@@ -744,38 +745,7 @@ export class NPCBehavior {
                 backAwaySpeed: config.personalSpace?.backAwaySpeed || 30,
                 backAwayDistance: config.personalSpace?.backAwayDistance || 5
             },
-            hostile: {
-                startHostile: config.hostile?.startHostile || false,
-                influenceThreshold: config.hostile?.influenceThreshold || -50,
-                chaseSpeed: config.hostile?.chaseSpeed || 145,
-                fleeSpeed: config.hostile?.fleeSpeed || 180,
-                aggroDistance: config.hostile?.aggroDistance || 160,
-                attackDamage: config.hostile?.attackDamage || 10,
-                // Optional per-NPC combat numbers (7.1e); undefined falls back to
-                // combat-config.js in npc-hostile.js createHostileState
-                maxHP: config.hostile?.maxHP,
-                // Optional starting HP below maxHP (npc-hostile.js startingHP): the bar opens part-full
-                startHP: config.hostile?.startHP,
-                attackCooldown: config.hostile?.attackCooldown,
-                attackRange: config.hostile?.attackRange,
-                // Optional [{ condition, attackDamage, maxHP, ... }], first match wins
-                // (npc-hostile.js configuredHostileStats; doom DB-J)
-                statsWhen: Array.isArray(config.hostile?.statsWhen) ? config.hostile.statsWhen : undefined,
-                // Chase leash (7.1a), opt-in with leash: true: px from the
-                // NPC's post, and whether it still follows the player out of
-                // its room (npc-chase-leash.js). Unleashed NPCs ignore both.
-                leash: config.hostile?.leash === true,
-                chaseRange: resolveChaseRange(config.hostile?.chaseRange, COMBAT_CONFIG.npc.chaseRange),
-                chaseAcrossRooms: config.hostile?.chaseAcrossRooms === true,
-                pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
-                // How it fights (fight-styles.js): brawler (default), guarded,
-                // slugger or cower
-                fightStyle: typeof config.hostile?.fightStyle === 'string' ? config.hostile.fightStyle : undefined,
-                // Opt-in telegraphed area attack (EP3, npc-area-attack.js): kept as authored and
-                // range-checked there; undefined for every NPC without it
-                areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
-                    ? { ...config.hostile.areaAttack } : undefined
-            }
+            hostile: parseHostileConfig(config, { combatConfig: COMBAT_CONFIG, resolveChaseRange })
         };
 
         // Auto-enable patrol if waypoints or bounds are provided but enabled not explicitly set

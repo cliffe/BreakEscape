@@ -41,3 +41,13 @@ export function recordScenarioBriefShown(win = globalThis.window) {
         body: JSON.stringify({ scenarioBriefShown: true })
     }).catch(error => console.warn('📋 Could not record that the Mission Brief was shown:', error));
 }
+
+/**
+ * Scenario `skip_brief_popup_if_global` (a name or a list): any truthy one means the Mission Brief
+ * stays in the Notepad only, with no popup (eh_lodge: lodge_fed_below, a reload mid-finale).
+ */
+export function briefSuppressedByGlobal(scenario, globals = {}) {
+    const raw = scenario?.skip_brief_popup_if_global;
+    if (!raw) return false;
+    return (Array.isArray(raw) ? raw : [raw]).some(name => !!globals?.[name]);
+}

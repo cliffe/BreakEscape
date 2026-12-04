@@ -778,6 +778,15 @@ export class IntelBoardMinigame extends SocialOverlayScene {
             link.href = `/break_escape/css/intel-board-deduction.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}`;
             document.head.appendChild(link);
         }
+        // The icon view's own stylesheet (ICON_BOARD_PLAN packet B1), after the deduction one so it can refine it
+        if (typeof document !== 'undefined' && !document.getElementById('intel-board-deduction-icons-css')) {
+            const link = document.createElement('link');
+            link.id = 'intel-board-deduction-icons-css';
+            link.rel = 'stylesheet';
+            const ver = typeof window !== 'undefined' ? window.breakEscapeConfig?.assetsVersion : null;
+            link.href = `/break_escape/css/intel-board-deduction-icons.css${ver ? `?v=${encodeURIComponent(ver)}` : ''}`;
+            document.head.appendChild(link);
+        }
         this.deductionReady = Promise.all([import('./deduction-model.js'), import('./deduction-view.js')])
             .then(([model, view]) => {
                 if (this._deductionGone) return;

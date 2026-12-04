@@ -1279,8 +1279,8 @@ idle check): one continuous second with no open minigame, confirm or unsettled f
 | Event | Source | Wiring | Why |
 |---|---|---|---|
 | A wrong call (an innocent named by any kind: accuse, report, act, a fight) | `wrong_call` +27 | `stakes.onWrongGuilty: [{ "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }]`, server-run at the verdict | The headline cost |
-| Vouching for a cultist | `vouched` +27 | `stakes.onMissedGuilty`, `at: "verdict"`, the same condition (and on the hint "Whoever you just spoke for went straight to the vestry. Watch the tide.") | Hastened, as the owner asked, and as costly as a wrong call (a vouched cultist is a wrong outcome, dc:285). It counts toward no forced close: nothing forces the close (d19 a, below) |
-| A right call: a cultist named | `right_call` +1 | `stakes.onRightGuilty`, the same condition | Per DOOM_BAR_DESIGN Q5 (lodge balance): a naming moves the tide a little; DB15 holds (27 > 1) |
+| Vouching for a cultist | `vouched` +30 (+27 before the cult penalty, CULT_PENALTY_PLAN §2) | `stakes.onMissedGuilty`, `at: "verdict"`, the same condition (and on the hint "Whoever you just spoke for went straight to the vestry. Watch the tide.") | Hastened, as the owner asked, and as costly as a wrong call (a vouched cultist is a wrong outcome, dc:285). It counts toward no forced close: nothing forces the close (d19 a, below) |
+| A right call: a cultist named | none (cult penalty, owner `cp_right_name_tide` a: `right_call` +1 dropped, since it showed "+0.1 ft" on a correct call) | `stakes.onRightGuilty` is empty | One fewer voice at the rite is the reward |
 | A right call: an innocent vouched for | an authored fall of 3 (orchestrator, R2-m8; `doom_add` with amount -3 and the same condition) | `stakes.onRightClear` | Clearing an innocent is worth doing (doom Q1 allows authored falls; passed thresholds stay passed). **L6 re-runs the tide table in the simulator** with this -3 before it lands |
 | Starting a fight | none of its own | The fight is the naming (§8.1), and the naming's outcome list carries the rise | Per DOOM_BAR_DESIGN Q6: one rise per naming, never doubled |
 | Pressing Kwame to his report threshold (T1, §9) | `word_out` +3 | Kwame's single `eventMapping` on his `reports` beat, `onceOnly: true`, holding both the T1 tamper and `{ "type": "doom_add", "source": "word_out" }` (client-run; `repeat: 1` and the `doom_sent:` replay guard make a second firing a no-op, doom §3.6) (rev 8, m14) | Word gets round |
@@ -1296,22 +1296,24 @@ row, including the two close rows.
 
 | Run | Calls | Counted min | Level at the close | Added at Finish | Marks crossed | Finale tier (§10.2) |
 |---|---|---|---|---|---|---|
-| Careful (§13.4) | 2 cultists named (+2), 3 innocents vouched (-9) | 40 | 23 + 2 - 9 + 12 = **28** | 0 | none | solved: the circle falters |
-| Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 23 + 2 - 9 + 12 + 3 = **31** | 0 | none | solved |
-| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 23 + 2 + 10 = **35** | 0 | none | solved |
-| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 23 + 27 + 2 - 6 + 12 = **58** | 0 | stirs | waking |
-| One mistake, worst case | the same, `word_out` | 60+ | 23 + 27 + 2 - 6 + 12 + 3 = **61** | 0 | stirs | waking (never robes) |
+| Careful (§13.4) | 2 cultists named (0), 3 innocents vouched (-9) | 40 | 23 - 9 + 12 = **26** | 0 | none | solved: the circle falters |
+| Careful, slow, Kwame pressed | the same, `word_out` | 60+ | 23 - 9 + 12 + 3 = **29** | 0 | none | solved |
+| Fast (§13.1): cultists named, three unnamed | 2 right | 20 | 23 + 10 = **33** | 0 | none | solved |
+| One mistake among right calls | 1 wrong, 2 named, 2 vouched | 45 | 23 + 27 - 6 + 12 = **56** | 0 | stirs | waking |
+| One mistake, worst case | the same, `word_out` | 60+ | 23 + 27 - 6 + 12 + 3 = **59** | 0 | stirs | waking (never robes) |
 | One mistake, as the only call at minute 3 | 1 wrong | 3 | 23 + 27 + 1 = **51** | - | stirs, at once (L6 R1 M5) | - |
 | One mistake, after three innocents are vouched | 3 vouched (-9), then 1 wrong | 0 | 23 - 9 + 27 = **41** | - | none: the falls came first, so a lone mistake never stirs (the order the sim reports) | - |
-| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 23 + 27 + 2 + 12 = **64** | 0 | stirs | waking |
-| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 23 + 1 + 10 = **34** | 0 | none | waking, one robed figure |
+| Recovering (§13.3) | 1 wrong, 2 named, two unnamed innocents | 30 | 23 + 27 + 12 = **62** | 0 | stirs | waking |
+| Unnamed cultist | 1 right (Quayle), four unnamed incl. Oduya | 20 | 23 + 10 = **33** | 0 | none | waking, one robed figure |
 | Two mistakes, at once | 2 wrong | 2 | 23 + 54 + 1 = **78** | - | stirs, robes | - |
-| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 23 + 54 + 1 + 5 = **83** | 0 | stirs, robes | risen, doormen, one robed figure |
-| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 23 + 54 + 1 - 6 + 12 = **84** | 0 | stirs, robes | risen, one robed figure |
-| Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 23 + 54 + 2 + 12 + 3 = **94** | 0 | stirs, robes | risen (never the rite) |
-| Three mistakes, falls first | 2 vouched cultists, 1 wrong, 2 innocents vouched first (-6) | 0 | 23 - 6 + 81 = **98** | - | stirs, robes; **the rite is never offered** | risen |
-| Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 23 + 81 + 2, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
+| Hasty (§13.5) | 2 wrong, 1 named, Oduya and Hargreaves unnamed | 10 | 23 + 54 + 5 = **82** | 0 | stirs, robes | risen, doormen, one robed figure |
+| A vouch and a wrong call | 1 vouched cultist, 1 wrong, 1 named, 2 innocents vouched | 30 | 23 + 57 - 6 + 12 = **86** | 0 | stirs, robes | risen, one robed figure |
+| Two mistakes, worst case | 2 wrong, 2 named, `word_out`, the third innocent unnamed | 60+ | 23 + 54 + 12 + 3 = **92** | 0 | stirs, robes | risen (never the rite) |
+| Three mistakes, falls first | 2 vouched cultists, 1 wrong, 2 innocents vouched first (-6) | 0 | 23 - 6 + 87, clamped to **100** | - | all three: three tide-bearing mistakes always cross the rite (cult penalty) | stands |
+| Guesser, minute 3 | 3 wrong, 2 named (any order) | 0 | 23 + 81, clamped to **100** at the third wrong | 0 | all three; the rite's offer once | stands |
 | Three wrong, nothing else | 3 wrong | 0 | 23 + 81 = **100** (104 clamped) | - | all three | stands |
+
+Cult penalty (CULT_PENALTY_PLAN §2, CP-D): the rows above are re-run with `vouched` +30 and no `right_call`. One tide-bearing mistake ends at most **68**, two end 74 to 98 (always the robes, never the rite), three always cross the rite; five mistakes of any kind (`lodge_fed`) skip the fight for the fed cutscene and LOST (§10.2). The prose below is the pre-penalty record.
 
 Rev 8.1 / L6: the table is re-run in `test/js/lodge-tide-sim.test.mjs` with the right vouch's fall of -3 (source
 `right_clear`, `repeat` 3), and the close rows (unnamed members, a close at 98, a mark crossed after the close) too.
@@ -1396,10 +1398,11 @@ them as they stand at Finish.
 
 | `condition` (exact) | What waits below |
 |---|---|
-| `globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11; the owner chose (a), yes one wave, 3 Dec, §21 O1), then the tide gate |
-| `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
-| `globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
-| `globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with one ring since live run 2, two before: see the worst-case fallbacks in 10.2) |
+| `globalVars.lodge_fed !== true && globalVars.deduction_solved === true` | **The circle falters** (n13, below): `ded_l_manifest_dim`, one short telegraphed dread wave at low HP (rev 8, m11; the owner chose (a), yes one wave, 3 Dec, §21 O1), then the tide gate |
+| `globalVars.lodge_fed !== true && globalVars.deduction_solved !== true && globalVars.doom_threshold_robes !== true` | **The Dreamer wakes**: `ded_l_manifest_waking` (the area attack on its slowest cycle) |
+| `globalVars.lodge_fed !== true && globalVars.deduction_solved !== true && globalVars.doom_threshold_robes === true && globalVars.doom_threshold_rite !== true` | **The Dreamer rises**: `ded_l_manifest_risen` (more HP, the area attack more often) |
+| `globalVars.lodge_fed !== true && globalVars.doom_threshold_rite === true` | **The Dreamer stands**: `ded_l_manifest_stands` with the full-tide pattern (most HP; the area attack with one ring since live run 2, two before: see the worst-case fallbacks in 10.2) |
+| `globalVars.lodge_fed === true` (written just before these rows by one `set_global lodge_fed` row per minimal M >= 5, CULT_PENALTY_PLAN §4) | **Father Dagon in full flood**: no tier, no crowd, no fight. `ded_l_manifest_fed` (not hostile) rises at `dagon_post` from `t_lodge_fed_scene`; the cutscene names every mistake and ends LOST. Every row below and every stage trigger is gated on `lodge_fed !== true` (the four tiers above carry the prefix) |
 | `globalVars.deduction_missed >= 1`; `globalVars.deduction_missed >= 2` | One robed figure each, whatever the tide; staged since Part 5 run 1: the same conditions on `t_lodge_stage_circle`, once the stair foot is clear (see the staged finale below) |
 | `globalVars.doom_threshold_robes === true` | The two robed doormen on the vestry stairs (revealed at close, away from every suspect) |
 | `globalVars.eh_end_a`; `globalVars.eh_end_b` | One extra robed figure each; staged: `t_lodge_stage_sent`, once the circle's figures are down |

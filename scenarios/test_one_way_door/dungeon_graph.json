@@ -1,0 +1,25 @@
+{
+  "scenario": "test_one_way_door",
+  "start_room": "porch",
+  "nodes": [
+    {
+      "id": "porch",
+      "label": "Porch",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "porch",
+      "to": "foyer",
+      "soft": false
+    }
+  ]
+}

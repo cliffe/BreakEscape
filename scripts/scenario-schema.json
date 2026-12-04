@@ -90,15 +90,11 @@
       "description": "Optional [x, y], shares of the wallpaper's width and height where its subject sits. A narrow PC screen (a phone) crops the picture; the crop is centred on this point. Absent centres the picture."
     },
     "resumeSpawn": {
-      "type": "object",
-      "description": "batch-13 (opt-in): where the player respawns in the startRoom after a reload, in startPosition's tile units, e.g. by an awareness kiosk. Applies only to a resumed game and, when whenGlobal is named, only once that global is set (true, non-zero, non-empty). Default (unset): a reload spawns at startPosition, as before.",
-      "properties": {
-        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
-        "y": { "type": "number", "description": "Tile row (0 = top wall)" },
-        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a global that must be set for the respawn to apply (an episode's state global, say)" }
-      },
-      "required": ["x", "y"],
-      "additionalProperties": false
+      "description": "batch-13 (opt-in): where the player respawns after a reload, in startPosition's tile units, e.g. by an awareness kiosk. Applies only to a resumed game and, when whenGlobal is named, only once that global is set (true, non-zero, non-empty). `room` (optional) names another room to boot into, so a reload can start somewhere other than startRoom once a global holds; if the server refuses that room the game falls back to startRoom and startPosition, and the start room's NPCs still register. A list of such objects is allowed: the last whose whenGlobal holds wins. Default (unset): a reload spawns at startPosition in startRoom, as before.",
+      "oneOf": [
+        { "$ref": "#/definitions/spawnPoint" },
+        { "type": "array", "items": { "$ref": "#/definitions/spawnPoint" }, "minItems": 1 }
+      ]
     },
     "startPosition": {
       "type": "object",
@@ -113,6 +109,11 @@
     "show_scenario_brief": {
       "type": "string",
       "description": "When to show the scenario brief (e.g. 'on_resume')"
+    },
+    "skip_brief_popup_if_global": {
+      "type": ["string", "array"],
+      "items": {"type": "string"},
+      "description": "A global name (or a list): when any is truthy the Mission Brief popup is not shown (utils/scenario-brief.js). Used by eh_lodge once lodge_fed_below is set."
     },
     "ambientConsumables": {
       "type": "boolean",
@@ -206,6 +207,7 @@
               "statusText": { "type": "string", "description": "The visualiser's status line, such as \"COMPROMISED\"." },
               "threatText": { "type": "string", "description": "The visualiser's THREAT row once the credits roll, such as \"CONTAINED\". Without it the row shows CONTAINED, or ACTIVE when the ending's header, status or title line says FAILED or COMPROMISED; it never follows the audio level after the mission is over. Known words pick their own colour (ACTIVE, CRITICAL, BREACH red; CONTAINED, SECURE, CLEAR green); anything else is cyan unless threatTone says otherwise." },
               "threatTone": { "type": "string", "enum": ["red", "green", "cyan"], "description": "The colour of threatText, overriding the colour its words would pick." },
+              "caseClosedLine": { "type": "boolean", "description": "Opt-in. false: a deduction scenario's \"Case closed. Exit when you're ready.\" credits line is left out of this ending (a lost case)." },
               "outcome": { "type": "string", "enum": ["contained", "active"], "description": "The end state the THREAT row shows when threatText is not set: CONTAINED (green) or ACTIVE (red). A credit line may carry the same field (so a conditional title line can say it); active wins over contained. Without any, the row reads the header, status and title lines for FAILED, FAILURE or COMPROMISED." },
               "credits": { "type": "array", "x-id-map": false, "description": "The credits shown with this cue (closing-sequence.js). A line may carry an optional \"outcome\" (\"contained\" or \"active\") for the THREAT row." },
               "closingCard": { "type": "object", "x-id-map": false, "description": "The closing card shown before the credits (closing-sequence.js)." }
@@ -583,16 +585,11 @@
         "punchKnockbackPx": { "type": "number", "minimum": 0, "maximum": 62, "description": "How far a landed player punch pushes the foe back, in pixels. Default is about 62, past the 32 px punch reach; 24 keeps the foe in reach for a follow-up punch. 0 means no push." },
         "holdWhileConfirm": { "type": "boolean", "description": "When true, hostile NPCs hold their attacks (no new windup, a running one does not land) while a blocking game confirm dialog is open, so the player cannot be knocked out behind it. Default false: attacks carry on (systems/npc-attack-guard.js)." },
         "respawnCheckpoint": {
-          "type": "object",
-          "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. Absent: the usual spawn.",
-          "properties": {
-            "room": { "type": "string", "minLength": 1, "description": "A room id of this scenario" },
-            "x": { "type": "number", "description": "Tile column (0 = left wall)" },
-            "y": { "type": "number", "description": "Tile row (0 = top wall; floor starts at row 2)" },
-            "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a declared global that must be set (true, non-zero, non-empty) for the checkpoint to apply. Absent: always applies after a KO Respawn." }
-          },
-          "required": ["room", "x", "y"],
-          "additionalProperties": false
+          "description": "Opt-in (core/respawn-checkpoint.js): after a KO Respawn, boot into this room at tile x,y instead of startRoom/startPosition, so a finale fight is not a long walk away. The room is built, revealed and its NPCs loaded as if the player had walked in; other rooms load as the save has them. May be a list of {room, x, y, whenGlobal}: the last entry whose whenGlobal holds wins (no whenGlobal always holds). Absent: the usual spawn.",
+          "oneOf": [
+            { "$ref": "#/definitions/respawnPoint" },
+            { "type": "array", "items": { "$ref": "#/definitions/respawnPoint" }, "minItems": 1 }
+          ]
         }
       },
       "additionalProperties": false,
@@ -1308,6 +1305,30 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "respawnPoint": {
+      "type": "object",
+      "description": "One combat.respawnCheckpoint entry.",
+      "properties": {
+        "room": { "type": "string", "minLength": 1, "description": "A room id of this scenario" },
+        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
+        "y": { "type": "number", "description": "Tile row (0 = top wall; floor starts at row 2)" },
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a declared global that must be set (true, non-zero, non-empty) for the checkpoint to apply. Absent: always applies after a KO Respawn." }
+      },
+      "required": ["room", "x", "y"],
+      "additionalProperties": false
+    },
+    "spawnPoint": {
+      "type": "object",
+      "description": "One resumeSpawn entry.",
+      "properties": {
+        "room": { "type": "string", "minLength": 1, "description": "Optional: a room id of this scenario to boot into instead of startRoom (x,y are then that room's tiles)" },
+        "x": { "type": "number", "description": "Tile column (0 = left wall)" },
+        "y": { "type": "number", "description": "Tile row (0 = top wall)" },
+        "whenGlobal": { "type": "string", "minLength": 1, "description": "Optional: a global that must be set for the respawn to apply (an episode's state global, say)" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
     "doomDisplay": {
       "type": "object",
       "description": "How the readout shows the level. percent: round(level / max * 100) + \"%\"; value: the level; unit: level * scale to `decimals` places plus `unit`; band: the label of the last band whose from <= level. Never a countdown. Closed.",
@@ -1563,9 +1584,10 @@
           "required": ["type", "facts"]
         } }
       ],
-      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "revealsOutcome": ["doom_add"] },
+      "x-type-only": { "facts": ["grant_facts", "deduction_tamper"], "place": ["grant_facts"], "route": ["grant_fact", "grant_facts"], "source": ["doom_add"], "revealsOutcome": ["doom_add"], "syncSoon": ["set_global"] },
       "properties": {
         "source": {"type": "string", "description": "doom_add: a source id declared in doom.sources."},
+        "syncSoon": {"type": "boolean", "description": "set_global (opt-in): true also asks the browser's state sync to run soon (stateSync.requestSoon), so the server holds the value before the next step reads it. Adds no state; absent, the periodic sync saves it as always."},
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
@@ -1834,7 +1856,9 @@
             "properties": {
               "id": {"type": "string"},
               "label": {"type": "string"},
-              "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]}
+              "perSuspect": {"type": "string", "enum": ["exactlyOne", "oneOrMore"]},
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the column header icon, a file name (no extension) in assets/icons/deduction/. One per slot in a case"},
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: the one-word column header, plain text, at most 16 characters"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -1854,7 +1878,9 @@
               "count": {"type": "integer", "minimum": 1},
               "countLine": {"type": "string"},
               "clause": {"type": "string"},
-              "notClause": {"type": "string"}
+              "notClause": {"type": "string"},
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+(/none)?$", "description": "Icon board: the clue's icon, a file name (no extension) in assets/icons/deduction/. A /none suffix adds the in-tile slash, for authored negative clues only. One per clue in a case"},
+              "short": {"type": "string", "minLength": 1, "maxLength": 16, "description": "Icon board: plain text, at most 16 characters, for the Words caption; falls back to label"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -1870,6 +1896,7 @@
               "label": {"type": "string"},
               "text": {"type": "string"},
               "rule": {"type": "object", "x-free-data": true, "description": "The rule language of deduction plan 4.3, checked by the deduction lints."},
+              "icon": {"type": "string", "pattern": "^[a-z0-9-]+$", "description": "Icon board: the key line's badge. Default suspect-guilty"},
               "parts": {
                 "type": "object",
                 "required": ["join", "items"],
@@ -1991,7 +2018,9 @@
           }
         },
         "tamperText": {"type": "string"},
-        "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary"]}], "description": "true: a per-card nudge (opt-in); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\""},
+        "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
+        "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
+        "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid", "list"], "description": "Clue counts view: \"grid\" is pips and found names only; \"list\" is the sentence view (opt-in, names whose clue is hidden). Absent means \"grid\""},
         "strings": {
@@ -2022,7 +2051,27 @@
             "headingHeld": {"type": "string", "minLength": 1, "description": "The debrief heading over the clues the player held on a suspect"},
             "headingWhy": {"type": "string", "minLength": 1, "description": "The debrief heading over the profile lines from the whole evidence (not only what was held)"},
             "heldNone": {"type": "string", "minLength": 1, "description": "The debrief line under headingHeld when nothing was held on a suspect; <name> is the suspect"},
-            "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"}
+            "notesHow": {"type": "string", "minLength": 1, "description": "How a call is made, on a board whose marks are only notes (no allowSubmit, or calls made in the world); default by verdicts.allowed"},
+            "keyHeading": {"type": "string", "minLength": 1, "description": "Icon board: the key's heading (default \"Key\")"},
+            "keyGuilty": {"type": "string", "minLength": 1, "description": "Icon board: the guilty-count chip line; <k> is the number to find"},
+            "readyChip": {"type": "string", "minLength": 1, "description": "Icon board: the ready chip line (the nameless nudge in icon form); <n> is the count"},
+            "wordsToggle": {"type": "string", "minLength": 1, "description": "Icon board: the Words toggle's label"},
+            "tileUnknown": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue is not found; <slot label> is the slot label"},
+            "tileDestroyed": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue was destroyed; <slot label> is the slot label"},
+            "fitsStamp": {"type": "string", "minLength": 1, "description": "Icon board: the Fits stamp word"},
+            "byCount": {"type": "string", "minLength": 1, "description": "Icon board: the badge on a key term that holds only by counting"},
+            "noneFit": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line when no key line fit what the player had found"},
+            "settledByCount": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line for a call the count settled; <k> is the number to find"},
+            "holdNow": {"type": "string", "minLength": 1, "description": "Icon board: the label on a result strip rebuilt after a reload (\"with what you hold now\")"},
+            "rowFull": {"type": "string", "minLength": 1, "description": "Icon board: a full row's accessible name and caption; <k> is the number of tiles"},
+            "allFound": {"type": "string", "minLength": 1, "description": "Icon board: the tick on a header icon whose pips are all filled"},
+            "countTip": {"type": "string", "minLength": 1, "description": "Icon board: the one-time count tip's text"},
+            "readyLive": {"type": "string", "minLength": 1, "description": "Icon board: the live-region line when the ready chip first appears"},
+            "leafNo": {"type": "string", "minLength": 1, "description": "Icon board: the word on a \"no\" chip in the key and in a result strip (default \"no\")"},
+            "leafHas": {"type": "string", "minLength": 1, "description": "Icon board: the word before the found tile that broke a crossed \"no\" term in a result strip (default \"has\")"},
+            "leafRuledOut": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for a crossed term in a result strip (default \"ruled out\")"},
+            "leafNotFound": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for an unfound term in a result strip (default \"not found\")"},
+            "supplyCount": {"type": "string", "minLength": 1, "description": "Icon board: a header icon's accessible name; <label> is the clue label, <found> and <count> the pips (default \"<label>: <found> of <count>\")"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -5270,6 +5319,10 @@
           "type": "object",
           "description": "Defines which overlay to show when the mission concludes. Used on first completion (if not already shown by triggerOnInteract) and on reload.",
           "properties": {
+            "deferToMusic": {
+              "type": "boolean",
+              "description": "Opt-in. true: on a live conclude (not a reload) this screen is skipped while a music ending event (credits or a closing card, on a global_variable_changed trigger) is set and its condition holds, since that event shows the ending. Otherwise, a refused conclude or a \"Keep going\" included, the screen opens as always. On a reload it opens and its header, status and outcome come from the one matching music entry."
+            },
             "type": {
               "type": "string",
               "enum": ["end_screen", "bond_visualiser", "success"],
@@ -5345,6 +5398,12 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
+        "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
+        "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
+        "skipsOnComplete": { "type": "array", "items": { "type": "string", "x-ref": "task" }, "description": "Opt-in. Task ids the server skips (trusted skips, from the scenario only) as this task completes; the answer returns skippedTasks and the objectives panel mirrors them. Each must be a task in the scenario." },
+        "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'You have done what the mission needs' warning." },
+        "scored": { "type": "boolean", "description": "Opt-in. false: the task is out of total_tasks and never counts in tasks_completed (the score's task share)." },
+        "conclusionCredit": { "type": "boolean", "description": "Opt-in. false: once this task is completed, its aim never adds to objectives_completed (the score's aim share), by whichever path the aim completes." },
         "onComplete": {
           "type": "object",
           "properties": {
