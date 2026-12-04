@@ -252,7 +252,7 @@
       "framing": {
         "16:9": {
           "cx": 0.5,
-          "cy": 0.57037,
+          "cy": 0.5,
           "zoom": 2
         },
         "9:16": {
@@ -510,6 +510,11 @@
           "cy": 0.75,
           "zoom": 2
         }
+      },
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top",
+        "1:1": "top"
       }
     },
     {
@@ -683,7 +688,7 @@
       "start": 55.49,
       "end": 58.058,
       "text": "She'd know, wouldn't she? What do you reckon?",
-      "caption": "She'd know, wouldn't she?\nWhat do you reckon?",
+      "caption": "",
       "limit_db": 0,
       "gain_db": 0,
       "file": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tts_cache/ca16_insider_risk/aa13cbbb3b7a2dea6b093b8c9d50dfe0.mp3",
