@@ -1390,6 +1390,8 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'pin':
             console.log('PIN CODE REQUESTED (server-side validation)');
+            // An authored lockedHint shows as the pad opens, as on key and RFID locks
+            showLockedHintToast(lockable);
             // Pass null for required code - will be validated server-side
             startPinMinigame(lockable, type, null, (success, result) => {
                 if (success) {
@@ -1416,6 +1418,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                 // or wrong_password_case when only the letter case was wrong)
                 onRefused: emitDoorUnlockFailed
             };
+
+            // An authored lockedHint shows as the pad opens, as on key and RFID locks
+            showLockedHintToast(lockable);
 
             // Pass null for required password - will be validated server-side
             startPasswordMinigame(lockable, type, null, (success, result) => {
