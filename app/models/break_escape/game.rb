@@ -58,9 +58,9 @@ module BreakEscape
     before_create :set_started_at
     before_create :set_scoring_totals
     before_save :record_avatar_unlocks, if: :avatar_unlocks_changed?
-    after_commit :fire_completion_callback, if: :status_previously_changed_to_completed?
-    after_commit :fire_completion_callback, if: :task_progress_previously_changed?
-    after_commit :fire_completion_callback, if: :mission_conclusion_previously_changed?
+    # One declaration: Rails dedupes callbacks by method symbol, so three
+    # declarations with different conditions leave only the last one standing.
+    after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
     def has_progress?
@@ -81,10 +81,11 @@ module BreakEscape
     # Hacktivity's Finish button sets that status without a conclusion.
     def calculate_task_score
       concluded = mission_concluded_at.present?
+      cap = BreakEscape::ScoreBreakdown::PRE_CONCLUSION_CAP
       case mission&.scoring_mode
       when 'completion'            then concluded ? 100.0 : 0.0
-      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, 99.0].min
-      else                              raw_task_score
+      when 'partial_then_complete' then concluded ? 100.0 : [raw_task_score, cap].min
+      else                              conclusion_gated? ? [raw_task_score, cap].min : raw_task_score
       end
     end
 
@@ -206,11 +207,21 @@ module BreakEscape
     # global. The same union the viaPass check uses (§3.3a).
     def server_owned_global_name?(name)
       return false if name.blank?
-      (worn_global_names + imported_global_names + server_credit_global_names +
-       server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
-       server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
-       server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
-       self.class::SERVER_OWNED_GLOBAL_NAMES).include?(name.to_s)
+      client_unwritable_global_names.include?(name.to_s)
+    end
+
+    # The one list of globals a client cannot write: used by merge_global_variables! (sync), the
+    # S6 setGlobal guard and server_owned_global_name? (viaPass), so they cannot drift. Public so the
+    # validator drift test (test/unit/server_evidence_drift_test.rb) compares the validator's
+    # scenario_server_owned_globals with this real set.
+    def client_unwritable_global_names
+      imported_global_names + wearable_read_only_globals + # worn globals and pp_disguise
+        server_credit_global_names +
+        server_deduction_global_names + # P10-S2: the case's server-written globals (deduction plan §4.4)
+        server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
+        server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
+        deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
+        self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
     # --- Server writes the client has not seen (tailgate sync) ---
@@ -286,15 +297,11 @@ module BreakEscape
     # True when the scenario defines any rfid_cloner object (presence is enough; §3.1). The
     # runtime split predicate does not trace whether a specific card is reachable from it;
     # the validator (§11) owns the sharper check.
+    # Room objects only (BreakEscape::ServerEvidence holds the shared rule).
     def scenario_has_rfid_cloner?
       return false unless scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return false unless rooms.is_a?(Hash)
 
-      rooms.each_value.any? do |room|
-        next false unless room.is_a?(Hash) && room['objects'].is_a?(Array)
-        room['objects'].any? { |obj| object_subtree_rfid_cloner?(obj) }
-      end
+      BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(scenario_data)
     end
 
     # A gate splits (its NPC route unlock records the room in npcRouteRooms rather than
@@ -308,28 +315,16 @@ module BreakEscape
     # split predicate; scripts/validate_scenario.rb (check_gated_door_credit) and
     # scripts/generate_dungeon_graph.rb mirror it exactly (R3 minor 3). Change all three together.
     def gate_splits?(gate)
-      return false unless gate.is_a?(Hash)
-      pass_global = gate['playerMayPassIf']
-      return true if pass_global.present? && server_owned_global_name?(pass_global)
-      scenario_has_rfid_cloner?
+      BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
+    # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
     def gate_for_connected_room(room_id)
       return nil if room_id.blank? || !scenario_data.is_a?(Hash)
-      rooms = scenario_data['rooms']
-      return nil unless rooms.is_a?(Hash)
 
-      rooms.each_value do |room|
-        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
-        room['doors'].each do |door|
-          next unless door.is_a?(Hash) && door['connectedRoom'] == room_id
-          gate = door['gate']
-          return gate if gate.is_a?(Hash) && gate['openFor'].present?
-        end
-      end
-      nil
+      BreakEscape::ServerEvidence.gate_for_connected_room(scenario_data, room_id)
     end
 
     # NPC-keyed (§3.1): true when a door into room_id has a gate.openFor naming npc_id and the
@@ -360,13 +355,72 @@ module BreakEscape
         !Array(player_state['unlockedRooms']).include?(room_id)
     end
 
+    # True when `target_id` names an object authored in a locked room the player has not opened
+    # (room_reached_durably? is false: not in unlockedRooms, not the start room, not a route room
+    # they slipped into, not an awareness world room). /unlock, GET /container and POST /inventory
+    # add refuse such an object as they do an invented id, with no PIN pips, letter-case hint,
+    # uid_only reason, room name or "not takeable", so a hand-built request cannot probe for
+    # hidden objects. Reach is the notion step_room_unreached? uses. Not counted as unreached: a
+    # door (callers key on target_type), an object under a sign-in PC, profile or resource (a
+    # session judges it: unlock_scope_refused?), an object not found in a room (runtime or
+    # NPC-held), and a takeable object the player holds by id, or has dropped in an open room, at
+    # or above the target (a give_item copy of a world object authored in another room).
+    #
+    # TODO(S11): only `locked: true` rooms are covered here. In a mission where
+    # `serverChecks.doorReach` (S11) is on, widen this guard to "room not reached" whatever the
+    # room's `locked` flag, through room_reached_durably?, so an unlocked room behind a locked one
+    # is covered too. Do not widen it globally when S11 merges: with doorReach off, an unlocked
+    # room the player has not walked into is still open to an honest remote take or unlock, and
+    # guarding it would break that route.
+    def object_room_unreached?(target_id)
+      info = login_scope_of(target_id)
+      return false unless info && info[:scope].nil? && info[:room_id].present?
+
+      objects_in_unreached_room?(info[:room_id], Array(info[:path]) + [info[:object]])
+    end
+
+    # True when `room_id` is a locked room the player has not reached and nothing in `chain` (an
+    # object and the containers above it, outermost first) is held or dropped within reach. The
+    # room half of object_room_unreached?, for a caller that already knows the room (POST
+    # /inventory add names the room its lookup found the item in).
+    def objects_in_unreached_room?(room_id, chain)
+      return false if room_id.blank?
+
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && room['locked']
+      return false if room_reached_durably?(room_id)
+
+      Array(chain).none? { |o| object_held_or_dropped_in_reach?(o) }
+    end
+
+    # The player holds this scenario object (an unforged inventory copy of the same type and id),
+    # or a dropped copy of it lies in a room they have opened. Only a takeable object can be held
+    # or dropped, and only an id match counts: ItemIdentity.held_in? falls back to type and name,
+    # which would let a held "Work Phone" stand for a different, id-less "Work Phone" in a room
+    # the player has not opened.
+    def object_held_or_dropped_in_reach?(obj)
+      return false unless obj.is_a?(Hash) && obj['takeable'] == true
+
+      id = obj['id']
+      return false unless id.is_a?(String) && !id.empty?
+
+      held = Array(player_state['inventory']).any? do |i|
+        i.is_a?(Hash) && !BreakEscape::ItemIdentity.client_forged?(i) && i['type'] == obj['type'] && i['id'] == id
+      end
+      return true if held
+
+      (player_state['room_states'] || {}).any? do |room_id, rs|
+        next false unless rs.is_a?(Hash) && room_unlocked?(room_id)
+
+        Array(rs['objects_added']).any? do |o|
+          o.is_a?(Hash) && o['id'] == id && !BreakEscape::ItemIdentity.client_forged?(o)
+        end
+      end
+    end
+
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
-      return false unless obj.is_a?(Hash)
-      type = obj['type'] || obj.dig('scenarioData', 'type')
-      return true if type == 'rfid_cloner'
-      contents = obj['contents']
-      contents.is_a?(Array) && contents.any? { |item| object_subtree_rfid_cloner?(item) }
+      BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
     end
 
     # --- Gated-door credit, server-owned (GATED_DOOR_SERVER_CHECK_PLAN.md §3.3, §3.4) ---
@@ -589,10 +643,21 @@ module BreakEscape
     # a hard secret gate (cheat policy).
     def player_reached_room?(room_id)
       return false if room_id.blank?
-      return true if room_unlocked?(room_id)
-      return true if awareness_world_room?(room_id)
-      return true if in_npc_route_room?(room_id)
+      return true if room_reached_durably?(room_id)
       player_state['currentRoom'] == room_id
+    end
+
+    # The durable half of player_reached_room?: unlockedRooms, the start room, an awareness world
+    # room and an NPC route room, all written by the server only. Object reach (the S4b
+    # unreached-room guard, step_room_unreached?) uses this rather than player_reached_room?
+    # because currentRoom is written by sync_state; the sync guard keeps it inside these same
+    # lists, so leaving it out loses no honest player, and one notion of reach keeps the three
+    # checks from drifting. clone_source_keycard keeps its own rule (an open room, or an unlocked
+    # one): a route room's objects stay gated there by the §3.6 refusal, which this would bypass.
+    def room_reached_durably?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
     # True when a sync_state request may set the saved currentRoom to this room. The acceptance set
@@ -989,11 +1054,7 @@ module BreakEscape
       # Imported globals, the worn globals with pp_disguise (Wearables: only POST wear writes
       # them), and the gated-door credit globals (GATED_DOOR §3.4: only the server's creditOnPass
       # write sets them, so a tampered client cannot forge a tailgate/clone finding).
-      read_only = imported_global_names + wearable_read_only_globals + server_credit_global_names
-      read_only += server_deduction_global_names # P10-S2 (deduction plan §4.4): [] without a case
-      read_only += server_doom_global_names # doom bar: [] without it
-      read_only += server_lure_global_names # LJ-B: a serverJudge lure's landed global; [] without one
-      read_only += deduction_earned_fade_global_names # P10-S: an earned cell cannot be faded; [] without a case
+      read_only = client_unwritable_global_names
       # P10-S2: mission_failed is sticky once the server has written it (player_state only: sync row)
       mission_failed_sticky = player_state.dig('deduction', 'missionFailed') == true || doom_mission_failed?
       variables.each do |key, value|
@@ -1079,9 +1140,23 @@ module BreakEscape
         owner = sample['owner']
         next unless owner.is_a?(String) && known_owners.include?(owner)
 
-        sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
+        # R3 MINOR 1: quality counts only as a number or a numeric string (true, an array or a hash
+        # would raise on to_f); anything else, or a non-finite number, drops the whole sample.
+        quality = biometric_quality_number(sample['quality'])
+        next if quality.nil?
+
+        sample['quality'] = quality.clamp(0.0, 1.0)
+        # collectedAt is an ISO string; any other type is dropped (a mixed-type pair would raise in the sort below).
+        sample.delete('collectedAt') unless sample['collectedAt'].nil? || sample['collectedAt'].is_a?(String)
         sample['identified'] = sample['identified'] == true
-        sample.each { |k, v| sample[k] = v.to_s[0, 200] if v.is_a?(String) }
+        # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
+        # Numbers: finite floats, or integers within +/-2**53 (a 20,000-digit integer is dropped).
+        sample.select! do |_k, v|
+          v.nil? || v == true || v == false || v.is_a?(String) ||
+            (v.is_a?(Integer) && v.abs <= MAX_BIOMETRIC_INTEGER) ||
+            (v.is_a?(Float) && v.finite?)
+        end
+        sample.each { |k, v| sample[k] = v[0, 200] if v.is_a?(String) }
         sample['owner'] = owner
 
         idx = merged.index { |m| m['owner'] == owner }
@@ -1089,16 +1164,102 @@ module BreakEscape
           merged << sample
         else
           existing = merged[idx]
-          best = sample['quality'] > existing['quality'].to_f ? sample : existing
+          # biometric_quality_number: a hand-edited non-numeric stored quality cannot raise here.
+          existing_quality = biometric_quality_number(existing['quality']) || 0.0
+          best = sample['quality'] > existing_quality ? sample : existing
           best = best.dup
           best['identified'] = existing['identified'] == true || sample['identified'] == true
-          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort
+          # sort_by(&:to_s): a bad value stored before the type check cannot raise here.
+          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort_by(&:to_s)
           best['collectedAt'] = dates.first if dates.any?
           merged[idx] = best
         end
       end
 
       player_state['biometricSamples'] = merged.first(MAX_BIOMETRIC_SAMPLES)
+    end
+
+    # A finite Float from a Numeric or a numeric String, else nil.
+    def biometric_quality_number(value)
+      number =
+        case value
+        when Numeric then value.to_f
+        when String then Float(value.strip, exception: false)
+        end
+      number if number&.finite?
+    end
+
+    # Server trust S10 (SERVER_TRUST_FIX_PLAN.md): the reader's default minimum lift quality. Mirrors
+    # DEFAULT_BIOMETRIC_THRESHOLD in public/break_escape/js/systems/biometric-lock.js
+    # (test/models/break_escape/biometric_requires_sample_test.rb keeps the two equal).
+    DEFAULT_BIOMETRIC_THRESHOLD = 0.4
+    MAX_BIOMETRIC_INTEGER = 2**53
+    # The client accepts on quality + 1e-9 >= needed, so a lift at exactly the threshold
+    # (m09's 0.5) must not fail here on float noise.
+    BIOMETRIC_QUALITY_EPSILON = 1e-9
+
+    # The minimum quality a lift needs for this lock, by resolveBiometricThreshold's rule: the
+    # lock's biometricMatchThreshold written 0..1 or as a percent (85 means 0.85), capped at 1;
+    # missing, negative or not a number falls back to 0.4.
+    def self.biometric_threshold(lock)
+      value = lock.is_a?(Hash) ? lock['biometricMatchThreshold'] : nil
+      n = case value
+      when Numeric then value.to_f
+      when String then value.strip.empty? ? nil : Float(value, exception: false)
+      end
+      return DEFAULT_BIOMETRIC_THRESHOLD if n.nil? || !n.finite? || n.negative?
+
+      [n > 1 ? n / 100.0 : n, 1.0].min
+    end
+
+    # Server trust S10: a biometric lock with requiresSample: true opens only when the server's
+    # own record holds a print of one of its `requires` owners, lifted well enough, whose source
+    # (the node with that fingerprintOwner, by its authored room) sits in a room the player has
+    # reached. The sample and its quality are client claims the merge bounds (known owner,
+    # 0..1), so this is a presence floor, not a proof. A lock without the key passes as before.
+    def biometric_sample_passes?(lock)
+      return true unless lock.is_a?(Hash) && lock['requiresSample'] == true
+
+      owners = Array(lock['requires']).select { |o| o.is_a?(String) }
+      threshold = self.class.biometric_threshold(lock)
+      ok = Array(player_state['biometricSamples']).any? do |s|
+        s.is_a?(Hash) && owners.include?(s['owner']) &&
+          s['quality'].to_f + BIOMETRIC_QUALITY_EPSILON >= threshold &&
+          fingerprint_source_reached?(s['owner'])
+      end
+      Rails.logger.info "[BreakEscape] requiresSample: no reached, matching sample for #{owners.inspect}" unless ok
+      ok
+    end
+
+    # True when some node naming this fingerprintOwner sits in a room the player has reached.
+    # The room is the node's authored room, never the sample's client-sent sourceRoomId. A node
+    # held by a room NPC counts in that NPC's room; one held by a top-level NPC, in the NPC's
+    # roomId; one in startItemsInInventory is carried from the start.
+    def fingerprint_source_reached?(owner)
+      fingerprint_source_rooms(owner).any? { |room_id| room_id == :carried || player_reached_room?(room_id) }
+    end
+
+    def fingerprint_source_rooms(owner)
+      rooms = []
+      return rooms unless owner.is_a?(String) && scenario_data.is_a?(Hash)
+
+      AuthorNotes.each_live(scenario_data, ScenarioSchema.root) do |node, _snode, keys|
+        next unless node.is_a?(Hash) && node['fingerprintOwner'] == owner
+
+        room = fingerprint_node_room(keys)
+        rooms << room if room
+      end
+      rooms.uniq
+    end
+
+    def fingerprint_node_room(keys)
+      case keys.first
+      when 'rooms' then keys[1]&.to_s
+      when 'startItemsInInventory' then :carried
+      when 'npcs'
+        npc = Array(scenario_data['npcs'])[keys[1].to_i] if keys[1].is_a?(Integer)
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String) ? npc['roomId'] : nil
+      end
     end
 
     def add_bluetooth_device!(device)
@@ -1194,7 +1355,7 @@ module BreakEscape
         # No client texture: a reload draws the object from its sprite or type (rooms.js).
         item = held_item.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
-        ).merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
+        ).except('giveRequires', 'koDrop', 'textWithheld').merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
       end
 
       # A player drop (item-drop.js): the item must be one the player holds and it must
@@ -2184,21 +2345,19 @@ module BreakEscape
       saved_change_to_status?(to: 'completed')
     end
 
-    def task_progress_previously_changed?
-      return false if saved_change_to_status?(to: 'completed')
-      # Use saved_changes.key? rather than the auto-generated predicate so this
-      # works even before the mission_concluded_at migration has been applied.
-      return false if saved_changes.key?('mission_concluded_at')
-
-      saved_change_to_tasks_completed? || saved_change_to_objectives_completed?
+    def mission_conclusion_previously_changed?
+      # Read via saved_changes.key? so this works before the mission_concluded_at
+      # migration has been applied. completion_callback_due? ORs this with the
+      # status predicate, so a save carrying both still fires once.
+      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
     end
 
-    def mission_conclusion_previously_changed?
-      # Guard: when status also changed to completed in the same save, let
-      # status_previously_changed_to_completed? own the callback to avoid double-fire.
-      return false if saved_change_to_status?(to: 'completed')
-
-      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
+    # One callback, so a save fires the host hook at most once however many of
+    # these conditions it meets: a completion (status) or a conclusion stamp.
+    # Task progress is not one of them: on_task_complete owns that.
+    def completion_callback_due?
+      status_previously_changed_to_completed? ||
+        mission_conclusion_previously_changed?
     end
 
     def fire_completion_callback
@@ -2342,9 +2501,74 @@ module BreakEscape
       delivered ||= delivered_item_ids
       npc['itemsHeld'].filter_map do |i|
         id = i.is_a?(Hash) ? i['id'] : nil
-        id if id.is_a?(String) && !id.empty? && !delivered.include?(id)
+        i = scenario_held_entry(npc['id'], i)
+        # Server trust S8: a gated entry is not owed while its giveRequires is unmet (unless koDrop)
+        id if id.is_a?(String) && !id.empty? && !delivered.include?(id) && npc_held_item_ko_droppable?(i)
       end
     end
+
+    # The client copy of a gated entry carries `giveRequires: true`, not the spec (review R2 m5); the
+    # gate is read from the scenario's own entry for that NPC.
+    def scenario_held_entry(npc_id, entry)
+      return entry unless entry.is_a?(Hash) && entry['giveRequires'] == true
+
+      record = find_npc_in_scenario(npc_id)
+      (record && Array(record['itemsHeld']).find { |h| h.is_a?(Hash) && h['id'] == entry['id'] }) || entry
+    end
+
+    # Review R2 m3: right after a KO is recorded, the ids of this NPC's gated entries (no koDrop)
+    # whose gate is already met and that have not been delivered. The KO sync answer carries them
+    # so the client drops them without a room reload.
+    def npc_ko_gate_released_ids(npc_id)
+      npc = find_npc_in_scenario(npc_id)
+      return [] unless npc.is_a?(Hash) && npc_ko_record_present?(npc_id) && npc_ko_claimable?(npc_id)
+
+      delivered = delivered_item_ids
+      Array(npc['itemsHeld']).filter_map do |i|
+        next unless i.is_a?(Hash) && i.key?('giveRequires') && i['koDrop'] != true && i['id'].is_a?(String)
+
+        i['id'] if !delivered.include?(i['id']) && npc_give_requires_met?(i)
+      end
+    end
+    public :npc_ko_gate_released_ids
+
+    # Review R3 m2: the released ids of npc_ko_gate_released_ids with the text fields each one has
+    # (a note's text, a file's content), keyed by id. The gate is met, so this shows the player
+    # nothing the entry will not show on the next room load. Built as every item answer is: from a
+    # filtered copy, through item_for_answer. Ids with no text field are left out.
+    def npc_ko_gate_released_fields(npc_id, ids = npc_ko_gate_released_ids(npc_id))
+      npc = find_npc_in_scenario(npc_id)
+      return {} unless npc.is_a?(Hash)
+
+      Array(npc['itemsHeld']).each_with_object({}) do |i, fields|
+        next unless i.is_a?(Hash) && ids.include?(i['id'])
+
+        copy = i.deep_dup
+        filter_requires_and_contents_recursive(copy)
+        found = self.class.released_text_fields(item_for_answer(copy))
+        fields[i['id']] = found if found
+      end
+    end
+    public :npc_ko_gate_released_fields
+
+    # Server trust S8 (SERVER_TRUST_FIX_PLAN.md S8, Personal Quests E-GH): an itemsHeld entry's
+    # `giveRequires` is a ServerEvidence spec that must be met before the NPC hands the item over
+    # (a give or a pickpocket, the npc branch of GamesController#validate_item_collectible). An
+    # entry without the key is ungated. Reads records only.
+    def npc_give_requires_met?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      BreakEscape::ServerEvidence.met?(self, held_item['giveRequires'])
+    end
+    public :npc_give_requires_met?
+
+    # A KO releases a gated entry only once its gate is met, or when the entry says koDrop: true.
+    def npc_held_item_ko_droppable?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      held_item['koDrop'] == true || npc_give_requires_met?(held_item)
+    end
+    public :npc_held_item_ko_droppable?
 
     # The room NPC list with `koDropPending` on each KO'd NPC that still owes items (copies).
     # `only` limits it to those ids: the room action and a door unlock call it again for the NPCs
@@ -2368,11 +2592,13 @@ module BreakEscape
     # Review R2 M1 (FRIENDFACE_PHONE_ITEM_CODE_REVIEW_R2.md): an NPC-sourced room add is a KO drop,
     # or an item the NPC offers, from an NPC the player has met. Also asked of a stored drop
     # when it is picked up, for a save made before the rule.
+    # Server trust S8: an entry with an unmet giveRequires is refused either way, unless koDrop lets a KO
+    # release it.
     def npc_room_drop_allowed?(npc_id, held_item)
-      return true if npc_defeated?(npc_id)
+      return npc_held_item_ko_droppable?(held_item) if npc_defeated?(npc_id)
 
       Array(player_state['encounteredNPCs']).include?(npc_id) &&
-        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type'])
+        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type']) && npc_give_requires_met?(held_item)
     end
     public :npc_room_drop_allowed?
 
@@ -2711,13 +2937,21 @@ module BreakEscape
           # (access model 4.1). They name roles and NPC ids, nothing secret.
           # dustable, dustHint: a PIN door's opt-in to fingerprint-kit dusting and its hint line
           # (neither is secret), so a door pad that opens before its room loads sees them (pin dust R1 M1).
+          # requiresSample (and, only when it is true, biometricMatchThreshold): a biometric door's S10
+          # flag and its match threshold (neither is secret), so the reader's refusal path and its
+          # threshold match the server's. Non-opted doors keep the client default threshold.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
+          end
+          # The threshold travels only with an opted-in lock; every other biometric door keeps the
+          # client's 0.4 default exactly as before S10 (R2 MINOR 1).
+          if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
+            kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.
@@ -3992,6 +4226,16 @@ module BreakEscape
     # credential is read, or nil when the route is open (same answers, same order).
     def typed_route_refusal(info, foothold:, from:, from_given:)
       unreachable = { status: :forbidden, body: { success: false, message: 'PC not reachable' } }
+      # S4b R4 m1: a route that could never be honest (an undeclared foothold, a from= that is no
+      # sign-in PC) at a PC the player cannot reach answers as an invented id
+      dishonest = if from_given && from.is_a?(String) then !route_could_be_honest?({ from: from })
+      elsif foothold && !from_given then !route_could_be_honest?({ foothold: foothold })
+      else false
+      end
+      if dishonest && !login_pc_reachable?(info)
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      end
+
       if from_given
         return credential_login_refusal if foothold || !credentials_declared?
 
@@ -4016,7 +4260,10 @@ module BreakEscape
           return { status: :unprocessable_entity,
                    body: { success: false, message: NetworkAccess::REMOTE_BLOCKED, remoteBlocked: true } }
         end
-      elsif NetworkModel.headless?(info[:object]) || !login_pc_reachable?(info)
+      elsif !login_pc_reachable?(info)
+        # S4b R2 N2: at the keyboard, a PC the player cannot reach answers as an invented id
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      elsif NetworkModel.headless?(info[:object])
         return unreachable
       elsif host_service_off?(info[:object])
         # Off is off at its own keyboard too (q72): nothing is read, nothing counted
@@ -4736,6 +4983,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no uid_only reason for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no uid_only reason, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock.is_a?(Hash) && lock['lockType'] == 'rfid' && self.class.acl_lock?(lock)
@@ -5345,10 +5594,21 @@ module BreakEscape
             return false
           end
 
-          # NPC unlock: Validate NPC has been encountered and has permission to unlock this door
+          # NPC unlock: the NPC must have been met and hold permission for this door (an unlockDoor
+          # mapping or `unlockable`). A room's npcUnlockRequires (a ServerEvidence spec) is the hard
+          # check on top, read for every NPC that can open it (SERVER_TRUST_FIX_PLAN.md S4).
           if method == 'npc'
             npc_id = attempt  # NPC id is passed as 'attempt'
-            return npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+            return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
+
+            # A present key is always read: `null` is malformed and fails closed.
+            return true unless room.key?('npcUnlockRequires')
+
+            spec = room['npcUnlockRequires']
+            return true if BreakEscape::ServerEvidence.met?(self, spec)
+
+            Rails.logger.info "[BreakEscape] npcUnlockRequires unmet for #{target_id}: #{BreakEscape::ServerEvidence.unmet(self, spec).join(', ')}"
+            return false
           end
 
           unless unlock_method_matches_lock?(room['lockType'], method)
@@ -5378,10 +5638,15 @@ module BreakEscape
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # The reader decided the match on the client; a room with requiresSample also needs
+            # a reached, matching sample on the server (server trust S10)
+            is_valid = biometric_sample_passes?(room)
+            Rails.logger.info "[BreakEscape] biometric validation result: #{is_valid}"
+            is_valid
+          when 'bluetooth', 'ble'
             # Client validated these - trust it, now that the method is known to
-            # match the door's lockType
-            # (player had fingerprint, had bluetooth device)
+            # match the door's lockType (player had the bluetooth device)
             Rails.logger.info "[BreakEscape] #{method} validation passed (trusted client)"
             true
           when 'pin', 'password'
@@ -5442,6 +5707,15 @@ module BreakEscape
           return true
         end
 
+        # An object in a locked room the player has not opened is refused as an invented id is
+        # (no feedback either: see the controller). A flag-station reward and an NPC unlock open
+        # objects remotely, each under its own server check, so they are not asked (the
+        # flag_reward branch below asks it itself, for an object with no lock in force).
+        if !%w[npc flag_reward].include?(method) && object_room_unreached?(target_id)
+          Rails.logger.warn "[BreakEscape] Refused unlock of #{target_id} (method=#{method}): its room is not open"
+          return false
+        end
+
         # Find object in all rooms - check id, name, or generated client ID, and recurse into
         # nested container contents (a locked archive sitting inside a pc/desktop container).
         object = resolved_object || find_scenario_object(target_id)
@@ -5475,7 +5749,11 @@ module BreakEscape
           # (in practice a flag lock with no requires), so it is checked against
           # the reward and the claimed flag rather than the lockType.
           if method == 'flag_reward'
-            result = !lock_in_force || flag_reward_unlocks_object?(object)
+            # S4b R1 B1: an unlocked object in a locked room the player has not opened is opened
+            # only by a reward that really targets it; otherwise this answered with its contents
+            # and wrote unlockedObjects for any id named (the remote reward in m07 still passes)
+            reward = flag_reward_unlocks_object?(object)
+            result = object_room_unreached?(target_id) ? reward : (!lock_in_force || reward)
             Rails.logger.info "[BreakEscape] Flag reward unlock validation: result=#{result}"
             return result
           end
@@ -5500,7 +5778,11 @@ module BreakEscape
           when 'rfid'
             return true unless lock_in_force
             return rfid_lock_passes?(object, card_ids)
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # As the door branch: requiresSample needs a reached, matching sample (server trust S10)
+            return true unless lock_in_force
+            return biometric_sample_passes?(object)
+          when 'bluetooth', 'ble'
             # Client validated the unlock - trust it, now that the method is
             # known to match the object's lockType
             return true
@@ -5545,6 +5827,8 @@ module BreakEscape
       return nil if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no pin pips for its objects.
       return nil if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no pips, as for an invented id
+      return nil if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return nil unless lock && lock['lockType'] == 'pin' && lock['requires'].present?
@@ -5559,6 +5843,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no case hint for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no case hint, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock && lock['lockType'] == 'password'
@@ -5689,7 +5975,7 @@ module BreakEscape
 
       given = player_state.is_a?(Hash) ? player_state.dig('npc_given_items', npc['id']) : nil
       Array(given).any? { |g| g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(item, g['type'], g['id'], g['name']) } ||
-        npc_defeated?(npc['id'])
+        (npc_defeated?(npc['id']) && npc_held_item_ko_droppable?(item))
     end
 
     # The scenario copy of every NPC-held container the player can have got: the NPC holds it
@@ -5790,12 +6076,16 @@ module BreakEscape
     end
 
     # F19: an NPC eventMapping with `unlockDoor: "<room_id>"` (or a list) lets that
-    # NPC open the door through the 'npc' unlock path when the mapping fires. The
-    # event fires on the client, so, as with completeTask and setGlobal mappings,
-    # there is no encounter check: the scenario naming the room is the permission.
+    # NPC open the door through the 'npc' unlock path when the mapping fires. Three
+    # layers (SERVER_TRUST_FIX_PLAN.md S4): the mapping is the permission; the
+    # encounter (the NPC's room was served to the player, or a headless email record,
+    # as validate_npc_unlock asks) is the sanity check; the room's npcUnlockRequires,
+    # read in validate_unlock, is the hard check. Every mapping stays: the server
+    # keys mappings by index, and a never-firing one is still the permission.
     def npc_mapping_unlocks_door?(npc_id, room_id)
       npc = find_npc_in_scenario(npc_id)
       return false unless npc
+      return false unless player_state['encounteredNPCs']&.include?(npc_id) || headless_email_npc?(npc_id)
 
       Array(npc['eventMappings']).any? do |mapping|
         mapping.is_a?(Hash) && Array(mapping['unlockDoor']).include?(room_id)
@@ -5856,79 +6146,17 @@ module BreakEscape
       self.class.scenario_npc_records(scenario_data)
     end
 
+    # BreakEscape::NpcRecords holds the list (plain Ruby, shared with ServerEvidence.npc_entries).
     def self.scenario_npc_records(data)
-      return [] unless data.is_a?(Hash)
-
-      room_npcs = []
-      rooms = data['rooms']
-      if rooms.is_a?(Hash)
-        rooms.each_value do |room|
-          next unless room.is_a?(Hash) && room['npcs'].is_a?(Array)
-
-          room['npcs'].each { |npc| room_npcs << npc if npc.is_a?(Hash) }
-        end
-      end
-      room_ids = room_npcs.map { |npc| npc['id'] }
-      room_npcs + headless_npc_records(data).reject { |rec| room_ids.include?(rec['id']) }
+      BreakEscape::NpcRecords.scenario_npc_records(data)
     end
 
-    # Headless NPC records: one per social.characters entry with an emailRecord,
-    # registered with no room and no sprite so mail can reach a character whose
-    # room has not loaded (00 S8, section 9). The record's id is the character's
-    # channels.email; an entry without one has no record. phoneId "mail_only" is
-    # a phone no scenario lists, so the record never shows as a phone contact.
-    HEADLESS_PHONE_ID = 'mail_only'
+    # Headless NPC records: one per social.characters entry with an emailRecord, then the
+    # mailClient contacts with an npc id and an emailRecord (BreakEscape::NpcRecords).
+    HEADLESS_PHONE_ID = BreakEscape::NpcRecords::HEADLESS_PHONE_ID
 
     def self.headless_npc_records(data)
-      social = data.is_a?(Hash) ? data['social'] : nil
-      characters = social.is_a?(Hash) ? social['characters'] : nil
-      characters = {} unless characters.is_a?(Hash)
-
-      characters.filter_map do |_character_id, character|
-        next unless character.is_a?(Hash)
-
-        record = character['emailRecord']
-        record_id = character['channels'].is_a?(Hash) ? character['channels']['email'] : nil
-        next unless record.is_a?(Hash) && record_id.is_a?(String) && !record_id.empty?
-
-        record.merge(
-          'id' => record_id,
-          'displayName' => record['displayName'] || character['displayName'] || record_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end + headless_contact_records(data, characters)
-    end
-
-    # Ink-email correspondents: a social.mailClient.contacts entry with an `npc`
-    # id and an `emailRecord` defines a headless record under that id, with no
-    # social.characters entry. A character's record with the same id wins.
-    def self.headless_contact_records(data, characters)
-      social = data['social']
-      mail_client = social.is_a?(Hash) ? social['mailClient'] : nil
-      contacts = mail_client.is_a?(Hash) ? mail_client['contacts'] : nil
-      return [] unless contacts.is_a?(Array)
-
-      taken = characters.values.filter_map do |ch|
-        ch['channels']['email'] if ch.is_a?(Hash) && ch['emailRecord'].is_a?(Hash) && ch['channels'].is_a?(Hash)
-      end
-      contacts.filter_map do |contact|
-        next unless contact.is_a?(Hash)
-
-        record = contact['emailRecord']
-        npc_id = contact['npc']
-        next unless record.is_a?(Hash) && npc_id.is_a?(String) && !npc_id.empty? && !taken.include?(npc_id)
-
-        taken << npc_id
-        record.merge(
-          'id' => npc_id,
-          'displayName' => record['displayName'] || contact['name'] || npc_id,
-          'npcType' => 'phone',
-          'phoneId' => HEADLESS_PHONE_ID,
-          'itemsHeld' => record['itemsHeld'].is_a?(Array) ? record['itemsHeld'] : []
-        )
-      end
+      BreakEscape::NpcRecords.headless_npc_records(data)
     end
 
     # ==========================================
@@ -6056,6 +6284,15 @@ module BreakEscape
         # Custom tasks are completed via ink tags - no validation needed
       end
 
+      # Server trust S7 (completeRequires, opt-in per task): a client completion waits until a
+      # server record honest play leaves behind is in place (BreakEscape::ServerEvidence). The
+      # refusal is retryable: the client queues the task and re-posts it once the record lands
+      # (the client half). Trusted completions (creditOnPass, deduction, the server's own
+      # credits) bypass. A malformed spec is never met (fail closed; the validator ERRORs it).
+      # Nothing about which record is missing goes back, so the answer is no map for a forger.
+      return evidence_refusal(task_id) if !trusted && task.is_a?(Hash) && task.key?('completeRequires') &&
+                                          !BreakEscape::ServerEvidence.met?(self, task['completeRequires'])
+
       # Capture before any completion side-effects so we can report whether this
       # save is the one that first triggers mission conclusion.
       was_not_concluded_before = mission_concluded_at.nil?
@@ -6067,7 +6304,7 @@ module BreakEscape
       }
 
       # Process onComplete actions
-      process_task_completion(task)
+      process_task_completion(task, trusted: trusted)
 
       # skipsOnComplete: the story closes these tasks as this one completes (trusted skips, from
       # scenario_data only). Before the aim check, so the aim can complete with the gaps.
@@ -6124,8 +6361,9 @@ module BreakEscape
       # Server-completed-only guard (§7, R3 minor 1): skip_task! runs check_aim_completion for any
       # task id the client names, so a tampered skip_task of a credited task would otherwise reach
       # its aim without the server-checked passage. A credited task is never legitimately skipped,
-      # so this refuses outright (no trusted bypass). The guard sits after the already-completed/
-      # skipped branch so an honest re-post of a credited task already completed by the server gets
+      # so this refuses a client skip outright (a trusted caller still bypasses it;
+      # skip_tasks_on_complete! leaves a credited id alone itself). The guard sits after the
+      # already-completed/skipped branch so an honest re-post of a credited task already completed by the server gets
       # the idempotent "Already completed"; a forge targets a not-yet-settled task and still hits
       # the guard here.
       if !trusted && server_completed_only_task_ids.include?(task_id.to_s)
@@ -6134,7 +6372,10 @@ module BreakEscape
 
       # refuseWhenServerGlobal: an untrusted skip of a task closed by a server global is refused
       # (a trusted skip, such as the story's own LOST skip, still runs). requireServerGlobal does not
-      # apply to a skip.
+      # apply to a skip, and nor does completeRequires (server trust S7): scenarios skip on honest
+      # routes (skipTask mappings), and a forged skip earns only its aim's share, inside S2's cap,
+      # never the task's own count. An aim with no concludeRequires.evidence can still be concluded by it;
+      # only a missionConclusion aim that declares concludeRequires.evidence has the conclusion checked separately.
       unless trusted
         key_refusal = task_global_key_refusal(task, skipping: true)
         return { success: false, error: key_refusal } if key_refusal
@@ -6336,7 +6577,7 @@ module BreakEscape
       end
 
       entry = bucket[id] ||= {}
-      return true if %w[active completed].include?(entry['status'])
+      return true if %w[active completed skipped].include?(entry['status'])
 
       entry['status'] = 'active'
       save!
@@ -7644,7 +7885,7 @@ module BreakEscape
             task_state['status']      = 'completed'
             task_state['completedAt'] = Time.current.iso8601
             # process_task_completion expects aimId on the task hash
-            process_task_completion(task.merge('aimId' => aim_id))
+            process_task_completion(task.merge('aimId' => aim_id), trusted: true)
             check_aim_completion(aim_id)
             self.tasks_completed = (self.tasks_completed || 0) + 1 unless task_unscored?(task)
             completed_tasks << task_id
@@ -7816,7 +8057,9 @@ module BreakEscape
     end
 
     # Process task.onComplete actions
-    def process_task_completion(task)
+    # trusted: is required so every caller states it. A completion that came from a client POST
+    # is untrusted and may not write a server-owned global (S6); server paths pass true.
+    def process_task_completion(task, trusted:)
       return unless task['onComplete']
 
       if task['onComplete']['unlockTask']
@@ -7827,7 +8070,7 @@ module BreakEscape
         unlock_objective_aim!(task['onComplete']['unlockAim'])
       end
 
-      apply_task_set_globals!(task)
+      apply_task_set_globals!(task, trusted: trusted)
     end
 
     # task.onComplete.setGlobal, applied here as well as on the client
@@ -7835,7 +8078,7 @@ module BreakEscape
     # client's sync is lost (E3). The values come from the scenario, never the
     # request, and only for globals the scenario declares in globalVariables.
     # The caller saves.
-    def apply_task_set_globals!(task)
+    def apply_task_set_globals!(task, trusted:)
       set_global = task.dig('onComplete', 'setGlobal')
       return unless set_global.is_a?(Hash)
 
@@ -7847,6 +8090,10 @@ module BreakEscape
         name = name.to_s
         if imported_global?(name)
           Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is an imported (read-only) global; not applied"
+          next
+        end
+        if !trusted && server_owned_global_name?(name)
+          Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is server-owned; not applied on an untrusted completion"
           next
         end
         unless declared.key?(name)
@@ -7862,16 +8109,25 @@ module BreakEscape
       end
     end
 
-    # Unlock a task (change status to active)
+    # Unlock a task (change status to active). A skipped task stays skipped, as on the client. A completed task stays completed: setting it back
+    # to active let a second complete_task! count it again in tasks_completed, which raw_score
+    # does not cap (server trust plan section 7, folded into S7). The client's unlockTask moves
+    # only a locked task, so it never reopens a completed one either.
     def unlock_objective_task!(task_id)
-      player_state['objectivesState']['tasks'][task_id] ||= {}
-      player_state['objectivesState']['tasks'][task_id]['status'] = 'active'
+      entry = player_state['objectivesState']['tasks'][task_id] ||= {}
+      return if %w[completed skipped].include?(entry['status'])
+
+      entry['status'] = 'active'
     end
 
-    # Unlock an aim (change status to active)
+    # Unlock an aim (change status to active). A completed aim stays completed: reopening it let
+    # check_aim_completion complete it a second time and add another objectives_completed, which
+    # raw_score does not cap (server trust S7 review R1). The client's unlockAim moves only a locked aim.
     def unlock_objective_aim!(aim_id)
-      player_state['objectivesState']['aims'][aim_id] ||= {}
-      player_state['objectivesState']['aims'][aim_id]['status'] = 'active'
+      entry = player_state['objectivesState']['aims'][aim_id] ||= {}
+      return if entry['status'] == 'completed'
+
+      entry['status'] = 'active'
     end
 
     # E-A1 task keys (cult penalty plan section 7), all opt-in and read from scenario_data only.
@@ -7900,6 +8156,12 @@ module BreakEscape
       nil
     end
 
+    # The complete_task! answer while a task's completeRequires is unmet (server trust S7).
+    def evidence_refusal(task_id)
+      Rails.logger.info "[BreakEscape] completeRequires unmet for task #{task_id}"
+      { success: false, error: 'Not yet', reason: 'evidence', retryable: true }
+    end
+
     def task_unscored?(task)
       task.is_a?(Hash) && task['scored'] == false
     end
@@ -7913,6 +8175,8 @@ module BreakEscape
       skipped = []
       ids.each do |id|
         next if id == task['taskId'].to_s
+        # a credited (server-completed-only) task is never skipped, trusted or not (skip_task! says so)
+        next if server_completed_only_task_ids.include?(id)
 
         result = skip_task!(id, trusted: true)
         skipped << id if result[:success] && result[:status] == 'skipped' && !result.key?(:message)
@@ -8042,6 +8306,52 @@ module BreakEscape
       obj.is_a?(Hash) && obj['id'].present? && second_step_ids.include?(obj['id'].to_s) && !step_object_open?(obj)
     end
 
+    # Server trust S8 (review R2 m2): every key a client reader shows as an item's content (a note's
+    # text, a file's content, their variants). One list drives the strip below, the add answer's
+    # `released` fields and the validator's warning (BreakEscape::ServerEvidence::GATED_TEXT_KEYS).
+    GATED_TEXT_KEYS = BreakEscape::ServerEvidence::GATED_TEXT_KEYS
+
+    # The released fields of a stored copy of a gated item (review R2 M1), or nil when it has none.
+    def self.released_text_fields(stored_item)
+      return nil unless stored_item.is_a?(Hash)
+
+      fields = stored_item.slice(*GATED_TEXT_KEYS)
+      fields.empty? ? nil : fields
+    end
+
+    # Server trust S8 (review R1 m6): an NPC itemsHeld note whose giveRequires is unmet ships without
+    # its text, or a forged client reads what the gate withholds. koDrop entries ship as authored (a
+    # KO releases them, on a holder that can be knocked out). The text comes with the entry once the evidence is on record and the room or
+    # NPC is served again. Copies only: this runs on the filtered client copy.
+    # Review R2 m5: the spec itself never ships; the client copy carries `giveRequires: true` (a
+    # filtered copy is filtered again harmlessly: true is left as it is).
+    # Review R4 m1: koDrop releases an entry only when its holder can be knocked out. A phone NPC, a
+    # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
+    # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
+    def npc_can_be_knocked_out?(holder)
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+    end
+
+    def ignore_ko_drop_unless_ko_able!(item, ko_able:)
+      item.delete('koDrop') if !ko_able && item.is_a?(Hash) && item.key?('giveRequires')
+    end
+
+    def strip_gated_item_text!(obj)
+      return unless obj.key?('giveRequires') && obj['giveRequires'] != true
+
+      unmet = obj['koDrop'] != true && !npc_give_requires_met?(obj)
+      withheld = unmet ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
+      withheld.each { |k| obj.delete(k) }
+      obj['textWithheld'] = true unless withheld.empty?
+      # Review R3 m1: a gated container's contents carry their own text, so they stay home too. The
+      # honest open is GET /container (npc_container_released?), once the give has been recorded.
+      if unmet && obj.key?('contents')
+        obj.delete('contents')
+        obj['hasContents'] = true
+      end
+      obj['giveRequires'] = true
+    end
+
     def filter_requires_and_contents_recursive(obj)
       case obj
       when Hash
@@ -8054,6 +8364,7 @@ module BreakEscape
         # Every authored capture secret, at any depth (an object's triggerOnInteract, an NPC's
         # usePayload and eventMappings, a held item's actions): served by GET /capture_secrets
         strip_capture_secrets!(obj)
+        strip_gated_item_text!(obj)
 
         # Remove 'requires' for exploitable lock types (key/pin/password)
         # Keep it for biometric/bluetooth/rfid since they reference collectible items, not answers
@@ -8163,7 +8474,10 @@ module BreakEscape
           filter_requires_and_contents_recursive(n)
         end
         obj['tableItems']&.each { |t| filter_requires_and_contents_recursive(t) }
-        obj['itemsHeld']&.each { |i| filter_requires_and_contents_recursive(i) }
+        obj['itemsHeld']&.each do |i|
+          ignore_ko_drop_unless_ko_able!(i, ko_able: npc_can_be_knocked_out?(obj))
+          filter_requires_and_contents_recursive(i)
+        end
         # Unlocked containers keep their contents in the room payload.
         obj['contents'].each { |c| filter_requires_and_contents_recursive(c) } if obj['contents'].is_a?(Array)
 
@@ -8263,6 +8577,14 @@ module BreakEscape
 
         # `awareness` picks the preset prompt habit when none is authored (MfaModel.prompt_habit)
         record.delete('awareness')
+        # S8 review R3 M1: a held entry ships as a room NPC's does (gate spec out, withheld text
+        # out, lock answers out), by the same filter.
+        if record['itemsHeld'].is_a?(Array)
+          record['itemsHeld'].each do |i|
+            ignore_ko_drop_unless_ko_able!(i, ko_able: false) # a headless record has no body to knock out
+            filter_requires_and_contents_recursive(i)
+          end
+        end
         next unless record.key?('habits')
 
         habits = record['habits']
@@ -8812,7 +9134,41 @@ module BreakEscape
         missing << "global:#{var}" unless player_state.dig('globalVariables', var) == true
       end
 
+      # Server trust S1: records only the server writes (rooms, flags, sign-ins, server-credited
+      # tasks). Opt-in per scenario; ServerEvidence fails closed on a malformed spec.
+      if requires.key?('evidence')
+        missing.concat(BreakEscape::ServerEvidence.unmet(self, requires['evidence']).map { |m| "evidence:#{m}" })
+      end
+
       missing
+    end
+
+    # The concludeRequires.evidence of the scenario's missionConclusion aim, or nil (server trust S1).
+    def conclusion_evidence_spec
+      self.class.conclusion_evidence_spec_in(scenario_data.is_a?(Hash) ? scenario_data['objectives'] : nil)
+    end
+
+    # From an aim list (the bulk score path plucks only scenario_data->'objectives').
+    def self.conclusion_evidence_spec_in(objectives)
+      aim = Array(objectives).find { |a| a.is_a?(Hash) && a['missionConclusion'] }
+      requires = aim.is_a?(Hash) ? aim['concludeRequires'] : nil
+      return nil unless requires.is_a?(Hash) && requires.key?('evidence')
+
+      # Any key present gates the score, even a blank or malformed value: unmet_conclude_requirements
+      # refuses such a spec for good (ServerEvidence fails closed), so the cap must hold as well.
+      spec = requires['evidence']
+      spec.nil? ? {} : spec
+    end
+
+    # Server trust S2: true while the scenario declares concludeRequires.evidence and the server
+    # has not accepted the conclusion. The score is then held at ScoreBreakdown::PRE_CONCLUSION_CAP.
+    # Runs inside complete_task!, which the viaPass credit reaches from sync_state's narrow row
+    # (no scenario_data column), so the record is made whole first; never read the attribute bare.
+    def conclusion_gated?
+      ensure_scenario_data_loaded!
+      return false if mission_concluded_at.present?
+
+      !conclusion_evidence_spec.nil?
     end
 
     # Check if flag was already submitted

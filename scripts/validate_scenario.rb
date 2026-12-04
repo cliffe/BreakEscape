@@ -43,6 +43,7 @@ require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
 require_relative '../lib/break_escape/format_upgrade'
 require_relative '../lib/break_escape/declared_grants'
+require_relative '../lib/break_escape/server_evidence'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/capture_model'
 require_relative '../lib/break_escape/credential_model'
@@ -52,6 +53,7 @@ require_relative '../lib/break_escape/npc_habits/clues'
 require_relative 'validate_npc_habits'
 require_relative '../lib/break_escape/access_work'
 require_relative '../lib/break_escape/owner_claim'
+require_relative '../lib/break_escape/server_evidence'
 require_relative 'validate_access_work'
 require_relative 'validate_office_life'
 
@@ -2911,6 +2913,36 @@ def check_npc_held_containers(json_data)
   issues
 end
 
+# An NPC-held container with no 'locked' key reaches the client as a key-locked container:
+# unlock-system.js reads `isLocked = lockRequirements.locked !== false` and defaults lockType to
+# 'key', so the player cannot open it. The server adds `locked` to nothing it serves from itemsHeld
+# (game.rb only sets it false for unlockedObjects in room objects), so this holds with or without
+# giveRequires. Walks itemsHeld and nested contents at any depth.
+def check_npc_held_locked_key(json_data)
+  issues = []
+  npcs = []
+  (json_data['rooms'] || {}).each do |room_id, room|
+    Array(room.is_a?(Hash) ? room['npcs'] : nil).each { |n| npcs << [n, "rooms/#{room_id}/npcs"] if n.is_a?(Hash) }
+  end
+  Array(json_data['npcs']).each { |n| npcs << [n, 'npcs'] if n.is_a?(Hash) }
+  walk = lambda do |item, path, npc_id|
+    return unless item.is_a?(Hash)
+
+    container = (item['contents'].is_a?(Array) && !item['contents'].empty?) || NPC_CONTAINER_TYPES.include?(item['type'])
+    if container && !item.key?('locked')
+      gated = item['giveRequires'] ? ' (it has giveRequires, but that only gates the hand-over)' : ''
+      issues << "⚠️ WARNING: '#{path}'#{item['name'] ? " (#{item['name']})" : ''} is a container NPC '#{npc_id}' carries " \
+                "with no 'locked' key#{gated}. The client treats a missing 'locked' as locked and defaults the lock to a key, " \
+                "so the player cannot open it. Add \"locked\": false, or a real lock (locked: true with lockType and requires)."
+    end
+    Array(item['contents']).each_with_index { |c, i| walk.call(c, "#{path}/contents[#{i}]", npc_id) }
+  end
+  npcs.each do |npc, where|
+    Array(npc['itemsHeld']).each_with_index { |item, i| walk.call(item, "#{where}/#{npc['id']}/itemsHeld[#{i}]", npc['id']) }
+  end
+  issues
+end
+
 # ─────────────────────────────────────────────────────────────
 # Patrol legs the re-target timer cuts short, and lockpick catches that name a lock
 # the NPC can't see being picked (m02 Val and Gary).
@@ -4062,10 +4094,22 @@ def check_common_issues(json_data, valid_item_types = nil)
                   "\"concludeRequires\": {}."
       end
     else
-      unknown_keys = conclude_requires.keys - %w[tasksCompleted globals]
+      unknown_keys = conclude_requires.keys - %w[tasksCompleted globals evidence]
       if unknown_keys.any?
         issues << "❌ ERROR: #{aim_path} concludeRequires has unknown key(s): #{unknown_keys.join(', ')}. " \
-                  "Only 'tasksCompleted' and 'globals' are read by the server."
+                  "Only 'tasksCompleted', 'globals' and 'evidence' are read by the server."
+      end
+
+      # Server trust S1: records only the server writes (BreakEscape::ServerEvidence, plan section 3).
+      if conclude_requires.key?('evidence')
+        owned = scenario_server_owned_globals(json_data)
+        completed_only = scenario_server_completed_only_tasks(json_data)
+        BreakEscape::ServerEvidence.validate(conclude_requires['evidence'], json_data,
+                                             server_owned_globals: owned,
+                                             server_completed_only_tasks: completed_only).each do |issue|
+          mark = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+          issues << "#{mark}: #{aim_path} concludeRequires.evidence #{issue[:message]}"
+        end
       end
 
       Array(conclude_requires['tasksCompleted']).each do |task_id|
@@ -4088,11 +4132,24 @@ def check_common_issues(json_data, valid_item_types = nil)
       # what stranded a finished m02 run in in_progress forever.
       story_gate_tasks = Array(conclude_requires['tasksCompleted']) - flag_task_ids
       if story_gate_tasks.any?
+        # Server trust S1: name the ones a client can complete on its own say
+        owned_proc = scenario_server_owned_globals(json_data).method(:include?)
+        completed_only = scenario_server_completed_only_tasks(json_data)
+        client_completable = story_gate_tasks.select do |tid|
+          task = BreakEscape::ServerEvidence.find_task(json_data, tid)
+          task && !BreakEscape::ServerEvidence.server_checked_task?(task, json_data, completed_only, owned_proc)
+        end
+        note = if client_completable.any?
+                 " #{client_completable.join(', ')}: client-completable; use concludeRequires.evidence to " \
+                   'gate on a server record.'
+        else
+                 ''
+        end
         issues << "⚠️ WARNING: #{aim_path} concludeRequires.tasksCompleted names non-flag task(s): " \
                   "#{story_gate_tasks.join(', ')}. A hard block should cover the large technical " \
                   "achievements only. Leave story tasks out of the gate: they are already scored " \
                   "proportionally, and a story task with one completion route becomes an unannounced " \
-                  "dead end here, with no way for the player to know why the credits never came."
+                  "dead end here, with no way for the player to know why the credits never came.#{note}"
       end
 
       missing_flag_tasks = flag_task_ids - Array(conclude_requires['tasksCompleted'])
@@ -7719,16 +7776,663 @@ DOOR_ENTRY_LOCK_FIELDS = %w[locked lockType keyPins key_pins difficulty lockedHi
 # carry_over_server_owned_globals_test, which guards that the two literals agree.
 GATED_SERVER_OWNED_GLOBALS = %w[se_captures].freeze
 
-# True when the scenario defines any rfid_cloner object anywhere (nested contents included). This
-# mirrors Game#scenario_has_rfid_cloner?, the runtime split proxy for "a requires card is obtainable".
-def scenario_contains_rfid_cloner?(node)
-  case node
-  when Array then node.any? { |n| scenario_contains_rfid_cloner?(n) }
-  when Hash
-    return true if node['type'] == 'rfid_cloner'
-    node.each_value.any? { |v| scenario_contains_rfid_cloner?(v) }
-  else
-    false
+# Server trust S1: the scenario's server-owned globals, the same union Game#client_unwritable_global_names
+# holds (worn with pp_disguise, imported, creditOnPass, deduction, doom, lure and the named constant),
+# which server_owned_global_name?, sync and the S6 setGlobal guard all read. The validator cannot load
+# the Rails concerns that hold the deduction, doom and lure lists, so it derives them here;
+# test/unit/server_evidence_drift_test.rb asserts this equals the Game union on every deployed and
+# fixture scenario, so the two cannot drift. Game's union also holds the fade globals of cells the
+# player has earned (deduction_earned_fade_global_names); none is earned when a game starts, so a
+# static set has none, and the drift test compares against a game at creation.
+def scenario_server_owned_globals(json_data)
+  return Set.new unless json_data.is_a?(Hash)
+
+  worn = BreakEscape::WearableModel.worn_globals(json_data)
+  # pp_disguise joins the worn globals when the scenario has any (Game#wearable_read_only_globals).
+  names = worn + (worn.empty? ? [] : %w[pp_disguise])
+  # Game imports only what resolve_imported_globals writes: an entry with a String `from` and a
+  # non-empty name (CarryOver.import_name gives nil for `completed: ""`). A server-owned name is
+  # dropped there but stays in the set through GATED_SERVER_OWNED_GLOBALS below.
+  names += Array(json_data['importGlobals']).filter_map do |e|
+    name = carry_over_import_name(e)
+    name if e['from'].is_a?(String) && name.is_a?(String) && !name.empty?
+  end
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  rooms.each_value do |room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each do |door|
+      credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+      next unless credit.is_a?(Hash)
+
+      credit.each_value do |block|
+        set = block.is_a?(Hash) ? block['setGlobal'] : nil
+        names += set.keys.map(&:to_s) if set.is_a?(Hash)
+      end
+    end
+  end
+  names += ValidateSocial::Deduction.server_owned_names(json_data)[0]
+  names += validator_doom_global_names(json_data)
+  names += validator_lure_global_names(json_data)
+  names += GATED_SERVER_OWNED_GLOBALS
+  names.map(&:to_s).to_set
+end
+
+# Mirrors Game.completed_only_task_ids_in: creditOnPass.completeTask, deduction and doom task targets.
+def scenario_server_completed_only_tasks(json_data)
+  return [] unless json_data.is_a?(Hash)
+
+  ids = []
+  rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+  rooms.each_value do |room|
+    next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+    room['doors'].each do |door|
+      credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+      next unless credit.is_a?(Hash)
+
+      credit.each_value do |block|
+        task = block.is_a?(Hash) ? block['completeTask'] : nil
+        ids << task.to_s if task.is_a?(String) && !task.empty?
+      end
+    end
+  end
+  ids += ValidateSocial::Deduction.server_owned_names(json_data)[1]
+  ids += validator_doom_thresholds(json_data).flat_map do |t|
+    Array(t['actions']).grep(Hash).select { |a| a['type'] == 'complete_task' }.map { |a| a['taskId'].to_s }
+  end
+  ids.reject(&:empty?).uniq.sort
+end
+
+# Game.doom_config_in + doom_thresholds_in: the switched-on doom block's thresholds, sorted.
+def validator_doom_thresholds(json_data)
+  cfg = json_data.is_a?(Hash) ? json_data['doom'] : nil
+  return [] unless cfg.is_a?(Hash) && cfg['max'].is_a?(Integer) && cfg['max'].positive?
+
+  list = cfg['thresholds'].is_a?(Array) ? cfg['thresholds'].grep(Hash) : []
+  list.select { |t| t['id'].is_a?(String) && t['at'].is_a?(Integer) }.sort_by { |t| t['at'] }
+end
+
+# Game.doom_global_names_in: doom_level, each threshold's doom_threshold_<id> and its set_global keys.
+def validator_doom_global_names(json_data)
+  cfg = json_data.is_a?(Hash) ? json_data['doom'] : nil
+  return [] unless cfg.is_a?(Hash) && cfg['max'].is_a?(Integer) && cfg['max'].positive?
+
+  names = ['doom_level']
+  validator_doom_thresholds(json_data).each do |t|
+    names << "doom_threshold_#{t['id']}"
+    Array(t['actions']).grep(Hash).each do |a|
+      names << a['key'].to_s if a['type'] == 'set_global' && a['key'].is_a?(String) && !a['key'].empty?
+    end
+  end
+  names.uniq.sort
+end
+
+# Game.lure_global_names_in: a serverJudge phish target's outcome.setGlobal names.
+def validator_lure_global_names(json_data)
+  targets = json_data.is_a?(Hash) && json_data['social'].is_a?(Hash) ? json_data['social']['phishTargets'] : nil
+  Array(targets).flat_map do |t|
+    next [] unless t.is_a?(Hash) && t['serverJudge'] == true
+
+    sets = t['outcome'].is_a?(Hash) ? t['outcome']['setGlobal'] : nil
+    sets.is_a?(Hash) ? sets.keys.grep(String) : []
+  end.uniq.sort
+end
+
+# True when a room object (or its nested contents) is an rfid_cloner: the runtime split proxy for
+# "a requires card is obtainable". Game#scenario_has_rfid_cloner? calls the same helper, so an
+# rfid_cloner held only by an NPC or in the start kit does not split here either.
+def scenario_contains_rfid_cloner?(json_data)
+  BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(json_data)
+end
+
+# True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+, or a
+# task leaf whose task is unlock_room/enter_room with that targetRoom (the room is never unlocked
+# by an NPC, so the task is never met either). +scenario+ resolves the task leaves.
+def npc_unlock_spec_names_room?(node, room_id, scenario = nil)
+  case node[0]
+  when :all, :any then node[1].any? { |kid| npc_unlock_spec_names_room?(kid, room_id, scenario) }
+  when :leaf
+    values = Array(node[2]).map(&:to_s)
+    return values.include?(room_id) if %w[roomUnlocked roomReached].include?(node[1])
+    return false unless node[1] == 'task' && scenario
+
+    values.any? do |id|
+      task = BreakEscape::ServerEvidence.find_task(scenario, id)
+      task && %w[unlock_room enter_room].include?(task['type']) && task['targetRoom'].to_s == room_id
+    end
+  else false
+  end
+end
+
+# SERVER_TRUST_FIX_PLAN.md S4: a room's npcUnlockRequires is a ServerEvidence spec that Game#validate_unlock
+# reads on the 'npc' path (an unlockDoor mapping or an NPC's `unlockable`). A bad spec is an ERROR (it is
+# never met, so the NPC's door would never open); a key on a room no NPC path can open is never read.
+def check_npc_unlock_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  rooms_with_key = json_data['rooms'].select { |_id, room| room.is_a?(Hash) && room.key?('npcUnlockRequires') }
+  return issues if rooms_with_key.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  npc_targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data)
+  rooms_with_key.each do |room_id, room|
+    at = "rooms/#{room_id}/npcUnlockRequires"
+    BreakEscape::ServerEvidence.validate(room['npcUnlockRequires'], json_data,
+                                             server_owned_globals: owned,
+                                             server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}: #{issue[:message]}"
+    end
+    unless room['locked'] == true
+      issues << "⚠️ WARNING: #{at}: room '#{room_id}' is not locked, so its doors open on any POST and the key is never read."
+    end
+    parsed = BreakEscape::ServerEvidence.parse(room['npcUnlockRequires'])
+    if parsed && npc_unlock_spec_names_room?(parsed, room_id.to_s, json_data)
+      issues << "❌ ERROR: #{at}: the spec names its own room '#{room_id}' (roomUnlocked/roomReached, or a task that unlocks or enters it), so the NPC can never open it."
+    end
+    unless npc_targets.include?(room_id.to_s)
+      issues << "⚠️ WARNING: #{at}: no NPC unlockDoor mapping or `unlockable` names '#{room_id}', so the key is never read."
+    end
+  end
+  issues
+end
+
+# SERVER_TRUST_FIX_PLAN.md S10: requiresSample on a biometric lock (room or object). Game#validate_unlock
+# then needs a reached print of a `requires` owner, read from a node with that fingerprintOwner. ERROR when
+# the key is not boolean, sits on a lock that is not biometric, or no `requires` owner has such a node
+# (nothing could ever pass); WARNING for each owner without one (that owner can never pass). Keys that
+# start with "_" are author notes and are skipped on both sides.
+def check_biometric_requires_sample(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  # The server's own walk and rule (Game#fingerprint_node_room): a print node counts only when it sits
+  # under rooms/<id>/..., in startItemsInInventory, or in a top-level NPC that has a roomId. A print
+  # reachable only through a phone NPC or a roomless NPC can never be reached, so it is not an owner here.
+  locks = []
+  owners = Set.new
+  owner_keys = Hash.new { |h, k| h[k] = [] } # owner => key paths of every counted print node
+  BreakEscape::AuthorNotes.each_live(json_data, BreakEscape::ScenarioSchema.root) do |node, _snode, keys|
+    next unless node.is_a?(Hash)
+
+    at = keys.each_with_object(+'') { |k, acc| acc << (k.is_a?(Integer) ? "[#{k}]" : "#{acc.empty? ? '' : '/'}#{k}") }
+    locks << [node, at, keys.dup] if node.key?('requiresSample')
+    next unless node['fingerprintOwner'].is_a?(String)
+
+    reachable =
+      case keys.first
+      when 'rooms', 'startItemsInInventory' then true
+      when 'npcs'
+        npc = keys[1].is_a?(Integer) ? Array(json_data['npcs'])[keys[1]] : nil
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String)
+      else false
+      end
+    next unless reachable
+
+    owners << node['fingerprintOwner']
+    owner_keys[node['fingerprintOwner']] << keys.dup
+  end
+
+  # Ways to open a room that never reach a sample check (R2 MINOR 4): an NPC unlock, a flag reward
+  # or action unlock_door, a prop_door workaround, a gate openFor on a door into the room.
+  npc_targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data)
+  reward_targets = Set.new
+  prop_doors = Set.new
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['type'] == 'unlock_door'
+        t = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first
+        reward_targets << t.to_s if t
+      end
+      prop_doors << node['door'].to_s if node['do'] == 'prop_door' && node['door'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  gated = Set.new
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each_value do |room|
+    next unless room.is_a?(Hash)
+
+    Array(room['doors']).each do |door|
+      next unless door.is_a?(Hash) && door['gate'].is_a?(Hash) && !Array(door['gate']['openFor']).empty?
+
+      gated << door['connectedRoom'].to_s
+    end
+  end
+
+  locks.each do |lock, path, lock_keys|
+    at = "#{path}/requiresSample"
+    value = lock['requiresSample']
+    unless [true, false].include?(value)
+      issues << "❌ ERROR: #{at}: must be true or false (got #{value.inspect})."
+      next
+    end
+    next unless value
+
+    unless lock['lockType'] == 'biometric'
+      issues << "❌ ERROR: #{at}: set on a lock whose lockType is #{lock['lockType'].inspect}, not biometric; the server reads it only on a biometric unlock."
+      next
+    end
+    required = Array(lock['requires']).select { |o| o.is_a?(String) }
+    missing = required.reject { |o| owners.include?(o) }
+    if required.empty? || missing.size == required.size
+      issues << "❌ ERROR: #{at}: no `requires` owner (#{required.join(', ')}) has a node with a matching fingerprintOwner, so no lift could ever pass."
+      next
+    end
+    missing.each do |o|
+      issues << "⚠️ WARNING: #{at}: no node has fingerprintOwner '#{o}', so that owner can never pass requiresSample (the lock opens on the others' prints)."
+    end
+    # A door lock's print inside the room it locks is never counted (the server needs the room reached).
+    if lock_keys.size == 2 && lock_keys.first == 'rooms'
+      counted = (required - missing).flat_map { |o| owner_keys[o] }
+      if counted.all? { |k| k.first(2) == lock_keys }
+        issues << "❌ ERROR: #{at}: every print for #{(required - missing).join(', ')} sits inside room '#{lock_keys[1]}' itself, which the server counts only once that room is reached, so the lock can never pass."
+        next
+      end
+      room_id = lock_keys[1].to_s
+      {
+        'an NPC unlockDoor mapping or `unlockable`' => npc_targets.include?(room_id),
+        'an unlock_door flag reward or action' => reward_targets.include?(room_id),
+        'a prop_door workaround' => prop_doors.include?(room_id),
+        'a door gate openFor' => gated.include?(room_id)
+      }.each do |via, hit|
+        issues << "⚠️ WARNING: #{at}: room '#{room_id}' is opened by #{via}, which opens without a sample (requiresSample is not checked on that route)." if hit
+      end
+    end
+  end
+  issues
+end
+
+# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
+# forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
+# { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
+def all_npc_event_mappings(json_data)
+  out = []
+  holders = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    Array(room['npcs']).each_with_index { |npc, i| holders << [npc, "rooms/#{room_id}/npcs[#{i}]"] }
+  end
+  %w[npcs phoneNPCs].each do |key|
+    Array(json_data[key]).each_with_index { |npc, i| holders << [npc, "#{key}[#{i}]"] }
+  end
+  holders.each do |npc, path|
+    next unless npc.is_a?(Hash)
+
+    maps = npc['eventMappings']
+    if maps.is_a?(Hash)
+      maps.each_with_index do |(pattern, cfg), idx|
+        next unless cfg.is_a?(Hash)
+
+        out << [{ 'eventPattern' => pattern }.merge(cfg), "#{path}/eventMappings[#{idx}]"]
+      end
+    elsif maps.is_a?(Array)
+      maps.each_with_index { |m, idx| out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
+    end
+  end
+  out
+end
+
+# Reconcile-shaped Array mappings on holders that are not an NPC the client registers (an object, a
+# room, a door...). npcManager never fires them and the reload reconcile never reads them.
+def non_npc_event_mappings(json_data)
+  npc_maps = all_npc_event_mappings(json_data).map { |m, _| m.object_id }
+  out = []
+  walk = lambda do |node, path, depth|
+    return if depth > 12
+
+    case node
+    when Hash
+      if node['eventMappings'].is_a?(Array)
+        node['eventMappings'].each_with_index do |m, i|
+          out << [m, "#{path}/eventMappings[#{i}]"] if m.is_a?(Hash) && !npc_maps.include?(m.object_id)
+        end
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}", depth + 1) if v.is_a?(Hash) || v.is_a?(Array) }
+    when Array
+      node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]", depth + 1) if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '', 0)
+  out
+end
+
+# The client's reload reconcile re-posts a gated task from exactly this mapping shape (plan S7): an
+# eventPattern global_variable_changed:<name> with condition `value === true` whose completeTask names it.
+def reconcile_mapping?(mapping, task_id)
+  pattern = mapping['eventPattern'].to_s
+  return false unless pattern.start_with?('global_variable_changed:') && pattern.length > 'global_variable_changed:'.length
+  return false unless Array(mapping['completeTask']).map(&:to_s).include?(task_id)
+
+  mapping['condition'].to_s.gsub(/\s+/, '') == 'value===true'
+end
+
+# True when the client saves this mapping's fire to the server (npc-manager: once/maxTriggers and it opens no
+# conversation, minigame or ring), so the reload reconcile can require the saved fire. Keep in step with
+# objectives-manager.js _gatedTaskTriggers.
+def reconcile_mapping_persisted?(mapping)
+  limited = [mapping['onceOnly'], mapping['once'], mapping['maxTriggers']].any? { |v| v && v != 0 }
+  limited && !mapping['conversationMode'] && !mapping['openMinigame'] && !mapping['ring']
+end
+
+# SERVER_TRUST_FIX_PLAN.md S7: a task's completeRequires is a ServerEvidence spec that Game#complete_task!
+# reads on every untrusted completion, refusing with a retryable "Not yet" until it is met. A bad spec is an
+# ERROR (never met: the task could never be completed by the client). A gated task needs a reconcile
+# mapping, or a refusal lost with the client's in-memory queue (a reload) would never be retried.
+def check_task_complete_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['objectives'].is_a?(Array)
+
+  gated = []
+  json_data['objectives'].each do |aim|
+    next unless aim.is_a?(Hash)
+
+    Array(aim['tasks']).each { |t| gated << [aim, t] if t.is_a?(Hash) && t.key?('completeRequires') }
+  end
+  return issues if gated.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  owned_proc = owned.method(:include?)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  mappings = all_npc_event_mappings(json_data)
+  flag_objects = []
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
+    next unless room.is_a?(Hash)
+
+    stack = Array(room['objects']).map { |o| [o, "rooms/#{room_id}"] }
+    until stack.empty?
+      obj, at = stack.pop
+      next unless obj.is_a?(Hash)
+
+      flag_objects << [obj, at] if obj['lockType'].to_s == 'flag' && obj['completesTask'].is_a?(String)
+      Array(obj['contents']).each { |c| stack << [c, at] }
+    end
+  end
+
+  gated.each do |aim, task|
+    id = task['taskId'].to_s
+    at = "objectives/#{aim['aimId']}/tasks/#{id}/completeRequires"
+    spec = task['completeRequires']
+    BreakEscape::ServerEvidence.validate(spec, json_data, server_owned_globals: owned,
+                                                          server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}: #{issue[:message]}"
+    end
+
+    parsed = BreakEscape::ServerEvidence.parse(spec)
+    if parsed && spec_names_task?(parsed, id)
+      issues << "❌ ERROR: #{at}: the spec names its own task '#{id}', so the client can never complete it."
+    end
+
+    keys = %w[requireServerGlobal refuseWhenServerGlobal].select { |k| task[k].is_a?(String) && !task[k].strip.empty? }
+    if keys.any?
+      issues << "⚠️ WARNING: #{at}: the task also carries #{keys.join(' and ')}. Two refusals with different retry " \
+                "behaviour: 'Not available yet' is not retried, completeRequires' 'Not yet' is."
+    end
+
+    if completed_only.map(&:to_s).include?(id)
+      issues << "⚠️ WARNING: #{at}: '#{id}' completes only through the server's own credit (creditOnPass or a " \
+                'server list), which bypasses completeRequires, so the key is never read.'
+    elsif BreakEscape::ServerEvidence.server_checked_task?(task, json_data, completed_only, owned_proc)
+      issues << "⚠️ WARNING: #{at}: '#{id}' is a #{task['type']} task the server already checks; completeRequires " \
+                'adds a second refusal on top of that check.'
+    end
+
+    unless mappings.any? { |m, _| reconcile_mapping?(m, id) }
+      near = mappings.select do |m, _|
+        m['eventPattern'].to_s.start_with?('global_variable_changed:') && Array(m['completeTask']).map(&:to_s).include?(id)
+      end
+      stray = non_npc_event_mappings(json_data).select { |m, _| reconcile_mapping?(m, id) }
+      detail = if stray.any?
+                 " #{stray.map(&:last).join(', ')} has the right shape but is not on an NPC; only an NPC's " \
+                   'eventMappings (room NPCs, npcs, phoneNPCs) is fired and reconciled.'
+      elsif near.any?
+                 " #{near.map(&:last).join(', ')} completes it on a global but without the condition `value === true`, " \
+                   'which is the shape the reconcile reads.'
+      else
+                 ''
+      end
+      issues << "❌ ERROR: #{at}: no eventMapping `global_variable_changed:<name>` with condition `value === true` " \
+                "completes '#{id}'. A refusal lost on reload would then never be retried.#{detail}"
+    end
+
+    reconcilers = mappings.select { |m, _| reconcile_mapping?(m, id) }
+    if reconcilers.any? && reconcilers.all? { |m, _| m['endingCheck'] == true }
+      issues << "⚠️ WARNING: #{at}: every mapping that completes '#{id}' (#{reconcilers.map(&:last).join(', ')}) carries " \
+                'endingCheck. After a reload the reconcile skips one while a saved hold names it and leaves the rest to ' \
+                'the held ending, so the completion waits on the player answering the ending question. Add a plain ' \
+                'mapping if the task must complete without that.'
+    end
+    mappings.each do |m, where|
+      next unless Array(m['completeTask']).map(&:to_s).include?(id)
+      next unless m['delayMs'].is_a?(Numeric) && m['delayMs'] > 0
+
+      if reconcile_mapping?(m, id) && m['endingCheck'] == true
+        issues << if reconcile_mapping_persisted?(m)
+                    "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']} and carries " \
+                      'endingCheck. A reload while the delay runs leaves the fire unsaved (count 0), and the reload ' \
+                      'reconcile never posts it: the completion waits on the held ending question being answered.'
+        else
+                    "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']} and carries " \
+                      'endingCheck, and its fire is not saved. A reload during the delay loses that completion: the ' \
+                      'reconcile never takes the delayed shortcut for an endingCheck mapping.'
+        end
+      elsif reconcile_mapping?(m, id)
+        issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}. A reload while " \
+                  'the delay runs can leave the fire unsaved, and the reload reconcile then posts the completion at once, ' \
+                  'ignoring the delay.'
+      else
+        issues << "⚠️ WARNING: #{at}: mapping #{where} completes '#{id}' after delayMs #{m['delayMs']}, and is not " \
+                  'reconcile-shaped (only global_variable_changed:<name> with `value === true` is reconciled). A reload ' \
+                  'during the delay loses that completion.'
+      end
+    end
+
+    flag_objects.each do |obj, room_at|
+      next unless obj['completesTask'] == id
+
+      issues << "⚠️ WARNING: #{at}: flag-locked object '#{obj['id']}' (#{room_at}) completes '#{id}' on the server " \
+                'with trusted: false; a completeRequires refusal there opens the object, leaves the task undone and ' \
+                'is not sent back for a retry.'
+    end
+  end
+  issues
+end
+
+# SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH): an NPC itemsHeld entry's giveRequires is a
+# ServerEvidence spec the server must find met before the NPC hands the item over (a give or a
+# pickpocket); koDrop: true lets a KO drop it anyway. A bad spec is an ERROR (never met: the NPC never
+# gives it). A takeable world copy or start-kit copy of a gated item bypasses the gate: an ERROR, and
+# the pair stays (never remove it; raise it with the mission's owner).
+def check_npc_give_requires(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
+
+  entries = []
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    Array(npc['itemsHeld']).each_with_index do |item, i|
+      next unless item.is_a?(Hash) && (item.key?('giveRequires') || item.key?('koDrop'))
+
+      entries << [npc, item, "#{entry[:room] ? "rooms/#{entry[:room]}/npcs" : 'headless'}/#{npc['id']}/itemsHeld[#{i}]"]
+    end
+  end
+  issues.concat(npc_give_requires_misplaced(json_data))
+  return issues if entries.empty?
+
+  owned = scenario_server_owned_globals(json_data)
+  completed_only = scenario_server_completed_only_tasks(json_data)
+  world = BreakEscape::ServerEvidence.object_entries(json_data).select { |e| e[:object]['takeable'] == true }
+  start_kit = Array(json_data['startItemsInInventory']).grep(Hash)
+  grants = BreakEscape::DeclaredGrants.for(json_data)
+  entries.each do |npc, item, at|
+    if item.key?('koDrop') && ![true, false].include?(item['koDrop'])
+      issues << "❌ ERROR: #{at}/koDrop: must be true or false."
+    end
+    unless item.key?('giveRequires')
+      issues << "⚠️ WARNING: #{at}/koDrop: the entry has no giveRequires, so koDrop is never read (it drops on a KO anyway)."
+      next
+    end
+
+    if item['koDrop'] == true && (npc['koImmune'] == true || npc['npcType'] == 'phone' || at.start_with?('headless'))
+      issues << "❌ ERROR: #{at}/koDrop: #{npc['id']} cannot be knocked out (koImmune, a phone NPC or a headless record), so koDrop never releases the entry. " \
+                'The server ignores the flag on such a holder and withholds the entry as any gated entry; remove koDrop.'
+    end
+    # Review R3 n1: only text a reader shows as the item's content is worth the author's attention. A
+    # plain examine line (observations, its variants) is withheld too but comes back with the item, so
+    # a keycard that only has `observations` raises nothing.
+    reader_keys = BreakEscape::ServerEvidence::GATED_TEXT_KEYS - %w[observations observationVariants]
+    content_keys = reader_keys.select { |k| item.key?(k) }
+    Array(item['contents']).grep(Hash).each { |c| content_keys |= reader_keys.select { |k| c.key?(k) }.map { |k| "contents/#{k}" } }
+    if !content_keys.empty? && item['koDrop'] == true
+      issues << "⚠️ WARNING: #{at}/giveRequires: #{content_keys.join('/')} of a gated #{item['type']} with koDrop: true is NOT withheld. " \
+                'A koDrop entry ships its text and contents with the room from mission start, because a KO releases it; the give gate ' \
+                'still holds for an honest give, but the text does not wait for it.'
+    elsif !content_keys.empty?
+      issues << "⚠️ WARNING: #{at}/giveRequires: #{content_keys.join('/')} of a gated #{item['type']} is withheld from the client until the gate " \
+                'is met (a gated container ships no contents at all; GET /container serves them once the give is recorded); the add answer ' \
+                'returns the text (`released`) once the server accepts the give, so a reader that is handed the item by a give, a ' \
+                'drop or a pickpocket shows it. A reader that opens the NPC record before the give sees none.'
+    end
+    if BreakEscape::ServerEvidence.holding_ids(item).empty?
+      issues << "⚠️ WARNING: #{at}/giveRequires: the entry has no id or opens_lock, so copies of it cannot be checked."
+    end
+    if item['type'] == 'notepad'
+      issues << "⚠️ WARNING: #{at}/giveRequires: a notepad is always allowed on add, so the gate is never asked."
+    end
+
+    spec = item['giveRequires']
+    BreakEscape::ServerEvidence.validate(spec, json_data, server_owned_globals: owned,
+                                                          server_completed_only_tasks: completed_only).each do |issue|
+      prefix = issue[:level] == :error ? '❌ ERROR' : '⚠️ WARNING'
+      issues << "#{prefix}: #{at}/giveRequires: #{issue[:message]}"
+    end
+
+    ids = BreakEscape::ServerEvidence.holding_ids(item)
+    parsed = BreakEscape::ServerEvidence.parse(spec)
+    if parsed && !(spec_leaf_values(parsed, 'holding') & ids).empty?
+      issues << "❌ ERROR: #{at}/giveRequires: the spec asks the player to hold the item it gates, so #{npc['id']} never gives it."
+    end
+    next if ids.empty?
+
+    # Review R2 m1: an ERROR only when the identities collide (the same id, or the same type and name), since a
+    # forged add stores the matching entry; a pair that only shares opens_lock reaches the lock another way
+    # but never hands over this entry, so it is a WARNING.
+    flag = lambda do |other, what, error_text|
+      shared = BreakEscape::ServerEvidence.holding_ids(other) & ids
+      next if shared.empty?
+
+      if npc_give_identity_collides?(item, other)
+        issues << "❌ ERROR: #{at}/giveRequires: #{what} has the same id (#{shared.join('/')}), #{error_text}"
+      else
+        issues << "⚠️ WARNING: #{at}/giveRequires: #{what} opens the same lock (#{shared.join('/')}) but is a different item; " \
+                  'the lock is also available ungated, so this gate protects only this copy.'
+      end
+    end
+    world.each do |e|
+      flag.call(e[:object], "a takeable object in rooms/#{e[:room]}",
+                'so a take of the world copy bypasses the gate. Keep the pair; resolve it with the mission owner.')
+    end
+    start_kit.each { |sk| flag.call(sk, 'startItemsInInventory', 'so the start kit bypasses the gate.') }
+
+    # Other copies of the same identity that reach the player without the NPC branch's gate.
+    grants.each do |g|
+      flag.call(g['item'], "a declared grant (#{g['path']})",
+                'and an add with no source NPC matches the grant first, so it bypasses the gate. ' \
+                'Keep the pair; resolve it with the mission owner.')
+    end
+    npc_item_copies(json_data).each do |copy|
+      next if copy[:item].equal?(item) || (BreakEscape::ServerEvidence.holding_ids(copy[:item]) & ids).empty?
+      next if copy[:item]['giveRequires'] == spec && copy[:via].nil?
+
+      kind = if copy[:via] then "the contents of the NPC-held container #{copy[:via]}"
+      elsif copy[:item]['flagRewards'] then 'a flag station'
+      else 'another NPC entry without the same giveRequires'
+      end
+      flag.call(copy[:item], "#{kind} (#{copy[:at]})",
+                'so it hands the item over without this gate. Keep the pair; resolve it with the mission owner.')
+    end
+  end
+  issues
+end
+
+# Review R2 m1: two items collide when both have ids and the ids match, else when type and name match
+# (find_npc_held_item matches an id-less entry by name).
+def npc_give_identity_collides?(first, second)
+  if first['id'].is_a?(String) && !first['id'].empty? && second['id'].is_a?(String) && !second['id'].empty?
+    return first['id'] == second['id']
+  end
+
+  first['type'] == second['type'] && !first['name'].to_s.empty? && first['name'] == second['name']
+end
+
+# giveRequires and koDrop are read only on a room or headless NPC's own itemsHeld entry (a record
+# with an id in rooms.*.npcs or a headless emailRecord). Anywhere else they are ignored, so an
+# author who believes a world object or a nested entry is gated is wrong.
+def npc_give_requires_misplaced(json_data)
+  issues = []
+  keys = %w[giveRequires koDrop]
+  BreakEscape::ServerEvidence.object_entries(json_data).each do |e|
+    found = keys.select { |k| e[:object].key?(k) }
+    next if found.empty?
+
+    issues << "⚠️ WARNING: rooms/#{e[:room]}/objects '#{e[:object]['id'] || e[:object]['name']}': #{found.join('/')} is only read on an NPC itemsHeld entry; " \
+              'on a room object it gates nothing.'
+  end
+  npc_item_copies(json_data).each do |copy|
+    next unless copy[:via]
+
+    found = keys.select { |k| copy[:item].key?(k) }
+    issues << "⚠️ WARNING: #{copy[:at]}: #{found.join('/')} on a nested contents entry is ignored; only a top-level itemsHeld entry is gated." unless found.empty?
+  end
+  [json_data['npcs'], json_data['phoneNPCs']].each do |list|
+    Array(list).grep(Hash).each do |npc|
+      Array(npc['itemsHeld']).grep(Hash).each_with_index do |held, i|
+        found = keys.select { |k| held.key?(k) }
+        issues << "⚠️ WARNING: npcs/#{npc['id']}/itemsHeld[#{i}]: #{found.join('/')} on a top-level npcs record is ignored; the server reads room NPC and headless records only." unless found.empty?
+      end
+    end
+  end
+  issues
+end
+
+# Every NPC itemsHeld entry in the scenario, and every entry nested in one's contents:
+# [{ item:, at:, via: container id or nil }]. Used to find other copies of a gated item.
+def npc_item_copies(json_data)
+  out = []
+  walk = lambda do |list, at, via|
+    Array(list).grep(Hash).each_with_index do |held, i|
+      out << { item: held, at: "#{at}[#{i}]", via: via }
+      walk.call(held['contents'], "#{at}[#{i}]/contents", via || held['id'].to_s)
+    end
+  end
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    where = "#{entry[:room] ? "rooms/#{entry[:room]}/npcs" : 'headless'}/#{npc['id']}/itemsHeld"
+    walk.call(npc['itemsHeld'], where, nil)
+  end
+  out
+end
+
+# Every value of one kind anywhere in a parsed ServerEvidence tree.
+def spec_leaf_values(tree, kind)
+  return (tree[1] == kind ? tree[2].map(&:to_s) : []) if tree[0] == :leaf
+
+  tree[1].flat_map { |kid| spec_leaf_values(kid, kind) }
+end
+
+# True when a parsed ServerEvidence tree has a task leaf naming +task_id+.
+def spec_names_task?(node, task_id)
+  case node[0]
+  when :all, :any then node[1].any? { |kid| spec_names_task?(kid, task_id) }
+  when :leaf then node[1] == 'task' && Array(node[2]).map(&:to_s).include?(task_id)
+  else false
   end
 end
 
@@ -7748,11 +8452,6 @@ def check_gated_door_credit(json_data)
       task_types[t['taskId'].to_s] = t['type'].to_s if t.is_a?(Hash) && t['taskId']
     end
   end
-
-  # Globals a client sync_state cannot write (mirrors Game#server_owned_global_name?): worn-costume
-  # globals, imported globals, the creditOnPass credit globals, and the runtime server-owned names.
-  worn = BreakEscape::WearableModel.worn_globals(json_data)
-  imported = Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) }
 
   # The runtime serverCompletedOnly set (mirrors Game.completed_only_task_ids_in): every task named
   # by any door gate's creditOnPass.completeTask, independent of openFor or whether the gate splits.
@@ -7797,8 +8496,11 @@ def check_gated_door_credit(json_data)
 
   # Deduction plan §5.14 "Mirrors" (P10-C2a): a case's server-written globals (Game#server_owned_global_name?) and
   # its solved and complete_task tasks (Game.completed_only_task_ids_in); none without social.deduction.
-  ded_globals, ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)
-  server_owned = (worn + imported + credit_globals.to_a + GATED_SERVER_OWNED_GLOBALS + ded_globals).to_set
+  ded_tasks = ValidateSocial::Deduction.server_owned_names(json_data)[1]
+  # Globals a client sync_state cannot write: the full Game#client_unwritable_global_names union (worn
+  # with pp_disguise, imported, creditOnPass, deduction, doom, lure, named), the set the drift test
+  # checks against Game.
+  server_owned = scenario_server_owned_globals(json_data)
   has_cloner = scenario_contains_rfid_cloner?(json_data)
 
   split_rooms = {}  # connected_room -> open_for set (only splitting gates)
@@ -9745,6 +10447,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
+  run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }
   run.call('check_npc_patrol_and_catch_locks') { check_npc_patrol_and_catch_locks(json_data, repo_root) }
   run.call('check_give_item_collectible') { check_give_item_collectible(json_data) }
   run.call('check_interaction_warnings') { check_interaction_warnings(json_data) }
@@ -9770,6 +10473,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_credentials') { check_credentials(json_data) }
   run.call('check_cracking') { check_cracking(json_data) }
   run.call('check_gated_door_credit') { check_gated_door_credit(json_data) }
+  run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
+  run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
+  run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
+  run.call('check_npc_give_requires') { check_npc_give_requires(json_data) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }

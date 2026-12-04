@@ -2507,6 +2507,7 @@
         "hiddenTextLabel": {"type": "string", "description": "Overrides the reveal button label (default 'Show hidden text')"},
         "slots": {"type": "array", "items": {"$ref": "#/definitions/socialTemplateSlot"}, "maxItems": 2},
         "urgency": {"type": "string", "enum": ["low", "medium", "high"]},
+        "urgencyFlag": {"type": "string", "description": "The red-flag line when this template's urgency is what pushes the message above the target's urgency.advisoryMax. The highest-urgency chosen template (pretext, then ask) that carries one speaks, so the meter only ever describes wording the player chose. Absent: the target's factorStrings.urgencyCalibrated.redFlag"},
         "flags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true, "description": "P5-8: channel tells this wording carries (e.g. secrecy_or_bypass, borrowed_authority). Added to the send's tells, so the flip, the replayed defend card and the composer's red-flag meter all name them"},
         "implies": {
           "type": "array",
@@ -2534,6 +2535,7 @@
         "role": {"type": "string"},
         "character": {"type": "string"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
+        "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
         "redFlagMeter": {"type": "boolean"},
         "subjects": {
           "type": "array",
@@ -4203,6 +4205,7 @@
             "drillRecapHeading": {"type": "string", "description": "batch-10 (E17 B2): the heading over the debrief's sort-drill recap of cards placed in a wrong bin; default 'Cards to look at again'"},
             "sandboxRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of wrong everyday choices; default Choices worth a second look"},
             "sandboxRecapMove": {"type": "string", "description": "batch-11: line per recapped choice; {chosen} and {right} placeholders"},
+            "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
             "flipHeading": {"type": "string"},
@@ -4261,7 +4264,11 @@
               "properties": {
                 "intro": {"type": "string"}, "progress": {"type": "string"}, "legend": {"type": "string"},
                 "empty": {"type": "string"}, "next": {"type": "string"}, "finish": {"type": "string"},
-                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"}
+                "pickPrompt": {"type": "string", "description": "batch-10 (E15 B1): the line shown while the next/finish button is disabled, so pressing it with nothing picked is not silent; default 'Choose an option to continue.'"},
+                "check": {"type": "string", "description": "ca19 (mistake.reveal): the button that checks a beat; default 'Check'"},
+                "better": {"type": "string", "description": "ca19 (mistake.reveal): the line after a half-shut or open pick; {label} is the approved option's label; default 'Better: {label}'"},
+                "markShut": {"type": "string"}, "markPartly": {"type": "string"}, "markOpen": {"type": "string"},
+                "tally": {"type": "string", "description": "ca19 (mistake.reveal): the count after the last beat, and the debrief's count line; {shut}, {partly}, {open}"}
               },
               "patternProperties": {"^_": {}},
               "additionalProperties": false
@@ -4276,6 +4283,8 @@
             "reportedPct": {"type": "string", "description": "The stored-reopen summary line 'Reported {pct}% of the phish' ({pct} is the percentage). Hidden when the set has no phish at all. For a non-phishing set (batch-6 C3). batch-8: the defend set's resultCopy.reportedPct wins over this and also covers the reopened result card; prefer setting it there so both read the same"},
             "weakestTell": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when one skill was missed most ({names} is the skill, {counts} is 'caught X of Y'; default 'The tell most often missed: {names} ({counts}).'). For a non-phishing set where 'tell' reads as phishing jargon"},
             "weakestTells": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when skills tied ({names} is the joined list, {counts} is 'caught X of Y'; default 'The tells most often missed: {names} ({counts} each).'). For a non-phishing set where 'tells' reads as phishing jargon"},
+            "weakestUnnamed": {"type": "string", "description": "R8: the debrief's weakest-skill line when every miss was a tick skipped on an item whose call was right ({names}, {counts} is 'named X of Y'; default 'Your call was right, but you did not name this tell: {names} ({counts}).')"},
+            "weakestUnnameds": {"type": "string", "description": "R8: the plural form of weakestUnnamed when skills tie ({counts} each)"},
             "stepAway": {"type": "string", "description": "EC1: the step-away panel's line; default 'Go and see how a case like this plays out here. It takes about 20 seconds, and your place on the kiosk is saved.'"},
             "stepAwayHeading": {"type": "string", "description": "EC1: the step-away panel's heading; default 'Before the debrief'"},
             "stepAwayWaiting": {"type": "string", "description": "E3: the post-defend beat's line while its doneGlobal has not landed (default \"Still out there. Go back to it, or press I'm done out there when you've finished.\")"},
@@ -4406,9 +4415,10 @@
         },
         "mistake": {
           "type": "object",
-          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat, flipBeat is a beat, absent on a defendOnly shell",
+          "description": "ENG-04: the consequence stage of a consequence-flip episode (E11, E15, E16, E19, E20). The learner makes a few everyday choices in a sandbox (the consequence-sandbox scene), unscored; the flip then runs as a montage (flip.mode). Linted by awareness.rb: exactly one safe option per beat (with reveal: at least one, and exactly one approvedRoute), flipBeat is a beat, absent on a defendOnly shell",
           "required": ["beats", "flipBeat"],
           "properties": {
+            "reveal": {"type": "string", "enum": ["perBeat"], "description": "ca19: opt in to a check after each beat showing a mark, a reason and the better option, then a count after the last beat. Never scored"},
             "scored": {"type": "boolean", "description": "Always false; the sandbox is never scored"},
             "beats": {
               "type": "array",
@@ -4434,8 +4444,10 @@
                       "properties": {
                         "id": {"type": "string"},
                         "label": {"type": "string"},
-                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat"},
-                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"}
+                        "safe": {"type": "boolean", "description": "True for the approved route; exactly one per beat, or with mistake.reveal at least one (every shut option), exactly one of them approvedRoute"},
+                        "approvedRoute": {"type": "boolean", "description": "Marks the single modelled best move (a safe option)"},
+                        "mark": {"type": "string", "enum": ["shut", "partly", "open"], "description": "ca19 (mistake.reveal): how shut the door is; shut if and only if safe"},
+                        "why": {"type": "string", "description": "ca19 (mistake.reveal): one or two sentences shown after the check: the mechanism, nothing the learner has not seen"}
                       },
                       "patternProperties": {"^_": {}},
                       "additionalProperties": false
@@ -5311,6 +5323,11 @@
               "type": "array",
               "items": { "type": "string" },
               "description": "Global variables that must be true. Client-reported, so the weaker form -- use for story state, not for gating technical work."
+            },
+            "evidence": {
+              "type": ["object", "array"],
+              "x-id-map": false,
+              "description": "SERVER_TRUST_FIX_PLAN.md S1/S3, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before it accepts the conclusion. Same grammar as a task's completeRequires: one kind key ({ \"roomUnlocked\": \"vault\" }), a list (all), or { \"anyOf\": [...] }. While unmet, POST /conclude refuses and the score is held at 99. Every listed record must be on every honest route."
             }
           },
           "additionalProperties": false
@@ -5400,6 +5417,7 @@
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
+        "completeRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S7, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before a client completion of this task counts. One kind key ({ \"roomUnlocked\": \"store_room\" }, { \"signedIn\": [\"hot_desk_pc\"] }), a list (all), or { \"anyOf\": [...] }. Until it is met POST complete_task answers 422 { error: 'Not yet', reason: 'evidence', retryable: true } and the client queues a retry. Trusted completions (creditOnPass, the /flags credit, server lists) and skips ignore it. Needs a global_variable_changed:<name> eventMapping with condition `value === true` that completes the task, so a reload re-posts it. Use only where the evidence is written before the client trigger fires on every honest route." },
         "skipsOnComplete": { "type": "array", "items": { "type": "string", "x-ref": "task" }, "description": "Opt-in. Task ids the server skips (trusted skips, from the scenario only) as this task completes; the answer returns skippedTasks and the objectives panel mirrors them. Each must be a task in the scenario." },
         "endingCheck": { "type": "boolean", "description": "Opt-in. false: this task never counts as an open optional objective in the 'You have done what the mission needs' warning." },
         "scored": { "type": "boolean", "description": "Opt-in. false: the task is out of total_tasks and never counts in tasks_completed (the score's task share)." },
@@ -5498,6 +5516,11 @@
           "type": "string",
           "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
+        "npcUnlockRequires": {
+          "x-id-map": false,
+          "type": ["object", "array"],
+          "description": "SERVER_TRUST_FIX_PLAN.md S4: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before an NPC (an unlockDoor mapping or `unlockable`) may open this room's door. One kind key ({ \"task\": \"submit_flag_1\" }, { \"roomReached\": \"blast_tunnel\" }, { \"serverGlobal\": { \"name\": n, \"equals\": v } }), a list (all), or { \"anyOf\": [...] }. Refused NPC unlocks answer 422 and the door stays shut and retryable. Needs locked: true."
+        },
         "secondStep": {
           "type": "object",
           "additionalProperties": false,
@@ -5519,6 +5542,7 @@
         "showKeyboard": { "type": "boolean", "description": "Password locks: show the on-screen keyboard on the door pad." },
         "network": { "x-serverOnly": true, "type": "string", "x-ref": "network", "description": "Networks 3.2: the default network (a networks key) for this room's objects; an object's own network wins. Never sent to the browser (deleted from every room payload)." },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "requires": {
           "x-serverOnly": { "unlessLockType": ["biometric", "bluetooth", "rfid"] },
           "oneOf": [
@@ -6660,6 +6684,8 @@
         "id": { "type": "string", "description": "This object's own unique identity, distinct from opens_lock (which names the lock it opens). Used to target this specific object." },
         "name": { "type": "string" },
         "takeable": { "type": "boolean" },
+        "giveRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH), opt-in on an NPC itemsHeld entry: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before the NPC hands this item over, by a give or a pickpocket. One kind key ({ \"npcKo\": \"victoria_sterling\" }, { \"serverGlobal\": \"name\" }, { \"ops\": \"<hostId>.<service>.<weaknessId>\" }, { \"unlocked\": \"<room or object id>\" }), a list (all), or { \"anyOf\": [...] }. Until it is met POST /inventory answers exactly as for an item that is not there, and a KO does not drop the entry (unless koDrop). The client retries a refused give once after any pending KO sync. A takeable world copy of the same id bypasses it (validator ERROR)." },
+        "koDrop": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S8: on a gated NPC itemsHeld entry (giveRequires), true lets a KO drop the item (and the KO'd NPC hand it over) while the gate is unmet. Default false. Ignored without giveRequires." },
         "revealsFacts": { "type": "array", "items": { "type": "string" }, "description": "Bare social.intelFacts ids (no se_intel_ prefix) this item gives its holder as earned facts for the offline cracker." },
         "dispenses": { "type": "boolean", "description": "On a container (a badge printer): when the container is opened (any lock type), the contents go straight into the inventory (each item still checked by the server) instead of opening the container screen. Falls back to the container screen if the hand-over fails, and always for contents that are not takeable or are a notes-family item." },
         "blocksSight": { "type": "boolean", "description": "true: this prop blocks NPC sight like a wall; false: it never does. Unset: tall racks, shelving, cabinets, lockers and vending machines block (npc-sight-occlusion.js)" },
@@ -6881,6 +6907,7 @@
           "description": "How many reference cards the Compare step shows (the lift's owner plus decoys); default from fingerprintDifficulty (easy 2, medium and hard 3)"
         },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "mac": { "type": "string" },
         "canScanBluetooth": { "type": "boolean" },
         "phoneId": { "type": "string" },

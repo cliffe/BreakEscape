@@ -1,0 +1,128 @@
+{
+ "gid": "16113",
+ "tag": "g6",
+ "choices": {},
+ "steps": [
+  {
+   "name": "twin-no-sandbox",
+   "pass": true,
+   "text": "Objectives | ◆ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | 2 | Defend | 3 | Debrief | Quayholt Insurance | You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, some is a program or a page trying to get you to open a door, and one is a colleague whose screen has just locked. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine a"
+  },
+  {
+   "name": "debrief-tally",
+   "pass": null,
+   "tallyEl": "",
+   "hasAfternoon": false
+  }
+ ],
+ "errs": [],
+ "texts": [
+  {
+   "label": "boot",
+   "text": "Objectives | ◆ | Sort the desk inbox"
+  },
+  {
+   "label": "stage-0-episode-runner",
+   "text": "Objectives | ◆ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | 2 | Defend | 3 | Debrief | Quayholt Insurance | You're on a training day at Quayholt Insurance. You're covering a desk inbox this afternoon. Some of what turns up is ordinary, some is a program or a page trying to get you to open a door, and one is a colleague whose screen has just locked. Sort it, and report or check anything that doesn't sit right. Reporting when you're unsure is always fine and never marked down. No real malware runs here. | Training day at Quayholt Insurance. In scope: the desk inbox. | Start"
+  },
+  {
+   "label": "stage-1-episode-runner",
+   "text": "Objectives | ◆ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Defend | 3 | Debrief | Defend | Take the desk inbox one item at a time and decide what to do with each. A program, a file or an app that wants to run or wants your access can do whatever you can do, so if you didn't expect it, don't open the door: report it. There's no clock on you here. | Open the inbox"
+  },
+  {
+   "label": "stage-2-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | 2 Sort | 3 Review | 4 Result | × | Inbox check: 6 messages | You're covering a Quayholt desk inbox this afternoon. For each item, choose Trust, Report, Delete or Verify (check it yourself through a route you already trust, like ringing the service desk or Anjali on a number you already hold), then tick what you noticed. A program, a file or an app that wants to run or wants your access can do whatever you can do, so if you didn't expect it, don't open the door. Reporting when you're unsure is always fine and never marked down. A message telling you about an incident is one to report to security, not only to answer. | Trust | This is real. I'd open it or act on it. | Report | This needs reporting. Send it to security. | Delete | This is junk. Bin it. | Verify | I would check this by ringing a number I already hold. | Right call is most of the score; naming what you noticed is the rest. | You'll get feedback after each message. | Trust locks your answer straight away. The other answers ask what you noticed. | Your answers are saved as you go, so a reload picks up where you left off. | Start"
+  },
+  {
+   "label": "stage-3-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 0 of 6 sorted | Problems reported or checked: 0 | Unread. | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Unread. | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Unread. | Leo Brennan | 14:05 | Help, my screen's locked | Unread. | Fernside Catering | 14:40 | Credit note 0423 | Unread. | Quayholt IT Support | 15:10 | Action needed: allow the required update | Unread. | Quayholt device management | 15:30 | Updates installed: restart within a day | Select a message to read it."
+  },
+  {
+   "label": "stage-4-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 1 of 6 sorted | Problems reported or checked: 1 | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Reported | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Unread. | Leo Brennan | 14:05 | Help, my screen's locked | Unread. | Fernside Catering | 14:40 | Credit note 0423 | Unread. | Quayholt IT Support | 15:10 | Action needed: allow the required update | Unread. | Quayholt device management | 15:30 | Updates installed: restart within a day | Finish setting up Quayholt Files | From | Quayholt Apps <apps@quayholt.example> | To | you@quayholt.example | Time | 13:24 | You started setting up Quayholt Files, the file store IT rolled out this week, a moment ago from Quayholt Apps. | To finish, approve access to read and save your files. | Quayholt Apps | Trust | Report | Delete | Verify"
+  },
+  {
+   "label": "stage-5-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 2 of 6 sorted | Problems reported or checked: 1 | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Reported | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Reported | Leo Brennan | 14:05 | Help, my screen's locked | Unread. | Fernside Catering | 14:40 | Credit note 0423 | Unread. | Quayholt IT Support | 15:10 | Action needed: allow the required update | Unread. | Quayholt device management | 15:30 | Updates installed: restart within a day | Help, my screen's locked | From | Leo Brennan <leo.brennan@quayholt.example> | To | you@quayholt.example | Time | 14:05 | My screen's gone to a message saying all my files are encrypted, there's a countdown, and a 'Contact support' button wanting payment. What do I do?! | Leo | Trust | Report | Delete | Verify"
+  },
+  {
+   "label": "stage-6-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 3 of 6 sorted | Problems reported or checked: 2 | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Reported | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Reported | Leo Brennan | 14:05 | Help, my screen's locked | Reported | Fernside Catering | 14:40 | Credit note 0423 | Unread. | Quayholt IT Support | 15:10 | Action needed: allow the required update | Unread. | Quayholt device management | 15:30 | Updates installed: restart within a day | Credit note 0423 | From | Fernside Catering <accounts@fernside-invoices.example> | To | you@quayholt.example | Time | 14:40 | Credit-note-0423.xlsm | (spreadsheet attachment) | Credit note 0423 attached. | The document is protected. Click Enable content at the top to view it. | Fernside Catering, Accounts | Trust | Report | Delete | Verify"
+  },
+  {
+   "label": "stage-7-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 4 of 6 sorted | Problems reported or checked: 3 | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Reported | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Reported | Leo Brennan | 14:05 | Help, my screen's locked | Reported | Fernside Catering | 14:40 | Credit note 0423 | Reported | Quayholt IT Support | 15:10 | Action needed: allow the required update | Unread. | Quayholt device management | 15:30 | Updates installed: restart within a day | Action needed: allow the required update | From | Quayholt IT Support <support@quayholt-it-support.example> | To | you@quayholt.example | Time | 15:10 | Our security software is wrongly blocking a required update. | Please click Allow when Quayholt Protect warns you, so the update can run. | Quayholt IT Support | Trust | Report | Delete | Verify"
+  },
+  {
+   "label": "stage-8-inbox-triage",
+   "text": "Objectives | ◆ | Sort the desk inbox | The desk inbox | 1 Brief | (done) | 2 Sort | 3 Review | 4 Result | × | 5 of 6 sorted | Problems reported or checked: 4 | Piledocs | 13:20 | Connect Piledocs to your Quayholt account | Reported | Quayholt Apps | 13:24 | Finish setting up Quayholt Files | Reported | Leo Brennan | 14:05 | Help, my screen's locked | Reported | Fernside Catering | 14:40 | Credit note 0423 | Reported | Quayholt IT Support | 15:10 | Action needed: allow the required update | Reported | Quayholt device management | 15:30 | Updates installed: restart within a day | Updates installed: restart within a day | From | Quayholt device management <device-management@quayholt.example> | To | you@quayholt.example | Time | 15:30 | Updates have been installed on your laptop. Restart within a day to finish. | After three days it will restart itself at 19:00. Save your work first. | Quayholt device management | Trust | Report | Delete | Verify"
+  },
+  {
+   "label": "stage-9-episode-runner",
+   "text": "Objectives | ✓ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Defend | (done) | 3 | Debrief | Getting there: a few signs slipped past | 73% | What happened | Any of these can catch a careful person on a busy afternoon. The ones you were caught out by are shown below, with what good looks like. Reporting fast is what limits the harm. | Problems caught: 4 of 4 (4 reported) | Connect Piledocs to your Quayholt account | You chose Report. Reported. That warns everyone else. | Look for: An app you didn't install or start, asking to read your mail or your files (Clicking Allow here hands Piledocs your access to your mail and files, with no password needed, for as long as you leave it connected. You didn't install Piledocs or start this; only ever allow an app you, or IT, set up and trust) | Score for this message: 60 of 100 | Help, my screen's locked | You chose Report. Reported. That warns everyone else. | Look for: A message that your files are locked, with a demand to pay to get them back (A screen saying files are locked, with a countdown and a demand to pay, is ransomware. Get the security team on extension 4444 straight away, from another phone if Leo's is affected; reporting fast is what limits how far it spreads) | Score for this message: 60 of 100 | Credit note 0423 | You chose Report. Reported. That warns everyone else. | Look for: A document that needs you to enable content or switch something on before it will show ('Enable content' switches on the small program (a macro) inside the file, and it runs with your access, able to reach what you can reach. A real document shows up as soon as you open it) | Look for: Sender address doesn't match the display name or a known contact (The sender's address is on fernside-invoices.example, with an added word. Fernside Catering is fernside.example, so this came from a separate domain anyone can register) | Score for this message: 60 of 100 | Action needed: allow the required update | You chose Report. Reported. That warns everyone else. | Look for: A request to allow or override something the security software blocked (Genuine IT never asks you to allow or turn off what the security software blocked; that's how an attacker gets their program to run as you. Leave protection on and allow nothing it blocked) | Look for: Sender address doesn't match the display name or a known contact (The sender's address is on quayholt-it-support.example, with extra words added. Quayholt is quayholt.example, so this came from a separate domain anyone can register) | Score for this message: 60 of 100 | You reported 2 real ones just in case, which is fine when unsure: | ‘Finish setting up Quayholt Files’ (you chose Report). What made it safe: This is the app IT rolled out, and you started it yourself a moment ago from Quayholt Apps, so approving it is right. The tell isn't that a box appeared; it's whether you, or IT, started it. If you're ever not sure a request like this is genuine, a quick check with the service desk is always fine. Reported instead of approved, your Quayholt Files setup stays half-finished until the service desk confirms the step you already started, and your files don't sync across your devices until it's done. | ‘Updates installed: restart within a day’ (you chose Report). What made it safe: This is your device's own update, sent by IT, and acting on it is exactly right: save your work and restart the same day; many fixes only finish after"
+  },
+  {
+   "label": "stage-10-episode-runner",
+   "text": "Objectives | ✓ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Defend | (done) | 3 | Debrief | (done) | Episode finished | You have finished this training. You can close this window. | Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act. | Read the debrief again"
+  }
+ ],
+ "banned": [],
+ "recs": [],
+ "tri": [
+  {
+   "id": "e19_consent_unknown",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true,
+   "answered": 1
+  },
+  {
+   "id": "e19_consent_quayholt_files",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true,
+   "answered": 2
+  },
+  {
+   "id": "e19_ransom_note",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true,
+   "answered": 3
+  },
+  {
+   "id": "e19_enable_content",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true,
+   "answered": 4
+  },
+  {
+   "id": "e19_disable_protection",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true,
+   "answered": 5
+  },
+  {
+   "id": "e19_device_update",
+   "click": true,
+   "how": "verdict",
+   "v": true,
+   "c": true,
+   "next": true
+  }
+ ],
+ "final": "Objectives | ✓ | Sort the desk inbox | Security Awareness | Close with X | × | QUAYHOLT | 1 | Brief | (done) | 2 | Defend | (done) | 3 | Debrief | (done) | Episode finished | You have finished this training. You can close this window. | Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act. | Read the debrief again",
+ "debriefTally": ""
+}

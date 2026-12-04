@@ -34,6 +34,10 @@ VAR cyberchef_guide_offered = false
 VAR cyberchef_guide_hint_given = false
 VAR proftpd_guide_offered = false
 VAR proftpd_guide_hint_given = false
+// Server trust S9: true while HaX still holds a keycard (her one keycard is the relayed workshop copy), synced by the engine.
+VAR has_keycard = false
+VAR relay_card_sent = false // Synced scenario global (S9 recheck): a relay give just ran; cleared by the next room_entered mapping, so a refused give gets its re-ask back
+VAR relay_card_received = false // Synced scenario global: set by the pickup of HaX's relayed card (S9)
 VAR relay_card_cloned = false        // PASS 4: Relay's card copied on the quiet route
 VAR operative_relay_defeated = false
 VAR fingerprint_kit_found = false
@@ -150,6 +154,11 @@ EXTERNAL player_name()
 + {attack_prevented and not mission_complete} [I'm done here. Bring me in.]
     #place_call:extract_call
     -> DONE
+
+// Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
+// with HaX, so ask again from here.
++ {operative_relay_defeated and not relay_card_received and not relay_card_sent and has_keycard} [Relay's card never reached my kit. Can you send it again?]
+    -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
     #place_call:on_anomaly_confirmed
@@ -614,7 +623,25 @@ Albion's grid is someone else's problem now.
 Relay's down. I've pulled her Level 2 number off the reader logs and pushed you a copy. That's the workshop.
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later
 // texts landed under it, so the hub (field guides included) looked gone until
-// the chat was closed and reopened. Straight to the hub instead.
+// the chat was closed and reopened. m04 keeps the hub after the give (a lone "Thanks." menu is the Blind run A
+// problem again), so the re-ask is hidden by a synced "relay just sent" latch. It is a scenario global, so it
+// survives reopen, event calls and reload, and a room_entered mapping clears it once the give has landed or failed.
+#set_global:relay_card_sent:true
+~ relay_card_sent = true
+-> support_hub
+
+// Server trust S9: a re-ask when the first give was refused or lost. One short new line.
+=== resend_relay_card ===
+#speaker:agent_0x99
+// A choice kept from before a reload can outlive the item: say so, and give nothing.
+{not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> support_hub
+}
+#give_item:keycard:relayed_workshop_keycard
+Sending the copy again. Check your kit.
+#set_global:relay_card_sent:true
+~ relay_card_sent = true
 -> support_hub
 
 // ===========================================
@@ -1041,8 +1068,13 @@ Last stretch. Anyone still standing with him goes down first.
     Prove the screens are lying. The dial on the Rack Bank C wall in Hall 1 isn't on their network.
 - not server_room_reached:
     The engineering workshop, off Hall 1. It wants a Level 2 card.
-    {relay_card_cloned or operative_relay_defeated:
+    {
+    - relay_card_cloned or relay_card_received:
         You've got Relay's. Use it on the workshop door.
+    - operative_relay_defeated and not relay_card_sent:
+        Relay's card fell where she did. If it isn't in your kit, ask me for the copy.
+    - operative_relay_defeated:
+        Relay's card fell where she did. If it isn't in your kit, change room and ask me again.
     - else:
         Relay carries one. She walks Hall 2, and Hall 2 opens on any Level 1 card.
     }

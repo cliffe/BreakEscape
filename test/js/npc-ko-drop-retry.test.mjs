@@ -35,7 +35,7 @@ hostile.setRetryWait(async (ms) => { waits.push(ms); });
 const sys = await quiet(() => hostile.initNPCHostileSystem());
 
 const npcs = new Map();
-function setup(id, items, { koSync = [], add = [] } = {}) {
+function setup(id, items, { koSync = [], add = [], koReleased = null } = {}) {
     const calls = [];
     const sprite = () => {
         const s = { x: 0, y: 0, texture: {}, setOrigin() { return s; }, setInteractive() { return s; }, setDepth() { return s; } };
@@ -53,7 +53,7 @@ function setup(id, items, { koSync = [], add = [] } = {}) {
         gameState: { globalVariables: {} },
         RoomStateSync: {
             // Each call takes the next scripted answer; true once the script runs out
-            updateNpcState: async (room, npcId) => { calls.push(['ko', npcId]); return answers.koSync.length ? answers.koSync.shift() : true; },
+            updateNpcState: async (room, npcId) => { calls.push(['ko', npcId]); if (koReleased) npcs.get(npcId).koDropPending = koReleased; return answers.koSync.length ? answers.koSync.shift() : true; },
             addItemToRoom: async (room, item, opts) => { calls.push(['add', item.id, opts.sourceType]); return answers.add.length ? answers.add.shift() : true; }
         }
     });
@@ -166,4 +166,51 @@ test('the KO drop creates the sprite from the held item\'s own sprite', async ()
     window.game.add.sprite = (x, y, tex) => { made.push(tex); return add(x, y, tex); };
     await quiet(async () => { sys.setNPCHostile('tess', true); sys.damageNPC('tess', 10_000); await settle(); });
     assert.deepEqual(made, ['usb_stick_red']);
+});
+
+// Server trust S8, review R1 m1: a gated entry (giveRequires, no koDrop) stays with the NPC on a KO,
+// because the server refuses its room add until the gate is met; koDrop: true drops it as normal.
+test('a KO leaves a gated entry with its NPC and drops the ungated and koDrop ones', async () => {
+    const calls = setup('gina', [
+        { id: 'gated_card', type: 'keycard', name: 'Gated card', giveRequires: { unlocked: 'vault' } },
+        { id: 'forced_card', type: 'keycard', name: 'Forced card', giveRequires: { unlocked: 'vault' }, koDrop: true },
+        { id: 'plain_pick', type: 'lockpick', name: 'Lockpick' }
+    ]);
+    await quiet(async () => { sys.setNPCHostile('gina', true); sys.damageNPC('gina', 10_000); await settle(); });
+    const added = calls.filter(c => c[0] === 'add').map(c => c[1]).sort();
+    assert.deepEqual(added, ['forced_card', 'plain_pick']);
+    assert.deepEqual(npcs.get('gina').itemsHeld.map(i => i.id), ['gated_card'], 'the gated entry is still held');
+});
+
+// Server trust S8, review R2 m3: the KO sync answer names a gated entry whose gate is already met
+// (koReleased, stored as koDropPending by room-state-sync.js), and it drops without a room reload.
+test('a gated entry the KO sync answer releases drops after the KO, and an unmet one stays', async () => {
+    const calls = setup('hal', [
+        { id: 'met_card', type: 'keycard', name: 'Met card', giveRequires: true },
+        { id: 'unmet_card', type: 'keycard', name: 'Unmet card', giveRequires: true },
+        { id: 'plain_pick', type: 'lockpick', name: 'Lockpick' }
+    ], { koReleased: ['met_card'] });
+    await quiet(async () => { sys.setNPCHostile('hal', true); sys.damageNPC('hal', 10_000); await settle(); });
+    const added = calls.filter(c => c[0] === 'add').map(c => c[1]).sort();
+    assert.deepEqual(added, ['met_card', 'plain_pick']);
+    assert.deepEqual(npcs.get('hal').itemsHeld.map(i => i.id), ['unmet_card']);
+    assert.ok(calls.findIndex(c => c[0] === 'ko') < calls.findIndex(c => c[1] === 'met_card'), 'after the KO sync');
+});
+
+test('room-state-sync keeps the ids a KO answer releases as koDropPending on the NPC', async () => {
+    const sync = await import(dataUrl(read('systems/room-state-sync.js')));
+    const saved = { config: window.breakEscapeConfig, doc: globalThis.document, fetch: globalThis.fetch };
+    window.breakEscapeConfig = { gameId: 7 };
+    globalThis.document = { querySelector: () => null };
+    const npc = { id: 'ivy' };
+    window.npcManager = { getNPC: () => npc };
+    globalThis.fetch = async () => ({ status: 200, json: async () => ({ success: true, koReleased: ['ivy_card', 7] }) });
+    try {
+        await quiet(async () => { assert.equal(await sync.updateNpcState('office', 'ivy', { isKO: true }), true); });
+        assert.deepEqual(npc.koDropPending, ['ivy_card']);
+    } finally {
+        window.breakEscapeConfig = saved.config;
+        globalThis.document = saved.doc;
+        globalThis.fetch = saved.fetch;
+    }
 });

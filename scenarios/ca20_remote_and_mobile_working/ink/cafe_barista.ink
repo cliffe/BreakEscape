@@ -22,7 +22,7 @@ VAR ca20_ordered = false
         Kofi Mensah: There you go. Mind, it's hot. #delivery: warm, handing it over
         -> hub
 + [Which Wi-Fi is yours?]
-    Kofi Mensah: Ours is BeanBarrow Guest. You just tick the box, it never asks for a password. #delivery: helpful, matter of fact
+    Kofi Mensah: Ours is BeanBarrow Guest. You just tap Accept and connect, it never asks for a password. #delivery: helpful, matter of fact
     -> hub
 + [There are two BeanBarrow Guests on my list.]
     Kofi Mensah: Two of them? We've only got the one. Anyone can call a network anything, mind. #delivery: surprised, then thoughtful

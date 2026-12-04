@@ -74,6 +74,13 @@ VAR portal_login_found = false // Synced scenario global (2026-11-10): the porta
 VAR server_badge_obtained = false
 VAR patricia_phone_available = false
 VAR door_log_held = false
+// Server trust S9: the engine sets has_<item type> true while HaX still holds an item of that type
+// (phone-chat-conversation.js syncItemsToInk). The relays are gated on the KO record on the server, so a refused or
+// lost give leaves the item with HaX; the hub re-offers it below. The obtained/held globals come from the pickup.
+VAR has_keycard = false
+VAR has_notes = false
+VAR has_id_badge = false
+VAR relay_pass_received = false // Synced scenario global: set by the pickup of HaX's relayed contractor pass (S9)
 VAR owen_office_card_relayed = false // Synced scenario global: HaX has pushed Owen's office spare (set here only)
 VAR recruiter_texted = false
 VAR it_notice_read = false
@@ -117,6 +124,24 @@ VAR confrontation_advice_given = false
 
 === function ashworth_lead()
 ~ return found_ashworth_notice or found_ashworth_vetting
+
+// Server trust S9: an Owen relay copy is still with HaX. The obtained/held globals come from the pickup, so they stay
+// false when a give was refused. The office card also needs torres_suspected, as in on_owen_ko_relay; the door log is
+// skipped once the player has read one.
+=== function owen_relay_missing()
+{ has_keycard and not server_badge_obtained:
+    ~ return true
+}
+{ has_notes and not server_password_obtained:
+    ~ return true
+}
+{ has_keycard and torres_suspected and not office_card_obtained:
+    ~ return true
+}
+{ has_notes and not door_log_held and not found_door_log:
+    ~ return true
+}
+~ return false
 
 === function has_motive()
 ~ return found_medical_bills or found_torres_journal or found_vetting_file
@@ -188,6 +213,13 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 + {final_choice != "" and not mission_complete} [I'm done here. Bring me in.]
     #place_call:extract_call
     -> DONE
+
+// Server trust S9: a relay copy that did not reach the kit (the server refused it, or the page reloaded first).
++ {patricia_ko and not relay_pass_received and has_id_badge} [Patricia's pass never reached my kit. Can you send it again?]
+    -> resend_patricia_pass
+
++ {owen_ko and owen_relay_missing()} [Owen's copies never reached my kit. Can you send them again?]
+    -> resend_owen_relay
 
 + {patricia_ko and not torres_identified} [Patricia's down. I'll give you the name instead.]
     -> name_to_hax
@@ -707,6 +739,50 @@ Owen will get a message "from Security": you can have the office spares and the 
 + {torres_identified} [Understood.]
     #exit_conversation
     -> support_hub
+
+// Server trust S9: re-offers, each item only while HaX still holds it and the player has not got it.
+// One short new line per item (each give tag sits above its own line).
+=== resend_patricia_pass ===
+#speaker:agent_0x99
+// A choice kept from before a reload can outlive the item: say so, and give nothing.
+{not has_id_badge:
+    I've nothing left to send. It's all in your kit.
+    -> resend_done
+}
+#give_item:id_badge:relayed_contractor_pass
+Sending the contractor pass again. Check your kit.
+-> resend_done
+
+=== resend_done ===
++ [Thanks.]
+    #exit_conversation
+    -> support_hub
+
+=== resend_owen_relay ===
+#speaker:agent_0x99
+// A choice kept from before a reload can outlive the item: say so, and give nothing.
+{not owen_relay_missing():
+    I've nothing left to send. It's all in your kit.
+    -> resend_done
+}
+Sending what's missing. Check your kit.
+{has_keycard and not server_badge_obtained:
+    #give_item:keycard:relayed_server_badge
+    Owen's badge copy.
+}
+{has_notes and not server_password_obtained:
+    #give_item:notes:relayed_server_password_note
+    The server-room password note.
+}
+{has_keycard and torres_suspected and not office_card_obtained:
+    #give_item:keycard:relayed_torres_office_card
+    The spare for Torres' office.
+}
+{has_notes and not door_log_held and not found_door_log:
+    #give_item:notes:relayed_door_log
+    The night badge log.
+}
+-> resend_done
 
 // npc_ko:owen_gallagher. His office card and password note now drop on a KO
 // (npc-hostile.js:256-261), but his badge is an rfidCard, not an item. HaX

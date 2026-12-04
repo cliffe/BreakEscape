@@ -1,0 +1,112 @@
+{
+  "scenario_id": "test_npc_give_gates",
+  "scenario_name": "Test: NPC give gates (S8)",
+  "scenario_brief": "TEST: server-trust give gates (S8).\n\nGus holds a note gated on his own knockout. Bea holds a briefcase gated on the visitor slip: pick the slip up from the desk, then ask her for the briefcase. Nothing to win.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "gates",
+      "title": "Collect the gated items",
+      "description": "Each item is withheld by the server until its gate is met.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "get_note", "title": "Get Gus's note", "type": "custom", "status": "active" },
+        { "taskId": "get_case", "title": "Get Bea's briefcase", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Test Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "gus",
+          "displayName": "Gus Moran",
+          "npcType": "person",
+          "position": { "x": 3, "y": 4 },
+          "spriteSheet": "male_office_worker_v2", "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/test_npc_give_gates/ink/gus.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "gus_note",
+              "name": "Gus's patrol note",
+              "takeable": true,
+              "readable": true,
+              "observations": "A folded patrol note.",
+              "text": "PATROL NOTE (test)\n\nGATE-A-OK: this text is released by Gus's own knockout.",
+              "giveRequires": { "npcKo": "gus" }
+            }
+          ]
+        },
+        {
+          "id": "bea",
+          "displayName": "Bea Lindqvist",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_npc_give_gates/ink/bea.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "briefcase",
+              "id": "courier_case",
+              "name": "Courier briefcase",
+              "takeable": true,
+              "locked": false,
+              "observations": "A courier's briefcase.",
+              "giveRequires": { "holding": "visitor_slip" },
+              "contents": [
+                {
+                  "type": "notes",
+                  "id": "case_memo",
+                  "name": "Briefcase memo",
+                  "takeable": true,
+                  "readable": true,
+                  "observations": "A memo from the briefcase.",
+                  "text": "BRIEFCASE MEMO (test)\n\nGATE-B-OK: this memo came out of the gated briefcase."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes", "id": "sign_gates", "name": "Sign: gates", "position": { "x": 5, "y": 1 },
+          "takeable": false, "readable": true, "readDisplay": "gameDisplay", "addToNotes": false,
+          "observations": "What this room proves.",
+          "text": "GATES\n\nA: knock Gus out; his note drops and shows its text.\nB: take the visitor slip from the desk, then ask Bea for the briefcase and open it from the tray."
+        },
+        {
+          "type": "notes", "id": "visitor_slip", "name": "Visitor slip", "position": { "x": 5, "y": 7 },
+          "takeable": true, "readable": true, "addToNotes": false,
+          "observations": "A signed visitor slip.",
+          "text": "VISITOR SLIP (test)\n\nHolding this opens Bea's gate."
+        }
+      ]
+    }
+  }
+}

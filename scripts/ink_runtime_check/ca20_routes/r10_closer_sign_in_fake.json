@@ -1,0 +1,14 @@
+{
+ "globals": {
+  "ca20_wifi_pick": "sign_in_fake",
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": false
+ },
+ "steps": [
+  { "talk": "zainab", "knot": "start" },
+  { "said": ["You picked out the page that wanted"] },
+  { "notSaid": ["You stopped the one that counted"] },
+  { "maxRun": 9 }
+ ]
+}

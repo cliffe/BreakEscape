@@ -58,12 +58,12 @@ module ValidateSocial
       social = json['social'].is_a?(Hash) ? json['social'] : nil
       ded = social && social.key?('deduction') ? social['deduction'] : nil
       boards = boards(ctx)
-      return [] if ded.nil? && boards.empty?
+      return task_keys_without_case(ctx) if ded.nil? && boards.empty?
 
       issues = dl20(ded, boards)
       issues.concat(dl24(boards))
       issues.concat(dl_x10(ctx)) if ded
-      return issues unless ded
+      return issues.concat(task_keys_without_case(ctx)) unless ded
 
       return issues << err('DL1: social.deduction must be an object') unless ded.is_a?(Hash)
 
@@ -892,26 +892,83 @@ module ValidateSocial
     # task in the scenario.
     TASK_SERVER_GLOBAL_KEYS = %w[requireServerGlobal refuseWhenServerGlobal].freeze
 
-    def self.dl33_task_keys(d, server)
+    def self.dl33_task_keys(d, server, no_case: false)
       tasks = Array(d.json['objectives']).flat_map { |aim| aim.is_a?(Hash) ? Array(aim['tasks']) : [] }.grep(Hash)
       ids = tasks.map { |t| t['taskId'] }.to_set
+      credited = Set.new
+      credit_blocks(d.json) { |block| credited << block['completeTask'].to_s if block['completeTask'].is_a?(String) }
+      what = no_case ? "the engine marks server-owned (a door's creditOnPass setGlobal, a doom global, a serverJudge lure's landed global)" : "a server list writes (the case's own globals and the set_global actions in its stakes and onClose)"
       tasks.flat_map do |t|
         out = TASK_SERVER_GLOBAL_KEYS.filter_map do |k|
           next unless t.key?(k)
           next if t[k].is_a?(String) && server.include?(t[k])
 
-          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global a server list writes (the case's own globals and the set_global actions in its stakes and onClose)")
+          err("DL33: task '#{t['taskId']}' #{k} '#{t[k]}' is not a global #{what}")
         end
         if t.key?('skipsOnComplete')
           list = t['skipsOnComplete']
           if list.is_a?(Array) && list.all?(String)
             list.reject { |id| ids.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', which is not a task in the scenario") }
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete names itself") if list.include?(t['taskId'])
+            list.select { |id| credited.include?(id) }.each { |id| out << err("DL33: task '#{t['taskId']}' skipsOnComplete names '#{id}', a task a door's creditOnPass completes; a credited task is never skipped") }
+            # A client can post a manual or custom task's completion, so its trusted skips need a server gate.
+            if %w[manual custom].include?(t['type'] || 'manual') && !(t['requireServerGlobal'].is_a?(String) && server.include?(t['requireServerGlobal']))
+              out << err("DL33: task '#{t['taskId']}' has skipsOnComplete but no requireServerGlobal naming a server-written global; a client could trigger the trusted skips")
+            end
           else
             out << err("DL33: task '#{t['taskId']}' skipsOnComplete must be a list of task ids")
           end
         end
         out
+      end
+    end
+
+    # The task keys apply to any scenario with objectives, not only a deduction case. Without social.deduction
+    # the server-owned set is gathered the way Game#server_owned_global_name? does (less the worn and imported
+    # globals, which no task key names): the engine constant, every door gate's creditOnPass.<route>.setGlobal
+    # (Game.credit_global_names_in), the doom globals (Doom.doom_global_names_in: doom_level, doom_threshold_<id>
+    # and each threshold's set_global key) and a serverJudge lure's outcome.setGlobal (LureSends).
+    def self.task_keys_without_case(ctx)
+      json = ctx.json
+      return [] unless json['objectives'].is_a?(Array)
+
+      d = Struct.new(:json).new(json)
+      dl33_task_keys(d, no_case_server_globals(json), no_case: true)
+    end
+
+    def self.no_case_server_globals(json)
+      server = %w[se_captures]
+      credit_blocks(json) { |block| server.concat(block['setGlobal'].keys.map(&:to_s)) if block['setGlobal'].is_a?(Hash) }
+      doom = json['doom'].is_a?(Hash) ? json['doom'] : nil
+      if doom
+        server << 'doom_level'
+        Array(doom['thresholds']).grep(Hash).each do |t|
+          server << "doom_threshold_#{t['id']}"
+          Array(t['actions']).grep(Hash).each { |a| server << a['key'].to_s if a['type'] == 'set_global' && a['key'].is_a?(String) && !a['key'].empty? }
+        end
+      end
+      social = json['social'].is_a?(Hash) ? json['social'] : {}
+      Array(social['phishTargets']).grep(Hash).each do |t|
+        sets = t.dig('outcome', 'setGlobal') if t['serverJudge'] == true && t['outcome'].is_a?(Hash)
+        server.concat(sets.keys.grep(String)) if sets.is_a?(Hash)
+      end
+      server.to_set
+    end
+
+    # Yields each creditOnPass route block ({setGlobal, completeTask}) of every door gate.
+    def self.credit_blocks(json)
+      rooms = json['rooms']
+      return unless rooms.is_a?(Hash)
+
+      rooms.each_value do |room|
+        next unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+        room['doors'].each do |door|
+          credit = door.is_a?(Hash) && door['gate'].is_a?(Hash) ? door['gate']['creditOnPass'] : nil
+          next unless credit.is_a?(Hash)
+
+          credit.each_value { |block| yield block if block.is_a?(Hash) }
+        end
       end
     end
 
@@ -2736,6 +2793,17 @@ module ValidateSocial
       %w[ded_a_delacroix ded_a_ishikawa ded_a_marsh ded_a_okafor ded_a_venn] => {
         'ded_a_delacroix' => 'clear', 'ded_a_ishikawa' => 'clear', 'ded_a_marsh' => 'guilty',
         'ded_a_okafor' => 'guilty', 'ded_a_venn' => 'clear'
+      },
+      # showcase_deduction_kit, _tamper and _verdicts (showcase scenarios whose openings a start lockpick decides;
+      # known until their cells move behind pickable: false, or the demo keeps the pick as its tool)
+      %w[sc5_contractor sc5_facilities sc5_finance sc5_tech] => {
+        'sc5_finance' => 'guilty', 'sc5_tech' => 'clear'
+      },
+      %w[sc4_choir sc4_scholar sc4_treasurer sc4_verger] => {
+        'sc4_choir' => 'guilty', 'sc4_scholar' => 'clear', 'sc4_treasurer' => 'guilty', 'sc4_verger' => 'clear'
+      },
+      %w[sc2_archivist sc2_caretaker sc2_collector sc2_lecturer] => {
+        'sc2_archivist' => 'clear', 'sc2_caretaker' => 'guilty', 'sc2_collector' => 'guilty', 'sc2_lecturer' => 'clear'
       },
       # test_social_deduction_c (known fixture)
       %w[ded_c_ahmed ded_c_baptiste ded_c_novak] => {

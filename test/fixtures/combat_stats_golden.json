@@ -736,7 +736,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 112,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -754,7 +754,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 112,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -772,7 +772,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -790,7 +790,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -808,7 +808,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -826,7 +826,7 @@
      "chaseSpeed": 100,
      "fleeSpeed": 180,
      "aggroDistance": 192,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -844,7 +844,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -870,7 +870,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -896,7 +896,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -922,7 +922,7 @@
      "chaseSpeed": 110,
      "fleeSpeed": 180,
      "aggroDistance": 96,
-     "chaseRange": 400,
+     "chaseRange": 700,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -950,6 +950,7 @@
     "ded_l_barman",
     "ded_l_handler",
     "ded_l_manifest_fed",
+    "ded_l_netmender",
     "ded_l_secretary",
     "ded_l_secretary_line",
     "ded_l_steward"
@@ -3880,6 +3881,13 @@
     "zed_walker"
    ]
   },
+  "test_npc_give_gates": {
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "gus"
+   ]
+  },
   "test_npc_needs": {
    "hostile": {},
    "defaultNpcs": [
@@ -4145,6 +4153,12 @@
     "test_rf_desk_line",
     "test_rf_handler",
     "test_rf_mender"
+   ]
+  },
+  "test_s7_gated_task": {
+   "hostile": {},
+   "defaultNpcs": [
+    "s7_npc"
    ]
   },
   "test_seating": {

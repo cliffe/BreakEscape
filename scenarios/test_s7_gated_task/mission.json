@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Gated Task (S7)",
+  "description": "Engine trial for server trust S7: a task with completeRequires is refused until the vault door is really unlocked, then the client retry queue (or the reload reconcile) completes it.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "s7_gated_task",
+  "test_objective": "Throw the claim switch before unlocking the vault: the completion is refused and queued. Unlock the vault door (PIN 1234): the queued completion succeeds. After a reload the reconcile completes a task whose trigger global is already true."
+}

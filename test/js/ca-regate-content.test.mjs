@@ -111,10 +111,10 @@ test('ca07: the debrief tells one payment story, and the opening card makes no c
   assert.ok(!/The payment released here/.test(opening));
   assert.ok(!/18,400/.test(opening), 'the Leeds deposit is the attacker-side pretext, not a second debrief payment');
   assert.match(opening, /can be moved on before anyone looks/);
-  // the Ashcarr payment appears once as paid (pay or silent) and once as never leaving (ringback)
+  // the Ashcarr payment appears once as paid (pay or silent) and once as a call that falls apart before any money moves (ringback)
   assert.match(panels.find((m) => m[1] === 'What the call bought')[3], /pay.*silent/);
   assert.equal(panels.find((m) => m[1] === 'Ringing back')[3], "globalVars.kit_ca07_call_choice === 'ringback'");
-  assert.match(panels.find((m) => m[1] === 'Ringing back')[2], /a payment that never left/);
+  assert.match(panels.find((m) => m[1] === 'Ringing back')[2], /before any money moves/);
 });
 
 test('ca07: the "When the voice wins" card points at no card that may not show, and the call is the call-taker\'s (no ambient name in an unconditioned card)', () => {

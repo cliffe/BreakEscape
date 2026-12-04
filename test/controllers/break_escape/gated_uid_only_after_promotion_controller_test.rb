@@ -18,7 +18,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
         scenario: GatedUidScenario.scenario,
-        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby] }.merge(player_state)
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => %w[lobby], 'encounteredNPCs' => %w[len] }.merge(player_state)
       )
     end
 
@@ -31,7 +31,7 @@ module BreakEscape
     # room alone; then the honest clone opens the acceptsUIDOnly safe.
     test 'an honestly cloned UID opens the acceptsUIDOnly safe once the room is promoted' do
       game = build('inventory' => [GatedUidScenario::CLONER.dup, GatedUidScenario::VEST.dup],
-                   'encounteredNPCs' => ['exec'])
+                   'encounteredNPCs' => %w[exec len])
 
       post clone_card_game_url(game), params: { card_id: EXEC, npc_id: 'exec' }, as: :json
       assert_response :success

@@ -486,7 +486,7 @@ export class ObjectivesPanel {
     if (this.footer) {   // (a test's stand-in panel has none)
       this.footer.innerHTML = heldNow
         ? '<div class="objectives-end-held"><button type="button" class="objectives-end-button" '
-          + 'title="Some optional objectives are still open">End the mission</button></div>'
+          + `title="${window.endingCheck?.isCa?.() ? 'You can keep looking around first' : 'Some optional objectives are still open'}">${window.endingCheck?.heldLabel?.() || 'End the mission'}</button></div>`
         : '';
       this.footer.hidden = !heldNow;
     }

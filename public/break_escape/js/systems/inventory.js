@@ -732,7 +732,8 @@ export function announcePickup(sprite, result) {
     if (!toast || !window.gameAlert) return false;
     const held = (window.inventory?.items || []).find(item => item?.scenarioData === data);
     if (held && trayStateOf(held).holderId) return false;
-    window.gameAlert(toast.message, toast.type, toast.title, toast.duration);
+    // Feedback on the player's own click: it skips the waiting line behind aim and task toasts
+    window.gameAlert(toast.message, toast.type, toast.title, toast.duration, { immediate: true });
     return true;
 }
 
@@ -896,7 +897,8 @@ export async function addToInventory(sprite) {
                 if (!result.success) {
                     // Server rejected - show error to player
                     console.warn('Server rejected inventory add:', result.message);
-                    if (window.gameAlert) {
+                    // _quietRefusal: the caller retries once and reports itself (NPCGameBridge.giveItem, server trust S8)
+                    if (window.gameAlert && !sprite._quietRefusal) {
                         window.gameAlert(result.message || 'Cannot collect this item', 'error', 'Invalid Action', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };
@@ -905,6 +907,13 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // Server trust S8: a gated NPC item shipped without its text; the server returns the
+                // content fields once its gate is met. Merged into the item the caller holds (for a give,
+                // the NPC's own entry), so the note, tray file and pickpocket all read the text.
+                if (result.released && typeof result.released === 'object') {
+                    Object.assign(sprite.scenarioData, result.released);
+                    delete sprite.scenarioData.textWithheld;
+                }
                 if (inCase && (result.serverGlobals || result.serverCompletedTasks || result.serverMissionConcluded)) {
                     window.stateSync?.applyServerWrites?.(result, clientTs);
                 }

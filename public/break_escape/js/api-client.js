@@ -119,7 +119,11 @@ export class ApiClient {
     // answer (or rejects with a cancel shaped like a refused post).
     if (answer && answer.secondStep === true) {
       const lockStep = typeof window !== 'undefined' ? window.lockStep : undefined;
-      if (lockStep && typeof lockStep.run === 'function') return lockStep.run(answer, body, opts);
+      if (lockStep && typeof lockStep.run === 'function') {
+        const finalAnswer = await lockStep.run(answer, body, opts);
+        this._drainRetriesAfterUnlock(finalAnswer);
+        return finalAnswer;
+      }
       const cancel = new Error('Second step cancelled');
       cancel.status = 403;
       cancel.body = { success: false, reason: 'second_step_cancelled', closedByPlayer: true };
@@ -142,7 +146,17 @@ export class ApiClient {
         } catch (e) { console.error('[ApiClient] could not apply a fact reward:', e); }
       }
     }
+    this._drainRetriesAfterUnlock(answer);
     return answer;
+  }
+
+  // Server trust S7: an unlock the server accepted can be the evidence a queued, refused task
+  // completion was waiting on (a store pick). Re-post the objectives manager's retry queue.
+  // Client-only and fire-and-forget; the drain is re-entry guarded and swallows its own errors.
+  static _drainRetriesAfterUnlock(answer) {
+    if (answer && answer.success && typeof window !== 'undefined') {
+      try { void window.objectivesManager?.drainRetryQueue?.(); } catch (_e) { /* never block an unlock */ }
+    }
   }
 
   // Dust a PIN pad with the fingerprint kit (server: PinDust). apply true dusts it now; false

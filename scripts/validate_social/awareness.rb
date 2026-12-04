@@ -629,7 +629,7 @@ module ValidateSocial
       end
       # batch-8: the weakest-skill line overrides carry the skill name and the catch count through
       # {names} and {counts}; a non-empty string with neither would drop both.
-      %w[weakestTell weakestTells].each do |key|
+      %w[weakestTell weakestTells weakestUnnamed weakestUnnameds].each do |key|
         next unless strings.key?(key)
 
         t = strings[key]
@@ -1413,6 +1413,11 @@ module ValidateSocial
       return issues << err('awarenessEpisode.mistake must be an object { scored, beats, flipBeat }') unless mistake.is_a?(Hash)
 
       issues << err("awarenessEpisode.mistake.scored is #{mistake['scored'].inspect}; it must be false (the sandbox is never scored)") if mistake.key?('scored') && mistake['scored'] != false
+      reveal = mistake['reveal']
+      issues << err("awarenessEpisode.mistake.reveal is #{reveal.inspect}; the only value is \"perBeat\"") if mistake.key?('reveal') && reveal != 'perBeat'
+      reveal = reveal == 'perBeat'
+      any_partly = false
+      longest_approved = 0
       beats = mistake['beats']
       if !beats.is_a?(Array) || beats.empty?
         issues << err('awarenessEpisode.mistake.beats must be a non-empty array; the sandbox has nothing to ask')
@@ -1442,6 +1447,7 @@ module ValidateSocial
           next
         end
         ids = []
+        labels = []
         safe = 0
         approved = 0
         options.each_with_index do |opt, j|
@@ -1460,16 +1466,37 @@ module ValidateSocial
           issues << err("#{ow}.label is empty or missing; the learner sees a blank option") if Mail.blank?(opt['label'])
           issues << err("#{ow}.safe is #{opt['safe'].inspect}; it must be true or false") unless [true, false].include?(opt['safe'])
           safe += 1 if opt['safe'] == true
+          if reveal
+            issues << err("#{ow}.mark is #{opt['mark'].inspect}; with reveal it must be shut, partly or open") unless %w[shut partly open].include?(opt['mark'])
+            issues << err("#{ow}.why is empty or missing; with reveal the learner reads it after the check") if Mail.blank?(opt['why'])
+            issues << err("#{ow} has safe: #{opt['safe']} but mark: #{opt['mark'].inspect}; safe is true if and only if the mark is shut") if %w[shut partly open].include?(opt['mark']) && (opt['safe'] == true) != (opt['mark'] == 'shut')
+            any_partly = true if opt['mark'] == 'partly'
+            labels << opt['label'] if opt['label'].is_a?(String)
+          end
           next unless opt['approvedRoute'] == true
 
           approved += 1
           issues << err("#{ow} is marked approvedRoute but is not safe; the approved route is the safe option") unless opt['safe'] == true
         end
-        issues << err("#{w} has #{safe} options with safe: true; it must have exactly one (the approved route)") unless safe == 1
-        issues << err("#{w} has #{approved} options marked approvedRoute; at most one is the modelled best move") if approved > 1
+        if reveal
+          issues << err("#{w} has no option with safe: true; with reveal at least one option must be a shut door") if safe < 1
+          issues << err("#{w} has #{approved} options marked approvedRoute; with reveal exactly one is the modelled best move") unless approved == 1
+          issues << err("#{w} repeats an option label; the recap matches picks by label") unless labels.uniq.length == labels.length
+          appr = options.find { |o| o.is_a?(Hash) && o['approvedRoute'] == true }
+          if appr && appr['label'].is_a?(String) && labels.max_by(&:length) == appr['label'] && labels.count { |l| l.length == appr['label'].length } == 1
+            longest_approved += 1
+          end
+        else
+          issues << err("#{w} has #{safe} options with safe: true; it must have exactly one (the approved route)") unless safe == 1
+          issues << err("#{w} has #{approved} options marked approvedRoute; at most one is the modelled best move") if approved > 1
+        end
         option_ids[bid] = ids if bid.is_a?(String)
       end
 
+      if reveal
+        issues << err('awarenessEpisode.mistake.reveal is perBeat but no option has mark: partly; the half-shut mark teaches the difference between a mistake and a bad one') unless any_partly
+        issues << warn_("the approved option has the longest label in #{longest_approved} of #{beats.length} beats; the learner can pick it by length alone") if longest_approved * 2 > beats.length
+      end
       flip_beat = mistake['flipBeat']
       if Mail.blank?(flip_beat)
         issues << err('awarenessEpisode.mistake.flipBeat is missing; the montage needs the one consequential choice to lead with')

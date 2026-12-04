@@ -530,3 +530,21 @@ test('the clone-as-entry gate path of doors.js says nothing for a cancelled seco
     const block = src.slice(at, at + 900);
     assert.ok(block.indexOf('secondStepCancelled') > 0 && block.indexOf('secondStepCancelled') < block.indexOf("'Access denied'"));
 });
+
+// Server trust S10 R2 n2: a biometric sample posted with the unlock rides the second-step re-post too
+test('biometric lock: the sample in the first POST is in the re-post after the second step', async () => {
+    boot();
+    routes = { '/unlock': ['gate_code', 'open_object'], '/mfa/verify': ['verify_passed'] };
+    const sample = { id: 's1', owner: 'Ann', quality: 0.8 };
+    const p = ApiClient.unlock('object', 'moira_locker', null, 'biometric', { biometricSamples: [sample] });
+    await settle();
+    const field = layer().querySelector('input');
+    field.value = '123456';
+    field.dispatchEvent(new window.Event('input', { bubbles: true }));
+    click('Verify');
+    await p;
+    assert.equal(posted('/unlock').length, 2);
+    assert.deepEqual(posted('/unlock')[0].body.biometricSamples, [sample]);
+    assert.deepEqual(posted('/unlock')[1].body.biometricSamples, [sample], 'the re-post still carries the sample');
+    assert.equal(posted('/unlock')[1].body.method, 'biometric');
+});

@@ -22,8 +22,11 @@ import { unlockWithRouteRoomRetry } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
-// Helper function to notify server of unlock and get room/container data
-export async function notifyServerUnlock(lockable, type, method) {
+// Helper function to notify server of unlock and get room/container data.
+// sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
+// server keeps (sampleForServer); it rides the POST as biometricSamples: [sample], so a lock with
+// requiresSample is checked against it even before the next sync. Omitted, the sample is simply not sent (the POST otherwise carries the same fields).
+export async function notifyServerUnlock(lockable, type, method, sample) {
     let serverResponse;
     const apiClient = window.ApiClient || window.APIClient;
     const gameId = window.breakEscapeConfig?.gameId;
@@ -36,7 +39,9 @@ export async function notifyServerUnlock(lockable, type, method) {
             console.log(`Notifying server of ${method} unlock:`, { type, targetId });
             // Shared object-unlock POST with the GATED_DOOR §3.6 route-room retry (one sync, one
             // re-post on a room_not_reachable retryable body; never for a door).
-            serverResponse = await unlockWithRouteRoomRetry(type, targetId, null, method);
+            serverResponse = sample
+                ? await unlockWithRouteRoomRetry(type, targetId, null, method, { biometricSamples: [sample] })
+                : await unlockWithRouteRoomRetry(type, targetId, null, method);
 
             // Populate container contents if returned
             if (serverResponse && serverResponse.hasContents && serverResponse.contents && lockable.scenarioData) {
@@ -61,6 +66,11 @@ export async function notifyServerUnlock(lockable, type, method) {
                 return { success: false, notPickable: true };
             }
             console.error(`Failed to notify server of ${method} unlock:`, error);
+            // S10 R2 n4: a request that never got an HTTP answer (no status) on a lock that needs the
+            // server's word (or a 5xx, which a retry will not change) is a reader/network problem, not a rejected print; say so apart from a 422.
+            if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
+                return { success: false, networkError: true };
+            }
         }
     }
 
@@ -81,6 +91,13 @@ function isSecondStepCancel(error) {
 function lockHasSecondStep(lockable) {
     return !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
         || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
+}
+
+// Server trust S10: a biometric lock the server checks against a reached, matching sample. Read
+// from the same places as lockHasSecondStep.
+function lockRequiresSample(lockable) {
+    return !!(lockable?.scenarioData?.requiresSample || lockable?.doorProperties?.requiresSample
+        || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.requiresSample);
 }
 
 // The id the server knows a lock by: a door's connected room, or the object's id.
@@ -1464,10 +1481,22 @@ export function handleUnlock(lockable, type, opts = {}) {
         case 'biometric':
             // The reader overlay owns the whole check: pick a lift, then accepted / partial read /
             // no match / no prints (systems/biometric-lock.js, minigames/biometrics/).
-            startFingerprintReader(lockable, type, lockRequirements, () => {
-                notifyServerUnlock(lockable, type, 'biometric').then(serverResponse => {
-                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now
-                    if (serverResponse?.success && lockHasSecondStep(lockable)) {
+            startFingerprintReader(lockable, type, lockRequirements, (sample) => {
+                notifyServerUnlock(lockable, type, 'biometric', sample).then(serverResponse => {
+                    if (serverResponse?.secondStepCancelled) return;
+                    // S10: the server found no reached, matching print. Nothing opens; the player
+                    // can dust the print again and retry (an honest lift always passes).
+                    if (!serverResponse?.success && lockRequiresSample(lockable)) {
+                        window.gameAlert(serverResponse?.networkError
+                            ? "Couldn't reach the reader. Try again."
+                            : 'The reader rejected the print. Try again.',
+                            'error', 'Fingerprint Reader', 5000);
+                        refusedWithHint('biometric_missing');
+                        return;
+                    }
+                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
+                    // S10 too: a requiresSample lock says nothing until the server agrees.
+                    if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
                         window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000);
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);

@@ -83,7 +83,7 @@ import {
     sentFromRecord, findSentRecord, flipEntry, measurementCtx, defendSummary,
     writeKind, worldFor, sentFromCall, callOutcomeKey, flipPage, flipCall, CALL_LANDED,
     callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
-    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap,
+    awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap, sandboxTallyOf,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
     drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
     concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
@@ -140,6 +140,9 @@ const VOICE_DEFEND_ONLY_COPY = Object.freeze({ heading: 'Defend', text: 'Go thro
 // Message kinds read as a work phone (11 E6; push is the authenticator prompt).
 const PHONE_KINDS = new Set(['sms', 'qr', 'push']);
 const FINISHED_TEXT = 'You have finished this training. You can close this window.';
+// X1: the same card inside a Cyber Aware game world (breakEscapeConfig.missionTitleStyle 'ca'): closing it
+// opens the "Episode complete" question, so the card says what comes next.
+const CA_FINISHED_TEXT = "That's the episode done. Close this screen to look around, or end the episode when you're ready.";
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';
@@ -475,6 +478,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 
     cleanup() {
         const fromDebrief = this._debriefShown;
+        // X1: a debrief finished in this window (Finish, then the finished card closing) counts as closed.
+        let debriefDone = fromDebrief;
+        try { debriefDone = debriefDone || this._readState()?.done?.includes('debrief') === true; } catch (e) { /* no state to read */ }
         // E3: closing the kiosk from a beat's waiting panel (picked Look up, done global not yet true)
         // leaves the beat live, so the automatic return is armed again from where the learner stands.
         const bp = this._beatPanel;
@@ -485,6 +491,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.strip?.destroy?.();
         this.strip = null;
         super.cleanup();
+        // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
+        // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
+        if (debriefDone && !this.facilitated && !this.rereading) {
+            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig }); } catch (e) { console.error('[episode] ending question failed:', e); }
+        }
         if (rewatch) {
             try { this._startResumeWatch(rewatch); } catch (e) { console.error('[episode] could not restart the step-away watch:', e); }
         }
@@ -1295,6 +1306,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             // wrong, so the debrief is not only about the inbox. Empty (and so not rendered) for a
             // defend-only variant, which runs neither stage.
             sandboxRecap: Array.isArray(this.state.sandbox) ? this.state.sandbox : [],
+            sandboxTally: sandboxTallyOf(this.episode, this.state),
             assistantRecap: Array.isArray(this.state.assistant) ? this.state.assistant : [],
             // batch 13: look back at the concern form's report (facts filed, required ones left
             // out, any conclusion left in). Null, and so not drawn, without a form record.
@@ -1313,6 +1325,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._prependPrompt('debrief');
     }
 
+    /** X1: the in-world card in a Cyber Aware game, the plain "close this window" where there is no world. */
+    _finishedText() {
+        return win().breakEscapeConfig?.missionTitleStyle === 'ca' && !this.facilitated ? CA_FINISHED_TEXT : FINISHED_TEXT;
+    }
+
     /** The bar's Close is the only Close: the panel says it is finished and nothing more. */
     _renderFinished() {
         const seen = this.alreadySeen;
@@ -1320,7 +1337,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // "Episode finished"; a reopen after it was seen keeps the quieter "Finished".
         const heading = seen ? 'Finished' : (isStr(this.strings.finishedHeading) ? this.strings.finishedHeading : 'Episode finished');
         const panel = this._panel(heading, seen && isStr(this.strings.alreadySeen) ? this.strings.alreadySeen
-            : (seen ? ALREADY_SEEN_TEXT : (isStr(this.strings.finished) ? this.strings.finished : FINISHED_TEXT)));
+            : (seen ? ALREADY_SEEN_TEXT : (isStr(this.strings.finished) ? this.strings.finished : this._finishedText())));
         panel.classList.add('epr-finished');
         // batch-13 item 4: the send-off, once, right after Finish. A reopen of a finished episode
         // (or a once-per-learner "seen already") shows the panel without it.

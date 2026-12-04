@@ -116,6 +116,24 @@
    button is fully scrollable into view at a tall viewport (1400x1000) rather than clipped at the fold. */
 .epr-body { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 24px; }
 
+/* Sticky Continue footer for the flip / "Where it led" screen: the row stays at the bottom of the scroll
+   area so tall outcome cards scroll under it. Solid fill and a 2px top line (no radius, no soft shadow).
+   Negative side margins run it edge to edge over the .aw-flip padding; the extra bottom padding on
+   .aw-flip keeps the last card clear of the bar when scrolled to the end. */
+.epr-body .aw-flip > .aw-continue-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 12px -16px -16px;
+    padding: 0 16px 10px;
+    background: var(--aw-surface, #fff);
+    border-top: 2px solid var(--aw-line);
+    border-radius: 0;
+}
+.epr-body .aw-flip > .aw-continue-row .aw-continue { margin-top: 10px; }
+/* The sticky row is the last thing in the scroll area, so it needs no spare padding under it. */
+.epr-body:has(> .aw-flip > .aw-continue-row) { padding-bottom: 0; }
+
 .epr-panel { padding: 16px; line-height: 24px; }
 .epr-heading { margin: 0 0 8px; font-size: 32px; line-height: 40px; color: var(--aw-accent); }
 .epr-heading:focus { outline: none; }
@@ -247,6 +265,16 @@
 .epr-sbx-root .epr-sbx-confirm { font-family: 'GNF', sans-serif; font-size: 24px; line-height: 32px; color: var(--ui-accent, #ffcc44); background: transparent; border: 2px solid var(--ui-accent, #ffcc44); }
 .epr-sbx-root .epr-sbx-confirm:focus-visible { outline: 2px solid var(--ui-text, #eef1f8); outline-offset: 2px; }
 .epr-sbx-root .epr-sbx-confirm:disabled { opacity: 1; color: var(--ui-text-dim, #a8b2c8); background: transparent; border-color: var(--ui-line, #4c5b80); cursor: default; }
+.epr-sbx-feedback { margin: 0 0 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.epr-sbx-picked-label, .epr-sbx-why, .epr-sbx-better, .epr-sbx-tally { margin: 0; font-size: 16px; max-width: 60ch; }
+.epr-sbx-picked-label { color: var(--ui-text-dim, #a8b2c8); }
+.epr-sbx-better, .epr-sbx-tally { color: var(--ui-accent, #ffcc44); }
+.epr-sbx-tally { margin: 0 0 12px; }
+/* The meaning is in the chip text; the border colour is extra. */
+.epr-sbx-chip { display: inline-block; padding: 2px 8px; font-size: 16px; line-height: 24px; border: 2px solid var(--ui-text-faint, #6f7a94); border-radius: 0; background: var(--ui-surface-opaque, rgb(24, 30, 48)); color: var(--ui-text, #eef1f8); }
+.epr-sbx-chip-shut { border-color: #6fcf8f; }
+.epr-sbx-chip-partly { border-color: var(--ui-accent, #ffcc44); }
+.epr-sbx-chip-open { border-color: #ff7a7a; }
 .epr-sbx-hint { margin: 8px 0 0; font-size: 16px; color: var(--ui-text-dim, #a8b2c8); }
 
 /* C-X4 (n2): the shared .se-notice reads its colours from the scene tokens so it stays legible

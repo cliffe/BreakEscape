@@ -2892,6 +2892,13 @@
         "storyPath": "scenarios/ca19_malware_and_updates/ink/anjali_rao.json",
         "currentKnot": "start",
         "room": "training_room"
+      },
+      {
+        "id": "darren_price",
+        "npcType": "person",
+        "storyPath": "scenarios/_office_kit/ink/darren_price_ambient.json",
+        "currentKnot": "start",
+        "room": "training_room"
       }
     ]
   },

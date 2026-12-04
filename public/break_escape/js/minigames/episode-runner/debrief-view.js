@@ -1,6 +1,6 @@
 // Awareness episodes: the debrief (11 stage 6, packet P7-B).
 //
-// renderDebrief(container, { result, set, strings, variant, onFinish, globals, drillRecap, sandboxRecap, assistantRecap, concernRecap, showScore, readOnly }) -> { destroy, getState }
+// renderDebrief(container, { result, set, strings, variant, onFinish, globals, drillRecap, sandboxRecap, sandboxTally, assistantRecap, concernRecap, showScore, readOnly }) -> { destroy, getState }
 // `showScore` (optional, default true): when false, the score figures are dropped: the "Round score: N%"
 // summary, the per-message "Score for this message: N of 100" line, and the "Reported N% of the phish"
 // line. The item counts (Phish caught: N of M) stay. Set false in facilitated mode and when the host
@@ -44,6 +44,9 @@ import { evaluateActionCondition } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
 import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
+
+/** What the debrief percentage measures. The stored mission score is completion, a different number. */
+export const READ_RIGHT_LABEL = 'How much you read right';
 
 const DEFAULTS = Object.freeze({
     heading: 'What happened',
@@ -198,6 +201,26 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
     } catch (e) {
         return false;
     }
+}
+
+/**
+ * Per skill, how many of its un-ticked tells sat on an item the learner handled right (the verdict
+ * earned full marks; only the tick was skipped). The weakest-skill line uses it so a correct
+ * "Deny and report" is not described as a miss ("caught 0 of 1", p_ca09 R8).
+ */
+function unnamedOnRightCalls(answers, set, profile, scoring) {
+    const out = {};
+    for (const a of answers) {
+        const msg = messageFor(set, a.id);
+        const truth = isObj(msg?.truth) ? msg.truth : null;
+        if (!truth || !Array.isArray(truth.flags)) continue;
+        if (!isStr(a.verdict) || wrongVerdict(a, msg, profile, scoring)) continue;
+        const picked = new Set(Array.isArray(a.flags) ? a.flags : []);
+        for (const u of flagUnits(truth.flags, truth.flagAlternatives)) {
+            if (!unitAccepts(u).some((m) => picked.has(m))) out[u.note] = (out[u.note] || 0) + 1;
+        }
+    }
+    return out;
 }
 
 function buildCard(answer, msg, set = null, routeName = null, showScore = true) {
@@ -452,7 +475,7 @@ function conceptEntryShown(entry, globals) {
 }
 
 export function renderDebrief(container, { result, set, strings = {}, variant = 'full', onFinish,
-    reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], assistantRecap = [],
+    reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
     concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null } = {}) {
     const root = el('section', 'aw-debrief');
     const heading = el('h2', 'aw-heading', DEFAULTS.heading);
@@ -481,8 +504,11 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         band.tabIndex = -1; // the runner's focus lands here, so the headline and score are read first
         if (isStr(bandHeadline)) band.appendChild(el('p', 'aw-band-headline', bandHeadline));
         if (bigScore) {
+            // The figure measures how well the case was read, not the mission score (which is
+            // completion), so it carries its own plain-words label and is never called a "score".
+            band.appendChild(el('p', 'aw-band-score-label', READ_RIGHT_LABEL));
             const big = el('p', 'aw-band-score', `${result.percent}%`);
-            big.setAttribute('aria-label', `Score ${result.percent} percent`);
+            big.setAttribute('aria-label', `${READ_RIGHT_LABEL}: ${result.percent} percent`);
             band.appendChild(big);
         }
         // The payoff comes first in the DOM too, so reading order matches what sighted users see.
@@ -491,7 +517,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
 
     const summary = el('p', 'aw-summary');
     const bits = [];
-    if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`Round score: ${result.percent}%`);
+    if (showScore && !bigScore && Number.isFinite(result?.percent)) bits.push(`${READ_RIGHT_LABEL}: ${result.percent}%`);
     // F-E10-2: the triage result card above the debrief already shows the band headline as its
     // title, so the debrief summary does not repeat it ("Round score: N% — headline" alongside the
     // same headline read as a duplication). The summary keeps the score and the caught counts.
@@ -566,14 +592,22 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
-            const counts = `caught ${weak.caught} of ${weak.caught + weak.missed}`;
+            // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
+            // (denied and reported, reported the phish): say so, and say "named", not "spotted".
+            const unnamed = unnamedOnRightCalls(answers, set, set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', set?.scoring);
+            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
+            const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             const names = ids.map((id) => skillName(id, set));
             // batch-8: the "tell(s) most often missed" frame is overridable (strings.weakestTell /
             // weakestTells, with {names} and {counts}) for a non-phishing set where "tell" reads as
             // phishing jargon; the skill names themselves already follow set.skillNames. Default unchanged.
             const one = names.length === 1;
             const joined = one ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-            const tmpl = one
+            const tmpl = onlyUnnamed
+                ? (one
+                    ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
+                    : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).'))
+                : one
                 ? (isObj(strings) && isStr(strings.weakestTell) ? strings.weakestTell : 'The tell most often missed: {names} ({counts}).')
                 : (isObj(strings) && isStr(strings.weakestTells) ? strings.weakestTells : 'The tells most often missed: {names} ({counts} each).');
             // D227 A1: the folded card's next step for that skill, when the set authors one (set.nudges).
@@ -641,6 +675,15 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         root.appendChild(box);
         return items.length;
     };
+    // ca19: the unscored afternoon count (shut / half shut / left open), above the recap. Null draws nothing.
+    if (isObj(sandboxTally)) {
+        const tmpl = isObj(strings) && isStr(strings.sandboxTallyLine) ? strings.sandboxTallyLine
+            : isObj(strings) && isObj(strings.sandbox) && isStr(strings.sandbox.tally) ? strings.sandbox.tally
+            : 'Your afternoon: {shut} shut, {partly} half shut, {open} left open.';
+        root.appendChild(el('p', 'aw-sandbox-tally',
+            tmpl.split('{shut}').join(String(sandboxTally.shut)).split('{partly}').join(String(sandboxTally.partly))
+                .split('{open}').join(String(sandboxTally.open))));
+    }
     const sandboxShown = recapSection(sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
         moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });

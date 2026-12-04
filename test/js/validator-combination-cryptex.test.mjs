@@ -93,3 +93,27 @@ test('R1 m2: a container an NPC carries with no id is an error; with an id it is
     const top = run('check_npc_held_containers', { npcs: [{ id: 'mailer', itemsHeld: [{ type: 'briefcase', name: 'Case' }] }] });
     assert.equal(top.length, 1);
 });
+
+test('held-lock: an NPC-held container with no locked key warns, at any depth, with or without giveRequires', { skip }, () => {
+    const npc = (item) => ({ rooms: { lobby: { npcs: [{ id: 'courier', itemsHeld: [item] }] } } });
+    const bad = [
+        { type: 'briefcase', id: 'c', name: 'Case', giveRequires: 'ko', contents: [{ type: 'key', name: 'K' }] },
+        { type: 'notes', id: 'c', name: 'Folder', contents: [{ type: 'key', name: 'K' }] },
+        { type: 'bag1', id: 'c', name: 'Bag' },
+        { type: 'notes', id: 'o', locked: false, contents: [{ type: 'suitcase', id: 'i', contents: [{ type: 'key' }] }] },
+    ];
+    for (const item of bad) {
+        const out = run('check_npc_held_locked_key', npc(item));
+        assert.equal(out.length, 1, JSON.stringify(item));
+        assert.match(out[0], /^⚠️ WARNING: 'rooms\/lobby\/npcs\/courier\/itemsHeld\[0\]/);
+        assert.ok(out[0].includes('"locked": false'), out[0]);
+    }
+    assert.match(run('check_npc_held_locked_key', npc(bad[3]))[0], /contents\[0\]/);
+    for (const item of [
+        { type: 'briefcase', id: 'c', locked: false, giveRequires: 'ko', contents: [{ type: 'key' }] },
+        { type: 'briefcase', id: 'c', locked: true, lockType: 'key', requires: 'k', contents: [{ type: 'key' }] },
+        { type: 'key', name: 'Key' },
+        { type: 'notes', id: 'n', contents: [] },
+    ]) assert.deepEqual(run('check_npc_held_locked_key', npc(item)), [], JSON.stringify(item));
+    assert.equal(run('check_npc_held_locked_key', { npcs: [{ id: 'm', itemsHeld: [{ type: 'briefcase', id: 'b' }] }] }).length, 1);
+});

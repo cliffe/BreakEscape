@@ -2,7 +2,7 @@
 
 # ca02_cv_lures_defend — Scenario Graph Reference
 
-Awareness episode E2, inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.
+Inbox only. You're covering the recruitment inbox at Tarrowby Logistics, and seven messages are waiting, applications and CVs among them. Some are real and some were built to trick you: sort them, and report anything that doesn't sit right.
 
 ## Scenario Statistics
 

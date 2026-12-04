@@ -164,6 +164,29 @@
         "kit_ca06_done": false,
         "kit_ca06_notice_choice": ""
       },
+      "mappings": [
+        {
+          "_kitKey": "ca06_notice_unlock",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true",
+          "onceOnly": true,
+          "unlockTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_complete",
+          "eventPattern": "global_variable_changed:kit_ca06_done",
+          "condition": "value === true && globalVars.kit_ca06_out === true",
+          "onceOnly": true,
+          "completeTask": "read_parking_notice"
+        },
+        {
+          "_kitKey": "ca06_notice_skip",
+          "eventPattern": "global_variable_changed:episode_e6_texts_and_qr_state",
+          "condition": "data.value.debriefSeen === true && globalVars.kit_ca06_done !== true",
+          "onceOnly": true,
+          "skipTask": "read_parking_notice"
+        }
+      ],
       "objects": [
         {
           "type": "aw_notice_qr_parking",
@@ -762,6 +785,10 @@
             {
               "condition": "globalVars.kit_ca15_at_tray === true",
               "value": "Lost property. A USB stick has gone in with the rest, waiting for its owner."
+            },
+            {
+              "condition": "globalVars.ca15_drop_given === true && globalVars.ca15_drop_done !== true",
+              "value": "A box for lost property. Nilesh's stick doesn't go in here. Take it next door to the open-plan office, near the kettle or the water cooler: open your bag, pick the stick and choose Drop here."
             }
           ]
         }

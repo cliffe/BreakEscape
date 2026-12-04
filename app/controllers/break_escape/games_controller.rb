@@ -678,6 +678,15 @@ module BreakEscape
       # that admits it, with it and every container above it unlocked.
       # S8c unit 14: below a closed step, or a gated object not open, is refused as an invented id
       return render_error("Container not found: #{container_id}", :not_found) if lock_step_container_refused?(container_id)
+      # S4b R1 M1: a container in a locked room the player has not reached answers as an invented
+      # id, not "not unlocked". One already in unlockedObjects keeps its answer, as on /unlock: only
+      # a server-checked unlock (a remote NPC or flag reward among them) writes that list. A sign-in
+      # PC keeps its own answer (render_login_desktop judges its reach), as /unlock leaves it to
+      # unlock_scope_refused?.
+      if @game.object_room_unreached?(container_id) && !@game.object_unlocked?(container_id) &&
+         !@game.find_login_pc(container_id)
+        return render_error("Container not found: #{container_id}", :not_found)
+      end
 
       located = @game.login_scope_of(container_id)
       refusal = container_reach_refusal(located)
@@ -1163,7 +1172,14 @@ module BreakEscape
         end
 
         # Use strong parameters instead of to_unsafe_h
-        @game.update_npc_state!(room_id, npc_id, npc_state_params)
+        # Server trust S8 (review R2 m3): a KO also frees a gated entry whose gate is already met,
+        # which the client cannot tell from an unmet one; name those ids so it drops them now.
+        npc_updated = @game.update_npc_state!(room_id, npc_id, npc_state_params)
+        if npc_updated && (state_changes['isKO'] == true || state_changes[:isKO] == true)
+          ko_released = @game.npc_ko_gate_released_ids(npc_id)
+          ko_released_fields = @game.npc_ko_gate_released_fields(npc_id, ko_released) if ko_released.present?
+        end
+        npc_updated
 
       # NPC carried items (NPC_CARRIED_ITEMS_PLAN.md): the server tracks a carried
       # object as a held item of the carrying NPC. roomId is the origin room for a
@@ -1226,7 +1242,10 @@ module BreakEscape
       end
 
       if success
-        render json: { success: true }
+        answer = { success: true }
+        answer[:koReleased] = ko_released if ko_released.present?
+        answer[:koReleasedFields] = ko_released_fields if ko_released_fields.present?
+        render json: answer
       else
         render json: { success: false, message: 'Failed to update room state' }, status: :unprocessable_entity
       end
@@ -1249,6 +1268,9 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Server trust S10: the print the reader accepted rides this POST, merged before
+      # validate_unlock because sync_state can lag it; the merge stands if the unlock is refused
+      merge_unlock_biometric_samples!
       # Open before this request: validate_unlock grants it whatever is sent, so the answer
       # must not say which of the sent cards the list admits, or a request per copy would
       # sort the player's copies after the first yes (UX slice 3b R1 m1)
@@ -1265,6 +1287,9 @@ module BreakEscape
       unless is_valid
         # S8c unit 14: Rule C or D refuses as an invented id does, before any row or feedback
         return render_lock_step_refusal if lock_step_scope_refused?(resolved)
+        # An object in a locked room not yet opened answers as an invented id: no badge row,
+        # session reason or keypad feedback
+        return render_lock_step_refusal if target_type != 'door' && @game.object_room_unreached?(target_id)
 
         # Ops log L1b: a refused rfid post at an rfid lock in force; saves only when the row stored
         if rfid_in_force
@@ -1502,8 +1527,11 @@ module BreakEscape
           end
           validation_error = validate_item_collectible(item, source_npc_id, source_pc_id: source_pc_id, transfer: transfer,
                                                                           source_resource_id: source_resource_id)
-          # S8c unit 14: an item below a closed step, or out of reach, reads as an invented item
-          if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error)
+          # S8c unit 14: an item below a closed step, or out of reach, reads as an invented item.
+          # S4b R1 M1: so does a refused take from a locked room not yet reached (no room name,
+          # no "not takeable", no "Container not unlocked")
+          if lock_step_take_refused?(@collectible_item) || lock_step_take_error_hidden?(validation_error) ||
+             take_error_in_unreached_room?(validation_error)
             validation_error = "Item not found in scenario: #{item['type']}"
           end
           if validation_error
@@ -1537,6 +1565,16 @@ module BreakEscape
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
           answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          # Server trust S8 (review R2 M1): the room copy of a gated NPC item ships without its text
+          # until the gate is met. The gate has just passed, so the stored copy's content fields go back
+          # in the answer, and the client merges them into the item it holds.
+          client_withheld = item['textWithheld'] == true || (item['scenarioData'].respond_to?(:[]) && item['scenarioData']['textWithheld'] == true)
+          if @collectible_item.is_a?(Hash) &&
+             ((@collectible_location.is_a?(Hash) && @collectible_location[:type] == 'npc' && @collectible_item.key?('giveRequires')) ||
+              client_withheld)
+            released = BreakEscape::Game.released_text_fields(@game.item_for_answer(stored_item))
+            answer[:released] = released if released
+          end
           @game.add_server_writes_to_answer!(answer) if @game.deduction_case? # P10-S2: onEarn globals (§5.14)
           render json: answer
 
@@ -1827,6 +1865,13 @@ module BreakEscape
           return render json: { error: 'Invalid from' }, status: :bad_request
         end
 
+        # S4b R4 m1: a from= that is no sign-in PC cannot be honest: an unreached PC answers as an
+        # invented id, as the keyboard screen does
+        if params[:from].is_a?(String) && !@game.route_could_be_honest?({ from: params[:from] }) &&
+           !@game.login_pc_reachable?(info)
+          return render_error("Sign-in PC not found: #{params[:pc_id]}", :not_found)
+        end
+
         result = @game.from_login_accounts(info, params[:from])
         return render json: result[:body], status: result[:status]
       end
@@ -1839,12 +1884,22 @@ module BreakEscape
         else false
         end
       if foothold_request
+        # S4b R4 m1: a foothold the scenario never declares cannot be honest (see from= above)
+        if foothold.is_a?(String) && !@game.route_could_be_honest?({ foothold: foothold }) &&
+           !@game.login_pc_reachable?(info)
+          return render_error("Sign-in PC not found: #{params[:pc_id]}", :not_found)
+        end
+
         result = @game.remote_login_accounts(info, foothold.to_s)
         return render json: result[:body], status: result[:status]
       end
 
+      # S4b R3 m2: a PC the keyboard cannot reach answers as an invented id; a headless host in a
+      # reachable room keeps its 403
+      return render_error("Sign-in PC not found: #{params[:pc_id]}", :not_found) unless @game.login_pc_reachable?(info)
+
       # A headless host has no screen and no tiles (networks slice 9.3a, section 5)
-      unless @game.login_pc_reachable?(info) && !BreakEscape::NetworkModel.headless?(info[:object])
+      if BreakEscape::NetworkModel.headless?(info[:object])
         return render_error("PC not reachable: #{params[:pc_id]}", :forbidden)
       end
       # The sign-in screen at a switched-off PC's keyboard is not shown (q72). This keyboard
@@ -3411,6 +3466,20 @@ module BreakEscape
       end
     end
 
+    # Server trust S10: POST /unlock may carry the fingerprint sample the reader accepted
+    # (biometricSamples: [sample]). It goes through the sync path's sanitiser and cap
+    # (merge_biometric_samples!: known owners only, quality clamped, merged by owner, no growth)
+    # and is saved at once, so it stands whether or not the unlock then passes. Runs under
+    # with_game_lock (the unlock action's around_action).
+    def merge_unlock_biometric_samples!
+      samples = params[:biometricSamples]
+      return unless samples.is_a?(Array)
+
+      before = Array(@game.player_state['biometricSamples']).deep_dup
+      @game.merge_biometric_samples!(samples.first(Game::MAX_BIOMETRIC_SAMPLES), scenario: @game.stored_scenario_data)
+      @game.save! if @game.player_state['biometricSamples'] != before
+    end
+
     # Serializes all player_state read-modify-write actions for a single game
     # behind a row lock (SELECT ... FOR UPDATE on Postgres; whole-DB write
     # lock on SQLite). A second concurrent request blocks here until the
@@ -3715,6 +3784,18 @@ module BreakEscape
       end
       return nil if BreakEscape::Game.login_pc?(located[:object])
 
+      # S4b R2 N2 / R3 M1: a folder under a sign-in PC where the player holds no session at all and
+      # names no route is refused as an invented id is (as /unlock does through
+      # unlock_scope_refused?), so the id does not show it exists. A held session keeps its answers
+      # (a locked screen, a route that is down, a locked folder above), and so does a request that
+      # names any route (foothold, from, relay): the client reads its 403 no_session to drop a
+      # session that has ended, and an unplugged foothold is no longer held, so a dead foothold
+      # cannot be told from an invented one.
+      if located[:scope][:type] == 'login_pc' && @game.access_sessions[located[:scope][:id].to_s].blank? &&
+         !honest_route_named?
+        return :not_found
+      end
+
       unless @game.session_admits?(located[:scope]) && @game.path_unlocked?(located[:path] + [located[:object]])
         return :locked
       end
@@ -3800,7 +3881,17 @@ module BreakEscape
 
       pc = info[:object]
       npc = @game.session_identity(pc['id'])
-      return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden unless npc
+      unless npc
+        # S4b R2 N2: with no session and no route named, a sign-in PC the player cannot reach (a
+        # locked room, or a locked container around it) is refused as an invented id is. A named
+        # route (foothold, from, relay) keeps its answer: a remote sign-in there is honest, and a
+        # foothold dropped by an unplug looks the same as a made-up one (R3 m1, left as is).
+        unless honest_route_named? || @game.login_pc_reachable?(info)
+          return render_error("Container not found: #{container_id}", :not_found)
+        end
+
+        return render json: { error: "Not signed in: #{container_id}", reason: 'no_session' }, status: :forbidden
+      end
 
       # Keyring K2 (plan 3.8): the route the request names, judged against the server's record
       route = desktop_route_params
@@ -3859,6 +3950,13 @@ module BreakEscape
     # The route a desktop request names (keyring K2, plan 3.8): { relay: true } for relay=1,
     # { from: } for from= (K4), { foothold: } for foothold=, nil for none (the keyboard), and
     # :conflict when more than one is named.
+    # S4b R4 m1: a route a request names that could be honest (see route_could_be_honest?).
+    # A foothold the scenario never declares, or a from= that is no sign-in PC, counts as none.
+    def honest_route_named?
+      route = desktop_route_params
+      route.present? && (route == :conflict || @game.route_could_be_honest?(route))
+    end
+
     def desktop_route_params
       relay = params[:relay].present? && ActiveModel::Type::Boolean.new.cast(params[:relay]) == true
       # K4: any non-empty from= is a `from` request (a whitespace one is refused by the model,
@@ -4011,8 +4109,42 @@ module BreakEscape
       if copy['locked'] && copy['id'].present? && @game.object_unlocked?(copy['id'])
         copy['locked'] = false
       end
+      # S8 gate keys are read from the scenario, never from the stored copy (review R1 nit), and
+      # they go before the filter so a gate that reads unmet later cannot strip the stored text
+      # (review R2 m4). The add answer's `released` fields come from this copy.
+      copy.delete('giveRequires')
+      copy.delete('koDrop')
+      copy.delete('textWithheld')
       @game.send(:filter_requires_and_contents_recursive, copy)
       copy
+    end
+
+    # Server trust S8: an NPC-held entry's gate is met, or it says koDrop and the NPC is KO'd
+    def npc_gate_open?(found_item, npc_id)
+      @game.npc_give_requires_met?(found_item) || (found_item['koDrop'] == true && @game.npc_defeated?(npc_id))
+    end
+
+    # S4b R1 M1: true when a take was refused and the item's lookup found it in a locked room the
+    # player has not reached, directly or in a container there (Game#objects_in_unreached_room?,
+    # the /unlock guard's notion and exemptions). A runtime room add, an NPC's held item, a grant,
+    # a start item and a container the player carries are not in an unreached room, so their
+    # answers are unchanged. Reads only.
+    def take_error_in_unreached_room?(error)
+      location = @collectible_location
+      return false if error.blank? || !location.is_a?(Hash) || location[:added]
+
+      case location[:type]
+      when 'room'
+        @collectible_item.is_a?(Hash) && @game.objects_in_unreached_room?(location[:room_id], [@collectible_item])
+      when 'container'
+        location[:container_id].present? && @game.object_room_unreached?(location[:container_id])
+      when 'npc'
+        # S4b R2 N2 / R3 m3: an NPC not yet met, in a room not reached, reads as an invented item
+        # (the refusal would otherwise name the NPC). A met NPC passes encounteredNPCs first and
+        # keeps its give, so an earned give is untouched.
+        error.start_with?('NPC not encountered') && !@game.room_reached_durably?(location[:room_id])
+      else false
+      end
     end
 
     def validate_item_collectible(item, source_npc_id = nil, source_pc_id: nil, transfer: nil, source_resource_id: nil)
@@ -4148,6 +4280,9 @@ module BreakEscape
           # which the mail runner (P1-J) runs on delivery, so that delivery IS first
           # contact: encounter it here (the runner records the same on the client).
           if headless_email_record?(npc_id)
+            # Review R2 n1: a gated give that the gate would refuse writes nothing (no encounter record)
+            return "Item not found in scenario: #{item_type}" unless npc_gate_open?(found_item, npc_id)
+
             @game.encounter_npc!(npc_id)
           else
             error_msg = "NPC not encountered: #{npc_id}"
@@ -4166,6 +4301,13 @@ module BreakEscape
           error_msg = "NPC does not give this item: #{npc_id}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
+        end
+        # Server trust S8 (Personal Quests E-GH): a held entry with giveRequires is handed over (a give or
+        # a pickpocket, from the named giver or any NPC) only once its evidence is on record; a koDrop
+        # entry also once the NPC is KO'd. Refused with the answer an item that is not there gets (no oracle).
+        unless npc_gate_open?(found_item, npc_id)
+          Rails.logger.warn "[BreakEscape] giveRequires unmet for #{npc_id}'s #{found_item['id']}"
+          return "Item not found in scenario: #{item_type}"
         end
       elsif location[:type] == 'flag_station'
         # A flag station's item is its reward for a flag: collectible only once
