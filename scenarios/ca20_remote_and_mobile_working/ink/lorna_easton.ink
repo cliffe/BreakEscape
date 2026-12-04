@@ -41,6 +41,7 @@ Lorna Easton: Can you read me the alarm code and which rooms they can use? It's 
     -> END
 + [I'll call you back on the number I have.]
     ~ ca20_call_owed = true
+    ~ ca20_call_pick = "call_back"
     Lorna Easton: Of course. Ring me when you're somewhere quiet. #delivery: understanding, unbothered
     #exit_conversation
     -> END
@@ -50,6 +51,7 @@ Lorna Easton: Thanks for ringing back. Is that better? #delivery: friendly, reli
 + [Read out the alarm code and the room list.]
     ~ ca20_call_code_given = true
     ~ ca20_call_owed = false
+    ~ ca20_call_pick = "call_back"
     Lorna Easton: Perfect. And nobody heard it but me. #delivery: pleased, reassured
     ~ ca20_call_ended = true
     #exit_conversation

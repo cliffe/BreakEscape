@@ -154,7 +154,7 @@
         "reportReply": "Thanks. Security has it and will warn the others on the road.",
         "id": "e20_on_the_road_inbox",
         "title": "On the road",
-        "brief": "You're working away from the depot and the public networks and sign-in pages keep coming up: a café's Wi-Fi list, a hotel's, a page that wants your work password, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). On the venue's own network, with the VPN, ordinary work is fine; a page that wants your work password, or a network named to look like the venue's, is the trap. Never type your work password into a Wi-Fi page. Reporting or checking when you're unsure is always fine and never marked down, and no real network is joined and no real password is typed here.",
+        "brief": "You're working away from the depot and public networks, sign-in pages and notices keep coming up: a café's Wi-Fi list, a hotel's, a sign-in page, a notice about a lost device. For each one, choose Trust (you'd connect or carry on), Report, Delete, or Verify (ask the venue for the network's name, or ring the service desk). Some are real and some are traps. Reporting or checking when you're unsure is always fine and never marked down, and no real network is joined and no real password is typed here.",
         "realLabel": "Safe networks and pages",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
@@ -233,10 +233,10 @@
           {
             "id": "e20_wifi_venue",
             "from": {
-              "name": "The Bean and Barrow"
+              "name": "BeanBarrow"
             },
             "kind": "page",
-            "subject": "At The Bean and Barrow: the Wi-Fi list",
+            "subject": "At BeanBarrow: the Wi-Fi list",
             "time": "09:50",
             "body": "You're after a seat and a coffee, and you open the Wi-Fi list to get online. Trust here means joining the network the café names.",
             "page": {
@@ -342,6 +342,12 @@
                 "wifi_page_credentials",
                 "lookalike_domain"
               ],
+              "flagAlternatives": [
+                [
+                  "wifi_page_credentials",
+                  "lookalike_domain"
+                ]
+              ],
               "perFlagNote": {
                 "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or a room number. It has no reason to want your work password; one that does is a fake. The bar here also reads 'Not secure'. Even with a padlock, no Wi-Fi page needs your work password: a padlock only means the connection is encrypted, not that the page is honest.",
                 "lookalike_domain": "The page is on tarrowby-wifi.example, Tarrowby's name joined to a separate domain anyone can register; it isn't tarrowby.example. A venue's own Wi-Fi page is not hosted on a look-alike of your employer's name."
@@ -355,15 +361,15 @@
             "kind": "page",
             "subject": "From the café Wi-Fi: accept and connect",
             "time": "09:52",
-            "body": "Welcome to The Bean and Barrow. Tick to accept the terms and connect.",
+            "body": "Welcome to BeanBarrow. Tick to accept the terms and connect.",
             "page": {
-              "url": "https://thebeanandbarrow.example/wifi",
+              "url": "https://beanbarrow.example/wifi",
               "padlock": true,
               "certificate": {
-                "issuedTo": "thebeanandbarrow.example",
+                "issuedTo": "beanbarrow.example",
                 "issuer": "Open Certs Ltd"
               },
-              "heading": "The Bean and Barrow free Wi-Fi",
+              "heading": "BeanBarrow free Wi-Fi",
               "fields": [
                 {
                   "label": "I accept the terms",
@@ -450,8 +456,9 @@
               ],
               "flagAlternatives": [
                 [
-                  "senderTrust",
-                  "lookalike_domain"
+                  "lookalike_domain",
+                  "linkCredible",
+                  "senderTrust"
                 ]
               ],
               "perFlagNote": {
@@ -532,7 +539,7 @@
           },
           {
             "id": "mind_laptop",
-            "situation": "The first time you walked away from your laptop in the café.",
+            "situation": "You got up from your laptop in the café.",
             "world": { "optionGlobal": "ca20_laptop_pick" },
             "options": [
               {
@@ -543,7 +550,7 @@
               },
               {
                 "id": "leave_it",
-                "label": "Left the screen open on the table",
+                "label": "Walked off with the screen open on the table",
                 "safe": false
               }
             ]
@@ -555,7 +562,7 @@
             "options": [
               {
                 "id": "sign_in_fake",
-                "label": "Typed your work email and password into the Wi-Fi page",
+                "label": "Signed in to the Wi-Fi page that asked for your work email and password",
                 "safe": false
               },
               {
@@ -636,8 +643,13 @@
             "text": "On Tarrowby's side: the laptops carry a VPN that connects by itself (Tarrowby Connect), every phone, tablet and laptop is encrypted and can be locked or wiped remotely, and the 24/7 service desk can sort a lost device the moment you ring. These are set up for you; your part is to keep the device with you and ring straight away if it goes missing."
           },
           {
+            "heading": "A code read out loud",
+            "text": "On the call, you read the alarm code out where anyone nearby could hear it. An alarm code read aloud is a code to reuse, and an overheard alarm code forces the client to re-key and re-issue it. 'I'll call you back on the number I hold' is a complete answer.",
+            "condition": "globalVars.ca20_call_pick === 'read_it_out'"
+          },
+          {
             "heading": "At home, mind the camera and what's behind you",
-            "text": "Working from home has its own habits. Before a video call, check what's behind you, since whiteboards, wall planners and sticky notes all show up on camera, and share one window rather than your whole screen, so your inbox and other documents stay private. Lock the screen when you step away, even at home.\n\nTo a real attacker, a work password typed into a look-alike network page is a working account to sign in to from another town, an alarm code read aloud is a code to reuse, and a left-behind device is an open inbox. The next move is to use that account from wherever they are, reuse the overheard code, or read the lost device until it is wiped. Treating a look-alike network as a trap and reporting a lost device at once shuts each of these before it is any use.\n\nA captured password means an account used from elsewhere, reset and traced; an overheard alarm code forces the client to re-key and re-issue it; a device reported late stays readable until it is wiped, while one reported at once is locked within minutes. Before you leave, have a word with Zainab."
+            "text": "Working from home has its own habits. Before a video call, check what's behind you, since whiteboards, wall planners and sticky notes all show up on camera, and share one window rather than your whole screen, so your inbox and other documents stay private. Lock the screen when you step away, even at home.\n\nTo a real attacker, a work password given to a look-alike network page is a working account to sign in to from another town, and a left-behind device is an open inbox. The next move is to use that account from wherever they are, or read the lost device until it is wiped. Treating a look-alike network as a trap and reporting a lost device at once shuts each of these before it is any use.\n\nA captured password means an account used from elsewhere, reset and traced; a device reported late stays readable until it is wiped, while one reported at once is locked within minutes. Before you leave, have a word with Zainab."
           }
         ],
         "flipMontageByChoice": {
@@ -654,8 +666,8 @@
             "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear."
           },
           "mind_laptop": {
-            "leave_it": "The first time you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
-            "take_it": "The first time you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read."
+            "leave_it": "When you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
+            "take_it": "When you walked away, the screen was locked or the laptop went with you. That time, nothing was left out for anyone to read."
           },
           "lost_tablet": {
             "wait_morning": "The tablet spent the night in the back of a taxi, still signed in to the survey app. By the time you reported it next morning, it had been out of your hands for twelve hours.",
@@ -665,7 +677,7 @@
         "finished": "You have finished this part of Tarrowby's training. You can close this window.",
         "flipMontageUnplayed": {
           "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was the box in the plant, named letter for letter like the café's. Typing your work password into its page would have sent it to whoever put the box there, and by the afternoon someone would have signed in as you from across town.",
-          "cafe_call": "You didn't get to the café, so Lorna's call never came and you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
+          "cafe_call": "Lorna's call never got to you, so you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
           "mind_laptop": "You didn't walk away from your laptop in the café, so you never chose whether to lock it. Here's what the unsafe choice would have led to: a screen left open on the table, where anyone at the next table could read your inbox without meaning to."
         },
         "defendIntro": "Those were the everyday calls, and you've seen where each one can lead. None of it takes anything clever, just a moment's attention at the right time. Now it's your turn: tell the safe networks and pages from the look-alikes."
@@ -986,14 +998,6 @@
               "eventPattern": "global_variable_changed:ca20_call_due",
               "condition": "value === true && !globalVars.ca20_cafe_done",
               "onceOnly": true,
-              "actions": [
-                {
-                  "type": "set_global",
-                  "key": "ca20_call_pick",
-                  "value": "call_back",
-                  "condition": "globalVars.ca20_call_pick === ''"
-                }
-              ],
               "conversationMode": "phone-chat",
               "targetKnot": "incoming",
               "ring": {
