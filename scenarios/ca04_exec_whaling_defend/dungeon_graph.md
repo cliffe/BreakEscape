@@ -2,7 +2,7 @@
 
 # ca04_exec_whaling_defend — Scenario Graph Reference
 
-Awareness episode E4, inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.
+Inbox only. You're Tomás Carvalho, PA to the managing partner of Merrin & Sallow Architects, and she's travelling today. Five emails and voicemails are waiting. Some are real and some were made to trick you, one of them in a voice that sounds like hers.
 
 ## Scenario Statistics
 

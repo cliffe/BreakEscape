@@ -2,7 +2,7 @@
 
 # ca04_exec_whaling — Scenario Graph Reference
 
-Awareness episode E4. You're on a training day at Merrin & Sallow Architects. First you play the attacker: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.
+You're on a training day at Merrin & Sallow Architects. First you play the attacker: research what's public about the managing partner, Catherine Merrin, and her trip this week, then write one email to her PA that looks as if it came from her. Then you swap seats and cover the PA's inbox the same kind of message lands in, including a voicemail in a voice that sounds like hers. Only the inbox is scored.
 
 ## Scenario Statistics
 

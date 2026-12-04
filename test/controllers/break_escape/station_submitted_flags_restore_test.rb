@@ -33,7 +33,7 @@ module BreakEscape
             }
           }
         },
-        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'encounteredNPCs' => %w[len] }
       )
     end
 
@@ -101,7 +101,7 @@ module BreakEscape
             }
           }
         },
-        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'encounteredNPCs' => %w[len] }
       )
       game.submit_flag(FLAGS[1])
       game.submit_flag(FLAGS[2])

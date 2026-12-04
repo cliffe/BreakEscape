@@ -199,6 +199,7 @@ function initializeGame() {
                 manager: window.objectivesManager,
                 config: window.breakEscapeConfig
             });
+            window.endingCheck?.restoreCaHold?.({ config: window.breakEscapeConfig });
         });
     }
 
