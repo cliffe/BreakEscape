@@ -63,6 +63,21 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "see_darren_desk_aim",
+      "title": "See Darren at his desk",
+      "description": "Optional: before the debrief, go and see Darren Price at his workstation. He may ask you something.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_darren_desk",
+          "title": "See Darren at his workstation",
+          "type": "manual",
+          "status": "locked"
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -399,8 +414,8 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their workstation for a minute. They may ask you something. Your place on the kiosk is saved.",
-        "stepAwayGo": "Check the sign-in page",
+        "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something. Your place on the kiosk is saved.",
+        "stepAwayGo": "See Darren at his desk",
         "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
@@ -417,7 +432,7 @@
         "conceptPanel": [
           {
             "heading": "What the address bar settles",
-            "text": "To a real attacker, the password you captured on the lookalike page is the member of staff's real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+            "text": "To a real attacker, the password a member of staff types into the lookalike page is their real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
           },
           {
             "heading": "Saying no to the prompt",
@@ -1159,6 +1174,24 @@
               "setGlobal": {
                 "kit_ca05_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true",
+              "onceOnly": true,
+              "completeTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_darren_desk"
             }
           ]
         },
@@ -1235,7 +1268,7 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
               "onceOnly": true,
               "delayMs": 8000,
-              "bark": "Darren, have you just sent me a sign-in link? It's gone to the whole claims team."
+              "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_done",
