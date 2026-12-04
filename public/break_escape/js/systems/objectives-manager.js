@@ -1571,11 +1571,13 @@ export class ObjectivesManager {
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
     if (window.objectivesPanel?.foldToast?.('Done', task.title)) {
-      window.gameAlert?.(`✓ ${task.title}`, 'success', '', 5000, { brief: true });
+      window.gameAlert?.(`✓ ${task.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete');
+      // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
+      // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
+      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete', 5000, { overEpisode: true });
     }
   }
   
@@ -1640,11 +1642,11 @@ export class ObjectivesManager {
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
     if (window.objectivesPanel?.foldToast?.('Aim complete', aim.title)) {
-      window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true });
+      window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
-      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!');
+      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
     }
   }
   

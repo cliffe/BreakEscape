@@ -2535,6 +2535,7 @@
         "role": {"type": "string"},
         "character": {"type": "string"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
+        "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
         "redFlagMeter": {"type": "boolean"},
         "subjects": {
           "type": "array",
