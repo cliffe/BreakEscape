@@ -3881,6 +3881,13 @@
     "zed_walker"
    ]
   },
+  "test_npc_give_gates": {
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "gus"
+   ]
+  },
   "test_npc_needs": {
    "hostile": {},
    "defaultNpcs": [
