@@ -402,3 +402,19 @@ test('phone pose lead: phone and video calls with a start delay raise it; a plai
         assert.deepEqual(kinds, [1, 2, 2, 2], 'phone +1, video +1, plain person-chat +0, timed (delay 0) +0');
     } finally { delete window.playerPoses; t.restore(); }
 });
+
+// R3 m2: a closing-beat chat mapped to the CA debrief's completion fires about 500 ms after the
+// end-episode question (systems/ending-check.js) has opened; it must wait for the modal, not open behind it.
+test('a mapped chat waits while the end-episode modal is open and opens once it closes', () => {
+    const t = setup();
+    let modal = true;
+    globalThis.document = { getElementById: (id) => (id === 'ending-check-overlay' && modal ? {} : null) };
+    try {
+        fire(t.m, 'victoria', 'person-chat', 'closer');
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, [], 'nothing opens behind the modal');
+        modal = false;
+        t.runAll(5);
+        assert.deepEqual(t.fw.opened, ['person-chat:victoria'], 'it opens after Keep or End');
+    } finally { delete globalThis.document; t.restore(); }
+});

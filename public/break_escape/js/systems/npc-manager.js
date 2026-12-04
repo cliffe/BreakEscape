@@ -1083,6 +1083,14 @@ export default class NPCManager {
           this._deferForCombat(conv, { front: true });
           return;
         }
+        if (this._endingModalOpen() && !window.MinigameFramework?.currentMinigame) {
+          // The end-episode question opened during the start delay: wait for it to close
+          this._scriptedCall = null;
+          if (conv.dropIfBusy) { if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue(); return; }
+          this._scriptedCallQueue.push(conv);
+          this._pumpScriptedCallQueue();
+          return;
+        }
         if (window.MinigameFramework?.currentMinigame) {
           // interrupt (an opt-in video-call mapping, m02 R4 M1): the call is meant to
           // cut in before the player acts in the minigame they just opened (Ghost's
@@ -1156,7 +1164,12 @@ export default class NPCManager {
 
   /** The busy rule: a ringer call that is connected or opening, or a scripted conversation (plan 2.9). */
   _scriptedCallBusy() {
-    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive();
+    return !!window.phoneRinger?.callActive?.() || this.scriptedConversationActive() || this._endingModalOpen();
+  }
+
+  /** The end-of-episode question (systems/ending-check.js) is up: a chat must wait, not open behind it (R3 m2). */
+  _endingModalOpen() {
+    return !!(typeof document !== 'undefined' && document.getElementById?.('ending-check-overlay'));
   }
 
   _openScriptedConversation(conv) {
