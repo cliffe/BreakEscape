@@ -1,0 +1,24 @@
+{
+ "globals": {
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_caught": false,
+  "kit_hotel_caught": false,
+  "ca20_wifi_pick": "venue_or_hotspot"
+ },
+ "steps": [
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "At the hotel",
+    "FREE"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

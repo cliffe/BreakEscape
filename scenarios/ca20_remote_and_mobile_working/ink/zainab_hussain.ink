@@ -38,6 +38,7 @@ VAR ca20_cafe_done = false
 VAR ca20_wifi_pick = "" // Synced scenario global
 VAR ca20_call_pick = "" // Synced scenario global
 VAR ca20_laptop_pick = "" // Synced scenario global
+VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reported, deleted or checked in the sort
 
 === start ===
 // First talk, or a restart after a reload: the same routing as the hub's
@@ -74,6 +75,9 @@ VAR ca20_laptop_pick = "" // Synced scenario global
             }
         - else:
             Zainab Hussain: Working on the move is the job, but a password typed on a lookalike network is an account someone can use from another town.
+        }
+        { not kit_hotel_caught:
+            Zainab Hussain: At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.
         }
         { ca20_call_pick == "read_it_out" || ca20_laptop_pick == "leave_it":
             Zainab Hussain: In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and say you'll ring back.
