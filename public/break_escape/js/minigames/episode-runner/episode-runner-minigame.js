@@ -1082,7 +1082,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _flipProps() {
         const props = this._flipPropsBase();
         // CA R5: the attacker's haul (episode.flipHaul); the flip draws the rows whose condition holds.
-        if (Array.isArray(this.episode?.flipHaul) && !props.montage) props.haul = this.episode.flipHaul;
+        if (Array.isArray(this.episode?.flipHaul)) props.haul = this.episode.flipHaul;
         return props;
     }
 

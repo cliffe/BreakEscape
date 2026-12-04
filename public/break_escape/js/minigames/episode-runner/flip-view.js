@@ -23,7 +23,7 @@
 //            Each entry whose condition holds (none = always) is one row: label and value, then the
 //            `next` line (what you would try next). label, value and next may be conditional copy
 //            lists. Drawn before the aftermath and the defender line, only for a landed flip with
-//            something replayed; a missed or no-send flip shows no haul.
+//            something replayed (or a montage); a missed or no-send flip shows no haul.
 //   guess    ENG-02: true after a landed password guess (the runner's guess stage). It shows
 //            strings.flipGuessIntro, then the aftermath; with `missed` it is ignored.
 //   noSpray  true when the guess landed but its spray never ran (no staff list was built): the view
@@ -194,7 +194,23 @@ export function tellSentence(id, message) {
 }
 
 /** The montage: the flipBeat first, then the rest in order. Returns the beat ids shown. */
-function renderMontage(root, container, { beats, flipBeat, strings, onContinue }) {
+/** The haul block: a heading and one .aw-haul-row per row (label, value, optional next line). textContent only. */
+function haulSection(rows, strings) {
+    const sec = el('section', 'aw-flip-haul');
+    sec.appendChild(el('h3', 'aw-flip-section', str(strings, 'flipHaulHeading')));
+    const list = el('dl', 'aw-haul');
+    for (const row of rows) {
+        const wrap = el('div', 'aw-haul-row');
+        wrap.appendChild(el('dt', 'aw-haul-label', row.label));
+        wrap.appendChild(el('dd', 'aw-haul-value', row.value));
+        if (row.next) wrap.appendChild(el('dd', 'aw-haul-next', row.next));
+        list.appendChild(wrap);
+    }
+    sec.appendChild(list);
+    return sec;
+}
+
+function renderMontage(root, container, { beats, flipBeat, strings, haul, globals, onContinue }) {
     const list = Array.isArray(beats) ? beats.filter((b) => isObj(b) && isStr(b.id)) : [];
     const head = list.find((b) => b.id === flipBeat);
     const ordered = head ? [head, ...list.filter((b) => b !== head)] : list;
@@ -221,6 +237,8 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
         wrap.appendChild(item);
     }
     root.appendChild(wrap);
+    const haulList = haulRows(haul, globals);
+    if (haulList.length) root.appendChild(haulSection(haulList, strings));
     if (isStr(strings?.flipDefenderLine)) root.appendChild(el('p', 'aw-defender-line', strings.flipDefenderLine));
     const next = el('button', 'aw-button aw-continue', str(strings, 'continue'));
     next.type = 'button';
@@ -233,7 +251,7 @@ function renderMontage(root, container, { beats, flipBeat, strings, onContinue }
     const ids = ordered.map((b) => b.id);
     return {
         destroy() { clearKindTimers(); root.remove(); },
-        getState() { return { shown: 'montage', parts: ['montage'], tells: [], beats: [...ids] }; }
+        getState() { return { shown: 'montage', parts: haulList.length ? ['montage', 'haul'] : ['montage'], tells: [], beats: [...ids] }; }
     };
 }
 
@@ -246,7 +264,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
         const h = el('h2', 'aw-heading', own);
         h.tabIndex = -1;
         root.appendChild(h);
-        return renderMontage(root, container, { beats, flipBeat, strings, onContinue });
+        return renderMontage(root, container, { beats, flipBeat, strings, haul, globals, onContinue });
     }
     const hasGuess = guess === true && !missed;
     const hasPlay = play === true;
@@ -378,18 +396,7 @@ export function renderFlipView(container, { message = null, page = null, call = 
     const haulList = (hasMessage || hasPage || hasGuess || hasPlay || hasCall) && !missed && !landedNoTells ? haulRows(haul, globals) : [];
     if (haulList.length) {
         parts.push('haul');
-        const sec = el('section', 'aw-flip-haul');
-        sec.appendChild(el('h3', 'aw-flip-section', str(strings, 'flipHaulHeading')));
-        const list = el('dl', 'aw-haul');
-        for (const row of haulList) {
-            const wrap = el('div', 'aw-haul-row');
-            wrap.appendChild(el('dt', 'aw-haul-label', row.label));
-            wrap.appendChild(el('dd', 'aw-haul-value', row.value));
-            if (row.next) wrap.appendChild(el('dd', 'aw-haul-next', row.next));
-            list.appendChild(wrap);
-        }
-        sec.appendChild(list);
-        root.appendChild(sec);
+        root.appendChild(haulSection(haulList, strings));
     }
 
     // ENG-01: the victim's seat, after the replay and before the defender line. Only with

@@ -80,6 +80,17 @@ test('no row holds, or a missed or no-send flip: no haul block', () => {
     assert.equal(flip({ globals: { clicked: true } }).h.querySelector('.aw-flip-haul'), null, 'no haul authored');
 });
 
+test('a montage flip draws the haul before the defender line', () => {
+    document.body.textContent = '';
+    const h = document.createElement('div');
+    document.body.appendChild(h);
+    const beats = [{ id: 'b1', situation: 'A prompt.', optionId: 'o', taken: true, safe: false, line: 'It waited.' }];
+    const view = renderFlipView(h, { montage: true, beats, flipBeat: 'b1', haul: HAUL, globals: { clicked: true }, strings: { flipDefenderLine: 'Defender.' }, onContinue() {} });
+    const order = [...h.querySelectorAll('.aw-montage, .aw-flip-haul, .aw-defender-line')].map((n) => n.className.split(' ')[0]);
+    assert.deepEqual(order, ['aw-montage', 'aw-flip-haul', 'aw-defender-line']);
+    assert.deepEqual(view.getState().parts, ['montage', 'haul']);
+});
+
 test('the heading can be authored, and text goes in as text', () => {
     const { h } = flip({ strings: { flipHaulHeading: 'Your take' }, haul: [{ label: '<b>x</b>', value: '<i>y</i>' }], globals: {} });
     assert.equal(h.querySelector('.aw-flip-haul h3').textContent, 'Your take');
