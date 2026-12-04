@@ -61,8 +61,9 @@ module BreakEscape
       )
     end
 
+    # The live client posts the whole scenario item, gate included (inventory.js), so the test does too.
     def add(item, npc_id)
-      post inventory_game_url(@game), params: { action_type: 'add', item: item.except('giveRequires', 'koDrop'), source_npc_id: npc_id }, as: :json
+      post inventory_game_url(@game), params: { action_type: 'add', item: item, source_npc_id: npc_id }, as: :json
       response
     end
 
@@ -90,7 +91,6 @@ module BreakEscape
 
     def give_evidence(gate)
       if gate['npcKo']
-        meet(gate['npcKo'])
         ko(gate['npcKo'])
       else
         meet(gate['npcMet'])
@@ -109,6 +109,14 @@ module BreakEscape
         assert_equal base, inventory_ids
         assert_nil @game.reload.player_state['npc_given_items']&.dig(npc_id), 'no gift recorded'
         assert_equal 422, add(item, nil).status, 'the pickpocket path is refused the same way'
+
+        if gate['npcKo']
+          # Review m2: the realistic forgery. The player has met the KO target (walked into the room) but not
+          # knocked them out, so a bare POST is still refused.
+          meet(gate['npcKo'])
+          assert_equal 422, add(item, npc_id).status, 'met is not enough: the KO record is the evidence'
+          assert_equal base, inventory_ids
+        end
 
         give_evidence(gate)
         assert_equal 200, add(item, npc_id).status, response.body

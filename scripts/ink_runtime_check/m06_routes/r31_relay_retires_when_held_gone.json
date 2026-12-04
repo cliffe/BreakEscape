@@ -4,7 +4,8 @@
 {"talk":"phone","picks":["I'm good for now"]},
 {"notSaid":["I need her office badge","Send me Volkova's wordlist"]},
 {"set":{"has_keycard":true,"has_text_file":true}},
-{"talk":"phone","picks":["I need her office badge","Send me Volkova's wordlist","I'm good for now"]},
+{"talk":"phone","picks":["I need her office badge","Thanks"]},
+{"talk":"phone","picks":["Send me Volkova's wordlist","Thanks"]},
 {"said":["I need her office badge","Send me Volkova's wordlist","Sent."]},
 {"maxRun":9}
 ]}
