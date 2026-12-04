@@ -663,3 +663,81 @@ C9 gains the moments objects in `scenarios/test_social_deduction_icons` (§11.6)
   and "+N more on the board".
 - **Focus stealing.** Non-modal, no focus move or input pause, held in chat, combat, dialogs and active minigames,
   placed in the notify lane; the stamp never covers a close button; a late answer (reader closed) lands in the toast.
+
+### 11.8 The "Deduced" stamp (addendum, 4 Dec 2026; BE0's SC1 decision, option a)
+
+Status: rev 1, for review. Cites at `7064a3dcf7`. **Fits** praises a line that holds on found tiles before the call
+(`deduction-model.js:861-872`; drawn only with no result, `deduction-icon-view.js:470-475`). **Deduced** praises
+the harder thing after the call: you named the right person when no line held on your tiles and you closed it by
+counting the dots. SC1's Thorne is the case: his corridor tile is unknown and only the pigeonhole puts it in his row.
+
+**The rule.** `row.result.deduced = { profile, how }` only when all hold, else `null`:
+1. the outcome is `right_guilty`;
+2. no line fits on found tiles (`fitting === null`, `:994`), i.e. the suspect's own evaluation has `decidedBy: 'count'`
+   (`social-deduction.js:259-263`: the reduced status is open);
+3. a line holds with counting on: `matched` is set and equals `D.matchedClause(...).profile` (`:379-382`);
+4. its `byCount` (`:257`) has a step of `how` `pigeonhole` (`:149`), `markedForced` (`:172`) or `count` (`:154`, "none
+   of that sign left", the same dot-reading turned round; a widening of the proposed rule, BE0 may strike it).
+`how` is the first such step. Both checks run on the held set at the call. Deduced and Fits never draw together:
+Fits never draws on a row with a result (`markCell`, `:330`), and Deduced needs condition 2.
+
+**Q1, settled: the guilty count alone gets no stamp.** When the others are all decided and "x 1 to find" leaves one
+name (`evaluateCtx`, `:271-283`: `matched: null`, `byCount` `guiltyCount`), no line holds, so there is no line to
+stamp, and the step reads the chip, not the tiles. Condition 3 drops it. The player still sees the tick stamp "Right
+call", the strip's case `count` line "Settled by the count: <k> to find" (`deduction-model.js:999-1002`) and the
+debrief's `guiltyCountGuilty` line (`:470-474`). That is honest praise for a fair call; the stamp stays rarer, so it
+keeps its value. A right clear settled by counting gets nothing new here (not option a; a later idea).
+
+**Q2, settled: persist it on the server, frozen at the call.** Rebuilding after a reload on the held set *now* is
+wrong both ways: a tile found later turns the line into a fitting one and the stamp vanishes; and a lucky guess made
+before the player held enough could earn a stamp later. P10 already stores call-time data the same way
+(`deduction_case.rb:713-717`). So:
+- `store_deduction_verdict!` (`:699`) adds `'deduced' => { 'profile', 'how' }` for a right guilty call when
+  `DeductionEval.deduced_of(e)` says so (a new Ruby twin of the JS rule over the `evaluate_suspect` result, which
+  already carries `matched`, `byCount` and `decidedBy`, `deduction_eval.rb:388-389`); otherwise no key.
+- `deduction_client_case` (`:117-134`) sends `'deduced' => { sid => profile }` under exactly the gate `outcomes` uses
+  (`:122-125`), and the reveal slice (`:151`) adds `deduced`. It names only a line the strip shows already.
+- The model: live (`lastVerdicts[s].heldAtCall`, `:946`) computes `D.deducedOf` on that set; after a reload it reads
+  `cv.deduced[s]` and never recomputes. A save from before this has no key and gets no stamp (it cannot be proved).
+  A cell faded after the call, a later find, or a strip relabelled "with what you hold now" leave the stamp alone.
+
+**Rendering.** A second, non-button span after the outcome stamp (`:461-469`): `<span class="ded-deduced"
+data-control="deduced-stamp" data-profile>`, icon plus the word, plus `sr('ded-deduced-for', deducedFor)`. Not the
+`ded-fits` class: the view test (`social-deduction-board-icons-view.test.mjs:258`) and the bridges count `.ded-fits`.
+CSS under `.ded-root .ded-icons .ded-deduced`, sharing the Fits frame (`intel-board-deduction-icons.css:253-263`:
+2 px accent border, paper, min-height 44 px) with a gold accent (`--ded-gold`, new token).
+Art: `assets/icons/deduction/deduced.png`, a magnifier over a tally, **24 px art shown at 2x = 48 px** on the wide
+layout (the only integer route, `ICON_SIZE_STUDY.md:20-22`), 1x at 24 px below 700 px so the mark cell fits at 360 px;
+`image-rendering: pixelated` is inherited (`:19`). Placeholder `mark-tick` until A3's 48 px batch. The word always
+shows, so Words mode changes nothing; the text view is unchanged. When the strip is open, the counted leaves
+(`byCount: true`) get the same gold outline, so the stamp points at *how*. Flash once (`just-deduced`, the `ded-flash`
+keyframes) only on a live, fresh row (`:427`), never after a reload; reduced motion turns it off
+(`:358`). No sound (§1.4). Hover text is F2's.
+
+**Data and strings.** `deduction-strings.js`: overridable `deducedStamp: 'Deduced'` (list `:28-29`, value near `:237`;
+schema `scenario-schema.json:2061` declares it, held by `validator-social-deduction-icons-schema.test.mjs:49`); fixed
+`deducedFor: 'Deduced by counting: <profile label>'` and `deducedLive: 'Deduced: you settled it by counting.'`,
+appended inside the one announce in `liveForResult` (`:317`, `st.announced`). `iconTestState` adds
+`result.deduced` (`:532-535`). `labels.deducedStamp` joins `labels` (`deduction-model.js:903`).
+
+**Tests.**
+- *Rails.* `deduction_eval_test.rb`: `deduced_of` for pigeonhole, markedForced and count steps; a card-decided
+  suspect, a guiltyCount-only one and a clear one give nil. `deduction_routes_test.rb` beside P10 (`:280`): a right
+  call by pigeonhole stores and sends `deduced`; a card-held right call, a wrong call and a count-only call store no
+  key; no `deduced` before the `outcomes` gate opens; an old save has none; a later find leaves it unchanged. Parity
+  (`test/support/deduction_parity.rb`): over random held sets, Ruby `deduced_of` equals JS `deducedOf`.
+- *JS model* (`social-deduction-board-icons-model.test.mjs`, beside `:472` and `:503`): pigeonhole gives deduced;
+  a line that fits gives null; guiltyCount-only gives null and keeps case `count`; other outcomes null; no outcome no
+  result; after a reload `cv.deduced` wins over held now; over random held sets Fits and Deduced never both, and
+  deduced implies the truth's status is guilty. *JS view*: one `[data-control=deduced-stamp]`, its sr text, no
+  `.ded-fits`, the `just-deduced` flash only when fresh and live, the live text once, Words mode unchanged.
+- *SC1 bridge* (`bridge-sc1-board.jsonl`): keep J1.11's pre-call checks (`:162`: no fits, no fits-stamp) and add no
+  `deduced-stamp`; at J1.12 (`:165`) add `r.sc1_partner.deduced === 'poisoner'`, one `deduced-stamp`, no
+  `fits-stamp`. The jsonl has no reload command, so G3's one live run reloads by hand and reads `iconTestState`
+  again. Re-run `bridge-sc7c-right.jsonl` and `-wrong.jsonl` unchanged (nothing new drawn there unless counted).
+
+**Packets.** G1 model, view, CSS, strings, JS tests (after F2). G2 server, `deduction_eval.rb`, Rails and parity tests,
+schema string (lands with G1). G3 bridge edits and one live run. Art to A3. Review on opus55.
+
+**Risks.** Too rare to notice: SC1 and the lodge each have one counted call; the debrief's count line backs it up.
+Unfair: a stamp for a guess is ruled out by freezing at the call. Clutter on phone: 24 px icon, the word only.
