@@ -75,7 +75,7 @@ test('ca13: the "your brief" debrief names the contact list the brief asked for,
 test('ca18: the brief asks for the staff list and address pattern; the debrief and flip follow whether the spray ran', () => {
   const t = erb('ca18_credential_attacks_at_scale');
   assert.ok(!/not individual staff/.test(t), 'brief still steers away from the staff pins');
-  assert.match(t, /The team list and the address pattern are what the spray needs/);
+  assert.match(t, /A spray needs two of them before it can aim at anyone: a list of who works there, and the pattern their email addresses follow/);
   assert.match(t, /"sprayedGlobal": "guess_e18_sprayed"/);
   assert.match(t, /"guess_e18_sprayed": false/);
   assert.match(t, /"flipGuessIntroNoSpray": "The spray needs both the staff names/);
