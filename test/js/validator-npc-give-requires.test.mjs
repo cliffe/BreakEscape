@@ -7,14 +7,16 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const ruby = spawnSync('ruby', ['--version']);
 const skip = ruby.status !== 0 && 'ruby not found';
 
-function check(scenario) {
+function check(scenario, repoRoot) {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
-      puts JSON.generate(check_npc_give_requires(JSON.parse(STDIN.read)))`;
+      puts JSON.generate(check_npc_give_requires(JSON.parse(STDIN.read)${repoRoot ? `, ${JSON.stringify(repoRoot)}` : ''}))`;
     const r = spawnSync('ruby', ['-e', script], {
         input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }
     });
@@ -303,4 +305,39 @@ test('R3 n1: a gated container whose contents hold text is a WARNING', { skip },
 
 test('R2 m2: a gated entry with no content key raises no withheld warning', { skip }, () => {
     assert.ok(!warnings(check(clean())).some(w => w.includes('withheld')));
+});
+
+// m5: a gated give_item in a knot's leading output that no eventMapping targets can type its line before the
+// server answers. Ink fixtures are written to a temp repo root.
+function withInk(ink, mappings) {
+    const dir = mkdtempSync(join(tmpdir(), 'gg-'));
+    mkdirSync(join(dir, 'scenarios/x/ink'), { recursive: true });
+    writeFileSync(join(dir, 'scenarios/x/ink/relay.ink'), ink);
+    const s = clean();
+    const npc = s.rooms.lobby.npcs[0];
+    npc.storyPath = 'scenarios/x/ink/relay.json';
+    if (mappings) npc.eventMappings = mappings;
+    return check(s, dir);
+}
+const LEADING = '=== start ===\nHere it is.\n#give_item:keycard:relay_card\n-> hub\n=== hub ===\n+ [Bye] #exit_conversation\n    -> hub\n';
+
+test('m5: a gated give_item in a knot leading output is a WARNING', { skip }, () => {
+    const out = withInk(LEADING);
+    assertHas(warnings(out), "leading output of knot 'start'");
+    assertHas(warnings(out), 'relay.ink line 3');
+});
+
+test('m5: the same tag in an eventMapping target knot raises nothing', { skip }, () => {
+    const out = withInk(LEADING, [{ eventPattern: 'global_variable_changed:x', targetKnot: 'start' }]);
+    assert.ok(!warnings(out).some(w => w.includes('leading output')), out.join('\n'));
+});
+
+test('m5: a tag inside a choice reply raises nothing', { skip }, () => {
+    const out = withInk('=== hub ===\n+ [Card?]\n    Here it is.\n    #give_item:keycard:relay_card\n    -> hub\n');
+    assert.deepEqual(out, []);
+});
+
+test('m5: an ungated item type or a different id raises nothing', { skip }, () => {
+    assert.deepEqual(withInk('=== start ===\n#give_item:notes\nHi.\n-> END\n'), []);
+    assert.deepEqual(withInk('=== start ===\n#give_item:keycard:other\nHi.\n-> END\n'), []);
 });

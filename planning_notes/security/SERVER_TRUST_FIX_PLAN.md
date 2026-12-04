@@ -601,6 +601,15 @@ player: 403.
 
 **Live proof:** with S9.
 
+**Known engine gap (S8 client follow-ups R2, m5; 4 Dec 2026).** A gated `#give_item` shows its line only after the
+server answers when it sits in a choice reply or an event knot (the phone's `giveItem` path waits for the answer and
+holds the line back on a refusal). A gated tag in a knot's leading output can instead run as a preloaded opening
+(`_presentOutput(tagsApplied: false)`, the preload `deferredTags`) or a hub's leading output, where the engine types the
+line before the server answers, so a refusal leaves "Here it is" on screen with no item. No shipped knot does this. The
+fix would make those two paths run per-line gated tags and re-order typing; not built. Guard instead: the validator
+(`npc_gated_give_knot_issues` in scripts/validate_scenario.rb, next to the S8 `giveRequires` block) warns on a gated
+`#give_item` in the leading output of a knot that no eventMapping targets. Build the engine fix only if a mission needs it.
+
 ### S9. Opt in m03 to m06 relays. Sonnet.
 
 Holder ids differ by mission; put the key on the right NPC's itemsHeld.

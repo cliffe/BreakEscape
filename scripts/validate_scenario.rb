@@ -8250,7 +8250,7 @@ end
 # pickpocket); koDrop: true lets a KO drop it anyway. A bad spec is an ERROR (never met: the NPC never
 # gives it). A takeable world copy or start-kit copy of a gated item bypasses the gate: an ERROR, and
 # the pair stays (never remove it; raise it with the mission's owner).
-def check_npc_give_requires(json_data)
+def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
   return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
 
@@ -8264,6 +8264,7 @@ def check_npc_give_requires(json_data)
     end
   end
   issues.concat(npc_give_requires_misplaced(json_data))
+  issues.concat(npc_gated_give_knot_issues(json_data, repo_root))
   return issues if entries.empty?
 
   owned = scenario_server_owned_globals(json_data)
@@ -8357,6 +8358,47 @@ def check_npc_give_requires(json_data)
       end
       flag.call(copy[:item], "#{kind} (#{copy[:at]})",
                 'so it hands the item over without this gate. Keep the pair; resolve it with the mission owner.')
+    end
+  end
+  issues
+end
+
+# S8 engine gap (m5, SERVER_TRUST_FIX_PLAN.md S8 notes): a gated #give_item shows its line only after the server
+# answers when it sits in a choice reply or an event knot, but a tag in a knot's leading output (before its first
+# choice) can run as a preloaded opening or a hub's leading output, where the engine types the line before the
+# server answers. A refusal then leaves "Here it is" on screen with no item. Warn when such a tag is in a knot
+# that is not the target of an eventMapping. Engine fix not built: no shipped knot does this.
+def npc_gated_give_knot_issues(json_data, repo_root)
+  issues = []
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    gated = Array(npc['itemsHeld']).grep(Hash).select { |h| h['giveRequires'] }
+    next if gated.empty? || !npc['storyPath'].is_a?(String)
+
+    ink_path = File.join(repo_root, npc['storyPath'].sub(/\.json\z/, '.ink'))
+    next unless File.file?(ink_path)
+
+    event_knots = Array(npc['eventMappings']).grep(Hash).map { |m| m['targetKnot'] }.compact
+    knot = nil
+    leading = false
+    File.readlines(ink_path).each_with_index do |raw, i|
+      line = raw.sub(%r{//.*}, '').strip
+      if (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/)) && line.match?(/\A={2,}/)
+        knot = m[1]
+        leading = true
+        next
+      end
+      leading = false if line.match?(/\A[*+]/)
+      next unless leading && (t = line.match(/#give_item:(\w+)(?::(\w+))?/))
+      next if event_knots.include?(knot)
+
+      hit = gated.find { |h| h['type'] == t[1] && (t[2].nil? || h['id'] == t[2]) }
+      next unless hit
+
+      issues << "⚠️ WARNING: #{File.basename(ink_path)} line #{i + 1}: gated give_item '#{t[1]}#{t[2] ? ":#{t[2]}" : ''}' (#{npc['id']}) is in the " \
+                "leading output of knot '#{knot}', which is not an eventMapping target. It can run as a preloaded opening or a hub's " \
+                'leading output, where the line shows before the server answers and can read as delivered after a refusal. Put the tag ' \
+                'in a choice reply or an event knot.'
     end
   end
   issues
@@ -10476,7 +10518,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
-  run.call('check_npc_give_requires') { check_npc_give_requires(json_data) }
+  run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
