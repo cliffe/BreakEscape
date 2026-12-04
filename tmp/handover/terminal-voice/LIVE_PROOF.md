@@ -52,9 +52,9 @@ Console: seven `Failed to load resource: the server responded with a status of 5
 
 ## Tests and checks
 
-- `bin/test-js` (full suite): 1327 files passed, 0 failed. Log: `tmp/terminal-voice-testjs.log`.
-- Ruby, `tts_line_extractor_terminal_test.rb`, `tts_line_extractor_calls_test.rb`, `tts_line_resolver_test.rb`: 20 runs, 85 assertions, 0 failures, 0 errors.
-- `bin/rubocop` on the touched Ruby files (`app/services/break_escape/tts_line_extractor.rb`, `test/unit/break_escape/tts_line_extractor_terminal_test.rb`): no offences.
+- `bin/test-js` (full suite, final run): 1326 of 1327 files passed; `client-purchase.test.mjs` failed under load (other sessions' suites were running) and passes alone (42/42). Earlier run's load flakes (validator-*) also pass alone. `phone-terminal-voice.test.mjs`: 17 tests (5 new for the first open). Log: `tmp/terminal-voice-testjs.log`.
+- Ruby, `tts_line_extractor_terminal_test.rb`, `tts_line_extractor_calls_test.rb`, `tts_line_resolver_test.rb` and the new `tts_terminal_ghost_m02_test.rb`: 25 runs, 105 assertions, 0 failures, 0 errors.
+- `bin/rubocop` on the touched Ruby files (`tts_line_extractor.rb`, the terminal extractor test, the new Ghost test): no offences.
 - Validator (`ruby scripts/validate_scenario.rb <dir>/scenario.json.erb`):
   - `test-terminal-voice`: 0 errors, 0 warnings.
   - `m02_ransomed_trust`: 0 errors, 31 warnings (office-life V4 attack-probe warnings, and person-chat cutscenes without `onceOnly`).
