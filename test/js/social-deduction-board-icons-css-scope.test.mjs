@@ -17,8 +17,9 @@ const icons = read('intel-board-deduction-icons.css');
 // the classes the text view draws, read from deduction-view.js itself so the list cannot drift (the icon-only classes live
 // in deduction-icon-view.js). The icon sheet must only touch these inside .ded-icons; .ded-root is the board's own root,
 // whose custom properties are harmless, and .ded-body is scoped with :has(> .ded-icons).
+// .ded-sr is the generic screen-reader-only utility (defined only in the icon sheet); the Deduced stamp's debrief card in deduction-view.js now uses it too, and hiding that text in both views is the intent.
 const viewSrc = readFileSync(join(root, 'public/break_escape/js/minigames/intel-board/deduction-view.js'), 'utf8');
-const SHARED = [...new Set([...viewSrc.matchAll(/\bded-[a-z][\w-]*/g)].map((m) => m[0]))].filter((n) => n !== 'ded-root' && n !== 'ded-icons' && n !== 'ded-words-on');
+const SHARED = [...new Set([...viewSrc.matchAll(/\bded-[a-z][\w-]*/g)].map((m) => m[0]))].filter((n) => n !== 'ded-root' && n !== 'ded-icons' && n !== 'ded-words-on' && n !== 'ded-sr');
 const selectors = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)]
   .map((m) => m[1].trim()).filter((x) => x && !x.startsWith('@') && !/^\d+%$/.test(x)).flatMap((x) => x.split(',').map((y) => y.trim()));
 
