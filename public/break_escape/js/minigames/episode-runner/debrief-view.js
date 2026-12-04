@@ -759,7 +759,10 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         const finish = el('button', 'aw-button aw-finish', DEFAULTS.finish);
         finish.type = 'button';
         finish.addEventListener('click', () => { if (typeof onFinish === 'function') onFinish(); });
-        root.appendChild(finish);
+        // E2c: the button sits in a sticky footer row so it never ends up below the fold.
+        const finishRow = el('div', 'aw-finish-row');
+        finishRow.appendChild(finish);
+        root.appendChild(finishRow);
     }
     container.appendChild(root);
 
