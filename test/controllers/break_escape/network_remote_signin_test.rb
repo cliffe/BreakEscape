@@ -75,10 +75,12 @@ module BreakEscape
       # S4b R2 N2: at the keyboard of a PC in a room not reached, this is the invented-id answer
       assert_response :not_found
       assert_equal sign_in('no_such_pc', 'lfox', NS::LENA_PASSWORD), body
-      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
-      assert_response :forbidden
-      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_comms_port_x')
-      assert_response :forbidden
+      # S4b R4 m1: a foothold id the scenario never declares cannot be honest, so at a PC in a room
+      # not reached it is the invented-id answer too; a declared one stays 403 (below)
+      invented = sign_in('no_such_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
+      assert_response :not_found
+      assert_equal invented, sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_invented')
+      assert_equal invented, sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: 'jack_comms_port_x')
 
       unplug('comms_port')
       plant('bench_port')
