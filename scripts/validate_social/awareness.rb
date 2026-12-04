@@ -1828,6 +1828,9 @@ module ValidateSocial
         end
         after = b['resumeAfterGlobal']
         issues << err("stepAways[#{i}].resumeAfterGlobal '#{after}' is not declared in globalVariables; an undeclared name is never true") if after.is_a?(String) && !after.strip.empty? && !ctx.all_globals.key?(after)
+        if after.is_a?(String) && ctx.all_globals.key?(after) && !after.start_with?('episode_') && !server_owned_globals(ctx).include?(after) && !ValidateSocial::Pretext.sets_global?(ctx, after)
+          issues << warn_("stepAways[#{i}].resumeAfterGlobal '#{after}' is declared but nothing sets it (no setGlobal, set_global action or ink tag); the kiosk would hold the learner out for up to four hours")
+        end
       end
       issues
     end
@@ -1877,13 +1880,48 @@ module ValidateSocial
       words.uniq
     end
 
+    # Lower-case and strip accents, so "cafe" in a room id matches "Café" in the copy.
+    def self.cue_fold(text)
+      text.to_s.downcase.unicode_normalize(:nfd).gsub(/\p{Mn}/, '')
+    end
+
+    def self.cue_word_in?(copy, name)
+      copy.match?(/(?<![[:alnum:]])#{Regexp.escape(name)}(?![[:alnum:]])/)
+    end
+
+    # Task ids of an unlockTask / completeTask, which the engine accepts as a string or a list.
+    def self.cue_task_ids(value)
+      Array(value).select { |t| t.is_a?(String) && !t.strip.empty? }
+    end
+
+    def self.cue_global_of(map)
+      map['eventPattern'].to_s[/\Aglobal_variable_changed:(.+)\z/, 1]
+    end
+
+    # Does this mapping act for this beat? A condition naming data.beatId === '<x>' limits it to those
+    # beats; with no beatId condition it fires for every beat on the event.
+    def self.cue_mapping_for_beat?(map, beat)
+      return false unless map['eventPattern'] == beat[:event]
+
+      ids = map['condition'].to_s.scan(/data\.beatId\s*===?\s*['"]([^'"]+)['"]/).flatten
+      ids.empty? || ids.include?(beat[:id].to_s)
+    end
+
+    # Globals already true before the step-away begins: the defend-complete globals, kit_defend_done and
+    # any beat's readyGlobal. A task completed on one of these never ticks while the learner is out.
+    def self.cue_pre_beat_global?(name, ep)
+      return true if name == 'kit_defend_done' || name.match?(/\Aepisode_.+_defend_complete\z/)
+
+      Array(ep['stepAways']).any? { |b| b.is_a?(Hash) && b['readyGlobal'] == name }
+    end
+
     def self.step_away_cue_checks(ctx, ep)
       beats = step_away_beats_for_cue(ep)
       return [] if beats.empty?
 
       strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
-      places = step_away_place_names(ctx)
-      people = step_away_person_words(ctx)
+      places = step_away_place_names(ctx).map { |n| cue_fold(n) }
+      people = step_away_person_words(ctx).map { |n| cue_fold(n) }
       maps = []
       walk = lambda do |node|
         case node
@@ -1895,21 +1933,34 @@ module ValidateSocial
         end
       end
       walk.call(ctx.json['rooms'])
-      walk.call(ctx.json['npcs']) if ctx.json['npcs'].is_a?(Array)
+      %w[npcs phoneNPCs].each { |k| walk.call(ctx.json[k]) if ctx.json[k].is_a?(Array) }
 
       issues = []
       beats.each_with_index do |b, i|
         at = "stepAway beat '#{b[:id] || i}'"
-        copy = [strings[b[:prefix]], strings["#{b[:prefix]}Go"]].select { |t| t.is_a?(String) }.join(' ').downcase
-        named = places.any? { |n| copy.include?(n) } || people.any? { |w| copy.match?(/(?<![[:alpha:]])#{Regexp.escape(w)}(?![[:alpha:]])/) }
+        keys = [b[:prefix], "#{b[:prefix]}Go", "#{b[:prefix]}Waiting"]
+        copy = cue_fold(keys.map { |k| strings[k] }.select { |t| t.is_a?(String) }.join(' '))
+        named = (places + people).any? { |n| cue_word_in?(copy, n) }
         issues << warn_("#{at}: strings.#{b[:prefix]} names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)") unless named
-        tasks = maps.select { |m| m['eventPattern'] == b[:event] && !Mail.blank?(m['unlockTask']) }.map { |m| m['unlockTask'] }.uniq
+        tasks = maps.select { |m| cue_mapping_for_beat?(m, b) }.flat_map { |m| cue_task_ids(m['unlockTask']) }.uniq
         if tasks.empty?
           issues << warn_("#{at}: no eventMapping on #{b[:event]} has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)")
-        else
-          open_tasks = tasks.reject { |t| maps.any? { |m| m['completeTask'] == t && m['eventPattern'].to_s.start_with?('global_variable_changed:') } }
-          issues << warn_("#{at}: the task #{open_tasks.join(', ')} unlocked on #{b[:event]} is never completed by a global_variable_changed eventMapping (completeTask)") unless open_tasks.empty?
+          next
         end
+        # a completeTask on any event counts; only a completion on a global already true before the
+        # step-away is wrong (it never ticks while the learner is out)
+        open_tasks = []
+        stale = []
+        tasks.each do |t|
+          completers = maps.select { |m| cue_task_ids(m['completeTask']).include?(t) }
+          if completers.empty?
+            open_tasks << t
+          elsif completers.all? { |m| (g = cue_global_of(m)) && cue_pre_beat_global?(g, ep) }
+            stale << "#{t} (on #{completers.map { |m| cue_global_of(m) }.uniq.join(', ')})"
+          end
+        end
+        issues << warn_("#{at}: the task #{open_tasks.join(', ')} unlocked on #{b[:event]} is never completed by an eventMapping (completeTask)") unless open_tasks.empty?
+        issues << warn_("#{at}: the task #{stale.join(', ')} unlocked on #{b[:event]} completes on a global that is already true before the step-away; it would never tick while the learner is out") unless stale.empty?
       end
       issues
     end

@@ -106,6 +106,7 @@ test('E1b: resumeGraceMs and resumeAfterGlobal on a resumeOnDone beat are accept
   const j = mk();
   ep(j).stepAways[0].resumeGraceMs = 9000;
   ep(j).stepAways[0].resumeAfterGlobal = 'kit_x_out';
+  j.rooms.ep_room.eventMappings.push({ eventPattern: 'npc_used:darren', setGlobal: { kit_x_out: true } });
   assert.deepEqual(lint(j).filter((s) => /resume/.test(s)), []);
   const [r] = schemaRun([j]);
   assert.deepEqual(r.social.filter((s) => /resume/.test(s)), [], r.social.join('\n'));
@@ -125,7 +126,102 @@ test('E1b: resumeAfterGlobal must be declared; both fields warn without resumeOn
   assert.equal(hits(lint(j), /resumeAfterGlobal 'never_declared' is not declared/), 1);
   const k = mk();
   Object.assign(ep(k).stepAways[0], { resumeOnDone: false, resumeGraceMs: 5000, resumeAfterGlobal: 'kit_x_out' });
+  k.rooms.ep_room.eventMappings.push({ eventPattern: 'npc_used:darren', setGlobal: { kit_x_out: true } });
   const w = lint(k);
   assert.equal(hits(w, /resumeGraceMs is set but resumeOnDone is not true/), 1, w.join('\n'));
   assert.equal(hits(w, /resumeAfterGlobal is set but resumeOnDone is not true/), 1);
+});
+
+// ---- E1 review fixes (R1): list tasks, per-beat tasks, completion rule, setters, word matching ----
+const world = (j, ids = ['w1', 'w2']) => {
+  ep(j).strings = { ...ep(j).strings, wb1: 'Darren has the first thing.', wb2: 'Darren has the second thing.' };
+  ep(j).stepAways = ids.map((id, n) => ({ id, after: 'brief', event: 'episode_world_beat', doneGlobal: 'kit_x_done', strings: `wb${n + 1}` }));
+  j.objectives[0].tasks.push({ taskId: 't2', title: 'T2', type: 'manual', status: 'locked', optional: true });
+};
+const maps = (j, list) => { j.rooms.ep_room.eventMappings = list; };
+
+test('E1 M1: a list unlockTask and a list completeTask are seen (clean)', { skip }, () => {
+  const j = mk();
+  maps(j, [
+    { eventPattern: 'episode_step_away', unlockTask: ['read_notice', 'other'] },
+    { eventPattern: 'global_variable_changed:kit_x_done', condition: 'value === true', completeTask: ['read_notice', 'other'] }
+  ]);
+  assert.deepEqual(cue(j), []);
+});
+
+test('E1 M2: a task for one beat does not satisfy another beat on the same event', { skip }, () => {
+  const j = mk();
+  world(j);
+  maps(j, [
+    { eventPattern: 'episode_world_beat', condition: "data.beatId === 'w1'", unlockTask: 'read_notice' },
+    { eventPattern: 'global_variable_changed:kit_x_done', completeTask: 'read_notice' }
+  ]);
+  const w = cue(j);
+  assert.equal(hits(w, /stepAway beat 'w2': no eventMapping on episode_world_beat has an unlockTask/), 1, w.join('\n'));
+  assert.equal(hits(w, /beat 'w1'.*unlockTask/), 0);
+  // an unconditioned mapping counts for every beat on the event
+  maps(j, [
+    { eventPattern: 'episode_world_beat', unlockTask: 'read_notice' },
+    { eventPattern: 'global_variable_changed:kit_x_done', completeTask: 'read_notice' }
+  ]);
+  assert.deepEqual(cue(j).filter((x) => /unlockTask/.test(x)), []);
+  // double-quoted beatId in an || condition names both beats
+  maps(j, [
+    { eventPattern: 'episode_world_beat', condition: `data.beatId === "w1" || data.beatId === 'w2'`, unlockTask: 'read_notice' },
+    { eventPattern: 'global_variable_changed:kit_x_done', completeTask: 'read_notice' }
+  ]);
+  assert.deepEqual(cue(j), []);
+});
+
+test('E1 m1: a completeTask on a non-global event counts as completed', { skip }, () => {
+  const j = mk();
+  maps(j, [
+    { eventPattern: 'episode_step_away', unlockTask: 'read_notice' },
+    { eventPattern: 'room_entered:ep_room', completeTask: 'read_notice' }
+  ]);
+  assert.deepEqual(cue(j), []);
+});
+
+test('E1 m1: a task completed only on a global already true before the step-away warns', { skip }, () => {
+  for (const g of ['kit_defend_done', 'episode_x_defend_complete']) {
+    const j = mk();
+    maps(j, [
+      { eventPattern: 'episode_step_away', unlockTask: 'read_notice' },
+      { eventPattern: `global_variable_changed:${g}`, completeTask: 'read_notice' }
+    ]);
+    const w = cue(j);
+    assert.equal(hits(w, /read_notice \(on .*\) unlocked on episode_step_away completes on a global that is already true/), 1, `${g}: ${w.join('\n')}`);
+  }
+  // a beat's own readyGlobal is pre-beat too; a completion on a second, later event as well clears it
+  const k = mk();
+  k.globalVariables.kit_x_ready = false;
+  ep(k).stepAways[0].readyGlobal = 'kit_x_ready';
+  maps(k, [
+    { eventPattern: 'episode_step_away', unlockTask: 'read_notice' },
+    { eventPattern: 'global_variable_changed:kit_x_ready', completeTask: 'read_notice' }
+  ]);
+  assert.equal(hits(cue(k), /already true before the step-away/), 1);
+  k.rooms.ep_room.eventMappings.push({ eventPattern: 'item_picked_up:note', completeTask: 'read_notice' });
+  assert.equal(hits(cue(k), /already true before the step-away/), 0);
+});
+
+test('E1 m2: a resumeAfterGlobal nothing sets warns; a setGlobal mapping clears it', { skip }, () => {
+  const j = mk();
+  ep(j).stepAways[0].resumeAfterGlobal = 'kit_x_out';
+  assert.equal(hits(lint(j), /resumeAfterGlobal 'kit_x_out' is declared but nothing sets it/), 1);
+  j.rooms.ep_room.eventMappings.push({ eventPattern: 'npc_used:darren', setGlobal: { kit_x_out: true } });
+  assert.equal(hits(lint(j), /nothing sets it/), 0);
+});
+
+test('E1 nits: place names match whole words, and cafe matches Cafe with an accent', { skip }, () => {
+  const j = mk('Check the label on the box and see what shall happen.');
+  j.rooms.lab = { type: 'room_office', connections: {}, objects: [] };
+  assert.equal(hits(cue(j), /names no room and no NPC/), 1, 'lab must not match label, and shall must not match hall');
+  const k = mk('Pop over to the Caf\u00e9 for a minute.');
+  k.rooms.cafe = { type: 'room_office', connections: {}, objects: [] };
+  assert.equal(hits(cue(k), /names no room and no NPC/), 0);
+  // the Waiting text is read as cue copy too
+  const m = mk('Go and see how a case like this plays out here.');
+  ep(m).strings.stepAwayWaiting = 'Waiting for you in the ep room.';
+  assert.equal(hits(cue(m), /names no room and no NPC/), 0);
 });

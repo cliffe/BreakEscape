@@ -586,6 +586,27 @@ test('E1b watcher: resumeAfterGlobal holds the return until it is true, then the
     assert.equal(calls.returns, 1);
 });
 
+test('E1b watcher: resumeAfterGlobal flipping back to false during the grace resets the grace', async () => {
+    const ep = midWith({ resumeGraceMs: 5000, resumeAfterGlobal: 'note_read' });
+    finishMistake(ep, { drop_done: false, note_read: false });
+    click('.epr-look-up');
+    window.gameState.globalVariables.drop_done = true;
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // grace starts
+    tick(4000);                   // 4 s of 5 s
+    window.gameState.globalVariables.note_read = false;
+    tick();                       // held again: the grace is dropped
+    tick(4000); tick(4000);       // 8 s more: well past the old deadline
+    assert.equal(calls.returns, 0, 'held while the after-global is false');
+    window.gameState.globalVariables.note_read = true;
+    tick();                       // a fresh grace starts here
+    tick(4000);
+    assert.equal(calls.returns, 0, 'the earlier 4 s do not count');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(calls.returns, 1);
+});
+
 test('E1b reload: the watcher restarted from saved state keeps the beat\'s grace and hold', async () => {
     const ep = midWith({ resumeGraceMs: 7000, resumeAfterGlobal: 'note_read' });
     setup(ep, { drop_done: true, note_read: false },
