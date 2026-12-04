@@ -3,7 +3,9 @@
 // Usage: node tools/playtest/lodge-t0-proof.mjs <gameId>     (OUT=<dir> for screenshots)
 // Make the game first: BREAK_ESCAPE_STANDALONE=true PLAYTEST_PORT=3126 bin/rails runner tools/playtest/swap-scenario-game.rb test_seating eh_lodge
 // Set-up shortcuts (bridge, none touch the code under test): three wrong names through deductionRuntime.recordVerdict, then deductionRuntime.close()
-// (the case's Finish) so the server latches lodge_fed (M = 3 wrong + 2 missed = 5). The walk, the door, the reload, the KO and the arrival are real.
+// and deductionRuntime.finishDebrief() (the case's Finish, which is what runs stakes.onClose: lodge_fed, lodge_gone_below) so the server latches
+// lodge_fed (M = 3 wrong + 2 missed = 5). The walk, the door, the reload, the KO and the arrival are real.
+// The sea route (terrace -> sea steps -> culvert -> undercroft) has its own script: tools/playtest/lodge-t0-sea-proof.mjs.
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
@@ -16,6 +18,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const results = [];
 const check = (id, ok, detail) => { results.push({ id, ok: !!ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'} ${id}  ${typeof detail === 'string' ? detail : JSON.stringify(detail)}`); };
 const consoleLog = [];
+const pageErrors = [];
+const T_START = Date.now();
 
 async function clearUi(page, keepCall = false) {
   let clean = 0;
@@ -41,6 +45,7 @@ async function open(browser, vp) {
   const page = await browser.newPage({ viewport: vp || { width: 1366, height: 768 } });
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch { /* */ } });
   page.on('console', m => { consoleLog.push(m.text()); });
+  page.on('pageerror', e => { pageErrors.push(String(e)); });
   await page.goto(`${BASE}/break_escape/games/${gameId}?skip_resume=1`, { waitUntil: 'domcontentloaded' });
   await ready(page);
   return page;
@@ -122,6 +127,14 @@ try {
   await shot(page, '1-quay');
 
   // ---------- 2. walking in seals the door ----------
+  // Watchers for the door's lighting dip and hint (set before the walk; a dip and a hint are short-lived).
+  await page.evaluate(() => {
+    window.__dips = []; window.__hintSeen = false;
+    const ls = window.lightingSystem;
+    if (ls?.dip && !ls.__wrapped) { const d = ls.dip.bind(ls); ls.dip = o => { window.__dips.push(o || {}); return d(o); }; ls.__wrapped = true; }
+    new MutationObserver(() => { if (/booms shut/i.test(document.body.innerText)) window.__hintSeen = true; }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  const tWalk = Date.now();
   const e1 = await page.evaluate(() => window.__test.enterRoom('lodge_porch', { timeoutMs: 40000 }));
   await clearUi(page);
   w = await where(page);
@@ -131,15 +144,26 @@ try {
   await clearUi(page);
   await sleep(1500);
   w = await where(page);
+  const walkMs = Date.now() - tWalk;
   const gIn = await G(page, 'lodge_inside');
   check('2b walking through the porch door lands in the foyer and sets lodge_inside', w.room === 'lodge_foyer' && gIn.lodge_inside === true, { e2: e2?.ok, room: w.room, tx: w.tx, ty: w.ty, gIn });
   await shot(page, '2-foyer-first');
+  check('2b2 the quay-to-foyer beeline walk takes under 2 minutes (plan proof 7)', walkMs < 120000, { walkMs, sinceLoadMs: Date.now() - T_START });
+  const door = await page.evaluate(() => ({ dips: window.__dips, hintSeen: window.__hintSeen, dipFn: !!window.lightingSystem?.dip }));
+  check('2b3 the door dips the lights (level 0.2) and shows "The door booms shut"', door.dips.some(d => d.level === 0.2) && door.hintSeen === true, door);
+  const consoleBefore2c = consoleLog.length;
   const back = await page.evaluate(() => window.__test.enterRoom('lodge_porch', { timeoutMs: 8000 })).catch(e => ({ ok: false, err: String(e) }));
   w = await where(page);
-  check('2c the door is sealed behind: the player cannot go back out', w.room === 'lodge_foyer', { back: back?.ok, room: w.room });
+  const gate = await page.evaluate(() => {
+    const groups = [...(window.doorGates?.groups?.values?.() || [])];
+    const g = groups.find(x => x.cfg?.playerMayPassIf === 'lodge_porch_never');
+    return { found: !!g, cfgGlobal: g?.cfg?.playerMayPassIf || null, globalValue: window.gameState.globalVariables.lodge_porch_never, openToPlayer: g ? window.doorGates.openToPlayer(g) : null };
+  });
+  const refusalLog = consoleLog.slice(consoleBefore2c).filter(t => /gate|denied|refus|blocked|sealed/i.test(t)).slice(0, 5);
+  check('2c the door is sealed behind: the gate (playerMayPassIf lodge_porch_never, never set) refuses the walk back', w.room === 'lodge_foyer' && back?.ok !== true && gate.found && gate.globalValue !== true && gate.openToPlayer === false, { back: back?.ok, backErr: back?.reason || back?.err || null, room: w.room, gate, refusalLog });
 
   // ---------- 3. a reload resumes in the foyer with the phones working ----------
-  consoleLog.length = 0;
+  consoleLog.length = 0; pageErrors.length = 0;
   await reload(page);
   await clearUi(page);
   await sleep(2500);
@@ -149,14 +173,23 @@ try {
   await shot(page, '3-after-reload');
   const reg3 = await registry(page);
   check('3c the phone NPCs are registered after the resume', reg3.filter(r => r.id !== 'ded_l_netmender').every(r => r.reg), reg3);
+  const ghost = await page.evaluate(() => {
+    const n = window.npcManager?.getNPC?.('ded_l_netmender'); const sp = n?._sprite || n?.sprite;
+    const onScene = sp ? !!(sp.scene && sp.active && sp.visible !== false) : false;
+    const copies = (window.game?.scene?.scenes || []).flatMap(sc => (sc.children?.list || []).filter(c => /netmender/i.test(c.texture?.key || '') || c.npcId === 'ded_l_netmender' || c.name === 'ded_l_netmender'));
+    return { registered: !!n, hasSprite: !!sp, onScene, copies: copies.length };
+  });
+  const menderErrs = consoleLog.concat(pageErrors).filter(t => /netmender/i.test(t) && /error|fail|undefined|cannot/i.test(t));
+  check('3c2 after the resume the net-mender is not a ghost sprite (quay never built: no live sprite, no stray copy) and his patrol logs no errors', !ghost.onScene && ghost.copies === 0 && menderErrs.length === 0, { ghost, menderErrs: menderErrs.slice(0, 3) });
   const ph = await openPhoneContact(page);
   check('3d the handler is on the phone, the answered call recorded (not missed)', /Handler/.test(ph.text) && !/Missed call/.test(ph.text), { text: ph.text.slice(0, 160) });
   await page.evaluate(() => window.__test.minigame.clickControl(2));
   await sleep(1500);
-  const rep = await page.evaluate(() => window.__test.minigame.clickText('Anything to report?')).catch(e => ({ ok: false, err: String(e) }));
-  await sleep(2500);
-  const ph3 = await page.evaluate(() => (window.__test.minigame.getState().text || '').slice(-500));
-  check('3e the handler thread answers after the resume', /Nothing yet|nothing yet|board/i.test(ph3), { rep: rep?.ok, tail: ph3.slice(-200) });
+  const before3e = (await page.evaluate(() => window.__test.minigame.getState().text || '')).length;
+  const rep = await page.evaluate(() => window.__test.minigame.clickText('Where do I start?')).catch(e => ({ ok: false, err: String(e) }));
+  let added = '';
+  for (let i = 0; i < 12 && !/Start by talking/i.test(added); i++) { await sleep(1000); added = await page.evaluate(n => (window.__test.minigame.getState().text || '').slice(n), before3e); }
+  check('3e the handler thread answers after the resume: "Where do I start?" is clicked and the reply ("Start by talking...") arrives as new text', rep?.ok === true && /Start by talking/i.test(added), { rep, clicked: rep?.clicked, added: added.slice(0, 200) });
   await shot(page, '3-handler');
   await clearUi(page);
   const dl = await page.evaluate(() => window.__test.interact('lodge_phone', { timeoutMs: 20000 })).catch(e => ({ ok: false, err: String(e) }));
@@ -182,20 +215,23 @@ try {
     await page.evaluate(id => window.deductionRuntime.recordVerdict(id, 'guilty', 'report'), `ded_l_${s}`).catch(e => console.log('verdict', e));
     await sleep(2000);
   }
+  // close() closes the case but does not run Finish (stakes.onClose, which sets lodge_fed and lodge_gone_below, runs only at Finish: finishDebrief).
   const fin = await page.evaluate(async () => { try { return JSON.stringify(await window.deductionRuntime.close()).slice(0, 300); } catch (e) { return 'ERR ' + e; } });
-  await sleep(3000);
+  await sleep(2000);
+  const gClosed = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed');
+  const fd = await page.evaluate(async () => { try { return JSON.stringify(await window.deductionRuntime.finishDebrief()).slice(0, 300); } catch (e) { return 'ERR ' + e; } });
+  await sleep(2000);
   let gF = {};
-  for (let i = 0; i < 30; i++) { await page.evaluate(() => window.stateSync?.sync?.()).catch(() => {}); await sleep(1500); gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed'); if (gF.lodge_fed && gF.lodge_gone_below) break; }
+  for (let i = 0; i < 20; i++) { gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed'); if (gF.lodge_fed && gF.lodge_gone_below) break; await sleep(1000); }
+  check('5a the case closed with M = 5: after finishDebrief() the client holds lodge_fed and lodge_gone_below (not before: close() alone does not run Finish)', gF.lodge_fed === true && gF.lodge_gone_below === true && gF.deduction_closed === true, { fin, fd, beforeFinish: gClosed, gF });
   await clearUi(page);
   await page.evaluate(() => window.__test.moveTo(window.player.x + 60, window.player.y - 20)).catch(() => {});
   await sleep(1200);
   const ko2 = await koAndRespawn(page);
   check('5b a KO after going below respawns in the vestry at (8.0, 2.5) (the last entry that holds wins)', ko2.room === 'lodge_vestry' && Math.abs(ko2.tx - 8) < 0.8 && Math.abs(ko2.ty - 2.5) < 0.8, { room: ko2.room, tx: ko2.tx, ty: ko2.ty });
-  // The server owns both globals and answers with them on the next state sync, which a respawn forces; read them here, the client first, else the persisted row.
-  gF = await G(page, 'lodge_fed', 'lodge_gone_below', 'deduction_closed', 'deduction_wrong_calls', 'deduction_missed');
   const srvText = server();
   const srvFed = /(^|[ ,:])lodge_fed(,|$|\n)/m.test(srvText) && /lodge_gone_below/.test(srvText);
-  check('5a the case closed with M = 5: lodge_fed and lodge_gone_below latched (client or the server row, read after the respawn sync)', (gF.lodge_fed === true && gF.lodge_gone_below === true) || srvFed, { gF, srvFed });
+  check('5a2 the server row also holds lodge_fed and lodge_gone_below (separate from the client check)', srvFed, { srvFed });
   await reload(page); await clearUi(page); await sleep(2000);
   w = await where(page);
   check('5c a reload after going below resumes in the vestry', w.room === 'lodge_vestry', { room: w.room, tx: w.tx, ty: w.ty });
@@ -237,7 +273,9 @@ try {
     await page.evaluate(() => { const b = [...document.querySelectorAll('button, .continue-button, .person-chat-continue')].find(x => x.offsetParent && /continue|next|^\.\.\.$/i.test((x.textContent || '').trim())); if (b) b.click(); else window.__test.minigame?.continue?.(); }).catch(() => {});
     await sleep(1500);
   }
-  check('6e the fed chat runs to its last line and LOST lands (not by the 45 s fallback)', lost, { chatMs: Date.now() - tChat, sinceArrivalMs: Date.now() - tIn });
+  const chatMs = Date.now() - tChat;
+  const end6 = await page.evaluate(() => { const d = window.scenarioTimerDispatcher; return { backstopDone: d ? d.isDone('lodge_fed_backstop_t') : null, endDone: d ? d.isDone('lodge_fed_end_t') : null }; });
+  check('6e the fed chat runs to its last line and LOST lands within 60 s of the chat opening (so not by the 120 s backstop, nor the cancelled 45 s fallback)', lost && chatMs < 60000 && end6.backstopDone === false, { chatMs, sinceArrivalMs: Date.now() - tIn, end6 });
   await shot(page, '6-lost');
   console.log((server().match(/.*[Uu]nlocked.*/g) || []).join('\n'));
   fs.writeFileSync(`${OUT || '/tmp'}/t0-results-${gameId}.json`, JSON.stringify({ gameId, results }, null, 1));
