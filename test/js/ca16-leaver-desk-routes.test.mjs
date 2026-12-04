@@ -41,9 +41,10 @@ test('beat data: both scene, labels and tag set, conclusion true on every route'
     assert.doesNotMatch(aim.conclusionScreen.body, /played the week out/);
 });
 
-test('the two new skip mappings are last on Anjali', { skip }, () => {
+test('the two skip mappings sit just before the three see_colleague mappings, which are last on Anjali', { skip }, () => {
     const a = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings;
-    const [m1, m2] = a.slice(-2);
+    assert.ok(a.slice(-3).every((m) => JSON.stringify(m).includes('see_colleague')));
+    const [m1, m2] = a.slice(-5, -3);
     assert.equal(m1.eventPattern, 'global_variable_changed:ca16_w1_done');
     assert.equal(m1.skipTask, 'clear_ross_desk');
     assert.equal(m2.eventPattern, 'global_variable_changed:ca16_w2_done');
@@ -81,3 +82,18 @@ for (const [name, [run, want]] of Object.entries(routes)) {
         assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
     });
 }
+
+test('see_colleague has its own optional aim, locked until the defend steps hand over', { skip }, async () => {
+    const aim = scenario.objectives.find((a) => a.aimId === 'colleague_visit_aim');
+    assert.ok(aim, 'colleague_visit_aim exists');
+    assert.equal(aim.status, 'locked');
+    assert.ok(!aim.missionConclusion && !aim.concludeRequires);
+    assert.deepEqual(aim.tasks.map((t) => t.taskId), ['see_colleague']);
+    assert.equal(aim.tasks[0].optional, true);
+    const maps = npcsOf(scenario).find((x) => x.id === 'anjali_rao').eventMappings.filter((m) => JSON.stringify(m).includes('see_colleague'));
+    assert.equal(maps.length, 3);
+    assert.equal(maps[0].unlockAim, 'colleague_visit_aim');
+    assert.equal(maps[0].unlockTask, 'see_colleague');
+    const sim = await makeSim(scenario);
+    assert.ok(!sim.open().includes('see_colleague'), 'hidden until the step-away');
+});

@@ -57,13 +57,6 @@
       "order": 1,
       "tasks": [
         {
-          "taskId": "see_colleague",
-          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the open-plan office and hear what she asks",
-          "type": "custom",
-          "status": "active",
-          "optional": true
-        },
-        {
           "taskId": "clear_ross_desk",
           "title": "When the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag",
           "type": "custom",
@@ -82,6 +75,22 @@
           "title": "When the kiosk sends you: deal with the printout on the copier",
           "type": "custom",
           "status": "active",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "aimId": "colleague_visit_aim",
+      "title": "A word with a colleague",
+      "description": "After the defend steps the kiosk sends you to see a colleague. You can skip it.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_colleague",
+          "title": "When the kiosk sends you out: go to Niamh Doherty's desk in the open-plan office and hear what she asks",
+          "type": "custom",
+          "status": "locked",
           "optional": true
         }
       ]
@@ -2245,7 +2254,7 @@
               "eventPattern": "episode_step_away",
               "condition": "globalVars.kit_defend_done === true",
               "onceOnly": true,
-              "unlockAim": "leaver_desk_aim",
+              "unlockAim": "colleague_visit_aim",
               "unlockTask": "see_colleague"
             },
             {
