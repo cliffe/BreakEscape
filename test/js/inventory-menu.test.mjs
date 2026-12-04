@@ -717,6 +717,21 @@ test('real lookup: receptacles come from the player room objects within reach', 
     assert.deepEqual(labels(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, window: w })), ['Put in the box', 'Drop here', 'Examine']);
 });
 
+test('real lookup: every accepting receptacle within 3 tiles is offered, with Drop here kept', () => {
+    const el = mug();
+    const box = (id, x, y, extra = {}) => ({ x, y, displayWidth: 20, displayHeight: 24, scenarioData: { id, receptacle: { label: id, ...extra } } });
+    const w = {
+        currentPlayerRoom: 'r', player: { x: 100, y: 200 },
+        rooms: { r: { objects: {
+            tray: box('tray', 100, 140),          // ~48px from the edge: past 1.25 tiles, inside 3
+            waste: box('waste', 100, 170),
+            nope: box('nope', 100, 150, { accepts: ['other'] }),
+            far: box('far', 100, 20)
+        } } }
+    };
+    assert.deepEqual(labels(inventoryMenuFor(el, { inventoryItems: items, dropBlocked: null, window: w })), ['Put in waste', 'Put in tray', 'Drop here', 'Examine']);
+});
+
 test('choosing Put in calls the put handler with the receptacle id', async () => {
     const el = mug();
     const calls = [];
