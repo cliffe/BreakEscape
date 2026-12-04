@@ -58,9 +58,9 @@ module BreakEscape
     before_create :set_started_at
     before_create :set_scoring_totals
     before_save :record_avatar_unlocks, if: :avatar_unlocks_changed?
-    after_commit :fire_completion_callback, if: :status_previously_changed_to_completed?
-    after_commit :fire_completion_callback, if: :task_progress_previously_changed?
-    after_commit :fire_completion_callback, if: :mission_conclusion_previously_changed?
+    # One declaration: Rails dedupes callbacks by method symbol, so three
+    # declarations with different conditions leave only the last one standing.
+    after_commit :fire_completion_callback, if: :completion_callback_due?
 
     # Returns true if the game has meaningful progress beyond the initial state
     def has_progress?
@@ -2171,21 +2171,19 @@ module BreakEscape
       saved_change_to_status?(to: 'completed')
     end
 
-    def task_progress_previously_changed?
-      return false if saved_change_to_status?(to: 'completed')
-      # Use saved_changes.key? rather than the auto-generated predicate so this
-      # works even before the mission_concluded_at migration has been applied.
-      return false if saved_changes.key?('mission_concluded_at')
-
-      saved_change_to_tasks_completed? || saved_change_to_objectives_completed?
+    def mission_conclusion_previously_changed?
+      # Read via saved_changes.key? so this works before the mission_concluded_at
+      # migration has been applied. completion_callback_due? ORs this with the
+      # status predicate, so a save carrying both still fires once.
+      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
     end
 
-    def mission_conclusion_previously_changed?
-      # Guard: when status also changed to completed in the same save, let
-      # status_previously_changed_to_completed? own the callback to avoid double-fire.
-      return false if saved_change_to_status?(to: 'completed')
-
-      saved_changes.key?('mission_concluded_at') && mission_concluded_at.present?
+    # One callback, so a save fires the host hook at most once however many of
+    # these conditions it meets: a completion (status) or a conclusion stamp.
+    # Task progress is not one of them: on_task_complete owns that.
+    def completion_callback_due?
+      status_previously_changed_to_completed? ||
+        mission_conclusion_previously_changed?
     end
 
     def fire_completion_callback
