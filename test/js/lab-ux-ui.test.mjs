@@ -94,7 +94,7 @@ test('announcePickup: one toast for a real add, none for already held, a refusal
     assert.deepEqual(res, { ok: true, reason: 'added' });
     toasts.length = 0;
     assert.equal(inv.announcePickup(sprite, res), true);
-    assert.deepEqual(toasts, [['Picked up Visitor badge', 'info', '', 2500]]);
+    assert.deepEqual(toasts, [['Picked up Visitor badge', 'info', '', 2500, { immediate: true }]]);
     toasts.length = 0;
     assert.equal(inv.announcePickup(sprite, { ok: true, reason: 'already' }), false);
     assert.equal(inv.announcePickup(sprite, { ok: false, reason: 'rejected' }), false);
