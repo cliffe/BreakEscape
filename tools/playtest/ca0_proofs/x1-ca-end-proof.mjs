@@ -37,7 +37,7 @@ await ev(() => window.__test.minigame.close());
 await sleep(1200);
 await L.shot(`${mode}_04_warning`);
 const warn = await txt();
-step('warning is up with CA copy', /Episode complete/.test(warn) && /End the episode/.test(warn) && /Keep looking around/.test(warn), { t: warn.slice(0, 300) });
+step('warning is up with CA copy', /Episode complete/i.test(warn) && /End the episode/i.test(warn) && /Keep looking around/i.test(warn), { t: warn.slice(0, 300) });
 step('success screen still held behind it', !(await has('scenario-success-screen')));
 
 if (mode === 'keep') {
