@@ -435,6 +435,9 @@
     "ca19_isolated_beside_running": {
       "globals": {
         "kit_ca19_there": false,
+        "kit_ca19_asked": false,
+        "kit_ca19_restart_choice": "",
+        "kit_ca19_restart_said": false,
         "kit_ca19_done": false
       },
       "objects": [
@@ -470,8 +473,30 @@
           "name": "Darren's workstation",
           "sprite": "pc1",
           "takeable": false,
-          "interactable": false,
-          "observations": "Darren's workstation, still running.",
+          "interactable": true,
+          "observations": "Darren's workstation.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'now' && globalVars.kit_ca19_done === true",
+              "value": "Darren's workstation, back at the sign-in screen, updates installed."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'now'",
+              "value": "Darren's workstation, restarting to install its updates."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'tonight'",
+              "value": "Darren's workstation, switched on, with a note on the keyboard: \"Restart set for tonight. Leave on.\""
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'monday'",
+              "value": "Darren's workstation, still running. \"Restart pending\" in the corner."
+            },
+            {
+              "condition": "globalVars.kit_ca19_restart_choice === 'silent'",
+              "value": "Darren's workstation, still running. \"Restart pending\" in the corner."
+            }
+          ],
           "position": {
             "x": 2.6875,
             "y": 6.96875,
@@ -520,6 +545,24 @@
         }
       ],
       "timers": [
+        {
+          "id": "kit_ca19_t_there",
+          "startOnGlobal": "kit_ca19_out",
+          "delayMs": 12000,
+          "condition": "!globalVars.kit_ca19_there",
+          "setGlobal": {
+            "kit_ca19_there": true
+          }
+        },
+        {
+          "id": "kit_ca19_t_tail",
+          "startOnGlobal": "kit_ca19_asked",
+          "delayMs": 20000,
+          "condition": "globalVars.kit_ca19_restart_choice === ''",
+          "setGlobal": {
+            "kit_ca19_restart_choice": "silent"
+          }
+        },
         {
           "id": "kit_ca19_t_done",
           "startOnGlobal": "kit_ca19_out",
@@ -613,14 +656,10 @@
             },
             {
               "_kitKey": "chg_ca19_there_sets_ca19_done",
+              "_comment": "Retired 2026-12-04: Darren's second line no longer ends the beat; the restart answer does. Kept inert so later once-only records keep their index.",
               "eventPattern": "global_variable_changed:kit_ca19_there",
-              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
-              "onceOnly": true,
-              "delayMs": 4500,
-              "setGlobal": {
-                "kit_ca19_done": true
-              },
-              "bark": "Mine's still running. Whoever's behind this locks whatever it can reach, then waits for someone to pay. IT got to hers first."
+              "condition": "data.retired_2026_12_04 === true && value === true && globalVars.kit_ca19_out === true",
+              "onceOnly": true
             },
             {
               "_kitKey": "chg_ca19_done",
@@ -628,6 +667,53 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca19_there_knot_ca19_restart",
+              "eventPattern": "global_variable_changed:kit_ca19_there",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true && globalVars.kit_ca19_restart_choice === ''",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Mine wants to restart again, and I've the quarterly claims open. It only came through yesterday. Can it wait till Monday?",
+              "targetKnot": "ca19_restart"
+            },
+            {
+              "_kitKey": "chg_ca19_there_sets_ca19_asked",
+              "eventPattern": "global_variable_changed:kit_ca19_there",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "setGlobal": {
+                "kit_ca19_asked": true
+              }
+            },
+            {
+              "_kitKey": "conversation_closed_darren_price_sets_ca19_restart_choice",
+              "eventPattern": "conversation_closed:kit_darren_price",
+              "condition": "globalVars.kit_ca19_restart_choice === 'asked' && globalVars.kit_ca19_out === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_restart_choice": "silent"
+              }
+            },
+            {
+              "_kitKey": "chg_ca19_restart_choice_sets_ca19_done",
+              "eventPattern": "global_variable_changed:kit_ca19_restart_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca19_out === true && !globalVars.kit_ca19_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca19_done": true
+              }
+            },
+            {
+              "_kitKey": "chg_ca19_done_sets_ca19_restart_choice",
+              "eventPattern": "global_variable_changed:kit_ca19_done",
+              "condition": "value === true && globalVars.kit_ca19_out === true && globalVars.kit_ca19_restart_choice === 'asked'",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca19_restart_choice": "silent"
+              }
             }
           ]
         }
