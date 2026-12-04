@@ -1,5 +1,8 @@
 import { getApiBase, getCsrfToken } from './config.js';
 
+/** How long a /tts request may take (a live Gemini generation is slow, not endless). */
+export const TTS_TIMEOUT_MS = 25000;
+
 /**
  * API Client for BreakEscape server communication
  */
@@ -386,8 +389,14 @@ export class ApiClient {
       // so an untagged line's request is unchanged
       const body = { npc_id: npcId, text: text };
       if (delivery) body.delivery = delivery;
+      // A generation that never answers must not hold a line's text back: after TTS_TIMEOUT_MS
+      // the request is dropped (null), and a caller (the terminal typeout) goes on silently
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), TTS_TIMEOUT_MS) : null;
+      try {
       const response = await fetch(`${getApiBase()}/tts`, {
         method: 'POST',
+        ...(controller ? { signal: controller.signal } : {}),
         credentials: 'same-origin',
         headers: {
           'Content-Type': 'application/json',
@@ -407,6 +416,9 @@ export class ApiClient {
       const baked = response.headers.get('X-Voice-FX-Baked');
       if (baked) blob.voiceFxBaked = baked;
       return blob;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
     } catch (error) {
       console.warn('[TTS] Request failed:', error.message);
       return null;

@@ -13,7 +13,7 @@ import { keypadTitle } from '../utils/lock-titles.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
 import { socialOverlayParams } from '../minigames/framework/social-overlay.js';
 import { startInboxTriageMinigame } from './triage-starter.js';
-import { withLockedHint, appendLockedHint, lockedHintDuration } from '../utils/locked-hint.js';
+import { withLockedHint, lockedHintDuration, getLockedHint } from '../utils/locked-hint.js';
 import { rejectionAlert } from '../utils/flag-wording.js';
 import { startEpisodeRunner } from './episode-starter.js';
 import { writeGlobal } from './global-writer.js';
@@ -608,6 +608,9 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         maxAttempts: lockable?.maxAttempts || lockable?.scenarioData?.maxAttempts || lockable?.doorProperties?.maxAttempts || undefined, // undefined: the minigame default (5), or no limit with a PIN cracker
         // The server strips `requires`, so a non-4 PIN declares its length (pinLength is not secret)
         pinLength: correctPin ? correctPin.length : (lockable?.scenarioData?.pinLength || lockable?.doorProperties?.pinLength || 4),
+        // The authored lockedHint, shown as a line inside the pad from open to close (a toast
+        // here is pulled into the held queue by the minigame start). Plain text, set by textContent.
+        lockedHint: getLockedHint(lockable),
         hasPinCracker: hasPinCracker,
         hasFingerprintKit: hasFingerprintKit,
         dustable: dustOption('dustable') === true,
@@ -625,7 +628,8 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
                 console.log('PIN MINIGAME FAILED');
                 // result.cancelled: the player just closed the pad -- say nothing
                 if (!result?.cancelled && !window.minigameClosedByDamage?.()) {
-                    window.gameAlert(appendLockedHint("Failed to enter correct PIN.", lockable), 'error', 'PIN Rejected', lockedHintDuration(lockable, 3000, "Failed to enter correct PIN."));
+                    // The authored lockedHint stays on the pad itself: not repeated in this toast
+                    window.gameAlert("Failed to enter correct PIN.", 'error', 'PIN Rejected', 3000);
                 }
                 callback(false, result);
             }
@@ -664,6 +668,8 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         title: keypadTitle('Enter password', lockable, type),
         password: correctPassword,
         passwordHint: options.passwordHint || '',
+        // The authored lockedHint as a line inside the pad; a note-only post-it view has none
+        lockedHint: options.submitText ? '' : getLockedHint(lockable),
         showHint: options.showHint || false,
         showKeyboard: options.showKeyboard || false,
         maxAttempts: options.maxAttempts || 3,
@@ -687,7 +693,8 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
                 // No toast for the player's own close (UX slice 2a R3 m3) or a refusal the screen said
                 if (!window.minigameClosedByDamage?.() && !result?.closedByPlayer && !result?.refused) {
                     const rej = rejectionAlert(lockable, type, { message: "Failed to enter correct password.", title: 'Password Rejected' });
-                    window.gameAlert(appendLockedHint(rej.message, lockable), 'error', rej.title, lockedHintDuration(lockable, 3000, rej.message));
+                    // The authored lockedHint stays on the pad itself: not repeated in this toast
+                    window.gameAlert(rej.message, 'error', rej.title, 3000);
                 }
                 callback(false, result);
             }

@@ -179,14 +179,15 @@ export default class PhoneChatHistory {
     
     /**
      * Mark all messages as read
+     * @param {Set<Object>} [except] - rows to leave unread (a first-open typeout marks each as it types)
      * @returns {number} Number of messages marked as read
      */
-    markAllRead() {
+    markAllRead(except = null) {
         const history = this.loadHistory();
         let markedCount = 0;
         
         history.forEach(msg => {
-            if (!msg.read && (msg.type === 'npc' || msg.type === 'call')) {
+            if (!msg.read && !(except && except.has(msg)) && (msg.type === 'npc' || msg.type === 'call')) {
                 msg.read = true;
                 markedCount++;
             }

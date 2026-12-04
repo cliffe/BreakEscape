@@ -235,7 +235,7 @@ test('startPasswordMinigame shows no toast for a refused result or a player clos
         '../utils/conditional-text.js': 'export const resolveObjectField = () => null;',
         '../minigames/framework/social-overlay.js': 'export const socialOverlayParams = () => ({});',
         './triage-starter.js': 'export const startInboxTriageMinigame = () => {};',
-        '../utils/locked-hint.js': 'export const withLockedHint = (m) => m; export const appendLockedHint = (m) => m; export const lockedHintDuration = (l, d) => d;',
+        '../utils/locked-hint.js': 'export const withLockedHint = (m) => m; export const appendLockedHint = (m) => m; export const lockedHintDuration = (l, d) => d; export const getLockedHint = () => "";',
         '../utils/flag-wording.js': 'export const rejectionAlert = (l, t, d) => d;',
         './episode-starter.js': 'export const startEpisodeRunner = () => {};',
         './global-writer.js': 'export const writeGlobal = () => {};',

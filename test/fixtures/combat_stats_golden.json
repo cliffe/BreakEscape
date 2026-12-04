@@ -3331,6 +3331,12 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test-terminal-voice": {
+   "hostile": {},
+   "defaultNpcs": [
+    "ghost"
+   ]
+  },
   "test-tesseract-probes": {
    "hostile": {},
    "defaultNpcs": [

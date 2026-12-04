@@ -258,6 +258,9 @@ test('a throw after the server accepted is not a failed give: no notDelivered, n
         assert.equal(r.success, true);
         assert.notEqual(r.notDelivered, true);
         assert.deepEqual(redrops, [], 'no re-drop of an item the player already has');
+        assert.ok(!npc.itemsHeld.some(h => h.type === 'phone'), 'n-2: the delivered entry leaves itemsHeld even though the throw came before the splice');
+        assert.equal(r.npcId, 'haxs');
+        assert.ok(r.item, 'the result still names the delivered item');
     } finally {
         delete window.playUISound;
         delete window.npcHostileSystem;
