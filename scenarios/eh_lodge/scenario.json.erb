@@ -5673,7 +5673,8 @@ CREDITS
       "_why": "The browser emits doom_threshold with the mark's id in its data, and since 75ed20f14 also doom_threshold:<id> (doom-bar.js, emit pair); this trigger keeps the first form with the id in where (the sim reads either). Silent after the close (checklist 18). The lighting_dip does nothing until the lodge has a lighting block (the lodge lighting pass, a later stage; plan 10.1).",
       "actions": [
         { "type": "lighting_dip", "level": 0.6, "ms": 2500 },
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 },
+        { "type": "hint", "title": "The vestry", "message": "Somewhere in the vestry, a pen scratches. Nobody is holding it." }
       ]
     },
     {
@@ -5683,7 +5684,8 @@ CREDITS
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "actions": [
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 },
+        { "type": "hint", "title": "The vestry", "message": "The vestry candles gutter all at once." }
       ]
     },
     {
@@ -6724,6 +6726,13 @@ CREDITS
       "actions": [ { "type": "hint", "title": "The sea steps", "message": "The steps are wet and narrow. Below, the chanting has stopped." } ]
     },
 <% end %>
+    {
+      "id": "t_lodge_vestry_hint",
+      "on": "room_entered:lodge_vestry",
+      "once": true,
+      "_why": "c3r1 J2: the vestry had no entry flavour. Once-only, grants nothing.",
+      "actions": [ { "type": "hint", "title": "The vestry", "message": "Candles, lit, in a locked room. Somebody's expecting company." } ]
+    },
     {
       "id": "t_lodge_not_by_sea",
       "on": "room_entered:lodge_vestry",
