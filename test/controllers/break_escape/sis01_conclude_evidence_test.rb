@@ -152,6 +152,29 @@ module BreakEscape
       assert_capped(game, 'forged')
     end
 
+    # The old gap D state: before the lockless door reach gate a forger got major_incident_room served
+    # and attend_debrief completed. Seed that state directly (no honest or forged route reaches it now)
+    # so the 99 cap is proved by the evidence gate and not by an incomplete task.
+    test 'every task complete including attend_debrief, office never unlocked: gated, refused, capped at 99' do
+      game = new_game
+      post_every_task(game)
+      state = game.reload.player_state.deep_dup
+      state['objectivesState'] ||= {}
+      tasks = (state['objectivesState']['tasks'] ||= {})
+      tasks['attend_debrief'] = (tasks['attend_debrief'] || {}).merge('status' => 'completed')
+      state['unlockedRooms'] = (Array(state['unlockedRooms']) + ['major_incident_room']).uniq
+      game.update_column(:player_state, state)
+      assert_equal 'completed', game.reload.player_state.dig('objectivesState', 'tasks', 'attend_debrief', 'status')
+      refute_includes game.player_state['unlockedRooms'], ROOM
+
+      body = conclude(game)
+
+      assert_equal false, body['success']
+      assert_equal MISSING, body['missing']
+      assert_equal 'in_progress', body['status']
+      assert_capped(game, 'all tasks, office locked')
+    end
+
     test 'forged task POSTs alone (no conclude) also stay capped at 99 under every policy' do
       game = new_game
       forged_visit_refused(game)

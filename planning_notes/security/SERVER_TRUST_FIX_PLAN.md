@@ -682,6 +682,18 @@ sent in the unlock POST body by `notifyServerUnlock` (`biometricSamples: [sample
 added to an engine module, add it to each JS test harness copy list. **Live proof:** a Haiku run of the m09
 cabinet (dust the stamp in restricted_stacks, reload, reach the cage, open plan_cabinet).
 
+### Gap D after the lockless door reach gate (4 Dec 2026)
+
+Branch `be0/lockless-door-gate` closes the single forged POST: `Game#lockless_door_unreachable?` refuses a door
+with no lock (422 `not_reachable`, writes nothing) unless the player has reached that room or a room next to it, or
+a met NPC opens it under its own permission. What remains of gap D is graph reach, not physical reach (R1 review m1):
+a forger can chain POSTs one hop at a time across the lockless component next to any reached room without walking.
+That matches what an honest walker could reach, except for lockless rooms whose only barrier is a client-side gate,
+which stay served to a forger standing next to them (best effort under the cheat policy): `test_side_door_gate` and
+`test_side_door_gate_east_start` east_room (openFor opener), one-way gates `eh_lodge` lodge_porch,
+`test_one_way_door` porch, `test_resume_foyer` quay, and `test_needs_open_room` pantry. No campaign mission (m01-m10)
+has a lockless gated room; eh_lodge's porch is the one game scenario affected. S11 below stays the optional full fix.
+
 ### S11. Door reachability (optional). Opus 5.5.
 
 **Decision.** Refuse a door unlock when none of the room's connected rooms is `player_reached_room?`. This closes

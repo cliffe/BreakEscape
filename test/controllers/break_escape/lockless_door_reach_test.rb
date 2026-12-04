@@ -4,7 +4,7 @@ module BreakEscape
   # Lockless door reach (gap D, door half for rooms with no lock). validate_unlock grants any door
   # whose room has no lock, whatever the method, and serving it adds the room to unlockedRooms and
   # marks its NPCs met. A POST /unlock for such a door is now accepted only when the player has
-  # reached a room on one side of it (Game#lockless_door_reachable?). Against the REAL sis01 file:
+  # reached a room on one side of it (Game#lockless_door_unreachable?). Against the REAL sis01 file:
   # major_incident_room has no lock and its only neighbour is it_security_office (rfid).
   class LocklessDoorReachTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -110,14 +110,42 @@ module BreakEscape
       assert_response :success
     end
 
-    test 'the room the player stands in counts: walking back from major_incident_room to the office' do
+    test 'a lockless room is served from the open office side: its neighbour, not the room itself, is what counts' do
       game = new_game
       take_card_and_open_office(game)
-      unlock_door(game, MIR)
-      assert_response :success
-      # The office is already open; the reverse door answers yes
+      # major_incident_room is not yet in unlockedRooms: only its neighbour (the office) is reached,
+      # so this passes through the neighbour logic, not the already-reached short cut
+      refute_includes game.reload.player_state['unlockedRooms'], MIR
+      body = unlock_door(game, MIR, method: 'unlocked')
+      assert_response :success, body.inspect
+      # and from MIR the reverse door to the office answers yes
       body = unlock_door(game, OFFICE, method: 'unlocked')
       assert_response :success, body.inspect
+    end
+
+    test 'an npc POST from a met NPC with permission for a lockless room is served from the unreached side; an unmet NPC is refused' do
+      scenario = {
+        'scenario_brief' => 'reach', 'startRoom' => 'lobby',
+        'rooms' => {
+          'lobby' => { 'type' => 'room_office', 'connections' => { 'east' => 'vault' },
+                       'npcs' => [{ 'id' => 'quinn', 'displayName' => 'Quinn', 'npcType' => 'person', 'unlockable' => ['ops'] }] },
+          'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '1234',
+                       'connections' => { 'west' => 'lobby', 'north' => 'ops' } },
+          'ops' => { 'type' => 'room_office', 'connections' => { 'south' => 'vault' } }
+        }
+      }
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @owner, scenario: scenario,
+                                player_state: { 'unlockedRooms' => ['lobby'] })
+
+      body = unlock_door(game, 'ops', method: 'npc', attempt: 'quinn')
+      assert_response :unprocessable_entity, 'quinn is not met yet'
+      assert_equal 'not_reachable', body['reason']
+      refute_includes game.reload.player_state['unlockedRooms'], 'ops'
+
+      game.update_column(:player_state, game.player_state.merge('encounteredNPCs' => ['quinn']))
+      body = unlock_door(game, 'ops', method: 'npc', attempt: 'quinn')
+      assert_response :success, body.inspect
+      assert_includes game.reload.player_state['unlockedRooms'], 'ops'
     end
 
     test "a POST on another player's game is 403 and writes nothing" do

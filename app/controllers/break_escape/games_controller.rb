@@ -1275,6 +1275,7 @@ module BreakEscape
       end
       # Server trust S10: the print the reader accepted rides this POST, merged before
       # validate_unlock because sync_state can lag it; the merge stands if the unlock is refused
+      # (a lockless-door refusal above returns before it, so that one merges nothing)
       merge_unlock_biometric_samples!
       # Open before this request: validate_unlock grants it whatever is sent, so the answer
       # must not say which of the sent cards the list admits, or a request per copy would
