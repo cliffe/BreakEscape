@@ -2913,6 +2913,36 @@ def check_npc_held_containers(json_data)
   issues
 end
 
+# An NPC-held container with no 'locked' key reaches the client as a key-locked container:
+# unlock-system.js reads `isLocked = lockRequirements.locked !== false` and defaults lockType to
+# 'key', so the player cannot open it. The server adds `locked` to nothing it serves from itemsHeld
+# (game.rb only sets it false for unlockedObjects in room objects), so this holds with or without
+# giveRequires. Walks itemsHeld and nested contents at any depth.
+def check_npc_held_locked_key(json_data)
+  issues = []
+  npcs = []
+  (json_data['rooms'] || {}).each do |room_id, room|
+    Array(room.is_a?(Hash) ? room['npcs'] : nil).each { |n| npcs << [n, "rooms/#{room_id}/npcs"] if n.is_a?(Hash) }
+  end
+  Array(json_data['npcs']).each { |n| npcs << [n, 'npcs'] if n.is_a?(Hash) }
+  walk = lambda do |item, path, npc_id|
+    return unless item.is_a?(Hash)
+
+    container = (item['contents'].is_a?(Array) && !item['contents'].empty?) || NPC_CONTAINER_TYPES.include?(item['type'])
+    if container && !item.key?('locked')
+      gated = item['giveRequires'] ? ' (it has giveRequires, but that only gates the hand-over)' : ''
+      issues << "⚠️ WARNING: '#{path}'#{item['name'] ? " (#{item['name']})" : ''} is a container NPC '#{npc_id}' carries " \
+                "with no 'locked' key#{gated}. The client treats a missing 'locked' as locked and defaults the lock to a key, " \
+                "so the player cannot open it. Add \"locked\": false, or a real lock (locked: true with lockType and requires)."
+    end
+    Array(item['contents']).each_with_index { |c, i| walk.call(c, "#{path}/contents[#{i}]", npc_id) }
+  end
+  npcs.each do |npc, where|
+    Array(npc['itemsHeld']).each_with_index { |item, i| walk.call(item, "#{where}/#{npc['id']}/itemsHeld[#{i}]", npc['id']) }
+  end
+  issues
+end
+
 # ─────────────────────────────────────────────────────────────
 # Patrol legs the re-target timer cuts short, and lockpick catches that name a lock
 # the NPC can't see being picked (m02 Val and Gary).
@@ -10417,6 +10447,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
+  run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }
   run.call('check_npc_patrol_and_catch_locks') { check_npc_patrol_and_catch_locks(json_data, repo_root) }
   run.call('check_give_item_collectible') { check_give_item_collectible(json_data) }
   run.call('check_interaction_warnings') { check_interaction_warnings(json_data) }
