@@ -7,7 +7,7 @@
 {"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},
 {"said":["never reached my kit","hasn't reached your kit"],"notSaid":["is in your kit"]},
 {"talk":"phone","picks":["never reached my kit"]},
-{"said":["Her card never reached my kit","Sending the copy again","[0] Thanks."],"notSaid":["[1] "]},
+{"said":["Sterling's card never reached my kit","Sending the copy again","[0] Thanks."],"notSaid":["[1] "]},
 {"talk":"phone","picks":["Thanks"]},
 {"set":{"relay_card_received":true}},
 {"talk":"phone","picks":["Where do I stand","Thanks","Nothing right now"]},

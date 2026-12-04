@@ -5,6 +5,6 @@
 {"said":["one way to end a job interview","[0] Thanks."],"notSaid":["[1] ","never reached my kit"]},
 {"talk":"phone","picks":["Thanks"]},
 {"talk":"phone","picks":["never reached my kit"]},
-{"said":["[choice] Her card never reached my kit","Sending the copy again"]},
+{"said":["[choice] Sterling's card never reached my kit","Sending the copy again"]},
 {"maxRun":9}
 ]}
