@@ -1245,3 +1245,277 @@ test('EQ19: a booted deductionReveal puts every cell\'s entry in intelFacts (a m
     assert.equal(live.deduction.reveal.facts, undefined, 'facts are split out of deduction.reveal');
     t.rt.uninstall();
 });
+
+// ---- icon board B3: the call memory, the local tide diff, markTipSeen, the toast icon ---------------------
+const doomBarStub = (recent = []) => ({ recent, getView() { return { recent: this.recent.map(clone) }; } });
+const ent = (source, amount, level, extra = {}) => ({ source, amount, level, ...extra });
+const NOW = { verdicts: { allowed: ['accuse', 'trust'], when: 'anytime', reveal: 'now' } };
+
+test('icon B3: tideEntriesSince agrees with doom-bar newEntries over generated pairs', async () => {
+    const real = await import(dataUrl(read('systems/doom-bar.js')
+        .replace(/^import .*$/gm, '')
+        .replace(/\bexport default\b[^;]*;?/g, '')));
+    assert.equal(typeof real.newEntries, 'function');
+    let seed = 7;
+    const rnd = (n) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+    const mk = () => ent(['a', 'b'][rnd(2)], [3, -3, 9][rnd(3)], rnd(3));
+    let n = 0;
+    for (let i = 0; i < 400; i++) {
+        const pool = Array.from({ length: 1 + rnd(5) }, mk);
+        const prev = pool.slice(0, rnd(4));
+        const next = rnd(2) ? pool.slice(rnd(3), rnd(3) + 3) : prev.concat(Array.from({ length: rnd(3) }, mk)).slice(-3);
+        assert.deepEqual(RT.tideEntriesSince(prev, next), real.newEntries(prev, next));
+        n++;
+    }
+    for (const [p, q] of [[null, undefined], [[], []], [[ent('s', 1, 0)], []], [[], [ent('s', 1, 0)]]]) {
+        assert.deepEqual(RT.tideEntriesSince(p, q), real.newEntries(p, q));
+    }
+    assert.equal(n, 400);
+});
+
+test('icon B3: a call keeps its answer, the call-time held set and the new tide entries (quiet ones kept: toast false only skips the toast), in memory only', async () => {
+    const t = setup({ deduction: NOW });
+    window.doomBar = doomBarStub([ent('old', 3, 1)]);
+    t.g.se_intel_x_badge = true;
+    t.api.gate = async () => { window.doomBar.recent.push(ent('wrong_call', 27, 2), ent('hush', 1, 2, { quiet: true })); };
+    t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });
+    assert.equal(t.rt.lastVerdict('ded_x'), null);
+    const globalsBefore = Object.keys(t.g).sort().join();
+    await t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    t.g.se_intel_x_debt = true; // held after the call: not in the call-time set
+    const lv = t.rt.lastVerdict('ded_x');
+    assert.equal(lv.outcome, 'wrong_guilty');
+    assert.deepEqual(lv.truth, { status: 'clear', profile: null });
+    assert.deepEqual(lv.heldAtCall, ['x_badge']);
+    assert.deepEqual(lv.doomEntries, [ent('wrong_call', 27, 2), ent('hush', 1, 2, { quiet: true })]);
+    assert.equal(t.rt.lastVerdict('ded_y'), null, 'per suspect');
+    assert.equal(Object.keys(window).some((k) => /lastVerdict/i.test(k)), false, 'no global');
+    assert.equal(JSON.stringify(t.g).includes('wrong_call'), false, 'not saved in the globals');
+    assert.equal(Object.keys(t.g).filter((k) => !globalsBefore.split(',').includes(k)).some((k) => /last|doom/i.test(k)), false);
+    // a copy: editing it changes nothing
+    lv.heldAtCall.push('zzz');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').heldAtCall, ['x_badge']);
+    delete window.doomBar;
+    t.rt.uninstall();
+});
+
+test('icon B3: two calls queued at once each diff from a snapshot taken in their own job', async () => {
+    const t = setup({ deduction: NOW });
+    window.doomBar = doomBarStub([]);
+    const gates = [];
+    t.api.gate = async () => {
+        gates.push(clone(window.doomBar.recent));
+        const k = gates.length;
+        window.doomBar.recent.push(ent(`call${k}`, 10 * k, k));
+        if (k === 1) t.g.se_intel_x_badge = true;
+    };
+    t.stub.script('verdict', { outcome: 'wrong_guilty', truth: { status: 'clear', profile: null } });
+    t.stub.script('verdict', { outcome: 'right_clear', truth: { status: 'clear', profile: null } });
+    const a = t.rt.recordVerdict('ded_x', 'guilty', 'accuse');
+    const b = t.rt.recordVerdict('ded_y', 'guilty', 'accuse');
+    await Promise.all([a, b]);
+    assert.deepEqual(gates, [[], [ent('call1', 10, 1)]], 'the second snapshot already holds the first call');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').doomEntries, [ent('call1', 10, 1)]);
+    assert.deepEqual(t.rt.lastVerdict('ded_y').doomEntries, [ent('call2', 20, 2)], 'not polluted by the first');
+    assert.deepEqual(t.rt.lastVerdict('ded_x').heldAtCall, []);
+    assert.deepEqual(t.rt.lastVerdict('ded_y').heldAtCall, ['x_badge'], 'held set read inside the job');
+    delete window.doomBar;
+    t.rt.uninstall();
+});
+
+test('icon B3: an ink call with no board mark still keeps its call; no doom bar means no entries', async () => {
+    const t = setup({ deduction: { ...NOW, verdictBeat: 'ink' } });
+    assert.equal(t.g['ded_mark:ded_x'], undefined, 'no board mark');
+    t.stub.script('verdict', { outcome: 'right_guilty', truth: { status: 'guilty', profile: 'insider' } });
+    const out = await t.rt.recordVerdict('ded_x', 'guilty', 'accuse', { source: 'ink' });
+    assert.equal(out.recorded, true);
+    assert.equal(t.g['ded_mark:ded_x'].profile, null, 'an in-world call keeps no profile');
+    const lv = t.rt.lastVerdict('ded_x');
+    assert.equal(lv.outcome, 'right_guilty');
+    assert.equal(lv.truth.profile, 'insider');
+    assert.deepEqual(lv.doomEntries, []);
+    // a refused or unanswered call keeps nothing
+    assert.equal(t.rt.lastVerdict('ded_y'), null);
+    t.rt.uninstall();
+});
+
+test('icon B3: markTipSeen writes ded_tip:count once, through writeState, and getState().seen never lists it', () => {
+    const t = setup();
+    const tipWrites = () => t.writes.filter(([k]) => k === 'ded_tip:count');
+    assert.equal(t.rt.markTipSeen('count'), true);
+    assert.equal(t.g['ded_tip:count'], true);
+    assert.equal(window.stateSync.syncs > 0, true, 'synced through writeState');
+    assert.equal(t.rt.markTipSeen('count'), false, 'idempotent');
+    assert.equal(tipWrites().length, 1);
+    assert.equal(t.rt.markTipSeen('other'), false);
+    assert.equal(t.g['ded_tip:other'], undefined);
+    t.g.se_intel_x_badge = true;
+    t.rt.markSeen();
+    const seen = t.rt.getState().state.seen;
+    assert.deepEqual(seen, ['x_badge']);
+    assert.equal(seen.includes('count'), false);
+    t.rt.uninstall();
+});
+
+test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {
+    const icons = { badge: { icon: 'keypad' }, nobadge: { icon: 'keypad/none' } };
+    const t = setup({ deduction: { boardView: 'icons' } });
+    for (const [id, c] of Object.entries(icons)) Object.assign(window.gameScenario.social.deduction.clues[id], c);
+    window.gameScenario.social.intelFacts.y_badge = clone(FIX.cells.y_badge);
+    t.rt.grantFact('x_badge');
+    t.rt.grantFact('y_badge');
+    const noted = t.toasts.filter((x) => x[2] === 'Noted');
+    assert.equal(noted.length, 2);
+    assert.deepEqual(noted[0][4], { icon: '/break_escape/assets/icons/deduction/keypad.png' });
+    assert.deepEqual(noted[1][4], { icon: '/break_escape/assets/icons/deduction/keypad.png' }, 'a /none clue shows its base icon');
+    assert.equal(t.rt.clueIcon('nothing'), null, 'an unknown fact');
+    t.rt.uninstall();
+    const u = setup();
+    Object.assign(window.gameScenario.social.deduction.clues.badge, { icon: 'keypad' });
+    u.rt.grantFact('x_badge');
+    assert.deepEqual(u.toasts.find((x) => x[2] === 'Noted')[4], {}, 'text view: no icon');
+    u.rt.uninstall();
+});
+
+// ---- B3b: loadSettled(), the deduction_restore tag, CHAT_SCENES ---------------------------------------------
+const collectSources = (t) => { const out = []; t.dispatcher.on('intel_collected', (e) => out.push([e.id, e.source])); return out; };
+const flushMicro = async (n = 50) => { for (let i = 0; i < n; i++) await Promise.resolve(); };
+const raceSettled = (p) => Promise.race([p.then(() => 'settled', () => 'rejected'), new Promise((r) => setTimeout(() => r('pending'), 20))]);
+
+test('B3b loadSettled: created at install, resolves at once after game_loaded on an empty queue', async () => {
+    const t = setup();
+    assert.equal(typeof t.rt.loadSettled, 'function');
+    assert.equal(t.rt.loadSettled(), t.rt.loadSettled(), 'one promise, made at install');
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'pending', 'not before game_loaded');
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: waits for a claim onSyncOk sent before game_loaded (the load flush skips it as in flight)', async () => {
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const gate = deferred();
+    t.api.gate = (route) => (route === 'fact' ? gate.p : null);
+    window.dispatch('break-escape:sync-ok'); // before game_loaded
+    await settle(5);
+    assert.equal(t.log.filter((l) => l.route === 'fact').length, 1);
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'pending', 'the claim is still on the wire');
+    gate.resolve();
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    assert.equal(t.log.filter((l) => l.route === 'fact').length, 1, 'sent once');
+    assert.equal(t.g.se_intel_x_debt, true);
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: resolves 10 s after game_loaded when a request never answers', async (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    t.api.gate = () => new Promise(() => {});
+    ctx.mock.timers.tick(60000); // install time does not count toward the cap
+    let done = false;
+    t.rt.loadSettled().then(() => { done = true; });
+    window.eventDispatcher.emit('game_loaded', {});
+    await flushMicro();
+    ctx.mock.timers.tick(9999);
+    await flushMicro();
+    assert.equal(done, false, 'not at 9.999 s');
+    ctx.mock.timers.tick(1);
+    await flushMicro();
+    assert.equal(done, true, 'at 10 s from game_loaded');
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: a throwing game_loaded chain still resolves it, never rejects', async () => {
+    const t = setup();
+    t.scenario.deductionEffects = [{ token: 'e:1:v', actions: [{ type: 'deduction_tamper', facts: ['x_debt'] }] }];
+    window.stateSync.syncConfirmed = async () => { throw new Error('boom'); };
+    const seen = [];
+    const onRej = (e) => seen.push(e);
+    process.on('unhandledRejection', onRej);
+    window.eventDispatcher.emit('game_loaded', {});
+    assert.equal(await raceSettled(t.rt.loadSettled()), 'settled');
+    await settle(3);
+    process.off('unhandledRejection', onRej);
+    t.rt.uninstall();
+});
+
+test('B3b loadSettled: uninstall resolves it and clears the cap timer', async (ctx) => {
+    ctx.mock.timers.enable({ apis: ['setTimeout'] });
+    const cleared = [];
+    const realClear = globalThis.clearTimeout;
+    globalThis.clearTimeout = (h) => { cleared.push(h); return realClear(h); };
+    ctx.after(() => { globalThis.clearTimeout = realClear; });
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    t.api.gate = () => new Promise(() => {});
+    let done = false;
+    t.rt.loadSettled().then(() => { done = true; });
+    window.eventDispatcher.emit('game_loaded', {});
+    await flushMicro();
+    assert.equal(done, false);
+    const before = cleared.length;
+    t.rt.uninstall();
+    await flushMicro();
+    assert.equal(done, true);
+    assert.ok(cleared.length > before, 'the cap timer is cleared');
+    // before game_loaded too: a fresh install resolves on uninstall
+    const u = setup();
+    let doneU = false;
+    u.rt.loadSettled().then(() => { doneU = true; });
+    u.rt.uninstall();
+    await flushMicro();
+    assert.equal(doneU, true);
+});
+
+test('B3b source tags: reconcileEarned and every savedEntries send carry deduction_restore; live claims keep their source', async () => {
+    // reconcileEarned (the load grant)
+    const r = setup({ bootstrap: { deductionCase: { earned: ['x_debt'] } } });
+    r.scenario.social.intelFacts.x_debt = clone(FIX.cells.x_debt);
+    const rs = collectSources(r);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle(10);
+    assert.deepEqual(rs, [['x_debt', 'deduction_restore']]);
+    r.rt.uninstall();
+
+    // the load flush, an onSyncOk retry, and a close's inline retry send from savedEntries
+    const t = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' }, 'ded_pr:trigger:t:1:2': { via: 'trigger', id: 't:1', n: 2 } }, stub: { routeGrants: { 'trigger:t:1:2': ['y_badge'] } } });
+    const ts = collectSources(t);
+    window.eventDispatcher.emit('game_loaded', {});
+    await settle(30);
+    assert.deepEqual(ts.sort(), [['x_debt', 'deduction_restore'], ['y_badge', 'deduction_restore']]);
+    t.rt.uninstall();
+
+    const s = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const ss = collectSources(s);
+    s.stub.fail('fact', 503); // the first send is kept for a retry
+    window.dispatch('break-escape:sync-ok');
+    await settle(20);
+    window.dispatch('break-escape:sync-ok'); // the retry
+    await settle(20);
+    assert.deepEqual(ss, [['x_debt', 'deduction_restore']]);
+    s.rt.uninstall();
+
+    const c = setup({ globals: { 'ded_pf:x_debt': { via: 'npc', id: 'n1' } } });
+    const cs = collectSources(c);
+    await c.rt.close({});
+    await settle(20);
+    assert.ok(cs.every(([, src]) => src === 'deduction_restore'), JSON.stringify(cs));
+    c.rt.uninstall();
+
+    // live claims keep their route source
+    const l = setup({ stub: { routeGrants: { 'object:o1:1': ['y_badge'] } } });
+    const ls = collectSources(l);
+    await l.rt.claimCell('x_debt', { via: 'object', id: 'o1' }, { source: 'object_interact', objectId: 'o1' });
+    await l.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 1);
+    assert.ok(ls.length >= 1);
+    assert.ok(ls.every(([, src]) => src === 'object_interact'), JSON.stringify(ls));
+    l.rt.uninstall();
+});
+
+test('B3b CHAT_SCENES: exported, frozen, and isChat is built from it', () => {
+    assert.deepEqual([...RT.CHAT_SCENES], ['person-chat', 'phone-chat', 'person-chat-minigame']);
+    assert.ok(Object.isFrozen(RT.CHAT_SCENES));
+    const src = readFileSync(join(js, 'systems/deduction-runtime.js'), 'utf8');
+    assert.match(src, /const isChat = \(m\) => !!m && CHAT_SCENES\.includes\(m\._sceneType\);/);
+    assert.doesNotMatch(src, /\['person-chat', 'phone-chat', 'person-chat-minigame'\]\.includes/);
+});

@@ -226,11 +226,14 @@ export const CASE_CLOSED_LINE = "Case closed. Exit when you're ready.";
  * before a closing teaser like the score line. Other scenarios are returned unchanged. Idempotent.
  * @param {Array} credits - the credits lines
  * @param {object|null} scenario - the scenario (window.gameScenario)
+ * @param {{caseClosedLine?: boolean}} [opts] - the music event's own caseClosedLine; false leaves the line out
  * @returns {Array}
  */
-export function withCaseClosedLine(credits, scenario) {
+export function withCaseClosedLine(credits, scenario, opts) {
     const lines = Array.isArray(credits) ? credits : [];
     if (!scenario?.social?.deduction) return lines;
+    // A music event with caseClosedLine: false (a lost case, the cult penalty LOST ending) says no such line
+    if (opts && opts.caseClosedLine === false) return lines;
     if (lines.some((l) => l && l.text === CASE_CLOSED_LINE)) return lines;
     const line = { text: CASE_CLOSED_LINE, style: 'entry' };
     const last = lines[lines.length - 1];

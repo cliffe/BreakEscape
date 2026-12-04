@@ -48,12 +48,12 @@ Custom/NPC-triggered minigames are called directly via `window.*MinigameFunction
 | Operation | How |
 |---|---|
 | Read | `window.gameState.globalVariables['key']` |
-| Write + emit event | `window.npcManager.setGlobalVariable('key', value)` |
+| Write + emit event | `window.stateSync.writeGlobal('key', value)` (`systems/global-writer.js`) |
 | Direct write (no event) | `window.gameState.globalVariables['key'] = value` |
 
 State is auto-synced to server every 30s via `public/break_escape/js/state-sync.js`.
 
-Use `window.npcManager.setGlobalVariable()` when other systems (NPCs, scenario logic) should react to the change. Use direct write for internal minigame bookkeeping only.
+Use `window.stateSync.writeGlobal()` (not `npcManager.setGlobalVariable`, which is not defined) when other systems (NPCs, scenario logic) should react to the change. Use direct write for internal minigame bookkeeping only.
 
 ---
 
@@ -105,7 +105,7 @@ NPCs can react to events via `eventMappings` in `scenario.json.erb`:
 1. Extend `MinigameScene`, implement `init()` and `start()`, call `this.complete(success)` when done
 2. Register it in `public/break_escape/js/minigames/index.js`
 3. Add a starter helper in `public/break_escape/js/systems/minigame-starters.js` if triggered by object interaction
-4. Use `window.npcManager.setGlobalVariable()` to write state that other systems should react to
+4. Use `window.stateSync.writeGlobal()` to write state that other systems should react to
 5. Use `this.addEventListener(window.eventDispatcher, 'event', cb)` inside `start()` to react to game events — the base class handles cleanup automatically
 
 ---
@@ -146,13 +146,13 @@ export class MyMinigame extends MinigameScene {
 
     handleSuccess() {
         // Write state so other systems react
-        window.npcManager.setGlobalVariable('my_minigame_complete', true);
+        window.stateSync.writeGlobal('my_minigame_complete', true);
         this.complete(true);
     }
 
     handleFailure() {
         const attempts = (window.gameState.globalVariables['my_minigame_attempts'] || 0) + 1;
-        window.npcManager.setGlobalVariable('my_minigame_attempts', attempts);
+        window.stateSync.writeGlobal('my_minigame_attempts', attempts);
         this.complete(false);
     }
 }

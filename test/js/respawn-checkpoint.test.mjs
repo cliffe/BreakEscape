@@ -47,15 +47,37 @@ test('game.js reads the mark before initPlayerHealth uses it up, and spawns in t
   const g = readFileSync(join(js, 'game.js'), 'utf8');
   assert.ok(g.indexOf('peekRespawnMark()') < g.indexOf('window.playerHealth = initPlayerHealth()'));
   assert.match(g, /respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
-  assert.match(g, /let startRoomId = checkpoint \? checkpoint\.room : gameScenario\.startRoom;/);
+  assert.match(g, /let startRoomId = checkpoint \? checkpoint\.room : \(resumeAt\?\.room \|\| gameScenario\.startRoom\);/);
   assert.match(g, /const startingRoom = rooms\[startRoomId\];/);
 });
 
 test('game.js falls back to startRoom when the checkpoint room is refused, and registers the start room NPCs', () => {
   const g = readFileSync(join(js, 'game.js'), 'utf8');
-  assert.match(g, /if \(!response\.ok && checkpoint\) \{[\s\S]*checkpoint = null;[\s\S]*startRoomId = gameScenario\.startRoom;/);
-  assert.match(g, /if \(checkpoint && gameScenario\.startRoom && gameScenario\.startRoom !== startRoomId && window\.npcLazyLoader\)/);
+  assert.match(g, /if \(!response\.ok && \(checkpoint \|\| resumeAt\?\.room\)\) \{[\s\S]*checkpoint = null;[\s\S]*resumeAt = null;[\s\S]*startRoomId = gameScenario\.startRoom;/);
+  assert.match(g, /if \(gameScenario\.startRoom && gameScenario\.startRoom !== startRoomId && window\.npcLazyLoader\)/);
   assert.match(g, /loadNPCsForRoom\(gameScenario\.startRoom, sd\)/);
+});
+
+test('a list: the last entry whose whenGlobal holds wins', () => {
+  const list = [
+    { room: 'foyer', x: 2, y: 6, whenGlobal: 'inside' },
+    { room: 'undercroft', x: 5, y: 6, whenGlobal: 'finale' },
+  ];
+  const sc = (extra) => ({ startRoom: 'quay', rooms: { quay: {}, foyer: {}, undercroft: {} }, combat: { respawnCheckpoint: list }, ...extra });
+  assert.equal(respawnCheckpointFor(sc(), {}, true), null, 'none holds: the usual spawn');
+  assert.deepEqual(respawnCheckpointFor(sc(), { inside: true }, true), { room: 'foyer', x: 2, y: 6 });
+  assert.deepEqual(respawnCheckpointFor(sc(), { inside: true, finale: true }, true), { room: 'undercroft', x: 5, y: 6 }, 'later wins');
+  assert.deepEqual(respawnCheckpointFor(sc(), { inside: false, finale: true }, true), { room: 'undercroft', x: 5, y: 6 });
+  assert.deepEqual(respawnCheckpointFor(sc({ savedGlobalVariables: { inside: 1 } }), {}, true), { room: 'foyer', x: 2, y: 6 }, 'saved globals count');
+  assert.equal(respawnCheckpointFor(sc(), { inside: true }, false), null, 'not a respawn load');
+});
+test('a list: an entry without whenGlobal always holds, so a later one overrides it; a bad entry is skipped', () => {
+  const sc = (list) => ({ startRoom: 'a', rooms: { a: {}, b: {}, c: {} }, combat: { respawnCheckpoint: list } });
+  const list = [{ room: 'b', x: 1, y: 3 }, { room: 'c', x: 2, y: 3, whenGlobal: 'g' }, { room: 'gone', x: 1, y: 3 }, { room: 'a', x: 'q', y: 3 }];
+  assert.deepEqual(respawnCheckpointFor(sc(list), {}, true), { room: 'b', x: 1, y: 3 });
+  assert.deepEqual(respawnCheckpointFor(sc(list), { g: true }, true), { room: 'c', x: 2, y: 3 });
+  assert.equal(respawnCheckpointFor(sc([]), {}, true), null);
+  assert.equal(respawnCheckpointFor(sc(['x', 4, null]), {}, true), null);
 });
 
 const ruby = spawnSync('ruby', ['--version']);
@@ -78,3 +100,10 @@ test('validator: x,y outside the room', { skip }, () => {
   assert.match(issues(vs({ room: 'b', x: 3, y: 0 }))[0], /ERROR.*outside room 'b'/);
 });
 test('validator: undeclared whenGlobal', { skip }, () => assert.match(issues(vs({ room: 'b', x: 3, y: 4, whenGlobal: 'nope' }))[0], /ERROR.*whenGlobal 'nope'/));
+test('validator: a list is checked entry by entry', { skip }, () => {
+  assert.deepEqual(issues(vs([{ room: 'a', x: 3, y: 4, whenGlobal: 'finale' }, { room: 'b', x: 3, y: 4 }])), []);
+  const bad = issues(vs([{ room: 'a', x: 3, y: 4 }, { room: 'zz', x: 3, y: 4 }, { room: 'b', x: 3, y: 4, whenGlobal: 'nope' }]));
+  assert.equal(bad.length, 2);
+  assert.match(bad[0], /respawnCheckpoint\[1\]\.room 'zz'/);
+  assert.match(bad[1], /respawnCheckpoint\[2\]\.whenGlobal 'nope'/);
+});

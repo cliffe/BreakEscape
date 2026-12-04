@@ -1,7 +1,7 @@
 {
   "_comment": "Keys each apply-actions.js action type reads. `type`, `condition` and keys starting with `_` are allowed on every action. `tableOnly` types have no case in apply-actions.js (the client handles them as ink tags) and the drift test skips them. A mapping's `actions` list treats a missing required key or an unknown key as an error; the older action lists (triggerOnInteract, onConfirm, timers) report the same as warnings. A new action added to apply-actions.js fails test/js/action-key-table.test.mjs until it is entered here.",
   "actions": {
-    "set_global":        { "required": ["key"], "optional": ["value"] },
+    "set_global":        { "required": ["key"], "optional": ["value", "syncSoon"] },
     "grant_fact":        { "required": ["fact"], "optional": ["entry", "route"] },
     "emit_event":        { "required": ["event_name"], "optional": [] },
     "complete_task":     { "required": ["taskId"], "optional": [] },

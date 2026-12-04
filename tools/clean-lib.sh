@@ -59,6 +59,10 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_LOG_MAX_MB=200}"
 : "${CLEAN_LOG_IDLE_MIN=15}"
 : "${CLEAN_LOG_KEEP_MB=10}"
+: "${CLEAN_LOG_TRIM_OVER_MB=20}"
+: "${CLEAN_LOG_FILES=}"
+: "${CLEAN_LOG_GLOBS=}"
+: "${CLEAN_LOG_TMP_DIR=}"
 : "${CLEAN_TRAIN_ROOTS=}"
 : "${CLEAN_TRAIN_GLOB=train[0-9]*}"
 : "${CLEAN_TRAIN_DAYS=2}"
@@ -79,7 +83,7 @@ CLEAN_APPLY=0   # only a script's --apply flag turns this on, never the env or f
 # would switch an age or keep-newest guard off), and 0 is refused for the guards
 # unless CLEAN_ALLOW_ZERO=1. One bad value stops the run before any category starts.
 _clean_bad=0
-for _k in CLEAN_WT_MIN_AGE_HOURS CLEAN_LOG_MAX_MB CLEAN_LOG_IDLE_MIN CLEAN_LOG_KEEP_MB CLEAN_TRAIN_DAYS \
+for _k in CLEAN_WT_MIN_AGE_HOURS CLEAN_LOG_MAX_MB CLEAN_LOG_IDLE_MIN CLEAN_LOG_KEEP_MB CLEAN_LOG_TRIM_OVER_MB CLEAN_TRAIN_DAYS \
     CLEAN_TRAIN_KEEP_NEWEST CLEAN_SCRATCH_DAYS CLEAN_TMPDIR_DAYS CLEAN_LOW_PCT; do
   _v=${!_k}
   if ! [[ $_v =~ ^(0|[1-9][0-9]{0,8})$ ]] || [[ $_v =~ [^0-9] ]]; then echo "clean: $_k must be a whole number, got '$_v'" >&2; _clean_bad=1; continue; fi
@@ -89,7 +93,7 @@ done
 if [ "$CLEAN_LOW_PCT" -gt 100 ] 2>/dev/null; then echo "clean: CLEAN_LOW_PCT must be 0 to 100" >&2; _clean_bad=1; fi
 # Roots and the keep list are space-separated words: no glob characters, and (for
 # roots) no whitespace inside a path, which a word list cannot hold.
-for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_RM_ROOTS CLEAN_CACHE_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA; do
+for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_RM_ROOTS CLEAN_CACHE_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA CLEAN_LOG_FILES CLEAN_LOG_TMP_DIR; do
   case "${!_k}" in *[\*\?\[]*) echo "clean: $_k must not contain glob characters" >&2; _clean_bad=1;; esac
   case "${!_k}" in *$'\n'*|*$'\t'*) echo "clean: $_k must be space separated" >&2; _clean_bad=1;; esac
 done
