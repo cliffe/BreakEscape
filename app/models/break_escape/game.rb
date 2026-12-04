@@ -4051,6 +4051,13 @@ module BreakEscape
     # credential is read, or nil when the route is open (same answers, same order).
     def typed_route_refusal(info, foothold:, from:, from_given:)
       unreachable = { status: :forbidden, body: { success: false, message: 'PC not reachable' } }
+      # S4b R3 m1: a PC the keyboard cannot reach, named by a route that is no real route (a foothold
+      # not held, a `from` source with no session), answers as an invented id, like a keyless request
+      named = from_given ? { from: from } : (foothold ? { foothold: foothold } : nil)
+      if named && !login_pc_reachable?(info) && !named_route_held?(named)
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      end
+
       if from_given
         return credential_login_refusal if foothold || !credentials_declared?
 
