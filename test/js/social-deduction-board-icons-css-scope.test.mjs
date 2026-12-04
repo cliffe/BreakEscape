@@ -32,6 +32,8 @@ test('every icon-sheet selector that names a class the text view also draws is s
     if (sel.includes(':has(> .ded-icons)')) continue;
     // the Deduced stamp on the debrief card is drawn by deduction-view.js in both views, so its debrief rules are meant to apply to both
     if (/^\.ded-root \.ded-debrief \.ded-deduced/.test(sel)) continue;
+    // the clear-reasons popover's Done bar is drawn by deduction-view.js in both views, so its layout rule is meant to apply to both
+    if (/^\.ded-root \.ded-popover-actions$/.test(sel)) continue;
     assert.ok(names.some((n) => !SHARED.includes(n.slice(1))), `unscoped: ${sel}`);
   }
 });

@@ -129,7 +129,8 @@ test('(e) no lodge item heals (the finale has no consumable top-up)', () => {
 
 test('(f) cp_fed = false renders the pre-penalty data: vouch 27, right_call, backfire 40 HP / 3, no fed rows, stage, timers or LOST ending', () => {
     const old = renderLodge([['<% cp_fed = true %>', '<% cp_fed = false %>']]);
-    const text = JSON.stringify(old);
+    // the lodge_lost_property noticeboard prop (room dressing) is not the LOST-ending global
+    const text = JSON.stringify(old).replace(/lodge_lost_property/g, 'lodge_noticeboard_prop');
     for (const k of ['lodge_fed', 'lodge_lost', 'ded_l_manifest_fed', 'lodge_rite_lost', 'deferToMusic', 'refuseWhenServerGlobal', 'caseClosedLine']) assert.ok(!text.includes(k), k);
     assert.equal(old.timers, undefined);
     assert.equal(old.doom.sources.vouched.amount, 27);
