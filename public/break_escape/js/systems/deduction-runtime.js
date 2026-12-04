@@ -1515,7 +1515,7 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
-    clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere)
+    if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();
     return runtime;
 }
