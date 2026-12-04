@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "8ffb2e7bbbc1a8b1f27dec023bf956730d96e94eb801512d5104ed0b691979a1",
+      "sourceHash": "ebe90c09c5900cd81675ab518fd73542784c649dbf9978551596cf697195e1d7",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2060,19 +2060,19 @@
         "✓ All ink files valid",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 15 dialogue lint finding(s)",
-        "  Totals by rule: phone-self-prefix=10 exit-no-reply=4 blank-reentry=1",
-        "  phone-self-prefix (10):",
+        "⚠️ WARNING: 16 dialogue lint finding(s)",
+        "  Totals by rule: phone-self-prefix=11 exit-no-reply=4 blank-reentry=1",
+        "  phone-self-prefix (11):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:19  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: No rush. Ring me back when you're somewhere qu...",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:29  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: Hello, it's Lorna at Merrin and Sallow. Have y...",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:30  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: The cleaners are locked out of the new buildin...",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/lorna_easton.ink:31  drop \"Lorna Easton:\" — a phone contact's own lines take no prefix (PASS4_BRIEF; m01's phone ink has none)  | Lorna Easton: Can you read me the alarm code and which rooms...",
-        "    ...and 6 more",
+        "    ...and 7 more",
         "  exit-no-reply (4):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:30  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:108  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:133  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:148  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:113  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:138  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:153  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 40 issue(s) and suggestion(s):",
+        "⚠️ Found 42 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 3 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2129,10 +2129,12 @@
         "34. ⚠️ WARNING: 'scenarios/_office_kit/ink/agnieszka_duda_ambient.ink': VAR kit_ca13_moved is read but never set (no '~ kit_ca13_moved = …', and no scenario global of that name to sync in), so every condition on it is fixed at false. Set it where it should change, or test the variable that actually changes.",
         "35. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "36. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
-        "37. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "38. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "39. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "40. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "37. ⚠️ WARNING: phone calls: 'rooms/training_room/npcs[3]' (lorna_easton) eventMappings[0]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
+        "38. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "39. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "40. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "42. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 1/10; small keys 1/64",
         "",
@@ -2143,7 +2145,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 21 warnings",
+        "Result: 0 errors (0 known), 22 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7170,6 +7172,13 @@
         "lab_physical_pentest"
       ],
       "reason": "S7 lab opt-in: store_picked and use_creds completeRequires add one free-key WARNING (d2d882b30e)",
+      "date": "2026-12-04"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 call fix: ring.untilAnswered adds an advisory warning that the call never reads call_answer_seconds, one more phone-self-prefix lint line, and shifted ink line numbers (ca20 branch, fix/ca20-cafe-call)",
       "date": "2026-12-04"
     }
   ]
