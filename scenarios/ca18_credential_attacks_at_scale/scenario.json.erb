@@ -542,6 +542,20 @@
         "stage": null,
         "reportAlwaysVisible": true
       },
+      "flipHaul": [
+        {
+          "condition": "globalVars.guess_e18_sprayed",
+          "label": "Three sign-ins from one guess",
+          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts. No single account saw enough bad sign-ins to lock.",
+          "next": "Next, you would try each working pair on the practice's other services, since people reuse what already works."
+        },
+        {
+          "condition": "globalVars.guess_e18_landed",
+          "label": "Two services from the stolen list",
+          "value": "A password reused from another site's breach opened a work email account and a supplier portal login. The staff wiki, with its own password, stayed shut.",
+          "next": "A pair that works in one place is worth trying on every other service the firm uses."
+        }
+      ],
       "flipAftermath": {
         "heading": "A few minutes later, at your desk",
         "victimName": "you",
