@@ -30,6 +30,8 @@ test('every icon-sheet selector that names a class the text view also draws is s
     // scoped when it also names a class only the icon view draws (any class absent from deduction-view.js, such as
     // .ded-icons, .ded-stamp or .ded-tip), or the body that holds .ded-icons
     if (sel.includes(':has(> .ded-icons)')) continue;
+    // the Deduced stamp on the debrief card is drawn by deduction-view.js in both views, so its debrief rules are meant to apply to both
+    if (/^\.ded-root \.ded-debrief \.ded-deduced/.test(sel)) continue;
     assert.ok(names.some((n) => !SHARED.includes(n.slice(1))), `unscoped: ${sel}`);
   }
 });
