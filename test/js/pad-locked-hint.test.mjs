@@ -1,5 +1,7 @@
-// lockedHint on PIN and password pads: the hint toast shows as the pad opens (as the key and RFID
-// cases do), before the pad starts; a lock with no hint opens its pad with no toast.
+// lockedHint on PIN and password pads: the hint shows once, as a neutral info toast (no "Locked"
+// title, no error styling), as the pad opens and before the pad starts. A pad has no refusal
+// before the first try. A lock with no hint opens its pad with no toast, and the pad's own
+// refusal toasts do not repeat the hint.
 // unlock-system.js is imported for real, with its browser-only imports stubbed.
 // Run with: node test/js/pad-locked-hint.test.mjs
 import test from 'node:test';
@@ -43,15 +45,39 @@ function run(lockType, extra = {}) {
     return globalThis.__log;
 }
 
+function runDoor(lockType, props = {}) {
+    globalThis.__log = [];
+    window.DISABLE_LOCKS = false;
+    window.breakEscapeConfig = { gameId: 3 };
+    window.gameAlert = (...a) => globalThis.__log.push(['alert', ...a]);
+    handleUnlock({ doorProperties: { locked: true, lockType, requires: '1234', ...props } }, 'door');
+    return globalThis.__log;
+}
+
 for (const [lockType, starter] of [['pin', 'pin'], ['password', 'password']]) {
-    test(`${lockType} pad with a lockedHint shows the hint toast, then opens the pad`, () => {
+    test(`${lockType} pad with a lockedHint shows one neutral info toast, then opens the pad`, () => {
         const log = run(lockType, { lockedHint: 'The code is on the whiteboard.' });
-        assert.equal(log.length, 2);
-        assert.deepEqual(log[0].slice(0, 4), ['alert', 'The code is on the whiteboard.', 'error', 'Locked']);
+        assert.equal(log.length, 2, 'exactly one toast, then the pad');
+        assert.deepEqual(log[0].slice(0, 4), ['alert', 'The code is on the whiteboard.', 'info', '']);
         assert.ok(log[0][4] > 0, 'has a duration');
         assert.equal(log[1], starter);
     });
     test(`${lockType} pad without a hint opens with no toast`, () => {
         assert.deepEqual(run(lockType), [starter]);
     });
+    test(`${lockType} door with the hint on doorProperties shows it once`, () => {
+        const log = runDoor(lockType, { lockedHint: 'Ask the caretaker.' });
+        assert.equal(log.length, 2);
+        assert.deepEqual(log[0].slice(0, 4), ['alert', 'Ask the caretaker.', 'info', '']);
+        assert.equal(log[1], starter);
+        assert.deepEqual(runDoor(lockType), [starter]);
+    });
 }
+
+test('the pad refusal toasts do not repeat the hint the pad showed on open', () => {
+    const m = readFileSync(join(js, 'systems/minigame-starters.js'), 'utf8');
+    assert.match(m, /window\.gameAlert\("Failed to enter correct PIN\.", 'error', 'PIN Rejected', 3000\)/);
+    assert.match(m, /window\.gameAlert\(rej\.message, 'error', rej\.title, 3000\)/);
+    const pad = m.slice(m.indexOf("startMinigame('pin'"));
+    assert.doesNotMatch(pad.slice(0, pad.indexOf('PASSWORD MINIGAME FAILED') + 900), /appendLockedHint/);
+});

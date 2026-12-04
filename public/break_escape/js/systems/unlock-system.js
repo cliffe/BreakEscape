@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, showLockedHintOnOpen, doorRefusalTitle } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -1390,8 +1390,9 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'pin':
             console.log('PIN CODE REQUESTED (server-side validation)');
-            // An authored lockedHint shows as the pad opens, as on key and RFID locks
-            showLockedHintToast(lockable);
+            // An authored lockedHint shows once, as the pad opens, as a neutral info toast (a pad
+            // has no refusal before the first try). The pad's refusal toasts then omit it.
+            showLockedHintOnOpen(lockable);
             // Pass null for required code - will be validated server-side
             startPinMinigame(lockable, type, null, (success, result) => {
                 if (success) {
@@ -1419,8 +1420,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                 onRefused: emitDoorUnlockFailed
             };
 
-            // An authored lockedHint shows as the pad opens, as on key and RFID locks
-            showLockedHintToast(lockable);
+            // An authored lockedHint shows once, as the pad opens, as a neutral info toast (a pad
+            // has no refusal before the first try). The pad's refusal toasts then omit it.
+            showLockedHintOnOpen(lockable);
 
             // Pass null for required password - will be validated server-side
             startPasswordMinigame(lockable, type, null, (success, result) => {

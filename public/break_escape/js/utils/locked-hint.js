@@ -111,3 +111,15 @@ export function showLockedHintToast(lockable) {
     const hint = getLockedHint(lockable);
     if (hint) window.gameAlert?.(hint, 'error', 'Locked', hintToastMs(hint));
 }
+
+/**
+ * Shows the hint alone as a neutral info toast, once, as a PIN or password pad opens (a pad
+ * has no refusal before the first try). Returns true when a toast was raised; the pad's own
+ * refusal toasts then leave the hint out.
+ */
+export function showLockedHintOnOpen(lockable) {
+    const hint = getLockedHint(lockable);
+    if (!hint) return false;
+    window.gameAlert?.(hint, 'info', '', hintToastMs(hint));
+    return true;
+}
