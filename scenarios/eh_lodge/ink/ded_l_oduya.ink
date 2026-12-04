@@ -218,7 +218,7 @@ Delphine Oduya: Careful. In my trade, a claim without provenance is worth nothin
 Narrator: You tell her what you've found. #verdict:accuse
 {
 - deduction_outcome_ded_l_oduya == "right_guilty":
-    Delphine Oduya: Well read. Pity. Some books only open once, and you've missed the page. #delivery: calm, cold
+    Delphine Oduya: Well read. Leaf 213 was never for sale, you know. It was an invitation, and Father Dagon has already accepted. #delivery: calm, cold
 - deduction_outcome_ded_l_oduya == "wrong_guilty":
     Delphine Oduya: Twenty years I've traded on this coast, and you say that to me in a bar? #delivery: furious, low
 - else:
