@@ -1420,6 +1420,33 @@ test('Deduced stamp: a case adopted at bootstrap clears a ded_dseen mark whose v
     kept.rt.uninstall();
 });
 
+test('Deduced stamp: a case adopted from a refused answer\'s error body clears a ded_dseen mark whose verdict is gone, and keeps one whose verdict stands', async () => {
+    const fx = FX.D;
+    const [s0, s1] = fx.social.deduction.suspects;
+    const refuse = (kase) => (route) => {
+        if (route !== 'retry') return null;
+        const err = new Error('no retry due'); err.status = 422;
+        err.body = { error: 'no retry due', case: kase };
+        throw err;
+    };
+    const t = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true, [`ded_dseen:${s1}`]: true } });
+    t.api.gate = refuse({ verdicts: { [s1]: { value: 'guilty', kind: 'final' } } });
+    await t.rt.retryCall();
+    assert.equal(t.g[`ded_dseen:${s0}`], undefined, 'the error body\'s case has no verdict for s0, so its mark goes');
+    assert.equal(t.g[`ded_dseen:${s1}`], true, 'a standing verdict keeps its mark');
+    assert.deepEqual(t.rt.getState().state.dseen, [s1]);
+    t.rt.uninstall();
+});
+
+test('Deduced stamp: a bootstrap with no deductionCase adopts nothing, so no ded_dseen mark is cleared', () => {
+    const fx = FX.D;
+    const [s0] = fx.social.deduction.suspects;
+    const t = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true } });
+    assert.equal(t.g[`ded_dseen:${s0}`], true);
+    assert.deepEqual(t.rt.getState().state.dseen, [s0]);
+    t.rt.uninstall();
+});
+
 test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {
     const icons = { badge: { icon: 'keypad' }, nobadge: { icon: 'keypad/none' } };
     const t = setup({ deduction: { boardView: 'icons' } });
