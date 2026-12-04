@@ -501,17 +501,7 @@
                   "x": 7,
                   "y": 4
                 },
-                "itemsHeld": [
-                  {
-                    "id": "test_courier_bag",
-                    "name": "Courier Bag",
-                    "type": "bag1",
-                    "locked": true,
-                    "lockType": "password",
-                    "takeable": true,
-                    "hasContents": true
-                  }
-                ],
+                "itemsHeld": [],
                 "storyPath": "scenarios/ink/generic-npc.json",
                 "currentKnot": "start",
                 "displayName": "Courier",
