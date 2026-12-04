@@ -9,13 +9,14 @@
  * Returns the params the runner was started with, or null.
  */
 
-import { stateKey, readState, stepAwayHeld, worldFor, writeKind, callOutcomeKey, resumeBeatFromState } from '../minigames/episode-runner/episode-model.js';
+import { stateKey, readState, stepAwayHeld, stagesFor, worldFor, writeKind, callOutcomeKey, resumeBeatFromState } from '../minigames/episode-runner/episode-model.js';
 import { writeGlobal } from './global-writer.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
 export const EPISODE_MISSING = 'This kiosk has no training to run.';
 export const STEP_AWAY_HOLD = 'episode-step-away';
+export const CA_END_HOLD = 'episode-ca-end';
 
 /**
  * EC1 (d): the success screen's step-away hold. Read live from the saved episode state on each of
@@ -38,7 +39,26 @@ export function installStepAwayHold(w = win()) {
     w.successScreenHolds.set(STEP_AWAY_HOLD, () => stepAwayHoldNow(w));
 }
 
-if (typeof window !== 'undefined') installStepAwayHold(window);
+/**
+ * X1: the success screen's Cyber Aware hold. A CA episode that runs a debrief keeps the screen
+ * back until the player has read it and chosen "End the episode" (systems/ending-check.js asks
+ * when the debrief closes). Brief-only and check episodes have no debrief, so nothing holds them.
+ * Non-CA games never hold.
+ */
+export function caEndHoldNow(w = win()) {
+    const episode = w.gameScenario?.social?.awarenessEpisode;
+    if (!episode || typeof episode !== 'object' || !episode.id) return false;
+    if (!stagesFor(episode).includes('debrief')) return false;
+    return w.endingCheck?.caHeld?.(w.breakEscapeConfig) === true;
+}
+
+export function installCaEndHold(w = win()) {
+    if (!w || typeof w !== 'object') return;
+    if (!(w.successScreenHolds instanceof Map)) w.successScreenHolds = new Map();
+    w.successScreenHolds.set(CA_END_HOLD, () => caEndHoldNow(w));
+}
+
+if (typeof window !== 'undefined') { installStepAwayHold(window); installCaEndHold(window); }
 
 /**
  * E2: settle a world hold left open by a reload. The hold's cap clock and watcher live in page
