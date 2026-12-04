@@ -353,15 +353,15 @@ def room_lodge_quay():
     4x2 GU (20x10) the harbour quay (lodge_quay, the start room; T0 of the redress): wet cobbles
     under a tarred harbour wall (N), a granite kerb along the south edge with the black water
     beyond (an invisible collision strip keeps the player on the cobbles; the three hulls are on
-    the sheet), iron mooring posts along the kerb, the harbour tide post by the start, lobster pots
+    the sheet), iron mooring posts along the kerb, the harbour tide post by the start, a crate
     and a stack of plain crates and a cask by the harbour wall, a coil of rope, two lamps.
     The briefing call rings here (the handler is a phone contact registered with this room).
     The net-mender patrols the kerb walk. Pipe dottle (a notes slot) lies at the east end under
     the lodge's terrace wall. Door: N to the porch (left corner x 32-64, y 64-118 bare). Nothing
     is south. The east end (x 548-608, y 64-118) is kept bare for the boathouse door (T3).
-    The player starts at about (3.0, 6.0) = (96, 192): the pots stand west of it (x <= 76), the tide
+    The player starts at about (3.0, 6.0) = (96, 192): the crate and cask stand west of it (x <= 76), the tide
     post east of it.
-    Slots: notes1 (the dottle), lodge_gb_tidepost1 (the tide post).
+    Slots: lodge_gb_dottle1 (the dottle), lodge_gb_tidepost1 (the tide post).
     """
     r = G._Uni()
     # back wall: harbour lamps
@@ -373,19 +373,18 @@ def room_lodge_quay():
     r.collision(32.0, 244.0, 576.0, 64.0)
     # the harbour tide post, at the kerb a few steps from the start
     _slot(r, "lodge_gb_tidepost1", 5.9, 5.8)                      # the tide post (sprite lodge_gb_tidepost1)
-    # lobster pots by the harbour wall (W end), a rope coil and a cask beside them
-    _solid(r, "lodge_gb_pot1", 44, 150, inset=2, depth=8)
-    _solid(r, "lodge_gb_pot1", 60, 172, inset=2, depth=8)
+    # a crate by the harbour wall (W end), a rope coil and a cask beside it
+    _solid(r, "lodge_gb_crate1", 44, 150, inset=2, depth=8)
     _deco(r, "lodge_gb_rope1", 42, 198)
     _solid(r, "lodge_gb_cask1", 78, 140, inset=2, depth=8)
-    # plain crates and a cask mid-quay, a pot and a coil by the second mooring post
+    # plain crates and a cask mid-quay, a crate and a coil by the second mooring post
     _solid(r, "lodge_gb_crate1", 300, 170, inset=2, depth=8)
     _solid(r, "lodge_gb_crate1", 334, 176, inset=2, depth=8)
     _solid(r, "lodge_gb_cask1", 372, 168, inset=2, depth=8)
-    _solid(r, "lodge_gb_pot1", 396, 188, inset=2, depth=8)
+    _solid(r, "lodge_gb_crate1", 396, 188, inset=2, depth=8)
     _deco(r, "lodge_gb_rope1", 436, 214)
     # pipe dottle under the terrace wall, east end
-    _slot(r, "notes1", 16.5, 4.5)                                 # Pipe dottle
+    _slot(r, "lodge_gb_dottle1", 16.5, 4.5)                        # Pipe dottle (sprite lodge_gb_dottle1)
     return _build(r, "room_lodge_quay", "20x10_wide")
 
 
@@ -457,7 +456,7 @@ def room_lodge_vestry():
     _deco(r, "torch-1", 134, 26)
     _slot(r, "plan_chest2", 2.25, 0.7)                            # Robing chest (sprite plan_chest2)
     _slot(r, "lectern1", 4.65, 0.65)                               # Codex lectern (sprite lectern1)
-    _deco(r, "spooky-candles2", 190, 14)
+    _deco(r, "spooky-candles", 190, 14)
     _deco(r, "lodge_gb_bellpull1", 246, 20)                       # the tide bell's rope, from the tower
     # the log desk and the reader, west wall
     _table(r, "smalldesk1", 40, 132, depth=26)
@@ -474,16 +473,17 @@ def room_lodge_sea_steps():
     2x2 GU (10x10) the sea steps (lodge_sea_steps; RFID lock; motion light; no NPC and no scenario
     object): a narrow wet stair (x 64-160, y 128-248) down to a flagged landing at the sea's edge
     (y 248-288), the sea beyond a stone lip to the east (an invisible collision keeps the player on
-    the stone), two wall torches, an iron mooring post and a lobster pot on the landing and a
+    the stone: it ends at the landing's drawn edge, x 207), two wall torches, an iron mooring post and a crate on the landing and a
     coil of rope. Doors: W (the terrace, row 2 lane x 32-92, y 64-118) and N (the culvert, left
     corner x 32-64): both stay bare. No rugs, no candles, no ring.
     """
     r = G._Uni()
     _deco(r, "torch-1", 112, 24)
     _deco(r, "torch-1", 224, 24)
-    r.collision(164.0, 126.0, 124.0, 170.0)                        # the sea
+    r.collision(164.0, 126.0, 124.0, 122.0)                        # the sea beside the stair (down to the landing)
+    r.collision(208.0, 248.0, 80.0, 48.0)                          # the sea beyond the landing's drawn edge (x 207)
     _solid(r, "lodge_gb_mooring1", 190, 244, inset=1, depth=6)
-    _solid(r, "lodge_gb_pot1", 120, 258, inset=2, depth=8)
+    _solid(r, "lodge_gb_crate1", 118, 256, inset=2, depth=8)
     _deco(r, "lodge_gb_rope1", 78, 262)
     return _build(r, "room_lodge_sea_steps")
 

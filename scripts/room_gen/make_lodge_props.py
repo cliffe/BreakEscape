@@ -285,10 +285,10 @@ def plain_crate():
 
 
 def umbrella():
-    """A furled black umbrella with a brass band and a crook handle, 10 x 30 (the Umbrella favour)."""
+    """A furled claret umbrella (bright, so it reads on the dark skirting) with a brass band and a crook handle, 10 x 30 (the Umbrella favour)."""
     w, h = 10, 30
     c = Canvas(w, h)
-    out, cloth, cloth_l, brass = (24, 24, 30), (52, 54, 66), (86, 90, 108), (196, 160, 74)
+    out, cloth, cloth_l, brass = (40, 14, 16), (150, 36, 44), (212, 96, 96), (232, 196, 100)
     for y, (x0, x1) in enumerate(((4, 5), (3, 6), (3, 6), (2, 7), (2, 7), (2, 7), (2, 7), (3, 6), (3, 6), (4, 5))):
         for x in range(x0, x1 + 1):
             c.px(x, 2 + y, out if x in (x0, x1) else cloth)
@@ -340,6 +340,23 @@ def lobster_pot():
     c.px(12, 1, rope); c.px(13, 0, rope); c.px(14, 0, rope)
     c.img.save(OBJ / "lodge_gb_pot1.png")
     print("wrote lodge_gb_pot1", c.img.size)
+
+
+def dottle():
+    """A little heap of knocked-out pipe ash and charred tobacco with a last ember, 12 x 7 (the Pipe dottle)."""
+    w, h = 12, 7
+    c = Canvas(w, h)
+    out, ash, ash_l, char, ember = (30, 26, 24), (122, 116, 110), (170, 164, 156), (74, 50, 34), (230, 120, 50)
+    rows = ((4, 7), (2, 9), (1, 10), (0, 11), (1, 10))
+    for j, (x0, x1) in enumerate(rows):
+        for x in range(x0, x1 + 1):
+            edge = x in (x0, x1) or j in (0, len(rows) - 1)
+            c.px(x, 1 + j, out if edge else (ash_l if (x + j) % 3 == 0 else ash))
+    for x, y in ((3, 4), (5, 3), (7, 4), (8, 3)):
+        c.px(x, y, char)
+    c.px(6, 3, ember)
+    c.img.save(OBJ / "lodge_gb_dottle1.png")
+    print("wrote lodge_gb_dottle1", c.img.size)
 
 
 def tide_post():
@@ -434,6 +451,7 @@ def t0_props():
     umbrella()
     cane()
     lobster_pot()
+    dottle()
     tide_post()
     bell_pull()
     garments()

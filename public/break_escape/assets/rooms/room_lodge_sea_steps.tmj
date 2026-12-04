@@ -391,7 +391,7 @@
     {
      "gid": 1527,
      "height": 24,
-     "id": 4,
+     "id": 5,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -401,21 +401,21 @@
      "y": 268.0
     },
     {
-     "gid": 1531,
-     "height": 18,
-     "id": 6,
+     "gid": 1528,
+     "height": 24,
+     "id": 7,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 26,
-     "x": 120.0,
-     "y": 276.0
+     "width": 32,
+     "x": 118.0,
+     "y": 280.0
     },
     {
      "gid": 1514,
      "height": 12,
-     "id": 8,
+     "id": 9,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -470,7 +470,7 @@
    "name": "Object Layer 1",
    "objects": [
     {
-     "height": 170.0,
+     "height": 122.0,
      "id": 3,
      "name": "collision",
      "rotation": 0,
@@ -481,8 +481,19 @@
      "y": 126.0
     },
     {
+     "height": 48.0,
+     "id": 4,
+     "name": "collision",
+     "rotation": 0,
+     "type": "",
+     "visible": true,
+     "width": 80.0,
+     "x": 208.0,
+     "y": 248.0
+    },
+    {
      "height": 6,
-     "id": 5,
+     "id": 6,
      "name": "collision",
      "rotation": 0,
      "type": "",
@@ -493,14 +504,14 @@
     },
     {
      "height": 8,
-     "id": 7,
+     "id": 8,
      "name": "collision",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 22,
-     "x": 122.0,
-     "y": 268.0
+     "width": 28,
+     "x": 120.0,
+     "y": 272.0
     }
    ],
    "opacity": 1,
@@ -511,7 +522,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 9,
+ "nextobjectid": 10,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -2944,7 +2955,7 @@
    "margin": 0,
    "name": "objects/hospital_extras",
    "spacing": 0,
-   "tilecount": 723,
+   "tilecount": 728,
    "tileheight": 60,
    "tiles": [
     {
@@ -7284,6 +7295,36 @@
      "image": "../objects/lodge_gb_bellpull1.png",
      "imageheight": 40,
      "imagewidth": 8
+    },
+    {
+     "id": 733,
+     "image": "../objects/lodge_gb_coat1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 734,
+     "image": "../objects/lodge_gb_coat2.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 735,
+     "image": "../objects/lodge_gb_coat3.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 736,
+     "image": "../objects/lodge_gb_robe1.png",
+     "imageheight": 36,
+     "imagewidth": 16
+    },
+    {
+     "id": 737,
+     "image": "../objects/lodge_gb_dottle1.png",
+     "imageheight": 7,
+     "imagewidth": 12
     }
    ],
    "tilewidth": 60

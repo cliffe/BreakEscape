@@ -487,6 +487,7 @@ export function preload() {
     this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
     this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
     this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
+    this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
     this.load.image('triage-workstation', 'objects/triage-workstation.png');
     this.load.image('kiosk', 'objects/kiosk.png');
     this.load.image('exercise-station', 'objects/exercise-station.png'); // placeholder art: a copy of the kiosk sprite
