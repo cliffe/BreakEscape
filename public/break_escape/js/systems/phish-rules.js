@@ -308,6 +308,19 @@ function urgencyOf(ctx, message) {
   return top;
 }
 
+/** The `urgencyFlag` of the chosen template that pushes hardest above `advisoryMax` (pretext wins a tie), or null. */
+function urgencyFlagOf(ctx, message, advisoryMax) {
+  let top = null;
+  let topRank = URGENCY_RANK[advisoryMax];
+  const tpls = message.templates || {};
+  for (const part of ['pretext', 'ask']) {
+    const t = template(ctx, tpls[part]);
+    const rank = t ? URGENCY_RANK[t.urgency] : undefined;
+    if (rank !== undefined && rank > topRank) { top = t; topRank = rank; }
+  }
+  return top && isStr(top.urgencyFlag) ? top.urgencyFlag : null;
+}
+
 /** The red-flag sentence for a template tell: the target's factorStrings override, else the channel tell's. */
 export function templateFlagLine(id, target) {
   const fs = target && target.factorStrings && target.factorStrings[id];
@@ -533,7 +546,15 @@ export function evaluateMessage(target, message, ctx) {
       attachmentState = isStr(message.attachment) || state === 'missing' ? state : 'none';
       factors.push(entry(target, id, { pass: state === 'pass', state, mode }));
     } else if (id === 'urgencyCalibrated') {
-      factors.push(entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode: 'advisory' }));
+      const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode: 'advisory' });
+      // The red flag must describe wording the player chose. A template may carry its own
+      // `urgencyFlag`; the highest-urgency chosen template that has one speaks, so a flag that
+      // quotes the pushy ask never shows against a calm ask paired with a pushy pretext.
+      if (urgencyOver) {
+        const line = urgencyFlagOf(ctx, message, maxU);
+        if (line) e.redFlag = line;
+      }
+      factors.push(e);
     } else if (id === 'linkCredible') {
       const state = judgeLink(message);
       // result.link (the ink's email_link) distinguishes no page at all from a wrong one, so a
