@@ -520,6 +520,17 @@
     /* Blanks become full-width; the picker is a bottom sheet (01 "Narrow screens") */
     .mail-composer { inset: 8px; }
     .mail-compose-blanks { margin-left: 0; }
+    /* X4: at phone width the pinned flag meter covered the Pretext and Ask fields (about 320 of
+       700px) and scrolled inside itself above Send. Here the meter sits in the form's flow, after
+       the fields, and only the Send bar stays pinned. */
+    .mail-compose-foot { display: contents; }
+    .mail-compose-foot > .mail-redflag-meter { max-height: none; overflow: visible; margin-top: 8px; }
+    .mail-compose-foot > .mail-compose-send-bar {
+        position: sticky; bottom: -8px; margin-top: auto; padding: 8px 0 0;
+        background-color: #10152a;
+        background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1)));
+        border-top: 2px solid var(--ui-line, #4c5b80);
+    }
     .mail-blank-field { width: 100%; }
     .mail-blank { width: 100%; }
     .mail-picker { align-items: flex-end; }
