@@ -59,7 +59,12 @@ for (const d of readdirSync(join(root, 'scenarios'))) {
                 for (const f of result.factors) {
                     if (f.pass) continue;
                     // redFlag shows in the panel; reply/line (the factor's fail text) feed the flip and debrief.
-                    for (const [field, str] of [['redFlag', f.redFlag], ['fail', f.reply], ['line', f.line]]) {
+                    // The flip and debrief read the authored factorStrings directly (not the evaluated flag),
+                    // so those strings must also hold for every combination in which the factor fails.
+                    const fs = (target.factorStrings || {})[f.id] || {};
+                    const st = fs[f.state] && typeof fs[f.state] === 'object' ? fs[f.state] : {};
+                    for (const [field, str] of [['redFlag', f.redFlag], ['fail', f.reply], ['line', f.line],
+                        ['authored redFlag', fs.redFlag], ['authored fail', fs.fail], ['authored state redFlag', st.redFlag], ['authored state fail', st.fail]]) {
                         if (!str) continue;
                         for (const q of quotesOf(str)) {
                             if (!text.includes(norm(q))) bad.push(`${target.id} ${JSON.stringify(choice)}: "${q}" not in composed text (${f.id}.${field})`);
