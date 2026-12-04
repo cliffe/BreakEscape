@@ -3609,6 +3609,8 @@ An opt-in line that tells the player how to get past a locked door, whatever its
 - gate door (`door-gates.js`): "Access denied: this door only opens for authorised staff. <hint>", at the same moment `door_gate_denied` fires;
 - any other lock type that falls through to the generic "requires ... to unlock" line.
 
+`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown on its own line under each "Incorrect PIN. N attempts remaining." message. `lockedHint` never appears there.
+
 A refusal that carries a hint stays up by the length of the whole line shown (the refusal sentence plus the hint): 300 ms per word, at least 6 s and at most 12 s. Keep the hint to about 30 words, so the line fits inside 12 s. A refusal with no hint keeps its usual short duration.
 
 Combination padlocks, cryptex and the Bluetooth/BLE locks keep their own wording and do not show the hint. From the lab's Recon room:

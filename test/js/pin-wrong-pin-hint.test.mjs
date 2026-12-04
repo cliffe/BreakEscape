@@ -1,5 +1,5 @@
-// A keypad lock's authored lockedHint follows the per-attempt "Incorrect PIN" line, on its own line.
-// Without a hint the line is unchanged. Run with: bin/test-js test/js/pin-locked-hint.test.mjs
+// A keypad lock's opt-in wrongPinHint follows the per-attempt "Incorrect PIN" line, on its own line.
+// Without it (lockedHint is ignored here) the line is unchanged. Run with: bin/test-js test/js/pin-wrong-pin-hint.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,15 +37,16 @@ function failWith(lockable, { attempts = 1, max = 5 } = {}) {
     return pin.messageLineElement.textContent;
 }
 
-test('a lockedHint on the lock follows the attempts line, on its own line', () => {
+test('a wrongPinHint on the lock follows the attempts line, on its own line', () => {
     const hint = 'The notice board lists who holds what.';
-    assert.equal(failWith({ scenarioData: { lockedHint: hint } }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
-    assert.equal(failWith({ lockedHint: hint }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
+    assert.equal(failWith({ scenarioData: { wrongPinHint: hint } }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
+    assert.equal(failWith({ wrongPinHint: hint }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
 });
 
-test('without a lockedHint the line is unchanged', () => {
+test('without a wrongPinHint the line is identical to main, even when lockedHint is set', () => {
     assert.equal(failWith({ scenarioData: {} }), 'Incorrect PIN. 4 attempts remaining.');
     assert.equal(failWith(undefined), 'Incorrect PIN. 4 attempts remaining.');
+    assert.equal(failWith({ scenarioData: { lockedHint: 'x' }, lockedHint: 'y' }), 'Incorrect PIN. 4 attempts remaining.');
 });
 
 test('the message row keeps the newline (pre-line) so the hint sits under the verdict', () => {
