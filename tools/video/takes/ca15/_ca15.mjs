@@ -32,7 +32,7 @@ export const hideText = (page, re) => page.evaluate(([src, fl]) => {
 }, [re.source, re.flags]);
 
 /** Off camera: kiosk, Start, the four everyday choices (card 1 = personal email, 2 = approved channel, 3 = plug the stick in, 4 = hold off),
- *  "See where they led". Leaves the kiosk on the "One from the red-team kit" panel (Look up / Carry on). Asserts the heading. */
+ *  "See where they led". Leaves the kiosk on the "One from the red-team kit" panel (Drop the stick / Carry on). Asserts the heading. */
 export async function toWorldBeatPanel(page, bridge, mark = () => {}) {
   await openKiosk(page, bridge, mark);
   await pressButton(page, /^Start$/); await sleep(900);
@@ -42,7 +42,7 @@ export async function toWorldBeatPanel(page, bridge, mark = () => {}) {
     if (n < 4) { await pressButton(page, /^Next/); await sleep(900); }
   }
   await pressButton(page, /See where they led/); await sleep(900);
-  if (!(await waitSel(page, '.epr-look-up', 8000))) throw new Error('Look up button never showed; buttons ' + JSON.stringify(await buttons(page)));
+  if (!(await waitSel(page, '.epr-look-up', 8000))) throw new Error('"Drop the stick" button never showed; buttons ' + JSON.stringify(await buttons(page)));
   const h = await page.evaluate(() => /One from the red-team kit|Try the attacker's side/i.test(document.body.innerText));
   if (!h) throw new Error('"One from the red-team kit" heading not visible');
 }

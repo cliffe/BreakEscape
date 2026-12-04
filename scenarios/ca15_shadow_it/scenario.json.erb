@@ -300,7 +300,7 @@
         "brief": "It's Friday, client files are due on Monday and the share is slow. Six things are waiting: USB sticks that turned up, 'quicker way' messages, and a couple of genuine ones. For each, choose Trust, Report, Delete or Verify, then tick what you noticed. Checking when you're unsure is always fine, though a real message does take a colleague's time to check. Only software, online services and devices IT has approved are used here, so report anything else that turns up.",
         "realLabel": "Real notices and replies",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 10 },
+        "scoring": { "criticalPenalty": 10, "deleteCountsAsCaught": false },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -733,7 +733,7 @@
         "allPhishRight": "Every risky shortcut was stopped, with every reason named.",
         "noBlameLine": "Shortcuts are well meant, usually taken under a deadline. Being caught by one is no fault of yours; Colin was right that the share was slow. The move is to tell IT so the data gets somewhere safe.",
         "noBlameLineCritical": "These shortcuts are tempting when a deadline bites, so a miss here says more about the pressure than about you. The points only show where to look next time.",
-        "mondayCard": "On Monday: pick the shortcut you reach for most, and learn the approved swap for it. Work stays in work places, not your personal email, personal cloud or a free online service. A USB stick or other device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. If the official way is slow, tell IT rather than build your own way round, and if you're unsure about something, report it to IT. If personal data went to a personal account, the data protection officer needs to know too.",
+        "mondayCard": "On Monday, keep three things. A USB stick or device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. Work stays in approved tools, not your personal email, personal cloud or a free online service. If you're ever unsure, report it to IT.",
         "habitLine": "When the official way is too slow, tell IT rather than build your own way round it.",
         "defendIntro": "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you here.",
         "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones you were caught out by are shown below, with the approved way.",
@@ -741,7 +741,7 @@
         "conceptPanel": [
           {
             "heading": "Shadow IT, and those USB sticks",
-            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Emailing client files to a personal address, running the rota in a free app, passing addresses round a personal group chat and plugging a visitor's USB stick into a work laptop are all shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found on the floor, posted in, handed over by a visitor or given away at a stand. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged.\n\nTo a real attacker, the shortcut and the kindness are both openings. Whoever leaves a stick to be found gets a way onto a work machine. Whoever breaks into a personal inbox, or runs the free service the client files went to, gets a copy of a whole logistics client's consignment file: names, addresses and delivery schedules that nobody can account for. Handing unknown devices to IT and keeping files in approved tools closes both gaps.\n\nSix months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client."
+            "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually a shortcut under a deadline: a personal inbox, a free app or online service, or any device IT hasn't checked, down to a USB stick. An unknown stick can run code the moment it's plugged in, whether it was found, posted in, handed over or given away. Most people who plug one in are being kind or curious, so the kind move is to hand it to IT unplugged.\n\nTo a real attacker, the shortcut and the kindness are both openings: a dropped stick is a way onto a work machine, and files sent to a personal inbox or a free service are a copy they can steal. Six months on it surfaces as a service nobody can reach that still holds the client files, or a machine that has to be wiped and rebuilt."
           },
           {
             "heading": "Nilesh's USB drop: it was plugged in",

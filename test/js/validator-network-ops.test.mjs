@@ -411,6 +411,12 @@ test('S2 warning: needs.global is a soft gate for a client-writable global only 
     const imported = gate('carried_in');
     imported.importGlobals = [{ from: 'm01_first_contact', var: 'x', as: 'carried_in' }];
     assert.deepEqual(soft(imported), [], 'an imported global');
+    // pp_disguise is read-only whenever the scenario has a worn global (Game#wearable_read_only_globals)
+    const wornGate = gate('pp_disguise');
+    wornGate.globalVariables.vest_on = false;
+    wornGate.rooms.lobby.objects = [...(wornGate.rooms.lobby.objects || []), { type: 'notes', name: 'Vest', wearable: { costume: 'vest', global: 'vest_on' } }];
+    assert.deepEqual(soft(wornGate), [], 'pp_disguise with a worn global');
+    assert.equal(soft(gate('pp_disguise')).length, 1, 'pp_disguise without one is a plain global');
 });
 
 test('S2 warning: a summary or falseBecause that reads as a procedure', { skip }, () => {

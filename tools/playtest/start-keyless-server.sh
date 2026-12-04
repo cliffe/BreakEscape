@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start the keyless Break Escape server (no GEMINI_API_KEY, so no TTS requests are
 # generated or billed). Usage: start-keyless-server.sh [PORT]   (default $PLAYTEST_PORT, else 3001; never 3000).
-# Idempotent: exits 0 if the port is already up.
+# Idempotent: exits 0 if the port is already up. A restart keeps the earlier log as tmp/keyless-<port>.log.1.
 # Agents may start and stop this server. Never touch the :3000 server.
 #
 # Note: ./start_server.sh runs `pkill -9 -f puma`, which kills this server too.
@@ -38,6 +38,9 @@ fi
 
 cd "$ROOT"
 mkdir -p tmp
+# Keep the previous run's log: rotate it to $LOG.1 (one generation) so a restart on the same port
+# does not erase what the earlier run printed. The GEMINI check below reads only the new log.
+[ -s "$LOG" ] && mv -f "$LOG" "$LOG.1"
 : > "$LOG"
 env -u GEMINI_API_KEY BREAK_ESCAPE_STANDALONE=true \
   nohup bundle exec rails server -b 127.0.0.1 -p "$PORT" -P "$PIDFILE" > "$LOG" 2>&1 &

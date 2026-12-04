@@ -14,6 +14,7 @@ require 'set'
 require_relative '../lib/break_escape/network_model'
 require_relative '../lib/break_escape/access_identities'
 require_relative '../lib/break_escape/credential_model'
+require_relative 'server_owned_globals'
 
 NETWORK_OPS_ID = /\A[a-z][a-z0-9_]{0,39}\z/.freeze
 NETWORK_OPS_MAX_ID = 40
@@ -35,7 +36,6 @@ NETWORK_OPS_WEAKNESS_GRANTS = 'N15'
 NETWORK_OPS_MAX_FINDINGS = 128
 NETWORK_OPS_MAX_TECHNIQUES = 32
 # Game::SERVER_OWNED_GLOBAL_NAMES (game.rb), the fixed list of globals only the server writes.
-NETWORK_OPS_SERVER_OWNED_GLOBALS = %w[se_captures].freeze
 NETWORK_OPS_TELLTALE = /(?:\A|_)(?:decoy|fake|false|real|true|bait)s?(?:_|\z)/.freeze
 # A summary that reads as a procedure: a path, a flag, a pipe, a backtick or a command substitution.
 NETWORK_OPS_PROCEDURE = %r{(?:\A|\s)-{1,2}[A-Za-z]|[|`]|\$\(|(?:\A|\s)(?:\.{0,2}/|~/)[\w.-]+|\b[A-Za-z]:\\}.freeze
@@ -281,12 +281,10 @@ def network_ops_check_findings(json_data, carriers, err, warn)
   known_globals = build_reference_index(json_data)['global']
   other_names = nil # strings elsewhere in the scenario, read once when a fixedIf needs them
   foothold_networks = network_ops_foothold_networks(json_data)
-  # The client-writable test mirrors Game#server_owned_global_name? (app/models/break_escape/game.rb),
-  # without Rails: worn globals, imported globals, every creditOnPass setGlobal name on any door gate,
-  # and the fixed list (Game::SERVER_OWNED_GLOBAL_NAMES). A global on none of them is client-writable.
-  server_owned_names = (BreakEscape::WearableModel.worn_globals(json_data).to_a +
-                        Array(json_data['importGlobals']).filter_map { |e| carry_over_import_name(e) } +
-                        network_ops_credit_globals(json_data) + NETWORK_OPS_SERVER_OWNED_GLOBALS).map(&:to_s).to_set
+  # The client-writable test is the shared server-owned list (scripts/server_owned_globals.rb, the
+  # mirror of Game#client_unwritable_global_names): worn globals with pp_disguise, imported, creditOnPass,
+  # deduction, doom, lure and the named constant. A global on none of them is client-writable.
+  server_owned_names = scenario_server_owned_globals(json_data)
   client_writable = ->(name) { !server_owned_names.include?(name.to_s) }
 
   total = 0
