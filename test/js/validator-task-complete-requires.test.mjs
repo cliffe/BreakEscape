@@ -137,14 +137,26 @@ test('a gated task completed only by the server credit is a WARNING that the key
     assert.equal(errors(out).length, 0, out.join('\n'));
 });
 
-test('a reconcile mapping whose eventMappings is a Hash is an ERROR that says the client ignores it', { skip }, () => {
+test('a reconcile mapping in Hash form is a valid reconcile mapping (the client normalises it)', { skip }, () => {
     const s = clean();
-    const m = s.rooms.lobby.npcs[0].eventMappings[0];
-    s.rooms.lobby.npcs[0].eventMappings = { reconcile: m };
-    const out = errors(check(s));
-    assertHas(out, 'no eventMapping');
-    assertHas(out, 'its eventMappings is a Hash');
-    assertHas(out, 'rooms/lobby/npcs[0]/eventMappings[0]');
+    const { eventPattern, ...cfg } = s.rooms.lobby.npcs[0].eventMappings[0];
+    s.rooms.lobby.npcs[0].eventMappings = { [eventPattern]: cfg };
+    assert.deepEqual(check(s), []);
+});
+
+test('a reconcile mapping that does not save its fire is a WARNING (heal relies on the global, ignores delayMs), not an ERROR', { skip }, () => {
+    for (const edit of [m => { delete m.onceOnly; }, m => { m.conversationMode = 'person-chat'; }, m => { m.openMinigame = 'x'; }]) {
+        const s = clean();
+        edit(s.rooms.lobby.npcs[0].eventMappings[0]);
+        const out = check(s);
+        assert.equal(errors(out).length, 0, out.join('\n'));
+        assertHas(warnings(out), 'do not save their fire');
+        assertHas(warnings(out), 'ignores delayMs');
+    }
+    const ok = clean();
+    ok.rooms.lobby.npcs[0].eventMappings[0].maxTriggers = 1;
+    delete ok.rooms.lobby.npcs[0].eventMappings[0].onceOnly;
+    assert.deepEqual(check(ok), [], 'maxTriggers also saves the fire');
 });
 
 test('a reconcile mapping on a non-NPC holder is an ERROR that says only NPC mappings are read', { skip }, () => {

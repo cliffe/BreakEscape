@@ -9,7 +9,8 @@
 //    (global_variable_changed:<name>, condition value === true) is already true;
 //  - an evidence refusal queues with no toast; the drain is not lost to a trigger that arrives
 //    mid-drain, and skips a task skipped since it was queued;
-//  - the reconcile heals only a mapping that has already fired (npcManager.triggeredEvents),
+//  - the reconcile requires a fired count (npcManager.triggeredEvents) only for a mapping whose fire is saved
+//    (onceOnly/maxTriggers, no scene), heals any other on the global alone, skips endingCheck mappings,
 //    never re-posts a task the server refused for good, and the npc-manager registration hook
 //    drives it;
 //  - the queue is client-only (state-sync.js never reads it).
@@ -333,6 +334,61 @@ test('reconcile: a mapping that has NOT fired (delayMs wait, maxTriggers spent e
         globals: { kp_store_picked: true }, scenario: scenarioWithMappings(TRIGGER), fired: [] });
     await new Promise(r => setTimeout(r, 30));
     assert.deepEqual(posts, [], 'the global is true but the mapping never fired: it fires itself');
+});
+
+const PLAIN_TRIGGER = [{ eventPattern: 'global_variable_changed:kp_store_picked', condition: 'value === true',
+                         completeTask: 'gated' }];
+
+test('reconcile: a mapping whose fire is NOT persisted (no onceOnly/maxTriggers) heals on the global alone', async () => {
+    // After a reload triggeredEvents is empty and nothing re-emits the restored global.
+    const { posts, m } = harness(() => OK, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(PLAIN_TRIGGER), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+    assert.equal(m.taskIndex.gated.status, 'completed');
+});
+
+test('reconcile: a onceOnly mapping that opens a conversation or minigame heals on the global alone; a false global posts nothing', async () => {
+    for (const extra of [{ conversationMode: 'person-chat' }, { openMinigame: 'x' }]) {
+        const maps = [{ ...TRIGGER[0], ...extra }];
+        const on = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: [] });
+        await new Promise(r => setTimeout(r, 30));
+        assert.deepEqual(on.posts, ['gated'], JSON.stringify(extra));
+        const off = harness(() => OK, { globals: { kp_store_picked: false }, scenario: scenarioWithMappings(maps), fired: [] });
+        await new Promise(r => setTimeout(r, 30));
+        assert.deepEqual(off.posts, [], JSON.stringify(extra));
+    }
+});
+
+test('reconcile: a non-persisted fallback post that the server refuses for evidence is queued, not completed', async () => {
+    const { m } = harness(() => REFUSE, {
+        globals: { kp_store_picked: true }, scenario: scenarioWithMappings(PLAIN_TRIGGER), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.equal(m.taskIndex.gated.status, 'active');
+    assert.ok(m.retryQueue.has('gated'));
+});
+
+test('reconcile: a persisted onceOnly mapping still needs its triggeredEvents count (the fired-only rule)', async () => {
+    const maps = [{ ...TRIGGER[0], maxTriggers: 1, onceOnly: false }];
+    const { posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, []);
+});
+
+test('reconcile: a Hash-form mapping is read like the client fires it', async () => {
+    const hash = { 'global_variable_changed:kp_store_picked': { condition: 'value === true', completeTask: 'gated' } };
+    const { posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(hash), fired: [] });
+    await new Promise(r => setTimeout(r, 30));
+    assert.deepEqual(posts, ['gated']);
+});
+
+test('reconcile: an endingCheck mapping is skipped, fired or not (no per-mapping confirmed signal)', async () => {
+    const maps = [{ ...TRIGGER[0], endingCheck: true }];
+    for (const fired of [FIRED, []]) {
+        const { posts } = harness(() => OK, { globals: { kp_store_picked: true }, scenario: scenarioWithMappings(maps), fired });
+        await new Promise(r => setTimeout(r, 30));
+        assert.deepEqual(posts, []);
+    }
 });
 
 test('reconcile: a non-retryable refusal is not re-posted or re-toasted on later registrations', async () => {

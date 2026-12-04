@@ -6248,7 +6248,7 @@ module BreakEscape
       end
 
       entry = bucket[id] ||= {}
-      return true if %w[active completed].include?(entry['status'])
+      return true if %w[active completed skipped].include?(entry['status'])
 
       entry['status'] = 'active'
       save!

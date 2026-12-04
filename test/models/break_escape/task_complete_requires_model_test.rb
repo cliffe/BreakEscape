@@ -68,6 +68,18 @@ module BreakEscape
       assert_equal 'skipped', status(game, 'first')
     end
 
+    test 'unlock_objective! (the persistUnlock path) leaves a skipped task skipped, like unlock_objective_task!' do
+      game = build
+      assert game.skip_task!('first')[:success]
+      assert game.unlock_objective!('task', 'first'), 'an idempotent success, as for active and completed'
+      game.reload
+      assert_equal 'skipped', status(game, 'first')
+      # a locked task still opens
+      game.player_state['objectivesState']['tasks']['third'] = { 'status' => 'locked' }
+      assert game.unlock_objective!('task', 'third')
+      assert_equal 'active', status(game, 'third')
+    end
+
     def two_aim_scenario
       {
         'startRoom' => 'lobby',

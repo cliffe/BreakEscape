@@ -346,14 +346,23 @@ export class ObjectivesManager {
    * lost with the in-memory retry queue (a reload), the mapping that completed the
    * task is onceOnly and never fires again, so heal it here. For each active gated
    * task, find the eventMappings whose completeTask names it and whose pattern is
-   * `global_variable_changed:<name>` with condition `value === true`. The heal runs only
-   * when that mapping has already FIRED (npcManager.triggeredEvents holds a count for its
-   * `${npcId}:${eventPattern}:${handlerIndex}` key) and the global is still true, so a
-   * mapping's delayMs, maxTriggers, KO and endingCheck gates are never bypassed: a mapping
-   * that has not fired is left to fire itself. triggeredEvents survives a reload for
-   * onceOnly/maxTriggers mappings (exportTriggeredEvents / restoreTriggeredEvents, restored
-   * by game.js before this manager initialises). One that opens a conversation is saved
-   * only when the conversation closes, so a reload mid-scene leaves it to fire again.
+   * `global_variable_changed:<name>` with condition `value === true`. What proves the mapping
+   * has run depends on whether its fire is saved to the server (npc-manager.js, "Handlers
+   * limited by onceOnly / maxTriggers"). A mapping with onceOnly or maxTriggers that opens no
+   * conversation, minigame or ring has its fire persisted: triggeredEvents survives a reload
+   * (exportTriggeredEvents / restoreTriggeredEvents, restored by game.js before this manager
+   * initialises), so the heal also requires a count there for its
+   * `${npcId}:${eventPattern}:${handlerIndex}` key. That keeps its delayMs, maxTriggers and KO
+   * gates intact: a mapping that has not fired is left to fire itself. Any other mapping has no
+   * saved fire (no onceOnly/maxTriggers, or it opens a scene that is saved only on close, or the
+   * window between a fire and the next state sync), and nothing re-emits a restored global on
+   * load, so it would never fire again. For those the trigger global alone decides: true means
+   * re-post, and ignoring delayMs is accepted (the validator WARNs). A re-post is safe because
+   * the server's completeRequires evidence check still guards trust and refuses it while the
+   * evidence is unmet. A mapping carrying endingCheck is skipped entirely: the engine raises its
+   * triggered count before the confirm and records no per-mapping "confirmed" signal, so the
+   * reconcile cannot tell a held ending from an agreed one. (completeTask's own ending check
+   * still asks.)
    * Reads window.gameState.globalVariables, restored from the bootstrap before init.
    * Safe to call again: completeTask is a no-op for a task that is completing or done,
    * a task the queue owns is left to the queue, and a task the server refused for good is
@@ -372,8 +381,11 @@ export class ObjectivesManager {
     gated.forEach(task => {
       if (this.retryQueue.has(task.taskId)) return; // the queue owns it (no duplicate POST)
       if (this._reconcileRefused.has(task.taskId)) return; // refused for good already
-      const hit = (triggers[task.taskId] || []).some(t =>
-        globals[t.name] === true && (fired.get(t.key)?.count || 0) > 0);
+      const hit = (triggers[task.taskId] || []).some(t => {
+        if (t.endingCheck) return false;
+        if (globals[t.name] !== true) return false;
+        return t.persisted ? (fired.get(t.key)?.count || 0) > 0 : true;
+      });
       if (!hit) return;
       console.log(`📋 Reconciled ${task.taskId}: trigger mapping already fired, global true`);
       Promise.resolve(this.completeTask(task.taskId)).then(() => {
@@ -396,7 +408,7 @@ export class ObjectivesManager {
   }
 
   /**
-   * Map taskId -> [{ name, key }]: the trigger global names and the triggeredEvents key
+   * Map taskId -> [{ name, key, persisted, endingCheck }]: the trigger global names, the triggeredEvents key
    * (`${npcId}:${eventPattern}:${handlerIndex}`) of every eventMappings entry that completes
    * the task. Reads the registered NPCs (or just `onlyNpcId`), plus any NPC still carried whole
    * in the scenario object. Only `global_variable_changed:<name>` patterns whose condition is
@@ -418,9 +430,13 @@ export class ObjectivesManager {
         const key = `${npcId}:${pat}:${index}`;
         if (seenKeys.has(key)) return;
         seenKeys.add(key);
+        // Mirrors npc-manager's `triggered.persist` rule: once/maxTriggers and no scene or ring.
+        const persisted = !!(m.onceOnly || m.once || m.maxTriggers)
+          && !m.conversationMode && !m.openMinigame && !m.ring;
+        const endingCheck = m.endingCheck === true;
         const ids = Array.isArray(m.completeTask) ? m.completeTask : [m.completeTask];
         ids.filter(id => typeof id === 'string').forEach(id => {
-          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key });
+          (out[id] = out[id] || []).push({ name: pat.slice('global_variable_changed:'.length), key, persisted, endingCheck });
         });
       });
     };

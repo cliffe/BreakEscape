@@ -7910,11 +7910,10 @@ def check_npc_unlock_requires(json_data)
   issues
 end
 
-# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path].
-# Only Array-form eventMappings count: npc-manager fires only an Array, and the client's reload
-# reconcile walks only Arrays. With hash_form: true it returns the Hash-form mappings instead, which
-# the client never fires, so a check can name them.
-def all_npc_event_mappings(json_data, hash_form: false)
+# Every eventMapping a client NPC carries (rooms[*].npcs, npcs, phoneNPCs), as [mapping, path]. Both
+# forms are read the way npc-manager's _normalizeEventMappings does: an Array as is, and a
+# { pattern => config } Hash as entries whose eventPattern is the key unless the config has its own.
+def all_npc_event_mappings(json_data)
   out = []
   holders = []
   (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each do |room_id, room|
@@ -7929,12 +7928,14 @@ def all_npc_event_mappings(json_data, hash_form: false)
     next unless npc.is_a?(Hash)
 
     maps = npc['eventMappings']
-    maps = maps.values if hash_form && maps.is_a?(Hash)
-    next unless maps.is_a?(Array)
-    next if !hash_form && !npc['eventMappings'].is_a?(Array)
+    if maps.is_a?(Hash)
+      maps.each_with_index do |(pattern, cfg), idx|
+        next unless cfg.is_a?(Hash)
 
-    maps.each_with_index do |m, idx|
-      out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash)
+        out << [{ 'eventPattern' => pattern }.merge(cfg), "#{path}/eventMappings[#{idx}]"]
+      end
+    elsif maps.is_a?(Array)
+      maps.each_with_index { |m, idx| out << [m, "#{path}/eventMappings[#{idx}]"] if m.is_a?(Hash) }
     end
   end
   out
@@ -7972,6 +7973,14 @@ def reconcile_mapping?(mapping, task_id)
   return false unless Array(mapping['completeTask']).map(&:to_s).include?(task_id)
 
   mapping['condition'].to_s.gsub(/\s+/, '') == 'value===true'
+end
+
+# True when the client saves this mapping's fire to the server (npc-manager: once/maxTriggers and it opens no
+# conversation, minigame or ring), so the reload reconcile can require the saved fire. Keep in step with
+# objectives-manager.js _gatedTaskTriggers.
+def reconcile_mapping_persisted?(mapping)
+  limited = [mapping['onceOnly'], mapping['once'], mapping['maxTriggers']].any? { |v| v && v != 0 }
+  limited && !mapping['conversationMode'] && !mapping['openMinigame'] && !mapping['ring']
 end
 
 # SERVER_TRUST_FIX_PLAN.md S7: a task's completeRequires is a ServerEvidence spec that Game#complete_task!
@@ -8041,14 +8050,10 @@ def check_task_complete_requires(json_data)
       near = mappings.select do |m, _|
         m['eventPattern'].to_s.start_with?('global_variable_changed:') && Array(m['completeTask']).map(&:to_s).include?(id)
       end
-      hash_near = all_npc_event_mappings(json_data, hash_form: true).select { |m, _| reconcile_mapping?(m, id) }
       stray = non_npc_event_mappings(json_data).select { |m, _| reconcile_mapping?(m, id) }
       detail = if stray.any?
                  " #{stray.map(&:last).join(', ')} has the right shape but is not on an NPC; only an NPC's " \
-                   'eventMappings (room NPCs, npcs, phoneNPCs, Array form) is fired and reconciled.'
-      elsif hash_near.any?
-                 " #{hash_near.map(&:last).join(', ')} has the right shape but its eventMappings is a Hash; the " \
-                   'client fires and reconciles only an Array, so it never runs.'
+                   'eventMappings (room NPCs, npcs, phoneNPCs) is fired and reconciled.'
       elsif near.any?
                  " #{near.map(&:last).join(', ')} completes it on a global but without the condition `value === true`, " \
                    'which is the shape the reconcile reads.'
@@ -8057,6 +8062,13 @@ def check_task_complete_requires(json_data)
       end
       issues << "❌ ERROR: #{at}: no eventMapping `global_variable_changed:<name>` with condition `value === true` " \
                 "completes '#{id}'. A refusal lost on reload would then never be retried.#{detail}"
+    end
+
+    reconcilers = mappings.select { |m, _| reconcile_mapping?(m, id) }
+    if reconcilers.any? && reconcilers.none? { |m, _| reconcile_mapping_persisted?(m) }
+      issues << "⚠️ WARNING: #{at}: the reconcile mapping(s) #{reconcilers.map(&:last).join(', ')} do not save their " \
+                'fire (they need onceOnly or maxTriggers and must open no conversation, minigame or ring). After a ' \
+                'reload the heal then relies on the trigger global alone and ignores delayMs.'
     end
 
     flag_objects.each do |obj, room_at|
