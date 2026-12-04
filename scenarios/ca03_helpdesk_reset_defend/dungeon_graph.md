@@ -2,7 +2,7 @@
 
 # ca03_helpdesk_reset_defend — Scenario Graph Reference
 
-Awareness episode E3, service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance, a fictional insurer. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.
+Service desk only. You're in Leila Nassar's seat on the IT service desk at Quayholt Insurance. Three calls are waiting and a sign-in prompt from overnight is still on your phone: help the real callers, and ring back or escalate anything that doesn't sit right.
 
 ## Scenario Statistics
 
@@ -197,13 +197,27 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_darren_price_2("Darren Price")
+  rc_kit_cooler_2{"Water cooler"}
+  rc_npc_darren_price_3("Darren Price")
+  rc_npc_anjali_rao_4("Anjali Rao")
+  rc_npc_niamh_doherty_5("Niamh Doherty")
+  rc_npc_gordon_mcleish_6("Gordon McLeish")
+  rc_npc_the_caller_7("The caller")
+  rc_npc_vanteq_systems_switchboard_8("Vanteq Systems switchboard")
+  rc_npc_marcus_hale_9("Marcus Hale")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_darren_price_2
+  training_room --> rc_kit_cooler_2
+  training_room --> rc_npc_darren_price_3
+  training_room --> rc_npc_anjali_rao_4
+  training_room --> rc_npc_niamh_doherty_5
+  training_room --> rc_npc_gordon_mcleish_6
+  training_room --> rc_npc_the_caller_7
+  training_room --> rc_npc_vanteq_systems_switchboard_8
+  training_room --> rc_npc_marcus_hale_9
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_darren_price_2 npc
+  class rc_training_kiosk_1,rc_kit_cooler_2 item
+  class rc_npc_darren_price_3,rc_npc_anjali_rao_4,rc_npc_niamh_doherty_5,rc_npc_gordon_mcleish_6,rc_npc_the_caller_7,rc_npc_vanteq_systems_switchboard_8,rc_npc_marcus_hale_9 npc
   class node_start start
 ```

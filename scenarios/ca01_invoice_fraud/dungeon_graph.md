@@ -2,7 +2,7 @@
 
 # ca01_invoice_fraud — Scenario Graph Reference
 
-Awareness episode E1. You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.
+You're on a training day at Brightwell Foods. First you play the attacker: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.
 
 ## Scenario Statistics
 

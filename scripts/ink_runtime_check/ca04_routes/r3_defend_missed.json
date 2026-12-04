@@ -1,0 +1,38 @@
+{
+ "globals": {
+  "kit_defend_done": true
+ },
+ "steps": [
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "went out on an email that only looked like hers",
+    "A name can be copied"
+   ],
+   "notSaid": [
+    "on a voice that",
+    "You checked it",
+    "You held the payment"
+   ]
+  },
+  {
+   "talk": "thandiwe",
+   "picks": [
+    "Thanks, Thandiwe"
+   ]
+  },
+  {
+   "said": [
+    "Shout if anything"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
