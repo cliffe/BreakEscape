@@ -299,7 +299,7 @@ test('kit conformance: pools, quiet gate, mappings and kiosk text in every shell
 // ---- plan 4.5 chain rules ----------------------------------------------------------------------
 // A chain shell is one with the step-away panel. Every kit mapping (host and kit staff) is walked.
 // _comment: engine-ignored note, used by retired-in-place slots that keep later once-only indices.
-const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'completeTask', 'skipTask'];
+const ALLOWED_MAPPING_FIELDS = ['_comment', 'eventPattern', 'condition', 'onceOnly', 'delayMs', 'setGlobal', 'bark', 'knot', 'targetKnot', 'needs', 'patrolOverride', 'setVisible', 'walkIn', 'walkOut', 'whenPerceivable', 'askCue', 'askCueMs', 'askCueUntil', 'askCueQuiet', 'unlockTask', 'unlockAim', 'completeTask', 'skipTask'];
 // Bark gates. The ask bark (a targetKnot bark on there, and its game_loaded re-arm copy) does not read kit_quiet in a
 // shell with the done backstop: reopening and closing the debrief sets kit_quiet false, which would drop the ask.
 // It reads !done and an empty choice instead. A follow-through bark on the answer reads !done and may keep or drop
@@ -449,8 +449,9 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     if (row && row.attack) assert.ok(/To a real attacker/.test(deb), where('layer 0 passage in the debrief'));
     // no ambient displayName (full or first name) in the social block
     // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov;
-    // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec)
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price'))) {
+    // ca19's step-away panel and debrief name Darren Price on purpose, so the learner knows whom to see: CA0 regate, 4 Dec;
+    // ca06's step-away cue names Zainab Hussain, who is by the notice, for the same reason: CA0 readiness r4, 4 Dec)
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep

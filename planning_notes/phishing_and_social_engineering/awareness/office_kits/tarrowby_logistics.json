@@ -170,6 +170,7 @@
           "eventPattern": "episode_step_away",
           "condition": "globalVars.kit_defend_done === true",
           "onceOnly": true,
+          "unlockAim": "parking_notice_aim",
           "unlockTask": "read_parking_notice"
         },
         {
