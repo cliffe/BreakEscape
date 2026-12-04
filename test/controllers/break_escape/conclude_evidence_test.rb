@@ -72,7 +72,8 @@ module BreakEscape
       assert_equal ['evidence:roomUnlocked:vault'], body['missing']
       assert_equal 'in_progress', body['status']
       assert_nil body['missionConcludedAt']
-      assert_equal before, @completions, 'a refused conclusion fires no completion hook'
+      assert_equal 0, @completions, 'a refused conclusion fires no on_game_complete'
+      assert_equal before, @completions
 
       game.reload
       assert_equal 'in_progress', game.status
@@ -110,9 +111,7 @@ module BreakEscape
       assert_equal true, body['success'], body.inspect
       assert_empty body['missing']
       assert_equal 'completed', body['status']
-      # Not asserted: on_game_complete does not fire on /conclude (older finding, game.rb:61-63 and
-      # :2197-2203). The three after_commit :fire_completion_callback lines collapse to the last, and its
-      # guard skips a save that also sets status to completed, as conclude_mission! does.
+      assert_equal 1, @completions, 'an accepted conclusion fires on_game_complete exactly once'
       game.reload
       assert game.mission_concluded_at.present?
       assert_equal 100.0, game.policy_score('objectives')
@@ -134,7 +133,9 @@ module BreakEscape
       assert_equal 100.0, game.policy_score('objectives')
       assert_equal 100.0, game.calculate_task_score
       refute game.score_breakdown[:conclusion_gated]
+      assert_equal 1, @completions, 'the last task concluded the game and fired the hook once'
       assert_equal true, conclude(game)['success'], 'a later /conclude is accepted as already concluded'
+      assert_equal 1, @completions, 'an already-concluded /conclude does not fire it again'
       assert_equal 100.0, game.reload.policy_score('objectives')
     end
 
@@ -184,6 +185,101 @@ module BreakEscape
         assert_equal ['evidence:invalid'], body['missing'], label
         assert_nil game.reload.mission_concluded_at
       end
+    end
+
+    # ---- flag and holding evidence over HTTP (m-new-1) ------------------------------------------
+
+    FLAG_ONE = 'flag{evidence_one}'.freeze
+    FLAG_TWO = 'flag{evidence_two}'.freeze
+    FLAG_REF = 'station:target_vm-flag1'.freeze
+
+    def flag_scenario
+      scenario = fixture_scenario
+      aim = scenario['objectives'][0]
+      aim['concludeRequires'] = { 'evidence' => { 'flag' => FLAG_REF } }
+      aim['tasks'] << { 'taskId' => 'sub_flag', 'title' => 'Submit', 'type' => 'submit_flags',
+                        'targetFlags' => [FLAG_REF], 'status' => 'active' }
+      scenario['flags'] = { 'target_vm' => { 'flag_1' => FLAG_ONE, 'flag_2' => FLAG_TWO } }
+      scenario['rooms']['lobby']['objects'] += [
+        { 'type' => 'flag-station', 'id' => 'station', 'name' => 'Drop Site', 'acceptsVms' => ['target_vm'],
+          'flags' => ['target_vm:flag_1'] },
+        { 'type' => 'flag-station', 'id' => 'other_station', 'name' => 'Other Site', 'acceptsVms' => ['target_vm'],
+          'flags' => ['target_vm:flag_2'] }
+      ]
+      scenario
+    end
+
+    test 'flag evidence: the flag submitted at its station is recorded by /flags and /conclude is accepted' do
+      game = build(flag_scenario)
+      post_all_tasks(game)
+      body = conclude(game)
+      assert_equal false, body['success']
+      assert_equal ["evidence:flag:#{FLAG_REF}"], body['missing']
+
+      post flags_game_url(game), params: { flag: FLAG_ONE, stationId: 'station' }, as: :json
+      assert_response :success, response.body
+      assert_equal [FLAG_REF], game.reload.player_state.dig('flag_task_matches', 'sub_flag')
+
+      body = conclude(game)
+      assert_equal true, body['success'], body.inspect
+      assert_empty body['missing']
+      assert_equal 1, @completions
+      assert_equal 100.0, game.reload.policy_score('objectives')
+    end
+
+    test 'flag evidence: the flag at the wrong station, or a forged task completion, is refused and /conclude stays refused' do
+      game = build(flag_scenario)
+      post_all_tasks(game)
+      post flags_game_url(game), params: { flag: FLAG_ONE, stationId: 'other_station' }, as: :json
+      assert_response :unprocessable_entity
+      post flags_game_url(game), params: { flag: FLAG_TWO, stationId: 'station' }, as: :json
+      assert_response :unprocessable_entity
+      post complete_task_game_url(game, task_id: 'sub_flag'), as: :json
+      game.reload
+      assert_nil game.player_state.dig('flag_task_matches', 'sub_flag'), 'no server match record was written'
+
+      body = conclude(game)
+      assert_equal false, body['success']
+      assert_equal ["evidence:flag:#{FLAG_REF}"], body['missing']
+      assert_nil game.reload.mission_concluded_at
+      assert_equal 0, @completions
+      assert game.conclusion_gated?, 'the evidence is still missing, so the score stays capped'
+    end
+
+    def holding_scenario
+      scenario = fixture_scenario
+      scenario['objectives'][0]['concludeRequires'] = { 'evidence' => { 'holding' => 'vault_lock' } }
+      scenario
+    end
+
+    test 'holding evidence: the scenario key POSTed to /inventory makes /conclude accepted' do
+      game = build(holding_scenario)
+      post_all_tasks(game)
+      assert_equal ['evidence:holding:vault_lock'], conclude(game)['missing']
+
+      key = fixture_scenario['rooms']['lobby']['objects'][0]
+      post inventory_game_url(game), params: { action_type: 'add', item: key }, as: :json
+      assert_response :success, response.body
+      assert(game.reload.player_state['inventory'].any? { |i| i['id'] == 'vault_key' })
+
+      body = conclude(game)
+      assert_equal true, body['success'], body.inspect
+      assert_empty body['missing']
+      assert_equal 1, @completions
+    end
+
+    test 'holding evidence: a client-built key with an unrelated id is no evidence and /conclude stays refused' do
+      game = build(holding_scenario)
+      post_all_tasks(game)
+      post inventory_game_url(game), params: { action_type: 'add', item: { 'type' => 'key', 'id' => 'made_up', 'name' => 'Pretend' } }, as: :json
+      held = game.reload.player_state['inventory']
+      refute(held.any? { |i| i['id'] == 'vault_key' }, 'the scenario key was not minted')
+
+      body = conclude(game)
+      assert_equal false, body['success']
+      assert_equal ['evidence:holding:vault_lock'], body['missing']
+      assert_nil game.reload.mission_concluded_at
+      assert_equal 0, @completions
     end
 
     # ---- no evidence key: as today -----------------------------------------------------------

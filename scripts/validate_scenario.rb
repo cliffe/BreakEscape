@@ -7851,11 +7851,21 @@ def scenario_contains_rfid_cloner?(json_data)
   BreakEscape::ServerEvidence.scenario_has_rfid_cloner?(json_data)
 end
 
-# True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+.
-def npc_unlock_spec_names_room?(node, room_id)
+# True when a parsed ServerEvidence tree has a roomUnlocked/roomReached leaf naming +room_id+, or a
+# task leaf whose task is unlock_room/enter_room with that targetRoom (the room is never unlocked
+# by an NPC, so the task is never met either). +scenario+ resolves the task leaves.
+def npc_unlock_spec_names_room?(node, room_id, scenario = nil)
   case node[0]
-  when :all, :any then node[1].any? { |kid| npc_unlock_spec_names_room?(kid, room_id) }
-  when :leaf then %w[roomUnlocked roomReached].include?(node[1]) && Array(node[2]).map(&:to_s).include?(room_id)
+  when :all, :any then node[1].any? { |kid| npc_unlock_spec_names_room?(kid, room_id, scenario) }
+  when :leaf
+    values = Array(node[2]).map(&:to_s)
+    return values.include?(room_id) if %w[roomUnlocked roomReached].include?(node[1])
+    return false unless node[1] == 'task' && scenario
+
+    values.any? do |id|
+      task = BreakEscape::ServerEvidence.find_task(scenario, id)
+      task && %w[unlock_room enter_room].include?(task['type']) && task['targetRoom'].to_s == room_id
+    end
   else false
   end
 end
@@ -7885,8 +7895,8 @@ def check_npc_unlock_requires(json_data)
       issues << "⚠️ WARNING: #{at}: room '#{room_id}' is not locked, so its doors open on any POST and the key is never read."
     end
     parsed = BreakEscape::ServerEvidence.parse(room['npcUnlockRequires'])
-    if parsed && npc_unlock_spec_names_room?(parsed, room_id.to_s)
-      issues << "❌ ERROR: #{at}: the spec names its own room '#{room_id}' (roomUnlocked/roomReached), so the NPC can never open it."
+    if parsed && npc_unlock_spec_names_room?(parsed, room_id.to_s, json_data)
+      issues << "❌ ERROR: #{at}: the spec names its own room '#{room_id}' (roomUnlocked/roomReached, or a task that unlocks or enters it), so the NPC can never open it."
     end
     unless npc_targets.include?(room_id.to_s)
       issues << "⚠️ WARNING: #{at}: no NPC unlockDoor mapping or `unlockable` names '#{room_id}', so the key is never read."

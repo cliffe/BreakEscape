@@ -108,6 +108,15 @@ module BreakEscape
       assert(all.any? { |d| Game.doom_global_names_in(d).any? }, 'a doom scenario')
       assert(all.any? { |d| BreakEscape::WearableModel.worn_globals(d).any? }, 'a wearable scenario')
       assert(all.any? { |d| Array(d['importGlobals']).any? }, 'an importGlobals scenario')
+      assert(all.any? { |d| Game.lure_global_names_in(d).any? }, 'a serverJudge lure scenario')
+    end
+
+    test 'the validator lure names equal Game.lure_global_names_in, and the lure global is server-owned' do
+      data = load_scenario(ROOT.join('test/fixtures/server_evidence/lure_scenario.json').to_s)
+      assert_equal ['lure_landed'], Game.lure_global_names_in(data), 'only the serverJudge target counts'
+      assert_equal Game.lure_global_names_in(data), validator_lure_global_names(data)
+      assert_includes scenario_server_owned_globals(data), 'lure_landed'
+      refute_includes scenario_server_owned_globals(data), 'plain_note'
     end
   end
 end
