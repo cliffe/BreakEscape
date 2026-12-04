@@ -4,7 +4,7 @@
 {"talk":"phone","knot":"on_victoria_ko_card","picks":[]},
 {"said":["one way to end a job interview","[0] Thanks."],"notSaid":["[1] ","never reached my kit"]},
 {"talk":"phone","picks":["Thanks"]},
-{"talk":"phone","knot":"start","picks":["never reached my kit"]},
+{"talk":"phone","picks":["never reached my kit"]},
 {"said":["[choice] Her card never reached my kit","Sending the copy again"]},
 {"maxRun":9}
 ]}
