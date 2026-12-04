@@ -685,6 +685,24 @@ test('Deduced view: the board row draws one stamp after the outcome stamp: 48 px
     assert.equal(scene.getTestState().board.deduction.result[CC.sid].deduced, CC.ev.matched);
 });
 
+test('Deduced view: Words mode leaves the stamp as it is (one stamp, the same word and sr text, never Fits)', async () => {
+    window.localStorage.clear();
+    const { social, globals } = pub(CC.held);
+    const { scene } = await open({ social, globals, caseView: stampCase() });
+    const before = stamps(scene);
+    assert.equal(before.length, 1);
+    const html = before[0].innerHTML;
+    click(scene.container.querySelector('[data-control="words"]'));
+    assert.ok(scene.container.querySelector('.ded-icons').classList.contains('ded-words-on'));
+    const after = stamps(scene);
+    assert.equal(after.length, 1);
+    assert.equal(after[0].innerHTML, html);
+    assert.equal(after[0].querySelector('.ded-deduced-word').textContent, 'Deduced');
+    assert.match(after[0].querySelector('.ded-sr').textContent, /^Deduced by counting: /);
+    assert.ok(!after[0].classList.contains('ded-fits'));
+    window.localStorage.clear();
+});
+
 test('Deduced view: no stamp without cv.deduced and none for a row with another outcome', async () => {
     const { social, globals } = pub(CC.held);
     const { scene } = await open({ social, globals, caseView: stampCase({ deduced: {} }) });

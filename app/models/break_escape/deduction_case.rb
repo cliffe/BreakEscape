@@ -741,8 +741,12 @@ module BreakEscape
       lines = BreakEscape::DeductionEval.count_lines(evaluation)
       return nil if lines.empty?
 
-      first = deduction_record&.dig('deducedFirst')
-      return nil if reveal_now? && first.is_a?(Hash) && first.key?(suspect) && first[suspect].nil?
+      # Under reveal now, once the retry is used a stamp needs the first call's own stamp. A missing record (a save
+      # whose retry was used before deducedFirst existed) counts as "the first call did not earn it".
+      if reveal_now? && deduction_record&.dig('retry') == 'used'
+        first = deduction_record['deducedFirst']
+        return nil unless first.is_a?(Hash) && first[suspect].is_a?(Hash)
+      end
 
       pick = deduction_pick(pick, value, kind)
       profile = pick || lines.first

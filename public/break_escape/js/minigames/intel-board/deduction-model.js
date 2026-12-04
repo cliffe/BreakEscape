@@ -920,7 +920,12 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
     const clues = ded.clues || {};
     const ctx = D.buildContext(heldSet, ded, intel);
     const out = [];
-    for (const leaf of ruleLeaves(rule, (r) => D.evalRule(r, s, ctx, null) === 'T')) {
+    // The trace entry for a forced mark names a clue but not which markedAtLeast term it served, and the engine does not
+    // limit a line to one such term. So a stored entry is matched to a marked term only when the line has exactly one;
+    // with two or more the outline falls back to what is counted now (never a wrong leaf outlined from the stored trace).
+    const leaves = ruleLeaves(rule, (r) => D.evalRule(r, s, ctx, null) === 'T');
+    const markedTerms = leaves.filter((l) => isObj(l) && keyOf(l) === 'markedAtLeast').length;
+    for (const leaf of leaves) {
         const term = iconTerm(S, ded, leaf);
         if (!term) continue;
         let value = D.evalRule(leaf, s, ctx, null);
@@ -930,7 +935,7 @@ function triLeaves(a, s, tiles, rule, heldSet, stored = null) {
             : mine.filter(([t]) => t.clue === term.clue).map(([, i]) => i);
         const item = { term, value, byCount: value !== 'U' && value !== reduced, tiles: tilesFor };
         // the Deduced stamp's gold outline (plan 11.8): the leaves the stored call-time byCount names, else the ones counted now
-        if (stored) item.deduced = stored.mode === 'stored' ? storedCounted(stored.byCount, term) : item.byCount;
+        if (stored) item.deduced = stored.mode === 'stored' && !(term.kind === 'marked' && markedTerms > 1) ? storedCounted(stored.byCount, term) : item.byCount;
         if (value === 'F') {
             if (term.kind === 'not') item.brokeBy = tilesFor.slice();
             else if (term.kind === 'has') {

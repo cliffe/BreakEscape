@@ -431,6 +431,22 @@ module BreakEscape
       assert_equal({ 'ded_a' => 'insider' }, done.dig('case', 'deduced'))
     end
 
+    test 'Deduced: an old save whose retry was used with no deducedFirst earns no stamp for a corrected call under reveal now' do
+      game = ded_game(verdict_when: 'final', retries: 1, reveal: 'now')
+      ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty' }, { suspect: 'ded_b', value: 'guilty' }])
+      ded(game, 'retry', choice: 'retry')
+      # a save from before deducedFirst existed: the retry is used, and no first-call record was kept
+      game.reload
+      state = game.player_state.deep_dup
+      assert_equal 'used', state.dig('deduction', 'retry')
+      state['deduction'].delete('deducedFirst')
+      game.update!(player_state: state)
+      done = ded(game, 'close', verdicts: [{ suspect: 'ded_a', value: 'guilty', profile: 'insider' }, { suspect: 'ded_b', value: 'clear' }])
+      assert_equal true, done.dig('case', 'disclosed')
+      assert_equal({}, done.dig('case', 'deduced'), 'a used retry with no first-call record: the first call did not earn it')
+      assert_nil deduced_of(game)
+    end
+
     test 'a missed guilty at verdict writes mission_failed, and it is sticky' do
       game = ded_game
       body = ded(game, 'verdict', suspect: 'ded_a', value: 'clear', kind: 'trust')

@@ -263,7 +263,7 @@ export function installDeductionRuntime({
         if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
-        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); }
+        if (answer && isObj(answer.case)) { kase = Object.assign(emptyCaseView(), clone(answer.case)); reconcileEarned(); clearDeducedSeen(); }
         syncPoll();
         return answer;
     }
@@ -799,7 +799,7 @@ export function installDeductionRuntime({
         return true;
     }
 
-    /** A retry that removed a suspect's verdict clears the stamp's seen mark, so a new stamp shows once again. */
+    /** Wherever a case is adopted (the bootstrap, any answer or lost-answer case), a seen mark whose verdict is gone is cleared, so a new stamp shows once again. */
     function clearDeducedSeen() {
         for (const { key } of entries(PREFIX.dseen)) {
             if (!kase.verdicts?.[key.slice(PREFIX.dseen.length)]) writeState(key, null);
@@ -840,7 +840,7 @@ export function installDeductionRuntime({
     /** One queued request; resolves { answer } or { error }, never throws. */
     const queued = (route, body) => enqueue(async () => {
         try { return { answer: await request(route, body) }; } catch (error) {
-            if (error && isObj(error.body) && isObj(error.body.case)) { kase = Object.assign(emptyCaseView(), clone(error.body.case)); syncPoll(); }
+            if (error && isObj(error.body) && isObj(error.body.case)) { kase = Object.assign(emptyCaseView(), clone(error.body.case)); clearDeducedSeen(); syncPoll(); }
             return { error };
         }
     });
@@ -850,7 +850,6 @@ export function installDeductionRuntime({
         const { answer, error } = await queued('retry', { choice: 'retry' });
         if (error) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
         applyCloseAnswer(answer);
-        clearDeducedSeen();
         showView(kase.closed ? (kase.disclosed ? 'debrief' : 'retry') : 'board');
         return { ok: true };
     }
@@ -1516,6 +1515,7 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
+    clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere)
     syncPoll();
     return runtime;
 }

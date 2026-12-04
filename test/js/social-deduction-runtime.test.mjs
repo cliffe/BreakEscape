@@ -1407,6 +1407,19 @@ test('Deduced stamp: markDeducedSeen writes ded_dseen:<s> once through writeStat
     t.rt.uninstall();
 });
 
+test('Deduced stamp: a case adopted at bootstrap clears a ded_dseen mark whose verdict is gone, and keeps one whose verdict stands', () => {
+    const fx = FX.D;
+    const [s0, s1] = fx.social.deduction.suspects;
+    const gone = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: {} } } });
+    assert.equal(gone.g[`ded_dseen:${s0}`], undefined, 'a retry done elsewhere left no verdict, so the stale mark goes at install');
+    assert.deepEqual(gone.rt.getState().state.dseen, []);
+    gone.rt.uninstall();
+    const kept = setup({ fixture: fx, globals: { [`ded_dseen:${s0}`]: true }, bootstrap: { deductionCase: { verdicts: { [s0]: { value: 'guilty', kind: 'final' } } } } });
+    assert.equal(kept.g[`ded_dseen:${s0}`], true, 'a standing verdict keeps its mark');
+    assert.equal(s1 !== s0, true);
+    kept.rt.uninstall();
+});
+
 test('icon B3: a granted cell toasts "Noted" with the clue icon under the icon view, none under text', () => {
     const icons = { badge: { icon: 'keypad' }, nobadge: { icon: 'keypad/none' } };
     const t = setup({ deduction: { boardView: 'icons' } });

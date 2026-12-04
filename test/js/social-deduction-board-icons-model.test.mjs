@@ -688,6 +688,35 @@ test('Deduced model: the gold outline comes from the stored call-time byCount wh
     assert.deepEqual(row(before, sus).result.leaves.map((l) => l.deduced), row(before, sus).result.leaves.map((l) => l.byCount));
 });
 
+test('Deduced model: two count lines and the pick is the second: the stamp and the strip follow the pick, the outline is counted now (the stored first profile is another)', () => {
+    const sus = `${A}${CC.s}`;
+    const twin = (d) => { d.profiles.push({ ...clone(d.profiles.find((p) => p.id === CC.ev.matched)), id: 'twin_line', label: 'Twin line' }); };
+    const f2 = iconify(FX.A, twin);
+    const cv = { outcomes: { [sus]: 'right_guilty' }, deduced: { [sus]: 'twin_line' } };
+    const stored = { byCount: CC.ev.byCount, profiles: [CC.ev.matched, 'twin_line'], outcome: 'right_guilty' };
+    const m = build(f2, CC.held, { cv, mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    const r = row(m, sus).result;
+    assert.deepEqual(r.deduced, { profile: 'twin_line' });
+    assert.equal(r.line.profile, 'twin_line', 'pinned to the pick, not the first count line');
+    assert.deepEqual(r.leaves.map((l) => l.deduced), r.leaves.map((l) => l.byCount), 'the stored trace is the first profile\'s, so the outline is what is counted now');
+    // the same call naming the first line still uses the stored trace
+    const first = build(f2, CC.held, { cv: { ...cv, deduced: { [sus]: CC.ev.matched } }, mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    assert.equal(row(first, sus).result.line.profile, CC.ev.matched);
+});
+
+test('Deduced model: a later find after disclosure: the outline is the stored call-time trace, not what the larger held set counts', () => {
+    const sus = `${A}${CC.s}`;
+    const all = Object.keys(FX.A.intelFacts);
+    const stored = { byCount: CC.ev.byCount, profiles: D.countLines(CC.ev), outcome: 'right_guilty' };
+    const m = build(FA, all, { cv: stampCv(CC), mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    const r = row(m, sus).result;
+    assert.equal(r.heldNow, true);
+    assert.equal(r.line.profile, CC.ev.matched);
+    const want = r.leaves.map((l) => CC.ev.byCount.some((e) => (l.term.kind === 'marked' ? e.how === 'markedForced' : e.clue === l.term.clue)));
+    assert.deepEqual(r.leaves.map((l) => l.deduced === true), want, 'the stored terms, whatever is held now');
+    assert.ok(want.some(Boolean), 'something was counted at the call');
+});
+
 test('Deduced model: the strip without a stamp is unchanged; labels carry the stamp word; strings override it', () => {
     const sus = `${A}${CC.s}`;
     const plain = row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' } } }), sus).result;
