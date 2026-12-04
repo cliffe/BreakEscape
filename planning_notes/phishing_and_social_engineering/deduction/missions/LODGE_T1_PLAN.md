@@ -1,6 +1,6 @@
-# eh_lodge redress T1: the secretariat, the AV room and the kitchen (office life and network ops), rev 3
+# eh_lodge redress T1: the secretariat, the AV room and the kitchen (office life and network ops), rev 4
 
-**Status: PLAN, rev 3, ready for review round 3.** Nothing here is applied. It follows the `mission-office-life` skill's plan
+**Status: PLAN, rev 4.** Nothing here is applied. It follows the `mission-office-life` skill's plan
 shape (aim and tier, people, story-safe movement, rooms and objects, levers, openings, spoken lines, sync budget, field
 names, costs and approvals, test plan) and adds two pieces this tranche owns beyond office life: the booking server with
 its network kit, and the AV technician as the loft key's future holder.
@@ -15,31 +15,11 @@ A bare engine file name (`npc-needs.js`) is in `public/break_escape/js/systems/`
 names its key or method too, and the build re-cites at its own base.
 
 **Sources.** `LODGE_REDRESS_PLAN.md` rev 7 (§2.2, §3.2, §6.3 T1, §7, §9 Q5); `../PERSONAL_QUESTS_PLAN.md` **rev 5**
-(`17373efbb6`, ded/pq3 worktree), which is authoritative wherever the two plans overlap (§2.1 the opening rule, §5.3 the
+(`17373efbb6`, ded/pq3 worktree; rev 5.1, `ce3d66fdb1`, adds §9 "Build must-settle" and changes no T1 row, §18), which is authoritative wherever the two plans overlap (§2.1 the opening rule, §5.3 the
 key chains, §5.6 the tranches, §5.7 "What T1 must use"); `LODGE_VOICE_CAST.md`; `LURE_JUDGE_PORT.md` rev 2;
 `../HANDOFF_2026-12-03.md`; the `mission-office-life` skill with its four references. The sim behind every fairness number
-is `/data/tmp/scratch/t1_rev3/sim_t1r3.rb` (output beside it, `sim_t1r3.out`), an extension of PQ rev 4's
+is `/data/tmp/scratch/t1_rev4/sim_t1r4.rb` (output beside it, `sim_t1r4.out`), an extension of PQ rev 4's
 `/data/tmp/scratch/pq_rev3/sim_rev4.rb` that also carries PQ rev 5's T3 layout.
-
-**What changed from rev 2, in one list.**
-- **Leaving barks are local.** Each carries a distance term (`data.playerDistance <= 448`, about 14 tiles) and an
-  "owner still away" term, so it is a bubble in the room, a toast close by, nothing further off, and a bark held behind a
-  conversation is dropped if the owner is back by the time it would show (§6.2, §8.3).
-- **The clerk's two levers are separate.** L1 is its own honest ink choice backed by a global the mapping clears after
-  use; a plain conversation sends her nowhere. L2 (the errand) is measured on its own (§7).
-- **The kitchen pair meets.** A desk worker starting at the trays lowers the caterer's restock need, so she joins (one way
-  only); a new lever, L5 (wait in the kitchen), sends the treasurer to the trays. P1's 10-minute check is shown to pass
-  (§7, §16.3).
-- **Every window shows something.** Each window, and the ops step, grants one neutral note (no `deduction` key) through the
-  plain grant path, so the player sees a "Noted" toast with a line worth reading. W3 gains its own trigger, `t_lodge_30`
-  (§6.3).
-- **Smaller fixes:** the treasurer's away trio is named and `once: false`; the treasurer's food trip has a bark; the booking
-  server's "Key loans" section is "AV hire sign-outs"; the ledger names D. Oduya and reads "Members' forum costs"; the IT
-  volunteer's name is a placeholder in every string; voices (Yasmin keeps her course voice, Ama gets a fresh one); the
-  printout slot reads in game; L2's lead time is shortened and measured; the perf gate has a fixed spot, a noise check and a
-  needs-tick timing; the sync budget counts trigger fired-keys and the new globals; the archive key's ink gate follows PQ
-  rev 5 (`lodge_archive_signed`); the sim reads `lib/` and the erb from the pinned commit and shows the notes decide nothing;
-  cites are re-pinned to fc2be05939.
 
 ---
 
@@ -220,10 +200,29 @@ threshold are **measured in slices 3 and 4** (recipes 3 and 10) and written back
   Her two needs take her two tiles to the trays and to the kettle and back. **She also joins any desk worker who starts at the
   trays** (a one-way coupling, §7), so the trays are where she meets a hungry colleague. Need names are free text matched
   against `affordance.satisfies` (schema, `npc.needs`).
-- **Natural rates, for the record.** The treasurer's first hunger trip comes about 25 minutes after his room loads (IT's
-  about 22.5), then one every ~35 minutes (`needTiming`, `npc-needs.js:479-485`); the caterer restocks for 25 s in every
-  ~12 minutes. Left alone, a desk worker and the caterer would meet at the trays rarely, which is why the coupling and L5
-  exist (§7).
+- **Natural rates, for the record.** `needTiming(need, restores)` (`npc-needs.js:479-485`): first urgent after
+  `(initial - urgentAt) / decay` minutes, then one top-up every `(min(100, urgentAt + restores) - urgentAt) / decay` minutes,
+  without walking time. With the §3.2 `restores` (60 for tea and caffeine, 70 for the trays):
+
+  | NPC and need | First urgent | Then every |
+  |---|---|---|
+  | clerk, tea | (95-40)/5 = 11 min | (100-40)/5 = 12 min |
+  | treasurer, caffeine (urn) | (90-40)/6 = 8.3 min | (100-40)/6 = 10 min |
+  | treasurer, hunger (trays) | (80-30)/2 = 25 min | (100-30)/2 = 35 min |
+  | IT volunteer, caffeine (urn) | (85-40)/6 = 7.5 min | 10 min |
+  | IT volunteer, hunger (trays) | (75-30)/2 = 22.5 min | 35 min |
+  | technician, tea | (90-40)/4 = 12.5 min | (100-40)/4 = 15 min |
+  | caterer, restock (trays) | (85-40)/5 = 9 min | (100-40)/5 = 12 min; 25 s at the trays |
+  | caterer, tea | (80-40)/4 = 10 min | 15 min |
+
+  **Hand check (treasurer, hunger).** Urgent at 30. A use starts at about 30 and adds 70 x (1 +/- 0.2) = 56 to 84, so it
+  ends at 86 to 100 (clamped), far above 30; the level then falls back to 30 in (86-30)/2 = 28 to (100-30)/2 = 35 minutes.
+  With `restores` left at the default 0 it would still read about 30, urgent again at the next tick, and he would walk
+  straight back to the trays. P1 reads the level after each use (§16.3).
+
+  Left alone, a desk worker and the caterer would meet at the trays rarely, which is why the coupling and L5 exist (§7). The
+  urn pair meets about every 10 minutes, since both desk workers' caffeine runs on the same period and the urn coupling lines
+  them up.
 - No beat gate, no `<npc>_beat` global, no `patrolOverride`. The only `offWhen` is the shutdown below (§12), and never on a
   sign-in PC.
 - `sec_staff` lets every pair chat. Nobody here distrusts anybody; the treasurer's wariness is of the player.
@@ -262,10 +261,13 @@ and V1 must show only the five new NPCs changed.
   open (W1's text, §6); attended ("The screen is angled away. Renewals, renewals, renewals.").
 - `lodge_treasurer_desk`: his seated post (`affordance: { seat: true }`, satisfies nothing).
 - `lodge_treasurer_pc`: `type: "pc"`, `lockType: "password"`, `requires` the treasurer's password (§3.3); contents: the dues
-  ledger, `lodge_treasurer_ledger` (`type: "notes"`, takeable; text in §6 W2). **Not a workstation and not a dock.**
+  ledger, `lodge_treasurer_ledger` (`type: "notes"`, takeable, **`readable: true`** with its `text` (§6.3 W2) and **no
+  `readDisplay`**: only the readable viewer route emits `item_picked_up:notes` with the `itemId` that `t_lodge_29` waits on
+  (`interactions.js:2155-2196`; `container-minigame.js:2596`), while a non-readable take skips it (`container-minigame.js:2888-2891`)
+  and `readDisplay: "gameDisplay"` does not emit (`interactions.js:2147-2154`); `t_lodge_07`'s `lodge_item_07` has the same shape). **Not a workstation and not a dock.**
 - `lodge_treasurer_blotter` (`notes`, not takeable): `textVariants` on `lodge_away_ded_l_treasurer` (§6 W2).
 - `lodge_it_pc`: a readable workstation, owner IT volunteer, `lockChance: 0`, `seat` (W3's text).
-- `lodge_sec_kettle` (`kettle`, far west counter): `satisfies: ["tea"]`, capacity 1, `useSeconds` 20, `pose: "drink"`.
+- `lodge_sec_kettle` (`kettle`, far west counter): `satisfies: ["tea"]`, capacity 1, `useSeconds` 20, **`restores` 60**, `pose: "drink"`.
   Tea only, so the treasurer and IT volunteer (caffeine) never use it.
 - `lodge_sec_printer` (`printer`, far west, beside the kettle): the clerk's errand producer (§7 L2). `satisfies` nothing, so
   no need draws anyone to it.
@@ -279,7 +281,7 @@ and V1 must show only the five new NPCs changed.
 **AV room**
 - `lodge_av_desk` (the CCTV desk, the technician's seated post) and `lodge_cctv_wall` (a readable monitor wall, readable at
   any time; lore only, §8.3).
-- `lodge_av_flask` (`officeType: "kettle"`, a flask on the shelf): `satisfies: ["tea"]`, capacity 1, `useSeconds` 15.
+- `lodge_av_flask` (`officeType: "kettle"`, a flask on the shelf): `satisfies: ["tea"]`, capacity 1, `useSeconds` 15, **`restores` 60**.
 - `lodge_av_spares` (an unlocked container on the bench): the network drop box and the technique card (§10.2).
 - `lodge_av_jack`: the rack's spare port, `networkJack: true` (schema:7089), **`"network": "lodge_office_net"`** (a jack
   whose network is unknown is refused: `NetworkAccess#find_jack`, `lib/break_escape/network_access.rb:105-113`; `network_of`
@@ -291,17 +293,26 @@ and V1 must show only the five new NPCs changed.
 
 **Kitchen**
 - `lodge_kitchen_urn`: `satisfies: ["caffeine"]`, **capacity 2**, `chatter: "urn"`, `overhearRadius` 360, `useSeconds` the
-  partner's measured walk plus 20 s (draft 40; the coupled-pair rule, `docs/achitechture/NPC_NEEDS_SYSTEM.md:583-587`).
-- `lodge_kitchen_trays`: `satisfies: ["hunger", "restock"]`, **capacity 2**, `chatter: "greet"`, `useSeconds` 25. The
+  partner's measured walk plus 20 s (draft 40; the coupled-pair rule, `docs/achitechture/NPC_NEEDS_SYSTEM.md:583-587`),
+  **`restores` 60**.
+- `lodge_kitchen_trays`: `satisfies: ["hunger", "restock"]`, **capacity 2**, `chatter: "greet"`, `useSeconds` 25, **`restores` 70** (hunger and restock both). The
   caterer restocks here and the desk staff eat here, and the coupling (§7) brings her whenever one of them starts, so a greet
   chat has two real users.
-- `lodge_kitchen_kettle`: `satisfies: ["tea"]`, capacity 1 (the caterer's).
+- `lodge_kitchen_kettle`: `satisfies: ["tea"]`, capacity 1, **`restores` 60** (the caterer's).
 - `lodge_kitchen_counter`: the caterer's post. No affordance, no `offWhen`.
 - Fridge, sink: decor.
 
 **Base type names.** Each machine is declared with its base type name (`kettle`, not `kettle1`) or an explicit `position`,
 and loaded twice to see one of each (gotchas, "Base type names"). The lodge places by `position` or `as-type:` (redress §10),
 so most T1 objects take an explicit position from the builder's `_slot()` lines.
+
+**`restores` on every satisfying affordance.** When a use completes, the level rises by `restores` (jittered by the need's
+`jitterPct`), and the field's default is **0** (`npc-needs.js:4051-4053`; `NPC_NEEDS_SYSTEM.md:155`). A hand-written
+affordance that leaves it out feeds nobody: the need stays urgent after each use and the NPC goes straight back. The presets
+carry it; T1 has none, so every T1 affordance with `satisfies` writes it, at least `100 - urgentAt` for the lowest
+`urgentAt` among the needs it serves (40 gives 60; hunger's 30 gives 70), so one use that starts at the urgent line ends at
+100. With jitter 20 the lowest result is 80% of the value: 48 (tea, caffeine) or 56 (trays), still far above every `urgentAt`.
+The lodge's own hand-written machines do the same (`lodge_bar_kettle` `restores: 60`, erb:1806).
 
 ### 3.3 Hard-rule secrets (every PIN, password, key, card and code in or near T1)
 
@@ -348,8 +359,12 @@ None free (§1.1). T1 moves no existing NPC.
 A window runs from `npc_left_post:<id>` until the owner is back at post, when the workstation answers `attended`
 (`workstation-state.js:688-715`). **The window ends when the owner sits down again.** If the player is within 1.5 tiles of the
 post, or has a minigame open on it, while the owner walks back, `npc_caught_at_post:<id>` fires once per return
-(`_checkCaught`, `npc-needs.js:3753`; `CAUGHT_RADIUS` 48 px, `:81`) and plays the owner's bark. The event only emits; nothing
-closes an open screen, so the bark is the player's warning to step away. Staff do not react to the player at someone else's
+(`_checkCaught`, `npc-needs.js:3753`; `CAUGHT_RADIUS` 48 px, `:81`) and the owner's bark is queued. The event only emits;
+nothing closes an open screen. The bark is a warning only for a player who is merely standing at the desk. With the screen
+open the event carries `inMinigame: true` (`npc-needs.js:3757-3764`), and every open minigame except phone chat holds barks
+(`holdsBarks`, `minigame-manager.js:221-225`; `_shouldDefer`, `npc-barks.js:351-356`), so the line plays as the player closes
+the screen. `showPressingNeeds` is off, so no "noticed" icon shows either. Nothing depends on which happens, since being
+caught has no consequence; P2 records it. Staff do not react to the player at someone else's
 desk (no witness feature; redress Q5(a)).
 
 **Being caught is the normal end of a window, not a failure.** The clerk's trips stay in her room, so `_checkCaught` runs for
@@ -384,10 +399,13 @@ What is on in the lodge, and what is not:
   event's own data and the current globals (`npc-barks.js:270-288`; `_barkStillValid`, `nm:1626`). The distance term reads
   the event's data, so it cannot age; each leaving bark therefore also reads **an "owner still away" global** that is
   cleared on return:
-  - the treasurer's `lodge_away_ded_l_treasurer`, from his away trio. Top-level triggers are installed at game load
-    (`installScenarioTriggers`, `game.js:1971`), before any room's NPCs register (`game.js:2346`), and the dispatcher calls
-    exact-name listeners in the order they were added (`npc-events.js:45-49`), so the trigger has set the global before his
-    bark mapping reads it;
+  - the treasurer's `lodge_away_ded_l_treasurer`, from his away trio. Top-level triggers start listening when
+    `game_loaded` is emitted (`arm()`, `scenario-triggers.js:138-155`; the emit is `game.js:2780`), which comes after the
+    start room's NPCs register (`game.js:2348`). The trio still runs before his bark mapping, because his NPCs register
+    later, on the library's west door: no start, resume or respawn room is a T1 room (`startRoom` is the quay, erb:112;
+    `resumeSpawn` erb:120-123 and `respawnCheckpoint` erb:5188-5191 name only the foyer and the vestry), so the secretariat
+    never loads at boot. The dispatcher calls exact-name listeners in the order they were added (`npc-events.js:45-49`), so
+    the trigger has set the global before his bark mapping reads it. §16.1 item 6 checks the three room names;
   - the clerk's and the IT volunteer's `lodge_out_clerk` and `lodge_out_it`, each set by a mapping on the same NPC placed
     **just before** the bark mapping (`npc_left_post:<id>`, `setGlobal` true) and cleared by `npc_returned_post:<id>`
     (`setGlobal` false). Mappings on one NPC register in list order (`_setupEventMappings`, `nm:856-872`), so the setter
@@ -417,12 +435,16 @@ cell repeats are already held. Each note names no suspect, places nobody, and ha
 
 | Id | Granted by | label | text |
 |---|---|---|---|
-| `lodge_staff_open_screen` | `t_lodge_28` (W1) | "Clerk's screen: left open" | "The membership desk's screen stays open whenever its owner steps away: forty-one members' names and home addresses, there for anyone passing." |
+| `lodge_staff_open_screen` | `t_lodge_28` (W1) | "Clerk's screen: left open" | "The membership desk's screen stays open whenever its owner steps away: forty-one members' names and forum names for the mail-out, there for anyone passing." |
 | `lodge_staff_av_spares` | `t_lodge_29` (W2) | "AV spares: a network drop box" | "The Society's AV spares, patch leads and a network drop box among them, are kept in the spares box in the AV room." |
 | `lodge_staff_booking_todo` | `t_lodge_30` (W3) | "Booking box: sign-in never changed?" | "The IT volunteer's to-do list says the booking box was never moved off its factory sign-in. Nobody has tested it." |
 | `lodge_ops_default_signin` | `t_lodge_27` (the ops step, §10.4) | "Booking server: factory sign-in" | "The booking server's IT account still takes the sign-in it shipped with. Anyone could have used it." |
 
-`subject` is the window's owner (the ops fact's is the technician), `source` the object read. **W3's note is not the ops
+`subject` is the window's owner (the ops fact's is the technician), `source` the object read. **The five staff are not
+added to `social.people`.** A subject outside it makes `subjectLabel` answer "a colleague" and each page's title "Evidence:
+<label>" (`social-intel.js:155-181`), and the fact lands on no board card (`board-model.js:288`, `:352`). Listing a staffer
+there would title the pages with a name and give non-suspects board cards: a red herring. (The validator's "subject is not a
+people id" error, `validate_social/board.rb:100-110`, runs only with an `intelBoard` key, which the lodge has not.) **W3's note is not the ops
 fact:** it is the IT volunteer's own unchecked claim ("Nobody has tested it"), where `lodge_ops_default_signin` is the tested
 result and Menon's quest `readyFact` (PQ §1.3), which only the ops step may grant. The pair teaches the course's habit:
 a note says it is so; the test shows it is. The final wording is opus55's, with the owner's yes in `DIALOGUE_SAMPLE.md`.
@@ -495,6 +517,13 @@ the per-NPC `lodge_out_*` globals (§6.2).
 is accepted: the PC holds a repeat, a pointer and a note, and the bark covers being caught walking back. W2's tension is
 reading the slip, which is only there while he is away.
 
+**A reload mid-trip.** The engine resets only the workstation pairs on load (`workstation-state.js:515-541`); scenario
+globals come back as saved, and the staff are put back at their posts (§5). So after a reload in the middle of his trip,
+`lodge_away_ded_l_treasurer` stays true with him seated, until his next return clears it. Accepted: the blotter shows the slip
+while he sits (the PC can already be opened with him seated, above), and the IT volunteer's lone-trip bark
+(`!lodge_away_ded_l_treasurer`) is silent until then. A stale `lodge_out_clerk` or `lodge_out_it` is harmless: the setter
+rewrites it on every leave. The suspects' own `lodge_away_*` globals behave the same way today.
+
 **Measurement per window** (slice 4; recipe 3; five tries each at walking pace): `expectedAwayMs` from the `npc_left_post`
 payload, the real time away, the time from leave to seated, whether the leaving bark plays (and as bubble or toast), and
 whether the caught bark fires when the player stays at the desk. The clerk's threshold is set 3 s above her longest expected
@@ -506,7 +535,7 @@ trip. The kitchen pair's walk-home stall (gotchas, "Pair walk-home stall") is re
 
 | Lever | Mapping (appended last on its NPC) | Opens | Notes |
 |---|---|---|---|
-| **L1 "don't keep you from your tea"** | the clerk's ink offers an honest choice, "Don't let me keep you from your tea.", shown only while `not lodge_clerk_tea_nudge`; it sets `lodge_clerk_tea_nudge = true` and ends the conversation. On the clerk: `conversation_closed:ded_l_clerk`, `condition: "globalVars.lodge_clerk_tea_nudge === true && !globalVars.lodge_gone_below"`, `delayMs` 2000, `needs: { set: { tea: 20 } }`, `setGlobal: { "lodge_clerk_tea_nudge": false }` | W1 (her tea trip, ~20 s use plus two walks across the room) | below |
+| **L1 "don't keep you from your tea"** | the clerk's ink offers an honest choice, "Don't let me keep you from your tea.", shown only while `not lodge_clerk_tea_nudge`; it sets `lodge_clerk_tea_nudge = true` and ends the conversation. On the clerk: `conversation_closed:ded_l_clerk`, `condition: "globalVars.lodge_clerk_tea_nudge === true && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 120000, `needs: { set: { tea: 20 } }`, `setGlobal: { "lodge_clerk_tea_nudge": false }` | W1 (her tea trip, ~20 s use plus two walks across the room) | below |
 | **L2 the errand** | the clerk's ink sets `lodge_clerk_errand` on the pretext choice (which also ends the conversation); on the clerk: `global_variable_changed:lodge_clerk_errand`, `condition: "value === true && !globalVars.lodge_gone_below"`, `onceOnly: true`, `delayMs` 1500, `needs: { print: { producer: "lodge_sec_printer", fetchAfterSeconds: [1, 2], forget: false } }` | W1 (her walk to the far printer and back) | below |
 | **L3 the kitchen round** | on the treasurer: `room_entered:lodge_secretariat`, `condition: "data.previousRoom === 'lodge_kitchen' && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 150000, `needs: { set: { caffeine: 20 } }`; on the IT volunteer: `npc_use_started:lodge_kitchen_urn`, `condition: "data.npcId === 'ded_l_treasurer' && !globalVars.lodge_gone_below"`, `delayMs` 2000, `cooldown` 120000, `needs: { set: { caffeine: 20 } }` | W2 and W3 together | the kitchen is loaded by construction (the player has just left it). `npc_use_started` carries `npcId` (`npc-needs.js:3951`); `room_entered` carries `previousRoom` (`core/rooms.js:3245-3253`) |
 | **L5 wait in the kitchen** | on the treasurer: `room_entered:lodge_kitchen`, `condition: "!globalVars.lodge_gone_below"`, `delayMs` 3000, `cooldown` 240000, `needs: { set: { hunger: 25 } }` | W2 (his trays trip), and the trays talk | the caterer joins him by the coupling below |
@@ -518,16 +547,19 @@ trip. The kitchen pair's walk-home stall (gotchas, "Pair walk-home stall") is re
 trays, so she arrives about 2.5 s after a desk worker starts (1 s delay, 0.7 s wind-up, 64 px at 80 px/s), well inside his
 25 s use. It fires for L5 and for both desk workers' natural hunger trips, so `ex_hall_hire`, `ex_fuse` and the greet pool
 all have a real pair whenever anyone eats. If she is already at the trays, the set does nothing she would notice: the use she
-is in restores restock when it ends.
+is in restores restock when it ends (the trays' `restores` 70, §3.2).
 
 **L1 and L2 never stack.** A plain conversation with the clerk sends her nowhere: L1 fires only on the close that follows
-its own choice, and the mapping clears the global as it fires. The clerk's ink also sets `lodge_clerk_tea_nudge = false` at
-the top of her hub, so a nudge whose mapping never fired (for example, she was frozen by a second conversation) does not
-carry into a later close. The tea choice and the pretext choice each end the conversation, so one conversation sets at most
+its own choice, and the mapping clears the global as it fires. The clerk's ink also sets `lodge_clerk_tea_nudge = false` in the
+conversation's **entry knot**, which runs once per open; it is not at the top of a hub that choices divert back through, and
+the tea choice ends the conversation without passing it, so the choice cannot clear its own nudge before the close. A nudge
+whose mapping never fired (she was frozen by a second conversation, or the cooldown refused it) therefore does not carry into
+a later close. The tea choice and the pretext choice each end the conversation, so one conversation sets at most
 one of them. A delayed mapping re-checks its condition when its delay is up and waits for an open conversation or minigame to
 close (`_scheduleDelayedMapping`, `nm:960-990`), and the needs layer freezes her while she is in a chat (`npc-needs.js:1557`).
-L1 has no cooldown: the ink's own gate (`not lodge_clerk_tea_nudge`) and the clear on fire are enough, and a player who asks
-twice gets a second cup.
+L1 carries an explicit `cooldown` of 120 s (an absent one is the engine's 5 s default, `nm:1590-1594`), so a player cannot
+keep her at the kettle; a second ask inside the 120 s sends her nowhere, and the next open's entry reset clears the unused
+nudge. The ink's own gate (`not lodge_clerk_tea_nudge`) and the clear on fire do the rest. P2 records the second-ask case.
 
 **What L1 teaches.** It is the honest version of getting someone away from a desk: being considerate works, and she goes. It
 is a lever, not a lesson in deception, and it sits next to L2, which is one.
@@ -842,10 +874,17 @@ clear of them:
 | trigger fired-keys | **7**: `trig_fired:t_lodge_27` to `_30`, and the three away-trio triggers | | one monotonic boolean each; a trigger writes its key on every run, `once: false` included (`scenario-triggers.js:116`) |
 | intel globals | **4**: `se_intel_` for the four notes | | monotonic, one per note; the three cell repeats add none (already held, or held by another route) |
 | bark-gate and lever globals | `lodge_out_clerk`, `lodge_out_it`, `lodge_clerk_tea_nudge` | | non-monotonic, one boolean each, last write wins |
+| the five inks' own globals | **none beyond the ones counted here** (`lodge_clerk_tea_nudge`, `lodge_clerk_errand`, `lodge_booking_signed_in`); other ink state is ink-local. If the ink packet declares a scenario global of its own (a met or asked flag), it adds one boolean per flag to this table and re-states the total before slice 5 | | slice 5's static check lists every scenario global the five inks touch and compares it with this table |
 | other new globals | `lodge_away_ded_l_treasurer` (non-monotonic, like the lodge's existing away globals); `lodge_booking_signed_in`, `lodge_clerk_errand` (monotonic) | | one key each |
 | whole-sent openings | one foothold (the drop box); **no new capture target** | 1 foothold; an approval item | the foothold record is the ops engine's own, bounded one |
 | deduction | 3 new trigger routes on existing cells; `ded_pf:` keys for those cells already exist when claimed by another route: no growth | | |
 | server only | `opsUsed` (at most 1 entry), `opsFindings` (at most 4: one weakness, three decoys), the IT session | | never synced from the client |
+
+**Sync requests (writes, not keys).** Each `setGlobal` that changes a value calls `stateSync.requestSoon()` (`nm:1846`; one
+sync per burst, at most 1.5 s after the first). So every clerk and IT trip asks for two (the `lodge_out_*` set on leaving and
+the clear on return), the treasurer's trio for two, and the workstation layer's own writes ride the same bursts. At the §2
+rates (about 0.34 trips a minute across the five staff when every room is loaded and nobody pulls a lever, two bursts each)
+that is about 0.7 requests a minute.
 
 **Total: 27 new global keys** (6 workstation, 3 heard, 1 reveal, 7 fired, 4 intel, 3 gate/lever, 3 other) **plus two
 `triggeredEvents` entries** (the `onceOnly` mappings), all booleans, all bounded. The non-monotonic ones (`lodge_out_*`,
@@ -859,9 +898,9 @@ moment early or late, all harmless (the password guards a repeat, a pointer and 
 
 NPC: `needsHome`, `needsRooms`, `needs.<n>.{decayPerMin,urgentAt,initial,jitterPct}`, `habits.screen.lockIfAwayOverSeconds`,
 `habits.print`, `needsCompany.groups`, `chatter`, `chatterCooldownMin`, `exchanges[{with,knot,topic,requireGlobal}]`, `poses`,
-`koImmune`, `creds.username` (IT volunteer only). Object: `affordance.{satisfies,useSeconds,capacity,chatter,overhearRadius,
+`koImmune`, `creds.username` (IT volunteer only). Object: `affordance.{satisfies,restores,useSeconds,capacity,chatter,overhearRadius,
 useFrom,seat}`, `offWhen` (object level), `workstation`, `owner`, `lockChance`, `lockType`, `requires`, `textVariants`,
-`readable`, `readDisplay`, `addToNotes`, `outputOf`, `networkJack`, `network`, `linkName`, `jackConfirm`, `plantedSprite`,
+`readable`, `text`, `readDisplay` (the printout slot only), `addToNotes`, `outputOf`, `networkJack`, `network`, `linkName`, `jackConfirm`, `plantedSprite`,
 `requiresItemHint`, `rogueDevice`, `technique_card`, `headless`, `host`, `access.people`,
 `services[].weaknesses[].grants.session.{account,access}`, `decoys[].falseBecause`. Top level: `networks`, `hosts`,
 `techniques.<k>.worksOn.class`, `triggers` (`t_lodge_27` to `_30`; `t_lodge_away_`, `t_lodge_back_` and
@@ -906,12 +945,13 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
    `offWhen` on a sign-in PC or a post object; no `npc_arrived` mapping on a needs NPC (V3 does run).
 6. **Bark gates** (a script over the rendered erb): every `npc_left_post` bark on a T1 NPC has the `D` term and an "owner
    still away" term; on the clerk and the IT volunteer the matching `setGlobal` setter sits at a lower index than the bark;
-   every T1 mapping, bark and setter carries `!globalVars.lodge_gone_below`; no condition contains `||`.
+   every T1 mapping, bark and setter carries `!globalVars.lodge_gone_below`; no condition contains `||`; **no `startRoom`,
+   `resumeSpawn` or `respawnCheckpoint` entry names a T1 room** (§6.2).
 7. **Fairness, ops-aware** (DL8 and DL46 count no ops route open, `val:2655`, so they alone cannot see an ops grant):
    - the rendered erb has no route with `"via": "ops"` and no `grant_fact` with an `ops` key (a grep);
    - `t_lodge_27` and `t_lodge_30` grant only facts with no `deduction` key; `t_lodge_28` and `_29` grant exactly the cells in
      §6.3 plus one note each;
-   - `sim_t1r3.rb`, extended by the build to read T1's routes and grants from the rendered erb (every route whose `room` is a
+   - `sim_t1r4.rb`, extended by the build to read T1's routes and grants from the rendered erb (every route whose `room` is a
      T1 room, every fact a T1 trigger grants) instead of the hand list, reproduces §19's numbers;
    - DL8's decided set and DL46's pick baseline are unchanged; when PQ-V's DL-Q3/DL-Q4R land, they run on T1's erb as
      errors (and DL-Q3S/DL-Q4S as PQ rev 5 sets them).
@@ -919,8 +959,16 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
    `predict_door_sides.py`: 0 problems; the library's west lane clear two tiles in.
 9. `check_mapping_index_drift.rb`: no existing mapping moved (T1 appends only, on new NPCs and the top-level list).
 10. Ink: compile, `dialoguelint.mjs`, inkcheck, loopcheck, `npc-dialog-review` on every new line; `tagdiff.mjs` shows no
-    existing ink touched; the clerk's hub sets `lodge_clerk_tea_nudge = false` at its top and shows the tea choice only
-    while it is false.
+    existing ink touched; the clerk's `lodge_clerk_tea_nudge = false` sits in the conversation's **entry knot** (the knot
+    that runs once per open), not in a hub that choices return to; the tea choice shows only while it is false and ends the
+    conversation without passing the entry knot; the lever mappings' `cooldown` values are written out (L1 120000).
+11. **Affordance and object fields** (a script over the rendered erb): every T1 affordance with `satisfies` has `restores`
+    of at least `100 - urgentAt` for the lowest `urgentAt` among the needs it serves on T1 NPCs (60 for the kettles, the
+    flask and the urn; 70 for the trays); `lodge_treasurer_ledger` has `readable: true`, a `text` and no `readDisplay`;
+    none of the five staff ids appears in `social.people`; the five inks touch no scenario global outside §13's table.
+12. **Clue words** (the data test of PQ rev 5.1 §9 M1, run over every T1 text in the rendered erb and the five inks): none of
+    "Leaf 213", "Codex", "three wavy lines", "wave tattoo" or "spare keys" appears (case-insensitive). By hand on the plan's
+    texts today it passes (§18).
 
 ### 16.2 Unit and Rails (the lodge data)
 - **JS harness, triggers**: load the lodge's `t_lodge_27` to `_30` and the away trio into `scenario-triggers.js`.
@@ -941,7 +989,7 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
   `lodge_booking_srv` (a `user` session); `use_technique!` without the card answers 404; with it, `opsUsed` holds the booking
   finding and not a decoy's; a claim of `lodge_menon_have_1` with `via: 'ops'` is refused (no such route); the trigger claims
   of `t_lodge_28` and `t_lodge_29` are accepted for their declared cells and refused for any other cell.
-- **Sim**: `lodge-tide-sim.test.mjs` numbers unchanged; `sim_t1r3.rb` as §16.1 item 7.
+- **Sim**: `lodge-tide-sim.test.mjs` numbers unchanged; `sim_t1r4.rb` as §16.1 item 7.
 
 ### 16.3 Live proofs (Haiku; a fresh game per check; a keyless server on its own port; throttled; skill Stage 5)
 - **P0 perf gate, in slice 3** (before any ink, voice or art): the three rooms grey-boxed, the five staff with their needs and
@@ -951,17 +999,21 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
     T1, so both runs stand on the same tile), facing west, for 60 s.
   - **The readings,** unthrottled for this reading only (no movement asserts in it): `game.loop.delta` every frame, the
     long-task count, and **the needs tick's own cost**: the proof script wraps the live system's `tick` with
-    `performance.now()` (no engine change) and records the mean and p95 tick time and the tick count, plus the system's
+    `performance.now()` (no engine change) and records the mean, p95 and p99 tick time and the tick count, tags each frame that contained a tick, plus the system's
     `stats` (`npc-needs.js:570`).
   - **Exclusions:** frames within 2 s after any `room_entered` or room load are left out of every figure.
   - **The baseline:** the T0 lodge (7 needs NPCs), on the same host in the same hour, read the same way. **Two baseline sets
     of three runs each**; their medians and p95s must agree within 5%, or the baseline is retaken (with a rAF-capped loop the
     median sits near 16.7 ms in both, so the p95 is the sensitive figure).
-  - **Pass:** three T1 runs; the median and the p95 frame time each within 15% of the baseline, and no frame over 100 ms
-    outside the exclusion windows.
-  - **Attribution:** if the frame p95 fails while the needs tick's p95 rose by less than 0.5 ms, the cause is not the needs
-    layer (rooms, lights, sprites), and the build log says so before any cut. Otherwise the §15 cut order, one step at a
-    time, re-measured.
+  - **Pass:** three T1 runs; the median and the p95 frame time each within 15% of the baseline, the **p99 within 25%**, and
+    no frame over 100 ms outside the exclusion windows. The **worst frame that contained a needs tick** is recorded beside
+    them and compared with the baseline's. Ticks run every 250 ms, about one frame in 15, so a tick spike sits near the 93rd
+    percentile and the frame p95 alone can miss it; the p99 and the worst tick frame are what catch it.
+  - **Attribution:** the wrapped `tick` covers selection and needs bookkeeping only; path following, `moveTo` and behaviour
+    updates run outside it. If the frame figures fail while the tick's p95 rose by less than 0.5 ms and the worst tick frame
+    did not rise, the cause is not needs bookkeeping, and the NPC behaviour update is read separately: the run repeats with
+    the five staff's needs suspended (they stay at their posts), before rooms or lights are blamed. The build log says so
+    before any cut. Otherwise the §15 cut order, one step at a time, re-measured.
   - The numbers go into §2 and the build log.
 - **P1 posts, leashes and pairs** (10-minute poll of `__test.needs.state` with every room loaded): open each room for the
   first time and find everyone at post; no T1 NPC outside its leash, no existing NPC inside a T1 room. The script then walks
@@ -971,11 +1023,14 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
   about 22 s. On leaving, L3 fires 2 s later; he is at the urn at about 8 s (or straight after the trays, if still eating),
   and the IT volunteer's coupling brings him about 2 s after that plus his walk, inside the urn's 40 s use. **Pass:** both
   partners reach `using` together at the trays and at the urn within the first 3 minutes, well inside the 10-minute poll.
+  **Restores:** after each completed use, the user's level (`__test.needs.state`) is above that need's `urgentAt`, and no
+  one makes two trips for the same need back to back.
 - **P2 windows, five tries each**: W1 by L1 and, separately, by L2; W2 and W3 by L3. Each: expected and real away times,
   screen state, the leaving bark (bubble in the secretariat, toast from the library's west half), the caught bark when the
-  player stays at the desk, the note's toast on the first open, and `attended` once the owner is seated. Then:
+  player stays at the desk (at once if merely standing there, on closing the screen if it is open), the note's toast on the first open, and `attended` once the owner is seated. Then:
   - **L1 alone:** a plain conversation with the clerk, closed, sends her nowhere (`__test.needs.state` shows no job for
-    30 s); the tea choice sends her within about 3 s of the close; `lodge_clerk_tea_nudge` is false afterwards.
+    30 s); the tea choice sends her within about 3 s of the close; `lodge_clerk_tea_nudge` is false afterwards; a second tea choice
+    inside 120 s sends her nowhere, and the next open's entry reset clears the unused nudge.
   - **L2 alone** (§7): the lead time from chat close to `npc_left_post` (expected 3.5 to 4.5 s), and the real time away of
     the errand job only; **the median is recorded against the 8 s floor**.
   - **Bark reach:** with the player on the quay, in the undercroft and in the bar while a staffer leaves: no toast. With the
@@ -993,9 +1048,9 @@ One approval page (Copy picks box, saved inputs) after plan review round 5:
   held; use again: no second grant, no error. A **walk-up click** on `lodge_booking_srv` in the rack shows its
   `observations` only (headless, schema:7088). A forged devtools claim of `lodge_menon_have_1` with `via: 'ops'` is refused.
 - **P5 attack probe**: punch a seated, a walking and a door-crossing staffer: no damage, no hostility, no drop.
-- **P6 reload**: inside a window (the owner is back at post after the reload and the window is shut) and outside one; the
-  treasurer's away global and the `lodge_out_*` globals agree with where the staff stand; the printout slot is filed after a
-  reload.
+- **P6 reload**: inside a window (the owner is back at post after the reload and the window is shut) and outside one; after a reload mid-trip the treasurer's
+  away global may stay true with him seated until his next return (accepted, §6.3), and the next return clears it; a stale
+  `lodge_out_*` is rewritten at the next leave; the printout slot is filed after a reload.
 - **P7 finale**: a fed run (M = 5) and a normal run with every T1 room loaded: no back-office bark or chat after
   `lodge_gone_below`, every staffer settles at post (the caterer at her counter included), the fed chat plays whole, no LOST
   card replayed.
@@ -1032,9 +1087,9 @@ arranged through the coordinator, before any build. The voice-cast follow-ups in
 
 ## 18. Personal Quests rev 5: what T1 uses, provides and leaves to PQ
 
-PQ rev 5 (`17373efbb6`) is authoritative where the plans overlap. Its §5.7 rows, and what T1 rev 3 does with each:
+PQ rev 5 (`17373efbb6`) is authoritative where the plans overlap. Its §5.7 rows, and what T1 rev 4 does with each:
 
-| PQ §5.7 | PQ rev 5 says | T1 rev 3 |
+| PQ §5.7 | PQ rev 5 says | T1 rev 4 |
 |---|---|---|
 | P2 | Menon's quest is information; `t_lodge_27` grants only `lodge_ops_default_signin`; no `ops` route on `lodge_menon_have_1` | done (§10.4); the booking server's AV hire sign-outs hold no key row in T1 (§10.3) |
 | P4 | E-GH forms `{ ops }`, `{ serverGlobal }`, `{ unlocked }`; no `{ fact }` | T1 writes no `giveRequires`; the loft key's `{ ops }` lands in T2 (§11) |
@@ -1060,8 +1115,21 @@ room.
 - **P3**: the wording of the booking server's sign-in log and of Menon's want (PQ-T). T1 leaves a slot (§10.3).
 - **Menon's quest data** (`npcs[].quest`, `needsOps`, the reward) lands with PQ-D0, after T1 and PQ-E (PQ §5.6). Until then
   the ops chain is optional flavour that pays a neutral fact.
-- **Id reservations.** PQ's id list should reserve `t_lodge_27` to `t_lodge_30` and the three away-trio ids for T1, beside
-  its own unnumbered `t_lodge_signout`.
+- **Id reservations.** PQ's id list should reserve `t_lodge_27` to `t_lodge_30` and the three away-trio ids
+  (`t_lodge_away_ded_l_treasurer`, `t_lodge_back_ded_l_treasurer`, `t_lodge_caught_ded_l_treasurer`) for T1, beside its own
+  unnumbered `t_lodge_signout`. This request stands.
+- **A line for PQ-T to consider** (not required, no T1 dependency): after W3 or the booking-box exchange a player may know the
+  answer to Menon's want before the ops step. A one-line hub reply from Menon for that case, "Anyone can say that. Show me it
+  works.", would teach the note-versus-test point from his side.
+
+**PQ rev 5.1's clue-words check, run by hand on T1's texts.** PQ's data test (§9 M1) says no kept lore item or message may
+contain its moved clue's words ("Leaf 213", "Codex", "three wavy lines", "wave tattoo", "spare keys") where that cell has no
+route. Run on this plan's texts (the CCTV wall, the AV hire sign-outs and the T2 loft row, the ledger, W1's away text and
+margin, the printout, the four notes, the blotter, the to-do list, and every draft pool, bark and exchange line), a
+case-insensitive search for each of the five phrases, and for "tattoo" and "wavy", finds **nothing**. The nearest texts are
+W1's margin ("Cloakroom keys: Gwen. Members' coats only.") and the loft row ("Organ loft key: A. Owusu (AV hire)"), which
+name no spare key; "spare" appears only in "Spare patch leads" and "AV spares". The build re-runs the test over the final ink
+(§16.1 item 12).
 
 **PQ's lints that T1 must pass once its routes land** (numbers in §19):
 - **DL-Q3** (no collapse by favours): every help set of size 1 or 2 leaves at least 3 or 2 undecided. 15 of 15 pass, as
@@ -1078,7 +1146,7 @@ room.
 
 ## 19. Fairness: the sim
 
-**Method.** `/data/tmp/scratch/t1_rev3/sim_t1r3.rb` (output `sim_t1r3.out`, run with `/usr/bin/ruby`; a re-run reproduces
+**Method.** `/data/tmp/scratch/t1_rev4/sim_t1r4.rb` (output `sim_t1r4.out`, run with `/usr/bin/ruby`; a re-run reproduces
 the output byte for byte) reads **everything from the pinned commit fc2be05939**: it writes `lib/break_escape/deduction_eval.rb`
 and `scenario_binding.rb` from `git show` into a temp directory, loads them from there (and checks `$LOADED_FEATURES` to
 prove it), and renders the lodge erb from `git show`. It calls `DeductionEval.evaluate_all` on hand-built held sets, exactly
@@ -1095,13 +1163,13 @@ identical with and without the notes on the empty set, the opening, opening plus
 | Layout | Opening decides | DL-Q3 | DL-Q4R | DL-Q5 | Full map, no quests |
 |---|---|---|---|---|---|
 | PQ rev 4 final (T3), no T1 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
-| PQ rev 4 final + T1 rev 3 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
+| PQ rev 4 final + T1 rev 4 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
 | PQ-D0 (Oduya's stand-in in the vestry), no T1 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
-| PQ-D0 + T1 rev 3 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
+| PQ-D0 + T1 rev 4 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
 | **PQ rev 5 T3** (vestry: reader log only; photo in the loft; no mail leaf; key-loan book in records), no T1 | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
-| **PQ rev 5 T3 + T1 rev 3** | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
+| **PQ rev 5 T3 + T1 rev 4** | nobody | 15 of 15 | 5 of 5 | 5 of 5 | 5 of 5 |
 | PQ rev 5 T3, opening + vestry + office (its DL-Q3S/DL-Q4S shape), no T1 | Quayle | 15 of 15 | 4 of 5 (Quayle at her own readiness) | 5 of 5 | 5 of 5 |
-| the same + T1 rev 3 | Quayle | 15 of 15 | 4 of 5 (the same) | 5 of 5 | 5 of 5 |
+| the same + T1 rev 4 | Quayle | 15 of 15 | 4 of 5 (the same) | 5 of 5 | 5 of 5 |
 
 The last two rows are PQ rev 5's own warning-level shape (a player who has done both start-kit real steps); T1 changes
 nothing in it. The rev 5 rows match PQ rev 5's `sim_rev5.rb` T3 output.
@@ -1139,12 +1207,14 @@ as PQ's sims do. The binding reads nothing from disk today, so the pinned erb an
 - **The bark radius** is a raw distance through walls (`_playerProximity` has no room test): 448 px from the clerk's desk
   may reach a corner of a room other than the library, depending on the layout. Slice 4 reads `playerDistance` from each
   neighbouring room's nearest standable tile and tunes the radius (one number per bark) before slice 5.
-- **The bark-gate order** depends on the setter preceding the bark in the NPC's list and on triggers being installed before
-  room NPCs; §16.1 item 6 and the §16.2 harness pin both.
+- **The bark-gate order** depends on the setter preceding the bark in the NPC's list and, for the treasurer, on his NPCs
+  registering after `game_loaded` has armed the triggers, which holds while no start, resume or respawn room is a T1 room;
+  §16.1 item 6 checks both, and the §16.2 harness pins the list order.
 - **The caterer's welcome bark on first entry** may race the room's NPC registration: checked in slice 5, `delayMs` fallback.
 - **A takeable rogue device found in the world** rather than in the start inventory: it sits in a container to use the normal
   take path; P4 proves it.
-- **The treasurer's PC can be opened with him seated** once the slip is read: accepted (§6.3).
+- **The treasurer's PC can be opened with him seated** once the slip is read, and his away global can be stale after a
+  reload mid-trip: accepted (§6.3).
 - **Menon's quest is not live until PQ-D0**: between T1 and D0 the ops chain pays the neutral fact and the technician's
   line. Accepted: it is optional, and the hints say what it is for (an insecure box), not that it solves anything.
 
