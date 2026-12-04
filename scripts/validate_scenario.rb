@@ -7924,11 +7924,12 @@ def check_biometric_requires_sample(json_data)
   # reachable only through a phone NPC or a roomless NPC can never be reached, so it is not an owner here.
   locks = []
   owners = Set.new
+  owner_keys = Hash.new { |h, k| h[k] = [] } # owner => key paths of every counted print node
   BreakEscape::AuthorNotes.each_live(json_data, BreakEscape::ScenarioSchema.root) do |node, _snode, keys|
     next unless node.is_a?(Hash)
 
     at = keys.each_with_object(+'') { |k, acc| acc << (k.is_a?(Integer) ? "[#{k}]" : "#{acc.empty? ? '' : '/'}#{k}") }
-    locks << [node, at] if node.key?('requiresSample')
+    locks << [node, at, keys.dup] if node.key?('requiresSample')
     next unless node['fingerprintOwner'].is_a?(String)
 
     reachable =
@@ -7939,10 +7940,42 @@ def check_biometric_requires_sample(json_data)
         npc.is_a?(Hash) && npc['roomId'].is_a?(String)
       else false
       end
-    owners << node['fingerprintOwner'] if reachable
+    next unless reachable
+
+    owners << node['fingerprintOwner']
+    owner_keys[node['fingerprintOwner']] << keys.dup
   end
 
-  locks.each do |lock, path|
+  # Ways to open a room that never reach a sample check (R2 MINOR 4): an NPC unlock, a flag reward
+  # or action unlock_door, a prop_door workaround, a gate openFor on a door into the room.
+  npc_targets = BreakEscape::ServerEvidence.npc_unlock_targets(json_data)
+  reward_targets = Set.new
+  prop_doors = Set.new
+  walk = lambda do |node|
+    case node
+    when Array then node.each { |n| walk.call(n) }
+    when Hash
+      if node['type'] == 'unlock_door'
+        t = %w[target_room room_id roomId room connectedRoom].map { |k| node[k] }.compact.first
+        reward_targets << t.to_s if t
+      end
+      prop_doors << node['door'].to_s if node['do'] == 'prop_door' && node['door'].is_a?(String)
+      node.each_value { |v| walk.call(v) }
+    end
+  end
+  walk.call(json_data)
+  gated = Set.new
+  (json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}).each_value do |room|
+    next unless room.is_a?(Hash)
+
+    Array(room['doors']).each do |door|
+      next unless door.is_a?(Hash) && door['gate'].is_a?(Hash) && !Array(door['gate']['openFor']).empty?
+
+      gated << door['connectedRoom'].to_s
+    end
+  end
+
+  locks.each do |lock, path, lock_keys|
     at = "#{path}/requiresSample"
     value = lock['requiresSample']
     unless [true, false].include?(value)
@@ -7963,6 +7996,23 @@ def check_biometric_requires_sample(json_data)
     end
     missing.each do |o|
       issues << "⚠️ WARNING: #{at}: no node has fingerprintOwner '#{o}', so that owner can never pass requiresSample (the lock opens on the others' prints)."
+    end
+    # A door lock's print inside the room it locks is never counted (the server needs the room reached).
+    if lock_keys.size == 2 && lock_keys.first == 'rooms'
+      counted = (required - missing).flat_map { |o| owner_keys[o] }
+      if counted.all? { |k| k.first(2) == lock_keys }
+        issues << "❌ ERROR: #{at}: every print for #{required.join(', ')} sits inside room '#{lock_keys[1]}' itself, which the server counts only once that room is reached, so the lock can never pass."
+        next
+      end
+      room_id = lock_keys[1].to_s
+      {
+        'an NPC unlockDoor mapping or `unlockable`' => npc_targets.include?(room_id),
+        'an unlock_door flag reward or action' => reward_targets.include?(room_id),
+        'a prop_door workaround' => prop_doors.include?(room_id),
+        'a door gate openFor' => gated.include?(room_id)
+      }.each do |via, hit|
+        issues << "⚠️ WARNING: #{at}: room '#{room_id}' is opened by #{via}, which opens without a sample (requiresSample is not checked on that route)." if hit
+      end
     end
   end
   issues

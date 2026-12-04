@@ -586,8 +586,7 @@
               },
               "locked": true,
               "lockType": "biometric",
-              "requires": "receptionist",
-              "biometricMatchThreshold": 0.5
+              "requires": "receptionist"
             },
             "office2": {
               "type": "room_office",
@@ -597,8 +596,7 @@
               },
               "locked": true,
               "lockType": "biometric",
-              "requires": "researcher",
-              "biometricMatchThreshold": 0.7
+              "requires": "researcher"
             },
             "office3": {
               "type": "room_office",
@@ -1067,8 +1065,7 @@
               },
               "locked": false,
               "lockType": "biometric",
-              "requires": "receptionist",
-              "biometricMatchThreshold": 0.5
+              "requires": "receptionist"
             },
             "office2": {
               "type": "room_office",
@@ -1078,8 +1075,7 @@
               },
               "locked": false,
               "lockType": "biometric",
-              "requires": "researcher",
-              "biometricMatchThreshold": 0.7
+              "requires": "researcher"
             },
             "office3": {
               "type": "room_office",

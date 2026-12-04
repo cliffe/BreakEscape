@@ -65,13 +65,17 @@ module BreakEscape
       post unlock_game_url(game), params: body, as: :json
     end
 
+    REFUSAL_BODY = { 'success' => false, 'message' => 'Invalid attempt' }.freeze
+
     def assert_door_refused(game, room)
       assert_response :unprocessable_entity, response.body
+      assert_equal REFUSAL_BODY, response.parsed_body, 'one refusal body for every sample failure (no oracle)'
       assert_not_includes game.reload.player_state['unlockedRooms'], room
     end
 
     def assert_object_refused(game, id)
       assert_response :unprocessable_entity, response.body
+      assert_equal REFUSAL_BODY, response.parsed_body, 'one refusal body for every sample failure (no oracle)'
       assert_not_includes Array(game.reload.player_state['unlockedObjects']), id
     end
 
@@ -225,6 +229,16 @@ module BreakEscape
       assert_not kept.key?('id')
       assert_equal 200, kept['surface'].length
       assert kept.values.none? { |v| v.is_a?(Hash) || v.is_a?(Array) }
+    end
+
+    test 'a 20,000-digit integer in a posted sample is not stored (R2 MINOR 2)' do
+      game = build
+      bio_unlock(game, 'object', 'signing_case', [sample('Cat', 0.7).merge(rating: Integer('9' * 20_000), id: 10**5000)])
+      assert_response :success, response.body
+      kept = game.reload.player_state['biometricSamples'].first
+      assert_not kept.key?('rating')
+      assert_not kept.key?('id')
+      assert_operator game.player_state['biometricSamples'].to_json.length, :<, 1000
     end
 
     # Second step: the re-posted sample is merged and checked again

@@ -32,8 +32,12 @@ module BreakEscape
       inputs = JSON.parse(FIXTURE.read)['inputs']
       script = "import(#{JSON.generate("file://#{JS_PATH}")}).then(m => { const i = JSON.parse(process.argv[1]);" \
                'console.log(JSON.stringify(i.map(v => { const t = m.toThreshold(v); return t === null ? m.DEFAULT_BIOMETRIC_THRESHOLD : t; }))); });'
-      out, status = Open3.capture2('node', '-e', script, JSON.generate(inputs))
-      skip 'node not available' unless status.success?
+      begin
+        out, err, status = Open3.capture3('node', '-e', script, JSON.generate(inputs))
+      rescue Errno::ENOENT
+        skip 'node not available'
+      end
+      assert status.success?, "node failed to run toThreshold (the JS and Ruby thresholds may have drifted): #{err}"
       js_values = JSON.parse(out)
       inputs.each_with_index do |v, i|
         assert_in_delta js_values[i], Game.biometric_threshold({ 'biometricMatchThreshold' => v }), 1e-12, "input #{v.inspect}"
@@ -45,7 +49,7 @@ module BreakEscape
       assert_in_delta 0.4, Game.biometric_threshold(nil), 1e-12
     end
 
-    test 'the bootstrap room stub keeps requiresSample and biometricMatchThreshold (review M1)' do
+    test 'the bootstrap room stub keeps requiresSample and, only then, biometricMatchThreshold (review M1, R2 MINOR 1)' do
       scenario = { 'startRoom' => 'lobby', 'rooms' => {
         'lobby' => { 'type' => 'room_office', 'connections' => { 'north' => 'vault' }, 'objects' => [] },
         'vault' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'biometric', 'requires' => 'Ann',
@@ -56,6 +60,40 @@ module BreakEscape
       vault = game.filtered_scenario_for_bootstrap['rooms']['vault']
       assert_equal true, vault['requiresSample']
       assert_in_delta 0.6, vault['biometricMatchThreshold'], 1e-12
+    end
+
+    test 'a biometric door that is not opted in keeps no threshold in the bootstrap (client default 0.4, as on main)' do
+      scenario = { 'startRoom' => 'lobby', 'rooms' => {
+        'lobby' => { 'type' => 'room_office', 'connections' => { 'north' => 'vestry', 'east' => 'cellar' }, 'objects' => [] },
+        'vestry' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'biometric', 'requires' => 'Ann',
+                      'biometricMatchThreshold' => 0.7, 'connections' => { 'south' => 'lobby' } },
+        'cellar' => { 'type' => 'room_office', 'locked' => true, 'lockType' => 'biometric', 'requires' => 'Ann',
+                      'requiresSample' => false, 'biometricMatchThreshold' => 0.5, 'connections' => { 'west' => 'lobby' } }
+      } }
+      game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                         scenario_data: scenario, player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] })
+      rooms = game.filtered_scenario_for_bootstrap['rooms']
+      assert_not rooms['vestry'].key?('biometricMatchThreshold')
+      assert_not rooms['cellar'].key?('biometricMatchThreshold')
+      assert_not rooms['vestry'].key?('requiresSample')
+    end
+
+    # R2 MINOR 2: numbers in a synced sample are finite floats or integers within 2**53
+    test 'the sample sanitiser drops a huge integer and non-finite floats and keeps ordinary numbers' do
+      scenario = { 'startRoom' => 'lobby', 'rooms' => { 'lobby' => { 'type' => 'room_office', 'objects' => [
+        { 'type' => 'notes', 'id' => 'n', 'hasFingerprint' => true, 'fingerprintOwner' => 'Ann' }
+      ] } } }
+      game = Game.new(scenario_data: scenario, player_state: {})
+      huge = Integer('9' * 20_000)
+      game.merge_biometric_samples!([{ 'owner' => 'Ann', 'quality' => 0.7, 'id' => huge, 'rating' => huge,
+                                       'ownerName' => Float::NAN, 'surface' => Float::INFINITY,
+                                       'sourceRoomId' => -Float::INFINITY, 'pattern' => 2**53 + 1,
+                                       'collectedAt' => 12, 'sourceObjectId' => 0.25 }])
+      kept = game.player_state['biometricSamples'].first
+      %w[id rating ownerName surface sourceRoomId pattern].each { |k| assert_not kept.key?(k), "#{k} should be dropped" }
+      assert_equal 12, kept['collectedAt']
+      assert_in_delta 0.25, kept['sourceObjectId'], 1e-12
+      assert_operator JSON.generate(kept).length, :<, 500
     end
 
     test 'the client trims a sample to exactly the fields the server keeps' do

@@ -151,3 +151,15 @@ test('the reader passes its accepted, trimmed lift to onAccepted', () => {
     assert.match(reader, /this\.acceptedSample = sampleForServer\(matched \|\| sample\)/);
     assert.match(reader, /this\.onAccepted\(this\.acceptedSample \|\| null\)/);
 });
+
+// R2 n4: a network error is not a rejection
+test('requiresSample: a network error says it could not reach the reader, and opens nothing', async () => {
+    reset(new Error('Failed to fetch'));
+    const o = object({ requiresSample: true });
+    handleUnlock(o, 'object');
+    globalThis.__accept(sampleForServer(LIFT));
+    await settle();
+    assert.equal(o.scenarioData.locked, true);
+    assert.ok(alerts.some(a => a[1] === 'error' && /Couldn't reach the reader/.test(a[0])), JSON.stringify(alerts));
+    assert.ok(!alerts.some(a => /rejected the print/.test(a[0])), JSON.stringify(alerts));
+});

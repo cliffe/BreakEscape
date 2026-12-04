@@ -1069,7 +1069,12 @@ module BreakEscape
         sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
         sample['identified'] = sample['identified'] == true
         # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
-        sample.select! { |_k, v| v.nil? || v == true || v == false || v.is_a?(Numeric) || v.is_a?(String) }
+        # Numbers: finite floats, or integers within +/-2**53 (a 20,000-digit integer is dropped).
+        sample.select! do |_k, v|
+          v.nil? || v == true || v == false || v.is_a?(String) ||
+            (v.is_a?(Integer) && v.abs <= MAX_BIOMETRIC_INTEGER) ||
+            (v.is_a?(Float) && v.finite?)
+        end
         sample.each { |k, v| sample[k] = v[0, 200] if v.is_a?(String) }
         sample['owner'] = owner
 
@@ -1094,6 +1099,7 @@ module BreakEscape
     # DEFAULT_BIOMETRIC_THRESHOLD in public/break_escape/js/systems/biometric-lock.js
     # (test/models/break_escape/biometric_requires_sample_test.rb keeps the two equal).
     DEFAULT_BIOMETRIC_THRESHOLD = 0.4
+    MAX_BIOMETRIC_INTEGER = 2**53
     # The client accepts on quality + 1e-9 >= needed, so a lift at exactly the threshold
     # (m09's 0.5) must not fail here on float noise.
     BIOMETRIC_QUALITY_EPSILON = 1e-9
@@ -2770,15 +2776,21 @@ module BreakEscape
           # (access model 4.1). They name roles and NPC ids, nothing secret.
           # dustable, dustHint: a PIN door's opt-in to fingerprint-kit dusting and its hint line
           # (neither is secret), so a door pad that opens before its room loads sees them (pin dust R1 M1).
-          # requiresSample, biometricMatchThreshold: a biometric door's S10 flag and its match threshold
-          # (neither is secret), so the reader's refusal path and its threshold match the server's.
+          # requiresSample (and, only when it is true, biometricMatchThreshold): a biometric door's S10
+          # flag and its match threshold (neither is secret), so the reader's refusal path and its
+          # threshold match the server's. Non-opted doors keep the client default threshold.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample biometricMatchThreshold].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
+          end
+          # The threshold travels only with an opted-in lock; every other biometric door keeps the
+          # client's 0.4 default exactly as before S10 (R2 MINOR 1).
+          if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
+            kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.

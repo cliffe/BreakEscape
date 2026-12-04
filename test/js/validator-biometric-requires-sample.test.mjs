@@ -108,3 +108,39 @@ test('a print on a top-level NPC with no roomId is an ERROR; with a roomId it co
 test('a print in startItemsInInventory counts (carried)', { skip }, () => {
     assert.deepEqual(check(printElsewhere({ startItemsInInventory: [{ type: 'notes', id: 'n', fingerprintOwner: 'Ann' }] })), []);
 });
+
+// R2 MINOR 4
+test('a door lock whose only print sits inside that same room is an ERROR', { skip }, () => {
+    const s = clean();
+    s.rooms.vault.objects = [s.rooms.lobby.objects[0]];
+    s.rooms.lobby.objects = [];
+    const out = check(s);
+    assert.equal(errors(out).length, 1, out.join('\n'));
+    assert.match(errors(out)[0], /rooms\/vault\/requiresSample.*inside room 'vault'/);
+});
+
+test('a print inside the locked room plus one elsewhere is fine', { skip }, () => {
+    const s = clean();
+    s.rooms.vault.objects = [{ type: 'notes', id: 'n2', fingerprintOwner: 'Ann' }];
+    assert.deepEqual(errors(check(s)), []);
+});
+
+function openers() {
+    return {
+        npc: s => { s.rooms.lobby.npcs = [{ id: 'guard', eventMappings: [{ eventPattern: 'x', unlockDoor: ['vault'] }] }]; },
+        'npc unlockable': s => { s.rooms.lobby.npcs = [{ id: 'guard', unlockable: ['vault'] }]; },
+        'flag reward': s => { s.rooms.lobby.objects.push({ type: 'notes', id: 'r', onRead: { type: 'unlock_door', target_room: 'vault' } }); },
+        'prop_door': s => { s.rooms.lobby.npcs = [{ id: 'cleaner', workarounds: [{ do: 'prop_door', door: 'vault', prop: 'wedge' }] }]; },
+        'gate openFor': s => { s.rooms.lobby.doors = [{ connectedRoom: 'vault', gate: { openFor: ['guard'] } }]; }
+    };
+}
+for (const [name, apply] of Object.entries(openers())) {
+    test(`a ${name} opening a requiresSample room is a WARNING (no ERROR)`, { skip }, () => {
+        const s = clean();
+        apply(s);
+        const out = check(s);
+        assert.deepEqual(errors(out), [], out.join('\n'));
+        assert.equal(warnings(out).length, 1, out.join('\n'));
+        assert.match(warnings(out)[0], /opens without a sample/);
+    });
+}

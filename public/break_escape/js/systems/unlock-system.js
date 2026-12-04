@@ -59,6 +59,11 @@ export async function notifyServerUnlock(lockable, type, method, sample) {
                 return { success: false, secondStepCancelled: true };
             }
             console.error(`Failed to notify server of ${method} unlock:`, error);
+            // S10 R2 n4: a request that never got an HTTP answer (no status) on a lock that needs the
+            // server's word is a network problem, not a rejected print; say so apart from a 422.
+            if (method === 'biometric' && sample && (!error || error.status == null) && lockRequiresSample(lockable)) {
+                return { success: false, networkError: true };
+            }
         }
     }
 
@@ -1469,7 +1474,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                     // S10: the server found no reached, matching print. Nothing opens; the player
                     // can dust the print again and retry (an honest lift always passes).
                     if (!serverResponse?.success && lockRequiresSample(lockable)) {
-                        window.gameAlert('The reader rejected the print. Try again.',
+                        window.gameAlert(serverResponse?.networkError
+                            ? "Couldn't reach the reader. Try again."
+                            : 'The reader rejected the print. Try again.',
                             'error', 'Fingerprint Reader', 5000);
                         refusedWithHint('biometric_missing');
                         return;
