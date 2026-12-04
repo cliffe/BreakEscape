@@ -1467,7 +1467,11 @@ export class PhoneChatMinigame extends MinigameScene {
      * second choice (terminal voice R2 major 1).
      */
     async _chooseOnce(choiceIndex) {
-        if (this._handlingChoice) return;
+        if (this._handlingChoice) {
+            // A second click while the ending question is up nudges it (as person chat), rather than vanishing
+            if (this._endingAsking && window.endingCheck?.isAsking?.()) window.endingCheck.nudge?.();
+            return;
+        }
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally { this._handlingChoice = false; }
     }
