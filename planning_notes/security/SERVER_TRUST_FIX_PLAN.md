@@ -1,92 +1,110 @@
-# Server trust fixes: implementation plan
+# Server trust fixes: implementation plan (rev 2)
 
-Status: plan, ready for review then build. Code base: main 75f59e165. Planning only; no code changed yet.
-Line numbers are from 75f59e165 and will drift, so find each function by name.
+Status: plan, ready for review then build. Code base: main 75f59e165 (branch be0/server-trust). Planning only;
+no code changed. Line numbers are from 75f59e165 and will drift, so find each function by name.
 
-This file is the whole brief for the builder and reviewers of each slice. It stands alone.
+This file is the whole brief for the builder and reviewers of each slice. It stands alone. The audit behind it
+is `planning_notes/security/P1P2_AUDIT.md`.
 
 ## 1. The gaps
 
 Break Escape is a Rails engine. The browser runs the game, and the server decides what counts: unlocks,
-inventory, task completion, mission conclusion, score. Hacktivity reads the conclusion (status
-`completed`, `completed_at`, `score`) for completion and scoring. Each gap below lets a hand-made
-request get past a check that honest play has to pass.
+inventory, task completion, mission conclusion, score. Hacktivity reads two things from a game: the
+conclusion (`mission_concluded_at`, `status`, `completed_at`) and `games.score`, which Hacktivity's
+`GameScoringJob` writes from the engine's `Game#policy_score` after every successful task POST
+(`on_task_complete`, games_controller.rb:2490-2495) and on every conclusion (`after_commit
+:fire_completion_callback`, game.rb:61-63). Hacktivity: config/initializers/break_escape.rb:6-16,
+app/jobs/game_scoring_job.rb:24-36 and :104-111. Each gap below lets a hand-made request get past a check that
+honest play has to pass.
 
 | Id | Severity | Gap |
 |---|---|---|
-| F7 | HIGH for sis01, sis02, lab_physical_pentest | Their missionConclusion aim declares `concludeRequires: {}`. `unmet_conclude_requirements` (game.rb) returns [] for a blank hash, and `conclude_mission!` (POST /conclude) needs nothing else: it does not even check that the aim is complete. One POST concludes the mission, sets score and reports completion to Hacktivity. Separately, `complete_task!` has no branch for `manual` (or any unknown type), so those tasks complete on any POST. |
-| F2 | HIGH for m09, m10 | `validate_unlock` for a locked door with `method: 'npc'` returns `npc_mapping_unlocks_door?(npc, room) \|\| validate_npc_unlock(...)`. `npc_mapping_unlocks_door?` only asks whether that NPC has an eventMapping whose `unlockDoor` names the room. No encounter check and no check that the mapping's trigger happened. In m09 and m10, agent_0x99 (a phone NPC who is in the start room, so already "met") carries unlockDoor mappings for the story doors. `POST /unlock {targetType:'door', targetId:'gallery', method:'npc', attempt:'agent_0x99'}` opens the m10 gallery at minute one. |
-| F4 | MED | An untrusted `complete_task!` never checks whether the task or its aim is still locked. `POST /objectives/unlock` sets any aim or task to active with no condition. `POST .../skip` skips any task that is not server-completed-only. A forger can tick every story task in any order and collect the score. |
-| F1 | MED for m03 to m06 | An NPC's itemsHeld entry is handed over on `POST /inventory action_type=add` once the NPC is in `encounteredNPCs`. Nothing checks that the conversation reached its `#give_item`. A KO drop is the honest alternative for KO-able holders, so the real gap is phone NPCs: m03 to m06 have agent_0x99 relay keycards that honest play only gets after a named NPC is KO'd. |
-| F3 | MED for m04, m05, m06, m09 | Biometric (and bluetooth) locks pass once `method` matches `lockType`. The server stores the player's fingerprint samples (`player_state['biometricSamples']`, merged by `merge_biometric_samples!`) but never reads them for the unlock. |
-| F6 | LOW | A declared grant (give_item under timers, triggerOnInteract, completionActions) is accepted at any time. No live mission has a key-like grant. lab_physical_pentest's `records_remote_session` and `cable_capture` are evidence items that nothing reads. `kit_hivis_vest` works only when worn, and wearing is server-owned. |
-| F8 | LOW | `apply_task_set_globals!` skips imported and undeclared globals but not `server_owned_global_name?` ones. A forged completion could write a credit, deduction, doom or lure global. No live mission does this today. |
-| F9 | MED, roles | GamePolicy write actions delegate to `show?`, which admits a managing account manager. A manager can POST unlocks, inventory adds and completions into a student's game. |
+| F7 | HIGH for sis01, sis02, lab_physical_pentest | Their missionConclusion aim declares `concludeRequires: {}`. `unmet_conclude_requirements` (game.rb:8678) returns [] for a blank hash, and `conclude_mission!` (POST /conclude, game.rb:8634) needs nothing else. `complete_task!` (game.rb:5903) has no branch for `manual` or `custom`, so those tasks complete on any POST. A short run of POSTs concludes the mission and puts a full score on the event board. |
+| F7s | HIGH, same three missions | The score half of F7. Each forged task POST runs GameScoringJob. sis01 and sis02 have no `scoring` key in mission.json, so mode `tasks` applies: raw 70/30 with no conclusion needed (game.rb:82-89). The lab is `partial_then_complete`: 99 without a conclusion. Under a listing policy of `objectives` or `task_completion`, a forger reaches 100 on sis01/sis02 with no conclusion at all. |
+| F2 | HIGH for m09, m10 | `validate_unlock` (game.rb:5278) for a locked door with `method: 'npc'` returns `npc_mapping_unlocks_door?(npc, room) \|\| validate_npc_unlock(...)` (:5304-5306). `npc_mapping_unlocks_door?` (:5749) only asks whether the NPC has an eventMapping whose `unlockDoor` names the room. agent_0x99 (a phone NPC in each start room) carries unlockDoor mappings for the m09/m10 story doors, so `POST /unlock {targetType:'door', targetId:'gallery', method:'npc', attempt:'agent_0x99'}` opens the m10 gallery at minute one. |
+| F1 | MED for m03 to m06 | An NPC's itemsHeld entry is handed over on `POST /inventory action_type=add` once the NPC is in `encounteredNPCs` (games_controller.rb `validate_item_collectible`, npc branch). Nothing checks that the conversation reached its `#give_item`. For KO-able holders a KO drop is the honest alternative. The real gap is the phone relays in m03 to m06, which honest play only gets after a named NPC is KO'd. |
+| F3 | MED, falls to a presence floor after S10 | Biometric (and bluetooth) locks pass once `method` matches `lockType` (game.rb:5335-5340 doors, :5456-5459 objects). The server keeps fingerprint samples (`player_state['biometricSamples']`) but never reads them for the unlock. |
+| F4 | MED, not planned | An untrusted `complete_task!` never checks whether the task's aim is still locked. `POST /objectives/unlock` and `.../skip` have no conditions. This is ordering, not proof: the scenario is served to the client, so a forger posts tasks in dependency order. A server-side order guard buys nothing against a forger and risks a soft-lock on reload (section 8). The score effect is handled by S2 and S7. |
+| F8 | LOW | `apply_task_set_globals!` (game.rb:7770) skips imported and undeclared globals but not `server_owned_global_name?` ones. A forged completion could write a credit, deduction, doom or lure global. No live mission does this today. |
+| F6 | LOW | A declared grant (give_item under timers, triggerOnInteract, completionActions) is accepted at any time. No live mission has a key-like grant; the lab's evidence items unlock nothing. |
+| F9 | MED, roles | GamePolicy write actions delegate to `show?`, which admits a managing account manager (game_policy.rb:3-7, :272-277). A manager can POST unlocks, inventory adds and completions into a student's game. |
+| D | MED, cross-cutting | Door reachability. `validate_unlock` returns true for any door whose room is not `locked`, whatever the method (game.rb:5357-5365), and neither it nor `GamesController#unlock` (games_controller.rb:1243) checks that the player stands next to the door. `serve_opened_room` then adds the room to unlockedRooms and tracks its NPCs as met. So any room behind only unlocked doors is "unlocked" and "reached" after one POST, and every NPC in it is "met". This weakens every record that rests on an unlocked room. Section 3 refuses such records as evidence; S11 is the optional fix for the doors themselves. |
 
-Checked and not a gap: keys, lockpicks, rfid, pin/password, combination and flag locks check server
-data. Owner-bound items (phones, code devices) already need `npc_offers_item?`. Flag-station items
-need a submitted flag. `server_completed_only` tasks refuse untrusted completes and skips. No mission
-has a hidden takeable world object that is a key, keycard or badge (swept m01 to m10, sis01, sis02, lab).
-m10's `alarm_override` opens no lock and the engine never reads it, so it needs no server gate.
+Checked and not a gap: keys, lockpicks, rfid (`rfid_lock_passes?`), pin/password, combination and flag locks
+check server data. Owner-bound items (phones, code devices) already need `npc_offers_item?`. Flag-station items
+need a submitted flag. `server_completed_only` tasks refuse untrusted completes and skips (game.rb:5939, :6075).
+No mission has a hidden takeable world object that is a key, keycard or badge (swept m01 to m10, sis01, sis02,
+lab). m10's `alarm_override` opens no lock and the engine never reads it.
 
-Correction to an earlier assumption: `collect_items` is not server evidence. `validate_collection`
-trusts the client's `currentCount`. Nothing in this plan uses a collect_items task as proof.
+Not server evidence: `collect_items` (`validate_collection` trusts the client's `currentCount`),
+`npc_conversation` (met only), `custom` and `manual`.
+
+What these fixes can and cannot do for sis01 and sis02 (say this in any status report): these two missions have
+no flags and one or two locks each, and the card for each lock is reachable early. sis01's only locked room,
+it_security_office, opens with `ravi_rfid_card`, which Sarah (met in the start room ward_7) gives in her arrival
+briefing or drops on a KO. sis02's engineering_workshop opens with `workshop_rfid_key`, which sits in the
+unlocked `duty_officer_desk` in the start room scada_control_room (sis02 scenario.json.erb:1424-1437). So after
+this plan a forger needs a short scripted sequence (take or receive the card, one real rfid unlock, the task
+POSTs, the conclude) instead of one POST. The server cannot prove more without a design change to the missions.
+This is owner decision 3.
 
 ## 2. Rules for every slice
 
-1. **Opt-in per scenario.** Each new key changes behaviour only where a scenario writes it. Missions
-   without the key behave exactly as today. The one global change is the encounter check in slice S3,
-   which the slice proves harmless for every scenario that has an unlockDoor mapping.
+1. **Opt-in per scenario.** Each new key changes behaviour only where a scenario writes it. Missions without the
+   key behave exactly as today. Two changes are global and each is proved harmless by a sweep: the encounter
+   check in S4 and the F8 guard in S6. A game keeps the scenario_data it was created with, so an opt-in reaches
+   new games only; in-progress games are untouched.
 2. **The server hard-enforces secrets, keys and forged items.** Ink-gated story steps and tailgating stay
-   best-effort, with an NPC sanity check (met, KO, or reached the room). This plan does not try to prove
-   that a conversation happened. It requires the server-recorded steps that every honest route passes through.
-3. **No growth in synced player_state.** Every check reads records the server already keeps. No slice
-   adds a player_state key the client receives or re-sends. If a builder finds a slice needs new state,
-   stop and raise it: it must be a bounded server-only record, sent as a delta.
-4. **Keep the odd-looking data.** Never remove or "tidy" an unlockDoor mapping that never fires (for
-   example lab `len_never_fires -> secure_area`) or a give_item/world-object id pair. The server needs
-   them. Change the checks only.
-5. **eventMappings.** This plan adds no eventMapping. If a builder must add one, it goes last in its
-   NPC's list (the server keys mappings by index). Run `tools/check_mapping_index_drift.rb main` before
-   sending a hash in any slice that touches a scenario file.
+   best-effort, with an NPC sanity check (met, KO, or reached the room). This plan does not try to prove that a
+   conversation happened. It requires server-recorded steps that every honest route passes through.
+3. **No growth in synced player_state.** Every check reads records the server already keeps. No slice adds a
+   player_state key. S10 writes into the existing `biometricSamples` list through its existing merge (merged by
+   owner, capped at 50). Client queues are in-memory Sets keyed by task id, never synced.
+4. **Keep the odd-looking data.** Never remove or "tidy" an unlockDoor mapping that never fires (for example
+   lab `len_never_fires -> secure_area`) or a give_item/world-object id pair. The server needs them.
+5. **eventMappings.** This plan adds no eventMapping. If a builder must add one, it goes last in its NPC's list
+   (the server keys mappings by index). Run `tools/check_mapping_index_drift.rb main` before sending a hash in
+   any slice that touches a scenario file.
 6. **Validator.** `scripts/validate_scenario.rb` gets a rule for each new key (listed per slice). A bad
    reference is an ERROR.
-7. **Hacktivity completion and scoring keep working.** Conclusion still flows through
-   `check_mission_conclusion` / `conclude_mission!`, which set `mission_concluded_at`, `status`,
-   `completed_at` and `score`. The slices only add unmet requirements. Every slice that touches
-   conclusion runs the existing `conclude_mission_test.rb` and `conclude_race_test.rb`, plus the
-   Hacktivity fixture scenarios (`test_objectives`, `test_simple_success`, which Hacktivity's tests load
-   from BreakEscape main).
-8. **Refusals never soft-lock an honest player.** Each slice says what the client does with a refusal
-   and why an honest player cannot meet it, or meets it only briefly and then retries.
-9. **Tests per gap:** unit tests, a hostile-POST request test, a request from a second player against
-   the first player's game expecting 403, and per-role checks where a slice touches roles.
-10. **Live proof on the real path**, not only helper tests. Use the keyless dev server from a
-    worktree on :3002 (`tools/playtest/new-game.sh`, `tools/playtest/session-start.sh`, with `--flags`
-    to seed VM flags for m09/m10). Never run db:create, schema:load, migrate or reset: worktrees share
-    the dev database. Never edit an existing game row. Close each browser session before starting the next.
-11. **Before a hash:** run `bin/rubocop` on touched Ruby files, the ink route runners for any mission whose
-    scenario or ink changed (`scripts/ink_runtime_check/<mission>_routes`, maxRun 9), the validator, and
-    commit the regenerated dungeon graph for each changed scenario (only that scenario's graph). A new
-    static import in an engine JS module must be added to each JS test harness copy list.
-12. **Branch per slice.** Commit on a branch and send the hash to the integrating session. Never commit
-    on main. Stage explicit paths and check `git diff --cached --stat`.
-13. **Handover.** At about 150k tokens or 80 tool calls, write a handover note under
-    `tmp/handover/<stream>/`, commit, stop.
+7. **Hacktivity keeps working, and is never edited.** Conclusion still flows through `check_mission_conclusion`
+   / `conclude_mission!`. Score still flows through `Game#policy_score`, which Hacktivity calls. Every slice
+   that touches conclusion or score runs `conclude_mission_test.rb`, `conclude_race_test.rb`,
+   `score_breakdown_test.rb`, the Hacktivity fixture scenarios (`test_objectives`, `test_simple_success`, which
+   Hacktivity's tests load from BreakEscape main), and Hacktivity's GameScoringJob and EventProgress tests
+   (run only; ask the integrating session before any Hacktivity edit).
+8. **Refusals never soft-lock an honest player, including across a reload.** Each slice says what the client
+   does with a refusal, why an honest player does not meet it (or meets it only briefly), and what heals it if
+   the tab reloads in the middle. A refusal that only an in-memory queue can heal is not allowed.
+9. **Tests per slice:** unit tests; a hostile-POST request test; a request from a second player against the
+   first player's game expecting 403; per-role checks where a slice touches roles.
+10. **Live proof on the real path**, not only helper tests, including one reload in the middle of the flow. Use
+    the keyless dev server from a worktree on :3002 (`tools/playtest/new-game.sh`,
+    `tools/playtest/session-start.sh`, with `--flags` to seed VM flags for m09/m10). Never run db:create,
+    schema:load, migrate or reset: worktrees share the dev database. Never edit an existing game row. One
+    browser session at a time; close it before the next. Set `BE_SPRITE` and restore the owner's pick.
+11. **Before a hash:** `bin/rubocop` on touched Ruby files; the ink route runners for any mission whose scenario
+    or ink changed (`scripts/ink_runtime_check/<mission>_routes`, maxRun 9; sis02 uses `sis02_multicall.mjs`);
+    the validator; commit the regenerated dungeon graph for each changed scenario (only that scenario's graph).
+    A new static import in an engine JS module goes into each JS test harness copy list.
+12. **Branch per slice.** Commit on a branch and send the hash to the integrating session. Never commit on main.
+    Stage explicit paths and check `git diff --cached --stat`.
+13. **Handover.** At about 150k tokens or 80 tool calls, write a handover note under `tmp/handover/<stream>/`,
+    commit, stop. Each slice below is sized to fit one agent.
 
 ## 3. Shared vocabulary: server evidence
 
-Slices S1, S3, S5, S6, S7 and S9 all ask whether something honest play leaves behind is on record.
-One pure module answers that, so the vocabulary, the validator rule and the tests live in one place.
+Slices S1, S3, S4, S7, S8 and S12 ask whether something honest play leaves behind is on record. One pure module
+answers that, so the vocabulary, the validator rule and the tests live in one place.
 
-**File:** `app/models/break_escape/server_evidence.rb`, module `BreakEscape::ServerEvidence`.
+**Files:** `lib/break_escape/server_evidence.rb`, module `BreakEscape::ServerEvidence`, shared with
+`scripts/validate_scenario.rb` the way `lib/break_escape/declared_grants.rb` is shared today.
 
 ```ruby
-# met?(game, spec) -> true/false. Reads existing records only; never writes, never saves.
-# unmet(game, spec) -> array of short strings for the `missing` list (e.g. "roomUnlocked:store_room").
-# validate(spec, scenario) -> array of error strings for the validator (shared with scripts/validate_scenario.rb
-#   through a plain-Ruby helper in lib/break_escape/ if the validator cannot load app/models; follow how
-#   lib/break_escape/declared_grants.rb is shared today).
+# met?(game, spec)   -> true/false. Reads existing records only; never writes, never saves.
+# unmet(game, spec)  -> array of short strings for a `missing` list (e.g. "roomUnlocked:store_room").
+# validate(spec, scenario) -> array of { level: :error|:warning, message: } for the validator.
+#   `scenario` is the rendered scenario hash (rooms, objectives, npcs, importGlobals).
 ```
 
 A spec is one of:
@@ -94,401 +112,551 @@ A spec is one of:
 - an Array of specs: all must be met;
 - `{ "anyOf": [spec, ...] }`: at least one must be met.
 
-Kinds. Each value is one id or a list of ids. A list means all of them, except for `signedIn`, where a
-list means any of them.
+Kinds. Each value is one id or a list of ids. A list means all of them, except `signedIn`, where a list means
+any of them.
 
-| Kind | Met when | Server source |
-|---|---|---|
-| `task` | the task's saved status is `completed`, and the task is server-checked: type `submit_flags`, `unlock_room`, `unlock_object` or `enter_room`, or a `server_completed_only` task (creditOnPass) | `player_state.objectivesState.tasks`, `server_completed_only_task_ids` |
-| `flag` | the flag ref (the `targetFlags` form, e.g. `gate_terminal:bunker_monitor-flag1`) resolves to a value that is in `submitted_flags` | `resolve_flag_ref`, `flag_submitted?` |
-| `roomUnlocked` | id in unlockedRooms | `room_unlocked?` |
-| `roomReached` | `player_reached_room?` (unlocked, NPC route room, awareness world room, or saved currentRoom, which sync only accepts for a room the player may occupy) | `player_reached_room?` |
-| `objectUnlocked` | `object_unlocked?` | unlockedObjects |
-| `signedIn` | any listed PC id is in `signed_in_pcs` (password, credential or claimed session; relays and tokens are excluded by the writer) | `signed_in_pcs` |
-| `foothold` | id in `gained_footholds` | `gained_footholds` |
-| `npcMet` | id in encounteredNPCs (server-derived from room access). A presence floor only | `npc_encountered?` |
-| `npcKo` | `npc_ko_record_present?(id) && npc_ko_claimable?(id)` | KO record |
-| `serverGlobal` | `{ "name": n }` (truthy) or `{ "name": n, "equals": v }`, and `server_owned_global_name?(n)` is true. Imported carry-over globals count (they are read-only to the client). A plain global never passes | `player_state.globalVariables` + `server_owned_global_name?` |
-| `holding` | an unforged item with that id is in the server inventory | the same lookup `has_key_in_inventory?` uses for id matching; builder picks the existing helper that excludes forged items |
+| Kind | Met when | Server source | Validator rule |
+|---|---|---|---|
+| `task` | saved status `completed` and the task is server-checked (below) | `player_state.objectivesState.tasks`, `server_completed_only_task_ids` | ERROR unless server-checked |
+| `flag` | the flag ref (`targetFlags` form, e.g. `gate_terminal:bunker_monitor-flag1`) resolves to a value in `submitted_flags` | `resolve_flag_ref`, `flag_submitted?` | ERROR on an unknown ref |
+| `roomUnlocked` | id in unlockedRooms | `room_unlocked?` | room rule (below) |
+| `roomReached` | `player_reached_room?` (unlocked, NPC route room, awareness world room, or a saved currentRoom, which sync accepts only for a room in those lists) | `player_reached_room?` (game.rb:581) | room rule (below) |
+| `objectUnlocked` | `object_unlocked?` | unlockedObjects | ERROR unless the object is `locked: true` with a server-checked lockType (below) |
+| `signedIn` | any listed PC id is in `signed_in_pcs` | `signed_in_pcs` (relay and token sign-ins are never written there, game.rb:5073-5078) | ERROR unless each id is a sign-in PC |
+| `foothold` | id in `gained_footholds` | `gained_footholds` | ERROR unless a jack or AP |
+| `npcKo` | `npc_ko_record_present?(id) && npc_ko_claimable?(id)` | KO record | ERROR unless the NPC is KO-able (person, not koImmune, not a phone) |
+| `npcMet` | id in encounteredNPCs | `npc_encountered?` | always a WARNING: "presence floor only; an NPC behind unlocked doors is met after one POST" |
+| `serverGlobal` | `{ "name": n }` (truthy) or `{ "name": n, "equals": v }`, and `server_owned_global_name?(n)` | `player_state.globalVariables` | ERROR unless server-owned; the validator reads `importGlobals` statically, since the runtime import list lives in player_state |
+| `holding` | an unforged item with that id is in the server inventory | the helper `has_key_in_inventory?` uses for id matching, forged items excluded | WARNING when the item can be taken from an unlocked container or a met NPC's itemsHeld without `giveRequires` |
 
-An unknown kind, a malformed spec or an id the scenario does not have is **not met** (fail closed), and
-the validator reports it as an ERROR. `collect_items`, `custom`, `manual` and `npc_conversation` tasks
-are never accepted as `task` evidence (validator ERROR, and `met?` returns false).
+**Server-checked task** (for the `task` kind): type `submit_flags`; a `server_completed_only` task
+(creditOnPass); `unlock_room` / `enter_room` whose `targetRoom` passes the room rule; `unlock_object` whose
+target is a sign-in PC, a jack, an AP, or an object that passes the object rule. Never `collect_items`,
+`custom`, `manual` or `npc_conversation` (ERROR, and `met?` returns false).
 
-Left out on purpose: `captured` (SE capture records). Some captures arrive through the client's
-`addCapture` eventMappings, and this plan has not checked how far the server bounds them. Add the kind
-later if a slice needs it and a reviewer confirms the bound.
+**Room rule.** A room is evidence only when getting into it needs a lock the server checks. ERROR when the
+room's rendered `locked` is not true: an unlocked door opens on any POST (gap D). ERROR when its `lockType` is
+`biometric`, `bluetooth` or `ble` (client-trusted; S10 lowers this only to a presence floor). ERROR when an
+unlockDoor mapping or an NPC's `unlockable` names the room and the room has no `npcUnlockRequires` (S4); for
+`roomUnlocked` only, a room whose `gate.openFor` split sends the NPC path to npcRouteRooms is exempt from this
+last check, because that path never writes unlockedRooms. **Object rule:** the same for objects:
+`locked: true` and a lockType that is not biometric/bluetooth/ble.
+
+An unknown kind, a malformed spec or an id the scenario does not have is **not met** (fail closed) and a
+validator ERROR.
+
+Left out: `captured` (SE capture records). Some captures arrive through the client's `addCapture` mappings, and
+how far the server bounds them is unchecked. Add the kind later, once a reviewer confirms the bound.
 
 ## 4. Slice order and models
 
-| Order | Slice | Gap | Model | Size |
+| Order | Slice | Gap | Model | Size (one agent) |
 |---|---|---|---|---|
-| 1 | S1 ServerEvidence + `concludeRequires.evidence` + validator | F7 core | Opus 5.5 | medium |
-| 2 | S2 Opt in sis01, sis02, lab_physical_pentest | F7 apply | Sonnet | small |
-| 3 | S3 Door evidence: encounter check on the mapping path + room `npcUnlockRequires` | F2 core | Opus 5.5 | small |
-| 4 | S4 Opt in m09 and m10 doors | F2 apply | Sonnet | small |
-| 5 | S5 Locked-task guard (`serverChecks.lockedTasks`) for complete, skip and unlock + client retry queue + F8 guard | F4, F8 | Opus 5.5 | medium |
-| 6 | S6 Task `completeRequires`; lab opt-in | F4/F7 score | Opus 5.5 | medium |
-| 7 | S7 NPC give `giveRequires` (+ KO-drop rule) | F1 core | Opus 5.5 | medium |
-| 8 | S8 Opt in m03 to m06 relays | F1 apply | Sonnet | small |
-| 9 | S9 Biometric `requiresSample` + opt in four locks | F3 | Opus 5.5 | medium |
-| 10 | S10 `grantRequires` on declared grants (optional) | F6 | Sonnet | small |
-| 11 | S5b Turn on `lockedTasks` in m01 to m10, one mission per commit | F4 apply | Sonnet | medium |
-| opt | S11 GamePolicy `write?` (**OWNER DECISION**) | F9 | Opus 5.5 | medium |
+| 1 | S1 ServerEvidence + `concludeRequires.evidence` + validator | F7, D (rules) | Opus 5.5 | medium |
+| 2 | S2 Conclusion-gated full score | F7s | Opus 5.5 | small |
+| 3 | S3 Opt in sis01, sis02, lab conclusion | F7, F7s apply | Sonnet | small |
+| 4 | S4 Door evidence: encounter check + room `npcUnlockRequires` | F2 | Opus 5.5 | small |
+| 5 | S5 Opt in m09 and m10 doors | F2 apply | Sonnet | small |
+| 6 | S6 onComplete.setGlobal guard | F8 | Sonnet | small |
+| 7 | S7 Task `completeRequires`, retry queue, reload reconcile; lab opt-in | F7s (lab) | Opus 5.5 | medium |
+| 8 | S8 NPC give `giveRequires`, KO-drop rule, give retry after KO sync | F1 | Opus 5.5 | medium |
+| 9 | S9 Opt in m03 to m06 relays | F1 apply | Sonnet | small |
+| 10 | S10 Biometric `requiresSample` + opt in four locks | F3 | Opus 5.5 | medium |
+| opt | S11 Door reachability (`serverChecks.doorReach`) | D | Opus 5.5 | medium |
+| opt | S12 `grantRequires` on declared grants | F6 | Sonnet | small |
+| opt | S13 GamePolicy `write?` (**OWNER DECISION 1**) | F9 | Opus 5.5 | medium |
 
-S1 and S2 can land together as one train. S3 and S4 likewise. S5 builds the client retry queue for
-retryable task refusals; S6 and S5b reuse it. Nothing else depends on order beyond S1 coming first.
+S1, S2 and S3 land as one train: S3 is the first real opt-in, and S2 makes the score match the conclusion
+gate. S4 and S5 land together. S7 needs S1. S9 needs S8. Nothing else depends on order.
 
 ## 5. Slices
 
-### S1. ServerEvidence and `concludeRequires.evidence` (F7 core). Opus 5.5.
+### S1. ServerEvidence and `concludeRequires.evidence`. Opus 5.5.
 
-**Change**
-- New `BreakEscape::ServerEvidence` (section 3), with `met?`, `unmet` and `validate`.
-- `Game#unmet_conclude_requirements(aim)`: after the existing `tasksCompleted` and `globals` loops, add:
+**Files and functions**
+- New `lib/break_escape/server_evidence.rb` (section 3): `met?`, `unmet`, `validate`.
+- `app/models/break_escape/game.rb` `Game#unmet_conclude_requirements(aim)`: after the existing
+  `tasksCompleted` and `globals` loops, add
   ```ruby
   if requires.key?('evidence')
-    missing.concat(ServerEvidence.unmet(self, requires['evidence']).map { |m| "evidence:#{m}" })
+    missing.concat(BreakEscape::ServerEvidence.unmet(self, requires['evidence']).map { |m| "evidence:#{m}" })
   end
   ```
-  The `return [] if requires.blank?` early exit stays, so `{}` and missing blocks behave as today.
-  This one function feeds both `check_mission_conclusion` (aim path) and `conclude_mission!` (POST
-  /conclude), so both gates get the check with no other change. `conclude_story_globals_met?` and the
-  already-concluded branch stay untouched.
-- `concludeRequires.tasksCompleted`: tighten the validator only. A listed task that is not
-  server-checked (section 3 `task` kind) is a WARNING ("client-completable; use evidence"). No runtime change,
-  so m01 to m10 keep working.
-- Client: when `/conclude` or a completion answers with `missing` entries that start with `evidence:`, the
-  player sees the existing "Not yet" alert with the text `Complete required objectives first to conclude
-  the mission.` (the current `warning`). Do not show raw ids. Builder: find the conclude-response handler
-  (objectives-manager.js `handleMissionConcluded`, the ending-check code and the `/conclude` caller) and
-  confirm that a refused conclude leaves the game playable, with no credits roll and no stuck overlay.
+  Keep the `return [] if requires.blank?` early exit, so `{}` behaves as today. This one function feeds both
+  `check_mission_conclusion` (aim path, game.rb:7617) and `conclude_mission!` (POST /conclude), so both gates get
+  the check. `conclude_story_globals_met?` and the already-concluded branch stay as they are.
+- New public `Game#conclusion_evidence_spec`: the `concludeRequires.evidence` of the scenario's missionConclusion
+  aim, or nil. S2 uses it.
+- `scripts/validate_scenario.rb`: `concludeRequires.evidence` must pass `ServerEvidence.validate`.
+  `concludeRequires.tasksCompleted` naming a task that is not server-checked is a WARNING ("client-completable;
+  use evidence"). No runtime change to `tasksCompleted`, so m01 to m10 keep working.
+- Client: find the conclude-response handling (objectives-manager.js `handleMissionConcluded`, the `warning`
+  branch after `completeTask`, and the `/conclude` caller) and confirm that a refused conclusion shows the
+  existing "Not yet" alert (`Complete required objectives first to conclude the mission.`), shows no raw ids,
+  rolls no credits and leaves no overlay. Change it only if one of those fails.
 
-**Validator** (`scripts/validate_scenario.rb`): `concludeRequires.evidence` must pass
-`ServerEvidence.validate` (ERROR per bad kind, unknown id, non-server-checked task, non-server-owned
-`serverGlobal` name).
+**Opt-in key:** `concludeRequires.evidence` on a missionConclusion aim.
+
+**Honest route and reload:** evidence reads durable records (rooms, flags, sign-ins, server-credited tasks),
+never a client task status, so a lost task POST or a reload cannot strand the ending. The idempotent re-post in
+`complete_task!` (game.rb:5910-5929) already re-runs `recheck_pending_mission_conclusions!`, and the ending-check
+rebuilder re-runs the concluding task after a reload, so a conclusion refused while evidence was still in flight
+concludes on the next post.
+
+**State:** none added.
 
 **Tests**
 - `test/models/break_escape/server_evidence_test.rb`: met and unmet for each kind; `anyOf`; nested all-of;
-  unknown kind is false; an unknown id is false; a `custom` task and a `collect_items` task are refused as
-  `task` evidence even when completed; `serverGlobal` with a plain global is false even when set true;
-  `serverGlobal` with an imported global and `equals`.
-- Model test: `unmet_conclude_requirements` with `evidence` met, unmet, mixed with `tasksCompleted`.
-  `{}` still returns [].
-- Request tests (new `test/controllers/break_escape/conclude_evidence_test.rb`, built on a small fixture
-  scenario under test/fixtures, not a live mission):
-  - hostile: a fresh game POSTs every task complete, then POST /conclude: `concluded: false`, `missing`
-    lists the evidence, `status` stays `in_progress`, `score` and `completed_at` unchanged, Hacktivity's
-    completion hook not called;
-  - honest: unlock the evidence room through POST /unlock with the real key, then conclude: concludes,
-    `status completed`, score set;
+  unknown kind false; unknown id false; a `custom`, `manual`, `collect_items` or `npc_conversation` task refused as
+  `task` evidence even when completed; `serverGlobal` with a plain global false even when true; imported global
+  with `equals`. Validator cases: `roomUnlocked` on an unlocked room ERROR; on a biometric room ERROR; on a room
+  named by an unlockDoor mapping without `npcUnlockRequires` ERROR; `task` evidence of an `unlock_room` task whose
+  room is unlocked ERROR; `npcMet` WARNING.
+- Model: `unmet_conclude_requirements` with evidence met, unmet, mixed with `tasksCompleted`; `{}` still [].
+- Request, new `test/controllers/break_escape/conclude_evidence_test.rb` on a fixture scenario under
+  test/fixtures (a locked key room as evidence, two manual tasks):
+  - hostile: a fresh game POSTs every task complete, then POST /conclude: `concluded: false`, `missing` lists the
+    evidence, `mission_concluded_at` nil, `status` `in_progress`, `completed_at` nil. Count `on_game_complete`
+    calls during the `/conclude` request only: zero. (Task POSTs do call the hooks; that is expected.)
+  - hostile: POST /unlock method `unlocked` for an unlocked room, then conclude with a spec naming it: the
+    validator refuses such a spec, and the test asserts the fixture loader raises or the validator reports it.
+  - honest: take the key through POST /inventory, unlock the room with it, conclude: concludes, score set.
   - another player's POST /conclude on that game: 403.
-- Re-run `conclude_mission_test.rb`, `conclude_race_test.rb` and the Hacktivity fixture scenarios.
+- Re-run the rule 7 suites.
 
-**Live proof**: lands with S2 (the first real opt-in).
+**Live proof:** lands with S3.
 
-### S2. Opt in sis01, sis02, lab_physical_pentest (F7 apply). Sonnet.
+### S2. Conclusion-gated full score. Opus 5.5.
 
-Set `concludeRequires` on each missionConclusion aim. Every listed record is on every honest route:
+**Decision.** For a game whose scenario declares `concludeRequires.evidence`, the score the engine reports is
+capped at 99 until the conclusion is server-accepted (`mission_concluded_at` set). This is the same pre-conclusion
+cap that `partial_then_complete` and the `completion` / `completion_objectives` listing policies already apply
+(game.rb:82-89; score_breakdown.rb:221-232), now applied in every mode and policy for those missions. It needs no
+Hacktivity change: Hacktivity's GameScoringJob calls `game.policy_score` and writes what it returns.
+
+What it buys: a full score and a "complete" mark only follow a server-accepted conclusion. What it does not buy:
+a forger can still post the story tasks and sit at 99. Stopping that needs owner decision 3.
+
+Honest impact: none in practice. An honest unconcluded game only reaches a raw 100 in the moment between the last
+task and its conclusion (the conclude race), and the conclusion then lifts the cap.
+
+**Files and functions**
+- `app/models/break_escape/score_breakdown.rb` `build_score_breakdown`: it already receives `objectives` (the
+  scenario aims) on both the single and the bulk path. Add `conclusion_gated:` true when a missionConclusion aim
+  has a non-empty `concludeRequires.evidence` and the game is not concluded. In `policy_score_for`, the
+  `objectives` branch returns `[raw, 99.0].min` when `conclusion_gated`. Leave `raw_task_score` itself uncapped
+  (Hacktivity's scoring_switch preview reads it as raw).
+- `app/models/break_escape/game.rb` `calculate_task_score`: the default (`tasks`) branch returns
+  `[raw_task_score, 99.0].min` when the game is conclusion-gated. `partial_then_complete` and `completion` are
+  unchanged (already capped or zero). `flags` and `awareness` policies are unchanged.
+- Name the 99 once (`PRE_CONCLUSION_CAP = 99.0` in ScoreBreakdown) and use it in all four places.
+
+**Opt-in key:** the same `concludeRequires.evidence`; nothing else.
+
+**Honest route and reload:** the cap reads `mission_concluded_at` and the scenario; nothing to lose on reload.
+GameScoringJob runs again on the conclusion's after_commit, so the 100 lands with the conclusion.
+
+**State:** none.
+
+**Tests**
+- `score_breakdown_test.rb`: a conclusion-gated fixture at raw 100, unconcluded: `policy_score` is 99 for
+  `objectives`, `task_completion` (mission modes `tasks` and `partial_then_complete`), `completion` and
+  `completion_objectives`; `awareness` 0; concluded: 100 for each. A fixture without evidence: unchanged.
+  Bulk path (`score_breakdowns`) gives the same `conclusion_gated` as the single path.
+- Request (extend `conclude_evidence_test.rb`): the forge sequence (every task POST, then /conclude) leaves
+  `game.policy_score('objectives')` and `calculate_task_score` at 99 or below, and the hostile `/conclude` fires
+  no completion hook. Another player: 403.
+- Run Hacktivity's GameScoringJob and EventProgress tests against the branch (read-only to Hacktivity).
+
+**Live proof:** with S3 (below), read `game.policy_score('objectives')` in the Rails runner after the forge run
+and after the honest run.
+
+### S3. Opt in sis01, sis02, lab_physical_pentest. Sonnet.
+
+Set `concludeRequires.evidence` on each missionConclusion aim. Every listed record is on every honest route.
 
 | Mission | Aim | `concludeRequires` | Why each honest route passes |
 |---|---|---|---|
-| sis01_healthcare | ncsc_debrief | `{ "evidence": [ { "roomUnlocked": "it_security_office" }, { "roomReached": "major_incident_room" } ] }` | The map is ward_7 -> it_security_office (rfid, `ravi_rfid_card` from Sarah) -> major_incident_room. major_incident_room's only door is from the IT office, and the debrief NPC (dr_sharma) is there. No NPC unlock or unlockDoor mapping names either room. |
-| sis02_energy | post_incident_debrief | `{ "evidence": [ { "roomUnlocked": "engineering_workshop" } ] }` | The debrief needs isolate_network, which unlocks on contact_marcus_investigate, whose required `unlock_workshop` is never skipped. Do **not** require battery_hall_1: the hydrogen-alarm mapping skips `enter_battery_hall`, so a route can miss that room. |
-| lab_physical_pentest | debrief | `{ "evidence": [ { "task": "tailgate_in" }, { "roomUnlocked": "store_room" }, { "signedIn": ["hot_desk_pc", "staff_pc_2", "<kieran's PC>"] } ] }` | tailgate_in is already serverCompletedOnly (creditOnPass on the secure_area gate). The mechanical_locks aim is the store room (key or lockpick). The keylogger aim needs use_creds, and every route to `kp_signed_in` is a sign-in or a claimed session, both recorded in signed_in_pcs. |
+| sis01_healthcare | ncsc_debrief | `{ "evidence": [ { "roomUnlocked": "it_security_office" } ] }` | it_security_office is sis01's only locked room (rfid, `ravi_rfid_card`), and the debrief room major_incident_room lies beyond it. No NPC unlock names it. major_incident_room is not used: it has no lock, so it is "unlocked" by one POST (gap D). |
+| sis02_energy | post_incident_debrief | `{ "evidence": [ { "roomUnlocked": "engineering_workshop" } ] }` | The debrief unlocks on `aimsCompleted: [initiate_esd, isolate_network]`; isolate_network needs contact_marcus_investigate, whose `unlock_workshop` (unlock_room engineering_workshop) is never skipped. battery_hall_1 is not used (the hydrogen-alarm mapping skips `enter_battery_hall`). `objectUnlocked: engineering_filing_cabinet` is not used: it belongs to investigate_sis, which the debrief does not require. |
+| lab_physical_pentest | debrief | `{ "evidence": [ { "task": "tailgate_in" }, { "roomUnlocked": "store_room" } ] }` plus the `signedIn` entry below only if the builder check passes | tailgate_in is server-completed-only, credited by the secure_area gate's creditOnPass on both routes, tailgate (`viaPass`) and cloned badge (`viaCredential`) (lab scenario.json.erb:1995-1997). The debrief needs `mechanical_locks`, whose only task is the store-room pick, and store_room is a key lock with no key issued (lockpick). |
 
-Builder checks before writing:
-- lab: list every PC an `accountProfiles` entry is served on (the `for` targets) and put them all in the
-  `signedIn` list. Grep every setter of `kp_store_picked`. If any route sets it without opening the
-  store_room door, use `{ "anyOf": [ { "roomUnlocked": "store_room" }, <that route's record> ] }`.
-- sis01: confirm `ravi_rfid_card` really reaches the server inventory through a give (the npc_sarah.ink
-  `#give_item` tag) or the KO drop. Either way the door goes into unlockedRooms.
-- sis02: script both routes (the normal walkdown and the hydrogen alarm) and confirm engineering_workshop
-  is unlocked on each before the debrief.
+**Lab `signedIn` (builder check first).** `kp_signed_in` is set by the hot_desk_pc `pc_signed_in` mapping
+(`data.via === "password"`) and by the `onRead` of the first file in three accountProfiles whose `for` is people,
+not PCs: kieran, hampshire, lord (scenario.json.erb:189-249). A profile is served wherever that person's session
+is open. The sign-in PCs that admit them: `hot_desk_pc` (`access.people: [hampshire, kieran, lord, pierce]`) and
+`store_controller` (`access.people: [hampshire]`, headless, on office_lan). `staff_pc_2` admits pierce only, whose
+profile does not set `kp_signed_in`. So the candidate is `{ "signedIn": ["hot_desk_pc", "store_controller"] }`.
+Relay and token sign-ins open a session but never write signedInPcs. The lab scenario names no relay or token
+credential today, but the builder must prove it: run lab_pp_routes, grep the lab ink and mappings and the
+container/desktop code for any relay (`relay=1`) or token route that reaches those profiles. If none exists, add
+the `signedIn` entry. If one exists, leave `signedIn` out of concludeRequires (a refusal there is terminal) and
+record it in the slice notes.
 
-**Honest play and refusals**: the evidence is written long before the debrief (rooms are opened mid-mission),
-so the conclusion never waits on it. A lost task POST cannot strand the ending, because evidence reads
-durable records, not task status.
+**Honest route and reload:** each record is written mid-mission, long before the debrief, by a server-checked
+unlock or credit. A reload at any point loses nothing.
 
-**Tests**: per mission, one request test that forges the ending with no evidence (every task POST plus
-POST /conclude) and expects `concluded: false`. Run `sis01_routes`, the sis02 runner and `lab_pp_routes`.
-The validator and dungeon graph are clean.
+**State:** none.
 
-**Live proof** (Haiku scripted playtest for each of the three; a Sonnet agent re-checks any "stuck" claim):
-play to the end and see the credits, `status: completed` and a score in the game row. In a second fresh
-game, curl the forge sequence with the session cookie: refused, and the game still plays on.
+**Tests:** per mission, a request test on the rendered scenario that forges the ending with no evidence (every
+task POST plus POST /conclude) and expects `concluded: false`, policy score at most 99, and 403 for another
+player. For sis01 and sis02, also a test that the short forge sequence (card, real rfid unlock, tasks, conclude)
+does conclude: it documents the residue in section 1, so nobody later reads it as a regression. Run
+`sis01_routes`, `sis02_multicall.mjs`, `lab_pp_routes`, the validator, the graphs.
 
-### S3. Door evidence on the NPC path (F2 core). Opus 5.5.
+**Live proof:** a Haiku scripted playtest of each of the three to the credits, with one reload mid-mission (after
+the evidence room opens): credits, `status: completed`, score 100 under the default policy. A Sonnet agent
+re-checks any "stuck" claim. In a second fresh game, curl the forge sequence with the session cookie: refused,
+score at most 99, and the game still plays.
 
-**Change** (game.rb)
-1. `npc_mapping_unlocks_door?(npc_id, room_id)`: add the encounter check `validate_npc_unlock` already
-   has: `player_state['encounteredNPCs']&.include?(npc_id) || headless_email_npc?(npc_id)`. Keep the
-   mapping lookup as it is, and keep every mapping. Update the method comment: the mapping is the
-   permission, the encounter is the sanity check, and `npcUnlockRequires` is the hard check.
+### S4. Door evidence on the NPC path. Opus 5.5.
+
+**Files and functions** (game.rb)
+1. `npc_mapping_unlocks_door?(npc_id, room_id)`: add the encounter check `validate_npc_unlock` already has,
+   `player_state['encounteredNPCs']&.include?(npc_id) || headless_email_npc?(npc_id)`. Keep the mapping lookup and
+   every mapping. Rewrite the method comment: the mapping is the permission, the encounter is the sanity check,
+   `npcUnlockRequires` is the hard check.
 2. New room key `npcUnlockRequires` (a ServerEvidence spec). In `validate_unlock`'s locked-door `npc` branch:
    ```ruby
    if method == 'npc'
      npc_id = attempt
-     allowed = npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
-     return false unless allowed
+     return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
      spec = room['npcUnlockRequires']
-     return spec.nil? || ServerEvidence.met?(self, spec)
+     return spec.nil? || BreakEscape::ServerEvidence.met?(self, spec)
    end
    ```
-   It sits on the room, not on each mapping, because a door is named by three or four mappings (the trigger,
-   the `door_unlock_attempt` retry, the `game_loaded` backstop) and a per-mapping key leaves a hole wherever
-   one is missed. It also covers `unlockable` NPCs. It moves no mapping index.
-3. Gated doors: the `gate.openFor` split (npcRouteRooms) runs after validation and is unchanged.
+   The key sits on the room, not on each mapping: a door is named by three or four mappings (the trigger, the
+   `door_unlock_attempt` retry, the `game_loaded` backstop), and a per-mapping key leaves a hole wherever one is
+   missed. It also covers `unlockable` NPCs and moves no mapping index.
+3. The `gate.openFor` split (npcRouteRooms) runs after validation and is unchanged.
 
-Note: the encounter check alone does not close F2 in m09/m10. agent_0x99 is a phone NPC in each start
-room, so they are "met" at once. The room key is what closes it.
+The encounter check alone does not close F2 in m09/m10: agent_0x99 is a phone NPC in each start room, met at
+once. The room key closes it.
 
-**Validator**: `npcUnlockRequires` must pass `ServerEvidence.validate`, and the room must be locked and named
-by at least one `unlockDoor` mapping or `unlockable` list (WARNING otherwise: the key would never be read).
+**Opt-in key:** `npcUnlockRequires` on a room. The encounter check is global; the sweep below proves it harmless.
+
+**Validator:** `npcUnlockRequires` passes `ServerEvidence.validate`; WARNING when the room is not locked or no
+unlockDoor mapping or `unlockable` names it (the key would never be read).
+
+**Honest route and reload:** a refused NPC unlock answers 422 and the door stays shut. The builder reads the
+client's NPC unlock path (`NPCGameBridge.unlockDoor` and the code that runs a mapping's `unlockDoor`) and confirms
+a 422 shows no error alert and leaves the door retryable. In m09/m10 each opted-in door has a
+`door_unlock_attempt` mapping with `cooldown: 0` and a `game_loaded` backstop, so the next try at the door, or a
+reload, re-fires the unlock once the evidence is on record. The evidence (flag tasks) is written inside the flag
+POST, before the client's mapping fires (`process_flag_task_completions!`, game.rb:7533-7590).
+
+**State:** none.
 
 **Tests**
-- Model: mapping NPC not met -> false; met -> true; headless email record -> true; room spec unmet -> false
-  even for a mapping NPC; spec met -> true; `unlockable` path also honours the spec.
-- Request (`test/controllers/break_escape/npc_door_evidence_test.rb`, fixture scenario): hostile POST
-  /unlock method npc before the evidence -> 422 "Invalid attempt", room not in unlockedRooms; after -> 200;
-  another player's POST -> 403.
-- Regression: lab_physical_pentest Len's gated tailgate still records the route room
-  (`record_npc_route_room!`), and the existing `flag_reward_unlock_door_test.rb` and npc unlock tests pass.
-- Sweep: list every scenario with an `unlockDoor` mapping and confirm, on the real path, that its NPC is
-  met before the mapping fires (start-room phone NPCs, Len in open_plan). Record the list in the slice notes.
+- Model: mapping NPC not met: false; met: true; headless email record: true; room spec unmet: false even for a
+  mapping NPC; spec met: true; `unlockable` path honours the spec.
+- Request, `test/controllers/break_escape/npc_door_evidence_test.rb` (fixture): hostile POST /unlock method npc
+  before the evidence: 422 "Invalid attempt", room not in unlockedRooms; after: 200; another player: 403.
+- Regression: lab Len's gated tailgate still records the route room (`record_npc_route_room!`);
+  `flag_reward_unlock_door_test.rb` and the existing NPC unlock tests pass.
+- Sweep (record the list in the slice notes): every scenario with an unlockDoor mapping (lab, m09, m10,
+  test_access_habits, test_exercise_station, test_gate_tailgate, test_social_deduction_d, test_unlock_silence)
+  and every headless holder: confirm on the real path that the NPC is met before its mapping fires.
 
-**Refusals**: a refused NPC unlock answers 422 and the door stays shut. Builder: read the client's NPC
-unlock path (`NPCGameBridge.unlockDoor` and the code that runs a mapping's `unlockDoor`) and confirm a 422
-shows no error alert and leaves the door retryable. In m09/m10 every opted-in door has a
-`door_unlock_attempt` mapping with `cooldown: 0` and a `game_loaded` backstop, so the next try at the
-door, or a reload, re-fires the unlock once the evidence is on record.
+**Live proof:** lab tailgate end to end (Len opens secure_area), with a reload just before the tailgate. m10's
+first door after S5.
 
-**Live proof**: lab tailgate end to end (Len opens secure_area for the player). m10 first door (blast_tunnel)
-after S4.
+### S5. Opt in m09 and m10 doors. Sonnet.
 
-### S4. Opt in m09 and m10 doors (F2 apply). Sonnet.
-
-Add `npcUnlockRequires` to these rooms (each trigger traced to a server record):
+Add `npcUnlockRequires` to these rooms. Every evidence room is itself locked and gated in this table, so the
+section 3 room rule holds.
 
 | Mission | Room | Today's client trigger | `npcUnlockRequires` |
 |---|---|---|---|
 | m09 | restricted_stacks | flag1_submitted | `{ "task": "submit_catalogue_flag" }` |
 | m09 | restricted_cage | maintenance_code_used (HaX's ink, only when `m03_victoria_fate == "recruited"` and stacks_entered) | `[ { "roomReached": "restricted_stacks" }, { "serverGlobal": { "name": "m03_victoria_fate", "equals": "recruited" } } ]` |
-| m09 | sorensen_office | deck_choice_made (HaX's recruiter call, which starts after cage_opened) | `{ "roomReached": "restricted_cage" }` (builder confirms with m09_routes that every route to the deck choice passes the cage; if not, use `restricted_stacks`). The door's own password route is unaffected. |
+| m09 | sorensen_office | deck_choice_made (HaX's recruiter call, which starts after cage_opened) | `{ "roomReached": "restricted_cage" }`; the builder confirms with m09_routes that every route to the deck choice passes the cage, else `restricted_stacks`. The door's own password route is unaffected. |
 | m10 | blast_tunnel | door_scene_done && flag1_submitted && pair_back | `{ "task": "submit_flag_1" }` |
-| m10 | security_office | entering blast_tunnel, or the ladder (in blast_tunnel) | `{ "roomReached": "blast_tunnel" }` |
+| m10 | security_office | entering blast_tunnel, or the ladder in blast_tunnel | `{ "roomReached": "blast_tunnel" }` |
 | m10 | workshop_floor | ghost_call_done (the Duty Handset in security_office) | `{ "roomReached": "security_office" }` |
 | m10 | gallery | flag2 && flag3 && gallery_shutter_cut | `[ { "task": "submit_flag_2" }, { "task": "submit_flag_3" } ]` |
 
-`m03_victoria_fate` is an imported carry-over global, so it is server-owned; the validator confirms this.
-The story parts of each trigger (door_scene_done, pair_back, the shutter cut, the deck choice) stay
-best-effort, as the cheat policy allows. Leave m10's `unlockable` power_room and core alone (met-only, LOW).
+`m03_victoria_fate` is an import (`importGlobals` from m03_ghost_in_the_machine), so it is server-owned. The story
+parts of each trigger stay best-effort. Leave m10's `unlockable` power_room and core alone (met only, LOW). Each
+m10 flag has one station, so no other-station submission strands a task.
 
-Before writing, confirm each `task` is completed server-side when the flag is accepted
-(`process_flag_task_completions!`), so a lost completion POST cannot hold a door.
+**Tests:** per door, a request test on the rendered scenario with flags seeded: hostile POST /unlock (method npc,
+attempt agent_0x99) before the evidence: 422; after: 200; another player: 403. Run m09_routes, m10_routes, the
+validator, the graphs and the mapping drift check.
 
-**Tests**: per door, a hostile POST /unlock (method npc, attempt agent_0x99) before the evidence -> 422
-and after -> 200, built from the rendered scenario with flags seeded. Run m09_routes and m10_routes, the
-validator, the dungeon graph and the mapping drift check.
+**Live proof:** a Haiku scripted playtest of m09 and m10 from the start through each door with seeded flags
+(`session-start.sh --flags`), with a reload between two doors. Each door opens on the honest trigger. curl the
+gallery unlock at minute one: 422.
 
-**Live proof**: Haiku scripted playtest of m09 and m10 from the start to each door with seeded flags
-(`session-start.sh --flags`). Each door opens on the honest trigger. curl the gallery unlock at minute one:
-422.
+### S6. onComplete.setGlobal guard. Sonnet.
 
-### S5. Locked-task guard, retry queue, F8 (F4 core). Opus 5.5.
+**Files and functions** (game.rb)
+- `process_task_completion(task, trusted:)`: make `trusted:` a required keyword (no default), so every caller
+  states it. Callers: `complete_task!` (game.rb:6018) passes its own `trusted`; `process_flag_task_completions!`
+  (game.rb:7579, a server path) passes `trusted: true`; creditOnPass reaches `complete_task!(..., trusted: true)`.
+- `apply_task_set_globals!(task, trusted:)`: when `!trusted`, skip (with a log warning) any name where
+  `server_owned_global_name?` is true. A trusted completion keeps writing its globals.
 
-**Opt-in**: top-level `"serverChecks": { "lockedTasks": true }`.
+**Opt-in:** none; global. Sweep: grep every scenario's `onComplete.setGlobal` for a server-owned name (credit,
+deduction, doom, lure, `se_captures`, imports). Expected: none on an untrusted task. Record the sweep.
 
-**What "locked" means on the server.** Use only facts the server derives itself, never a persisted unlock
-(a lost `persistUnlock` POST must not block an honest player):
-- the task's aim has `unlockCondition` `aimCompleted` / `aimsCompleted`, and `unlock_condition_met?` is false
-  on the server's aim records; or
-- the task (or its aim) is authored `status: "locked"`, **and** some task's `onComplete.unlockTask`
-  (or `unlockAim`) names it, **and** none of those unlocker tasks is completed.
+**Honest route and reload:** no live mission writes a server-owned global from an untrusted completion, so honest
+play is unchanged.
 
-Anything else (no condition, a `globalVariable` condition, an aim or task unlocked only by an ink tag or
-eventMapping) counts as unlocked. Story unlocks stay best-effort.
+**State:** none.
 
-**Change** (game.rb)
-- New `task_locked_for_untrusted?(task)` implementing the above (only when `serverChecks.lockedTasks`).
-- `complete_task!`: after the server-completed-only guard, when `!trusted && task_locked_for_untrusted?(task)`
-  return `{ success: false, error: 'Not yet', reason: 'locked', retryable: true }`. The already-completed
-  branch stays first, so honest re-posts stay idempotent.
-- `skip_task!`: the same guard, same answer.
-- `unlock_objective!`: for an aim whose `unlockCondition` is `aimCompleted`/`aimsCompleted` and unmet, return
-  false (the controller already answers 422 for false; confirm). For a task, refuse when its aim is so
-  gated. Other unlocks are unchanged.
-- F8 (always on, not opt-in): `process_task_completion(task, trusted:)` passes `trusted` to
-  `apply_task_set_globals!`, which skips (with a log warning) any name where `server_owned_global_name?`
-  is true **when untrusted**. A trusted completion (creditOnPass) keeps writing its globals.
+**Tests:** fixture task whose onComplete sets a server-owned global: untrusted completion leaves it unset; trusted
+(creditOnPass) completion sets it; a `submit_flags` task's setGlobal of a server-owned name still applies through
+the flag path; a plain global still applies untrusted. Hostile POST complete of that task: global unset. Another
+player: 403. **Live proof:** the lab tailgate credit still sets `kp_badge_tailgated` (it is written by
+creditOnPass, not onComplete, so this is a regression check).
 
-**Client** (objectives-manager.js): generalise the enter_room re-send queue to any refusal with
-`retryable: true`. Keep it a Set keyed by task id (bounded, no growth). Drain it after every successful
-completion and after the manager's awaited syncs, as the enter_room queue drains today. Out-of-order
-completions ("#complete_task:a #complete_task:b" fired together, b's aim waiting on a) then settle by
-themselves. A queued task shows no "Objective Blocked" alert. Keep the existing alert for non-retryable
-refusals. Update the scoped comments that say only enter_room returns `retryable`. If a new import is
-added, update the JS harness copy lists.
+### S7. Task `completeRequires`, retry queue and reload reconcile; lab opt-in. Opus 5.5.
 
-**Validator**: `serverChecks.lockedTasks` must be a boolean. When it is true, WARN for each task that is
-authored locked but has no unlocker the server can see (no onComplete names it, no aim condition). That
-task is unguarded, which is fine but worth knowing.
+**Purpose.** Gate the score-bearing story tasks that a server record can prove, so forged POSTs do not score them.
+
+**Files and functions**
+- game.rb `complete_task!`: after the type check, when `!trusted` and the task has `completeRequires` and
+  `ServerEvidence.met?` is false, return `{ success: false, error: 'Not yet', reason: 'evidence', retryable: true }`.
+  Trusted completions bypass. `skip_task!` ignores the key (a skip costs the task share).
+- objectives-manager.js:
+  1. Generalise the enter_room queue (`enterRoomQueue`, `drainEnterRoomQueue`, the inline re-post in
+     `completeTask`) to any task whose refusal says `retryable: true`. Keep one Set keyed by task id. Keep the
+     enter_room pre-flush enter_room-only. Rename to `retryQueue` and update the comments that say only enter_room
+     returns `retryable`.
+  2. Reload reconcile, in `reconcileWithGameState`: for each active task that carries `completeRequires`, find the
+     eventMappings whose `completeTask` names it and whose `eventPattern` is `global_variable_changed:<name>` with
+     `value === true`; when that global is true now, call `completeTask`. This heals a refusal lost with the
+     in-memory queue: the lab's `use_creds` and `store_picked` mappings are `onceOnly` and never fire again after
+     a reload.
+- Validator: `completeRequires` passes `ServerEvidence.validate`; WARNING on a server-checked task type; ERROR when a
+  task with `completeRequires` has no `global_variable_changed` completeTask mapping (nothing would heal it after
+  a reload).
+
+**Soft-lock rule:** use `completeRequires` only where the evidence is written before the client trigger fires on
+every honest route, and where a trigger global exists for the reconcile. The builder proves the order per task in
+a live run. If it cannot be proved, do not gate that task.
+
+**Opt-in (lab_physical_pentest):** `store_picked` gets `{ "roomUnlocked": "store_room" }`. Both of its triggers
+follow the unlock: the `door_unlocked` mapping fires after the server unlock, and `kp_store_picked` is set by
+reading `store_shelf` inside store_room. `use_creds` gets `{ "signedIn": ["hot_desk_pc", "store_controller"] }`
+only if the S3 relay/token check passed; otherwise it stays ungated, because a permanent refusal there would stop
+the keylogger aim and with it the debrief.
+
+**State:** none (client Set in memory).
 
 **Tests**
-- Model: each lock source (aimCompleted, aimsCompleted, onComplete unlockTask, onComplete unlockAim);
-  globalVariable and ink-only unlocks count as unlocked; trusted completion bypasses; the flag absent means
-  no guard.
-- Request: hostile POST complete of a task in an aim whose prerequisite is unmet -> 422-style refusal with
-  `retryable`, no score change; POST /objectives/unlock of that aim -> refused; POST skip -> refused; after
-  the prerequisite completes, the same POST succeeds. Another player -> 403.
-- F8: a fixture task whose onComplete.setGlobal names a server-owned global: untrusted completion leaves it
-  unset, trusted completion sets it.
-- JS: `test/js` unit for the queue (retryable refusal queued, drained after the next success, no alert,
-  non-retryable still alerts, queue never holds a duplicate).
+- Model and request: hostile POST of `store_picked` before the unlock: refused, `retryable`, score unchanged;
+  after a real lockpick unlock: completes; another player: 403.
+- JS (`test/js`): a retryable refusal is queued with no alert and drained after the next success; a non-retryable
+  refusal still alerts; no duplicate entries; the reconcile re-posts an active gated task whose trigger global is
+  true and leaves one whose global is false.
 
-**Opt-in in this slice**: sis01, sis02, lab_physical_pentest (their aims chain by `aimCompleted`/
-`aimsCompleted`). Run their route runners and a scripted playtest of each.
+**Live proof:** lab playtest; on each sign-in route and the store pick, the network panel shows the task completing
+on its first POST. Then the reload case: block the first `store_picked` POST in the page (route intercept on that
+one request), reload, and see the reconcile complete it.
 
-**Live proof**: a lab playtest to the end with the flag on; a curl of `closing_debrief` complete at minute
-one is refused and the game plays on.
+### S8. NPC give `giveRequires`. Opus 5.5.
 
-### S6. Task `completeRequires` (score forgery on story tasks). Opus 5.5.
-
-**Change**: optional task key `completeRequires` (ServerEvidence). In `complete_task!`, after the type check,
-when `!trusted` and the spec is unmet, return `{ success: false, error: 'Not yet', reason: 'evidence',
-retryable: true }`. The S5 queue retries it. Trusted completions bypass. `skip_task!` ignores it (a skip
-costs the task share already).
-
-**Soft-lock rule**: use `completeRequires` only where the evidence is written before the client trigger
-fires on every honest route. The builder proves the order for each task in a live run. If the order cannot
-be proved, do not gate that task.
-
-**Opt-in (lab_physical_pentest)**: `use_creds` -> `{ "signedIn": [ the S2 PC list ] }`; `store_picked` ->
-the S2 store-room spec. Leave the other manual tasks as they are (ink and NPC-simulation beats, which the policy
-leaves best-effort).
-
-**Validator**: `completeRequires` passes `ServerEvidence.validate`. WARN on a `submit_flags`/`unlock_*`/
-`enter_room` task (it is already checked).
-
-**Tests**: hostile POST of `use_creds` before any sign-in -> refused with retryable, score unchanged; after a
-real POST sign-in -> completes; another player -> 403; lab_pp_routes. **Live proof**: lab playtest; watch
-the network panel to see that use_creds completes on its first POST (no queue use) on each sign-in route.
-
-### S7. NPC give `giveRequires` (F1 core). Opus 5.5.
-
-**Change**
-- itemsHeld entry key `giveRequires` (ServerEvidence). In `validate_item_collectible`'s `npc` branch
-  (games_controller.rb), after the encounter and `npc_offers_item?` checks: when the resolved held entry has
-  `giveRequires` and it is unmet, refuse with the same answer as an item that is not there (no oracle).
-  This branch serves both the named-giver path (Priority 0.5) and the any-NPC path (Priority 3) of
-  `find_accessible_item`, so both are covered. Confirm with a test for each.
-- KO drop: `npc_ko_drop_pending_ids` / `npc_room_drop_allowed?` also leave a gated entry in place while its
-  `giveRequires` is unmet, unless the entry says `"koDrop": true`. A forged KO then cannot bypass the gate.
-  Entries without `giveRequires` drop as today.
+**Files and functions**
+- games_controller.rb `validate_item_collectible`, npc branch: after the encounter and `npc_offers_item?` checks,
+  when the resolved held entry has `giveRequires` and it is unmet, refuse with the same answer as an item that is
+  not there (no oracle). This branch serves both `find_accessible_item` paths, the named giver (Priority 0.5) and
+  any NPC (Priority 3); test each.
+- game.rb `npc_ko_drop_pending_ids` / `npc_room_drop_allowed?`: a gated entry is not dropped while its
+  `giveRequires` is unmet, unless the entry says `"koDrop": true`. Entries without `giveRequires` drop as today.
 - `record_npc_gift!` runs only after a successful add, as now.
+- Client, the KO race: `damageNPC` (npc-hostile.js:388-478) starts the KO POST and emits `npc_ko` /
+  `npc_ko:<id>` at once without awaiting it, and m05's relay knots put `#give_item` on their first line
+  (m05_phone_agent_0x99.ink around :692 and :721-722). So an honest give can reach the server before the KO
+  record. Fix: npc-hostile.js keeps the pending KO promise per NPC (`koSynced`) in a small exported map, cleared
+  when it settles. `NPCGameBridge.giveItem` (npc-game-bridge.js:230): when the add is refused, await every pending
+  KO promise and one `stateSync` flush, then re-post the add once. A forge fails twice and learns nothing.
+  Reload: the KO record is durable once it lands, and the relay knots set their own globals, so the builder
+  checks each relay knot for a `game_loaded` or re-entry path that re-offers the give if the item is not held; if
+  none exists, add the give to the existing re-entry knot rather than a new mapping, or report it.
 
-**Validator**: `giveRequires` passes `ServerEvidence.validate`; `koDrop` must be a boolean; ERROR if a gated
-item's id is also a takeable world object, because the world copy would bypass the gate. (Never remove such
-a pair; raise it instead.)
+**Opt-in key:** `giveRequires` (and `koDrop`) on an itemsHeld entry.
 
-**Tests**: forged add before the evidence -> refused, indistinguishable from an unknown item; with no
-`source_npc_id` (Priority 3) -> refused; after the evidence -> added, gift recorded; repeat add idempotent; an
-entry without the key unchanged (m01 regression); a forged KO of a KO-able holder of a gated entry drops
-nothing; `koDrop: true` drops; another player -> 403.
+**Validator:** `giveRequires` passes `ServerEvidence.validate`; `koDrop` is boolean; ERROR when a gated item's id is
+also a takeable world object (the world copy would bypass the gate; never remove the pair, raise it).
 
-**Client**: a refused give leaves the item with the NPC. The ink `#give_item` tag fires only on the honest
-route, after the evidence exists, so honest play never meets the refusal. The builder confirms what the give
-handler shows on a refusal (expected: a console warning and no item), and that the conversation carries on.
+**State:** none.
 
-### S8. Opt in m03 to m06 relays (F1 apply). Sonnet.
+**Tests:** forged add before the evidence: refused, same body as an unknown item; with no `source_npc_id`: refused;
+after the evidence: added, gift recorded; repeat add idempotent; entry without the key unchanged (m01 regression);
+a forged KO of a KO-able holder of a gated entry drops nothing; `koDrop: true` drops; request test that posts the
+give before the KO record and again after it (second passes); JS test for the await-and-retry path; another
+player: 403.
 
-All holders are agent_0x99 (phone, not KO-able). Specs follow the honest trigger:
+**Live proof:** with S9.
 
-| Mission | Item(s) | Honest trigger | `giveRequires` |
-|---|---|---|---|
-| m03 | relayed_executive_keycard | npc_ko:victoria_sterling | `{ "npcKo": "victoria_sterling" }` |
-| m04 | relayed_workshop_keycard | npc_ko:operative_relay | `{ "npcKo": "operative_relay" }` |
-| m05 | relayed_server_badge, relayed_server_password_note, relayed_door_log, relayed_torres_office_card | every give path needs owen_ko (on_owen_ko_relay, hax_partial_naming, on_owen_ko_office_card) | `{ "npcKo": "owen_gallagher" }` |
-| m05 | relayed_contractor_pass | npc_ko:patricia_morgan | `{ "npcKo": "patricia_morgan" }` |
-| m06 | relayed_cto_badge, relayed_executive_badge, relayed_password_dictionary | `irina_ko or irina_taken` (taken = detained through the trader ink) | `{ "npcMet": "<irina's id>" }` (presence floor: detaining has no server record, and a KO-able, met Irina is the honest KO route anyway) |
+### S9. Opt in m03 to m06 relays. Sonnet.
 
-Builder confirms each NPC id and that `npc_ko_claimable?` holds for it (met, not koImmune, not a phone).
-If any is koImmune, stop and report. Tests: per item, a hostile add before the KO -> refused, after a KO
-claim -> added. Run m03 to m06 routes, the validator and the graphs. Live proof: a Haiku scripted run of
-m04 (KO Relay, HaX relays the card, the door opens) and m05 (Owen KO, badge relay).
+Holder ids differ by mission; put the key on the right NPC's itemsHeld.
 
-### S9. Biometric `requiresSample` (F3). Opus 5.5.
+| Mission | Holder | Item(s) | Honest trigger | `giveRequires` |
+|---|---|---|---|---|
+| m03 | agent_0x99 | relayed_executive_keycard | npc_ko:victoria_sterling | `{ "npcKo": "victoria_sterling" }` |
+| m04 | agent_0x99 (not the person `agent_0x99_debrief`) | relayed_workshop_keycard | npc_ko:operative_relay | `{ "npcKo": "operative_relay" }` |
+| m05 | agent_0x99_handler | relayed_server_badge, relayed_server_password_note, relayed_door_log, relayed_torres_office_card | Owen's KO on every give path (on_owen_ko_relay, hax_partial_naming, on_owen_ko_office_card) | `{ "npcKo": "owen_gallagher" }` |
+| m05 | agent_0x99_handler | relayed_contractor_pass | npc_ko:patricia_morgan | `{ "npcKo": "patricia_morgan" }` |
+| m06 | agent_0x99_handler | relayed_cto_badge, relayed_executive_badge, relayed_password_dictionary | `irina_ko or irina_taken` (taken = detained through the trader ink) | `{ "npcMet": "irina_volkova" }`, a presence floor (detaining leaves no server record); see section 6 |
 
-**Change**: lock key `"requiresSample": true` on a biometric room or object. In both biometric branches of
-`validate_unlock` (door and object), when the key is set, pass only if:
+All four KO NPCs and irina_volkova are `person` and not koImmune. The builder re-checks each give path in the
+m05 ink (including the `relayed_torres_office_card` give near m05_phone_agent_0x99.ink:622) and stops if any path
+does not follow the named KO. Tests: per item, a hostile add before the KO: refused; after a KO claim: added.
+Run m03 to m06 routes, the validator and the graphs. **Live proof:** a Haiku scripted run of m04 (KO Relay, HaX
+relays the card, the door opens) and m05 (Owen KO, badge relay), each with a reload just after the KO.
+
+### S10. Biometric `requiresSample`. Opus 5.5.
+
+**What it is.** A presence floor. `merge_biometric_samples!` (game.rb:1054-1093) accepts any `owner` that some
+node names as `fingerprintOwner` and clamps a client-sent `quality` to 0..1, so the sample and its quality are
+client claims. The check that carries weight is "the print's source room was reached". F3 drops to that floor;
+it is not closed.
+
+**Files and functions:** lock key `"requiresSample": true` on a biometric room or object. In both biometric
+branches of `validate_unlock`, when set, pass only if:
 - `player_state['biometricSamples']` holds a sample whose `owner` is in `Array(lock['requires'])` with
   `quality >= threshold`, where the threshold mirrors `resolveBiometricThreshold` in
-  `public/break_escape/js/systems/biometric-lock.js` (the lock's `biometricMatchThreshold`, 0..1 or a
-  percentage, else 0.4; add a Ruby constant and a test that keeps the two values equal); and
-- a scenario node with that `fingerprintOwner` sits in a room `player_reached_room?` is true for (so a
-  print cannot be claimed from a room the player never entered).
-Samples reach the server through sync_state today, which can lag the unlock POST. So the biometric unlock
-request sends the one matching sample (`biometricSamples: [sample]`). The controller merges it with
-`merge_biometric_samples!` before validation (the same sanitiser and the same 50-cap, merged by owner, so
-nothing grows). Bluetooth stays as it is: no live mission uses it (see section 7).
+  `public/break_escape/js/systems/biometric-lock.js` (the lock's `biometricMatchThreshold`, 0..1 or a percent,
+  else 0.4; a Ruby constant plus a test that keeps the two equal); and
+- a scenario node with that `fingerprintOwner` sits, by its authored room (never the client's `sourceRoomId`), in
+  a room `player_reached_room?` is true for. Where the node is carried or NPC-held, the builder confirms the
+  honest sample still passes, or uses the NPC's room.
+The unlock request carries the one matching sample (`biometricSamples: [sample]`); the controller merges it with
+`merge_biometric_samples!` before validation (same sanitiser and cap; no growth), because sync_state can lag the
+unlock POST. Bluetooth stays as it is (no live mission uses it).
 
-**Opt-in**: m04 plant_room, m05 data_center, m06 satoshi_signing_case, m09 plan_cabinet (their samples:
-hall1_round_panel, torres_mug, executive_wing_plaque, sorensen_stamp).
+**Opt-in:** m05 data_center (torres_mug, in torres_office, a locked room), m09 plan_cabinet (sorensen_stamp, in
+sorensen_office, locked), m06 satoshi_signing_case (executive_wing_plaque; builder records whether its room is
+locked), m04 plant_room (hall1_round_panel, in battery_hall_1, an unlocked room: floor only, accepted).
 
-**Tests**: hostile biometric POST with no sample -> refused; with an invented owner -> refused (the merge drops it);
-a low-quality sample -> refused; a sample whose source room was never reached -> refused; the honest sample
--> passes; another player -> 403. Client: a refused fingerprint unlock shows the reader's existing "no match"
-state, and the player can dust again. Live proof: a Haiku run of the m09 cabinet (dust the stamp, open the cabinet).
+**Validator:** `requiresSample` is boolean; ERROR when set on a lock whose lockType is not biometric, or when no
+node with a matching `fingerprintOwner` exists for each `requires` owner.
 
-### S10. `grantRequires` (F6, optional). Sonnet.
+**Honest route and reload:** the sample is re-sent with each unlock attempt and samples persist through sync, so a
+reload loses nothing; a refused unlock shows the reader's existing "no match" state and the player can dust again.
+
+**Tests:** hostile biometric POST with no sample: refused; invented owner: refused (the merge drops it);
+low-quality sample: refused; a sample whose source room was never reached: refused; honest sample: passes;
+another player: 403. **Live proof:** a Haiku run of the m09 cabinet (dust the stamp, reload, open the cabinet).
+
+### S11. Door reachability (optional). Opus 5.5.
+
+**Decision.** Refuse a door unlock when none of the room's connected rooms is `player_reached_room?`. This closes
+gap D for every door, locked or not. It is global in effect, so it ships opt-in first: top-level
+`"serverChecks": { "doorReach": true }`. Turn it on per mission after a sweep, then consider making it default.
+
+**Files and functions:** game.rb new `door_reachable?(room_id)` (connections of the room, both directions as the
+scenario declares them; ladders, vents and any non-door connection the builder finds count as connections);
+GamesController#unlock checks it for `targetType == 'door'` before `validate_unlock`, and refuses with 422
+`{ reason: 'not_reachable', retryable: true }` (writes nothing). NPC route rooms and the awareness world room count
+as reached, as in `player_reached_room?`.
+
+**Honest route and reload:** an honest player always stands in a reached room next to the door. The sweep must find
+every way a mission moves the player without a door (scripted teleports, `enterWorld`, cutscenes) and confirm the
+destination is reached on the server first. The client's door code must treat the retryable refusal as "try
+again", not an error.
+
+**Tests:** hostile POST /unlock method `unlocked` for a room two doors away: 422; from the neighbour: 200; mapping
+NPC door from a reached neighbour: 200; another player: 403. **Live proof:** sis01, sis02 and lab playtests with the
+flag on. After S11 is on in a mission, the section 3 room rule could accept unlocked rooms there; leave that to a
+later plan.
+
+### S12. `grantRequires` on declared grants (optional). Sonnet.
 
 Optional `grantRequires` (ServerEvidence) on a declared grant, checked in the declared-grant branch of
-`validate_item_collectible`. No mission opts in now: the lab's grants unlock nothing, and nothing reads them.
-Build only if the owner wants the evidence items tied to the beat. Tests as S7 (hostile, honest, another
-player). This slice can be dropped.
+`validate_item_collectible` (games_controller.rb:4061-4076). No mission opts in now. Validator: passes
+`ServerEvidence.validate`. Tests as S8 (hostile, honest, another player). Build only on request.
 
-### S5b. Turn on `lockedTasks` in m01 to m10. Sonnet.
+### S13. GamePolicy write split. OWNER DECISION 1. Opus 5.5.
 
-One mission per commit, m01 first. For each: set the flag, run its route runner, a Haiku scripted playtest
-to the credits, and a Sonnet re-check of any stall. Stop that mission and report if any honest route needs
-the queue more than once (a sign that the server's lock derivation and the client disagree).
+**Ask first**, through the integrating session; get a yes before any Hacktivity edit.
 
-### S11. GamePolicy write split (F9). OWNER DECISION. Opus 5.5.
+**Files and functions:** `app/policies/break_escape/game_policy.rb`: add `write?` = `owner? || admin?`. Every action
+that changes state uses it: update?, sync_state?, unlock?, inventory?, update_room?, complete_task?, skip_task?,
+conclude_mission?, update_task_progress?, unlock_objective?, login?, logout?, lock_session?, clone_card?, wear?,
+the mfa_*, helpdesk, feed and npc_* writes, and every other mutating action in the file. The builder also classifies
+GETs with side effects (GET room/:id tracks NPC encounters; bootstrap may seed state) and uses `write?` for them, or
+makes the side effect owner-only. `show?` keeps the managing account manager for pure reads.
+`managing_account_manager?` (:272-277) returns true for an account manager whenever the host user model has no
+`org_id`; Hacktivity's users table has `org_id`, so this is a standalone-host edge. Change only that branch (return
+false), not the non-manager path.
 
-**Ask first**: this changes who may write to a game, and Hacktivity's role model depends on it. Ask the owner,
-and get a yes before any Hacktivity edit.
-
-**Change** (`app/policies/break_escape/game_policy.rb`): add `write?` = `owner? || admin?`. Every mutating
-action (update?, unlock?, inventory?, complete_task?, skip_task?, conclude_mission?, unlock_objective?,
-sync_state and every other write in the file) uses `write?`. `show?` keeps the managing account manager.
-Fix `managing_account_manager?` returning true for every player when the host user model has no `org_id`:
-it should return false there.
-
-**Before building**: grep Hacktivity (app, test) for any manager-side write into a student's game (resets, seeding,
+**Before building:** grep Hacktivity (app, test) for any manager-side write into a student's game (resets, seeding,
 grading). If one exists, stop and report.
 
-**Tests**, per role, for every write action: owner 200; admin 200; managing account manager 403 on write and
-200 on show; manager of another org 403 on both; another player 403; demo user per the current rule;
-a host without `org_id` -> manager 403. Run the Hacktivity suites that load BreakEscape.
+**Tests, per role, for every write action:** owner 200; admin 200; managing account manager 403 on write and 200 on
+show; manager of another org 403 on both; another player 403; demo user per the current rule; host without
+`org_id`: manager 403. Run the Hacktivity suites that load BreakEscape. **Live proof:** as a manager account on
+:3002, open a student's game read-only and POST an unlock: 403.
 
-## 6. Owner decisions
+## 6. Owner decisions (ask through the integrating session)
 
-1. **S11 (F9)**: may account managers keep write access to a student's game? The plan's default is read-only.
-2. **CA episodes**: every CA task is `custom`, and conclusion rests on a client-writable `episode_*_complete`
-   global, so a few POSTs complete an episode. If CA completion is used as a compliance record, CA needs
-   server evidence (a `captured` kind, once its bound is checked). Not planned here.
-3. **m06 relays**: the plan accepts "met Irina" as the gate for the relayed badges, because detaining her
-   leaves no server record. The alternative is to require a KO and drop the detained route's relay.
-4. **S10**: build or drop.
+1. **Managers' write access (S13).** May account managers keep write access to a student's game? Default in this
+   plan: read-only. Nothing is built until the owner answers.
+2. **CA completion evidence.** Every CA task is `custom`, and conclusion rests on a client-writable
+   `episode_*_complete` global (only `se_captures` is server-owned), so a few POSTs complete an episode. If CA
+   completion is used as a compliance record, CA needs server evidence, most likely a `captured` kind once its
+   bound is checked. Not planned here.
+3. **Scoring for the three missions.** S2 stops a forged 100 and a forged "complete", but a forger can still post
+   the story tasks and sit at 99, and sis01/sis02 conclusion falls to a short scripted sequence (section 1).
+   Options:
+   - (a) Accept S2 as built. Honest partial credit unchanged.
+   - (b) Evidence checkpoints: a scenario key `scoreCheckpoints: [ { "evidence": spec, "upTo": n }, ... ]` with a
+     floor; before conclusion the score is `min(raw, max(floor, upTo of each met checkpoint))`. Engine-only, reads
+     existing records, applied where S2 applies its cap. Honest players climb the checkpoints as they play; a
+     forger stays at the floor until they do the real steps. Costs a per-mission checkpoint design (Sonnet opt-in
+     with route proof) and an Opus 5.5 slice of about S2's size.
+   - (c) `"scoring": "completion"` in each mission.json (0 until concluded). One line each; drops partial credit
+     for honest students who do not finish; only bites under the `task_completion` listing policy, since the other
+     policies do not read the mission mode.
+   - Also: accept the sis01/sis02 residue, or ask for a design change that adds a deeper server-checked beat
+     (a flag, a password lock whose secret is found mid-mission) on the path to each debrief.
+   Which listing policy the deployed sis01, sis02 and lab listings use decides how much (b) or (c) adds; the
+   integrating session should read it from Hacktivity before asking.
+
+Calls the integrating session can make without the owner (listed so nobody builds them by accident):
+- m06 relays: S9 gates them on "met Irina", a presence floor, because detaining her leaves no server record. The
+  stricter choice is a KO-only relay, which drops the detained route's relay (a design change for m06).
+- S11 door reachability: build after S1 to S3 land, or not.
+- S12 grants: build only on request.
 
 ## 7. Left
 
-- The `captured` evidence kind: how far the server bounds `addCapture` records. Needed only for CA or the lab's
+- The `captured` evidence kind: how far the server bounds `addCapture` records. Needed for CA and the lab's
   grab_creds.
-- Bluetooth locks: no live mission uses one, so there is no apply. If one is added, extend S9 with a device check.
-- m01 to m10 story-task score forgery beyond the `lockedTasks` ordering: S6 offers `completeRequires`, but no
-  campaign task is mapped to evidence yet.
-- `update_room` `add_item_to_room!` was not read in full; S7's KO-drop tests cover the path it writes.
+- Bluetooth locks: none in a live mission. If one is added, extend S10 with a device check.
+- m01 to m10 story-task scores: these missions conclude on flags, so their completion is sound, but their custom
+  tasks can still be posted for raw score. Option 3(b) would cover them if the owner wants it.
+- Task ordering (F4): not planned; see section 8.
+- `ScoreBreakdown::SERVER_CHECKED_TASK_TYPES` and `BROWSER_TRUSTED_LOCK_TYPES` (score_breakdown.rb:27, :32) disagree
+  with this plan: they count `npc_conversation` as server-checked, omit `enter_room`, and call rfid
+  browser-trusted although `rfid_lock_passes?` checks the server inventory. They drive Hacktivity's "verified"
+  and check-this figures. Out of scope; flag to whoever owns those figures.
+- `update_room` `add_item_to_room!` was not read in full; S8's KO-drop tests cover the path it writes.
 - The clone_card, wear, dispense, network/* and se/* endpoints were out of scope.
-- The sis02 hydrogen-alarm route has not been checked for whether `facility_evacuated` or `hydrogen_alarm` can
-  be set without the battery hall. S2 avoids depending on that room.
+- sis02's hydrogen-alarm route was not checked for whether it can set `facility_evacuated` without the battery
+  hall; S3 does not depend on that room.
+
+## 8. Considered and not planned
+
+**A server-side order guard for tasks (`serverChecks.lockedTasks`).** Refusing an untrusted completion, skip or
+unlock of a task whose aim is still locked was planned and is cut, for two reasons.
+1. It soft-locks honest players on reload. The client posts completions for tasks in locked aims
+   (objectives-manager.js `completeTask`, :793-797, returns early only for completed or completing). The lab's
+   manual tasks are completed by `onceOnly` mappings with no `game_loaded` backstop (`use_creds` on
+   `global_variable_changed:kp_signed_in`; `store_picked` on `door_unlocked` and on `kp_store_picked`), and the load
+   reconcile (`reconcileWithGameState`, :212-330) covers only collect, unlock and enter_room tasks. A sign-in before
+   the `authorise` aim completes would be refused and parked in an in-memory queue; a reload drops it, the mapping
+   never fires again, the keylogger aim never completes and the debrief never unlocks.
+2. It proves nothing. The scenario is served to the client, so a forger posts tasks in dependency order and gets
+   the same result. `/objectives/unlock` and `/skip` gates are ordering too.
+If ordering is ever wanted for its own sake, it must be a server-side deferral (accept the post, hold it in a
+bounded server-only list, complete it when the aim unlocks), so nothing depends on the client surviving a reload.
+It would still stop no forger.
+
+**Using unlocked rooms, met NPCs or held items from open containers as evidence.** Gap D makes each of them one or
+two POSTs away. Section 3's validator rules refuse them (rooms, objects) or flag them (npcMet, holding).
