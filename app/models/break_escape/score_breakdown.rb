@@ -30,7 +30,7 @@ module BreakEscape
     # Lock types whose unlock the server cannot check (validate_unlock trusts the
     # client for them). An unlock_room / unlock_object task on such a lock is
     # browser-trusted too. Key, lockpick, PIN, password and flag locks are checked.
-    BROWSER_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble rfid].freeze
+    BROWSER_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble].freeze
 
     POLICIES = %w[completion completion_objectives objectives awareness task_completion flags].freeze
 
@@ -298,7 +298,7 @@ module BreakEscape
     # The saved game's breakdown. See the module comment for the shape.
     #
     # Known limit: an unlock_room / unlock_object task counts as server-checked
-    # unless its lock is biometric, bluetooth, ble or rfid. A task on a key, PIN,
+    # unless its lock is biometric, bluetooth or ble (rfid is checked: rfid_lock_passes?). A task on a key, PIN,
     # password or flag lock can still be completed by another route the scenario
     # allows (an NPC unlock, a flag reward); player_state does not record which
     # method opened the lock, so that is not visible here.
