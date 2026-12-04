@@ -135,19 +135,20 @@ module BreakEscape
     # --- verified ------------------------------------------------------------
 
     test "verified counts server-checked task types and locks, and separates the browser-trusted ones" do
-      # Server-checked: t_vault (password lock), t_safe (pin lock), t_talk, t_items.
-      # Browser-trusted: t_custom, t_enter, t_lab (biometric lock), t_reader (rfid lock), t_end.
+      # Server-checked: t_vault (password lock), t_safe (pin lock), t_reader (rfid lock, checked by
+      # rfid_lock_passes?), t_talk, t_items.
+      # Browser-trusted: t_custom, t_enter, t_lab (biometric lock), t_end.
       b = new_game.score_breakdown
-      assert_equal 4, b[:verified][:total]
-      assert_equal 5, b[:verified][:trusted_total]
-      assert_equal %w[t_vault t_safe t_talk], b[:verified][:required_missing]
+      assert_equal 5, b[:verified][:total]
+      assert_equal 4, b[:verified][:trusted_total]
+      assert_equal %w[t_vault t_safe t_reader t_talk], b[:verified][:required_missing]
     end
 
     test "verified done counts completed server-checked tasks only" do
       game = new_game(tasks: done("t_vault", "t_items", "t_reader", "t_custom"))
       v = game.score_breakdown[:verified]
-      assert_equal 2, v[:done]
-      assert_equal 2, v[:trusted_done]
+      assert_equal 3, v[:done]
+      assert_equal 1, v[:trusted_done]
       assert_equal %w[t_safe t_talk], v[:required_missing]
     end
 
@@ -155,7 +156,7 @@ module BreakEscape
       scenario = SCENARIO.deep_dup
       scenario["rooms"] = {}
       v = new_game(scenario: scenario).score_breakdown[:verified]
-      assert_equal 6, v[:total] # t_lab and t_reader are no longer known to be browser-trusted
+      assert_equal 6, v[:total] # t_lab is no longer known to be browser-trusted
       assert_equal 3, v[:trusted_total]
     end
 
@@ -169,11 +170,11 @@ module BreakEscape
     end
 
     test "check_this: not set when the missing task is optional, skipped, or browser-trusted" do
-      game = new_game(tasks: done("t_vault", "t_safe", "t_talk")) # optional and browser-trusted tasks still open
+      game = new_game(tasks: done("t_vault", "t_safe", "t_reader", "t_talk")) # optional and browser-trusted tasks still open
       game.update!(mission_concluded_at: Time.current)
       assert_equal false, game.score_breakdown[:check_this]
 
-      skipped = new_game(tasks: done("t_vault", "t_talk").merge("t_safe" => { "status" => "skipped" }))
+      skipped = new_game(tasks: done("t_vault", "t_reader", "t_talk").merge("t_safe" => { "status" => "skipped" }))
       skipped.update!(mission_concluded_at: Time.current)
       assert_equal false, skipped.score_breakdown[:check_this]
     end
@@ -183,7 +184,7 @@ module BreakEscape
       scenario["objectives"] << { "aimId" => "a4", "title" => "A4", "status" => "active", "order" => 3, "optional" => true, "tasks" => [
         { "taskId" => "t_extra_vault", "title" => "Extra", "type" => "unlock_room", "targetRoom" => "vault", "status" => "active" }
       ] }
-      game = new_game(scenario: scenario, tasks: done("t_vault", "t_safe", "t_talk"))
+      game = new_game(scenario: scenario, tasks: done("t_vault", "t_safe", "t_reader", "t_talk"))
       game.update!(mission_concluded_at: Time.current)
       b = game.score_breakdown
       assert_equal 7, b[:objectives][:required_total]
@@ -313,6 +314,74 @@ module BreakEscape
       end
       assert_equal 100.0, progress.policy_score("awareness", pass_percent: 72)
       assert_equal 0.0, progress.policy_score("awareness", pass_percent: 73)
+    end
+
+    # --- server trust S2: pre-conclusion cap ----------------------------------
+
+    def gated_scenario
+      scenario = SCENARIO.deep_dup
+      aim = scenario["objectives"].find { |a| a["missionConclusion"] }
+      aim["concludeRequires"] = { "evidence" => { "roomUnlocked" => "vault" } }
+      scenario
+    end
+
+    def full_raw!(game)
+      game.update_columns(tasks_completed: 9, total_tasks: 9, objectives_completed: 4, total_aims: 4)
+    end
+
+    test "a conclusion-gated game caps at 99 before conclusion under every policy, single path" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      b = game.score_breakdown
+      assert_equal true, b[:conclusion_gated]
+      assert_in_delta 100.0, b[:raw_task_score], 0.001
+      %w[objectives completion completion_objectives task_completion].each do |policy|
+        assert_equal 99.0, game.policy_score(policy), policy
+      end
+      assert_equal 99.0, game.calculate_task_score
+      assert_equal 100.0, game.raw_task_score, "the raw figure itself is unchanged"
+    end
+
+    test "a conclusion-gated game caps at 99 before conclusion under every policy, bulk path" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      b = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      assert_equal true, b[:conclusion_gated]
+      %w[objectives completion completion_objectives].each do |policy|
+        assert_equal 99.0, Game.policy_score_for(b, policy), policy
+      end
+      assert_equal game.score_breakdown[:conclusion_gated], b[:conclusion_gated]
+    end
+
+    test "a conclusion-gated game scores 100 after an accepted conclusion, on both paths" do
+      game = new_game(scenario: gated_scenario)
+      full_raw!(game)
+      game.update!(mission_concluded_at: Time.current, status: "completed")
+      single = game.score_breakdown
+      bulk = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      [single, bulk].each do |b|
+        assert_equal false, b[:conclusion_gated]
+        %w[objectives completion completion_objectives].each do |policy|
+          assert_equal 100.0, Game.policy_score_for(b, policy), policy
+        end
+      end
+      %w[objectives completion completion_objectives task_completion].each do |policy|
+        assert_equal 100.0, game.policy_score(policy), policy
+      end
+    end
+
+    test "a game with no evidence key is not gated and its scores are unchanged" do
+      game = new_game
+      full_raw!(game)
+      single = game.score_breakdown
+      bulk = Game.score_breakdowns(Game.where(id: game.id))[game.id]
+      [single, bulk].each do |b|
+        assert_equal false, b[:conclusion_gated]
+        assert_in_delta 100.0, Game.policy_score_for(b, "objectives"), 0.001
+        assert_equal 99.0, Game.policy_score_for(b, "completion")
+      end
+      assert_in_delta 100.0, game.policy_score("objectives"), 0.001
+      assert_in_delta 100.0, game.calculate_task_score, 0.001
     end
 
     test "task_completion is calculate_task_score and objectives is raw_task_score" do
