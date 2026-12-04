@@ -6029,7 +6029,7 @@ module BreakEscape
       }
 
       # Process onComplete actions
-      process_task_completion(task)
+      process_task_completion(task, trusted: trusted)
 
       # skipsOnComplete: the story closes these tasks as this one completes (trusted skips, from
       # scenario_data only). Before the aim check, so the aim can complete with the gaps.
@@ -7606,7 +7606,7 @@ module BreakEscape
             task_state['status']      = 'completed'
             task_state['completedAt'] = Time.current.iso8601
             # process_task_completion expects aimId on the task hash
-            process_task_completion(task.merge('aimId' => aim_id))
+            process_task_completion(task.merge('aimId' => aim_id), trusted: true)
             check_aim_completion(aim_id)
             self.tasks_completed = (self.tasks_completed || 0) + 1 unless task_unscored?(task)
             completed_tasks << task_id
@@ -7778,7 +7778,9 @@ module BreakEscape
     end
 
     # Process task.onComplete actions
-    def process_task_completion(task)
+    # trusted: is required so every caller states it. A completion that came from a client POST
+    # is untrusted and may not write a server-owned global (S6); server paths pass true.
+    def process_task_completion(task, trusted:)
       return unless task['onComplete']
 
       if task['onComplete']['unlockTask']
@@ -7789,7 +7791,7 @@ module BreakEscape
         unlock_objective_aim!(task['onComplete']['unlockAim'])
       end
 
-      apply_task_set_globals!(task)
+      apply_task_set_globals!(task, trusted: trusted)
     end
 
     # task.onComplete.setGlobal, applied here as well as on the client
@@ -7797,7 +7799,7 @@ module BreakEscape
     # client's sync is lost (E3). The values come from the scenario, never the
     # request, and only for globals the scenario declares in globalVariables.
     # The caller saves.
-    def apply_task_set_globals!(task)
+    def apply_task_set_globals!(task, trusted:)
       set_global = task.dig('onComplete', 'setGlobal')
       return unless set_global.is_a?(Hash)
 
@@ -7809,6 +7811,10 @@ module BreakEscape
         name = name.to_s
         if imported_global?(name)
           Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is an imported (read-only) global; not applied"
+          next
+        end
+        if !trusted && server_owned_global_name?(name)
+          Rails.logger.warn "[BreakEscape] Task #{task['taskId']} onComplete.setGlobal '#{name}' is server-owned; not applied on an untrusted completion"
           next
         end
         unless declared.key?(name)
