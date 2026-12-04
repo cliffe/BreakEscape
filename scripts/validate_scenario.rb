@@ -4111,9 +4111,9 @@ def check_common_issues(json_data, valid_item_types = nil)
         note = if client_completable.any?
                  " #{client_completable.join(', ')}: client-completable; use concludeRequires.evidence to " \
                    'gate on a server record.'
-               else
+        else
                  ''
-               end
+        end
         issues << "⚠️ WARNING: #{aim_path} concludeRequires.tasksCompleted names non-flag task(s): " \
                   "#{story_gate_tasks.join(', ')}. A hard block should cover the large technical " \
                   "achievements only. Leave story tasks out of the gate: they are already scored " \
