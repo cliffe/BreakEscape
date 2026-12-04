@@ -530,6 +530,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             access: lockProps.access ?? connectedRoomData?.access ?? null,
             acceptsUIDOnly: lockProps.acceptsUIDOnly ?? connectedRoomData?.acceptsUIDOnly ?? null,
             keyPins: keyPinsArray,  // Include keyPins from scenario (supports both cases)
+            // E-NP: a warded key lock (pickable: false) is offered no pick; wardedMessage is the line shown
+            pickable: lockProps.pickable ?? connectedRoomData?.pickable ?? null,
+            wardedMessage: lockProps.wardedMessage ?? connectedRoomData?.wardedMessage ?? null,
             difficulty: lockProps.difficulty || connectedRoomData?.difficulty,  // Include difficulty from scenario
             isSideDoor: isSideDoor,  // Track if this is a side (E/W) door for animation purposes
             door_sign: connectedRoomData?.door_sign || null,

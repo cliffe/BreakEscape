@@ -1271,6 +1271,12 @@ module BreakEscape
           badge = @game.write_badge_swipe_denied!(target_type, target_id)
           @game.save! if badge&.stored?
         end
+        # E-NP: a lockpick at a warded lock (pickable: false) is refused with a line the client shows
+        warded = @game.warded_lockpick_refusal(target_type, target_id, method)
+        if warded
+          return render json: { success: false, reason: warded[:reason], message: warded[:message] }, status: :forbidden
+        end
+
         # Under a session the player holds at a PC that is off, or over a route that is down
         # (review R3 m1): say why, so the pad counts no attempt. Nil where that would tell the
         # player something new; those answer as any wrong code.
@@ -2035,9 +2041,9 @@ module BreakEscape
       render json: body, status: result[:status]
     end
 
-    # POST /games/:id/deduction/verdict { suspect, value, kind, source } (P10-S2, deduction plan §5.14)
+    # POST /games/:id/deduction/verdict { suspect, value, kind, source, profile } (P10-S2, deduction plan §5.14)
     def deduction_verdict
-      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source])
+      deduction_answer(:record_deduction_verdict!, %w[suspect value kind source profile])
     end
 
     # POST /games/:id/deduction/close { verdicts?, ko? } (P10-S2)

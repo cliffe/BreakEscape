@@ -2714,7 +2714,7 @@ module BreakEscape
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
-          %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint ambientSound ambientVolume
+          %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
              access acceptsUIDOnly cryptexConfig dustable dustHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
@@ -5281,6 +5281,42 @@ module BreakEscape
       end
     end
 
+    # E-NP: a key lock authored `pickable: false` (a "warded" lock) refuses a lockpick; only
+    # its key opens it. A key lock is lockType 'key' or a locked entry with no lockType. Other
+    # lock types never take a lockpick, so the flag means nothing there.
+    WARDED_REFUSAL_MESSAGE = 'This lock is too fine to pick.'.freeze
+
+    def warded_key_lock?(lock)
+      return false unless lock.is_a?(Hash) && lock['pickable'] == false && lock['locked']
+
+      lock['lockType'].blank? || lock['lockType'] == 'key'
+    end
+
+    # The refusal to send when a lockpick unlock is refused because the lock is warded, else nil.
+    # Judged on the scenario's own data, and only for a lock in force, so an invented id still
+    # answers as any other bad attempt.
+    def warded_lockpick_refusal(target_type, target_id, method)
+      return nil unless method.to_s == 'lockpick'
+
+      lock = target_type.to_s == 'door' ? room_data(target_id) : find_scenario_object(target_id)
+      return nil unless warded_key_lock?(lock)
+      # Review R4 m1 (as pin_cracker_feedback): an object never shown to the player (under a sign-in
+      # PC or profile with no session, behind a locked container, in an unpromoted route room)
+      # answers as an invented id, or a reason here would confirm a guessed id exists
+      if target_type.to_s != 'door'
+        return nil if unlock_scope_refused?(target_id) || object_in_unpromoted_route_room?(target_id)
+
+        located = login_scope_of(target_id)
+        return nil if located && !path_unlocked?(located[:path])
+
+        # R2-m1: nor one in an ordinary locked room the player has not opened (never served)
+        room = located&.[](:room_id)
+        return nil if room.present? && room_data(room).is_a?(Hash) && room_data(room)['locked'] && !room_unlocked?(room)
+      end
+
+      { reason: 'not_pickable', message: lock['wardedMessage'].presence || WARDED_REFUSAL_MESSAGE }
+    end
+
     # Unlock validation
     # card_ids: every card id the client holds, sent for an rfid lock with an access list
     # (access model 4.1); nil when the client sent none.
@@ -5330,7 +5366,8 @@ module BreakEscape
             # Server validates player has lockpick in inventory
             # Lockpick can bypass any key-based lock (the lockType check above
             # has already confirmed this is a key lock)
-            is_valid = has_lockpick_in_inventory?
+            # E-NP: a warded key lock (pickable: false) takes only its key
+            is_valid = !warded_key_lock?(room) && has_lockpick_in_inventory?
             Rails.logger.info "[BreakEscape] Lockpick validation result: #{is_valid}"
             is_valid
           when 'rfid'
@@ -5456,7 +5493,8 @@ module BreakEscape
             return result
           when 'lockpick'
             return true unless lock_in_force
-            result = has_lockpick_in_inventory?
+            # E-NP: a warded key lock (pickable: false) takes only its key
+            result = !warded_key_lock?(object) && has_lockpick_in_inventory?
             Rails.logger.info "[BreakEscape] Object lockpick validation result: #{result}"
             return result
           when 'rfid'

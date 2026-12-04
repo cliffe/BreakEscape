@@ -362,21 +362,49 @@ def terrace_sheet():
     return img
 
 
+def shade_band(op, y0, y1, f, x0=32, x1=288):
+    """Darken the floor rows y0-y1 (the wall's shadow on the flags), so a grey wall and a grey floor
+    stay distinguishable at the floor line (check_room_walls.py)."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            r, g, b, a = op[x, y]
+            op[x, y] = (*shade((r, g, b), f), a)
+
+
 def vestry_sheet():
     img = paint_floor(base_walls(VESTRY_WALLS), cold_flag_pixel, shadow=0.9)
     op = img.load()
+    shade_band(op, 64, 72, 1.22)
     paint_wear(op, (232, 70, 290, 112), strength=0.94)  # the arrival square stays plain
     return img
 
 
 def steps_sheet():
+    """The sea steps (10x10): a narrow wet stair (three tiles wide, treads every 12 px, each lower tread
+    darker) running south from the door ledge to a flagged landing at the water's edge. East of the
+    stair the sea comes in against a stone lip (an invisible collision in the builder keeps the player
+    on the stone). Wet patches where the brine runs off. No rugs, no ring, nothing ritual."""
     img = paint_floor(base_walls(STEPS_WALLS), wet_stone_pixel, shadow=0.88)
     op = img.load()
-    paint_runnel(op, [(40, 120), (96, 140), (150, 190), (210, 220), (270, 250)], w=4)
-    # the stair itself: treads running down the room (lighter nosing every 24 px)
-    for ty in range(160, 290, 24):
-        paint_line(op, 96, ty, 288, ty + 2, c=(150, 176, 172))
-        paint_line(op, 96, ty + 2, 288, ty + 4, c=(62, 84, 86))
+    shade_band(op, 64, 72, 1.22)
+    paint_box(op, (164, 128, 288, 296), lambda x, y: (14, 24, 34) if (x // 9 + y // 5) % 5 else (22, 38, 50))   # the sea
+    for y in range(130, 296, 11):                                       # a few ripples on the water
+        for x in range(170 + (y // 11) % 3 * 7, 286, 23):
+            paint_box(op, (x, y, x + 8, y + 1), lambda xx, yy: (58, 92, 110))
+    paint_box(op, (160, 126, 166, 296), lambda x, y: (150, 170, 166) if x < 163 else (44, 62, 66))             # the stone lip
+    paint_box(op, (60, 126, 64, 250), lambda x, y: (52, 70, 72))                                                 # the stair's west cheek
+    for i, ty in enumerate(range(128, 248, 12)):                        # treads, getting darker going down
+        k = 1.0 - 0.30 * i / 10
+        tread = (int(142 * k), int(166 * k), int(162 * k))
+        riser = (int(58 * k), int(78 * k), int(80 * k))
+        paint_box(op, (64, ty, 160, ty + 9), lambda x, y, c=tread: c if (x // 7 + y) % 9 else shade(c, 0.9))
+        paint_box(op, (64, ty + 9, 160, ty + 12), lambda x, y, c=riser: c)
+    paint_box(op, (60, 248, 206, 288), lambda x, y: (112, 128, 124) if (x // 18 + y // 14) % 2 else (104, 120, 116))  # the landing
+    paint_box(op, (60, 248, 206, 250), lambda x, y: (150, 168, 164))
+    paint_box(op, (204, 248, 208, 288), lambda x, y: (52, 70, 72))
+    for cx, cy, rx in ((46, 150, 9), (44, 210, 8), (120, 268, 22), (170, 274, 14)):   # wet patches: the brine runs off the stair
+        paint_stain(op, cx, cy, rx, 6, f=0.78)
+    paint_wear(op, (32, 64, 96, 120))
     return img
 
 

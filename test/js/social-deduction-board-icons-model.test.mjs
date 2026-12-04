@@ -611,3 +611,159 @@ test('the new strings: twenty overridable keys; the counting-praise defaults say
     assert.match(S0.pigeonholeUnfound, /the count settles it/);
     assert.equal(STR.fillString(S0.rowFull, { k: 3 }), 'Full: 3 of 3');
 });
+
+// ---------------------------------------------------------------- the Deduced stamp (ICON_BOARD_PLAN 11.8): read from cv.deduced, never computed
+
+// A guilty call settled by counting alone: found by a seeded search over fixture A (the evaluator proves it).
+function countCall() {
+    const facts = Object.keys(FX.A.intelFacts);
+    const rnd = rng(99);
+    for (let i = 0; i < 4000; i += 1) {
+        const h = randHeld(facts, rnd);
+        const ev = D.evaluateAll(h, FX.A.deduction, FX.A.intelFacts);
+        for (const s of FX.A.deduction.suspects) {
+            if (ev[s].status === 'guilty' && ev[s].decidedBy === 'count' && ev[s].matched && D.countLines(ev[s]).length) {
+                return { held: h, s: s.slice(A.length), ev: ev[s] };
+            }
+        }
+    }
+    return null;
+}
+const CC = countCall();
+const stampCv = (c, extra) => ({ outcomes: { [`${A}${c.s}`]: 'right_guilty' }, deduced: { [`${A}${c.s}`]: c.ev.matched }, ...(extra || {}) });
+
+test('Deduced model: the search finds a counted call (a count line exists in fixture A)', () => {
+    assert.ok(CC, 'a held set where a guilty call is decided by count with a matched profile');
+    assert.deepEqual(D.countLines(CC.ev).includes(CC.ev.matched), true);
+});
+
+test('Deduced model: cv.deduced stamps a live row, a closed (not live) row and a reload; none without it; never on another outcome', () => {
+    const sus = `${A}${CC.s}`;
+    // live row: the call's own answer is in lastVerdicts, the stamp comes from the case view
+    const live = build(FA, CC.held, { cv: stampCv(CC), opts: { lastVerdicts: lv('right_guilty', CC.s, CC.held) } });
+    assert.equal(row(live, sus).result.live, true);
+    assert.deepEqual(row(live, sus).result.deduced, { profile: CC.ev.matched });
+    // the close path / a reload: outcome from the case view, not live
+    const reload = build(FA, CC.held, { cv: stampCv(CC) });
+    assert.equal(row(reload, sus).result.live, false);
+    assert.deepEqual(row(reload, sus).result.deduced, { profile: CC.ev.matched });
+    // none without cv.deduced (an old save), and an empty map
+    assert.equal(row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' } } }), sus).result.deduced, undefined);
+    assert.equal(row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' }, deduced: {} } }), sus).result.deduced, undefined);
+    // a stamp for another outcome, or for a profile the case does not have, draws nothing
+    assert.equal(row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'wrong_guilty' }, deduced: { [sus]: CC.ev.matched } } }), sus).result.deduced, undefined);
+    assert.equal(row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' }, deduced: { [sus]: 'nope' } } }), sus).result.deduced, undefined);
+    // the model never computes it: the same held set with no stamp from the server has none
+    assert.equal(row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' } }, opts: { lastVerdicts: lv('right_guilty', CC.s, CC.held) } }), sus).result.deduced, undefined);
+});
+
+test('Deduced model: after a reload with a later find the strip stays pinned to the stamp\'s line, leaves held now', () => {
+    const sus = `${A}${CC.s}`;
+    const all = Object.keys(FX.A.intelFacts);
+    const later = build(FA, all, { cv: stampCv(CC) });
+    const r = row(later, sus).result;
+    assert.equal(r.line.profile, CC.ev.matched, 'pinned');
+    assert.equal(r.heldNow, true);
+    assert.ok(r.leaves.length > 0 && r.leaves.every((l) => l.value === 'T'), 'every leaf found by now');
+    assert.equal(r.deduced.profile, CC.ev.matched);
+});
+
+test('Deduced model: the gold outline comes from the stored call-time byCount when the stamp\'s profile is the stored first profile; else the leaves counted now', () => {
+    const sus = `${A}${CC.s}`;
+    const stored = { byCount: CC.ev.byCount, profiles: D.countLines(CC.ev), outcome: 'right_guilty' };
+    const withReveal = (rv) => (social) => { social.deduction.reveal = { suspects: { [sus]: rv } }; };
+    const fromStored = build(FA, CC.held, { cv: stampCv(CC), mutate: withReveal(stored) });
+    const lvs = row(fromStored, sus).result.leaves;
+    const want = lvs.map((l) => CC.ev.byCount.some((e) => (l.term.kind === 'marked' ? e.how === 'markedForced' : e.clue === l.term.clue)));
+    assert.deepEqual(lvs.map((l) => l.deduced === true), want, 'exactly the stored terms');
+    // stored byCount that names nothing outlines nothing, even if a leaf is counted now
+    const none = build(FA, CC.held, { cv: stampCv(CC), mutate: withReveal({ byCount: [], profiles: D.countLines(CC.ev) }) });
+    assert.ok(row(none, sus).result.leaves.every((l) => l.deduced === false));
+    // a stored first profile that is not the stamp's: fall back to the leaves counted now
+    const other = D.countLines(CC.ev).length > 1 ? D.countLines(CC.ev)[1] : 'elsewhere';
+    const fallback = build(FA, CC.held, { cv: stampCv(CC), mutate: withReveal({ byCount: [], profiles: [other] }) });
+    assert.deepEqual(row(fallback, sus).result.leaves.map((l) => l.deduced), row(fallback, sus).result.leaves.map((l) => l.byCount));
+    // before disclosure (no reveal at all): counted now
+    const before = build(FA, CC.held, { cv: stampCv(CC) });
+    assert.deepEqual(row(before, sus).result.leaves.map((l) => l.deduced), row(before, sus).result.leaves.map((l) => l.byCount));
+});
+
+test('Deduced model: two count lines and the pick is the second: the stamp and the strip follow the pick, the outline is counted now (the stored first profile is another)', () => {
+    const sus = `${A}${CC.s}`;
+    const twin = (d) => { d.profiles.push({ ...clone(d.profiles.find((p) => p.id === CC.ev.matched)), id: 'twin_line', label: 'Twin line' }); };
+    const f2 = iconify(FX.A, twin);
+    const cv = { outcomes: { [sus]: 'right_guilty' }, deduced: { [sus]: 'twin_line' } };
+    const stored = { byCount: CC.ev.byCount, profiles: [CC.ev.matched, 'twin_line'], outcome: 'right_guilty' };
+    const m = build(f2, CC.held, { cv, mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    const r = row(m, sus).result;
+    assert.deepEqual(r.deduced, { profile: 'twin_line' });
+    assert.equal(r.line.profile, 'twin_line', 'pinned to the pick, not the first count line');
+    assert.deepEqual(r.leaves.map((l) => l.deduced), r.leaves.map((l) => l.byCount), 'the stored trace is the first profile\'s, so the outline is what is counted now');
+    // the same call naming the first line still uses the stored trace
+    const first = build(f2, CC.held, { cv: { ...cv, deduced: { [sus]: CC.ev.matched } }, mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    assert.equal(row(first, sus).result.line.profile, CC.ev.matched);
+});
+
+test('Deduced model: a later find after disclosure: the outline is the stored call-time trace, not what the larger held set counts', () => {
+    const sus = `${A}${CC.s}`;
+    const all = Object.keys(FX.A.intelFacts);
+    const stored = { byCount: CC.ev.byCount, profiles: D.countLines(CC.ev), outcome: 'right_guilty' };
+    const m = build(FA, all, { cv: stampCv(CC), mutate: (social) => { social.deduction.reveal = { suspects: { [sus]: stored } }; } });
+    const r = row(m, sus).result;
+    assert.equal(r.heldNow, true);
+    assert.equal(r.line.profile, CC.ev.matched);
+    const want = r.leaves.map((l) => CC.ev.byCount.some((e) => (l.term.kind === 'marked' ? e.how === 'markedForced' : e.clue === l.term.clue)));
+    assert.deepEqual(r.leaves.map((l) => l.deduced === true), want, 'the stored terms, whatever is held now');
+    assert.ok(want.some(Boolean), 'something was counted at the call');
+});
+
+test('Deduced model: the strip without a stamp is unchanged; labels carry the stamp word; strings override it', () => {
+    const sus = `${A}${CC.s}`;
+    const plain = row(build(FA, CC.held, { cv: { outcomes: { [sus]: 'right_guilty' } } }), sus).result;
+    assert.ok(plain.leaves.every((l) => l.deduced === undefined), 'no outline without the stamp');
+    assert.equal(build(FA, CC.held).iconBoard.labels.deducedStamp, 'Deduced');
+    const f = iconify(FX.A, (d) => { d.strings = { deducedStamp: 'Worked out' }; });
+    assert.equal(build(f, CC.held).iconBoard.labels.deducedStamp, 'Worked out');
+});
+
+test('Deduced model: seeded random sets: a row never shows Fits and Deduced together', () => {
+    const facts = Object.keys(FX.A.intelFacts);
+    const rnd = rng(7);
+    let stamped = 0;
+    for (let i = 0; i < 300; i += 1) {
+        const h = randHeld(facts, rnd);
+        const ev = D.evaluateAll(h, FX.A.deduction, FX.A.intelFacts);
+        const g = {};
+        const outcomes = {};
+        const deduced = {};
+        const verdicts = {};
+        for (const s of FX.A.deduction.suspects) {
+            const lines = D.countLines(ev[s]);
+            if (ev[s].status === 'guilty') { outcomes[s] = 'right_guilty'; verdicts[s] = { value: 'guilty', kind: 'final' }; }
+            if (lines.length) deduced[s] = lines[0];
+            if (ev[s].matched) g[`ded_mark:${s}`] = JSON.stringify({ mark: 'guilty', profile: ev[s].matched });
+        }
+        const m = build(FA, h, { globals: g, cv: { outcomes, deduced, verdicts } });
+        for (const r of m.iconBoard.rows) {
+            if (r.result && r.result.deduced) stamped += 1;
+            assert.ok(!(r.fits && r.result && r.result.deduced), `${r.suspect} shows Fits and Deduced`);
+            assert.ok(!(r.fits && r.result), `${r.suspect} shows Fits beside a result`);
+        }
+    }
+    assert.ok(stamped > 0, 'some random set earned a stamp');
+});
+
+test('Deduced model: the debrief card reads the reveal slice (else the case view); none for another outcome', () => {
+    const sus = `${A}${CC.s}`;
+    const { social, globals } = pub(FA, CC.held, (so) => { so.deduction.reveal = { suspects: { [sus]: { outcome: 'right_guilty', deduced: { profile: CC.ev.matched, pick: null, profiles: [CC.ev.matched] } } } }; });
+    const cv = { verdicts: { [sus]: { value: 'guilty', kind: 'final' } }, disclosed: true, closed: true };
+    const card = (g) => M.buildDebriefModel(social, globals, { ...cv, ...(g || {}) }).cards.find((c) => c.id === sus);
+    assert.deepEqual(card().deduced, { profile: CC.ev.matched, label: FX.A.deduction.profiles.find((p) => p.id === CC.ev.matched).label });
+    // from the case view when the reveal slice has none
+    delete social.deduction.reveal.suspects[sus].deduced;
+    assert.equal(card().deduced, null);
+    assert.equal(card({ deduced: { [sus]: CC.ev.matched } }).deduced.profile, CC.ev.matched);
+    // a wrong or missed outcome never carries one
+    social.deduction.reveal.suspects[sus] = { outcome: 'wrong_guilty', deduced: { profile: CC.ev.matched } };
+    assert.equal(card().deduced, null);
+});
