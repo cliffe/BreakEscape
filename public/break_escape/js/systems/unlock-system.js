@@ -1390,6 +1390,8 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'pin':
             console.log('PIN CODE REQUESTED (server-side validation)');
+            // An authored lockedHint is shown inside the pad (startPinMinigame reads it from the
+            // lockable); the pad's refusal toasts never repeat it.
             // Pass null for required code - will be validated server-side
             startPinMinigame(lockable, type, null, (success, result) => {
                 if (success) {
@@ -1417,6 +1419,8 @@ export function handleUnlock(lockable, type, opts = {}) {
                 onRefused: emitDoorUnlockFailed
             };
 
+            // An authored lockedHint is shown inside the pad (startPasswordMinigame reads it from
+            // the lockable); the pad's refusal toasts never repeat it.
             // Pass null for required password - will be validated server-side
             startPasswordMinigame(lockable, type, null, (success, result) => {
                 if (success) {

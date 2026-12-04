@@ -63,5 +63,5 @@ test('wiring: both story paths pass each step note down to the speaker', () => {
     assert.match(src, /_presentOutput\(accumulatedMessages, accumulatedTags, lastResult, \{ tagsApplied: true, deliveries: accumulatedDeliveries \}\)/);
     assert.match(src, /_showStoryLine\(message, this\._scaledPause\(TYPING_DELAY_MS\), deliveries\?\.\[i\] \|\| null\)/);
     assert.match(src, /_showStoryLine\(message, this\._scaledPause\(TYPING_DELAY_MS\), accumulatedDeliveries\[i\] \|\| null\)/);
-    assert.match(src, /await this\._callVoice\?\.speak\(voice\.speakerId, voice\.text, [^\n]*\{ delivery \}\)/);
+    assert.match(src, /await this\._callVoice\?\.speak\(voice\.speakerId, voice\.text, [^\n]*\n\s*\{ delivery, onStart/);
 });

@@ -522,6 +522,17 @@ export class PasswordMinigame extends MinigameScene {
     // No Cancel: the X and Esc close it (UX slice 2a removed the password Cancel), see MinigameScene.keepsCancelButton
     static keepsCancelButton = false;
 
+    /** The authored lockedHint as a plain-text line (textContent) above the field; none when absent. */
+    addLockedHintLine(inputBox) {
+        if (!this.gameData?.lockedHint || !inputBox?.parentNode) return null;
+        const el = document.createElement('div');
+        el.className = 'password-locked-hint';
+        el.textContent = this.gameData.lockedHint;
+        inputBox.parentNode.insertBefore(el, inputBox);
+        this.lockedHintElement = el;
+        return el;
+    }
+
     constructor(container, params) {
         super(container, params);
         
@@ -529,6 +540,7 @@ export class PasswordMinigame extends MinigameScene {
         this.gameData = {
             password: params.password || '',
             passwordHint: params.passwordHint || '',
+            lockedHint: typeof params.lockedHint === 'string' ? params.lockedHint.trim() : '',
             showHint: params.showHint || false,
             showKeyboard: params.showKeyboard || false,
             maxAttempts: params.maxAttempts || 3,
@@ -1105,6 +1117,9 @@ export class PasswordMinigame extends MinigameScene {
         this.keyboardToggleBtn = document.getElementById('keyboard-toggle');
         this.attemptsDisplay = document.getElementById('attempts-display');
         this.passwordMessageEl = this.gameContainer.querySelector('#password-message');
+
+        // The authored lockedHint: a line above the field, from open to close (textContent only)
+        this.addLockedHintLine(this.gameContainer.querySelector('.password-input-container'));
 
         // Make the post-it note draggable (rendered via HTML template above)
         if (this.gameData.showPostit && this.gameData.postitNote) {

@@ -54,7 +54,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
   displayPhoneLine = () => ({}), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
-  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false,
+  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false, threadSpeaks = () => false,
   phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({});
@@ -333,7 +333,7 @@ test('p1b: pauses shrink so a whole batch (typing plus pauses) is about 15 s at 
 });
 
 test('p1c: the typewriter types by elapsed time, so late timers do not stretch a line', () => {
-    assert.ok(/Math\.floor\(\(Date\.now\(\) - startedAt\) \/ CHAR_DELAY\)/.test(uiSrc), 'ticks catch up to elapsed time');
+    assert.ok(/Math\.floor\(\(Date\.now\(\) - anchorAt\) \/ charDelay\)/.test(uiSrc), 'ticks catch up to elapsed time');
 });
 
 test('p2: the terminal hint says the reply options follow', () => {

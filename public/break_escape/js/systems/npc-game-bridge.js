@@ -425,9 +425,21 @@ export class NPCGameBridge {
       return result;
     } catch (error) {
       notDelivered = !delivered;
+      // A throw after the server accepted but before the splice above (a cosmetic call) would leave the
+      // delivered entry in itemsHeld; remove it here, by identity, so a later KO cannot drop a ghost copy.
+      if (delivered) {
+        try {
+          const at = npc.itemsHeld.indexOf(item);
+          if (at !== -1) npc.itemsHeld.splice(at, 1);
+        } catch (e) { /* npc.itemsHeld is gone with its NPC */ }
+      }
       const result = { success: delivered, error: error.message };
-      if (delivered) result.item = item, result.npcId = npcId;
-      else result.notDelivered = true;
+      if (delivered) {
+        result.item = item;
+        result.npcId = npcId;
+      } else {
+        result.notDelivered = true;
+      }
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
     } finally {

@@ -8160,7 +8160,7 @@ end
 # pickpocket); koDrop: true lets a KO drop it anyway. A bad spec is an ERROR (never met: the NPC never
 # gives it). A takeable world copy or start-kit copy of a gated item bypasses the gate: an ERROR, and
 # the pair stays (never remove it; raise it with the mission's owner).
-def check_npc_give_requires(json_data)
+def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir__))
   issues = []
   return issues unless json_data.is_a?(Hash) && json_data['rooms'].is_a?(Hash)
 
@@ -8174,6 +8174,7 @@ def check_npc_give_requires(json_data)
     end
   end
   issues.concat(npc_give_requires_misplaced(json_data))
+  issues.concat(npc_gated_give_knot_issues(json_data, repo_root))
   return issues if entries.empty?
 
   owned = scenario_server_owned_globals(json_data)
@@ -8267,6 +8268,89 @@ def check_npc_give_requires(json_data)
       end
       flag.call(copy[:item], "#{kind} (#{copy[:at]})",
                 'so it hands the item over without this gate. Keep the pair; resolve it with the mission owner.')
+    end
+  end
+  issues
+end
+
+# S8 engine gap (m5, SERVER_TRUST_FIX_PLAN.md S8 notes): a gated #give_item shows its line only after the
+# server answers when it sits in a choice reply or an event knot, but a tag in the leading output of the knot a
+# conversation opens at (the NPC's currentKnot, or a knot that output diverts straight into, such as a hub) can run
+# as a preloaded opening, where the engine types the line before the server answers. A refusal then leaves
+# "Here it is" on screen with no item. Warn when such a tag is in (a) the opening set, unless an eventMapping
+# targets the knot, (b) any knot that owns choices (a reopen re-runs it), or (c) an eventMapping targetKnot knot
+# when the start knot shows no text first (the preload can land there). Engine fix not built: no shipped knot
+# does this (relay knots own no choices and sit behind a visible opening).
+def npc_gated_give_knot_issues(json_data, repo_root)
+  issues = []
+  BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
+    npc = entry[:npc]
+    gated = Array(npc['itemsHeld']).grep(Hash).select { |h| h['giveRequires'] }
+    next if gated.empty? || !npc['storyPath'].is_a?(String)
+
+    ink_path = File.join(repo_root, npc['storyPath'].sub(/\.json\z/, '.ink'))
+    next unless File.file?(ink_path)
+
+    # knot => { tags: [[line_no, type, id]], diverts: [knot] } for the output before its first choice
+    knots = {}
+    knot = nil
+    leading = false
+    File.readlines(ink_path).each_with_index do |raw, i|
+      line = raw.sub(%r{//.*}, '').strip
+      if line.match?(/\A={2,}/) && (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/))
+        knot = m[1]
+        knots[knot] = { tags: [], diverts: [], text: 0, choices: false }
+        leading = true
+        next
+      end
+      next unless knot
+
+      if line.match?(/\A[*+]/)
+        leading = false
+        knots[knot][:choices] = true
+      end
+      next unless leading
+
+      knots[knot][:text] += 1 if line.match?(/\A[^#~{}<>\-=*+]/) && !line.match?(/\A(?:VAR|CONST|INCLUDE|LIST|EXTERNAL)\b/)
+
+      if (t = line.match(/#give_item:(\w+)(?::(\w+))?/))
+        knots[knot][:tags] << [i + 1, t[1], t[2]]
+      end
+      knots[knot][:diverts] << line[/->\s*(\w+)/, 1] if line.match?(/->\s*\w+/)
+    end
+
+    start = npc['currentKnot'].to_s.empty? ? 'start' : npc['currentKnot']
+    opening = Set.new
+    queue = [start]
+    until queue.empty?
+      k = queue.shift
+      next if opening.include?(k) || !knots.key?(k)
+
+      opening << k
+      queue.concat(knots[k][:diverts].compact)
+    end
+    event_knots = Array(npc['eventMappings']).grep(Hash).map { |m| m['targetKnot'] }.compact
+    # An event knot can preload as the first thing a contact with no history shows (the engine's preload reads
+    # npc.currentKnot, which a top-level targetKnot moves). That is safe only when the start knot already has
+    # text the player sees first (in the start knot or one it diverts into), which writes the history row and blocks
+    # the preload.
+    visible_opening = opening.any? { |k| knots[k][:text].positive? }
+    # A knot that owns choices can be the one a reopen re-runs (_presentReopened), whichever way it was reached.
+    choice_knots = knots.select { |_, v| v[:choices] }.keys
+    reasons = {}
+    (opening - event_knots).each { |k| reasons[k] ||= "which a conversation can open at (the start knot '#{start}' or a knot it diverts into) and no eventMapping targets" }
+    choice_knots.each { |k| reasons[k] ||= 'which owns choices, so a reopen after a global changes can re-run it' }
+    event_knots.each { |k| reasons[k] ||= "which an eventMapping targetKnot moves '#{npc['id']}' to, and the start knot '#{start}' and the knots it diverts into show no text first, so it can preload as the opening" } unless visible_opening
+    reasons.each do |k, why|
+      next unless knots.key?(k)
+
+      knots[k][:tags].each do |line_no, type, id|
+        next unless gated.any? { |h| h['type'] == type && (id.nil? || h['id'] == id) }
+
+        issues << "⚠️ WARNING: #{File.basename(ink_path)} line #{line_no}: gated give_item '#{type}#{id ? ":#{id}" : ''}' (#{npc['id']}) is in the " \
+                  "leading output of knot '#{k}', #{why}. The line can show before the server answers and read as delivered after a refusal. " \
+                  'Put the tag in a choice reply or an event knot behind a visible opening.'
+      end
     end
   end
   issues
@@ -10386,7 +10470,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_npc_unlock_requires') { check_npc_unlock_requires(json_data) }
   run.call('check_biometric_requires_sample') { check_biometric_requires_sample(json_data) }
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
-  run.call('check_npc_give_requires') { check_npc_give_requires(json_data) }
+  run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
