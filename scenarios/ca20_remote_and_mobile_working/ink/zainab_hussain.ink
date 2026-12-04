@@ -36,6 +36,8 @@ VAR ca20_trap_done = false
 VAR ca20_cafe_open = false
 VAR ca20_cafe_done = false
 VAR ca20_wifi_pick = "" // Synced scenario global
+VAR ca20_call_pick = "" // Synced scenario global
+VAR ca20_laptop_pick = "" // Synced scenario global
 
 === start ===
 // First talk, or a restart after a reload: the same routing as the hub's
@@ -64,14 +66,21 @@ VAR ca20_wifi_pick = "" // Synced scenario global
             { kit_caught:
                 Zainab Hussain: You treated the lookalike network as the trap it was, so no work password ever reached their page.
             - else:
-                { ca20_wifi_pick == "sign_in_fake":
-                    Zainab Hussain: You picked out the page that wanted your work password in the sort. In the café you'd already typed yours into one, so that's the one to remember.
+                { ca20_wifi_pick == "sign_in_fake" || ca20_wifi_pick == "sign_in_planted":
+                    Zainab Hussain: You picked out the page that wanted your work password in the sort. In the café you'd already signed in to one, so that's the one to remember.
                 - else:
                     Zainab Hussain: You stopped the one that counted, the page after your work password, before it opened the account.
                 }
             }
         - else:
             Zainab Hussain: Working on the move is the job, but a password typed on a lookalike network is an account someone can use from another town.
+        }
+        { ca20_call_pick == "read_it_out" || ca20_laptop_pick == "leave_it":
+            Zainab Hussain: In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and say you'll ring back.
+        - else:
+            { ca20_call_pick == "call_back" && ca20_laptop_pick == "take_it":
+                Zainab Hussain: And in the café you locked up and kept the code to yourself. That's the habit.
+            }
         }
         Zainab Hussain: Treat a network named like the venue's as a trap, and ring in the moment a device goes missing. Reported fast, it's locked in minutes.
         ~ kit_ca20_host_said = true
@@ -104,7 +113,7 @@ Zainab Hussain: Scan first. Then copy the one the regulars already trust. #deliv
 -> trap_choices
 
 === trap_again ===
-Zainab Hussain: The plant by the window. Nobody looks at it till lunch. #delivery: a quick reminder, amused
+Zainab Hussain: The big leafy plant by the window, on the east side past the tables. Nobody looks at it till lunch. #delivery: a quick reminder, amused
 -> trap_choices
 
 === trap_choices ===

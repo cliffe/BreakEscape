@@ -1,0 +1,22 @@
+# ca20 regate2 handover (stopped at context guard, ~150k)
+Worktree b-ca20-regate2, branch fix/ca20-regate2 from main 5212fe272e. Nothing tested live yet, no merge of main, no suites.
+
+## Done (committed in the "ca20 regate2: edits" commit)
+scenario.json.erb:
+- cafe_wifi beat: new option sign_in_planted; flipMontageByChoice lines for sign_in_fake (skip path: "a copy, run from a box in the window plant ... would have gone to whoever runs that box"), sign_in_planted ("the copy you set up ... your own trap"), venue_or_hotspot reworded; flipMontageUnplayed cafe_wifi reworded. No "typed" claims: the portal boxes are inert and "Sign in" fills canned text (wifi-panel-minigame.js fillBoxes), so finding 5 is by design; copy now says "signed in".
+- Zainab mapping ~l.861 sign_in_fake only when !ca20_twin_guest; NEW appended Zainab mappings (last): sign_in_planted when twin_guest, unlockAim cafe_morning_aim on cafe_open, completeTask cafe_morning_task on cafe_done.
+- New aim cafe_morning_aim (locked, order 1, optional task cafe_morning_task) = the café pointer in the task panel.
+- ca20_laptop_pick no longer set by mapping (l.865 now sets new global ca20_laptop_left_lit, declared). Kofi (cafe_barista) NEW appended mappings: workstation_owner_left:player_laptop (unlocked, cafe open, pick '') -> person-chat knot laptop_open; ca20_call_due -> bark "Is that your phone going, love?" (ring cue).
+- worldBeatCafeWaiting names laptop at window table, Kofi at counter, phone. Kit item observations and plant_the_box title name the tall leafy east-side window plant, not the fig by the door.
+ink: cafe_barista.ink knot laptop_open (Lock the screen before I queue / It's two minutes. Leave it; sets ca20_laptop_pick, set_global player_laptop_screen_locked); zainab_hussain.ink: closer "you'd already signed in to one" for sign_in_fake or sign_in_planted, new conditional line (read_it_out or leave_it: "In the café, a code read out loud or a screen left lit is as good as handed over. Lock up, and say you'll ring back." ; both safe: "And in the café you locked up and kept the code to yourself. That's the habit."), trap_again line now "The big leafy plant by the window, on the east side past the tables. Nobody looks at it till lunch." Both ink compiled.
+Validator --strict-social on ca20: 0 errors, 22 warnings (not compared to main baseline).
+
+## NEW VOICED LINES needing npc-dialog-review then TTS (ca20 only, tts:wasted 0, orphans to tmp/delete/)
+Kofi: "That your laptop on the window table, love? The screen's still lit." ; "Sensible. Queue's this way." ; "Your call. Queue's this way." ; bark "Is that your phone going, love?"
+Zainab: reworded sign_in closer; the two new conditional lines; trap_again line (old clip orphaned).
+
+## Open / not done
+- PLANTING verdict: SIS01 dir b-ca-readiness/tmp/handover/ca0/readiness/ca20_plant_check/ had only an empty shots/ at 08:49. Static read: the window plant (cafe_window_plant, hidingSpot true, pos 7.6,6.6) should be a spot per plant-hiding.js _spotInfo/spotsFor; the persona only tried the Planter and foosball plant (neither a spot, by design), so the likely root cause is discoverability, not a dispatch bug. UNPROVEN: needs a real click/E on the window plant live (check Yusuf at 7.1,6.3 does not block it; he only appears after cafe_open). If it fails, diagnose interactions.js ~l.1027 and plant-hiding claims().
+- Objective toast "The attacker's morning" still fires on skip (engine: skipped tasks complete the aim); left as an engine note for CA0.
+- Not done: ring_audio (keyless harness has no sound; ringtone exists in phone-ringer-dom.js, untilAnswered already set; Kofi bark added instead), merge main, test_proof5 (twin untouched, no fragment change needed), test-js, rails tests, drift check, ink routes (scripts/ink_runtime_check/ca20_routes / tools/run-ink-routes.sh, new routes should cover laptop_open and both closer branches), graphs (ca20 graphs regenerated and committed; check git status for other scenarios), live proof + shots in tmp/handover/ca0/build/ca20_regate2/proof/ (plant confirm, laptop_open choice, debrief skip + planted paths, Zainab variants), TTS.
+- Risks to check live: person-chat auto-opening mid-walk from workstation_owner_left; #set_global player_laptop_screen_locked really shows the lock; Kofi ink var ca20_laptop_pick syncs to the scenario global; debrief shows sign_in_planted label; cafe_morning_aim unlock shows in the panel.

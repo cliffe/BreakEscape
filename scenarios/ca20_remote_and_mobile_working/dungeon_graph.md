@@ -8,20 +8,20 @@ Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high stree
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (1 optional) |
+| Story aims | 3 |
+| Total tasks | 3 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 7 / 6 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode world beat → Your morning at BeanBarrow**
 
 ## How to Read These Diagrams
 
@@ -112,10 +112,14 @@ flowchart TD
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_attacker_morning_aim{{"The attacker's morning"}}
+  aim_cafe_morning_aim{{"Your morning at BeanBarrow"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  story_episode_world_beat>"episode world beat"]
 
+  story_episode_world_beat -.->|unlockAim| aim_cafe_morning_aim
 
   class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_morning_aim,story_episode_world_beat critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -151,7 +155,9 @@ flowchart TD
   training_room("Training Room")
   cafe_porch("BeanBarrow porch")
   aim_attacker_morning_aim{{"The attacker's morning"}}
+  aim_cafe_morning_aim{{"Your morning at BeanBarrow"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
+  story_episode_world_beat>"episode world beat"]
 
   cafe --> wifiap_cafe_guest_ap
   wifiap_cafe_guest_ap --> net_beanbarrow_guest
@@ -159,10 +165,12 @@ flowchart TD
   wifiap_cafe_copy_ap --> net_beanbarrow_copy
   training_room --> cafe
   cafe --> cafe_porch
+  story_episode_world_beat -.->|unlockAim| aim_cafe_morning_aim
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
   class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_cafe_morning_aim,story_episode_world_beat critical
   class node_start start
 ```
 
