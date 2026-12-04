@@ -772,7 +772,7 @@ Sending what's missing. Check your kit.
 }
 {has_notes and not server_password_obtained:
     #give_item:notes:relayed_server_password_note
-    The server-room password.
+    The server-room password note.
 }
 {has_keycard and torres_suspected and not office_card_obtained:
     #give_item:keycard:relayed_torres_office_card

@@ -123,7 +123,7 @@ VAR hint_guard_hostile_given = false
     -> DONE
 // Server trust S9: the relay copy is gated on Sterling's KO record on the server. If that refused
 // (or the page reloaded before the give landed) the item is still held, so ask again from here.
-+ {victoria_ko and not victoria_card_cloned and not relay_card_received and has_keycard} [Her card never reached my kit. Can you send it again?]
++ {victoria_ko and not victoria_card_cloned and not relay_card_received and has_keycard} [Sterling's card never reached my kit. Can you send it again?]
     -> resend_ko_card
 // Pass 5 (P3-19): the four calls now arrive as texts the player clicks; a missed or
 // dismissed text would lose the call for good, so the hub offers it again (m02 pattern).

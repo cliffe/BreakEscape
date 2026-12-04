@@ -627,7 +627,6 @@ Relay's down. I've pulled her Level 2 number off the reader logs and pushed you 
 // problem again), so the re-ask is hidden by a synced "relay just sent" latch. It is a scenario global, so it
 // survives reopen, event calls and reload, and a room_entered mapping clears it once the give has landed or failed.
 #set_global:relay_card_sent:true
-~ relay_card_sent = true
 -> support_hub
 
 // Server trust S9: a re-ask when the first give was refused or lost. One short new line.
@@ -641,7 +640,6 @@ Relay's down. I've pulled her Level 2 number off the reader logs and pushed you 
 #give_item:keycard:relayed_workshop_keycard
 Sending the copy again. Check your kit.
 #set_global:relay_card_sent:true
-~ relay_card_sent = true
 -> support_hub
 
 // ===========================================
@@ -1071,8 +1069,10 @@ Last stretch. Anyone still standing with him goes down first.
     {
     - relay_card_cloned or relay_card_received:
         You've got Relay's. Use it on the workshop door.
-    - operative_relay_defeated:
+    - operative_relay_defeated and not relay_card_sent:
         Relay's card fell where she did. If it isn't in your kit, ask me for the copy.
+    - operative_relay_defeated:
+        Relay's card fell where she did. If it isn't in your kit, change room and ask me again.
     - else:
         Relay carries one. She walks Hall 2, and Hall 2 opens on any Level 1 card.
     }

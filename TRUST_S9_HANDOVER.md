@@ -57,3 +57,21 @@ resend choice showed, gave the office card (200); the open chat kept the choice 
   m04 latch is a synced global cleared by an appended room_entered mapping, JS test test/js/phone-relay-reask.test.mjs,
   main merged. Live: m03 PASS, m06 exec badge partial (see tmp/handover/ac0/reviews/S9_LIVE.md "Round 2 Sonnet recheck").
 - Open: full-suite results are in the final report; deploy note for in-flight m06 games.
+
+## Round 3 and round 4 changes (review fixes, 4 Dec)
+- R3: m03 report_progress tests the refused-give case (has_keycard and not relay_card_received) before the sent/received
+  case; route r44 covers the refused give and the landed pickup. m04 report_progress says "You've got Relay's" only when
+  cloned or received. The m03 "in your kit" line is 25 words or fewer. `VAR mission_phase` removed from the m03 phone ink.
+- R3 n5 accepted: for a refused give the m04 relay_card_sent latch outlives the room until the next room_entered mapping
+  clears it. The hub hides the re-ask in that window, so the progress line now says "change room and ask me again".
+- R4 m1: m04 report_progress split on relay_card_sent (latch clear: "ask me for the copy"; latch set: "change room and
+  ask me again").
+- R4 m2: route m04 r45 covers all four states of those lines; it fails (4 checks) against the previous JSON.
+- R4 nits: r34 no longer sets mission_phase (r36 keeps it, it models the same-KO phase move). The m04 relay knots keep the
+  `#set_global:relay_card_sent:true` tag only; the engine mirrors it into the story variable (mirrorSetGlobalTags), so
+  the duplicate `~ relay_card_sent = true` is gone.
+- Dialogue review R2: m03 re-ask choice now names "Sterling's card"; m05 HaX line is "The server-room password note."
+- Still open, not part of this pass: R3 m2 (in-flight double give, fixed on S8) and R3 m3 (live proof of the m04
+  room_entered latch).
+- New or changed spoken HaX lines, unvoiced: m04 "Relay's card fell where she did. If it isn't in your kit, change room and
+  ask me again."; m05 "The server-room password note.".
