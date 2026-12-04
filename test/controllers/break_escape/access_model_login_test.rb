@@ -578,7 +578,11 @@ module BreakEscape
     test 'login_accounts refuses an unreachable PC' do
       build
       get login_accounts_game_url(@game), params: { pc_id: 'vault_pc' }
-      assert_response :forbidden
+      # S4b R3 m2: answered as an invented id is, so the PC is not shown to exist
+      assert_response :not_found
+      body = response.body
+      get login_accounts_game_url(@game), params: { pc_id: 'no_such_pc' }
+      assert_equal body.sub('vault_pc', 'X'), response.body.sub('no_such_pc', 'X')
     end
 
     # ---- tasks -----------------------------------------------------------------------
