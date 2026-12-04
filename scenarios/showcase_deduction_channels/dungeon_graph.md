@@ -6,7 +6,7 @@ A second Brightwater Optics design file has leaked from the design office. HR's 
 
 This week is also the design team's quarterly phishing-awareness test, and HR wants you to run it. It is in Brightwater's staff policy and calendar: one email to the whole team list, nobody singled out, and everyone told the same day. Dr Hale-Okoro will take you through the signed rules of engagement first. Nothing is sent before they are signed.
 
-Leak: Opened the pack on an unmanaged phone, and sent design files outside.
+Leak: Uses a phone outside device management, and sent design files outside.
 
 Anyone you refer will be interviewed. Anyone you don't is cleared.
 

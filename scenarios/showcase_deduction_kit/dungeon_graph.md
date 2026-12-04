@@ -4,7 +4,7 @@
 
 A prototype lens design from Brightwater Optics turned up for sale. SAFETYNET believes ENTROPY has been buying help from inside Brightwater. The client has signed an authorised physical test, and HaX has the scope.
 
-In scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge, with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope unless logged: forcing any lock. Cutting a network port needs the client's two sign-offs.
+In scope: the security desk, the office, the finance stores and the clean room; cloning the night guard's badge, with the client's consent (Sam Tully has been briefed); the facilities key safe. Out of scope: forcing any lock. Blocking anyone's devices from the lab Wi-Fi needs the client's two sign-offs.
 
 Access: Someone who went into the clean room after hours and was paid from the outside wallet.
 
@@ -297,10 +297,10 @@ flowchart TD
   rc_npc_night_cleaner_19("Night cleaner")
   rc_sc5_net_log_20{"Network log"}
   rc_sc5_forensics_21{"Forensic platform"}
-  rc_sc5_port_map_sc5_tech_22{"Patch panel, desk 2F-11"}
-  rc_sc5_port_map_sc5_facilities_23{"Patch panel, desk 2F-12"}
-  rc_sc5_port_map_sc5_finance_24{"Patch panel, desk 2F-14"}
-  rc_sc5_port_map_sc5_contractor_25{"Patch panel, desk 2F-15"}
+  rc_sc5_port_map_sc5_tech_22{"Wi-Fi access list, desk 2F-11"}
+  rc_sc5_port_map_sc5_facilities_23{"Wi-Fi access list, desk 2F-12"}
+  rc_sc5_port_map_sc5_finance_24{"Wi-Fi access list, desk 2F-14"}
+  rc_sc5_port_map_sc5_contractor_25{"Wi-Fi access list, desk 2F-15"}
 
   sc5_security --> sc5_office
   sc5_security --> sc5_stores

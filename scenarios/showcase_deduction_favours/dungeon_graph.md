@@ -6,8 +6,6 @@ ENTROPY is running a dead drop through Quayside Works, a co-working space on the
 
 Collector: Sits near the post shelf, posts as the drop handle, and signed for the drop parcel.
 
-Members will ask you for small favours. Don't do favours for anyone you haven't cleared.
-
 Make the call on HaX's laptop in the meeting pod. Mark every member first: the call is final, and HaX acts on every name.
 
 ## Scenario Statistics
@@ -20,7 +18,7 @@ Make the call on HaX's laptop in the meeting pod. Mark every member first: the c
 | Physical locks | 4 |
 | AND-gate convergences | 0 |
 | Rooms | 4 |
-| Puzzle graph nodes / edges | 8 / 5 |
+| Puzzle graph nodes / edges | 9 / 6 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -81,6 +79,7 @@ flowchart TD
   sc3_it_cupboard("IT cupboard: staff only")
   lock_sc3_reception_drawer["Reception drawer<br/>Key lock"]
   lock_sc3_corner_pedestal["Corner desk pedestal<br/>Key lock"]
+  grant_sc3_it_pass{"Temporary IT pass<br/>(granted)"}
   sc3_floor("Open-plan floor")
   sc3_pod("Meeting pod")
 
@@ -88,10 +87,12 @@ flowchart TD
   door_sc3_it_cupboard --> sc3_it_cupboard
   sc3_floor --> lock_sc3_reception_drawer
   sc3_floor --> lock_sc3_corner_pedestal
+  sc3_floor -.->|sc3_cupboard_tried| grant_sc3_it_pass
   sc3_floor --> sc3_pod
 
   class door_sc3_lockers,door_sc3_it_cupboard,lock_sc3_reception_drawer,lock_sc3_corner_pedestal lock
   class sc3_lockers,sc3_it_cupboard,sc3_floor,sc3_pod room
+  class grant_sc3_it_pass item
   class node_start start
 ```
 
@@ -154,6 +155,7 @@ flowchart TD
   sc3_it_cupboard("IT cupboard: staff only")
   lock_sc3_reception_drawer["Reception drawer<br/>Key lock"]
   lock_sc3_corner_pedestal["Corner desk pedestal<br/>Key lock"]
+  grant_sc3_it_pass{"Temporary IT pass<br/>(granted)"}
   sc3_floor("Open-plan floor")
   sc3_pod("Meeting pod")
   aim_sc3_case{{"Hot Desk"}}
@@ -162,10 +164,12 @@ flowchart TD
   door_sc3_it_cupboard --> sc3_it_cupboard
   sc3_floor --> lock_sc3_reception_drawer
   sc3_floor --> lock_sc3_corner_pedestal
+  sc3_floor -.->|sc3_cupboard_tried| grant_sc3_it_pass
   sc3_floor --> sc3_pod
 
   class door_sc3_lockers,door_sc3_it_cupboard,lock_sc3_reception_drawer,lock_sc3_corner_pedestal lock
   class sc3_lockers,sc3_it_cupboard,sc3_floor,sc3_pod room
+  class grant_sc3_it_pass item
   class aim_sc3_case aim
   class node_start start
 ```
@@ -247,18 +251,19 @@ flowchart TD
   rc_sc3_corner_pedestal_7[["Corner desk pedestal"]]
   rc_sc3_lunt_scanner_8{"Handheld scanner, docked"}
   rc_npc_wren_halloway_9("Wren Halloway")
-  rc_sc3_guest_card_10{"Guest card"}
-  rc_npc_dario_pike_11("Dario Pike")
-  rc_npc_mabel_osei_12("Mabel Osei")
-  rc_npc_ezra_lunt_13("Ezra Lunt")
+  rc_npc_dario_pike_10("Dario Pike")
+  rc_npc_mabel_osei_11("Mabel Osei")
+  rc_npc_ezra_lunt_12("Ezra Lunt")
+  rc_sc3_pedestal_key_13{"Ezra's pedestal key"}
   rc_npc_hax_14("HaX")
   rc_sc3_case_file_15{"HaX's laptop"}
   rc_sc3_locker_3_16[["Locker 3"]]
-  rc_sc3_charger_box_17{"Taped box"}
+  rc_sc3_charger_box_17{"Charger box"}
   rc_sc3_lost_property_18[["Lost property box"]]
   rc_sc3_spare_keycard_19{"Spare keycard"}
   rc_sc3_admin_console_20{"Forum admin console"}
   rc_sc3_master_key_21{"Master key"}
+  rc_grant_sc3_it_pass_22{"Temporary IT pass<br/>(granted)"}
 
   sc3_floor --> sc3_pod
   sc3_floor --> sc3_lockers
@@ -272,10 +277,10 @@ flowchart TD
   sc3_floor --> rc_sc3_corner_pedestal_7
   rc_sc3_corner_pedestal_7 --> rc_sc3_lunt_scanner_8
   sc3_floor --> rc_npc_wren_halloway_9
-  rc_npc_wren_halloway_9 --> rc_sc3_guest_card_10
-  sc3_floor --> rc_npc_dario_pike_11
-  sc3_floor --> rc_npc_mabel_osei_12
-  sc3_floor --> rc_npc_ezra_lunt_13
+  sc3_floor --> rc_npc_dario_pike_10
+  sc3_floor --> rc_npc_mabel_osei_11
+  sc3_floor --> rc_npc_ezra_lunt_12
+  rc_npc_ezra_lunt_12 --> rc_sc3_pedestal_key_13
   sc3_floor --> rc_npc_hax_14
   sc3_pod --> rc_sc3_case_file_15
   sc3_lockers --> rc_sc3_locker_3_16
@@ -284,11 +289,12 @@ flowchart TD
   rc_sc3_lost_property_18 --> rc_sc3_spare_keycard_19
   sc3_it_cupboard --> rc_sc3_admin_console_20
   sc3_it_cupboard --> rc_sc3_master_key_21
+  sc3_floor -.-> rc_grant_sc3_it_pass_22
 
   class sc3_floor,sc3_pod room
   class sc3_lockers,sc3_it_cupboard lock
-  class rc_sc3_floor_plan_1,rc_sc3_noticeboard_2,rc_sc3_members_pc_3,rc_sc3_parcel_book_5,rc_sc3_post_shelf_6,rc_sc3_lunt_scanner_8,rc_sc3_guest_card_10,rc_sc3_case_file_15,rc_sc3_charger_box_17,rc_sc3_spare_keycard_19,rc_sc3_admin_console_20,rc_sc3_master_key_21 item
+  class rc_sc3_floor_plan_1,rc_sc3_noticeboard_2,rc_sc3_members_pc_3,rc_sc3_parcel_book_5,rc_sc3_post_shelf_6,rc_sc3_lunt_scanner_8,rc_sc3_pedestal_key_13,rc_sc3_case_file_15,rc_sc3_charger_box_17,rc_sc3_spare_keycard_19,rc_sc3_admin_console_20,rc_sc3_master_key_21,rc_grant_sc3_it_pass_22 item
   class rc_sc3_reception_drawer_4,rc_sc3_corner_pedestal_7,rc_sc3_locker_3_16,rc_sc3_lost_property_18 container
-  class rc_npc_wren_halloway_9,rc_npc_dario_pike_11,rc_npc_mabel_osei_12,rc_npc_ezra_lunt_13,rc_npc_hax_14 npc
+  class rc_npc_wren_halloway_9,rc_npc_dario_pike_10,rc_npc_mabel_osei_11,rc_npc_ezra_lunt_12,rc_npc_hax_14 npc
   class node_start start
 ```
