@@ -174,7 +174,7 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
         const card = this.card;
         card.textContent = '';
         this.phase = 'reveal';
-        const better = own.mark !== 'shut' && approved ? this._str('better').split('{label}').join(approved.label) : null;
+        const better = own.mark !== 'shut' && approved ? approved.label : null;
         this.shown = { mark: own.mark, better };
         const heading = el('h2', 'epr-sbx-heading',
             this._str('progress').replace('{n}', String(this.index + 1)).replace('{total}', String(this.beats.length)));
@@ -186,7 +186,7 @@ export class ConsequenceSandboxMinigame extends SocialOverlayScene {
         const chipKey = own.mark === 'shut' ? 'markShut' : own.mark === 'partly' ? 'markPartly' : 'markOpen';
         panel.appendChild(el('span', `epr-sbx-chip epr-sbx-chip-${own.mark}`, this._str(chipKey)));
         if (own.why) panel.appendChild(el('p', 'epr-sbx-why', own.why));
-        if (better) panel.appendChild(el('p', 'epr-sbx-better', better));
+        if (better) panel.appendChild(el('p', 'epr-sbx-better', this._str('better').split('{label}').join(better)));
         card.appendChild(panel);
         if (last) {
             // The last check completes the stage at once, so a close now keeps the five answers.
