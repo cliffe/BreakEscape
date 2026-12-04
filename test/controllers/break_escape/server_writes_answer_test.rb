@@ -50,7 +50,7 @@ module BreakEscape
         mission: break_escape_missions(:ceo_exfil),
         player: break_escape_demo_users(:test_user),
         scenario: scenario(conclude: conclude),
-        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'] }.merge(player_state)
+        player_state: { 'currentRoom' => 'lobby', 'unlockedRooms' => ['lobby'], 'encounteredNPCs' => %w[len] }.merge(player_state)
       )
     end
 
