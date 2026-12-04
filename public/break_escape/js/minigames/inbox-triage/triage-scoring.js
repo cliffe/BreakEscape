@@ -363,7 +363,9 @@ export function scoreTriage({ messages, answers, profile = 'awareness', bands, p
         }
         perMessage.push({
             id: msg.id, isPhish, verdict, verdictPoints: vPts, flagPoints: roundHalfUp(fPts), score,
-            caught, missed, falseClaims, answered: true, tellsCredited,
+            caught, missed, falseClaims, answered: true,
+            // Only present when the scoring option is set, so older sets' results stay byte-identical.
+            ...(creditKinds.length ? { tellsCredited } : {}),
             // One line per tell for the review card and the debrief: a group shows once, under
             // the first member the learner ticked (or its note when none was ticked).
             units: units.map((u) => {
