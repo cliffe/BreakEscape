@@ -2,7 +2,7 @@
 
 # ca07_voice_ceo_defend — Scenario Graph Reference
 
-Awareness episode E7, phone and inbox only. You're covering the finance office's phone and inbox at Brightwell Foods, a fictional food manufacturer, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.
+You're covering the finance office's phone and inbox at Brightwell Foods, on a Friday afternoon. Three voicemails and two emails are waiting, and you can't always tell by the voice who left them: decide what to do with each, and ring back or report anything that doesn't sit right.
 
 ## Scenario Statistics
 
@@ -197,13 +197,27 @@ flowchart TD
 
   training_room("Training Room")
   rc_training_kiosk_1{"Training kiosk"}
-  rc_npc_agnieszka_duda_2("Agnieszka Duda")
+  rc_vm_voice_ravinder_train_2{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_ravinder_cloned_3{"Voicemail audio (Ravinder Sandhu)"}
+  rc_vm_voice_lindiwe_gate_4{"Voicemail audio (Lindiwe Mokoena)"}
+  rc_kit_coffee_5{"Coffee station"}
+  rc_kit_cooler_6{"Water cooler"}
+  rc_npc_agnieszka_duda_7("Agnieszka Duda")
+  rc_npc_gwen_pritchard_8("Gwen Pritchard")
+  rc_npc_graham_whitfield_9("Graham Whitfield")
 
   training_room --> rc_training_kiosk_1
-  training_room --> rc_npc_agnieszka_duda_2
+  training_room --> rc_vm_voice_ravinder_train_2
+  training_room --> rc_vm_voice_ravinder_cloned_3
+  training_room --> rc_vm_voice_lindiwe_gate_4
+  training_room --> rc_kit_coffee_5
+  training_room --> rc_kit_cooler_6
+  training_room --> rc_npc_agnieszka_duda_7
+  training_room --> rc_npc_gwen_pritchard_8
+  training_room --> rc_npc_graham_whitfield_9
 
   class training_room room
-  class rc_training_kiosk_1 item
-  class rc_npc_agnieszka_duda_2 npc
+  class rc_training_kiosk_1,rc_vm_voice_ravinder_train_2,rc_vm_voice_ravinder_cloned_3,rc_vm_voice_lindiwe_gate_4,rc_kit_coffee_5,rc_kit_cooler_6 item
+  class rc_npc_agnieszka_duda_7,rc_npc_gwen_pritchard_8,rc_npc_graham_whitfield_9 npc
   class node_start start
 ```

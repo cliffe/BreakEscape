@@ -2,7 +2,7 @@
 
 # ca07_voice_ceo — Scenario Graph Reference
 
-Awareness episode E7, the cross-role finale. Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.
+Your target is Brightwell Foods. First you play the scammer: research what's public about the chief executive, then write the email in his name that would go with a cloned-voice call, pushing accounts payable to release an urgent payment. Then you swap seats and cover the finance office's phone and inbox, where a call and an email like that land together. Only the inbox side is scored.
 
 ## Scenario Statistics
 
