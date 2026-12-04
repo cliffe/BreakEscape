@@ -84,7 +84,9 @@ module ValidateSocial
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
+      issues.concat(end_after_checks(ctx, ep)) if ep.key?('endAfter')
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
+      issues.concat(flip_haul_checks(ctx, ep)) if ep.key?('flipHaul')
       issues.concat(step_label_checks(ep)) if ep.key?('stepLabels')
       issues.concat(done_global_checks(ctx, ep))
       issues.concat(settings_checks(ctx, ep))
@@ -586,6 +588,37 @@ module ValidateSocial
       issues
     end
 
+    # CA R5: episode.flipHaul, [{ condition?, label, value, next? }]. A row without a label and a value is
+    # not drawn, so that is an error; a condition gets the engine's grammar check and must name declared globals.
+    def self.flip_haul_checks(ctx, ep)
+      list = ep['flipHaul']
+      return [err('flipHaul must be a non-empty list of { condition?, label, value, next? } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      if !full?(ep) || !Array(ep['stages']).include?('flip')
+        issues << warn_("flipHaul is set but this episode runs no flip stage (variant '#{ep['variant']}'); it would never show")
+      end
+      list.each_with_index do |e, i|
+        at = "flipHaul[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { condition?, label, value, next? }")
+          next
+        end
+        issues.concat(ValidateSocial::Triage.copy_condition_checks(ctx, at, e['condition'])) if e.key?('condition')
+        %w[label value next].each do |key|
+          next if key == 'next' && !e.key?(key)
+
+          v = e[key]
+          if v.is_a?(Array)
+            issues.concat(copy_array_checks(ctx, "#{at}.#{key}", v))
+          elsif !v.is_a?(String) || v.strip.empty?
+            issues << err("#{at}.#{key} is empty or missing; the row would not be drawn")
+          end
+        end
+      end
+      issues
+    end
+
     def self.step_label_checks(ep)
       labels = ep['stepLabels']
       return [err('stepLabels must be an object { <stageId>: string }')] unless labels.is_a?(Hash)
@@ -606,6 +639,32 @@ module ValidateSocial
     # Wording that claims the learner did something a write-stage episode does not guarantee (task 4, ca debrief).
     CONCEPT_YOU_DID_RE = /\byou (?:sent|handed|asked|typed|enabled|postponed)\b/i.freeze
 
+    # CA R5 E2b: episode.endAfter, a list of { global, line }. While a listed global is false, the
+    # "Episode complete" question names that line (a closing beat still to play). End stays allowed.
+    def self.end_after_checks(ctx, ep)
+      list = ep['endAfter']
+      return [err('endAfter must be a non-empty list of { global, line } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      list.each_with_index do |e, i|
+        at = "endAfter[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { global, line }")
+          next
+        end
+        issues << err("#{at}.line is empty or missing; the question would name nothing") if !e['line'].is_a?(String) || e['line'].strip.empty?
+        g = e['global']
+        if !g.is_a?(String) || !g.match?(/\A\w+\z/)
+          issues << err("#{at}.global must be a global variable name")
+        elsif !ctx.all_globals.key?(g)
+          issues << warn_("#{at}.global '#{g}' is not declared in globalVariables; nothing is known to set it, so the line would always show")
+        elsif !g.start_with?('episode_') && !server_owned_globals(ctx).include?(g) && !ValidateSocial::Pretext.sets_global?(ctx, g)
+          issues << warn_("#{at}.global '#{g}' is declared but nothing sets it (no setGlobal, set_global action, ink tag or ink assignment); the line would always show")
+        end
+      end
+      issues
+    end
+
     def self.string_checks(ctx, ep)
       strings = ep['strings']
       return [] unless strings.is_a?(Hash)
@@ -618,6 +677,7 @@ module ValidateSocial
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
       issues.concat(copy_array_checks(ctx, 'strings.defendIntro', strings['defendIntro'])) if strings['defendIntro'].is_a?(Array)
+      issues.concat(conditional_copy_key_checks(ctx, strings))
       issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
@@ -1623,6 +1683,7 @@ module ValidateSocial
       issues.concat(step_away_checks(ep))
       issues.concat(step_aways_global_checks(ctx, ep))
       issues.concat(step_away_look_up_checks(ctx, ep))
+      issues.concat(step_away_cue_checks(ctx, ep))
       issues
     end
 
@@ -1691,6 +1752,18 @@ module ValidateSocial
         ev = b['event']
         issues << err("#{at}.event is episode_step_away on a beat that is not after defend; only the post-defend beat may emit it") if ev == 'episode_step_away' && !defend
         issues << err("#{at}.resumeOnDone is true with no doneGlobal; there is nothing to wait for") if b['resumeOnDone'] == true && Mail.blank?(b['doneGlobal'])
+        # E1b: a per-beat return grace and a hold-until global; both only act on a resumeOnDone beat
+        if b.key?('resumeGraceMs')
+          g = b['resumeGraceMs']
+          if !g.is_a?(Integer) || g < 2000 || g > 20_000
+            issues << err("#{at}.resumeGraceMs #{g.inspect} must be a whole number of milliseconds from 2000 to 20000")
+          end
+          issues << warn_("#{at}.resumeGraceMs is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
+        if b.key?('resumeAfterGlobal')
+          issues << err("#{at}.resumeAfterGlobal must be the name of a declared global") if !b['resumeAfterGlobal'].is_a?(String) || b['resumeAfterGlobal'].strip.empty?
+          issues << warn_("#{at}.resumeAfterGlobal is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
@@ -1755,6 +1828,141 @@ module ValidateSocial
         if done.is_a?(String) && server_owned_globals(ctx).include?(done)
           issues << err("stepAways[#{i}].doneGlobal '#{done}' is a server-owned global (worn, imported or credit); the client write of it would be refused on sync")
         end
+        after = b['resumeAfterGlobal']
+        issues << err("stepAways[#{i}].resumeAfterGlobal '#{after}' is not declared in globalVariables; an undeclared name is never true") if after.is_a?(String) && !after.strip.empty? && !ctx.all_globals.key?(after)
+        if after.is_a?(String) && ctx.all_globals.key?(after) && !after.start_with?('episode_') && !server_owned_globals(ctx).include?(after) && !ValidateSocial::Pretext.sets_global?(ctx, after)
+          issues << warn_("stepAways[#{i}].resumeAfterGlobal '#{after}' is declared but nothing sets it (no setGlobal, set_global action or ink tag); the kiosk would hold the learner out for up to four hours")
+        end
+      end
+      issues
+    end
+
+    # E1 (CA R5): the step-away cue must tell the learner where to go and give the objective list
+    # something to show. WARN per beat when (1) the beat's copy (strings.<prefix> and its Go label)
+    # names no room (name, door_sign or id) and no NPC displayName (any word of three letters or more),
+    # or (2) no eventMapping on the beat's event has an unlockTask, or the task it unlocks is never
+    # completed by an eventMapping. The recipe is ca06 (9df016e9d8): an optional manual task, unlocked
+    # on the beat's event (unlockTask) and completed on global_variable_changed:<doneGlobal> (completeTask).
+    STEP_AWAY_NAME_STOP = %w[the and mr mrs ms dr miss mx sir].freeze
+
+    def self.step_away_beats_for_cue(ep)
+      return [] if check_mission?(ep) || ep['variant'] == 'brief'
+
+      if ep['stepAways'].is_a?(Array)
+        ep['stepAways'].select { |b| b.is_a?(Hash) }.map do |b|
+          defend = b['after'] == 'defend'
+          { id: b['id'], event: b['event'] || (defend ? 'episode_step_away' : 'episode_world_beat'),
+            prefix: b['strings'] || (defend ? 'stepAway' : 'worldBeat'), done: b['doneGlobal'] }
+        end
+      elsif ep['stepAway'] == true && %w[full defendOnly].include?(ep['variant'])
+        [{ id: 'found_stick', event: 'episode_step_away', prefix: 'stepAway', done: nil }]
+      else
+        []
+      end
+    end
+
+    def self.step_away_place_names(ctx)
+      names = []
+      ValidateSocial.rooms(ctx.json).each do |id, room|
+        names << id.to_s.tr('_', ' ')
+        %w[name door_sign roomName].each { |k| names << room[k] if room[k].is_a?(String) }
+      end
+      names.map { |n| n.downcase.strip }.reject { |n| n.length < 3 }.uniq
+    end
+
+    def self.step_away_person_words(ctx)
+      words = []
+      ValidateSocial.npc_records(ctx.json).each do |n|
+        [n['displayName'], n['name']].each do |full|
+          next unless full.is_a?(String)
+
+          full.downcase.scan(/[[:alpha:]][[:alpha:]'-]+/).each { |w| words << w if w.length >= 3 && !STEP_AWAY_NAME_STOP.include?(w) }
+        end
+      end
+      words.uniq
+    end
+
+    # Lower-case and strip accents, so "cafe" in a room id matches "Café" in the copy.
+    def self.cue_fold(text)
+      text.to_s.downcase.unicode_normalize(:nfd).gsub(/\p{Mn}/, '')
+    end
+
+    def self.cue_word_in?(copy, name)
+      copy.match?(/(?<![[:alnum:]])#{Regexp.escape(name)}(?![[:alnum:]])/)
+    end
+
+    # Task ids of an unlockTask / completeTask, which the engine accepts as a string or a list.
+    def self.cue_task_ids(value)
+      Array(value).select { |t| t.is_a?(String) && !t.strip.empty? }
+    end
+
+    def self.cue_global_of(map)
+      map['eventPattern'].to_s[/\Aglobal_variable_changed:(.+)\z/, 1]
+    end
+
+    # Does this mapping act for this beat? A condition naming data.beatId === '<x>' limits it to those
+    # beats; with no beatId condition it fires for every beat on the event.
+    def self.cue_mapping_for_beat?(map, beat)
+      return false unless map['eventPattern'] == beat[:event]
+
+      ids = map['condition'].to_s.scan(/data\.beatId\s*===?\s*['"]([^'"]+)['"]/).flatten
+      ids.empty? || ids.include?(beat[:id].to_s)
+    end
+
+    # Globals already true before the step-away begins: the defend-complete globals, kit_defend_done and
+    # any beat's readyGlobal. A task completed on one of these never ticks while the learner is out.
+    def self.cue_pre_beat_global?(name, ep)
+      return true if name == 'kit_defend_done' || name.match?(/\Aepisode_.+_defend_complete\z/)
+
+      Array(ep['stepAways']).any? { |b| b.is_a?(Hash) && b['readyGlobal'] == name }
+    end
+
+    def self.step_away_cue_checks(ctx, ep)
+      beats = step_away_beats_for_cue(ep)
+      return [] if beats.empty?
+
+      strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+      places = step_away_place_names(ctx).map { |n| cue_fold(n) }
+      people = step_away_person_words(ctx).map { |n| cue_fold(n) }
+      maps = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          maps << node if node['eventPattern'].is_a?(String)
+          node.each_value { |v| walk.call(v) }
+        when Array
+          node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(ctx.json['rooms'])
+      %w[npcs phoneNPCs].each { |k| walk.call(ctx.json[k]) if ctx.json[k].is_a?(Array) }
+
+      issues = []
+      beats.each_with_index do |b, i|
+        at = "stepAway beat '#{b[:id] || i}'"
+        keys = [b[:prefix], "#{b[:prefix]}Go", "#{b[:prefix]}Waiting"]
+        copy = cue_fold(keys.map { |k| strings[k] }.select { |t| t.is_a?(String) }.join(' '))
+        named = (places + people).any? { |n| cue_word_in?(copy, n) }
+        issues << warn_("#{at}: strings.#{b[:prefix]} names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)") unless named
+        tasks = maps.select { |m| cue_mapping_for_beat?(m, b) }.flat_map { |m| cue_task_ids(m['unlockTask']) }.uniq
+        if tasks.empty?
+          issues << warn_("#{at}: no eventMapping on #{b[:event]} has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)")
+          next
+        end
+        # a completeTask on any event counts; only a completion on a global already true before the
+        # step-away is wrong (it never ticks while the learner is out)
+        open_tasks = []
+        stale = []
+        tasks.each do |t|
+          completers = maps.select { |m| cue_task_ids(m['completeTask']).include?(t) }
+          if completers.empty?
+            open_tasks << t
+          elsif completers.all? { |m| (g = cue_global_of(m)) && cue_pre_beat_global?(g, ep) }
+            stale << "#{t} (on #{completers.map { |m| cue_global_of(m) }.uniq.join(', ')})"
+          end
+        end
+        issues << warn_("#{at}: the task #{open_tasks.join(', ')} unlocked on #{b[:event]} is never completed by an eventMapping (completeTask)") unless open_tasks.empty?
+        issues << warn_("#{at}: the task #{stale.join(', ')} unlocked on #{b[:event]} completes on a global that is already true before the step-away; it would never tick while the learner is out") unless stale.empty?
       end
       issues
     end
@@ -2900,6 +3108,31 @@ module ValidateSocial
         issues << err("concernForm runs inside the defend stage; this episode's stages #{stages.inspect} have none to host it")
       end
       issues.concat(concern_form_config_checks(f, ctx))
+    end
+
+    # CA R5 E2: the debrief and flip copy keys that may be a conditional array of { condition?, text }
+    # (utils/global-condition.js resolveCopyStrings). Optional lines (habitLine, voicePanel) may hide
+    # when no entry holds; every other key falls back to its default, so a missing fallback only warns.
+    CONDITIONAL_COPY_KEYS = %w[flipHeading flipIntro flipDefenderLine flipDefenderLineNoSpray flipNoSend noBlameLine noBlameLineCritical
+                               mondayCard habitLine defendOnly allRight allPhishRight flipMissed flipLandedNoTells flipMissedHeading
+                               flipPageIntro flipPageHeading flipCallIntro flipGuessIntro flipGuessIntroNoSpray flipMontageIntro flipHaulHeading voicePanel].freeze
+    HIDEABLE_COPY_KEYS = %w[habitLine voicePanel].freeze
+
+    def self.conditional_copy_key_checks(ctx, strings)
+      issues = []
+      CONDITIONAL_COPY_KEYS.each do |key|
+        list = strings[key]
+        next unless list.is_a?(Array)
+
+        label = "strings.#{key}"
+        issues.concat(copy_array_checks(ctx, label, list).reject { |i| HIDEABLE_COPY_KEYS.include?(key) && i.to_s.include?('would see no line') })
+        next unless HIDEABLE_COPY_KEYS.include?(key)
+
+        issues.concat(list.each_with_index.filter_map do |e, i|
+          warn_("#{label}[#{i}].heading must be a string") if e.is_a?(Hash) && e.key?('heading') && !e['heading'].is_a?(String)
+        end)
+      end
+      issues
     end
 
     # m-14: strings.defendIntro and concernForm.strings.launchText may be an array of { condition?, text };

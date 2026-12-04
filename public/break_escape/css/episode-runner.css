@@ -135,6 +135,38 @@
 .epr-body:has(> .aw-flip > .aw-continue-row) { padding-bottom: 0; }
 
 .epr-panel { padding: 16px; line-height: 24px; }
+
+/* E2c: the debrief Finish row is a sticky footer the same way (solid fill, 2px top line, no radius), so
+   a long debrief never leaves Finish below the fold. */
+.epr-body .aw-debrief > .aw-finish-row {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 12px -16px -16px;
+    padding: 0 16px 10px;
+    background: var(--aw-surface, #fff);
+    border-top: 2px solid var(--aw-line);
+    border-radius: 0;
+}
+.epr-body .aw-debrief > .aw-finish-row .aw-finish { margin-top: 10px; }
+.epr-body:has(> .aw-debrief > .aw-finish-row) { padding-bottom: 0; }
+
+/* E2c: the sandbox's Next / Finish button after a beat's result stays pinned at the bottom of the scroll
+   area (solid fill, 2px top line). */
+.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 12px 0 0;
+    background: var(--ui-surface-opaque, rgb(24, 30, 48));
+}
+/* m-B5: the framed scroller's own 16px bottom padding would show content scrolling through the gap under the
+   pinned row, so a window holding a sticky row drops that padding (the root's own margin still ends the page). */
+.minigame-container.minigame-framed > .minigame-game-container:has(.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm) { padding-bottom: 0; }
+/* n-B5: a disabled sticky Next stays opaque, so the text scrolling under it does not show through. */
+.epr-sbx-root .epr-sbx-card > .epr-sbx-confirm:disabled { background: var(--ui-surface-opaque, rgb(24, 30, 48)); }
 .epr-heading { margin: 0 0 8px; font-size: 32px; line-height: 40px; color: var(--aw-accent); }
 .epr-heading:focus { outline: none; }
 .epr-text { margin: 0 0 12px; font-size: 16px; max-width: 60ch; }
@@ -238,8 +270,8 @@
     color: var(--ui-text, #eef1f8);
     box-sizing: border-box;
     max-width: 640px;
-    max-height: min(92vh, 760px);
-    overflow-y: auto;
+    /* E2c: no max-height or own scroll: the shell's .minigame-game-container scrolls (it is shorter than 92vh in a
+       short window), so the sticky row below pins to it. */
     margin: 2vh auto;
     padding: 12px;
     background: var(--ui-surface-opaque, rgb(24, 30, 48));

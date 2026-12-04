@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 42 issue(s) and suggestion(s):",
+        "⚠️ Found 44 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 3 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2135,6 +2135,8 @@
         "40. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "42. 💡 SUGGESTION: global 'ca20_laptop_read' is set (/rooms/cafe/npcs[2]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "43. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'set_trap': no eventMapping on episode_world_beat has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
+        "44. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'cafe_day': no eventMapping on episode_world_beat has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 1/10; small keys 1/64",
         "",
@@ -2145,7 +2147,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 22 warnings",
+        "Result: 0 errors (0 known), 24 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3156,7 +3158,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 35 issue(s) and suggestion(s):",
+        "⚠️ Found 37 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -3193,6 +3195,8 @@
         "33. ℹ️ NPC needs kit_niamh_doherty.thirst: T1 = 0.17 min to first use, P = 1.67 min between uses (via 'kit_cooler', restores 70).",
         "34. 💡 SUGGESTION: global 'leila_reset_granted' is set (/social/pretextNpcs[0]/asks/reset_password/grants/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "35. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "36. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': strings.stepAway names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)",
+        "37. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "⚠️ Found 6 missing recommended field(s):",
         "",
@@ -3206,7 +3210,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_aw_quayholt); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 6 warnings",
+        "Result: 0 errors (0 known), 8 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3220,7 +3224,7 @@
       "graphHtmlHash": "a2ce3699dd787fd2114b8b17cca48edbefb919b8b5654b61aacde5c137f348e8"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "84cd3451e368ab9c8e70252feb3aef1caa121defef0e34204bff7753b95feb08",
+      "sourceHash": "9917d901738c097c1cf124ae8c1e01f7e901509d3bee8f242d2f1db6057c9c98",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3271,7 +3275,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 26 issue(s) and suggestion(s):",
+        "⚠️ Found 27 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/lobby/npcs[1]/eventMappings[1]' is a person-chat cutscene but has no 'background' property. Person-chat cutscenes should have a background image for better visual presentation (e.g., 'assets/backgrounds/hq1.png')",
         "2. ⚠️ WARNING: 'rooms/lobby/npcs[1]/eventMappings[3]' is a person-chat cutscene but has no 'background' property. Person-chat cutscenes should have a background image for better visual presentation (e.g., 'assets/backgrounds/hq1.png')",
@@ -3299,6 +3303,7 @@
         "24. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "25. 💡 SUGGESTION: global 'kit_caught' is set (/rooms/training_room/npcs[0]/eventMappings[5]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "26. 💡 SUGGESTION: global 'ca12_door_cue' is set (/rooms/training_room/npcs[0]/eventMappings[25]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "27. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "ℹ Office-life sync budget (V8): workstation globals 3/24; office-life onceOnly mappings 2/10; small keys 5/64",
         "",
@@ -3309,7 +3314,7 @@
         "ℹ Desk boxes: legacy in 2 map(s) (room_aw_merrin_lobby, room_aw_merrin_sallow); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 8 warnings",
+        "Result: 0 errors (0 known), 9 warnings",
         ""
       ],
       "graphExit": 0,
@@ -7187,6 +7192,22 @@
         "lab_physical_pentest"
       ],
       "reason": "Server trust S3 (lpp-trust-s3): the lab debrief gained concludeRequires.evidence, so the validator adds the roomUnlocked free-key WARNING and the scenario hash changes; schema knows the evidence key",
+      "date": "2026-12-04"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "CA R5 E1 step-away cue warnings added to the awareness validator (c70378a5d8)",
+      "date": "2026-12-04"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 intended edits from CA R5 C9 merged with main",
       "date": "2026-12-04"
     }
   ]
