@@ -26,23 +26,13 @@ Personal Quests E-GH (PQ plan copy: /tmp/claude-1000/-home-cliffe-Files-Projects
   no harness copy-list change.
 - No mission opted in (S9).
 
-## Open (do next, in this order)
-1. Tests (commit before running):
-   - test/models/break_escape/server_evidence_test.rb: `unlocked` room/object met/unmet, `ops` met/unmet, serverGlobal
-     string form; validator for ops (unknown, decoy, no grants) and unlocked.
-   - Request test test/controllers/break_escape/npc_give_requires_test.rb (copy the fixture style of
-     npc_door_evidence_test.rb / forged_ko_drop_test.rb): forged add before evidence refused with the same body as an
-     unknown item; no source_npc_id (pickpocket path) refused; after evidence added and gift recorded; repeat add
-     idempotent; entry without key unchanged (m01 regression); forged KO of a holder drops nothing (POST update_room
-     drop with source_type npc_defeated); koDrop true drops; give before KO record refused then passes after; another
-     player 403; `koDropPending` omits the gated id.
-   - JS: test/js/validator-npc-give-requires.test.mjs (pattern: validator-npc-unlock-requires.test.mjs, function
-     `check_npc_give_requires`); test/js for the await-and-retry in NPCGameBridge.giveItem (see
-     npc-ko-drop-retry.test.mjs for how npc-hostile is loaded in node) and trackKoSync clearing.
-2. Run: those tests, npc give/headless give/npc_hostile/KO tests, friendface_phone_test, forged_ko_drop_test,
-   server_evidence_test, scenario_schema_test, bin/rubocop on the four Ruby files, ops_unchanged fixture
-   (test/js/fixtures/ops_unchanged), then `flock tmp/tests.lock bin/rails test` and `bin/test-js`.
-3. Report.
+## Tests done (2026-12-04)
+- test/models/break_escape/server_evidence_test.rb (unlocked, ops, bare serverGlobal; old "bare string is invalid" assertion updated)
+- test/controllers/break_escape/npc_give_requires_test.rb (12 tests)
+- test/js/validator-npc-give-requires.test.mjs, test/js/npc-give-retry-after-ko-sync.test.mjs
+- Full runs on the final commit: Rails 7355 runs, 0 failures, 0 errors, 6 skips; bin/test-js 1317 passed, 0 failed.
+- Note: a drop sent as npc_defeated records the KO itself (existing trust), so a koDrop entry drops on that alone.
+- Next: S9 (opt missions in; fix the relay re-offer paths listed below first).
 
 ## Findings for the report
 - Relay-knot reload audit (Sonnet, read-only): NO relay give in m03-m06 has a re-offer path after a reload; every
