@@ -71,7 +71,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 - ded_l_quayle_wary:
     Prof. Harriet Quayle: You again. Keep your hands where the committee can see them. #delivery: cool and clipped
 - else:
-    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Still here? The lecture hall must be worse than I thought.}
+    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Returned? The lecture hall must be worse than I thought.}
 }
 -> topics
 

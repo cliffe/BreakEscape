@@ -34,6 +34,8 @@ VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR lodge_got_notebook = false
 VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning itself now shows at every ask, alike in all five (CULT_PENALTY §5)
 VAR hargreaves_asked = false
+VAR lodge_vestry_print = "" // Synced scenario global: set once the player has been in the vestry (m8)
+VAR hargreaves_vestry_noted = false
 VAR hargreaves_given = false
 VAR hargreaves_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
@@ -61,6 +63,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
     Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary:
     Mei Lin Hargreaves: Um. Hi. I'm keeping my tote on my lap now, if that's okay. #delivery: nervous, polite
+- lodge_vestry_print != "" and not hargreaves_vestry_noted:
+    ~ hargreaves_vestry_noted = true
+    Mei Lin Hargreaves: You got into the vestry? Is the Codex really there? Did the reader beep at you?
 - else:
     Mei Lin Hargreaves: {&Have you seen the Codex lectern yet? Nobody will let me near it.|Hi again! I found the toilets. Big night for me.|Oh, hi! Sorry, I was miles away. Footnotes.}
 }

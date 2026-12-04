@@ -22,6 +22,12 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
+VAR gwen_remarked = false
+VAR deduction_outcome_ded_l_quayle = ""
+VAR deduction_outcome_ded_l_menon = ""
+VAR deduction_outcome_ded_l_oduya = ""
+VAR deduction_outcome_ded_l_wrona = ""
+VAR deduction_outcome_ded_l_hargreaves = ""
 VAR lodge_favour_warned = false // Synced scenario global: set at the first favour ask anywhere; read here for the cloakroom choice (M1)
 
 === start ===
@@ -40,7 +46,11 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
         Gwen Pryce: And I'm keeping my keys on me. Sorry. That hatch lock's older than I am, mind.
     }
 - else:
-    Gwen Pryce: Hello again, love. Need anything?
+    Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
+}
+{ not gwen_remarked and (deduction_outcome_ded_l_quayle == "right_guilty" or deduction_outcome_ded_l_menon == "right_guilty" or deduction_outcome_ded_l_oduya == "right_guilty" or deduction_outcome_ded_l_wrona == "right_guilty" or deduction_outcome_ded_l_hargreaves == "right_guilty"):
+    ~ gwen_remarked = true
+    Gwen Pryce: They say someone had a quiet word with a member tonight. Never thought I'd see it, love.
 }
 -> topics
 
@@ -181,5 +191,5 @@ Gwen Pryce: Membership forms, Siobhan's.
 -> gwen_lp_menu
 
 === gwen_leave ===
-Gwen Pryce: Off you go, love. Mind the step by the font. #exit_conversation
+Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 -> hub.topics

@@ -42,7 +42,7 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 - ded_l_barman_reported:
     Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
 - ded_l_barman_wary:
-    Kwame Mensah: Still here? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+    Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
 - else:
     Kwame Mensah: {&Back again. What can I get you?|Another tea? The pot's still warm.|You again. Tea's still the safe bet.}
 }
@@ -176,5 +176,5 @@ Kwame Mensah: The raffle book, Siobhan's.
 -> kwame_lp_menu
 
 === kwame_leave ===
-Kwame Mensah: Mind how you go. #exit_conversation
+Kwame Mensah: Go easy. #exit_conversation
 -> hub.topics
