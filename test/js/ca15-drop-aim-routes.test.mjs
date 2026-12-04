@@ -73,3 +73,33 @@ for (const [name, [run, want]] of Object.entries(routes)) {
         assert.deepEqual(sim.open(), [], 'nothing open before defend completes');
     });
 }
+
+// Drop payoff and signposting (readiness 15-p1/p2): every drop outcome shows something, the debrief
+// cites only what the learner saw, and the spot and the how are named.
+test('every drop outcome has a shown beat and the nudge is a visible toast', { skip }, () => {
+    const timer = (id) => scenario.timers.find((t) => t.id === id);
+    const hint = (t) => (t.actions || []).find((a) => a.type === 'hint');
+    assert.ok(hint(timer('ca15_drop_t_nudge')).message.includes('Drop here'));
+    for (const id of ['ca15_drop_t_end_quiet', 'ca15_drop_t_end_found', 'ca15_drop_t_end_kept']) {
+        const t = timer(id);
+        assert.equal(t.startOnGlobal, 'ca15_drop_done');
+        assert.ok(hint(t).message.length > 20, id);
+    }
+    assert.ok(timer('ca15_drop_t_found').delayMs <= 60000);
+});
+
+test('the debrief cites the drop only for the outcome the learner saw', { skip }, () => {
+    const panels = ep.strings.conceptPanel.filter((p) => /Nilesh's USB drop/.test(p.heading));
+    assert.equal(panels.length, 4);
+    for (const p of panels) assert.match(p.condition, /ca15_drop_given === true/);
+    const generic = ep.strings.conceptPanel.find((p) => /^Shadow IT, and those USB sticks/.test(p.heading));
+    assert.doesNotMatch(generic.text, /drop test/);
+});
+
+test('the spot and how to drop are signposted', { skip }, () => {
+    const objs = Object.values(scenario.rooms).flatMap((r) => r.objects || []);
+    const box = objs.find((o) => o.id === 'kit_ca15_lost_property');
+    assert.ok(box.observationVariants.some((v) => /open-plan office/.test(v.value) && /Drop here/.test(v.value)));
+    const nil = npcsOf(scenario).find((x) => x.id === 'nilesh_solanki');
+    assert.match(nil.itemsHeld[0].observations, /Drop here/);
+});

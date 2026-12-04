@@ -30,3 +30,36 @@ section says. At 32 px the confusable pairs the plan lists are already separable
 
 Open point for the owner: the unknown-tile `?` glyph is drawn in CSS in the mock; the real `tile-unknown.png` needs a
 larger `?` than the 3x5 font gives (A3 interface art).
+
+## PixelLab sample round (3 Dec 2026, owner answer ib_icon_art: "stylised, a book is a picture of a book")
+
+**Generation count: 12 of the approved 16.** 4 icons (book, Drowned Star sigil, key, wave tattoo on a wrist) x 3 sizes
+(24, 32, 48). Zero rerolls. Tool: `create_1_direction_object` (sidescroller view, `max_colors` 12, 10 PixelLab generations
+per call, so 120 credits; it returns a pack of 64 candidates at 24/32 px and 16 at 48 px, one kept per call). Every prompt
+began "orthogonal, front-facing icon, transparent background" and asked for a clean pixel-art UI icon with a dark outline,
+readable silhouette and limited palette. The kept frame per call: book 0/0/0, sigil 0/16/2, key 0/3/1, wave 2/1/2
+(24/32/48). Not committed: the unpicked candidates (the PixelLab objects stay in the account).
+
+Files, all in `icon_size_study/pixellab/`: the 12 icons (`book_24.png` ...), the static page `index.html` (same mock row and
+key as the A2 study, `?m=24|32|48|swatch`), and screenshots `desktop_24/32/48.png`, `phone360_24/32/48.png`,
+`swatch_native.png` (Playwright, file://, no server).
+
+Observations by size:
+
+- **24 px:** book, key and star all read at once as pictures of the thing. The star-with-waves-below composition is the
+  best sigil of the three sizes (matches "star half under waves"). The wrist tattoo is the weak one: it reads as a raised
+  hand, and the blue waves are three or four pixels. A six-slot row (6 x 36 + gaps) fits a 360 px phone with room.
+- **32 px:** all four are clearly pictures and the palette is consistent (brown leather, brass, tarnished gold, blue).
+  The tattoo reads as a wrist with a wave band. The sigil came back with the waves inside the star rather than under it,
+  so it needs a prompt tweak ("waves across the lower half, star points above") in the full batch. Six slots (284 px)
+  fit a 360 px phone; the key lines stay on one line on both widths.
+- **48 px:** the most attractive and detailed (the book has a clasp and corner plates, the key an ornate bow), the star and
+  tattoo waves are crisp. But six 60 px tiles (about 380 px with gaps) overflow a 360 px phone (the screenshot page grows
+  to 436 px). Fine as a desktop-only or popover size (2x of 24 is not the same art as native 48).
+- Style fit: the PixelLab output has a dark outline and soft shading, a little richer than the 1x HUD icons. A shared
+  `max_colors` cap and a fixed palette would tighten it in the batch.
+
+**Recommendation: 32 x 32, shown at 1x in 44 px tiles** (unchanged from A2, now with generated art to back it). It is
+the smallest size where the wrist tattoo and the wave detail read, it fits the 360 px row, and it is the batch default.
+Keep a 64 px (2x) use for the popover and toasts. Not 48 (overflows phones), and 24 only if the tattoo and `/none`
+variants are drawn as pure silhouettes. The owner picks on the form; no batch until then.

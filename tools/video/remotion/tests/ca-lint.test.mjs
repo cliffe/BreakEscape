@@ -26,7 +26,16 @@ test('a CA edit must open with ca-open', () => {
 });
 test('ca_open may follow one short cold-open shot but not two', () => {
   const e = base(); e.shots.splice(1, 0, structuredClone(shot(e, 'research'))); e.shots[1].id = 'extra'; e.shots[1].join = { type: 'cut' };
-  const r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /ca_open must be the first shot, or the second/);
+  const r = lint(e); assert.equal(r.code, 1); assert.match(r.out, /ca_open must be the first shot/);
+});
+test('ca_open may follow a cold-open shot plus a hold of the same source (5 s combined), not a hold of another source or a longer pair', () => {
+  const mk = () => { const e = base(); const a = e.shots[0]; a.duration = 3; a.join = { type: 'cut' };
+    const h = structuredClone(a); h.id = 'hook_hold'; h.duration = 0.6; h.freezeAt = h.source.in; e.shots.splice(1, 0, h); return e; };
+  const ok = lint(mk()); assert.doesNotMatch(ok.out, /ca_open must be the first shot/, ok.out);
+  const e2 = mk(); shot(e2, 'hook_hold').source = { ...shot(e2, 'hook_hold').source, file: 'other.mkv' };
+  assert.match(lint(e2).out, /ca_open must be the first shot/);
+  const e3 = mk(); shot(e3, 'hook_hold').duration = 2.5; assert.match(lint(e3).out, /ca_open must be the first shot/);
+  const e4 = mk(); delete shot(e4, 'hook_hold').freezeAt; assert.match(lint(e4).out, /ca_open must be the first shot/);
 });
 test('a CA edit must close with ca-close', () => {
   const e = base(); e.shots.pop();

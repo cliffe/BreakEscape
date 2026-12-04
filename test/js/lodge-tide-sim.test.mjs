@@ -465,12 +465,14 @@ test('X12 by hand: the end-game rooms open only from onClose (no NPC unlockable,
     const unlocked = onClose.filter((a) => a.type === 'unlock_door').map((a) => a.room_id).sort();
     assert.deepEqual(unlocked, END.slice().sort());
     assert.equal(sc.rooms.lodge_vestry.connections.east, 'lodge_undercroft');
-    assert.equal(sc.rooms.lodge_sea_steps.connections.west, 'lodge_undercroft');
-    assert.deepEqual(sc.rooms.lodge_undercroft.connections, { west: 'lodge_vestry', east: 'lodge_sea_steps' });
+    assert.deepEqual(sc.rooms.lodge_sea_steps.connections, { west: 'lodge_terrace', north: 'lodge_culvert' }); // the sea route runs through the culvert (T0)
+    assert.deepEqual(sc.rooms.lodge_culvert.connections, { south: 'lodge_sea_steps', west: 'lodge_undercroft' });
+    assert.deepEqual(sc.rooms.lodge_undercroft.connections, { west: 'lodge_vestry', east: 'lodge_culvert' });
     const al = spawnSync('python3', [join(root, 'scripts/check_door_alignment.py'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8' });
     assert.equal(al.status, 0, al.stdout);
-    assert.match(al.stdout, /lodge_undercroft\(10x10\) west->lodge_vestry/);
-    assert.match(al.stdout, /lodge_sea_steps\(10x10\) west->lodge_undercroft/);
+    assert.match(al.stdout, /lodge_undercroft\(20x10\) west->lodge_vestry/);
+    assert.match(al.stdout, /lodge_culvert\(10x10\) west->lodge_undercroft\(20x10\)/);
+    assert.match(al.stdout, /lodge_culvert\(10x10\) south->lodge_sea_steps/);
 });
 
 // ---- the Dreamer (EP3 numbers, plan G21) ----------------------------------------------------------------------------------
@@ -797,7 +799,8 @@ function stageSim(x, globals) {
 // asleep). `peak` is the largest number awake at any step; `alive` counts every revealed foe not down, asleep or not (the Dreamer excluded).
 const TILE_PX = 32;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const SEA_SPOTS = [{ x: 9, y: 2.5 }, { x: 7.4, y: 3.4 }];
+// LODGE_REDRESS_PLAN T0: the 20x10 undercroft's sea arrival (19, 2.5) and the tide gate's spot (15, 1.0)
+const SEA_SPOTS = [{ x: 19, y: 2.5 }, { x: 15, y: 1.0 }];
 const STAIR_ARRIVE = { x: 1, y: 2.5 };
 // `walkPast` (L7 follow-ups S4): a stair player who never goes to the doormen (avoids the robe hooks, walks east): they stand at the arrival spot and meet only
 // what is awake and within its own aggro of it. A doorman whose deferred patrol was started (start_patrol) stands at its first waypoint, which is where it walks to.
@@ -958,11 +961,11 @@ test('undercroft arrival: every hostile is at least 4 tiles from the vestry stai
         // the doormen hold the stair foot (L7 follow-ups S2): outside their own 3.5-tile wake with a margin, not 4 tiles out
         if (/doorman/.test(n.id)) assert.ok(d >= n.behavior.hostile.aggroDistance / TILE_PX + 0.2, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
         else assert.ok(d >= 4, `${n.id} is ${d.toFixed(1)} tiles from the arrival`);
-        for (const door of [{ x: 0, y: 2.5 }, { x: 10, y: 2.5 }]) assert.ok(dist(n.position, door) >= 3, `${n.id} too near a door`);
+        for (const door of [{ x: 0, y: 2.5 }, { x: 20, y: 2.5 }]) assert.ok(dist(n.position, door) >= 3, `${n.id} too near a door`);
         // the ones there at Finish (the doormen and the Dreamer) are asleep on arrival by either door
         if (/robed_figure|backfire/.test(n.id)) continue;
         const aggro = (n.behavior.hostile.aggroDistance || 160) / TILE_PX;
-        for (const at of [arrive, { x: 9, y: 2.5 }]) assert.ok(dist(n.position, at) > aggro, `${n.id} (aggro ${aggro} tiles) would wake on arrival at ${dist(n.position, at).toFixed(1)} tiles`);
+        for (const at of [arrive, { x: 19, y: 2.5 }]) assert.ok(dist(n.position, at) > aggro, `${n.id} (aggro ${aggro} tiles) would wake on arrival at ${dist(n.position, at).toFixed(1)} tiles`);
     }
     for (const n of HOSTILES.filter((x) => /doorman/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 112);
     for (const n of HOSTILES.filter((x) => /robed_figure|backfire/.test(x.id))) assert.equal(n.behavior.hostile.aggroDistance, 192, `${n.id} comes for the player when its stage opens`);
@@ -987,20 +990,17 @@ test('S2 sea hold: the doormen stand at the stair foot, out of reach of everythi
     const doormen = HOSTILES.filter((n) => /doorman/.test(n.id));
     const gate = UNDER.objects.find((o) => o.id === 'lodge_tide_gate').position;
     const hookB = UNDER.objects.find((o) => o.id === 'lodge_hook_b').position;
-    const dreamerStand = { x: 5.8, y: 7.6 }; // a player fighting the Dreamer (7.0, 7.6) from the west, knocked back a little
+    const dreamerStand = { x: 8.8, y: 6.0 }; // a player fighting the Dreamer (10.0, 6.0) from the west, knocked back a little
     for (const n of doormen) {
         const wake = n.behavior.hostile.aggroDistance / TILE_PX;
-        for (const [what, at] of [['the sea door', { x: 9, y: 2.5 }], ['the tide gate', gate], ['the Dreamer fight', dreamerStand]]) {
+        for (const [what, at] of [['the sea door', { x: 19, y: 2.5 }], ['the tide gate', gate], ['the Dreamer fight', dreamerStand]]) {
             assert.ok(dist(n.position, at) >= wake + 0.4, `${n.id} would wake at ${what}: ${dist(n.position, at).toFixed(2)} tiles, wake ${wake}`);
         }
     }
     // and the stair side still reaches one of them: reading the second robe hook wakes a doorman
     assert.ok(doormen.some((n) => dist(n.position, hookB) <= n.behavior.hostile.aggroDistance / TILE_PX), 'a doorman wakes at the stair-side hooks');
-    // the model sees it: the old posts (fb_sea_hold = false) woke a doorman at the tide gate, with the circle's figures on top
-    const old = renderLodge(['<% fb_sea_hold = true %>', '<% fb_sea_hold = false %>']);
-    const oldDoormen = old.rooms.lodge_undercroft.npcs.filter((n) => /doorman/.test(n.id));
-    assert.ok(oldDoormen.some((n) => dist(n.position, gate) * TILE_PX <= n.behavior.hostile.aggroDistance), 'the old posts are in reach of the gate');
-    assert.ok(playFinale(old, riteBase({ deduction_missed: 2 }), { bySea: true }).peak > 2, 'the old posts piled up four by the sea door');
+    // (the old-posts comparison, fb_sea_hold = false at the 10x10 room's posts, is retired with the rebuild at 20x10 (LODGE_REDRESS_PLAN section 5, T0): the old posts are no
+    // longer anywhere near the gate, so it no longer shows anything; the rules above are the pin)
     assert.ok(playFinale(sc, riteBase({ deduction_missed: 2 }), { bySea: true }).peak <= 2, 'the sea hold keeps it to the circle');
     assert.equal(playFinale(sc, fedRite(), { bySea: true }).peak, 0, 'fed: nobody');
 });
@@ -1033,7 +1033,7 @@ test('M2: the finale model counts who is alive and awake at once: never more tha
 });
 test('blocker: the lodge desk phone dials Siobhan\'s desk line (npcIds and phoneId), so the key-safe code is reachable by its route', () => {
     const phone = sc.rooms.lodge_foyer.objects.find((o) => o.id === 'lodge_phone');
-    const line = sc.rooms.lodge_foyer.npcs.find((n) => n.id === 'ded_l_secretary_line');
+    const line = sc.rooms.lodge_quay.npcs.find((n) => n.id === 'ded_l_secretary_line'); // moved to the start room with the handler (LODGE_REDRESS_PLAN section 4)
     assert.equal(line.npcType, 'phone');
     assert.equal(phone.type, 'phone');
     // interactions.js opens phone-chat only for a phone with text, voice or npcIds; phone-chat lists the NPCs registered on its phoneId
@@ -1060,12 +1060,12 @@ test('undercroft leash: every hostile is leashed to its room (stepping out to th
         assert.equal(h.leash, true, `${n.id} leashed`);
         assert.equal(h.chaseAcrossRooms, undefined, `${n.id} does not follow across rooms`);
         const range = h.chaseRange || 400; // combat-config.js npc.chaseRange
-        const far = Math.max(...[{ x: 0.5, y: 2.5 }, { x: 9.5, y: 2.5 }, { x: 0.5, y: 9.5 }, { x: 9.5, y: 9.5 }].map((c) => dist(c, n.position))) * TILE_PX;
+        const far = Math.max(...[{ x: 0.5, y: 2.5 }, { x: 19.5, y: 2.5 }, { x: 0.5, y: 9.5 }, { x: 19.5, y: 9.5 }].map((c) => dist(c, n.position))) * TILE_PX;
         assert.ok(far < range, `${n.id}: the farthest floor corner is ${Math.round(far)} px, range ${range}`);
         // the engine's own rule, on this data: in the undercroft it chases anywhere on the floor; once the player stands in the vestry it gives up
-        const anchor = { x: n.position.x * TILE_PX + 320, y: n.position.y * TILE_PX - 512, roomId: 'lodge_undercroft' };
+        const anchor = { x: n.position.x * TILE_PX + 320, y: n.position.y * TILE_PX - 512, roomId: 'lodge_undercroft' }; // the room's own origin does not matter, only the offsets
         const cfg = { chaseRange: resolveChaseRange(h.chaseRange, 400), acrossRooms: h.chaseAcrossRooms === true };
-        const inRoom = { x: 320 + 9.5 * TILE_PX, y: -512 + 2.5 * TILE_PX };
+        const inRoom = { x: 320 + 19.5 * TILE_PX, y: -512 + 2.5 * TILE_PX };
         assert.equal(hostileMayChase({ playerPos: inRoom, playerRoomId: 'lodge_undercroft', anchor, ...cfg }), true, `${n.id} chases in its room`);
         const doorway = { x: 304, y: -432 }; // the vestry side of the west door
         assert.equal(hostileMayChase({ playerPos: doorway, playerRoomId: 'lodge_vestry', anchor, ...cfg }), false, `${n.id} gives up once the player is in the vestry`);
@@ -1132,7 +1132,12 @@ test('the credits status row does not say COMPLETE: the cyber theme default is o
 });
 
 test('respawn checkpoint is the vestry, outside every hostile\'s room, so a KO is never followed by a hit', () => {
-    const cp = sc.combat.respawnCheckpoint;
+    // T0: a list; the last entry whose global holds wins: the foyer once inside, the vestry once below (lodge_gone_below, set by onClose)
+    const list = sc.combat.respawnCheckpoint;
+    assert.ok(Array.isArray(list));
+    assert.deepEqual(list.map((e) => [e.room, e.whenGlobal]), [['lodge_foyer', 'lodge_inside'], ['lodge_vestry', 'lodge_gone_below']]);
+    assert.deepEqual(sc.resumeSpawn.map((e) => [e.room, e.x, e.y, e.whenGlobal]), list.map((e) => [e.room, e.x, e.y, e.whenGlobal]), 'a reload resumes where a KO respawns');
+    const cp = list[list.length - 1];
     assert.equal(cp.room, 'lodge_vestry');
     assert.ok(cp.x > 0 && cp.x < 10 && cp.y > 0 && cp.y < 10);
     for (const n of HOSTILES) assert.equal(n.behavior.hostile.leash, true, `${n.id} leashed to the undercroft`);

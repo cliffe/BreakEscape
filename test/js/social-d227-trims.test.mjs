@@ -259,7 +259,7 @@ test('A1: the debrief opens with the band headline and the score in large type; 
     // not folded: as before
     const plain = render({});
     assert.equal(plain.querySelector('.aw-band'), null);
-    assert.match(plain.textContent, /Round score: \d+%/);
+    assert.match(plain.textContent, /How much you read right: \d+%/);
     // folded with the score hidden: headline only
     const hidden = render({ folded: true, bandHeadline: 'Sharp work', showScore: false });
     assert.ok(hidden.querySelector('.aw-band-headline'));

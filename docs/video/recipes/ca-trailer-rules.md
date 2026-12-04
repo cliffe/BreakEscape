@@ -30,9 +30,11 @@ Note for reviewers: the rubric's A2 "safe takeaway" gate was being met by showin
 
 ### S3. Never claim an attacker seat the episode does not have
 
-ca20 has no attacker to play. Its first half is "make the everyday choices, see where they led". Say that. Do not say "First, you play the attacker" or "Now the attacker's side" over it.
+ca20 had no attacker to play before the café rebuild (that first half was "make the everyday choices, see where they led"). Superseded on 4 Dec: see the update below.
 
 Update 28 Nov (caepfix rework): ca11 (the stranger with the wrong Sam's file, on the notepad) and ca17 (the converter on the dispatch PC) now have real attacker seats, so their trailers may say so and use the ATTACKER tab.
+
+Update 4 Dec (BE0 decision on the ca20 r9 script, the owner may overrule): the rebuilt café gives ca20 a real attacker seat. The learner hides a pocket rogue access point in the window plant, copies "BeanBarrow Guest", picks the sign-in page and catches a regular's work password on the box's log (`scenarios/ca20_remote_and_mobile_working/scenario.json.erb` about `:1505` to `:1569`). The ca20 trailer may say "you play the attacker" and use the attacker tab. The offensive angle is the CA USP (owner's standing direction).
 
 ca15 is the exception (owner, 27 Nov, on the ca15 r5 script: "they play the attacker to understand the threat AND the defender"). Its USB drop is a real attacker seat: say "you play the attacker", then "you defend". Keep it short and in proportion to the episode: do not present the drop as most of the episode or make it the opening hook.
 
@@ -227,7 +229,7 @@ Thirteen episodes are listed in the batch brief (the brief says twelve). "Breaks
 | ca13 | `ca13_trailer_script.md`, round 1 after review, voiced 23 Nov, 70.3 s. | T4 (defend half adds voicemails and video calls), T1 (why it matters is unsaid), T8 ("kiosk"), M5 (32), M3, M4 | The assistant believes what it reads | "Faked voicemails" and "Faked video calls" (att `:5`, G; def `:413`, R); "Pasting into chatbots" (att `:581`, G, thin: one hit) |
 | ca15 | `ca15_trailer_script_r5.md`, round 5, 27 Nov, minors applied, voiced, 73.263 s. No edit list for r5; not rendered. Closest to these rules. | S2 (chip "YOU TRY IT: AUTHORISED TEST", tab "ATTACKER" on a side exercise: also S3) | Shortcuts IT cannot see | "Personal group chats" (att `:595`, G); "Free apps and tools" (att `:379` and `:439`, G); "Approved alternatives" (att `:529`, R) |
 | ca17 | `ca17_trailer_script.md`, two review rounds, voiced 23 and 25 Nov, 71.7 s. Defend only. | T1 (policy term not explained), S6 (four of five cards are obvious), T2 (no "because" shown), M3, M4 | Allowed, not allowed, or ask first | "'Log in as me'" (def `:268`, G); "What work monitors" (def `:296`, G); "Work laptop abroad" (def `:564`, G); "Pasting into chatbots" (def `:543`, G) |
-| ca20 | `ca20_trailer_script.md`, round 1 plus fixes, voiced 23 Nov, 74.4 s. Header is stale. | T4 (first half never shows Wi-Fi), T5 (three picks, then three consequences), T8 ("Sort the networks and pages."), M5 (30, 29, 31), M3, M4 | The café Wi-Fi that isn't | "Screens read on trains" (att `:438`, G); "Lost devices" (att `:322`, R); "Hotspot or VPN" (att `:86`, G) |
+| ca20 | `ca20_trailer_script.md`, round 1 plus fixes, voiced 23 Nov, 74.4 s (superseded: round 9 `ca20_trailer_script_r9.md`, 4 Dec, rewritten for the café attacker seat). | T4 (first half never shows Wi-Fi), T5 (three picks, then three consequences), T8 ("Sort the networks and pages."), M5 (30, 29, 31), M3, M4 | The café Wi-Fi that isn't | "Screens read on trains" (att `:438`, G); "Lost devices" (att `:322`, R); "Hotspot or VPN" (att `:86`, G) |
 
 Dropped after checking: ca20 "Video call backgrounds" (the only match was a room background asset) and ca11 "Marketing use of contacts" (no direct match found).
 

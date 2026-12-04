@@ -1,0 +1,887 @@
+{
+  "mission": "ca20",
+  "id": "ca20_trailer_r9",
+  "theme": "ca",
+  "title": "Cyber Aware ca20 trailer, round 9 (16:9; 9:16 and 1:1 render from ca20_trailer_r9_narrow.json)",
+  "script": {
+    "heading": "ca20 trailer script r9 (Working away from the office)",
+    "owner_card": "none yet",
+    "brief": "See docs/video/scripts/ca20_trailer_script_r9.md. Takes t10, t11-t15 (+n); Sulafat_v2 VO. Total 74.965 s."
+  },
+  "fps": 30,
+  "length": 74.965,
+  "music": {
+    "track": "PeaceFolk/Gently Decaying Again.mp3",
+    "analysis": "gently_decaying_again_75.json",
+    "start": 35.541,
+    "length": 74.965,
+    "gain_db": -5,
+    "fade_in": 0,
+    "fade_out": 2.5,
+    "alternatives": []
+  },
+  "beat": {
+    "bpm": 91.62,
+    "period": 0.6549,
+    "offset": 0
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "seat_labels": {
+    "attack": "YOU, THE ATTACKER",
+    "defend": "SPOT THE FAKE"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "type": "gameplay",
+      "duration": 3.2745,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t10_zainab_wifi.trimmed.mkv",
+        "in": 26.233,
+        "out": 29.6
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t10 live to 29.6 (line 3 last clause; hold_frame 29.763); game bar masked in all aspects, burned caption | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "TARROWBY LOGISTICS",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.695833,
+          "cy": 0.514815,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.680208,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "dialogue": true,
+      "caption": {
+        "16:9": true,
+        "9:16": true,
+        "1:1": true
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 890,
+          "w": 1920,
+          "h": 190,
+          "color": "#000000",
+          "aspects": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.2,
+          "end": 3.2745,
+          "speaker": "Zainab",
+          "text": "A password typed into\nthe wrong Wi-Fi page."
+        }
+      ]
+    },
+    {
+      "id": "hook_hold",
+      "type": "gameplay",
+      "duration": 0.6549,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t10_zainab_wifi.trimmed.mkv",
+        "in": 29.763,
+        "out": 30.5
+      },
+      "freezeAt": 29.763,
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t10 held frame 29.763 (hold_frame), audio off | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "TARROWBY LOGISTICS",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.695833,
+          "cy": 0.514815,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.680208,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "caption": {
+        "16:9": true,
+        "9:16": true,
+        "1:1": true
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 890,
+          "w": 1920,
+          "h": 190,
+          "color": "#000000",
+          "aspects": [
+            "16:9",
+            "9:16",
+            "1:1"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "start": 0,
+          "end": 0.6549,
+          "speaker": "Zainab",
+          "text": "A password typed into\nthe wrong Wi-Fi page."
+        }
+      ]
+    },
+    {
+      "preset": "ca-open",
+      "id": "open",
+      "snap": true,
+      "join": {
+        "type": "seam"
+      },
+      "voPos": {
+        "1:1": "top"
+      },
+      "ca": {
+        "title": "Working away from the office",
+        "company": "Tarrowby Logistics",
+        "stripe": "#6b4c9a"
+      },
+      "duration": 6.549
+    },
+    {
+      "id": "red_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "attack",
+      "snap": true,
+      "duration": 3.9294,
+      "join": {
+        "type": "seam"
+      },
+      "text": [
+        "First, you play the attacker"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Attack chapter card, title only | CA: spoilers not an issue (owner) | script r9, built r9"
+      }
+    },
+    {
+      "id": "attack_room",
+      "type": "gameplay",
+      "duration": 4.5843,
+      "snap": true,
+      "join": {
+        "type": "seam"
+      },
+      "source": {
+        "file": "t11_attack_plant.trimmed.mkv",
+        "in": 1.6,
+        "out": 6.234
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t11 room part: walk to the plant, hide-it prompt, box hidden (box-hidden 4.67); console-open 5.82 falls in the last 0.3 s; no HUD | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE FAKE WI-FI BOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.4375,
+          "cy": 0.6111,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.40625,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.40625,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "attack_console",
+      "type": "gameplay",
+      "duration": 3.2745,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t11_attack_plant.trimmed.mkv",
+        "in": 7.257,
+        "out": 10.582
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t11 Clone tab: BeanBarrow Guest chosen, Accept page preview; address text transparent in take | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE FAKE WI-FI BOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5259,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5259,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "attack_console_pick",
+      "type": "gameplay",
+      "duration": 3.9294,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t11_attack_plant.trimmed.mkv",
+        "in": 10.531,
+        "out": 14.511
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t11 Clone tab: Sign-in page picked at local 0.53 s, preview shows Work email and Password, Start | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "THE FAKE WI-FI BOX",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5648,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5648,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "caught",
+      "type": "gameplay",
+      "duration": 5.2392,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t12_attack_log.trimmed.mkv",
+        "in": 5.829,
+        "out": 11.118
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t12 Log tab, Jun's row lands at local 3.1 s with vc caption 2; chat never opens in the take | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "WHAT THE BOX CAUGHT",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "caught_hold",
+      "type": "gameplay",
+      "duration": 2.6196,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t12_attack_log.trimmed.mkv",
+        "in": 11.066,
+        "out": 13.736
+      },
+      "freezeAt": 11.066,
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t12 held frame, clean row, no chat | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "WHAT THE BOX CAUGHT",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "blue_card",
+      "type": "card",
+      "style": "ca",
+      "chapter": "defend",
+      "snap": true,
+      "duration": 3.2745,
+      "join": {
+        "type": "seam"
+      },
+      "text": [
+        "Now you're the customer"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Defend chapter card, title only | CA: spoilers not an issue (owner) | script r9, built r9"
+      }
+    },
+    {
+      "id": "cafe_list",
+      "type": "gameplay",
+      "duration": 6.6667,
+      "snap": false,
+      "join": {
+        "type": "seam"
+      },
+      "source": {
+        "file": "t13_cafe_wifi.trimmed.mkv",
+        "in": 1.87,
+        "out": 8.587
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t13 Wi-Fi list live from list-open (marker list-open), two BeanBarrow Guest rows plus hotspot, nothing clicked; the take is static to its end | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "YOUR WI-FI LIST",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "cafe_list_hold",
+      "type": "gameplay",
+      "duration": 0.5372,
+      "snap": false,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t13_cafe_wifi.trimmed.mkv",
+        "in": 8.5,
+        "out": 9.087
+      },
+      "freezeAt": 8.5,
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t13 held last live frame of the list, nothing selected | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "YOUR WI-FI LIST",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "page_fake",
+      "type": "gameplay",
+      "duration": 5.2392,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t14n_cafe_page_fake.trimmed.mkv",
+        "in": 4.4,
+        "out": 9.689
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t14 copy's sign-in page, fields empty; all shapes use t14n (address transparent), whole card in frame; Not secure tag shows (VID2 4 Dec: the 16:9 crop under the address clipped the heading) | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "THE PAGE IT OPENS",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "page_real",
+      "type": "gameplay",
+      "duration": 4.5843,
+      "snap": true,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t15n_cafe_page_real.trimmed.mkv",
+        "in": 4.35,
+        "out": 8.984
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t15 café's own page, Accept and connect, no fields; same crop rule as t14 | CA: spoilers not an issue (owner) | script r9, built r9"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "THE CAFÉ'S OWN PAGE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "lesson",
+      "type": "card",
+      "style": "ca",
+      "seat": "defend",
+      "snap": true,
+      "duration": 7.8588,
+      "join": {
+        "type": "cut"
+      },
+      "text": [
+        "No Wi-Fi page needs",
+        "your work password"
+      ],
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "Lesson card, defend tint | CA: spoilers not an issue (owner) | script r9, built r9"
+      }
+    },
+    {
+      "preset": "ca-close",
+      "id": "close",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "name": "Working away from the office",
+        "hacktivity": "Hacktivity",
+        "cta": "Learn on Hacktivity.co.uk",
+        "wordmark": [
+          "HACKTIVITY",
+          "CYBER AWARE"
+        ],
+        "layout": {
+          "1:1": {
+            "mark_y": 0.14
+          }
+        },
+        "only": [
+          "The only security awareness",
+          "training where you play",
+          "the attacker first."
+        ],
+        "alsoInside": [
+          "Lock the screen you leave",
+          "Calls taken in public",
+          "Lost work devices"
+        ],
+        "timing": {
+          "slide_end": 0.4,
+          "shrink_end": 0.8,
+          "text": 0.8,
+          "url": 0.9,
+          "tag": 1.0
+        },
+        "stages": {
+          "split": 7.859
+        }
+      },
+      "duration": 12.749
+    }
+  ],
+  "vo": [
+    {
+      "id": "v1",
+      "start": 4.129,
+      "end": 9.241,
+      "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+      "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+      "file": "/home/cliffe/video-takes-local/ca16/vo/Sulafat_v2/trim/v1.mp3"
+    },
+    {
+      "id": "v2",
+      "start": 10.678,
+      "end": 13.078,
+      "text": "First, you play the attacker.",
+      "caption": "First, you play\nthe attacker.",
+      "file": "/home/cliffe/video-takes-local/ca13/vo/Sulafat_v2/trim/v2.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "va1",
+      "start": 14.608,
+      "end": 16.508,
+      "text": "Hide a box in the plant.",
+      "caption": "Hide a box in the plant.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/va1.mp3"
+    },
+    {
+      "id": "va2",
+      "start": 19.192,
+      "end": 21.38,
+      "text": "Copy the café's Wi-Fi name.",
+      "caption": "Copy the café's\nWi-Fi name.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/va2.mp3"
+    },
+    {
+      "id": "va3",
+      "start": 21.58,
+      "end": 23.432,
+      "text": "Ask for a work password.",
+      "caption": "Ask for a work password.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/va3.mp3"
+    },
+    {
+      "id": "vc",
+      "start": 26.396,
+      "end": 29.244,
+      "text": "A regular joins it and signs in.",
+      "caption": "A regular joins it\nand signs in.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/vc.mp3"
+    },
+    {
+      "id": "vc2",
+      "start": 29.294,
+      "end": 31.152,
+      "text": "His work password is yours.",
+      "caption": "His work password\nis yours."
+    },
+    {
+      "id": "vb",
+      "start": 34.255,
+      "end": 35.987,
+      "text": "Now you're the customer.",
+      "caption": "Now you're the customer.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/vb.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "vl",
+      "start": 37.529,
+      "end": 40.199,
+      "text": "Two networks carry the café's name.",
+      "caption": "Two networks carry\nthe café's name.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/vl.mp3"
+    },
+    {
+      "id": "vl2",
+      "start": 40.249,
+      "end": 42.069,
+      "text": "Nothing says which is real.",
+      "caption": "Nothing says which is real."
+    },
+    {
+      "id": "v26",
+      "start": 44.733,
+      "end": 47.465,
+      "text": "This page wants your work password.",
+      "caption": "This page wants\nyour work password.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/v26.mp3"
+    },
+    {
+      "id": "v26b",
+      "start": 47.92,
+      "end": 48.841,
+      "text": "It's a fake.",
+      "caption": "It's a fake."
+    },
+    {
+      "id": "v27b",
+      "start": 49.972,
+      "end": 53.192,
+      "text": "The café's own page asks for nothing.",
+      "caption": "The café's own page\nasks for nothing.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/v27b.mp3"
+    },
+    {
+      "id": "v28",
+      "start": 54.557,
+      "end": 57.533,
+      "text": "No Wi-Fi page needs your work password.",
+      "caption": "No Wi-Fi page needs\nyour work password.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/v28.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "vh",
+      "start": 57.833,
+      "end": 60.549,
+      "text": "Close it. Use your phone's hotspot.",
+      "caption": "Close it. Use your\nphone's hotspot.",
+      "file": "/home/cliffe/video-takes-local/ca20/vo/Sulafat_v2/trim/vh.mp3"
+    },
+    {
+      "id": "only",
+      "start": 64.071,
+      "end": 68.823,
+      "text": "The only security awareness training where you play the attacker first.",
+      "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "cta",
+      "start": 71.03,
+      "end": 74.078,
+      "text": "Learn on Hacktivity.co.uk.",
+      "caption": "Learn on Hacktivity.co.uk.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+      "onCard": "hide"
+    }
+  ]
+}

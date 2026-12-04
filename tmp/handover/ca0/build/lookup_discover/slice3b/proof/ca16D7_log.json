@@ -1,0 +1,289 @@
+{
+  "result": {
+    "label": "ca16D7",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": true
+  },
+  "log": [
+    {
+      "t": 26.3,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Open the form"
+      ]
+    },
+    {
+      "t": 26.9,
+      "k": "click",
+      "d": {
+        "re": "^Open the form",
+        "hit": "Open the form",
+        "buttons": [
+          "×",
+          "Start"
+        ]
+      }
+    },
+    {
+      "t": 28.5,
+      "k": "click",
+      "d": {
+        "re": "^Start",
+        "hit": "Start",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 30,
+      "k": "click",
+      "d": {
+        "re": "^An unknown contact offered",
+        "hit": "An unknown contact offered payment for remote access",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 30.4,
+      "k": "click",
+      "d": {
+        "re": "^A colleague has seemed",
+        "hit": "A colleague has seemed to be having a hard week",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 30.9,
+      "k": "click",
+      "d": {
+        "re": "^The message came in the evening",
+        "hit": "The message came in the evening, at 19:42",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 31.3,
+      "k": "click",
+      "d": {
+        "re": "^Through a messaging app",
+        "hit": "Through a messaging app, from the handle 'Opportunities'",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 31.7,
+      "k": "click",
+      "d": {
+        "re": "^It came to me, on my own phone",
+        "hit": "It came to me, on my own phone, after hours",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 32.2,
+      "k": "click",
+      "d": {
+        "re": "^A colleague on my team",
+        "hit": "A colleague on my team; I'd rather not say more than that",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report"
+        ]
+      }
+    },
+    {
+      "t": 32.7,
+      "k": "click",
+      "d": {
+        "re": "^Check my report",
+        "hit": "Check my report",
+        "buttons": [
+          "×",
+          "An unknown contact offered payment for remote access",
+          "A colleague has seemed to be having a hard week",
+          "The message came in the evening, at 19:42",
+          "Through a messaging app, from the handle 'Opportunities'",
+          "It came to me, on my own phone, after hours",
+          "A colleague on my team; I'd rather not say more than that",
+          "Ross is stealing the client list",
+          "Samira is in on it with Ross",
+          "Craig reckons Samira's involved",
+          "Others were messaged too (I've only heard that)",
+          "Check my report",
+          "Done"
+        ]
+      }
+    },
+    {
+      "t": 34.7,
+      "k": "click",
+      "d": {
+        "re": "^Done$",
+        "hit": "Done",
+        "buttons": [
+          "×",
+          "Open the inbox"
+        ]
+      }
+    },
+    {
+      "t": 38,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D7_after_done.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 38,
+      "k": "log:after_done",
+      "d": {
+        "buttons": [
+          "×",
+          "Open the inbox"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n(done)\n5\nDefend\n6\nDebrief\nDefend\n\nThat's where your choices at the kiosk led. Now a fair way to raise a concern, facts, not a verdict on anyone, and then a short set of messages. Take them at your own pace.\n\nOpen the inbox"
+      }
+    },
+    {
+      "t": 56.2,
+      "k": "auto",
+      "d": [
+        "Open the inbox",
+        "Start",
+        "Unread. Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote...",
+        "Opportunities (unknown contact)19:42Text We pay people at firms like yours for remote..."
+      ]
+    },
+    {
+      "t": 56.3,
+      "k": "shot",
+      "d": {
+        "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/.claude/worktrees/b-ca-lookup-build/tmp/handover/ca0/build/lookup_discover/slice3b/proof/ca16D7_concl.png",
+        "objectives": {
+          "visible": true,
+          "text": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED"
+        }
+      }
+    },
+    {
+      "t": 56.3,
+      "k": "log:concl",
+      "d": {
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Unread.\nHana Novak\n14:10\nCall Incoming call",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nA leaver's week\n1 Brief\n(done)\n2 Sort\n3 Review\n4 Result\n×\n\n0 of 6 sorted\n\nRisks reported or checked: 0\n\nOpportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...\nUnread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.\nUnread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request\nUnread.\nRoss Garside"
+      }
+    }
+  ]
+}

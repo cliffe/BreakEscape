@@ -1,0 +1,91 @@
+{
+  "result": {
+    "label": "ca16D12",
+    "url": "http://127.0.0.1:3467/break_escape/games/15915",
+    "ok": false,
+    "error": "Error: no clickable match for ^Next message"
+  },
+  "log": [
+    {
+      "t": 25.3,
+      "k": "kiosk",
+      "d": [
+        "×",
+        "Open the inbox"
+      ]
+    },
+    {
+      "t": 25.9,
+      "k": "log:k0",
+      "d": {
+        "buttons": [
+          "×",
+          "Open the inbox"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nTraining kiosk: A touch-screen training kiosk for the Quayholt leaver-week training: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern.\nSecurity Awareness\nClose with X\n×\nQUAYHOLT\n1\nBrief\n(done)\n2\nChoices\n(done)\n3\nWhere it led\n(done)\n4\nTheir seat\n(done)\n5\nDefe"
+      }
+    },
+    {
+      "t": 26.1,
+      "k": "click",
+      "d": {
+        "re": "^Open the inbox",
+        "hit": "Open the inbox",
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Hana Novak\n14:10\nCall Incoming call\nEscalated",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ]
+      }
+    },
+    {
+      "t": 27.6,
+      "k": "log:k1",
+      "d": {
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Hana Novak\n14:10\nCall Incoming call\nEscalated",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ],
+        "body": "Objectives\n◆\nHandle the leaver week\n○\nHandle the messages\n✓\nOut in the office\n–\nWhen the kiosk sends you: clear Ross's desk, standing by a box and then using an item from your bag\nSKIPPED\n–\nWhen the kiosk sends you: answer Craig at the cooler\nSKIPPED\n–\nWhen the kiosk sends you: deal with the printout on the copier\nSKIPPED\nTraining kiosk: A touch-screen training kiosk for the Quayholt leaver-week training: first this week's ordinary choices, then where each led, then the seat of the person who sent the offer, then the messages to handle and a fair way to raise a concern.\nA leaver's week\n1 Brief\n(done)\n2 Sort\n3 Review\n4 Result\n×\n\n1 of 6 sorted\n\nRisks reported or checked: 0\n\nOpportunities (unkn"
+      }
+    },
+    {
+      "t": 42.9,
+      "k": "click",
+      "d": {
+        "re": "^Next message",
+        "hit": null,
+        "buttons": [
+          "×",
+          "Opportunities (unknown contact)\n19:42\nText We pay people at firms like yours for remote...",
+          "Unread.\nReuben Ofori\n09:34\nCan I use your login for two minutes? I'm locked out.",
+          "Unread.\nQuayholt Sign-in\n23:51\nSign-in prompt Quayholt Sign-in: sign-in request",
+          "Unread.\nRoss Garside\n11:05\nExport my accounts to my personal email for the handover, would you?",
+          "Unread.\nIT Service Desk\n16:20\nWe're migrating your account tonight",
+          "Hana Novak\n14:10\nCall Incoming call\nEscalated",
+          "Trust",
+          "Report",
+          "Delete",
+          "Verify"
+        ]
+      }
+    }
+  ]
+}
