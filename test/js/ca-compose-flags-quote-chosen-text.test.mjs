@@ -57,9 +57,13 @@ for (const d of readdirSync(join(root, 'scenarios'))) {
                 const text = norm(PARTS.map((p) => (choice[p] ? social.templates[choice[p]].text : '')).join(' '));
                 const result = evaluateMessage(target, message, ctx);
                 for (const f of result.factors) {
-                    if (f.pass || !f.redFlag) continue;
-                    for (const q of quotesOf(f.redFlag)) {
-                        if (!text.includes(norm(q))) bad.push(`${target.id} ${JSON.stringify(choice)}: "${q}" not in composed text (${f.id})`);
+                    if (f.pass) continue;
+                    // redFlag shows in the panel; reply/line (the factor's fail text) feed the flip and debrief.
+                    for (const [field, str] of [['redFlag', f.redFlag], ['fail', f.reply], ['line', f.line]]) {
+                        if (!str) continue;
+                        for (const q of quotesOf(str)) {
+                            if (!text.includes(norm(q))) bad.push(`${target.id} ${JSON.stringify(choice)}: "${q}" not in composed text (${f.id}.${field})`);
+                        }
                     }
                 }
             }
