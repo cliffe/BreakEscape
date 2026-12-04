@@ -296,6 +296,56 @@
               }
             },
             {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_quayle",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_menon",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_oduya",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_wrona",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_hargreaves",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 6000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
               "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
               "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",

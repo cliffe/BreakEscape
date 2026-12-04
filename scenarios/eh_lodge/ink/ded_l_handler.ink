@@ -140,7 +140,7 @@ Take the quay steps to the chapel door; it shuts behind you. Start at the board 
 { unnamed_count() != last_unnamed:
     ~ last_unnamed = unnamed_count()
     { last_unnamed:
-    - 0: Every member has a verdict.
+    - 0: Every member has a verdict. Whatever's under that chapel is waiting on you now.
     - 5: Nobody's named yet.
     - else: Some faces on the board still have no verdict.
     }
@@ -512,7 +512,7 @@ Make too many mistakes tonight and there'll be nothing left to stop.
 { eh_sea_door_known:
     Tomasz's sea door will open too, so you can come at them from behind.
 }
-My debrief has your case file. Read it, and the way down opens. #verdict_close
+Then go and spoil their party. My debrief has your case file. Read it, and the way down opens. #verdict_close
 -> after_close
 
 === after_close ===
