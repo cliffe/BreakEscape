@@ -99,7 +99,7 @@ test('child launches carry the episode\'s own ids', () => {
     const ep = full();
     assert.deepEqual(M.childLaunch(ep, 'osint'), { kind: 'osint', sceneType: 'osint-browser', params: { siteIds: ['site_a', 'site_b'] } });
     assert.deepEqual(M.childLaunch(ep, 'write'), { kind: 'mail', sceneType: 'mail-client',
-        params: { accountIds: ['analyst'], defaultAccount: 'analyst', maxSends: 1 } });
+        params: { accountIds: ['analyst'], defaultAccount: 'analyst', maxSends: 1, fixSingleOptions: true } });
     assert.deepEqual(M.childLaunch({ ...ep, attack: { ...ep.attack, layout: 'phone' } }, 'write').params.layout, 'phone');
     assert.deepEqual(M.childLaunch(ep, 'defend'), { kind: 'triage', options: { triageSetId: 'fixture_inbox', conclusionTaskId: 'finish_episode' } });
     assert.deepEqual(M.childLaunch(check(), 'check'), { kind: 'triage',

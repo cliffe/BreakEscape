@@ -63,6 +63,8 @@ export default async (page, bridge, mark) => {
   await mouseClick(page, 'button.mail-compose-btn', null, { steps: 12, dwell: 400 });
   await waitVisible(page, 'select.mail-compose-template'); mark('compose'); await sleep(1500);
   const slot = async (name, re, label) => {
+    // E3: a one-option blank is fixed text now (.mail-blank-fixed), nothing to click.
+    if (!(await page.$(`button.mail-blank[data-slot="${name}"]`))) { mark(label + '-fixed'); return; }
     await mouseClick(page, `button.mail-blank[data-slot="${name}"]`, null, { steps: 10, dwell: 400 });
     await waitVisible(page, '.mail-picker-option'); await sleep(600);
     const opts = await page.$$eval('.mail-picker-option', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()));
@@ -76,6 +78,8 @@ export default async (page, bridge, mark) => {
   await page.mouse.move(40, 40);
   await page.selectOption('select.mail-compose-template[data-part="pretext"]', 'e5_pretext_reauth_calm'); await sleep(600); mark('pretext-set');
   await slot('portal', /Quayholt SSO/i, 'portal');
+  // E3: the ask opens on its placeholder and Send stays off until it is picked.
+  await page.selectOption('select.mail-compose-template[data-part="ask"]', 'e5_ask_calm'); await sleep(500); mark('ask-set');
   await mouseClick(page, 'button.mail-compose-link', null, { steps: 10, dwell: 400 });
   await waitVisible(page, 'body *', /attached \(tap to remove\)/i, 5000); mark('link-attached'); mark('frame:composer'); await sleep(1100);
   await waitVisible(page, 'button.mail-compose-send:not([disabled])', null, 8000);
