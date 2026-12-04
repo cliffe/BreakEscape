@@ -127,8 +127,8 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 0 hops</h2>
-    <div class="crit-path"></div>
+    <h2>Critical Path — 1 hops</h2>
+    <div class="crit-path">episode step away → The parking notice</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
@@ -143,7 +143,7 @@
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">3 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">4 / 1</td></tr>
     </table>
   </div>
 
@@ -196,9 +196,12 @@
   aim_red_team_aim{{"Send the parking message in Facilities' name"}}
   aim_work_phone_aim{{"Check the work phone"}}
   aim_parking_notice_aim{{"The parking notice"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_parking_notice_aim
 
-  class aim_red_team_aim,aim_work_phone_aim,aim_parking_notice_aim aim`,
+  class aim_red_team_aim,aim_work_phone_aim aim
+  class aim_parking_notice_aim,story_episode_step_away critical`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -222,10 +225,13 @@
   aim_red_team_aim{{"Send the parking message in Facilities' name"}}
   aim_work_phone_aim{{"Check the work phone"}}
   aim_parking_notice_aim{{"The parking notice"}}
+  story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
+  story_episode_step_away -.->|unlockAim| aim_parking_notice_aim
 
-  class aim_red_team_aim,aim_work_phone_aim,aim_parking_notice_aim aim
+  class aim_red_team_aim,aim_work_phone_aim aim
+  class aim_parking_notice_aim,story_episode_step_away critical
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD
