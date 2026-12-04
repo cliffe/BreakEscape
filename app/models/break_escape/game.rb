@@ -2486,6 +2486,22 @@ module BreakEscape
       ids
     end
 
+    # S8 tail: drop already-delivered item ids from the itemsHeld of each KO'd NPC in the room payload.
+    # Copies the NPC hash (NPCs from npcs_added are shared with player_state). A live NPC is untouched.
+    def strip_delivered_from_ko_npcs!(room)
+      return unless room['npcs'].is_a?(Array)
+
+      delivered = nil
+      room['npcs'] = room['npcs'].map do |npc|
+        next npc unless npc.is_a?(Hash) && npc['itemsHeld'].is_a?(Array) && !npc['itemsHeld'].empty?
+        next npc unless npc['id'].is_a?(String) && npc_ko_record_present?(npc['id'])
+
+        delivered ||= delivered_item_ids
+        kept = npc['itemsHeld'].reject { |i| i.is_a?(Hash) && i['id'].is_a?(String) && delivered.include?(i['id']) }
+        kept.size == npc['itemsHeld'].size ? npc : npc.merge('itemsHeld' => kept)
+      end
+    end
+
     # Review R3 m2: the ids of a KO'd NPC's held items that never reached a room or the player,
     # for the room payload (`koDropPending`), so the client drops them again after a reload.
     # Bounded by the NPC's itemsHeld (every room NPC's held item has an id from game creation,
@@ -3549,6 +3565,12 @@ module BreakEscape
       # then a reload) lists the held items still owed, and the client drops them again
       # (npc-sprites.js, npc-hostile.js redropPending). Copy, as above.
       room['npcs'] = with_ko_drop_pending(room['npcs']) if room['npcs'].is_a?(Array)
+
+      # S8 tail: a KO drop writes the item to objects_added, not to the give record above, so a KO'd
+      # native NPC would still list it in itemsHeld after a reload, beside the floor copy. Strip the ids
+      # that already left the NPC (as the cross-room injected body does). Runs after koDropPending, which
+      # already excludes delivered ids. Only removes entries; nothing is added to the payload or the state.
+      strip_delivered_from_ko_npcs!(room)
 
       # Serve a carried object in the carrying NPC's itemsHeld (NPC carried items).
       apply_npc_carry!(room, room_id)

@@ -1,6 +1,6 @@
 // Live proof for the S8 client follow-ups (R1 fixes) on test_npc_give_gates:
-//   A. a gated give refused while its NPC is knocked out settles to the floor (not stuck held), the
-//      failure alert says it fell nearby, and the floor copy is on the server (it survives a reload).
+//   A. a gated give refused while its NPC is knocked out settles to the floor (the NPC no longer holds it), the
+//      failure alert says it fell nearby, and the floor copy is on the server (it survives a reload, and the reloaded NPC no longer lists it).
 //   B. an accepted give still shows its line (person chat: Bea hands over the briefcase).
 //   node tools/playtest/s8-client-fu-proof.mjs --port 3431 --games <gameA>,<gameB>
 // Game A and game B are fresh games of test_npc_give_gates; game B is a fresh game too (the script picks up the visitor slip itself).
@@ -77,7 +77,8 @@ try {
     held: (window.npcManager.getNPC('gus')?.itemsHeld || []).map(i => i.id)
   }));
   console.log('A reload:', JSON.stringify(reloaded));
-  check(reloaded.floor.length > 0 || !reloaded.held.includes('gus_note'), 'A: after a reload the note is on the floor (server has the drop), not stuck held');
+  check(reloaded.floor.length > 0, 'A: after a reload the floor copy survives (the server has the drop)');
+  check(!reloaded.held.includes('gus_note'), 'A: after a reload the KO\'d NPC no longer lists the note in itemsHeld (S8 tail strip)');
   await page.close();
 
   // ---- B ----

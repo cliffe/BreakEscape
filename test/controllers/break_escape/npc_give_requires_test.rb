@@ -233,6 +233,47 @@ module BreakEscape
       assert_equal ['relay_card'], room_npc('relay')['koDropPending']
     end
 
+    # S8 tail: a KO drop writes objects_added, not the give record, so the KO'd body used to keep listing the
+    # dropped item in itemsHeld after a reload. The room load strips delivered ids from a KO'd native NPC.
+    test 'a KO\'d native NPC no longer lists an item its KO drop put on the floor, and nothing else changes' do
+      build
+      forge_ko('brute')
+      assert_includes room_npc('brute')['itemsHeld'].map { |i| i['id'] }, 'brute_badge', 'owed, not yet dropped'
+      before = @game.reload.player_state.deep_dup
+      assert_equal 200, drop('brute', BADGE).status, response.body
+      after_drop = @game.reload.player_state.deep_dup
+      npc = room_npc('brute')
+      assert_equal [], npc['itemsHeld'].map { |i| i['id'] }, 'the delivered id is stripped'
+      assert_nil npc['koDropPending']
+      assert_equal after_drop, @game.reload.player_state, 'a room load writes nothing to player_state'
+      assert_not_equal before, after_drop
+    end
+
+    test 'the strip leaves an undelivered gated entry, live NPCs and other NPCs alone, and leaks no spec or text' do
+      build
+      forge_ko('relay')
+      relay = room_npc('relay')
+      assert_equal ['relay_card'], relay['itemsHeld'].map { |i| i['id'] }, 'a KO\'d NPC keeps what it still owes'
+      assert_equal true, relay['itemsHeld'].first['giveRequires'], 'the spec is not served'
+      assert_equal ['plain_note'], room_npc('plain')['itemsHeld'].map { |i| i['id'] }
+      assert_equal ['scribe_note'], room_npc('scribe')['itemsHeld'].map { |i| i['id'] }
+      assert_not_includes response.body, SECRET_TEXT
+    end
+
+    test 'a KO\'d NPC\'s item the player already holds is stripped from its list, a live NPC keeps its own' do
+      build('npcHostility' => { 'brute' => { 'hostile' => true, 'ko' => true } },
+            'inventory' => [BADGE.except('giveRequires', 'koDrop')])
+      assert_equal [], room_npc('brute')['itemsHeld'].map { |i| i['id'] }
+      assert_equal ['relay_card'], room_npc('relay')['itemsHeld'].map { |i| i['id'] }
+    end
+
+    test 'another player\'s KO\'d game serves no room to this player' do
+      other = build(player: :other_user, 'npcHostility' => { 'brute' => { 'hostile' => true, 'ko' => true } })
+      get room_game_url(other, room_id: 'lobby'), as: :json
+      assert_response :forbidden
+      assert_not_includes response.body, 'brute_badge'
+    end
+
     test "another player's game is a 403 and records nothing" do
       other = build(player: :other_user, 'unlockedRooms' => %w[lobby vault])
       add(CARD, source: 'relay', game: other)
