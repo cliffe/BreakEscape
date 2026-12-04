@@ -613,6 +613,36 @@ test('PhoneCallVoice: stop() also ends a speak() whose fetch is held', async () 
     tts.release(500);
 });
 
+test('PhoneCallVoice: speak passes a cancelled() check that a skip flips, so a late clip is never audible (R3 minor)', async () => {
+    let release, opts = null;
+    const gate = new Promise(r => { release = r; });
+    const tts = {
+        playing: false, started: 0, stops: 0,
+        setVoiceFX() {}, onEnded() {}, destroy() {}, isPlaying() { return this.playing; },
+        stop() { this.stops++; this.playing = false; },
+        // as TTSManager.play: once the clip has loaded, ask cancelled() before it can sound
+        async play(id, text, o) { opts = o; const d = await gate; if (o?.cancelled?.()) { this.stop(); return null; } this.playing = true; this.started++; return d; },
+    };
+    const v = new V.PhoneCallVoice(tts);
+    const p = v.speak('ghost', 'Hello.');
+    await new Promise(r => setImmediate(r));
+    assert.equal(typeof opts?.cancelled, 'function', 'the option is passed');
+    assert.equal(opts.cancelled(), false, 'not cancelled while the call line is current');
+    v.skip();
+    assert.equal(opts.cancelled(), true, 'skip flips it');
+    assert.equal(await p, 'skipped');
+    release(500);
+    await new Promise(r => setImmediate(r));
+    await new Promise(r => setImmediate(r));
+    assert.equal(tts.started, 0, 'the late clip never started');
+    assert.equal(tts.playing, false);
+    // a delivery note rides along with it
+    const v2 = new V.PhoneCallVoice({ ...tts, play: async (i, t, o) => { opts = o; return null; }, setVoiceFX() {}, onEnded() {}, isPlaying: () => false, stop() {} });
+    await v2.speak('ghost', 'Hi.', null, { delivery: 'low' });
+    assert.equal(opts.delivery, 'low');
+    assert.equal(typeof opts.cancelled, 'function');
+});
+
 function choiceRig(r) {
     r.ui.elements.choicesContainer = document.createElement('div');
     r.ui.elements.choicesContainer.innerHTML = '<button class="choice-button" data-text="Who is this?">1. Who is this?</button><button class="choice-button" data-text="Go away.">2. Go away.</button>';
@@ -646,6 +676,28 @@ test('choice while an opening clip is still being fetched: taken at once; two ra
     c.restore();
     assert.equal(tts.playing, false, 'the late clip is not audible');
     assert.equal(tts.plays, 1, 'no later line was requested either');
+});
+
+test('second click while the ending question is up nudges it once; without a question it is still dropped (R3 minor)', async () => {
+    const r = openRig(fresh());
+    let nudges = 0, asking = false, handled = 0, release;
+    window.endingCheck = { isAsking: () => asking, nudge: () => { nudges++; } };
+    r.mg.handleChoice = async () => { handled++; r.mg._endingAsking = asking; await new Promise((res) => { release = res; }); };
+    // no ending check: the second click is silently dropped, one choice
+    const a = r.mg._chooseOnce(0);
+    await r.mg._chooseOnce(1);
+    assert.equal(handled, 1);
+    assert.equal(nudges, 0, 'no question up: no nudge');
+    release(); await a;
+    // an ending question up: the second click nudges it
+    asking = true;
+    const b = r.mg._chooseOnce(0);
+    await r.mg._chooseOnce(1);
+    assert.equal(handled, 2, 'still one choice taken');
+    assert.equal(nudges, 1, 'nudged once');
+    release(); await b;
+    asking = false; r.mg._endingAsking = false;
+    delete window.endingCheck;
 });
 
 test('a choice after the first has been handled is taken again (the re-entry guard releases)', async () => {
