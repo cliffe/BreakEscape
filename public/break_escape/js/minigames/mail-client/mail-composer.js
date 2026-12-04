@@ -918,9 +918,12 @@ export class MailComposer {
             this.gate = { ok: false, reason: 'pretext-unchosen', line: 'Choose how to word your message.' };
             return this.gate;
         }
+        // A part with one option is already chosen (forced From is a one-option set), so this
+        // only gates parts that really offer a choice, for spoofing and own-account senders alike.
         for (const part of ['from', 'greeting', 'ask']) {
-            if (this.opts.fixSingleOptions === true && this._deliberate(part) && !isStr(this.choice[part]) && !this._fromIsOwn()) {
-                this.gate = { ok: false, reason: `${part}-unchosen`, line: 'Choose how to word your message.' };
+            if (this.opts.fixSingleOptions === true && this._deliberate(part) && !isStr(this.choice[part])) {
+                this.gate = { ok: false, reason: `${part}-unchosen`,
+                    line: part === 'ask' ? 'Choose your ask.' : 'Choose how to word your message.' };
                 return this.gate;
             }
         }
@@ -1352,9 +1355,10 @@ export class MailComposer {
                 // never the value, so the gate line itself stays neutral.
                 if (isStr(slot.stuck) && slot.stuck.trim()) field.appendChild(this._stuckPointer(slot.stuck));
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
-                // E3: one held option is no choice. Show it as fixed text; earned evidence
-                // (a found fact, not a person's address) keeps a small "found" tag so the
-                // evidence step still reads as earned.
+                // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
+                // evidence the player earned for a non-address blank in the body; From and address
+                // blanks never carry it (the value already shows in the From line, and the meter
+                // may warn about an address), and the tag repeats nothing and stays neutral.
                 const only = options[0];
                 const fixed = el('p', 'mail-blank-fixed');
                 fixed.dataset.slot = slot.id;
@@ -1362,10 +1366,8 @@ export class MailComposer {
                 const val = el('span', 'mail-blank-fixed-value');
                 appendWithAddresses(val, String(only.label ?? ''));
                 fixed.appendChild(val);
+                if (part !== 'from' && slot.type !== 'address') fixed.appendChild(el('span', 'mail-blank-found', 'found'));
                 field.appendChild(fixed);
-                if (this.entries.some((e) => e.value === only.value || (e.type === 'name' && `${personOfName(e.value)}_address` === only.value))) {
-                    field.appendChild(el('span', 'mail-blank-found', `found: ${only.label ?? only.value}`));
-                }
             } else {
                 if (chosenOpt) {
                     // The label prefix stays in the readable pixel font; an address in the chosen
@@ -1483,24 +1485,40 @@ export class MailComposer {
         const panel = el('aside', 'mail-redflag-meter');
         panel.dataset.count = String(data.flags.length);
         panel.dataset.advice = String(arr(data.advice).length);
-        panel.setAttribute('role', 'status');
-        panel.setAttribute('aria-live', 'polite');
-        panel.setAttribute('aria-label', 'Red-flag check');
-        // E3/E2c: at 600px or narrower CSS collapses the meter to this one-line toggle; the list
-        // opens on tap. Wider screens hide it and show the whole meter as before.
-        const toggle = el('button', 'mail-redflag-toggle minigame-button', `Red flags: ${data.flags.length}`);
-        toggle.type = 'button';
-        toggle.setAttribute('aria-expanded', this._meterOpen ? 'true' : 'false');
-        toggle.addEventListener('click', () => {
-            this._meterOpen = !this._meterOpen;
-            panel.dataset.open = this._meterOpen ? 'true' : 'false';
+        // E3/E2c: with the awareness option on, narrow screens (and the phone frame) collapse the
+        // meter to a one-line disclosure; the list opens on tap. The live region sits on the count
+        // row, not the toggle, so opening or closing is not announced as a change.
+        const collapsible = this.opts.fixSingleOptions === true;
+        if (collapsible) {
+            panel.classList.add('mail-redflag-meter--collapsible');
+            this._meterSeq = (this._meterSeq || 0) + 1;
+            panel.id = `mail-redflag-meter-${this._meterSeq}`;
+            const label = () => `${this._meterOpen ? '- Hide' : '+ Show'} red flags: ${data.flags.length}`;
+            const toggle = el('button', 'mail-redflag-toggle', label());
+            toggle.type = 'button';
             toggle.setAttribute('aria-expanded', this._meterOpen ? 'true' : 'false');
-        });
-        panel.dataset.open = this._meterOpen ? 'true' : 'false';
-        panel.appendChild(toggle);
+            toggle.setAttribute('aria-controls', panel.id);
+            toggle.addEventListener('click', () => {
+                this._meterOpen = !this._meterOpen;
+                panel.dataset.open = this._meterOpen ? 'true' : 'false';
+                toggle.setAttribute('aria-expanded', this._meterOpen ? 'true' : 'false');
+                toggle.textContent = label();
+            });
+            panel.dataset.open = this._meterOpen ? 'true' : 'false';
+            panel.appendChild(toggle);
+        } else {
+            panel.setAttribute('role', 'status');
+            panel.setAttribute('aria-live', 'polite');
+            panel.setAttribute('aria-label', 'Red-flag check');
+        }
         const head = el('div', 'mail-redflag-head');
         head.appendChild(el('span', 'mail-redflag-title', 'Red flags'));
         head.appendChild(el('span', 'mail-redflag-count', String(data.flags.length)));
+        if (collapsible) {
+            head.setAttribute('role', 'status');
+            head.setAttribute('aria-live', 'polite');
+            head.setAttribute('aria-label', 'Red-flag check');
+        }
         panel.appendChild(head);
         // In the attacker seat a lower count is better, so the meter needs one line to say so, or
         // "Red flags 1" reads as a mistake to fix and 0 looks like nothing matters (E8 F8). Authored

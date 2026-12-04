@@ -438,16 +438,20 @@
 .mail-redflag-meter[data-count="0"]:not([data-advice="0"]) { border-left-color: var(--ui-warning, #f2c14e); background: color-mix(in srgb, var(--ui-warning, #f2c14e) 8%, transparent); }
 .mail-redflag-meter[data-count="0"]:not([data-advice="0"]) .mail-redflag-count { background: var(--ui-warning, #f2c14e); }
 
-/* E3: one-option blanks are fixed text, with a small tag when the value was found. */
+/* E3: one-option blanks are fixed text, with a small neutral tag when the value was found. */
 .mail-blank-fixed { margin: 0; font-family: var(--se-font-readable); font-size: 16px; line-height: 24px; }
 .mail-blank-fixed-label { color: var(--ui-text-dim, #a8b2c8); }
-.mail-blank-found { align-self: flex-start; padding: 0 6px; border: 2px solid var(--ui-line, #4c5b80); font-family: var(--se-font-readable); font-size: 16px; line-height: 20px; color: var(--ui-success, #6ee08f); }
-/* E2c step 3: the meter's one-line toggle exists only at narrow widths. */
-.mail-redflag-toggle { display: none; width: 100%; min-height: 44px; text-align: left; font-family: var(--se-font-readable); font-size: 16px; }
+.mail-blank-found { display: inline-block; margin-left: 8px; padding: 0 6px; border: 2px solid var(--ui-line, #4c5b80); font-family: var(--se-font-readable); font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
+/* E2c step 3: with the awareness option on, the meter collapses to a one-line disclosure at
+   narrow widths and in the phone frame. The look follows the "Stuck?" disclosure (2px border,
+   marker in the text, no button bevel). The attacker-seat hint stays visible when collapsed. */
+.mail-redflag-toggle { display: none; width: 100%; min-height: 44px; padding: 4px 10px; box-sizing: border-box; text-align: left; font-family: var(--se-font-readable); font-size: 16px; color: var(--ui-text, #eef1f8); background: transparent; border: 2px solid var(--ui-line, #4c5b80); border-radius: 0; cursor: pointer; }
 @media (max-width: 600px) {
-    .mail-redflag-toggle { display: block; }
-    .mail-redflag-meter[data-open="false"] > :not(.mail-redflag-toggle) { display: none; }
+    .mail-redflag-meter--collapsible .mail-redflag-toggle { display: block; }
+    .mail-redflag-meter--collapsible[data-open="false"] > :not(.mail-redflag-toggle):not(.mail-redflag-sub) { display: none; }
 }
+.mail-client--phone .mail-redflag-meter--collapsible .mail-redflag-toggle { display: block; }
+.mail-client--phone .mail-redflag-meter--collapsible[data-open="false"] > :not(.mail-redflag-toggle):not(.mail-redflag-sub) { display: none; }
 
 .mail-picker {
     position: absolute;

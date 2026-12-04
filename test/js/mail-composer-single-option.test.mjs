@@ -80,7 +80,23 @@ test('a one-option blank is fixed text, the value is recorded, and a found tag s
     assert.match(fixed.textContent, /Jed Baker/);
     assert.equal(composer.slots.sender_name, 'baker_full');
     assert.equal(composer.slots.sender_address, 'baker_address');
-    assert.ok(host.querySelector('.mail-blank-found'));
+    // E3 R1 m4: From blanks and address blanks carry no "found" tag.
+    assert.equal(host.querySelector('.mail-blank-found'), null);
+    assert.equal(host.querySelector('.mail-compose-blanks[data-part="from"] .mail-blank-found'), null);
+});
+
+test('a non-spoofing account still gates Send on an unchosen ask (R1 B1)', () => {
+    const { composer, host } = make(grant('pierce_role'), {
+        sets: { from: ['from_own'] }, extra: { account: { ...GUEST, spoofsFrom: false } }
+    });
+    assert.ok(host.querySelector('select[data-part="ask"]'));
+    composer.chooseTemplate('pretext', 'pretext_invoice');
+    composer.chooseTemplate('greeting', 'greet_generic');
+    let gate = composer.evaluateGate();
+    assert.equal(gate.ok, false);
+    assert.equal(gate.reason, 'ask-unchosen');
+    assert.equal(gate.line, 'Choose your ask.');
+    assert.equal(host.querySelector('.mail-compose-send').disabled, true);
 });
 
 test('a blank with two options still opens a picker', () => {
@@ -112,17 +128,33 @@ test('multi-option parts open on the placeholder and gate Send; option off defau
     assert.ok(composer.choice.ask, 'defaulted when the option is off');
 });
 
-test('the red-flag meter has a one-line toggle that opens the list', () => {
+test('the red-flag meter has a disclosure toggle with a marker, aria-controls and the hint kept', () => {
     const { host } = make(grant('pierce_role'), { extra: { meterDefault: true } });
     const panel = host.querySelector('.mail-redflag-meter');
     assert.ok(panel, 'meter present');
     const toggle = panel.querySelector('.mail-redflag-toggle');
-    assert.match(toggle.textContent, /^Red flags: \d+$/);
+    assert.match(toggle.textContent, /^\+ Show red flags: \d+$/);
+    assert.equal(toggle.classList.contains('minigame-button'), false);
+    assert.equal(toggle.getAttribute('aria-controls'), panel.id);
+    assert.equal(panel.getAttribute('role'), null, 'toggle is outside the live region');
+    assert.ok(panel.querySelector('.mail-redflag-head[role="status"]'));
     assert.equal(panel.dataset.open, 'false');
     toggle.click();
     assert.equal(panel.dataset.open, 'true');
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+    assert.match(toggle.textContent, /^- Hide red flags: \d+$/);
     const css = readFileSync(join(root, 'public/break_escape/css/mail-client-minigame.css'), 'utf8');
-    assert.match(css, /@media \(max-width: 600px\)\s*\{[^}]*\.mail-redflag-toggle \{ display: block; \}[^}]*\.mail-redflag-meter\[data-open="false"\] > :not\(\.mail-redflag-toggle\) \{ display: none; \}/);
-    assert.match(css, /\.mail-redflag-toggle \{ display: none;/);
+    assert.match(css, /@media \(max-width: 600px\)\s*\{[^}]*\.mail-redflag-meter--collapsible \.mail-redflag-toggle \{ display: block; \}[^}]*:not\(\.mail-redflag-toggle\):not\(\.mail-redflag-sub\) \{ display: none; \}/);
+    assert.match(css, /\.mail-client--phone \.mail-redflag-meter--collapsible \.mail-redflag-toggle \{ display: block; \}/);
+    assert.match(css, /\.mail-redflag-toggle \{ display: none;[^}]*border-radius: 0/);
+});
+
+test('option off: the meter has no toggle and keeps its live region (R1 m1)', () => {
+    const { host } = make(grant('pierce_role'), { fix: false, extra: { meterDefault: true } });
+    const panel = host.querySelector('.mail-redflag-meter');
+    assert.ok(panel);
+    assert.equal(panel.querySelector('.mail-redflag-toggle'), null);
+    assert.equal(panel.dataset.open, undefined);
+    assert.equal(panel.classList.contains('mail-redflag-meter--collapsible'), false);
+    assert.equal(panel.getAttribute('role'), 'status');
 });

@@ -52,6 +52,8 @@ export async function run(page, bridge, mark, { narrow = false } = {}) {
 
   const slots = [['vacancy', /WHO-114|Warehouse Operative/i, 'slot1'], ['hiring_manager', /Colin Mather/i, 'slot2']];
   for (const [slot, re, label] of slots) {
+    // E3: a one-option blank is fixed text now (.mail-blank-fixed), nothing to click.
+    if (!(await page.$(`button.mail-blank[data-slot="${slot}"]`))) { mark(label + '-fixed'); continue; }
     await mouseClick(page, `button.mail-blank[data-slot="${slot}"]`, null, { steps: 12, dwell: 450 });
     await waitVisible(page, '.mail-picker-option'); await sleep(700);
     const opts = await page.$$eval('.mail-picker-option', els => els.filter(e => e.offsetParent).map(e => (e.innerText || '').replace(/\s+/g, ' ').trim()));
