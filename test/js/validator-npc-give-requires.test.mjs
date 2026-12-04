@@ -337,6 +337,13 @@ test('m5: a tag inside a choice reply raises nothing', { skip }, () => {
     assert.deepEqual(out, []);
 });
 
+test('m5: a tag in a hub that the start knot diverts into is a WARNING, one in a knot only a choice reaches is not', { skip }, () => {
+    const hubGive = '=== start ===\nHi.\n-> hub\n=== hub ===\n#give_item:keycard:relay_card\nHere it is.\n+ [Bye]\n    -> hub\n';
+    assertHas(warnings(withInk(hubGive)), "leading output of knot 'hub'");
+    const resend = '=== start ===\nHi.\n-> hub\n=== hub ===\n+ [Again]\n    -> resend\n=== resend ===\n#give_item:keycard:relay_card\nHere it is.\n-> hub\n';
+    assert.deepEqual(withInk(resend), []);
+});
+
 test('m5: an ungated item type or a different id raises nothing', { skip }, () => {
     assert.deepEqual(withInk('=== start ===\n#give_item:notes\nHi.\n-> END\n'), []);
     assert.deepEqual(withInk('=== start ===\n#give_item:keycard:other\nHi.\n-> END\n'), []);

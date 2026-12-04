@@ -8363,11 +8363,12 @@ def check_npc_give_requires(json_data, repo_root = File.expand_path('..', __dir_
   issues
 end
 
-# S8 engine gap (m5, SERVER_TRUST_FIX_PLAN.md S8 notes): a gated #give_item shows its line only after the server
-# answers when it sits in a choice reply or an event knot, but a tag in a knot's leading output (before its first
-# choice) can run as a preloaded opening or a hub's leading output, where the engine types the line before the
-# server answers. A refusal then leaves "Here it is" on screen with no item. Warn when such a tag is in a knot
-# that is not the target of an eventMapping. Engine fix not built: no shipped knot does this.
+# S8 engine gap (m5, SERVER_TRUST_FIX_PLAN.md S8 notes): a gated #give_item shows its line only after the
+# server answers when it sits in a choice reply or an event knot, but a tag in the leading output of the knot a
+# conversation opens at (the NPC's currentKnot, or a knot that output diverts straight into, such as a hub) can run
+# as a preloaded opening, where the engine types the line before the server answers. A refusal then leaves
+# "Here it is" on screen with no item. Warn when such a tag is in a knot no eventMapping targets. Engine fix not
+# built: no shipped knot does this (relay knots are reached from a choice reply or an event, which are fine).
 def npc_gated_give_knot_issues(json_data, repo_root)
   issues = []
   BreakEscape::ServerEvidence.npc_entries(json_data).each do |entry|
@@ -8378,27 +8379,49 @@ def npc_gated_give_knot_issues(json_data, repo_root)
     ink_path = File.join(repo_root, npc['storyPath'].sub(/\.json\z/, '.ink'))
     next unless File.file?(ink_path)
 
-    event_knots = Array(npc['eventMappings']).grep(Hash).map { |m| m['targetKnot'] }.compact
+    # knot => { tags: [[line_no, type, id]], diverts: [knot] } for the output before its first choice
+    knots = {}
     knot = nil
     leading = false
     File.readlines(ink_path).each_with_index do |raw, i|
       line = raw.sub(%r{//.*}, '').strip
-      if (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/)) && line.match?(/\A={2,}/)
+      if line.match?(/\A={2,}/) && (m = line.match(/\A=+\s*(?:function\s+)?(\w+)/))
         knot = m[1]
+        knots[knot] = { tags: [], diverts: [] }
         leading = true
         next
       end
+      next unless knot
+
       leading = false if line.match?(/\A[*+]/)
-      next unless leading && (t = line.match(/#give_item:(\w+)(?::(\w+))?/))
-      next if event_knots.include?(knot)
+      next unless leading
 
-      hit = gated.find { |h| h['type'] == t[1] && (t[2].nil? || h['id'] == t[2]) }
-      next unless hit
+      if (t = line.match(/#give_item:(\w+)(?::(\w+))?/))
+        knots[knot][:tags] << [i + 1, t[1], t[2]]
+      end
+      knots[knot][:diverts] << line[/->\s*(\w+)/, 1] if line.match?(/->\s*\w+/)
+    end
 
-      issues << "⚠️ WARNING: #{File.basename(ink_path)} line #{i + 1}: gated give_item '#{t[1]}#{t[2] ? ":#{t[2]}" : ''}' (#{npc['id']}) is in the " \
-                "leading output of knot '#{knot}', which is not an eventMapping target. It can run as a preloaded opening or a hub's " \
-                'leading output, where the line shows before the server answers and can read as delivered after a refusal. Put the tag ' \
-                'in a choice reply or an event knot.'
+    start = npc['currentKnot'].to_s.empty? ? 'start' : npc['currentKnot']
+    opening = Set.new
+    queue = [start]
+    until queue.empty?
+      k = queue.shift
+      next if opening.include?(k) || !knots.key?(k)
+
+      opening << k
+      queue.concat(knots[k][:diverts].compact)
+    end
+    event_knots = Array(npc['eventMappings']).grep(Hash).map { |m| m['targetKnot'] }.compact
+    (opening - event_knots).each do |k|
+      knots[k][:tags].each do |line_no, type, id|
+        next unless gated.any? { |h| h['type'] == type && (id.nil? || h['id'] == id) }
+
+        issues << "⚠️ WARNING: #{File.basename(ink_path)} line #{line_no}: gated give_item '#{type}#{id ? ":#{id}" : ''}' (#{npc['id']}) is in the " \
+                  "leading output of knot '#{k}', which a conversation can open at (the start knot '#{start}' or a knot it diverts into) " \
+                  'and no eventMapping targets. The line can show before the server answers and read as delivered after a refusal. ' \
+                  'Put the tag in a choice reply or an event knot.'
+      end
     end
   end
   issues
