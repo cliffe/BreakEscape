@@ -151,23 +151,23 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 {bed2_saved_at_bed:
     {ward_nurse_ko:
         {raval_ko:
-            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and it was reset by hand.
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off the network, and it was reset by hand.
         - else:
-            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and Nurse Raval reset it.
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off the network, and Nurse Raval reset it.
         }
     - else:
-        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off his network, and Sister Doyle reset it.
+        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You found the pump and pulled it off the network, and Sister Doyle reset it.
     }
 }
 {bed2_found_by_doyle:
     {ward_nurse_ko:
         {raval_ko:
-            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and the pump was found by hand.
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and the pump was found by hand.
         - else:
-            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and Nurse Raval found the pump.
+            Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and Nurse Raval found the pump.
         }
     - else:
-        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut his lead in IT, and Sister Doyle found the pump.
+        Agent HaX: Ghost turned Bed 2's noradrenaline down from outside the building. You cut their lead in IT, and Sister Doyle found the pump.
     }
     {ghost_keys_used:
         Agent HaX: Taking his keys let him back into the servers anyway.

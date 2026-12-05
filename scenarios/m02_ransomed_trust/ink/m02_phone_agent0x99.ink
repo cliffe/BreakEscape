@@ -145,7 +145,7 @@ Front desk first. Then Gary in IT.
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
 
-+ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is his. Where do I look?]
++ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
     -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
@@ -241,11 +241,11 @@ Front desk first. Then Gary in IT.
 ~ crisis_nudge_level = crisis_nudge_level + 1
 {
 - crisis_nudge_level == 1:
-    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pumps say he's connected.
+    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which of their pumps is still on the network.
 - crisis_nudge_level == 2:
     The ward keeps a device register at the nurses' station. It says what each drug is for.
 - else:
-    Off the network, a pump shows its real rate. Pull that pump's lead, or find where he gets in. His box was in IT.
+    Off the network, a pump shows its real rate. Pull that pump's lead, or find where they get in. Their box was in IT.
 }
 {crisis_nudge_level > 3:
     ~ crisis_nudge_level = 3
@@ -317,7 +317,7 @@ This is somebody standing in the building with a telephone and a working knowled
 {insider_evidence_partial:
     And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
 - else:
-    Which means somebody inside is helping them. Weigh every friendly face with a key to this building.
+    Which means somebody on the staff is helping them. Don't rule anyone out because they've been helpful.
 }
 
 + [So I'm looking for staff, not an intruder.]
@@ -771,7 +771,7 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     }
 }
 
-Ghost keeps his casualty figures on his own machine, and he chose what to count. Don't take his sums as yours.
+Ghost keeps their casualty figures on their own machine, and they chose what to count. Don't take their sums as yours.
 
 Nobody can tell you how many a six-hour delay kills on a specific ward on a specific night.
 The person offering to is selling something.
@@ -970,7 +970,7 @@ That's the last decision of this mission.
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
     The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
-    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next task is Ghost's operational log. It's the last flag, and it names the badge and opens his staging cache.}
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next task is Ghost's operational log. It's the last flag, and it names the badge and opens their staging cache.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:

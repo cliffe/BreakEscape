@@ -236,7 +236,7 @@ ops_escrow_bed4 = [
           { "text": "WARD 3 PUMP: found and isolated", "style": "entry", "condition": "globalVars.bed2_saved_at_bed" },
           { "text": "WARD 3 PUMP: cut at the source", "style": "entry", "condition": "globalVars.bed2_found_by_doyle" },
           { "text": "WARD 3 PUMP: patient arrested", "style": "warning", "condition": "globalVars.bed2_arrested" },
-          { "text": "WARD 3 PUMP: cut before he used it", "style": "entry", "condition": "globalVars.ghost_clinical_cut && !globalVars.bed2_pump_hijacked" },
+          { "text": "WARD 3 PUMP: cut before they used it", "style": "entry", "condition": "globalVars.ghost_clinical_cut && !globalVars.bed2_pump_hijacked" },
           { "text": "" },
           { "text": "── DECISION ──",                                      "style": "section-header" },
           { "text": "RANSOM PAID: £150,000 to Ransomware Incorporated; ENTROPY funded",   "style": "entry", "condition": "globalVars.paid_ransom" },
@@ -1195,11 +1195,11 @@ ops_escrow_bed4 = [
               <%# S7a: ghost_strike_go (last, so the other keys are set when it is heard) starts
                   bed2_hijack_arm, Ghost's strike on Ward 3. Only this live, once-only mapping sets
                   it, so a save already past flag 4 never arms. The plan's merged flag-4 text
-                  is one 27-word message here (the badge, then the open key
+                  is one 29-word message here (the badge, then the open staging
                   cache), under the 30-word voicing limit. "Then the Recovery Console" moved to HaX's
                   post-strike pointer (on bed2_crisis_over). %>
               "setGlobal": { "flag_ghost_log_submitted": true, "backdoor_fully_exploited": true, "network_isolated": true, "ghost_strike_go": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose before you name anybody. Ghost's key cache is open." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ghost's log names the badge that held the doors: SC-4471, 'a post, not a payroll'. Find out whose before you name anybody. The staging cache is open: Ghost's keys." }
             },
 <%# Flag-reward artefacts. The console reads the inventory for these items; the
     globals only drive HaX's lines, the console's observation text and the Ink. %>
@@ -1383,7 +1383,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'ghost_keys'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "ward_recovering": true, "ghost_keys_used": true },
-              "sendTimedMessage": { "delay": 20000, "message": "Ghost's keys are in. Ward monitoring comes back first, by half seven. He keeps a way in." },
+              "sendTimedMessage": { "delay": 20000, "message": "Ghost's keys are in. Ward monitoring comes back first, by half seven. They keep a way in." },
               "completeTask": "make_ransom_decision"
             },
 <%# Pass 4: the press-terminal pointer waits while Bed 4 is in danger. On the slow
@@ -1621,7 +1621,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Ward 3, now. Find which pump he's on and pull it off the network." }
+              "sendTimedMessage": { "delay": 5000, "message": "Ward 3, now. Find which pump they're on and pull it off the network." }
             },
             {
               "_comment": "Run 5: the ransom's cost shown in play, not only in the debrief. HaX names what the money now funds. Appended last (indexed).",
@@ -1629,6 +1629,13 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 40000, "message": "That £150,000 now funds their next two or three operations. It's already moving through swap services, so there's no trail back to Ghost." }
+            },
+            {
+              "_comment": "R3 fix 5: a knocked-out receptionist used to get no IT route (the sign-in mapping skips her). HaX gives it, like Gary, Ernesto and Hodan. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:receptionist_ko",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "You've put the receptionist on the floor. She was a witness, not a suspect. IT is off the handover room, through Ward 3." }
             }
           ]
         },
@@ -1781,7 +1788,7 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 6000, "message": "Bed 2 is alive. That one was a warning." }
             },
             {
-              "_comment": "Run 5: Ghost acknowledges the ransom in his own register, so the cost shows in the world right after the choice. Appended last (indexed).",
+              "_comment": "Run 5: Ghost acknowledges the ransom in their own register, so the cost shows in the world right after the choice. Appended last (indexed).",
               "eventPattern": "global_variable_changed:paid_ransom",
               "condition": "value === true",
               "onceOnly": true,
@@ -3004,7 +3011,7 @@ ops_escrow_bed4 = [
               "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
               "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut",
-              "text": "Pull the unlogged lead on port 17? Ghost loses every ward device. Ward 3 won't know which pump he changed.",
+              "text": "Pull the unlogged lead on port 17? Ghost loses every ward device. Ward 3 won't know which pump they changed.",
               "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
               "onConfirm": [ { "type": "set_global", "key": "ghost_clinical_cut", "value": true } ] },
             { "type": "confirm_action", "condition": "!globalVars.bed2_crisis_live && globalVars.bed2_pump_hijacked && !globalVars.ghost_clinical_cut",

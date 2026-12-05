@@ -231,6 +231,11 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
 // ===========================================
 
 === the_ask ===
+{gave_keycard and not radio_burn_heard and not cover_restored:
+    ~ radio_burn_heard = true
+    Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
+    Gary Whitlock: That'll be you, then.
+}
 + {not gave_keycard} [I need into the server room. What's it going to take?]
     -> keycard_request
 
@@ -467,7 +472,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 {gary_defensive:
     -> defensive_hub
 }
-{gave_keycard and not radio_burn_heard:
+{gave_keycard and not radio_burn_heard and not cover_restored:
     ~ radio_burn_heard = true
     ~ hub_quiet = true
     Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.
@@ -783,7 +788,7 @@ Gary Whitlock: Whether she opens it for you is between you and her.
 -> defensive_hub
 
 === defensive_hub ===
-{gave_keycard and not radio_burn_heard:
+{gave_keycard and not radio_burn_heard and not cover_restored:
     ~ radio_burn_heard = true
     ~ hub_quiet = true
     Narrator: Gary's radio crackles. Security control: a visitor claiming a booking, no booking on record. Anyone sees them, call it in.

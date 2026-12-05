@@ -99,12 +99,12 @@ test('Mrs Hargreaves: nothing ordinary during the crisis or the arrest; her usua
 });
 
 // ---- finding 8: timed-text clusters
-test('flag 4: one HaX text on the flag-4 event, carrying the badge and the open key cache', () => {
+test('flag 4: one HaX text on the flag-4 event, carrying the badge and the open staging cache', () => {
     const hax = npc('agent_0x99');
     const msgs = hax.eventMappings.filter(m => m.eventPattern === 'objective_task_completed:submit_ghost_log_flag' && m.sendTimedMessage);
     assert.equal(msgs.length, 1, 'no second text stacks on the first');
     assert.match(msgs[0].sendTimedMessage.message, /SC-4471/);
-    assert.match(msgs[0].sendTimedMessage.message, /key cache is open/);
+    assert.match(msgs[0].sendTimedMessage.message, /staging cache is open: Ghost's keys/);
     assert.equal(msgs[0].sendTimedMessage.delay, 1500);
 });
 test('strike: HaX\'s Ward 3 text lands at least 4 s after Ghost\'s', () => {

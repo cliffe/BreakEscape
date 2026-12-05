@@ -302,75 +302,84 @@ test('mappings: each owner list has its strike mappings, found by event and cont
 
 // Append order, pinned. The server keys once-only records by mapping index, so the strike branch's
 // mappings must sit at base length and up, in this order, on every list. Each is found by a fingerprint
-// (pattern, target knot, setGlobal keys, whether it speaks, and the globals its condition names; never
-// text), so in-place text edits pass and an insert inside a trailing run of same-pattern mappings does
-// not: it lands below the base length or shifts a neighbour off its slot. Later appends go after the
-// pinned run and need no change here. tools/check_mapping_index_drift.rb compares patterns only.
+// (pattern, target knot, setGlobal keys, whether it speaks, and a tie-breaker; never text, never the
+// globals a condition names, so adding a guard in place passes). An insert inside a trailing run of
+// same-pattern mappings does not pass: it lands below the base length or shifts a neighbour off its
+// slot. The tie-breaker is the polarity ('+' read true, '-' negated) of the two globals that tell the
+// twin pairs apart (ransom_decision_made and doyle_busy_bed3), so swapping the members of a twin pair
+// fails. Later appends go after the pinned run and need no change here. tools/check_mapping_index_drift.rb
+// compares patterns only.
+const polarity = (cond, name) => {
+    const neg = new RegExp(`!globalVars\\.${name}\\b`).test(cond);
+    const pos = new RegExp(`(?<!!)globalVars\\.${name}\\b`).test(cond);
+    return pos ? '+' : neg ? '-' : '0';
+};
 const fingerprint = m => [m.eventPattern, m.targetKnot || '', Object.keys(m.setGlobal || {}).join('+'),
     m.bark ? 'bark' : m.sendTimedMessage ? 'msg' : '-',
-    [...new Set([...(m.condition || '').matchAll(/globalVars\.(\w+)/g)].map(x => x[1]))].sort().join('+')].join(' | ');
+    `rdm${polarity(m.condition || '', 'ransom_decision_made')} dbb${polarity(m.condition || '', 'doyle_busy_bed3')}`].join(' | ');
 const APPENDED = {
-    // agent_0x99: base (main) length 97
+    // agent_0x99: base (main) length 97; the receptionist KO reaction is the last
     [HAX]: { base: 97, run: [
-        'global_variable_changed:bed2_saved_at_bed |  |  | msg | ',
-        'global_variable_changed:bed2_found_by_doyle |  |  | msg | ',
-        'global_variable_changed:bed2_back |  |  | msg | ransom_decision_made',
-        'global_variable_changed:bed2_crisis_over |  |  | msg | ransom_decision_made',
-        'global_variable_changed:ward3_lights_restored |  |  | msg | ghost_clinical_cut',
-        'global_variable_changed:bed2_back |  |  | msg | ransom_decision_made',
-        'conversation_closed:opening_briefing_cutscene |  | lockpicking_guide_offered | - | bed2_crisis_live',
-        'room_entered:security_office |  | seen_wall_safe | - | bed2_crisis_live',
-        'global_variable_changed:ghost_clinical_cut |  |  | msg | bed2_crisis_live',
-        'global_variable_changed:bed4_manually_stabilised |  | bed4_window_closed | - | slow_path_window_open',
-        'global_variable_changed:patient_bed4_deceased |  | bed4_window_closed | - | slow_path_window_open',
-        'global_variable_changed:ransom_decision_made |  |  | msg | insider_badge_id_found+insider_identified+inspected_asset_post+read_night_rota',
-        'global_variable_changed:bed2_pump_hijacked |  |  | msg | ghost_clinical_cut',
-        'global_variable_changed:paid_ransom |  |  | msg | ',
+        'global_variable_changed:bed2_saved_at_bed |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_found_by_doyle |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_back |  |  | msg | rdm- dbb0',
+        'global_variable_changed:bed2_crisis_over |  |  | msg | rdm- dbb0',
+        'global_variable_changed:ward3_lights_restored |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_back |  |  | msg | rdm+ dbb0',
+        'conversation_closed:opening_briefing_cutscene |  | lockpicking_guide_offered | - | rdm0 dbb0',
+        'room_entered:security_office |  | seen_wall_safe | - | rdm0 dbb0',
+        'global_variable_changed:ghost_clinical_cut |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed4_manually_stabilised |  | bed4_window_closed | - | rdm0 dbb0',
+        'global_variable_changed:patient_bed4_deceased |  | bed4_window_closed | - | rdm0 dbb0',
+        'global_variable_changed:ransom_decision_made |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_pump_hijacked |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:receptionist_ko |  |  | msg | rdm0 dbb0',
     ] },
     // ghost: base (main) length 8
     [GHOST]: { base: 8, run: [
-        'global_variable_changed:bed2_pump_hijacked |  |  | msg | ',
-        'global_variable_changed:ghost_strike_go |  |  | msg | ghost_clinical_cut',
-        'global_variable_changed:ransom_decision_made |  | bed2_arrest_known_at_decision | - | bed2_arrested',
-        'global_variable_changed:bed2_pump_isolated |  | bed2_reset_underway | - | doyle_busy_bed3',
-        'global_variable_changed:bed2_saved_at_bed |  |  | msg | ghost_clinical_cut',
-        'global_variable_changed:bed2_found_by_doyle |  |  | msg | ',
-        'global_variable_changed:bed2_back |  |  | msg | ransom_decision_made',
-        'global_variable_changed:bed2_back |  |  | msg | ransom_decision_made',
-        'global_variable_changed:paid_ransom |  |  | msg | ',
-        'object_interacted | on_recovery_console |  | - | backup_restore_initiated+bed2_ward_busy+ghost_offer_made+ghost_offer_started+ransom_decision_made',
-        'global_variable_changed:doyle_free_from_bed3 |  | bed2_reset_underway | - | bed2_crisis_live+bed2_pump_isolated',
+        'global_variable_changed:bed2_pump_hijacked |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:ghost_strike_go |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:ransom_decision_made |  | bed2_arrest_known_at_decision | - | rdm0 dbb0',
+        'global_variable_changed:bed2_pump_isolated |  | bed2_reset_underway | - | rdm0 dbb-',
+        'global_variable_changed:bed2_saved_at_bed |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_found_by_doyle |  |  | msg | rdm0 dbb0',
+        'global_variable_changed:bed2_back |  |  | msg | rdm- dbb0',
+        'global_variable_changed:bed2_back |  |  | msg | rdm+ dbb0',
+        'global_variable_changed:paid_ransom |  |  | msg | rdm0 dbb0',
+        'object_interacted | on_recovery_console |  | - | rdm- dbb0',
+        'global_variable_changed:doyle_free_from_bed3 |  | bed2_reset_underway | - | rdm0 dbb0',
     ] },
     // ward_nurse: base (main) length 2
     [DOYLE]: { base: 2, run: [
-        'room_entered:hospital_ward |  |  | bark | bed2_crisis_live+ghost_clinical_cut+ward_nurse_ko',
-        'global_variable_changed:bed2_pump_isolated |  |  | bark | doyle_busy_bed3+ward_nurse_ko',
-        'global_variable_changed:bed2_pump_isolated |  |  | bark | doyle_busy_bed3+ward_nurse_ko',
-        'global_variable_changed:bed3_pump_isolated |  |  | bark | ward_nurse_ko',
-        'global_variable_changed:bed2_arrested |  |  | bark | ward_nurse_ko',
-        'global_variable_changed:bed2_back |  |  | bark | ward_nurse_ko',
-        'global_variable_changed:bed2_pump_hijacked |  | raval_lights_bark_done | - | ',
-        'room_entered:hospital_ward |  |  | bark | bed2_crisis_live+ghost_clinical_cut+ward_nurse_ko',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | slow_path_window_open+ward_nurse_ko+ward_recovering',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | paid_ransom+ward_nurse_ko',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | ghost_keys_used+ward_nurse_ko',
-        'global_variable_changed:restore_aftermath_shown |  |  | bark | ghost_keys_used+paid_ransom+ward_nurse_ko+ward_recovering',
-        'global_variable_changed:patient_bed2_deceased |  |  | bark | ward_nurse_ko',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb-',
+        'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb+',
+        'global_variable_changed:bed3_pump_isolated |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_arrested |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_back |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_pump_hijacked |  | raval_lights_bark_done | - | rdm0 dbb0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:restore_aftermath_shown |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:patient_bed2_deceased |  |  | bark | rdm0 dbb0',
     ] },
     // roaming_ward_nurse: base (main) length 1
     [RAVAL]: { base: 1, run: [
-        'global_variable_changed:bed2_pump_hijacked |  |  | bark | raval_ko',
-        'global_variable_changed:bed2_arrested |  |  | bark | raval_ko',
-        'global_variable_changed:bed2_pump_isolated |  |  | bark | doyle_busy_bed3+raval_ko+ward_nurse_ko',
-        'global_variable_changed:bed2_pump_isolated |  |  | bark | doyle_busy_bed3+raval_ko+ward_nurse_ko',
-        'global_variable_changed:bed3_pump_isolated |  |  | bark | raval_ko+ward_nurse_ko',
-        'room_entered:hospital_ward |  |  | bark | bed2_pump_hijacked+ghost_clinical_cut+raval_ko+raval_lights_bark_done+ward3_lights_restored',
+        'global_variable_changed:bed2_pump_hijacked |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_arrested |  |  | bark | rdm0 dbb0',
+        'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb-',
+        'global_variable_changed:bed2_pump_isolated |  |  | bark | rdm0 dbb+',
+        'global_variable_changed:bed3_pump_isolated |  |  | bark | rdm0 dbb0',
+        'room_entered:hospital_ward |  |  | bark | rdm0 dbb0',
     ] },
 };
 test('append order: the branch mappings start at the base length, contiguous and in order, on each list', () => {
     for (const [owner, { base, run }] of Object.entries(APPENDED)) {
         const got = NPCS[owner].eventMappings.slice(base, base + run.length).map(fingerprint);
-        assert.deepEqual(got, run, `${owner}: the appended run, from index ${base}, is unchanged and in order`);
+        assert.deepEqual(got, run, `${owner}: the appended run from index ${base} changed or moved. If main appended to this list, raise the base length (and re-check the run) instead of editing the run; otherwise a mapping was inserted, removed or swapped.`);
     }
 });
 
@@ -914,7 +923,7 @@ test('r8a: Bed 3 first (Doyle busy), Bed 2 next, reset after Doyle frees; port 1
     assert.ok(!w.said(DOYLE, DOYLE_AFTER.died));
     // S10a: the debrief names the pump found and isolated at the bed, and the lead cut at the source
     const t = playDebrief(w.G).text;
-    assert.match(t, /You found the pump and pulled it off his network, and Sister Doyle reset it\./);
+    assert.match(t, /You found the pump and pulled it off the network, and Sister Doyle reset it\./);
     assert.match(t, /His lead in the IT cabinet came out that night\./);
     assert.doesNotMatch(t, /found the pump\.|before anyone found it|survived the arrest|never recovered/);
     assert.doesNotMatch(t, /Ghost turned Bed 2's noradrenaline down from outside the building\. You cut/);
@@ -1297,7 +1306,7 @@ test('Blind-run fix: HaX points at Ward 3 five seconds after the strike and stay
     const m = NORM[HAX][HAXI];
     assert.equal(m.condition, 'value === true && !globalVars.ghost_clinical_cut');
     assert.equal(m.onceOnly, true);
-    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump he's on and pull it off the network." });
+    assert.deepEqual(m.sendTimedMessage, { delay: 5000, message: "Ward 3, now. Find which pump they're on and pull it off the network." });
     assert.doesNotMatch(m.sendTimedMessage.message, /register|monitor/i, 'the player works out which pump');
     // Ghost's 1 s text lands first, this 5 s one after, 4 s apart (the validator's clustering floor)
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
