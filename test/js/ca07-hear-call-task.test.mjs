@@ -13,12 +13,14 @@ const sc = JSON.parse(readFileSync(join(here, '../../scenarios/ca07_voice_ceo/sc
 const host = sc.rooms.training_room.npcs.find((n) => n.id === 'kit_host') || sc.rooms.training_room.npcs[0];
 const maps = (sc.eventMappings || host.eventMappings || []);
 const complete = maps.find((m) => m.completeTask === 'hear_ca07_call');
-const skip = maps.find((m) => m.skipTask === 'hear_ca07_call');
+const skips = maps.filter((m) => m.skipTask === 'hear_ca07_call');
+const skipFires = (ctx) => skips.some((m) => holds(m, ctx));
 const holds = (m, ctx) => new Function('value', 'data', 'globalVars', `return (${m.condition});`)(ctx.value, ctx.data, ctx.g);
 
 test('both task mappings exist', () => {
     assert.ok(complete, 'completeTask mapping');
-    assert.ok(skip, 'skipTask mapping');
+    assert.equal(skips.length, 2, 'two skipTask mappings (the engine allows only && terms)');
+    for (const m of skips) assert.ok(!/[()|]/.test(m.condition), 'no parentheses or ||: ' + m.condition);
 });
 
 const doneEvt = (g) => ({ value: true, data: { value: true }, g: { kit_ca07_out: true, ...g } });
@@ -28,18 +30,18 @@ test('done after the call was heard completes the task and does not skip it', ()
     for (const choice of ['pay', 'silent', 'asked', 'ringback']) {
         const g = { kit_ca07_done: true, kit_ca07_call_choice: choice };
         assert.equal(holds(complete, doneEvt(g)), true, `complete on ${choice}`);
-        assert.equal(holds(skip, stateEvt(g)), false, `no skip on ${choice}`);
+        assert.equal(skipFires(stateEvt(g)), false, `no skip on ${choice}`);
     }
 });
 
 test('done with no call heard (I am done out there, or a backstop timer) does not complete, and the debrief skips it', () => {
     const g = { kit_ca07_done: true, kit_ca07_call_choice: '' };
     assert.equal(holds(complete, doneEvt(g)), false);
-    assert.equal(holds(skip, stateEvt(g)), true);
+    assert.equal(skipFires(stateEvt(g)), true);
 });
 
 test('debrief seen before done skips the task, as before', () => {
-    assert.equal(holds(skip, stateEvt({ kit_ca07_done: false, kit_ca07_call_choice: '' })), true);
+    assert.equal(skipFires(stateEvt({ kit_ca07_done: false, kit_ca07_call_choice: '' })), true);
 });
 
 test('hold text says plainly that leaving ends the call', () => {
