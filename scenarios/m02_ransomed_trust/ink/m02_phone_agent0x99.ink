@@ -190,7 +190,7 @@ Front desk first. Then Gary in IT.
 + {ghost_contacted_player and not ghost_reaction_discussed} [Ghost just reached out to me]
     -> ghost_contact_reaction
 
-+ {seen_wall_safe and not reeves_safe_opened and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
++ {seen_wall_safe and not reeves_safe_opened and not flag_ghost_log_submitted and not insider_identified and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
     -> hint_wall_safe
 
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
@@ -771,7 +771,7 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     }
 }
 
-Ghost will have given you deaths per hour, one figure for paying and a worse one for not. Put them down.
+Ghost keeps his casualty figures on his own machine, and he chose what to count. Don't take his sums as yours.
 
 Nobody can tell you how many a six-hour delay kills on a specific ward on a specific night.
 The person offering to is selling something.
@@ -918,6 +918,10 @@ That's the last decision of this mission.
 === general_advice ===
 #speaker:agent_0x99
 
+{bed2_crisis_live:
+    Ward 3 first. Ghost has a pump live there and the clock is running. Pull it off the network.
+    -> support_hub
+}
 {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased:
     Bed 4 is alarming and nobody's coming for him. Patient ward, now -- talk to Mr Pryce and bag him by hand.
     -> support_hub
@@ -966,6 +970,7 @@ That's the last decision of this mission.
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
     The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next task is Ghost's operational log. It's the last flag, and it names the badge and opens his staging cache.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
