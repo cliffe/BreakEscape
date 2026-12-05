@@ -20,7 +20,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, showsOverEpisode } = await import(dataUrl(notifSrc));
+const { showNotification, showsOverEpisode, dropStaleHeldNotifications } = await import(dataUrl(notifSrc));
 
 const stubDocument = (appended) => {
     const el = () => ({
@@ -61,24 +61,66 @@ test('the objectives manager raises task and aim completions with overEpisode', 
     assert.match(src, /'Objective Complete!', 5000, \{ overEpisode: true \}/);
 });
 
-test('unlock toasts carry overEpisode too: the debrief aim unlock shows at defend-complete, not held to Finish (ca11, ca15)', async () => {
-    const src = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
-    assert.match(src, /New Objective: \$\{aim\.title\}`, 'info', 'Mission Updated', 5000, \{ overEpisode: true \}/);
-    assert.match(src, /New Task: \$\{task\.title\}`, 'info', 'Objective Updated', 5000, \{ overEpisode: true \}/);
-    assert.match(src, /\$\{names\}\$\{more\}`, 'info', 'Objective Updated', 5000, \{ overEpisode: true \}/);
-    // The held copy was the bug: with the kiosk open the info toast shows at once with the option, waits without it
+// Unlock toasts wait behind the open kiosk and carry staleIf: released when the kiosk closes (the learner steps
+// away), dropped when the task has moved on (Finish ticked it first). The ticks show at once over the kiosk.
+const mgrSrc = readFileSync(join(js, 'systems/objectives-manager.js'), 'utf8');
+const { ObjectivesManager } = await import(dataUrl(mgrSrc));
+const mkManager = () => {
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = {};
+    window.objectivesPanel = undefined;
+    const m = new ObjectivesManager({ on() {}, emit() {} });
+    m.initialize([
+        { aimId: 'sort', title: 'Sort the inbox', status: 'active', order: 0, tasks: [{ taskId: 'sort_task', title: 'Sort it', type: 'manual', status: 'active' }] },
+        { aimId: 'debrief_aim', title: 'Go through the debrief', status: 'locked', order: 1,
+          tasks: [{ taskId: 'go_through_debrief', title: 'Go through the debrief at the kiosk', type: 'manual', status: 'locked' }] },
+    ]);
+    return m;
+};
+const flush = async (ms = 1400) => { await new Promise((r) => setImmediate(r)); await new Promise((r) => setTimeout(r, ms)); };
+
+test('defend-complete with the kiosk open: ticks show at once, the debrief unlock waits and comes out when the kiosk closes', async () => {
+    window.MinigameFramework = { currentMinigame: null };
+    await flush(700);
     const appended = [];
     stubDocument(appended);
+    window.gameAlert = showNotification;
+    const m = mkManager();
     window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
-    assert.notEqual(showNotification('New Objective: Go through the debrief', 'info', 'Mission Updated', 0, { overEpisode: true }), null);
-    assert.equal(appended.length, 1);
-    assert.equal(showNotification('New Objective: Go through the debrief', 'info', 'Mission Updated', 0), null, 'without the option it waits for Finish');
+    m.showTaskCompleteNotification?.(m.taskIndex.sort_task);
+    m.showAimCompleteNotification(m.aimIndex.sort);
+    m.unlockAim('debrief_aim');
+    await flush(100);
+    assert.equal(appended.length, 2, 'task tick and aim tick only, no unlock toast over the kiosk');
+    window.MinigameFramework.currentMinigame = null;   // step away: the kiosk closes
+    await flush(1400);
+    assert.equal(appended.length, 3, 'the New Objective toast is released on step-away');
+    assert.equal(m.aimIndex.debrief_aim.status, 'active');
+});
+
+test('Finish before stepping away drops the held unlock, so no stale New Objective appears', async () => {
+    window.MinigameFramework = { currentMinigame: null };
+    await flush(700);
+    const appended = [];
+    stubDocument(appended);
+    window.gameAlert = showNotification;
+    const m = mkManager();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'episode-runner' } };
+    m.unlockAim('debrief_aim');
+    await flush(100);
+    assert.equal(appended.length, 0, 'held behind the kiosk');
+    m.aimIndex.debrief_aim.status = 'completed';   // Finish ticked the debrief
+    m.taskIndex.go_through_debrief.status = 'completed';
     window.MinigameFramework.currentMinigame = null;
-    // Both scenarios use the same pair of mappings, so both get the fix
-    for (const id of ['ca11_misdirected_data', 'ca15_shadow_it']) {
-        const sc = readFileSync(join(root, 'scenarios', id, 'scenario.json.erb'), 'utf8');
-        assert.match(sc, /"unlockAim": "debrief_aim"/, id);
-    }
+    await flush(1400);
+    assert.equal(appended.length, 0, 'dropped unseen');
+});
+
+test('staleIf is general: dropStaleHeldNotifications drops any held entry whose staleIf is true, keeps the rest and order', () => {
+    const q = [['a', 'info', '', 0, false, { staleIf: () => true }], ['b', 'info', '', 0, false, {}],
+        ['c', 'success', '', 0, false, { staleIf: () => false }], ['d', 'info', '', 0, false, { staleIf: () => { throw new Error('x'); } }]];
+    assert.equal(dropStaleHeldNotifications(q), 1);
+    assert.deepEqual(q.map((e) => e[0]), ['b', 'c', 'd']);
 });
 
 test('ca07 completes the Write-half task from the send itself (the attempts global, no delay)', () => {

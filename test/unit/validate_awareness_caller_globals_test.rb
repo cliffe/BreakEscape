@@ -65,6 +65,22 @@ class ValidateAwarenessCallerGlobalsTest < ActiveSupport::TestCase
     assert_empty token_issues({ 'v_name' => '' }, { 'body' => 'For {global:v_name}' })
   end
 
+  def token_issues_with_scenario(globals, scenario, msg)
+    ctx = Struct.new(:all_globals, :json).new(globals, scenario)
+    A.global_token_checks(ctx, { 'id' => 's1', 'messages' => [msg.merge('id' => 'm1')] })
+  end
+
+  test 'a declared empty global that nothing writes and no fallback is an error' do
+    out = token_issues_with_scenario({ 'v_name' => '' }, { 'globalVariables' => { 'v_name' => '' } }, { 'body' => 'For {global:v_name}' })
+    assert(out.any? { |e| e.include?('{global:v_name}') && e.include?('no callerGlobals value') }, out.inspect)
+  end
+
+  test 'a declared empty global written by a callerGlobals value, or with a fallback, passes' do
+    sc = { 'x' => [{ 'params' => { 'callerGlobals' => { 'name' => 'v_name' } } }] }
+    assert_empty token_issues_with_scenario({ 'v_name' => '' }, sc, { 'body' => 'For {global:v_name}' })
+    assert_empty token_issues_with_scenario({ 'v_name' => '' }, {}, { 'body' => 'For {global:v_name|Priya}' })
+  end
+
   test 'a token in the subject is a warning' do
     out = token_issues({ 'v_name' => '' }, { 'subject' => 'Re {global:v_name|Priya}' })
     assert(out.any? { |e| e.start_with?('⚠️') && e.include?('subject') }, out.inspect)

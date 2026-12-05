@@ -1837,18 +1837,22 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
-      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, { overEpisode: true });
+      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => !tasks.some(t => t.status === 'active'),
+      });
     }
   }
 
-  // overEpisode on the three unlock toasts: an unlock raised while the episode kiosk is open (the debrief
-  // aim on defend-complete) shows then, not held until Finish, where it read as a stale "New Objective"
-  // beside "Episode complete" for a task already ticked.
+  // The three unlock toasts wait behind an open panel (the episode kiosk included) and carry staleIf:
+  // a held unlock whose task or aim has moved on by the time the panel closes (the debrief task ticked
+  // by Finish) is dropped, not shown late beside "Episode complete".
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, { overEpisode: true });
+      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => task.status !== 'active',
+      });
     }
   }
   
@@ -1872,7 +1876,9 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, { overEpisode: true });
+      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
+        staleIf: () => aim.status !== 'active',
+      });
     }
   }
   

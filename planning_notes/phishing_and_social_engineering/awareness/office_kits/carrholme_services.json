@@ -99,8 +99,7 @@
           "eventPattern": "global_variable_changed:episode_e11_misdirected_data_defend_complete",
           "condition": "value === true",
           "onceOnly": true,
-          "unlockAim": "debrief_aim",
-          "unlockTask": "go_through_debrief"
+          "unlockAim": "debrief_aim"
         },
         {
           "_kitKey": "state_debrief_complete_go_through_debrief",

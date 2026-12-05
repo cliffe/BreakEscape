@@ -20,7 +20,7 @@ test('the debrief mappings are the last two on Tomasz and use no ||', { skip }, 
     const [unlock, done] = m.slice(-2);
     assert.equal(unlock.eventPattern, 'global_variable_changed:episode_e11_misdirected_data_defend_complete');
     assert.equal(unlock.unlockAim, 'debrief_aim');
-    assert.equal(unlock.unlockTask, 'go_through_debrief');
+    assert.equal(unlock.unlockTask, undefined, 'unlockAim already activates the first task');
     assert.equal(done.completeTask, 'go_through_debrief');
     assert.equal(done.condition, "data.value.done.includes('debrief')");
     for (const x of m) assert.doesNotMatch(x.condition || '', /\|\|/);

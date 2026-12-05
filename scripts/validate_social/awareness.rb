@@ -1159,12 +1159,16 @@ module ValidateSocial
     # no fallback would show it raw too.
     def self.global_token_checks(ctx, set)
       issues = []
+      written = caller_global_targets(ctx)
       Mail.hash_list(set['messages']).each do |m|
         walk_strings(m) do |path, text|
           text.scan(GLOBAL_TOKEN) do |gname, fallback|
             where = "defend set '#{set['id']}' message '#{m['id']}' #{path}"
             if path == 'body'
               issues << err("#{where}: {global:#{gname}} names a global that is not declared in globalVariables and has no |fallback; it would show as written") if fallback.nil? && !ctx.all_globals.key?(gname)
+              if fallback.nil? && ctx.all_globals[gname] == '' && written && !written.include?(gname)
+                issues << err("#{where}: {global:#{gname}} is declared empty, no callerGlobals value in the scenario writes it and it has no |fallback; it would show as written")
+              end
             else
               issues << warn_("#{where}: {global:#{gname}} is only filled in body, so it would show as written here")
             end
@@ -1172,6 +1176,24 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # Every global named by a callerGlobals value anywhere in the scenario; nil when the scenario is not available.
+    def self.caller_global_targets(ctx)
+      return nil unless ctx.respond_to?(:json) && ctx.json.is_a?(Hash)
+
+      found = []
+      stack = [ctx.json]
+      until stack.empty?
+        node = stack.pop
+        case node
+        when Hash
+          found.concat(node['callerGlobals'].values.grep(String)) if node['callerGlobals'].is_a?(Hash)
+          stack.concat(node.values)
+        when Array then stack.concat(node)
+        end
+      end
+      found
     end
 
     def self.walk_strings(node, path = nil, &blk)
