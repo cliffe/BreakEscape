@@ -1,0 +1,13 @@
+{
+  "key": "0d9b82f724be26429373f66a40e76c4b",
+  "npc": "kit_darren_price",
+  "text": "Tonight, then. I'll leave it switched on.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages_defend",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T05:33:37Z"
+}
