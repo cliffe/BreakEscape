@@ -109,7 +109,7 @@ body.hud-compact .npc-bark--phone {
   line-height: 1.4;
   box-shadow: none;
   word-wrap: break-word;
-  animation: bark-slide-up 0.3s ease-out;
+  animation: bark-fade-in 0.3s ease-out;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -229,15 +229,16 @@ body.hud-compact .npc-bark--phone {
 }
 .npc-bark-clear-all:hover { background: #18222e; }
 
-/* Fade only, no vertical slide: the notify lane stacks its texts in one column with an 8 px gap,
+/* Fade only, no vertical slide, for every bark (the notify lane's phone texts and the bottom
+   speech lane share .npc-bark). The notify lane stacks its texts in one column with an 8 px gap,
    and a text that slid 20 px as it arrived or left drew over its neighbour for 0.3 s (m02 live
    check, 5 Dec: the leaving text ran 12 px under the newer one). */
-@keyframes bark-slide-up {
+@keyframes bark-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
 
-@keyframes bark-slide-out {
+@keyframes bark-fade-out {
   from { opacity: 1; }
   to { opacity: 0; }
 }

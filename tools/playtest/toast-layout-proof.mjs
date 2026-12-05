@@ -2,6 +2,7 @@
 // (2) two toasts about 6 s apart stack with a gap instead of overlapping.
 // Usage: BE_SPRITE=female_office_worker_v2 node tools/playtest/toast-layout-proof.mjs <gameId> <port> <outDir>
 // Use a test scenario with a phone in the tray (test_bark_bubbles). Fresh game from new-game.sh only.
+import { writeFileSync } from 'node:fs';
 import { start, shot, ev } from './ca-r5-l1c-lib.mjs';
 const [gid, port, out] = process.argv.slice(2);
 const h = await start(gid, port, { width: 1280, height: 720 });
@@ -62,6 +63,61 @@ R.C = await rects();
 R.C_overlaps = overlap(R.C);
 R.C_overlapPx = await ev(h, () => window.__ov);
 await shot(h, out, 'C-phone-open-two-toasts');
+// D: the terminal-themed phone on a real thread, with long (20 to 25 word) texts and a choice set.
+// The thread is opened through the contact row; the texts and choices go through the phone UI's own
+// addMessage / addChoices. The toast must miss every message bubble and choice button.
+await ev(h, () => document.querySelectorAll('#notification-container .notification-close').forEach((b) => b.click()));
+await h.t(800);
+await ev(h, () => document.querySelector('[data-minigame="phone-chat"] .contact-item')?.click());
+await h.t(2000);
+await ev(h, () => {
+  const ui = window.MinigameFramework.currentMinigame.ui;
+  ui.addMessage('npc', 'The ward radioed Mr Pryce in Bed 4. The ventilator is out of sync and nobody is coming to fix it, so I need you at the console before the next shift change, please.', true);
+  ui.addMessage('npc', 'Escrow is running. Eight more hours on paper, and every minute we wait another bed goes onto manual checks. Pick the restore method that keeps the backups clean and tell me what you find.', true);
+  ui.addChoices([{ text: 'Restore from the offline backup and check the hashes before anything goes live.' }, { text: 'Pay the ransom, the ventilator cannot wait for a full restore of every ward.' }, { text: 'Ask the ward manager which beds depend on the encrypted server before choosing.' }]);
+});
+await h.t(2500);
+R.D_phone = await ev(h, () => { const r = document.querySelector('.phone-messages-container').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; });
+await fire('Agent HaX: Hospital ransomware is spreading. Get to the console and pick a restore method before the beds fail.');
+await h.t(1200);
+const overlapNums = (sel) => ev(h, (sel) => {
+  const ts = [...document.querySelectorAll('#notification-container .notification')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+  const hits = [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && ts.some((t) => t.left < r.right && r.left < t.right && t.top < r.bottom && r.top < t.bottom));
+  let px = 0; for (const r of [...document.querySelectorAll(sel)].map((e) => e.getBoundingClientRect())) for (const t of ts) px += Math.max(0, Math.min(t.right, r.right) - Math.max(t.left, r.left)) * Math.max(0, Math.min(t.bottom, r.bottom) - Math.max(t.top, r.top));
+  return { elements: hits.length, px: Math.round(px), toasts: ts.map((t) => [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)]) };
+}, sel);
+R.D_textCount = await ev(h, () => document.querySelectorAll('.phone-messages-container .message-text').length);
+R.D_choiceCount = await ev(h, () => document.querySelectorAll('.phone-messages-container .choice-button').length);
+R.D_overlap_message_text = await overlapNums('.phone-messages-container .message-text');
+R.D_overlap_message_bubble = await overlapNums('.phone-messages-container .message-bubble');
+R.D_overlap_choices = await overlapNums('.phone-messages-container .choice-button');
+R.D_overlap_close = await overlapNums('[data-minigame="phone-chat"] .minigame-close-button');
+R.D_lane = await ev(h, () => window.__hudLanes?.lanes?.notify);
+await shot(h, out, 'D-terminal-thread-toast');
+await ev(h, () => document.querySelectorAll('#notification-container .notification-close').forEach((b) => b.click()));
+await h.t(600);
+await ev(h, () => window.MinigameFramework?.endMinigame?.(false));
+await h.t(1200);
+// E: no panel, a raised HUD zoom on a modest window: the toast lane must keep clear of the objectives panel
+for (const [w, hh, z] of [[1200, 800, 2], [940, 700, 1.5]]) {
+  await h.page.setViewportSize({ width: w, height: hh });
+  await h.t(800);
+  for (let i = 0; i < 2; i++) { await ev(h, (z) => { document.documentElement.style.setProperty('--hud-zoom', z); window.__hudLanesStarted?.relayout?.(); window.dispatchEvent(new Event('resize')); }, z); await h.t(400); }
+  await fire('Agent HaX: the ward radioed Mr Pryce in Bed 4. The ventilator is out of sync.', 'info');
+  await h.t(1200);
+  const k = `E_${w}x${hh}_z${z}`;
+  R[k] = await ev(h, () => {
+    const o = document.querySelector('.objectives-panel')?.getBoundingClientRect();
+    const ts = [...document.querySelectorAll('#notification-container .notification')].map((e) => e.getBoundingClientRect()).filter((r) => r.height > 0);
+    const ob = o && [Math.round(o.left), Math.round(o.top), Math.round(o.right), Math.round(o.bottom)];
+    const over = o ? ts.reduce((a, t) => a + Math.max(0, Math.min(t.right, o.right) - Math.max(t.left, o.left)) * Math.max(0, Math.min(t.bottom, o.bottom) - Math.max(t.top, o.top)), 0) : 0;
+    return { objectives: ob, lane: window.__hudLanes?.lanes?.notify, toasts: ts.map((t) => [Math.round(t.left), Math.round(t.top), Math.round(t.right), Math.round(t.bottom)]), overlapPxWithObjectives: Math.round(over) };
+  });
+  await shot(h, out, k);
+  await ev(h, () => document.querySelectorAll('#notification-container .notification-close').forEach((b) => b.click()));
+  await h.t(600);
+}
+writeFileSync(`${out}/proof-results.json`, JSON.stringify(R, null, 1));
 console.log(JSON.stringify(R, null, 1));
 console.log('errs', JSON.stringify(h.errs.slice(0, 5)));
 await h.browser.close();

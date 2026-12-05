@@ -866,7 +866,7 @@ export default class NPCBarkSystem {
       return;
     }
 
-    el.style.animation = 'bark-slide-out 0.3s ease-out';
+    el.style.animation = 'bark-fade-out 0.3s ease-out';
     setTimeout(finish, 300);
   }
 
