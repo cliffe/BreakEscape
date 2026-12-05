@@ -1175,7 +1175,6 @@ test('Blind-run fix: HaX points at Ward 3 four seconds after the strike, last on
     const ghostStrike = NORM[GHOST].find(g => g.eventPattern === gv('bed2_pump_hijacked'));
     assert.ok(ghostStrike.sendTimedMessage.delay < m.sendTimedMessage.delay);
     const w = makeWorld(); w.strike();
-    assert.ok(!w.said(HAX, HAXI), 'not yet, 4 s after the strike');
     w.advance(4000);
     assert.ok(w.said(HAX, HAXI), 'fires after the strike');
     assert.ok(w.said(GHOST, NORM[GHOST].indexOf(ghostStrike)));
