@@ -816,7 +816,7 @@ EPISODES = {
             'desc': "An awareness episode of about 16 minutes for all staff. Start as an outsider with a free file converter on a shared dispatch PC and one file to take, then sit at that desk: sort everyday 'can I?' moments against Tarrowby Logistics' own rules, and handle a short inbox. Each answer has its reason on screen, and reporting when you're unsure is always fine and never marked down.",
             'minutes': 16,
             'defendIntro': [{'condition': 'globalVars.episode_e17_acceptable_use_defend_defend_drill_done === true', 'text': "The cards are sorted. Now handle the short inbox, one message at a time, and report anything that breaks the firm's rules. There's no clock on you here."}, {'text': "Sort the everyday 'can I?' moments into Allowed, Not allowed or Ask first, with the reason on screen, then handle the short inbox. Ask first is for when the rules really leave it open. There's no clock on you here."}],
-            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you haven't asked yet, Nilesh has time for one question: close this and talk to him."),
+            'conclusion': ('Acceptable use done', "That's the dispatch desk, the 'can I?' moments and the inbox finished. If you still have a question, Nilesh has time for one: close this and talk to him."),
         },
     },
     'e19': {
