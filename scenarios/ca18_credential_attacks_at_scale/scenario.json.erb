@@ -264,14 +264,15 @@
               "isPhish": true,
               "flags": [
                 "lookalike_domain",
-                "fake_lockout_notice"
+                "fake_lockout_notice",
+                "urgencyCalibrated"
               ],
               "perFlagNote": {
                 "lookalike_domain": "The address is merrin-sallow.example, a hyphen added to the real merrinsallow.example. A real notice from the practice's provider does not come from a changed address.",
-                "fake_lockout_notice": "A genuine lockout never asks you to unlock through a link. The provider's own notice tells you to use the usual service-desk route."
+                "fake_lockout_notice": "A genuine lockout never asks you to unlock through a link. The provider's own notice tells you to use the usual service-desk route.",
+                "urgencyCalibrated": "The 'act now or it's deleted in 24 hours' deadline is manufactured pressure, put there to stop you checking. You were right to flag it. A genuine lockout notice gives you time and points you at the usual service-desk route."
               },
               "whyFine": {
-                "urgencyCalibrated": "The 24-hour deletion deadline is there to rush you, and distrusting it is fair. What marks this one as fake, though, is the look-alike address and the unlock-through-a-link, not the hurry by itself.",
                 "senderTrust": "This one's catch is counted as the look-alike domain above: the address is a near-copy of the real one, rather than an obvious stranger's address behind a trusted-looking name."
               },
               "ifTrusted": "Clicking through and signing in would hand your password straight to whoever is running the attack.",
@@ -330,14 +331,15 @@
               "isPhish": true,
               "flags": [
                 "fake_signin_alert",
-                "lookalike_domain"
+                "lookalike_domain",
+                "urgencyCalibrated"
               ],
               "perFlagNote": {
                 "fake_signin_alert": "A genuine alert never makes you 'review' a sign-in by signing in through its link. This one sends you to a page built to capture your password.",
-                "lookalike_domain": "The address is merrinsallow-studio.example, an extra word added to the real merrinsallow.example. The genuine sign-in alert comes from the practice's own address."
+                "lookalike_domain": "The address is merrinsallow-studio.example, an extra word added to the real merrinsallow.example. The genuine sign-in alert comes from the practice's own address.",
+                "urgencyCalibrated": "'Review it now to keep your access' is manufactured pressure, meant to rush you past the checks. You were right to flag it. A real alert is in no hurry and sends you to the site the way you normally reach it."
               },
               "whyFine": {
-                "urgencyCalibrated": "'Review it now to keep your access' leans on urgency, and distrusting it is fair. What marks this one as fake, though, is the look-alike address and the review-through-its-link, not the hurry by itself.",
                 "senderTrust": "This one's catch is counted as the look-alike domain above: the address is a near-copy of the real one with an extra word, rather than an obvious stranger's address behind a trusted-looking name."
               },
               "ifTrusted": "Signing in through the link would hand your password to the page behind it.",
@@ -511,11 +513,11 @@
         "stuff": {
           "rows": [
             {
-              "label": "A work email account",
+              "label": "Yasmin Chaudhry's work email account",
               "opens": true
             },
             {
-              "label": "A supplier portal login",
+              "label": "Dani Fenwick's supplier portal login",
               "opens": true
             },
             {
@@ -546,13 +548,13 @@
         {
           "condition": "globalVars.guess_e18_sprayed",
           "label": "Three sign-ins from one guess",
-          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts. One try per account keeps a spray under a lockout limit.",
+          "value": "One word off the practice's website, tried once against every address on the staff list, opened three accounts, among them Catherine Merrin's and Thandiwe Moyo's. One try per account keeps a spray under a lockout limit.",
           "next": "Next, you would try each working pair on the practice's other services, since people reuse what already works."
         },
         {
           "condition": "globalVars.guess_e18_landed",
           "label": "Two services from the stolen list",
-          "value": "A password reused from another site's breach opened a work email account and a supplier portal login. The staff wiki, with its own password, stayed shut.",
+          "value": "A password reused from another site's breach opened Yasmin Chaudhry's work email and Dani Fenwick's supplier portal login. The staff wiki, with its own password, stayed shut.",
           "next": "A pair that works in one place is worth trying on every other service the firm uses."
         }
       ],
@@ -606,43 +608,43 @@
         "conceptPanel": [
           {
             "heading": "Password spraying",
-            "text": "One likely password, tried just once against every account, so no single account locks. The accounts that open are the predictable ones: a company word, a project name, a season and a year."
+            "text": "One likely password, tried just once against every account, so nothing locks. The accounts that open are the predictable ones, built from a company word, a project, a season and a year."
           },
           {
             "heading": "Credential stuffing",
-            "text": "A list of address and password pairs stolen from one website, tried automatically across many others. Where someone reused that password at work, the attacker is straight in."
+            "text": "Address-and-password pairs stolen from one site, tried automatically across many others. Where someone reused that password at work, the attacker is straight in."
           },
           {
             "heading": "The one habit",
-            "text": "A different password for every account, not a word off the website, kept in a manager, breaks both: the spray has nothing predictable to try, and a stolen pair opens nothing else."
+            "text": "A different password for every account, none of them a word off the website, kept in a manager, breaks both: the spray finds nothing predictable, and a stolen pair opens nothing else."
           },
           {
             "heading": "What the practice does",
-            "text": "On the practice's side: accounts lock after a run of bad sign-ins, MFA is on everything, the obvious words are blocked from passwords, and a monitoring partner watches the breach lists for the practice's addresses."
+            "text": "The practice locks accounts after a run of bad sign-ins, keeps MFA on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses."
           },
           {
             "heading": "What the guess list gave an attacker",
-            "text": "To a real attacker, the guess list you built and sprayed hands back a few working sign-ins, each one worth trying across every other service the firm uses. The next move is a fake lockout alert that draws the password onto a look-alike page, turning one reused pair into a live account that opens work email, client project files and a supplier portal. Reading the address in the bar before signing in is where that breaks, so the fake alert never gets the password.\n\nOne opened account reached client files and the finance controller's mail, so the cost ran from a single password up to a confidentiality and near-payment incident, and the provider spent the afternoon forcing resets and combing the sign-in logs.",
+            "text": "The spray and the stolen list hand a real attacker a handful of working sign-ins: here, Yasmin Chaudhry's work email and a supplier portal login. Each one is worth trying on every other service the firm uses, since people reuse what works. The next move is a fake lockout alert that lures the password onto a look-alike page, the same kind of fake you sorted in the inbox. Reading the address before you sign in is where that breaks.",
             "condition": "globalVars.guess_e18_sprayed"
           },
           {
             "heading": "What a spray would have needed",
-            "text": "The spray needs both the staff names and the address pattern, and you did not note both, so it never ran and no account opened that way. A real attacker would collect the names from the People page and the address pattern from the Contact page first, then try one likely password against every address. The stolen list you ran did open a work email account and a supplier portal login, where a password had been reused. To a real attacker, a pair like that is worth trying across every other service the firm uses. The next move is a fake lockout alert that draws the password onto a look-alike page, turning one reused pair into a live account that opens work email, client project files and a supplier portal. Reading the address in the bar before signing in is where that breaks, so the fake alert never gets the password.\n\nAn account opened that way can reach client files and the finance controller's mail, so the cost can run from a single password up to a confidentiality and near-payment incident, with the provider spending the afternoon forcing resets and combing the sign-in logs.",
+            "text": "The spray needs both the staff list and the address pattern to aim at anyone, and you did not note both, so it never ran. The stolen list did run, opening Yasmin Chaudhry's work email and a supplier portal login where a password had been reused. A real attacker would collect the names from the People page and the pattern from the Contact page first, then spray one likely password at every address. One working sign-in is worth trying everywhere else.",
             "condition": "globalVars.guess_e18_landed && !globalVars.guess_e18_sprayed"
           },
           {
             "heading": "What the campaign would have needed",
-            "text": "Nothing in the campaign opened an account this time, so there was no cost to follow. A real attacker would collect the names from the People page and the address pattern from the Contact page, then try one likely password against every address, and run a stolen breach list across the services the firm uses. One predictable password or one reused pair is all it takes to open work email, client project files and a supplier portal, and the cost can run from a single password up to a confidentiality and near-payment incident.",
+            "text": "Nothing opened this time, so there was no cost to follow. A real attacker would collect the staff names from the People page and the address pattern from the Contact page, then spray one likely password at every account and run a stolen breach list across the firm's services. One predictable password, or one reused pair, is all it takes to open a work email account or a supplier login.",
             "condition": "!globalVars.guess_e18_landed"
           },
           {
             "heading": "A new password, not the old one moved on",
-            "text": "The attacker's list still held Lorna's old password from the morning's attack. On an account that has just been reset, their first tries are that password with a small change: the next season, the next year, a number on the end. Lorna made a new password out of three random words instead of tweaking the old one, so those tries opened nothing, and the password they held was worth little to them. The rule is that a new password shares nothing with the old one: no season, year or number carried over, and none of the old words. Three random words suit a password she has to type from memory each morning; a password manager keeps every other one, each different.",
+            "text": "An attacker who sprayed the practice this morning now holds a set of likely passwords. On an account that has just reset, their first tries are small changes to those: the next season, the next year, a number on the end. Lorna made her new password from three random words with nothing carried over, so none of those tries fit. A new password should share nothing with the old one, and a manager keeps the rest, each one different.",
             "condition": "globalVars.kit_ca18_reset_choice === 'words'"
           },
           {
             "heading": "What the new season gave away",
-            "text": "Lorna saved her old password with the season moved on. The reset page turned down the old password itself, but not a small change to it. The attacker's list still held the old one from the morning's attack. On an account that has just been reset, their first tries are small changes to it: the next season, the next year, a number on the end, a few tries an account so nothing locks. One of the first was right. Only the sign-in prompt on her phone stood between them and her mail, and sending prompts until someone taps Approve is their next move. Fenlow locked her account until she sets a new password, not the old one with a tweak, checked that no prompt was approved, signed her out everywhere to be sure, and told her to turn down and report any prompts she didn't start. They are checking every reset made today for the same pattern.",
+            "text": "Lorna saved her old password with the season moved on. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and sending prompts until someone taps Approve is the next move. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
             "condition": "globalVars.kit_ca18_reset_choice === 'save' || globalVars.kit_ca18_reset_choice === 'silent'"
           }
         ]
@@ -768,7 +770,8 @@
                   "person": "catherine",
                   "name": "Catherine Merrin",
                   "role": "Managing Partner",
-                  "address": "catherine.merrin@merrinsallow.example"
+                  "address": "catherine.merrin@merrinsallow.example",
+                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
                 },
                 {
                   "id": "blk_staff_julian",
@@ -776,7 +779,8 @@
                   "person": "julian",
                   "name": "Julian Sallow",
                   "role": "Partner",
-                  "address": "julian.sallow@merrinsallow.example"
+                  "address": "julian.sallow@merrinsallow.example",
+                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
                 },
                 {
                   "id": "blk_staff_dani",
@@ -784,7 +788,8 @@
                   "person": "dani",
                   "name": "Dani Fenwick",
                   "role": "Junior Architect",
-                  "address": "dani.fenwick@merrinsallow.example"
+                  "address": "dani.fenwick@merrinsallow.example",
+                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
                 }
               ]
             },
@@ -1008,6 +1013,13 @@
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Lorna, this morning's attackers have already guessed your new password. Turn down sign-in prompts you didn't start."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca18_reset_choice",
+              "condition": "value === 'words' && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "bark": "Good call. Lorna's new password shares nothing with the old one, so the guesses they held are worthless now."
             }
           ]
         },
