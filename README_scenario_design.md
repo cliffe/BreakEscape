@@ -3033,6 +3033,9 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 - **Timers need conditions.** The HUD clock ignores `cancelOnGlobal`, and on reload a timer whose start global is true resumes from its saved running time rather than restarting (`ui/scenario-timer-dispatcher.js:86-96`). Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
 - **Start finale clocks once the VM work is done.** Timers run on wall-clock time, VM time included.
 - **To show a toast from an event, use a timer with a `hint` action.** An event mapping has no toast action. Have the mapping set a global (`setGlobal`), start a timer on it (`startOnGlobal`, a short `delayMs`, no `showCountdown`) and give the timer a `hint` action. `lab_physical_pentest` does this for its pointers after each beat.
+
+- **`waitUntilIdle: true` holds a due timer while the player is busy.** Busy is the VM context (flag station, VM launcher, a popped-out console or blurred window), a `person-chat`, `phone-chat` or `notes` screen (the mission brief is `notes`), and a child minigame opened from one of those chats. The timer fires on the first idle frame, reading its `condition` then, and a reload resumes the hold. The `backup-recovery` console does not hold it. A visible held timer reads `WAITING` in the HUD. Reader: `ui/scenario-timer-dispatcher.js` (`_playerBusy`).
+- **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
 
 ### Ink

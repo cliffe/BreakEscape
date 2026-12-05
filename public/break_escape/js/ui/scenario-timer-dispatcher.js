@@ -259,11 +259,15 @@ class ScenarioTimerDispatcher {
     try {
       if (window.isVmContextActive?.()) return true;
       const fw = window.MinigameFramework;
+      const busyScenes = ['person-chat', 'phone-chat', 'notes'];
       if (fw?.isOpen) {
-        for (const scene of ['person-chat', 'phone-chat', 'notes']) {
+        for (const scene of busyScenes) {
           if (fw.isOpen(scene)) return true;
         }
       }
+      // A child minigame opened from a chat (a pretext lookup, a chained screen) names
+      // the chat as its returnTo, so the player is still in the conversation.
+      if (busyScenes.includes(fw?.currentMinigame?.params?.returnTo?.sceneType)) return true;
     } catch (error) {
       console.warn(`⚠️ waitUntilIdle busy check failed: ${error.message}`);
     }

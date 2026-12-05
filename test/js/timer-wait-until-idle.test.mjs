@@ -134,6 +134,70 @@ test('a reload resumes the hold: a fresh dispatcher on the same clock holds then
     assert.deepEqual(d2.fired, ['a']);
 });
 
+test('a child minigame opened from a chat (returnTo names the chat) still counts as busy', () => {
+    idle();
+    window.MinigameFramework.currentMinigame = { params: { returnTo: { sceneType: 'phone-chat' } } };
+    const d = make([{ id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } }]);
+    quiet(() => d.update(d.startTime + 5000));
+    assert.deepEqual(d.fired, [], 'held inside the child');
+    window.MinigameFramework.currentMinigame = { params: { returnTo: { sceneType: 'lockpicking' } } };
+    quiet(() => d.update(d.startTime + 5100));
+    assert.deepEqual(d.fired, ['a'], 'a child of a non-chat scene does not hold');
+    delete window.MinigameFramework.currentMinigame;
+});
+
+test('cancelOnGlobal while held: the timer never fires after the hold ends', () => {
+    idle();
+    const subs = {};
+    const saved = window.eventDispatcher;
+    window.eventDispatcher = { on(e, h) { (subs[e] ||= []).push(h); }, off() {}, emit(e, p) { (subs[e] || []).forEach(h => h(p)); } };
+    try {
+        const d = make([
+            { id: 'a', delayMs: 1000, waitUntilIdle: true, cancelOnGlobal: 'abort', setGlobal: { a: true } },
+            { id: 'b', delayMs: 1000, waitUntilIdle: true, setGlobal: { b: true } }
+        ]);
+        openScene = 'person-chat';
+        quiet(() => d.update(d.startTime + 2000));
+        window.gameState.globalVariables.abort = true;
+        window.eventDispatcher.emit('global_variable_changed:abort', { value: true });
+        openScene = null;
+        quiet(() => d.update(d.startTime + 2100));
+        assert.deepEqual(d.fired, ['b'], 'a is cancelled, b still fires');
+        assert.ok(d.isDone('a'));
+    } finally { window.eventDispatcher = saved; idle(); }
+});
+
+test('several held timers fire in list order on the first idle frame', () => {
+    idle(); openScene = 'notes';
+    const d = make([
+        { id: 'a', delayMs: 3000, waitUntilIdle: true, setGlobal: { a: true } },
+        { id: 'b', delayMs: 1000, waitUntilIdle: true, setGlobal: { b: true } },
+        { id: 'c', delayMs: 2000, waitUntilIdle: true, setGlobal: { c: true } }
+    ]);
+    quiet(() => d.update(d.startTime + 10000));
+    assert.deepEqual(d.fired, []);
+    openScene = null;
+    quiet(() => d.update(d.startTime + 10016));
+    assert.deepEqual(d.fired, ['a', 'b', 'c']);
+});
+
+test('a chat opened by the first timer keeps the next one held', () => {
+    idle(); openScene = 'notes';
+    const d = make([
+        { id: 'a', delayMs: 1000, waitUntilIdle: true, setGlobal: { a: true } },
+        { id: 'b', delayMs: 1000, waitUntilIdle: true, setGlobal: { b: true } }
+    ]);
+    const exec = d._executeSetGlobal;
+    d._executeSetGlobal = (g) => { exec(g); if (g.a) openScene = 'person-chat'; };
+    quiet(() => d.update(d.startTime + 2000));
+    openScene = null;
+    quiet(() => d.update(d.startTime + 2100));
+    assert.deepEqual(d.fired, ['a'], 'b waits behind the chat a opened');
+    openScene = null;
+    quiet(() => d.update(d.startTime + 2200));
+    assert.deepEqual(d.fired, ['a', 'b']);
+});
+
 // ---- E1d: two-clock HUD ----
 const TWO = { timerHud: { maxClocks: 2 } };
 const hud = (timers, opts = TWO) => {
@@ -214,6 +278,41 @@ test('the box colour follows the soonest clock and the second row has its own', 
     quiet(() => ui._tick());
     assert.ok(ui.displayElement.classList.has('scenario-timer--red'));
     assert.ok(ui.row2Element.classList.has('scenario-timer--amber'));
+    delete globalThis.document;
+});
+
+test('default HUD matches main: the first pending timer in list order, no sort, no collapse', () => {
+    const timers = [
+        { id: 'redirect', label: 'Redirect', delayMs: 2400000, showCountdown: true },
+        { id: 'cascade', label: 'Cascade', delayMs: 900000, showCountdown: true },
+        { id: 'redirect2', label: 'Redirect', delayMs: 100000, showCountdown: true }
+    ];
+    for (const opts of [null, {}, { timerHud: { maxClocks: 1 } }]) {
+        const ui = hud(timers, opts);
+        quiet(() => ui._tick());
+        assert.equal(ui.labelElement.textContent, 'Redirect', JSON.stringify(opts));
+        assert.match(ui.clockElement.textContent, /^40:00|39:5\d$/);
+        assert.equal(ui._getNextPendingTimer().id, 'redirect');
+    }
+    const two = hud(timers, TWO);
+    quiet(() => two._tick());
+    assert.equal(two.label2Element.textContent, 'Cascade', 'opt-in sorts: soonest Redirect collapse, then Cascade');
+    delete globalThis.document;
+});
+
+test('a due waitUntilIdle visible timer reads WAITING with no urgency colour', () => {
+    for (const opts of [null, TWO]) {
+        const ui = hud([{ id: 'v', label: 'Strike', delayMs: 1, showCountdown: true, waitUntilIdle: true }], opts);
+        ui.startTime -= 5000;
+        quiet(() => ui._tick());
+        assert.equal(ui.clockElement.textContent, 'WAITING');
+        assert.ok(!ui.displayElement.classList.has('scenario-timer--red'));
+        assert.ok(!ui.displayElement.classList.has('scenario-timer--amber'));
+    }
+    const plain = hud([{ id: 'p', label: 'P', delayMs: 1, showCountdown: true }], null);
+    plain.startTime -= 5000;
+    quiet(() => plain._tick());
+    assert.equal(plain.clockElement.textContent, '00:00', 'a plain timer is unchanged');
     delete globalThis.document;
 });
 

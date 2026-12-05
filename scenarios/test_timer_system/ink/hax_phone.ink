@@ -1,17 +1,12 @@
-// test_ink_email: HaX on the phone. Opens the mail client on HaX's contact (composeTo) and starts
-// Dr Varga's thread from a chat (# send_email).
+// test_timer_system: HaX on the phone. A plain hub, so a tester can sit in a phone chat
+// while a waitUntilIdle timer comes due.
 === start ===
-Agent. Tell me when you have the jump server log.
+Agent. Take your time, I am here.
 -> hub
 
 === hub ===
-+ [I have the log. How do I send it?]
-    Email it to me, with the log attached.
-    # trigger_minigame:mail_terminal accountIds=["agent"] composeTo=hax
-    -> hub
-+ [Anything else?]
-    Dr Varga from the Institute may write to you. Hear her out.
-    # send_email:ines_mail:ask_cover:3
++ [Wait here a moment]
+    Fine. I'll hold the line.
     -> hub
 + [That's all for now]
     Copy that.
