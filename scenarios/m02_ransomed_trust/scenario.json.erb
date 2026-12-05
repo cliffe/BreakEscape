@@ -1359,7 +1359,7 @@ ops_escrow_bed4 = [
               "condition": "value === 'offline_keys_only'",
               "onceOnly": true,
               "setGlobal": { "paid_ransom": false, "ransom_decision_made": true, "slow_path_window_open": true, "patient_bed4_state": "distressed" },
-              "sendTimedMessage": { "delay": 20000, "message": "Escrow's running. Eight more hours on paper. Bed 4 needs someone on the bag." },
+              "sendTimedMessage": { "delay": 20000, "message": "Escrow's running. Eight more hours on paper." },
               "completeTask": "make_ransom_decision"
             },
 <%# Combined recovery (4 h): fast enough. ward_recovering as with ransom. %>
