@@ -1890,11 +1890,14 @@ export class ObjectivesManager {
   showTaskAimCompleteNotification(task, aim) {
     if (window.playUISound) window.playUISound('objective_complete');
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
-    if (window.objectivesPanel?.foldToast?.('Aim complete', `${doneText} ${aim.title}`)) {
-      window.gameAlert?.(`🏆 ${doneText} ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
+    const line = doneText === aim.title ? aim.title : `${doneText} ${aim.title}`;
+    if (window.objectivesPanel?.foldToast?.('Aim complete', line)) {
+      window.gameAlert?.(`🏆 ${line}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
-    window.gameAlert?.(`✓ ${doneText}\n🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
+    // One-task aims often share the task's title: say it once
+    const body = doneText === aim.title ? `🏆 ${aim.title}` : `✓ ${doneText}\n🏆 ${aim.title}`;
+    window.gameAlert?.(body, 'success', 'Objective Complete!', 5000, { overEpisode: true });
   }
 
   flushUnlockToasts() {

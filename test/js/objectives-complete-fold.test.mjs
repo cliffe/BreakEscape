@@ -189,3 +189,10 @@ test('CA: a task toast is not folded into a different aim that closed next to it
     assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!']);
     assert.equal(toasts[1].message, '🏆 Aim C');
 });
+
+test('CA: a one-task aim that shares the task title says it once', async () => {
+    const m = manager({ aims: [{ aimId: 'a', title: 'Sort it', status: 'active', order: 0, tasks: [task('t1', { title: 'Sort it' })] }] });
+    server(m, ['t1']); await tick();
+    assert.equal(toasts.length, 1);
+    assert.equal(toasts[0].message, '🏆 Sort it');
+});
