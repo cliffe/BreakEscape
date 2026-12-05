@@ -929,7 +929,7 @@ test('guess: the stage needs the block, the block needs the stage, a defendOnly 
 
 test('guess: a pattern slot or the reuse step must name a declared intel fact', { skip }, () => {
   expectIn(lint(withGuess((g) => { g.patternSlots[0].factId = 'ghost'; })), /patternSlots\[0\]\.factId 'ghost' is not a social\.intelFacts id/);
-  expectIn(lint(withGuess((g) => { delete g.patternSlots[1].factId; })), /patternSlots\[1\]\.factId '' is not a social\.intelFacts id/);
+  expectIn(lint(withGuess((g) => { delete g.patternSlots[1].factId; })), /patternSlots\[1\] needs exactly one of factId and factIds \(it has neither\)/);
   expectIn(lint(withGuess((g) => { g.reuseStep.factId = 'ghost'; })), /reuseStep\.factId 'ghost' is not a social\.intelFacts id/);
   expectIn(lint(withGuess((g) => { delete g.reuseStep.site; })), /reuseStep\.site is missing/);
   expectIn(lint(withGuess((g) => { delete g.reuseStep; })), /no reuseStep; nothing in it can land/);

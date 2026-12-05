@@ -2,7 +2,7 @@
   "scenario_id": "ca14_social_media",
   "scenario_name": "Social media and oversharing: both sides",
   "titleScreenName": "Social media and oversharing",
-  "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.",
+  "scenario_brief": "Training day at Merrin & Sallow. The kiosk has your brief: start there.",
   "endGoal": "Write the test message, then sort the feed and inbox at the training kiosk.",
   "version": "1.0",
   "disableAttacks": true,
@@ -53,7 +53,7 @@
       "conclusionScreen": {
         "type": "success",
         "title": "Social media: finished",
-        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished. The debrief goes through each one."
+        "body": "You've seen what one colleague's public posts give away and written one message from them, then worked through the feed, inbox and settings yourself. That's this episode finished. The debrief went through each one."
       },
       "tasks": [
         {
@@ -73,7 +73,7 @@
       "tasks": [
         {
           "taskId": "look_at_team_photo",
-          "title": "Look at Lorna's team photo: her screen, then the board behind them",
+          "title": "Look at the team photo on Lorna's PC, then tell Lorna whether to post it",
           "type": "manual",
           "status": "locked",
           "optional": true
@@ -406,6 +406,28 @@
       "variant": "full",
       "durationTargetMin": 15,
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: Dani Fenwick's public posts and your own profile. Nothing you do here leaves this room.",
+      "flipHaul": [
+        {
+          "label": "What you walked away with",
+          "value": "Yasmin is setting up Dani's access for you, on the strength of one short message.",
+          "next": "Next you'd use that access."
+        },
+        {
+          "condition": "globalVars.se_intel_df_leave",
+          "label": "When he is away",
+          "value": "Dani is off all next week, so nobody is likely to ask him about the request."
+        },
+        {
+          "condition": "globalVars.se_intel_df_system",
+          "label": "The system to ask for",
+          "value": "The new finance system, named in a job advert he reposted."
+        },
+        {
+          "condition": "globalVars.se_intel_df_profile",
+          "label": "Who vouches for him",
+          "value": "His manager, Thandiwe Moyo, read straight off his public profile."
+        }
+      ],
       "stages": [
         "brief",
         "osint",
@@ -552,8 +574,8 @@
         "note": "Each change closes a fact an attacker could find on a public profile, whether or not you pinned it. The same settings are the ones to check on your own profile."
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a photo. Your place on the kiosk is saved.",
-        "stepAwayGo": "Look at the team photo",
+        "stepAway": "Go and see Lorna at her desk for a minute. She may ask you something about a photo, and her PC is there. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go to Lorna's desk",
         "conceptPanel": [
           {
             "heading": "Where your posts lead",
@@ -579,8 +601,9 @@
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker's side: look at what one colleague, Dani Fenwick, has posted in public, pin what an attacker would use, then write one short message built from it. Then you swap sides: you spot the same tricks in a feed and an inbox, and close the gaps, on Dani's profile. Only the inbox is scored.",
+        "allRight": "You handled every message in the inbox the right way.",
         "flipHeading": "Now you're Yasmin",
-        "flipIntro": "This is the message you just sent, as Yasmin read it while covering for Dani. The lines picked out below are what make it fit the week.",
+        "flipIntro": "This is the message you just sent, as Yasmin read it while covering for Dani. Anything that should have made her stop is picked out below.",
         "flipDefenderLine": "It named Dani's leave, the new system and his manager, and asked for one small thing, all built from public posts. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
         "flipNoSend": "Your message didn't go out this time, so there's nothing of yours to show. Next, you spot the same moves in a feed and an inbox, and close the gaps, on Dani's profile.",
         "flipMissed": "The defence is the same either way: next, you spot the same moves in a feed and an inbox, and close the gaps, on Dani's profile.",
@@ -593,7 +616,7 @@
         "defendOnly": "A well-made message is built from scraps anyone could find online, and anyone can be pulled in by one. The ones you were caught out by are shown below, with what gave each one away.",
         "flipDefenderLineByChoice": {
           "df_pretext_access_now": "Yasmin read it between two things. It named Dani's leave, the new system and Thandiwe, so it fitted the week, and the rush left no room to check. When a message fits the week, a colleague acting on it is the ordinary thing to do.",
-          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her."
+          "df_pretext_access_calm": "It named a week she knew Dani was away and asked one easy favour, so Yasmin set the access up without a second thought. The ease is exactly what slipped it past her. The other opener on the list, 'sort it today', would have shown a clear sign: unexpected pressure to act fast."
         }
       },
       "debrief": {
@@ -896,6 +919,7 @@
           ]
         },
         "emailReplyDelay": 6,
+        "ticksOnSend": true,
         "redFlagMeter": true,
         "urgency": {
           "advisoryMax": "low"
@@ -1382,15 +1406,21 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_seen",
-              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true",
+              "condition": "value === 'never'",
               "onceOnly": true,
               "completeTask": "look_at_team_photo"
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_done",
-              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_seen !== true",
+              "condition": "value === true && globalVars.kit_ca14_closed_unseen === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_ca14_photo_choice !== 'post'",
               "onceOnly": true,
               "skipTask": "look_at_team_photo"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
+              "onceOnly": true,
+              "completeTask": "look_at_team_photo"
             }
           ]
         }
@@ -1465,7 +1495,7 @@
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks, the project board in shot behind them."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
             }
           ],
           "position": {

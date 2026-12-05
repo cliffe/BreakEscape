@@ -329,7 +329,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
  * An optional plain-text panel (strings.conceptPanel, strings.voicePanel), or null. `raw` is the
  * panel's value when given (ENG-09b: one entry of a conceptPanel array), else strings[key].
  */
-function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null) {
+function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null, globals = null) {
     const text = typeof raw === 'string' ? raw : (isObj(raw) && typeof raw.text === 'string' ? raw.text : '');
     if (!text.trim()) return null;
     const heading = isObj(raw) && typeof raw.heading === 'string' && raw.heading.trim() ? raw.heading : PANEL_HEADINGS[key];
@@ -339,6 +339,14 @@ function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null) {
     panel.appendChild(el('h3', 'aw-panel-heading', heading));
     for (const para of text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
         panel.appendChild(el('p', 'aw-panel-text', para));
+    }
+    // B3: an entry may carry `lines: [{ condition?, text }]`; each line whose condition holds against the
+    // live globals (a line without one always shows) is one more paragraph in the same panel.
+    if (isObj(raw) && Array.isArray(raw.lines)) {
+        for (const line of raw.lines) {
+            if (!isObj(line) || !isStr(line.text) || !line.text.trim() || !conceptEntryShown(line, globals)) continue;
+            panel.appendChild(el('p', 'aw-panel-text aw-panel-line', line.text.trim()));
+        }
     }
     return panel;
 }
@@ -705,7 +713,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // A string or one object draws one panel, exactly as before.
     const conceptRaw = isObj(strings) ? strings.conceptPanel : null;
     const conceptList = Array.isArray(conceptRaw)
-        ? conceptRaw.filter((r) => conceptEntryShown(r, globals)).map((r) => buildPanel(strings, 'conceptPanel', r)).filter(Boolean)
+        ? conceptRaw.filter((r) => conceptEntryShown(r, globals)).map((r) => buildPanel(strings, 'conceptPanel', r, globals)).filter(Boolean)
         : [buildPanel(strings, 'conceptPanel')].filter(Boolean);
     const concept = conceptList.length > 0;
     for (const panel of conceptList) root.appendChild(panel);

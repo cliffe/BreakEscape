@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { JSDOM } from 'jsdom';
+import { renderScenario } from './helpers/mapping-sim.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -148,4 +149,40 @@ test('schema: flipHaul and flipHaulHeading accept strings and copy lists; a row 
     assert.deepEqual(schemaErrors(j).filter((e) => /flipHaul/.test(e)), []);
     assert.ok(schemaErrors(withEp({ flipHaul: [{ label: 'L' }] })).some((e) => /flipHaul/.test(e)));
     assert.ok(schemaErrors(withEp({ flipHaul: [{ label: 'L', value: 'V', extra: 1 }] })).some((e) => /flipHaul/.test(e)));
+});
+
+// ---- ca14: the haul on the calm send, and the contrast line against the phish-rules judge ----
+const ca14 = renderScenario('ca14_social_media');
+const phishRules = await import(pathToFileURL(join(dir, 'systems/phish-rules.js')));
+const ca14Ep = ca14.scenario?.social?.awarenessEpisode;
+
+test('ca14: the calm send replays and draws the headline row plus the pin rows whose globals hold', { skip: ca14.error || false }, () => {
+    const haul = ca14Ep.flipHaul;
+    const strings = ca14Ep.strings;
+    const calm = (globals) => flip({ haul, strings, globals, templateId: 'df_pretext_access_calm' }).h;
+    // Reply job not yet run (phish_df_cover_landed false), no pins: the unconditioned headline row still shows.
+    let h = calm({ phish_df_cover_landed: false });
+    assert.equal(h.querySelectorAll('.aw-haul-row').length, 1);
+    assert.match(h.querySelector('.aw-flip-haul').textContent, /Yasmin is setting up Dani's access/);
+    h = calm({ se_intel_df_leave: true, se_intel_df_system: true });
+    assert.equal(h.querySelectorAll('.aw-haul-row').length, 3);
+    assert.doesNotMatch(h.querySelector('.aw-flip-haul').textContent, /Thandiwe/, 'a skipped pin has no row');
+    h = calm({ se_intel_df_profile: true });
+    assert.match(h.querySelector('.aw-flip-haul').textContent, /Thandiwe Moyo/);
+    assert.match(h.querySelector('.aw-defender-line').textContent, /sort it today/);
+    assert.equal(flip({ haul, strings, globals: { se_intel_df_leave: true }, missed: true, templateId: 'df_pretext_access_calm' }).h.querySelector('.aw-flip-haul'), null);
+});
+
+test('ca14: the calm line names the one sign the rushed opener would have shown, as the live judge reads it', { skip: ca14.error || false }, () => {
+    const s = ca14.scenario.social;
+    const target = s.phishTargets.find((t) => t.id === 'df_cover');
+    const send = (pretext) => ({ fromAccount: 'dani_exercise', subject: 's_access', headerFrom: { account: true },
+        templates: { from: 'df_from', greeting: 'df_greet', pretext, ask: 'df_ask_confirm' },
+        slots: { when: 'next_week', system: 'ms_finance_system' }, attachment: null, link: null, linkInfo: null });
+    const ctx = { accounts: s.mailClient.accounts, people: s.people, templates: s.templates, payloadKit: null };
+    const failed = (r) => r.factors.filter((f) => f.pass === false && f.redFlag);
+    const now = failed(phishRules.evaluateMessage(target, send('df_pretext_access_now'), ctx));
+    assert.deepEqual(now.map((f) => [f.id, f.redFlag]), [['urgencyCalibrated', 'Unexpected urgency or pressure to act fast']]);
+    assert.deepEqual(failed(phishRules.evaluateMessage(target, send('df_pretext_access_calm'), ctx)), []);
+    assert.match(ca14Ep.strings.flipDefenderLineByChoice.df_pretext_access_calm, /unexpected pressure to act fast/);
 });
