@@ -1523,14 +1523,16 @@ wall_safe_pin = "5829"
               "sendTimedMessage": { "delay": 2000, "message": "Bed 2 arrested. They got her back. Ghost had cut her blood-pressure drug to a tenth." }
             },
             {
-              "_comment": "S7d: setter twin of the lockpicking text (index 4), whose condition is now false while the strike clock runs. No text.",
+              "_comment": "S7d: setter twin of the lockpicking text (index 4), whose condition is now false while the strike clock runs. Fires only then, so the pair stays disjoint. No text.",
               "eventPattern": "conversation_closed:opening_briefing_cutscene",
+              "condition": "globalVars.bed2_crisis_live === true",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true }
             },
             {
-              "_comment": "S7d: setter twin of the keypad-safe text, whose condition is now false while the strike clock runs. No text.",
+              "_comment": "S7d: setter twin of the keypad-safe text, whose condition is now false while the strike clock runs. Fires only then, so the pair stays disjoint. No text.",
               "eventPattern": "room_entered:security_office",
+              "condition": "globalVars.bed2_crisis_live === true",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true }
             },
