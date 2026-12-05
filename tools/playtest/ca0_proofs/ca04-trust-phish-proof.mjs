@@ -26,7 +26,7 @@ await sleep(1500);
 await L.shot('started');
 console.log('VERDICTS', JSON.stringify(await ev(() => [...document.querySelectorAll('.tri-verdict')].map((b) => [b.className, b.dataset.verdict, b.textContent.trim()]))));
 const seen = [];
-for (const subject of ['About to board', 'Voicemail from Catherine Merrin']) {
+for (const subject of ['About to board', 'Voicemail from Catherine Merrin', 'Lisbon hotel']) {
   // open the message row by its subject text, then Trust it
   const row = await P.getByText(subject).first().click({ timeout: 8000 }).then(() => 'clicked').catch((e) => String(e).slice(0, 80));
   await sleep(1200);
@@ -39,7 +39,8 @@ for (const subject of ['About to board', 'Voicemail from Catherine Merrin']) {
   await sleep(800);
 }
 console.log('SEEN', JSON.stringify(seen, null, 1));
-step('authored Trust-on-phish line shown', seen.some((t) => /wasn't from Catherine/.test(t.text)), {});
+step('authored Trust-on-phish line shown', seen.length === 3 && seen.every((t) => /This one was a fake, built to fit Catherine's travel day/.test(t.text)), { n: seen.length });
+step("old 'wasn't from Catherine' text gone", !seen.some((t) => /wasn't from Catherine/.test(t.text)), {});
 step('engine default not shown on a phish', !seen.some((t) => /Not this time\. This one was a phish/.test(t.text)), {});
 console.log('ERRS', JSON.stringify(L.errs.slice(0, 5)));
 await L.browser.close();
