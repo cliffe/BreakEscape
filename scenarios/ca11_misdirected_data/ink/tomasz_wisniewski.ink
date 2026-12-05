@@ -28,6 +28,7 @@ VAR kit_ca11_landed = false
 VAR kit_key_caught = false
 VAR kit_ca11_payroll_caught = false
 VAR kit_ca11_host_said = false
+VAR kit_ca11_room_choice = ""
 VAR hub_quiet = false
 
 === start ===
@@ -60,6 +61,11 @@ VAR hub_quiet = false
                     Tomasz Wiśniewski: Nobody did, so a bank change stood until Friday's run and the six people didn't know. "He's deleted it" isn't the end of it.
                 }
             }
+        }
+        { kit_ca11_room_choice:
+        - "dpo": Tomasz Wiśniewski: And that resident list you handed me from the tray is already back with the home. That is exactly it.
+        - "shred": Tomasz Wiśniewski: That resident list in the tray needed to reach me, not the shredder. Bring the next one straight over.
+        - "return": Tomasz Wiśniewski: Leave a stray file like that one with me rather than sending it back yourself. One wrong recipient is enough.
         }
         ~ kit_ca11_host_said = true
     - else:
