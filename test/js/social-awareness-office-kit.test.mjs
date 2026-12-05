@@ -1120,6 +1120,10 @@ test('wave 3: chain barks, the walk, the partner and the timer have the shape th
       assert.deepEqual([T('done_out').startOnGlobal, T('done_out').delayMs, T('done_out').condition, T('done_out').setGlobal], [out, 125000, `!globalVars.${done} && globalVars.kit_ca19_asked !== true`, { [done]: true }], `${name}: t_done_out backstop`);
       assert.deepEqual([T('there').startOnGlobal, T('there').delayMs, T('there').condition, T('there').setGlobal], [out, 12000, '!globalVars.kit_ca19_there', { kit_ca19_there: true }], `${name}: t_there`);
       assert.deepEqual([T('tail').startOnGlobal, T('tail').delayMs, T('tail').condition, T('tail').setGlobal], ['kit_ca19_asked', 45000, "globalVars.kit_ca19_restart_choice === ''", { kit_ca19_restart_choice: 'silent' }], `${name}: t_tail`);
+    } else if (w.ep === 'ca11') {
+      // ca11 (room-beat fix, 2026-12-05): the tray beat is chat-driven. Yusuf's tray_done sets the done global, so no
+      // fallback timer exists; the debrief-done backstop skips the optional task instead.
+      assert.equal(t, undefined, `${name}: no fallback timer, the beat is chat-driven`);
     } else {
       assert.ok(t && t.startOnGlobal === out && t.setGlobal[done] === true && t.condition === `!globalVars.${done}` && t.delayMs >= 10000, `${name}: fallback timer`);
     }

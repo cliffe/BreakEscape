@@ -1946,7 +1946,10 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                 ? rc.handledRightLabel.split('{real}').join(info.real) : `${info.real} handled right`;
             addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}`, 'realTrusted');
             if (this.profile === 'analyst') addNum('False alarms', String(result.falseAlarms), 'falseAlarms');
-            if (this.verifyEnabled && result.verifyCount) addNum('Checked by another route', String(result.verifyCount), 'verify');
+            // E11 m4: this row sits beside "reported ... and N more checked by another route", which
+            // counts phish checked (phishVerified). Count the same thing here so the two agree; a
+            // Verify on a genuine item is a "handled right", not a phish caught by another route.
+            if (this.verifyEnabled && result.phishVerified) addNum('Checked by another route', String(result.phishVerified), 'verify');
         }
         if (appendNums) p.appendChild(nums);
 

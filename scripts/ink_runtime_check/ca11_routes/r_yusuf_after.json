@@ -5,7 +5,7 @@
     "kit_ca11_at_tray": true,
     "kit_ca11_out": true,
     "kit_ca11_done": true,
-    "kit_ca11_room_choice": "dpo",
+    "kit_ca11_room_choice": "check",
     "kit_key_caught": true
   },
   "steps": [
