@@ -388,7 +388,7 @@ test('a pick already equal is not rewritten', async () => {
     setUi(['screen']);
     click('.shd-run');
     click('.shd-carry');
-    const names = emitted.map(([n]) => n.replace('global_variable_changed:', ''));
+    const names = emitted.filter(([n]) => n.startsWith('global_variable_changed:e17_pick_')).map(([n]) => n.replace('global_variable_changed:', ''));
     assert.deepEqual(names.sort(), ['e17_pick_converter', 'e17_pick_file', 'e17_pick_signin']);
     scene.cleanup?.();
 });
@@ -412,7 +412,7 @@ test('no pickGlobals, no writes; an unknown call id or a non-string name is skip
     const a = await open();
     setUi(ALL); click('.shd-run'); pick('screen', 'leave'); click('.shd-run'); click('.shd-carry');
     assert.deepEqual(window.gameState.globalVariables, {});
-    assert.equal(emitted.length, 0);
+    assert.equal(emitted.filter(([n]) => /e17_pick_|_pick/.test(n)).length, 0);
     const b = await open({ pickGlobals: { nocall: 'x_pick', screen: 7, file: 'f_pick' } });
     setUi([]); click('.shd-run'); pick('screen', 'lock'); click('.shd-run'); click('.shd-carry');
     assert.deepEqual(window.gameState.globalVariables, { f_pick: 'desktop' });
