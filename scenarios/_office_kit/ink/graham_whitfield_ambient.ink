@@ -36,10 +36,13 @@ Graham Whitfield: Morning. Help yourself to a brew.
 -> bye
 
 === ca13 ===
-{ kit_key_caught:
-    Graham Whitfield: Nice. You checked it yourself instead of trusting that summary.
-- else:
-    Graham Whitfield: Finance are chasing a payment that shouldn't have gone. The assistant sounded so sure.
+{
+    - kit_ca13_send_choice == "ring":
+        Graham Whitfield: Glad I rang Pennine on the number we hold. They'd sent nothing, so that draft went nowhere. I've reported the email to Gwen. #delivery: unhurried, warm
+    - kit_ca13_send_choice == "send" || kit_ca13_send_choice == "silent":
+        Graham Whitfield: That reply's gone out, and the customer list with it. The assistant sounded so sure. We're ringing round every customer now to warn them. #delivery: rueful, matter-of-fact
+    - else:
+        Graham Whitfield: The assistant's drafted a reply to that recall email. I'll read it against the email myself before I send anything. #delivery: unhurried, warm
 }
 -> bye
 
