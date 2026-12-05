@@ -39,7 +39,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Anyone for a brew?", "Kettle's just boiled."]
+      "chatterLines": ["Kettle's on if anyone wants one.", "Adaeze's stuck in meetings all day.", "Graham lives on that coffee machine."]
     },
     "agnieszka_duda": {
       "displayName": "Agnieszka Duda",
@@ -61,7 +61,7 @@
       "needsSpeed": 90,
       "chatterCooldownMin": 5,
       "needs": { "caffeine": { "decayPerMin": 30, "urgentAt": 50, "initial": 65 } },
-      "chatterLines": ["Year-end's creeping up.", "Ledgers won't balance themselves.", "That's my second cup."]
+      "chatterLines": ["Year-end's creeping up fast.", "Second cup and it's not even lunch.", "Gwen wants me on decaf. Not a chance."]
     }
   },
   "setPieces": {
