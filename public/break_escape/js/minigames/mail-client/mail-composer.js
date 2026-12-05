@@ -250,7 +250,10 @@ export class MailComposer {
         this._popPicker = null;
         this._draftRestored = false;
 
-        this.root = el('div', 'mail-composer');
+        // pixel-scroll: the composer scrolls on a phone-sized frame (the Ask picker, flags toggle
+        // and blank warning can sit below the fold); the shared pixel-art scrollbar is the "more
+        // below" cue, the same one the result panel uses (ca06 m1, no scroll cue reported).
+        this.root = el('div', 'mail-composer pixel-scroll');
         this.root.setAttribute('role', 'form');
         this.root.setAttribute('aria-label', 'New message');
         parent.appendChild(this.root);

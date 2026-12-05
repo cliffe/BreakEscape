@@ -1,0 +1,9 @@
+{
+  "mission": "ca02_cv_lures",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca02", "kit_ca02_moved": false, "kit_key_caught": true },
+  "steps": [
+    { "note": "Shared ink: the ca02 episode's recap path is unchanged by the ca06 gate edit." },
+    { "talk": "zainab", "knot": "start" },
+    { "said": ["Nice catch on that CV"], "notSaid": ["is it one of ours"] }
+  ]
+}
