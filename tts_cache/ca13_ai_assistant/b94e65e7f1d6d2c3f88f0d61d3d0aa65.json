@@ -1,0 +1,14 @@
+{
+  "key": "b94e65e7f1d6d2c3f88f0d61d3d0aa65",
+  "npc": "kit_graham_whitfield",
+  "text": "Glad I rang Pennine on the number we hold. They'd sent nothing, so that draft went nowhere. I've reported the email to Gwen.",
+  "delivery": "unhurried, warm",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca13_ai_assistant",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T11:28:07Z"
+}
