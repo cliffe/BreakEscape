@@ -253,7 +253,6 @@ function _buildOverlay() {
       <div class="bv-status-line"><span class="label">STATUS:</span><span class="val bv-blink" id="bv-status-val">MONITORING</span></div>
       <div class="bv-status-line"><span class="label">THREAT:</span><span class="val" id="bv-threat-level" style="color:var(--bv-green)">LOW</span></div>
     </div>
-    <button class="bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">REPLAY</button>
     <button class="bv-close-btn" id="bv-close-btn">✕ CLOSE</button>
   </header>
 
@@ -341,6 +340,7 @@ function _buildOverlay() {
     <button class="bv-btn gold" id="bv-skip-btn">⏭ SKIP</button>
     <button class="bv-btn" id="bv-pause-btn">⏸ PAUSE</button>
     <button class="bv-btn gold active" id="bv-auto-btn">⏱ AUTO</button>
+    <button class="bv-btn gold bv-replay-btn" id="bv-replay-btn" hidden title="Roll the credits again">REPLAY</button>
   </div>
 
   <footer class="bv-footer">
@@ -1645,12 +1645,14 @@ function _unwatchCreditsBand() {
     if (_creditsResizeRaf) { cancelAnimationFrame(_creditsResizeRaf); _creditsResizeRaf = 0; }
 }
 
-let _creditLines = null;  // the lines the roll was started with, for REPLAY
-
-/** The REPLAY control beside the close button: shown only while the finished credits are held. */
+/** The REPLAY control in the bottom controls bar (the header never changes height):
+ *  shown only while the finished credits are held. The band is re-measured because the
+ *  bar may wrap when the button appears. */
 function _showReplay(on) {
     const btn = document.getElementById('bv-replay-btn');
-    if (btn) btn.hidden = !on;
+    if (!btn || btn.hidden === !on) return;
+    btn.hidden = !on;
+    _fitCreditsBand(document.getElementById('bv-credits-overlay'));
 }
 
 /**
@@ -1665,14 +1667,21 @@ function _holdCreditsEnd() {
 }
 
 function _replayCredits() {
-    if (_creditsActive || !_creditLines?.length) return;
-    _startCredits(_creditLines);
+    if (_creditsActive || !_lastCredits?.length) return;
+    // The ending track may have finished while the last frame was held (autoStop): start
+    // it again so the replay is not silent. Still playing: leave it alone.
+    if (!MusicController.getState?.()?.playing) {
+        const opts = window.startEndingReplayMusic?.(window.gameScenario);
+        if (opts?.autoStop) MusicController.stopAfterCurrentTrack();
+    }
+    _startCredits(_lastCredits, true);
+    // The button just hid itself: keep keyboard focus on a live control
+    document.getElementById('bv-close-btn')?.focus?.();
 }
 
-function _startCredits(lines) {
+function _startCredits(lines, isReplay = false) {
     const overlay = document.getElementById('bv-credits-overlay');
     if (!overlay) return;
-    _creditLines = lines;
     _showReplay(false);
 
     clearTimeout(_creditsTimerId);
@@ -1751,7 +1760,7 @@ function _startCredits(lines) {
                     // Rows are blocks, so this space never shows, but textContent (screen
                     // readers, tests) would otherwise run the lines together: "could get.A".
                     label.appendChild(document.createTextNode(' '));
-                    if (_themeDef.logCredits) addLog('> ' + displayDashes(line));
+                    if (_themeDef.logCredits && !isReplay) addLog('> ' + displayDashes(line));
                 }
                 holdMs = cardHoldMs(item.lines.length);
             } else {
@@ -1766,7 +1775,7 @@ function _startCredits(lines) {
                 } else {
                     label.textContent = displayDashes(item.text);
                 }
-                if (_themeDef.logCredits) addLog(displayDashes(creditsLogLine(item)));
+                if (_themeDef.logCredits && !isReplay) addLog(displayDashes(creditsLogLine(item)));
             }
             label.style.opacity = '1';
             _syncCreditsScroll(label);
