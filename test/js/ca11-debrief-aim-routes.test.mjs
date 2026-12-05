@@ -3,6 +3,7 @@
 // Run with: node test/js/ca11-debrief-aim-routes.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { renderScenario, makeSim, npcsOf } from './helpers/mapping-sim.mjs';
 
 const { scenario, error } = renderScenario('ca11_misdirected_data');
@@ -66,4 +67,21 @@ test('the debrief finishing skips see_printer_tray only when the beat was entere
     await entered.set('kit_ca11_out', true);
     await entered.set('episode_e11_misdirected_data_state', { stage: 'debrief', debriefSeen: true, done: ['defend', 'debrief'] });
     assert.equal(entered.status('see_printer_tray'), 'skipped');
+});
+
+test('the debrief cards are keyed to the values Yusuf\'s ink sets, and need the beat to be finished', { skip }, () => {
+    const ink = readFileSync(new URL('../../scenarios/ca11_misdirected_data/ink/yusuf_demir.ink', import.meta.url), 'utf8');
+    const tagged = [...ink.matchAll(/#set_global:kit_ca11_room_choice:(\w+)/g)].map((x) => x[1]).sort();
+    assert.deepEqual(tagged, ['check', 'send'], 'the ink sets exactly these two room choices');
+    const cards = JSON.stringify(scenario).match(/globalVars\.kit_ca11_room_choice === '(\w+)'/g) || [];
+    const cond = [];
+    const walk = (o) => { if (o && typeof o === 'object') { if (typeof o.condition === 'string' && /kit_ca11_room_choice === '/.test(o.condition) && o.heading) cond.push(o.condition); Object.values(o).forEach(walk); } };
+    walk(scenario);
+    assert.equal(cond.length, 2, 'one card per choice');
+    assert.ok(cards.length >= 2);
+    for (const v of tagged) {
+        const c = cond.find((x) => x.includes(`=== '${v}'`));
+        assert.ok(c, `a card is keyed to '${v}'`);
+        assert.match(c, /globalVars\.kit_ca11_done === true/, 'a card shows only once the outcome was seen in the room');
+    }
 });

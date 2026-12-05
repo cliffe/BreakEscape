@@ -28,7 +28,6 @@ VAR kit_ca11_landed = false
 VAR kit_key_caught = false
 VAR kit_ca11_payroll_caught = false
 VAR kit_ca11_host_said = false
-VAR kit_ca11_room_choice = ""
 VAR hub_quiet = false
 
 === start ===
