@@ -44,7 +44,7 @@
         },
         {
           "taskId": "wear_hivis",
-          "title": "Optional: take the hi-vis from Jo's kit bag and put it on (it gets you past the studio door)",
+          "title": "Optional: before the kiosk, take the hi-vis from Jo's kit bag and put it on (it gets you past the studio door)",
           "type": "manual",
           "optional": true,
           "status": "active"
@@ -138,6 +138,7 @@
     "ca12_delphine_back": false,
     "ca12_door_missed": false,
     "ca12_novest_hint": false,
+    "ca12_bag_nudge": false,
     "ca12_door_cue": false,
     "ca12_world_done": false
   },
@@ -167,7 +168,7 @@
     {
       "id": "kit_ca12_t_screen_tail",
       "startOnGlobal": "kit_ca12_screen_asked",
-      "delayMs": 20000,
+      "delayMs": 40000,
       "condition": "globalVars.kit_ca12_screen_choice === ''",
       "setGlobal": {
         "kit_ca12_screen_done": true
@@ -209,6 +210,14 @@
       }
     },
     {
+      "id": "ca12_t_bag_nudge",
+      "delayMs": 10000,
+      "condition": "!globalVars.ca12_wearing_hivis && !globalVars.ca12_world_on && !globalVars.ca12_world_done",
+      "setGlobal": {
+        "ca12_bag_nudge": true
+      }
+    },
+    {
       "id": "ca12_t_novest",
       "startOnGlobal": "ca12_world_on",
       "delayMs": 30000,
@@ -232,7 +241,7 @@
     "awareness": {
       "ruleOfThumb": {
         "heading": "The habit to keep",
-        "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
+        "text": "When someone wants past a door or a check, whether it's a parcel, a familiar name or a bit of hurry, slow down and confirm they're expected before you let them through: a glance at today's list, or walk them to reception. A genuine visitor never minds, and it only takes a minute."
       }
     },
     "triageSets": [
@@ -1453,7 +1462,7 @@
                 {
                   "type": "hint",
                   "title": "Jo",
-                  "message": "You are in plain clothes. Jo's kit bag, back in the training room, holds a courier's hi-vis: take it and put it on before you try the studio door."
+                  "message": "You are in plain clothes, and the hi-vis is still in Jo's kit bag on the studio side of the door. If the desk won't budge, stepping back is a result too."
                 }
               ]
             }
@@ -1948,6 +1957,30 @@
               "onceOnly": true,
               "barkDelay": 2600,
               "bark": "Nobody checked. A uniform and a held door beat both."
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12_bag_nudge",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Jo",
+                  "message": "Before you start at the kiosk, take the courier hi-vis from my kit bag on the back wall and put it on. Once the call is over you'll be out in the lobby, and the bag stays in here."
+                }
+              ]
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "condition": "value === true",
+              "onceOnly": true,
+              "actions": [
+                {
+                  "type": "hint",
+                  "title": "Watch the studio",
+                  "message": "Have a wander round the studio. See who comes and goes, and whether anyone's left a screen open. If something's off, speak up."
+                }
+              ]
             }
           ]
         }
@@ -2033,7 +2066,8 @@
                     {
                       "type": "hint",
                       "title": "Hi-vis on",
-                      "message": "You pass for a courier now. Start the approach at the kiosk."
+                      "message": "You pass for a courier now. Start the approach at the kiosk.",
+                      "condition": "!globalVars.ca12_world_done"
                     }
                   ],
                   "onRemove": [
