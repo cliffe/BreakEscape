@@ -26,12 +26,31 @@ test('mail composer Send bar offset follows the composer vertical padding', () =
     assert.doesNotMatch(mail, /bottom: -8px/);
 });
 
-test('reply board action buttons are sticky and use no radius', () => {
+test('mail compose foot offsets use the padding variable', () => {
+    const mail = strip('mail-client-minigame.css');
+    const foots = [...mail.matchAll(/\.mail-compose-foot \{([^}]*)\}/g)].map((m) => m[1]).filter((b) => /bottom:/.test(b));
+    assert.equal(foots.length, 2, 'base and short-window foot rules');
+    for (const b of foots) {
+        assert.match(b, /bottom: calc\(var\(--mail-composer-pad-y, 16px\) \* -1\)/);
+        assert.match(b, /margin: auto -\d+px calc\(var\(--mail-composer-pad-y, 16px\) \* -1\)/);
+    }
+    assert.doesNotMatch(mail, /bottom: -1[06]px/);
+});
+
+test('reply board action bar is a full-width sticky bar, scroll-padded, with dvh sizing', () => {
     const er = strip('episode-runner.css');
-    const m = /\.rb-body > \.rb-send,[^{]*\{([^}]*)\}/.exec(er);
-    assert.ok(m, 'sticky rule exists');
-    for (const cls of ['rb-send', 'rb-submit', 'rb-see', 'rb-next', 'rb-finish']) assert.ok(new RegExp(`\\.rb-body > \\.${cls}\\b`).test(er), cls);
+    const m = /\.rb-body > \.rb-actions \{([^}]*)\}/.exec(er);
+    assert.ok(m, 'sticky bar rule exists');
     assert.match(m[1], /position: sticky/);
     assert.match(m[1], /bottom: -12px/);
-    assert.doesNotMatch(m[1], /radius/);
+    assert.match(m[1], /margin: 12px -12px -12px/, 'spans the body width');
+    assert.match(m[1], /border-top: 2px solid/);
+    assert.match(m[1], /background-color: var\(--ui-surface-opaque/, 'opaque underlay: the raised surface is 96% alpha, rows must not show through');
+    assert.doesNotMatch(m[1], /radius|shadow/);
+    assert.doesNotMatch(er, /\.rb-body > \.rb-(send|submit|see|next|finish)\b/, 'buttons are no longer sticky themselves');
+    const root = /\n\.rb-root \{([^}]*)\}/.exec(er)[1];
+    assert.match(root, /scroll-padding-bottom: \d+px/);
+    assert.match(root, /max-height: min\(calc\(100vh - 140px\), 760px\)/, 'vh fallback');
+    assert.match(er, /@supports \(height: 100dvh\) \{\s*\.rb-root \{ max-height: min\(calc\(100dvh - 140px\), 760px\); \}/);
+    assert.match(er, /\.rb-actions > \.rb-hint/);
 });

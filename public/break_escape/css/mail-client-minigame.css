@@ -379,9 +379,9 @@
    inside itself if a draft raises many flags, so Send never leaves the screen. */
 .mail-compose-foot {
     position: sticky;
-    bottom: -16px;
+    bottom: calc(var(--mail-composer-pad-y, 16px) * -1);
     z-index: 1;
-    margin: auto -16px -16px;
+    margin: auto -16px calc(var(--mail-composer-pad-y, 16px) * -1);
     padding: 8px 16px 12px;
     display: flex;
     flex-direction: column;
@@ -577,7 +577,7 @@
     .mail-composer { gap: 4px; --mail-composer-pad-y: 10px; padding: 10px 14px; }
     .mail-composer select { min-height: 34px; padding: 3px 6px; }
     .mail-composer .mail-blank { min-height: 34px; }
-    .mail-compose-foot { bottom: -10px; margin: auto -14px -10px; padding: 6px 14px 8px; }
+    .mail-compose-foot { bottom: calc(var(--mail-composer-pad-y, 16px) * -1); margin: auto -14px calc(var(--mail-composer-pad-y, 16px) * -1); padding: 6px 14px 8px; }
     .mail-compose-foot > .mail-redflag-meter { max-height: 24vh; }
     .mail-compose-send-bar .minigame-button { min-height: 38px; }
 }

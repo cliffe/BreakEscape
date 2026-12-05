@@ -354,6 +354,7 @@
     box-sizing: border-box;
     max-width: 640px;
     max-height: min(calc(100vh - 140px), 760px);
+    scroll-padding-bottom: 124px; /* the pinned .rb-actions bar (112px with the hint) plus the 4px focus ring never covers a focused row */
     overflow-y: auto;
     margin: 2vh auto;
     padding: 12px;
@@ -403,17 +404,24 @@
 .rb-ask-item { display: flex; flex-direction: column; padding: 8px 12px; border: 2px solid var(--ui-line, #4c5b80); }
 .rb-ask-label { color: var(--ui-accent, #ffcc44); }
 
-/* Reply board action buttons stay in view: the board is taller than a 720px or 1000px window, so
-   Send / Submit / Continue were below the fold (ca16 24_pick). Pinned to the bottom of the
-   scrolling .rb-root, on the board's own solid surface so scrolled rows do not show through it. The
+/* Reply board action bar stays in view: the board is taller than a 720px or 1000px window, so
+   Send / Submit / Continue were below the fold (ca16 24_pick). .rb-actions is a full-width bar
+   (hint above its button) pinned to the bottom of the scrolling .rb-root, on the board's own solid
+   surface so scrolled rows do not show through it, with a 2px top line like the mail Send bar. The
    offset equals .rb-root's 12px padding so the bar sits flush with the frame edge. */
-.rb-body > .rb-send,
-.rb-body > .rb-submit,
-.rb-body > .rb-see,
-.rb-body > .rb-next,
-.rb-body > .rb-finish {
+.rb-body > .rb-actions {
     position: sticky;
     bottom: -12px;
     z-index: 1;
-    background: var(--ui-surface-raised, rgb(38, 48, 74));
+    margin: 12px -12px -12px;
+    padding: 8px 12px 12px;
+    background-color: var(--ui-surface-opaque, rgb(24, 30, 48));
+    background-image: linear-gradient(var(--ui-surface-raised, rgb(38, 48, 74)), var(--ui-surface-raised, rgb(38, 48, 74)));
+    border-top: 2px solid var(--ui-line, #4c5b80);
+}
+.rb-actions > .rb-hint { margin: 0 0 8px; }
+/* Dynamic viewport height where supported: on a mobile browser or an iframe, 100vh can exceed the
+   visible height, which would push the pinned bar off-screen. */
+@supports (height: 100dvh) {
+    .rb-root { max-height: min(calc(100dvh - 140px), 760px); }
 }

@@ -234,6 +234,10 @@ test('view: full run, counter, pips, reveal, finish writes the global', () => {
     assert.equal(document.querySelectorAll('.rb-pip-used').length, 0);
     assert.equal(q('.rb-submit').disabled, true);
     assert.equal(q('.rb-submit').textContent, 'Send message 1 of 2');
+    // the pinned bar wraps the hint (above) and the button, and is the last child of the body
+    assert.equal(q('.rb-actions').lastElementChild, q('.rb-submit'));
+    assert.equal(q('.rb-actions .rb-hint').nextElementSibling, q('.rb-submit'));
+    assert.equal(q('.rb-body').lastElementChild, q('.rb-actions'));
     pick('.rb-option[data-slot="3"] input');
     pick('.rb-ask[data-ask="name"] input');
     assert.equal(q('.rb-submit').disabled, false);
@@ -242,11 +246,15 @@ test('view: full run, counter, pips, reveal, finish writes the global', () => {
     assert.match(q('.rb-log').textContent, /I am reporting this\./);
     assert.match(q('.rb-log').textContent, /A name lets you pick/);
     assert.equal(q('.rb-submit').textContent, 'Send message 2 of 2');
+    // the reply sits before the rows and the pinned bar, so it is not left below it
+    assert.ok(q('.rb-log').compareDocumentPosition(q('.rb-actions')) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.ok(q('.rb-log').compareDocumentPosition(q('.rb-set')) & window.Node.DOCUMENT_POSITION_FOLLOWING);
     pick('.rb-option[data-slot="4"] input');
     pick('.rb-ask[data-ask="role"] input');
     click(q('.rb-submit'));
     assert.equal(q('.rb-body').dataset.stage, 'quiet');
     assert.equal(q('.rb-quiet').textContent, 'The board goes quiet.');
+    assert.equal(q('.rb-actions').lastElementChild, q('.rb-see'));
     click(q('.rb-see'));
     assert.equal(q('.rb-body').dataset.stage, 'reveal');
     assert.equal(q('.rb-chip[data-slot="5"] .rb-chip-label').textContent, 'Reported');
