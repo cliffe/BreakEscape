@@ -1,0 +1,21 @@
+{
+  "key": "89c25df66961aed860e8aea09bb5fbff",
+  "npc": "ghost",
+  "text": "Forty feet. That's a very precise number for someone who's telling me numbers are the problem.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:10:57Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/89c25df66961aed860e8aea09bb5fbff.mp3",
+    "clean_md5": "6d2b50d87a22ad0d5e1d6bfe651b0cdf",
+    "baked_md5": "22ac8b8bf94e748196f64c536115d05d",
+    "baked": "2026-12-05"
+  }
+}

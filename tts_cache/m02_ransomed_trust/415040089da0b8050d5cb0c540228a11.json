@@ -1,0 +1,13 @@
+{
+  "key": "415040089da0b8050d5cb0c540228a11",
+  "npc": "narrator",
+  "text": "A secure operations room. On the wall screen, a hospital floor plan with every room in red. At the head of the table, a tall man in a creased suit you know only by name.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:06:32Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "75211a5e91955a9598862b75ca4dfcfc",
+  "npc": "ward_nurse",
+  "text": "Monitors are coming back. Not soon enough for Bay B. We're calling their families.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:59Z"
+}

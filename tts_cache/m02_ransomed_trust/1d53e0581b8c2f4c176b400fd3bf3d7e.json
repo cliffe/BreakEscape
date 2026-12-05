@@ -1,0 +1,21 @@
+{
+  "key": "1d53e0581b8c2f4c176b400fd3bf3d7e",
+  "npc": "ghost",
+  "text": "Off you go.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:10Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1d53e0581b8c2f4c176b400fd3bf3d7e.mp3",
+    "clean_md5": "bfeac883f27debe013ea1b5686d97176",
+    "baked_md5": "579130037853f74360e6e66874451764",
+    "baked": "2026-12-05"
+  }
+}

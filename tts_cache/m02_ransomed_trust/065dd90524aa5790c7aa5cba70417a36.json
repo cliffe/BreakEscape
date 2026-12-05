@@ -1,0 +1,21 @@
+{
+  "key": "065dd90524aa5790c7aa5cba70417a36",
+  "npc": "ghost",
+  "text": "Though while you're in there -- do it properly. Don't leave anything unfound. I'd hate for this to be reported as a mystery.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:39Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/065dd90524aa5790c7aa5cba70417a36.mp3",
+    "clean_md5": "fd55efb66eb8f6e5128405ee6e3e74e2",
+    "baked_md5": "ac48e08fd096562eafc8854e41447c64",
+    "baked": "2026-12-05"
+  }
+}

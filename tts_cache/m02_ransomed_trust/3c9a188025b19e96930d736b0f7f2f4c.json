@@ -1,0 +1,13 @@
+{
+  "key": "3c9a188025b19e96930d736b0f7f2f4c",
+  "npc": "patient_bed5",
+  "text": "Every minute. A man in a dark suit came through about twenty to four, heading for reception. No uniform.",
+  "voice": "Autonoe",
+  "style": "Retired schoolteacher, seventy-one, post-operative and fully alert. British-Chinese, raised in Edinburgh -- a clear, precise Scottish accent. Calm, observant, quietly furious on behalf of the sicker patients around her. Speaks in complete sentences because she has always spoken in complete sentences.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:29Z"
+}
