@@ -146,7 +146,7 @@
     {
       "id": "kit_ca14_t_unseen",
       "startOnGlobal": "kit_ca14_closed_unseen",
-      "delayMs": 20000,
+      "delayMs": 60000,
       "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_seen !== true",
       "setGlobal": {
         "kit_ca14_photo_choice": "silent"
@@ -408,7 +408,7 @@
       "scopeNote": "Training day at Merrin & Sallow Architects. In scope: Dani Fenwick's public posts and your own profile. Nothing you do here leaves this room.",
       "flipHaul": [
         {
-          "label": "What you walked away with",
+          "label": "What your message got you",
           "value": "Yasmin is setting up Dani's access for you, on the strength of one short message.",
           "next": "Next you'd use that access."
         },
@@ -1494,8 +1494,12 @@
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
-              "condition": "globalVars.kit_ca14_out === true",
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked'",
               "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true",
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
             }
           ],
           "position": {

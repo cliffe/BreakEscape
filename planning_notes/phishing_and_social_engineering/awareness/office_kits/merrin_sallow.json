@@ -819,7 +819,7 @@
       }
     },
     "ca14_team_photo": {
-      "_note": "ca14 colleague request (WAVE5_BUILD.md s5). Lorna has a team photo for the studio page with the Harbour job's project board in shot. Wrong or no answer: Delphine says the new Catherine Merrin account has liked the photo and asked to connect (row 8), and the PC shows the photo live (moved). Right answer (crop): done after 4 s. The learner has to look at the PC or the board first (seen gate, host mappings): the crop option and the unseen-close timer depend on it. Lorna is frozen on needs and never suspended; Delphine is suspended and walked to her post (7.0, 4.5). No mapping reads her arrival. The board has no position and claims the art canvas's spot.",
+      "_note": "ca14 colleague request (WAVE5_BUILD.md s5). Lorna has a team photo for the studio page with the Harbour job's project board in shot. Wrong or no answer: Delphine says the new Catherine Merrin account has liked the photo and asked to connect (row 8), and the PC shows the photo live (moved). Right answer (crop): done after 4 s. The learner has to look at the PC or the board first (seen gate, host mappings): the crop option and the unseen-close timer depend on it. Lorna is frozen on needs and never suspended; Delphine is suspended and walked to her post (7.0, 4.5). No mapping reads her arrival. The board has no position and claims the art canvas's spot. Do not delete Delphine's chg_ca14_seen mapping (index 4, condition value === 'never', so it never fires): it is a deliberate no-op that keeps the later mapping indexes stable, because the server keys eventMappings by index; the photo tick is appended last.",
       "globals": {
         "kit_ca14_there": false,
         "kit_ca14_asked": false,
@@ -859,8 +859,12 @@
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
-              "condition": "globalVars.kit_ca14_out === true",
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked'",
               "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true",
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
             }
           ],
           "position": {
@@ -929,7 +933,7 @@
         {
           "id": "kit_ca14_t_unseen",
           "startOnGlobal": "kit_ca14_closed_unseen",
-          "delayMs": 20000,
+          "delayMs": 60000,
           "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_seen !== true",
           "setGlobal": {
             "kit_ca14_photo_choice": "silent"
