@@ -1,5 +1,6 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
+import { evaluateGlobalCondition } from '../../utils/global-condition.js';
 
 const DEFAULT_SOURCES = [
     {
@@ -98,6 +99,8 @@ export class BackupRecoveryMinigame extends MinigameScene {
         this.choiceLocked = false;
         this.isSubmitting = false;
         this.reinfectionDelayMs = 30000;
+        this.confirmHoldUntil = 0;
+        this.confirmHoldMs = 750;
     }
 
     init() {
@@ -107,7 +110,9 @@ export class BackupRecoveryMinigame extends MinigameScene {
         this.gameContainer.className += ' backup-recovery-game-container';
         this.headerElement.style.display = 'none';
 
-        this.sources = this.resolveSources().map((source) => this.applyWhenAvailable(source));
+        this.baseSources = this.resolveSources().map((source) => this.applyWhenAvailable(source));
+        this.view = this.computeView();
+        this.sources = this.view.sources;
         const persistedSourceId = window.gameState?.globalVariables?.backup_recovery_source || null;
         const hasValidPersistedSource = !!persistedSourceId
             && this.sources.some((source) => source.id === persistedSourceId);
@@ -127,6 +132,11 @@ export class BackupRecoveryMinigame extends MinigameScene {
     start() {
         super.start();
 
+        this.bindEvents();
+        this.updateUI();
+    }
+
+    bindEvents() {
         const tileButtons = this.gameContainer.querySelectorAll('.backup-recovery-tile');
         tileButtons.forEach((btn) => {
             this.addEventListener(btn, 'click', () => {
@@ -141,8 +151,120 @@ export class BackupRecoveryMinigame extends MinigameScene {
                 this.handleConfirm();
             });
         }
+    }
 
+    /**
+     * State-driven text (E1a, m02 restore weight). All opt-in; a scenario that declares
+     * none of these renders and behaves exactly as before.
+     *
+     *   source.variants: [{ condition, ...fields, addBullets, setsGlobal }]
+     *       The first variant whose `condition` holds (utils/global-condition.js grammar;
+     *       no condition = always) overrides the source's own fields (status, etaLabel,
+     *       bannerText, bullets, confirmNote, ...). `addBullets` appends instead of
+     *       replacing. `setsGlobal: { name: value }` is written when the player has that
+     *       source selected with the variant showing.
+     *   minigameData.headerLines: [{ text, tone: danger|warning|neutral, condition }]
+     *       A strip above the tiles; lines whose condition fails are left out.
+     *   source.confirmNote / minigameData.confirmNote: text above the confirm button.
+     *   minigameData.confirmBlockedWhen: { condition, message }
+     *       While it holds, the confirm button shows `message` instead and does nothing
+     *       but re-check; a console left open across the end of the window unblocks on a
+     *       click.
+     *   minigameData.changedMessage: shown when a confirm click finds the state has
+     *       moved since the console was drawn.
+     * The display is frozen at open; it only refreshes on a confirm click.
+     */
+    conditionHolds(condition, globals) {
+        if (condition === undefined || condition === null || condition === '') {
+            return true;
+        }
+        return evaluateGlobalCondition(condition, globals);
+    }
+
+    applyVariant(source, globals) {
+        const variants = Array.isArray(source.variants) ? source.variants : [];
+        const { variants: _drop, ...base } = source;
+        const index = variants.findIndex((v) => v && typeof v === 'object' && this.conditionHolds(v.condition, globals));
+        if (index < 0) {
+            return { ...base, variantIndex: -1 };
+        }
+        // A variant changes what the player reads, not what they need to choose it.
+        const {
+            condition, setsGlobal, addBullets, id,
+            needs, requiresGlobal, whenAvailable, variants: _nested, variantIndex, variantSetsGlobal,
+            ...fields
+        } = variants[index];
+        const merged = { ...base, ...fields, variantIndex: index, variantSetsGlobal: setsGlobal || null };
+        if (Array.isArray(addBullets) && addBullets.length > 0) {
+            merged.bullets = [...(Array.isArray(merged.bullets) ? merged.bullets : []), ...addBullets];
+        }
+        return merged;
+    }
+
+    computeView() {
+        const globals = window.gameState?.globalVariables || {};
+        const data = this.getMinigameData();
+        const sources = (this.baseSources || this.sources || []).map((source) => this.applyVariant(source, globals));
+        const headerLines = [];
+        const headerKey = [];
+        (Array.isArray(data.headerLines) ? data.headerLines : []).forEach((line, i) => {
+            if (line && typeof line.text === 'string' && this.conditionHolds(line.condition, globals)) {
+                headerLines.push(line);
+                headerKey.push(i);
+            }
+        });
+        const blockCfg = data.confirmBlockedWhen;
+        const block = blockCfg && typeof blockCfg.condition === 'string'
+            && evaluateGlobalCondition(blockCfg.condition, globals)
+            ? { message: String(blockCfg.message || 'Not now. Try again in a moment.') }
+            : null;
+        return {
+            sources,
+            headerLines,
+            block,
+            // What the player is reading: which variant each source shows and which header
+            // lines. The block is tracked apart, since lifting it alone needs no warning.
+            signature: JSON.stringify([sources.map((s) => s.variantIndex), headerKey])
+        };
+    }
+
+    // Re-read the live state. Returns true when the text on screen is now out of date.
+    refreshView() {
+        const previous = this.view;
+        this.view = this.computeView();
+        this.sources = this.view.sources;
+        return !!previous && previous.signature !== this.view.signature;
+    }
+
+    rerender() {
+        this.render();
+        this.bindEvents();
         this.updateUI();
+    }
+
+    applyVariantGlobals(source) {
+        // A locked decision was made before this view: a reopened console must not write
+        // "seen" flags after the fact. isSubmitting is NOT a guard, the commit's own
+        // updateUI runs with it set and is the write that must land before the source.
+        if (this.choiceLocked) {
+            return;
+        }
+        if (!source || !source.variantSetsGlobal || typeof source.variantSetsGlobal !== 'object'
+            || !this.isSourceAvailable(source)) {
+            return;
+        }
+        this.appliedVariantSets = this.appliedVariantSets || new Set();
+        const key = `${source.id}:${source.variantIndex}`;
+        if (this.appliedVariantSets.has(key)) {
+            return;
+        }
+        this.appliedVariantSets.add(key);
+        const globals = window.gameState?.globalVariables || {};
+        for (const [name, value] of Object.entries(source.variantSetsGlobal)) {
+            if (globals[name] !== value) {
+                this.setGlobalAndNotify(name, value);
+            }
+        }
     }
 
     resolveSources() {
@@ -274,6 +396,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
         if (!target) {
             return;
         }
+        this.changeNotice = null;
 
         if (!this.isSourceAvailable(target)) {
             // Locked out by an unmet prerequisite — show why rather than silently ignoring.
@@ -284,6 +407,10 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
         this.selectedSourceId = sourceId;
         this.updateUI();
+    }
+
+    now() {
+        return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     }
 
     handleConfirm() {
@@ -302,6 +429,32 @@ export class BackupRecoveryMinigame extends MinigameScene {
                     3000
                 );
             }
+            return;
+        }
+
+        // Re-read the live state before acting on what was drawn at open. A blocked
+        // confirm only re-checks. If the routes changed under the player, redraw and make
+        // them confirm again.
+        // Ignore a second click or a held Enter right after a redraw or an unblock, so
+        // the player has time to read what changed.
+        if (this.now() < this.confirmHoldUntil) {
+            return;
+        }
+        const wasBlocked = !!this.view?.block;
+        const textChanged = this.refreshView();
+        if (textChanged) {
+            this.changeNotice = this.getMinigameData().changedMessage
+                || 'The situation has changed. Read the routes again, then confirm.';
+            this.confirmHoldUntil = this.now() + this.confirmHoldMs;
+            this.rerender();
+            return;
+        }
+        if (this.view.block || wasBlocked) {
+            this.changeNotice = null;
+            if (wasBlocked && !this.view.block) {
+                this.confirmHoldUntil = this.now() + this.confirmHoldMs;
+            }
+            this.updateUI();
             return;
         }
 
@@ -534,6 +687,35 @@ export class BackupRecoveryMinigame extends MinigameScene {
             btn.setAttribute('aria-disabled', unavailable ? 'true' : 'false');
         });
 
+        this.applyVariantGlobals(selected);
+
+        const linesEl = this.gameContainer.querySelector('#backup-recovery-header-lines');
+        if (linesEl) {
+            linesEl.textContent = '';
+            const lines = this.view?.headerLines || [];
+            linesEl.hidden = lines.length === 0;
+            for (const line of lines) {
+                const div = document.createElement('div');
+                const tone = ['danger', 'warning', 'neutral'].includes(line.tone) ? line.tone : 'neutral';
+                div.className = `backup-recovery-header-line is-${tone}`;
+                div.textContent = displayDashes(line.text);
+                linesEl.appendChild(div);
+            }
+        }
+
+        const noteEl = this.gameContainer.querySelector('#backup-recovery-confirm-note');
+        if (noteEl) {
+            const note = (selected && selected.confirmNote) || this.getMinigameData().confirmNote || '';
+            noteEl.textContent = typeof note === 'string' ? displayDashes(note) : '';
+            noteEl.hidden = !noteEl.textContent;
+        }
+
+        const noticeEl = this.gameContainer.querySelector('#backup-recovery-notice');
+        if (noticeEl) {
+            noticeEl.textContent = this.changeNotice ? displayDashes(this.changeNotice) : '';
+            noticeEl.hidden = !this.changeNotice;
+        }
+
         const panel = this.getPanelMarkup(selected);
         const headerEl = this.gameContainer.querySelector('#backup-recovery-panel-header');
         const bannerEl = this.gameContainer.querySelector('#backup-recovery-panel-banner');
@@ -562,6 +744,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
         const confirmBtn = this.gameContainer.querySelector('#backup-recovery-confirm');
         if (confirmBtn) {
+            confirmBtn.classList.toggle('is-blocked', !this.choiceLocked && !!this.view?.block);
             const baseLabel = selected
                 ? displayDashes(`CONFIRM RESTORE FROM ${selected.name.toUpperCase()}`)
                 : 'CONFIRM RESTORE FROM THIS SOURCE';
@@ -570,6 +753,10 @@ export class BackupRecoveryMinigame extends MinigameScene {
                 const lockedLabel = (lockedSource?.name || this.lockedSourceId || 'EXISTING SOURCE').toUpperCase();
                 confirmBtn.textContent = displayDashes(`DECISION LOCKED: ${lockedLabel}`);
                 confirmBtn.disabled = true;
+            } else if (this.view?.block) {
+                // Held: the message stands in for the button and a click re-checks.
+                confirmBtn.textContent = displayDashes(this.view.block.message);
+                confirmBtn.disabled = false;
             } else {
                 // An unavailable source must not present a live-looking button.
                 // handleConfirm() already refuses and explains, but a button
@@ -627,6 +814,7 @@ export class BackupRecoveryMinigame extends MinigameScene {
 
         this.gameContainer.innerHTML = `
             <div class="backup-recovery-shell pixel-scroll">
+                <div id="backup-recovery-header-lines" class="backup-recovery-header-lines" role="status" hidden></div>
                 ${slotsMarkup ? `<div class="backup-recovery-header">${slotsMarkup}</div>` : ''}
 
                 <div class="backup-recovery-tiles" role="list">
@@ -639,6 +827,8 @@ export class BackupRecoveryMinigame extends MinigameScene {
                     <ul id="backup-recovery-panel-bullets" class="backup-recovery-panel-bullets"></ul>
                 </div>
 
+                <div id="backup-recovery-notice" class="backup-recovery-notice" role="alert" hidden></div>
+                <div id="backup-recovery-confirm-note" class="backup-recovery-confirm-note" hidden></div>
                 <div class="backup-recovery-actions">
                     <button type="button" id="backup-recovery-confirm" class="backup-recovery-confirm-btn" disabled>
                         CONFIRM RESTORE FROM THIS SOURCE
