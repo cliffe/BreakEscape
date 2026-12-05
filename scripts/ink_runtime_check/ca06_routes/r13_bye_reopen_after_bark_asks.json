@@ -1,0 +1,18 @@
+{
+  "mission": "ca06_texts_and_qr",
+  "globals": { "kit_defend_done": true, "kit_ep": "ca06" },
+  "steps": [
+    { "note": "As r12, but the reopen comes after the request bark and marker (asked set, choice still empty)." },
+    { "talk": "zainab", "knot": "start" },
+    { "choices": { "has": ["See you later"], "count": 1 } },
+    { "set": { "kit_ca06_out": true, "kit_ca06_there": true, "kit_ca06_asked": true } },
+    { "talk": "zainab" },
+    { "said": ["is it one of ours"] },
+    { "choices": { "has": ["Check it with Facilities", "Looks like ours", "Say nothing"], "count": 3 } },
+    { "talk": "zainab", "knot": "start", "picks": ["Check it with Facilities"] },
+    { "said": ["ring Facilities"] },
+    { "expect": { "kit_ca06_notice_choice": "check" } },
+    { "talk": "zainab", "knot": "start" },
+    { "notSaid": ["is it one of ours"] }
+  ]
+}

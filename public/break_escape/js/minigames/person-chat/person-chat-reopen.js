@@ -276,6 +276,35 @@ export function restoredStoryShouldRestart({ stateRestored, seededFromSave, rest
 }
 
 /**
+ * The knot a reopen should enter instead of resuming a saved mid-conversation story, or null.
+ *
+ * An event mapping with a knot (a bark's targetKnot, setGlobal plus knot) sets the NPC's
+ * currentKnot for its next talk. restartAfterEnd() already honours that for a story that
+ * ran to its end, but a story saved part-way (closed with X at a choice, e.g. "See you
+ * later.") was resumed at its old choices and the new knot never ran: ca06 Zainab, talked
+ * to before the permit bark and closed with X, then showed her old line and "See you
+ * later." for the rest of the beat, so the permit question was never asked (R7/R8 Major).
+ *
+ * The knot counts as pending when it differs from the last knot the conversation itself
+ * entered (npc.lastEnteredKnot, kept by PhoneChatConversation.goToKnot). Nothing changes
+ * when no full state was restored, when lastEnteredKnot was never recorded, or when the
+ * restored story already rests on that knot's own choices.
+ * @param {Object} opts
+ * @param {boolean|string} opts.stateRestored - restoreNPCState's result (true: full state)
+ * @param {Object} opts.npc - the NPC record (currentKnot, lastEnteredKnot)
+ * @param {Object} opts.story - the restored inkjs Story
+ * @returns {string|null}
+ */
+export function pendingKnotOnReopen({ stateRestored, npc, story }) {
+    if (stateRestored !== true || !npc) return null;
+    const current = npc.currentKnot;
+    if (typeof current !== 'string' || !current) return null;
+    if (typeof npc.lastEnteredKnot !== 'string' || current === npc.lastEnteredKnot) return null;
+    if (choiceOwnerKnot(story) === current.split('.')[0]) return null;
+    return current;
+}
+
+/**
  * The restartOnRetalk-independent half of resumedStoryHadOnlyTheEnd: a reopen whose first result is an
  * ended story with no text, no choices and no `#end_conversation`. Its tags are unread.
  * @param {Object} opts
