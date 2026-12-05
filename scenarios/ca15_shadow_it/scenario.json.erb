@@ -1094,7 +1094,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_at_host",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'handin'",
               "onceOnly": true,
               "delayMs": 1000,
               "bark": "Thanks, Fatima. I'll check it on a spare machine that isn't connected to anything."
@@ -1128,7 +1128,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_chidi_at_host",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === 'leave'",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "Ta, Chidi. That's sat on the floor all afternoon. Anyone could've pocketed it first."
