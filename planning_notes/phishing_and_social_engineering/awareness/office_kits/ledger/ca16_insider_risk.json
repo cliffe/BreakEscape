@@ -86,7 +86,11 @@
    {"k": null, "h": "5c6a613d"},
    {"k": null, "h": "07f7ddea"},
    {"k": null, "h": "cef7edff"},
-   {"k": null, "h": "9fa088d8"}
+   {"k": null, "h": "9fa088d8"},
+   {"k": "step_away_unlock_see_colleague", "h": "66ab895f"},
+   {"k": "chg_ca16_done_complete_see_colleague", "h": "aa72c328"},
+   {"k": "state_debrief_skip_see_colleague", "h": "116944b6"},
+   {"k": "chg_ca16_done_sets_desk_visited", "h": "ef8e5b9d"}
   ],
   "npc:kit_darren_price": [
    {"k": "chg_ca16_out", "h": "911c9dca"},
