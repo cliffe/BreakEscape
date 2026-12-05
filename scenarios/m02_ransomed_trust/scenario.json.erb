@@ -1502,6 +1502,7 @@ wall_safe_pin = "5829"
     misses the bark can still ask for the scene from the device's mid_mission_contact. %>
             {
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
+              "condition": "globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "Interesting choice of exploit. Answer me when you're done at the drop-site." }
             },
@@ -1513,6 +1514,7 @@ wall_safe_pin = "5829"
             },
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
+              "condition": "globalVars.ghost_contacted_player === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Did you notice your network blink just now? That was me. Answer me." }
             },

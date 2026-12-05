@@ -41,6 +41,7 @@ VAR cover_burned = false
 VAR cover_restored = false
 VAR board_coverup_email_found = false
 VAR offline_keys_recovered = false
+VAR ransom_decision_made = false // Synced scenario global: the ransom decision has been made at the console
 VAR kim_has_escrow_keys = false // Synced scenario global: the player handed Kim the escrow keys (hand_keys)
 VAR escrow_safe_known = false // Synced scenario global: the player has learnt of the emergency-store safe (flag 1, snag list, Kim, HaX, or opening it)
 // Playtest loop round 1: B11 retires the IT escape hatch once IT is open; R7 retires
@@ -208,10 +209,10 @@ Dr. Sarah Kim: Gary has one. I don't.
 + {offline_keys_recovered and not kim_has_escrow_keys} [(Hand her the escrow keys.)]
     -> hand_keys
 
-+ {topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
++ {not ransom_decision_made and topic_ransom_vote and not advised_on_vote} [You asked what to tell the board. I'll answer properly now.]
     -> ransom_decision_input
 
-+ {not topic_ransom_vote} [Talk me through this board vote.]
++ {not ransom_decision_made and not topic_ransom_vote} [Talk me through this board vote.]
     -> explain_board_vote
 
 + {not topic_fire_drill} [Anything odd on nights lately? Drills, alarms?]
@@ -330,24 +331,13 @@ Dr. Sarah Kim: You have my statement and his emails. If it comes to it, you have
 
 === fire_drill ===
 ~ topic_fire_drill = true
+~ insider_evidence_partial = true
+# influence_increased
+#set_global:insider_evidence_partial:true
 
-Dr. Sarah Kim: Six weeks ago there was a drill. Half past two, no notice, and nobody had scheduled it. I was rung at home, and Estates spent the next week furious.
-
-Dr. Sarah Kim: We put it down to a fault on the panel and moved on. We had a scanner to install.
-
-* [Somebody walked contractors in that night, under cover of a drill nobody called.]
-    ~ insider_evidence_partial = true
-    # influence_increased
-    #set_global:insider_evidence_partial:true
-    Dr. Sarah Kim: And I signed it off as a panel fault. #delivery: slowly
-    Dr. Sarah Kim: Find out who. Please.
-    ~ hub_quiet = true
-    -> hub
-
-* [Noted. I'll come back to it.]
-    Dr. Sarah Kim: Do.
-    ~ hub_quiet = true
-    -> hub
+Dr. Sarah Kim: Not one I approved. Drills go through Security. Ask Val Okonkwo who signed for it.
+~ hub_quiet = true
+-> hub
 
 // F3: the safe hint as an admission rather than assistance. She gives the year's meaning,
 // not its location; the estates snag list, Sister Doyle and the lobby plaque carry the rest,

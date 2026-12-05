@@ -1,0 +1,97 @@
+// m02 S6: Reeves's cover-burned greeting, the naming gate (post log or night rota), the confrontation trims,
+// and Kim's hub once the ransom decision is made, plus the one-line fire_drill.
+// Run with: node --test test/js/m02-reeves-kim.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const read = (n) => readFileSync(join(root, `scenarios/m02_ransomed_trust/ink/${n}`), 'utf8').replace(/^﻿/, '');
+const reevesSrc = read('m02_npc_asset.json');
+const reevesInk = read('m02_npc_asset.ink');
+const kimSrc = read('m02_npc_sarah_kim.json');
+
+function open(src, knot, vars = {}) {
+    const s = new inkjs.Story(src);
+    s.BindExternalFunction('player_name', () => 'Agent', false);
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    s.ChoosePathString(knot);
+    const out = { text: '', tags: [] };
+    const pump = () => { while (s.canContinue) { out.text += s.Continue(); out.tags.push(...s.currentTags); } };
+    pump();
+    return { s, out, pump, labels: () => s.currentChoices.map((c) => c.text.trim()) };
+}
+const NAMING = 'Ghost\'s log names badge SC-4471';
+const hasNaming = (r) => r.labels().some((t) => t.includes(NAMING));
+const base = { cover_burned: true, insider_badge_id_found: true };
+
+test('Reeves naming gate: needs the badge number, the burn, and the post log or the night rota', () => {
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', base)), 'badge number alone must not name him');
+    assert.ok(hasNaming(open(reevesSrc, 'cover_hub', { ...base, inspected_asset_post: true })), 'post log');
+    assert.ok(hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true })), 'night rota');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { insider_badge_id_found: true, read_night_rota: true })), 'cover must be burned');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { cover_burned: true, read_night_rota: true, inspected_asset_post: true })), 'badge number required');
+    assert.ok(!hasNaming(open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true, insider_identified: true })), 'not twice');
+    // no hand-over: nothing on the hub names him without the evidence
+    const bare = open(reevesSrc, 'cover_hub', { ...base });
+    assert.ok(!bare.labels().some((t) => /SC-4471/.test(t)));
+    assert.match(reevesInk, /VAR read_night_rota/);
+});
+
+test('Reeves: the naming choice leads into the confrontation and completes the unmask task', () => {
+    const r = open(reevesSrc, 'cover_hub', { ...base, read_night_rota: true });
+    const i = r.labels().findIndex((t) => t.includes(NAMING));
+    r.s.ChooseChoiceIndex(i); r.pump();
+    assert.ok(r.out.tags.includes('complete_task:unmask_identify'));
+    assert.match(r.out.text, /So you did the work\./);
+});
+
+test('Reeves greeting: a burned cover gets the booking-confusion line', () => {
+    const burned = open(reevesSrc, 'cover_friendly', { cover_burned: true });
+    assert.match(burned.out.text, /I gather there was some confusion about your booking\. Sorted now, is it\?/);
+    assert.ok(!/consultant Dr Kim brought in/.test(burned.out.text));
+    const plain = open(reevesSrc, 'cover_friendly', {});
+    assert.match(plain.out.text, /You'll be the consultant Dr Kim brought in\./);
+});
+
+test('Reeves confrontation: trimmed lines are gone, the kept ones stay', () => {
+    const all = JSON.stringify(JSON.parse(reevesSrc));
+    for (const gone of ['six hours being helpful', 'ask about the telephone', 'did rather enjoy', 'They always want to know why', 'Ask the second question first'])
+        assert.ok(!all.includes(gone), gone);
+    const walk = open(reevesSrc, 'confrontation', { cover_burned: true });
+    assert.match(walk.out.text, /Eleven words\./);
+    assert.match(walk.out.text, /I removed your standing\./);
+    assert.match(all, /I carried the trays out afterwards\./);
+    assert.match(all, /They built it\. I only stopped it being invisible\./);
+});
+
+test('Kim hub: the vote advice is hidden once the ransom decision is made', () => {
+    const adv = (t) => t.includes('Talk me through this board vote') || t.includes('answer properly now');
+    const before = open(kimSrc, 'hub', {});
+    assert.ok(before.labels().some((t) => t.includes('Talk me through this board vote')));
+    const mid = open(kimSrc, 'hub', { topic_ransom_vote: true });
+    assert.ok(mid.labels().some((t) => t.includes('answer properly now')));
+    for (const vars of [{}, { topic_ransom_vote: true }]) {
+        const after = open(kimSrc, 'hub', { ...vars, ransom_decision_made: true });
+        assert.ok(!after.labels().some(adv), JSON.stringify(after.labels()));
+    }
+    const noReach = open(kimSrc, 'hub', { ransom_decision_made: true });
+    assert.ok(noReach.labels().some((t) => t.includes('Anything odd on nights')), 'other hub choices stay');
+});
+
+test('Kim fire_drill: one line, keeps the evidence flag, accusing her stays reachable', () => {
+    const r = open(kimSrc, 'fire_drill', {});
+    assert.match(r.out.text, /Not one I approved\. Drills go through Security\. Ask Val Okonkwo who signed for it\./);
+    assert.ok(r.out.tags.includes('set_global:insider_evidence_partial:true'), JSON.stringify(r.out.tags));
+    assert.equal(r.s.variablesState['insider_evidence_partial'], true);
+    assert.ok(r.labels().length > 0, 'returns to the hub');
+    assert.ok(r.labels().some((t) => t.includes('You cut the budget. Was it you?')), 'accuse choice reachable from the hub');
+    assert.ok(!r.labels().some((t) => t.includes('Anything odd on nights')), 'taken choice leaves the menu');
+    assert.ok(!r.out.text.includes('Half past two'));
+    const all = JSON.stringify(JSON.parse(kimSrc));
+    assert.ok(!all.includes('Somebody walked contractors in'));
+});

@@ -98,14 +98,21 @@ test('Val: "You were right" also counts as the report and hands over the noteboo
     assert.ok(r.out.tags.includes('give_item:notes:val_notebook'), JSON.stringify(r.out.tags));
 });
 
-test('Val: a caught lock-pick loses the notebook, the task and the report-back choice', () => {
+test('Val: a caught lock-pick loses the notebook but the report still ticks tell_val_findings', () => {
+    const vars = { cover_restored: true, insider_identified: true, talked_about_reeves: true, val_caught_picking: true };
     for (const knot of ['report_back', 'reeves_vindicated']) {
-        const r = open(guardSrc, knot, { cover_restored: true, insider_identified: true, talked_about_reeves: true, val_caught_picking: true });
+        const r = open(guardSrc, knot, vars);
         assert.ok(!r.out.tags.some((t) => t.startsWith('give_item')), knot + ' gave the notebook');
-        assert.ok(!r.out.tags.includes('complete_task:tell_val_findings') || knot === 'report_back', knot);
+        assert.ok(!r.out.tags.includes('set_global:val_notebook_given:true'), knot);
+        assert.ok(r.out.tags.includes('complete_task:tell_val_findings'), knot + ' did not tick the task');
+        assert.ok(r.out.tags.includes('set_global:val_reported_back:true'), knot);
     }
-    const hub = open(guardSrc, 'hub', { cover_restored: true, insider_identified: true, talked_about_reeves: true, val_caught_picking: true, cover_burned: true });
-    assert.ok(!hub.labels().some((t) => t.includes("I said I'd tell you")), JSON.stringify(hub.labels()));
+    const rb = open(guardSrc, 'report_back', vars);
+    assert.match(rb.out.text, /The notebook stays with me/);
+    const hub = open(guardSrc, 'hub', { ...vars, cover_burned: true });
+    assert.ok(hub.labels().some((t) => t.includes("I said I'd tell you")), JSON.stringify(hub.labels()));
+    const done = open(guardSrc, 'hub', { ...vars, cover_burned: true, val_reported_back: true });
+    assert.ok(!done.labels().some((t) => t.includes("I said I'd tell you")), 'taken choice leaves the menu');
     const m = open(guardSrc, 'reeves_notebook', { val_caught_picking: true });
     assert.ok(!m.out.tags.some((t) => t.startsWith('give_item')));
 });

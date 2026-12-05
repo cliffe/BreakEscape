@@ -5685,7 +5685,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "279c3f6f0a53c8bca33225517880eb0c2c261c1ebf5c89da006599fa07dc0072",
+      "sourceHash": "2a239db2830d0360559107933a9995a10cca8fcd8fe55ff8735b1c2a174af744",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5722,7 +5722,7 @@
         "  text-len (1):",
         "    ERROR <scenarios>/m02_ransomed_trust/scenario.json.erb:1265  31 words (cap 30)  | The offline escrow keys. Your alternative to paying: eight h...",
         "  not-x-but-y (2):",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:255  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:252  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
         "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:599  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
         "  you-after-choice (1):",
         "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:80  choice looks non-verbal; allowed  | ...",

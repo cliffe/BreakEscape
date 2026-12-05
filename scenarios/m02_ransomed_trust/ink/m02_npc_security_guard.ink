@@ -611,7 +611,7 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
 + {talked_about_reeves and insider_identified} [Graham Reeves is ENTROPY's man inside. You were right.]
     -> reeves_vindicated
 
-+ {cover_restored and not val_reported_back and not val_caught_picking and (backdoor_fully_exploited or insider_identified)} [I said I'd tell you what I found.]
++ {cover_restored and not val_reported_back and (backdoor_fully_exploited or insider_identified)} [I said I'd tell you what I found.]
     -> report_back
 
 + {cover_burned and read_handover_board and not insider_identified and not val_accused and not accuse_val and (val_opened_office or reached_security_office)} [That drill ran on a security override. You're security. Was it you?]
@@ -711,7 +711,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
 
 === reeves_notebook ===
 // She keeps the notebook until the player comes back with something (report_back). A caught
-// lock-pick loses it for good: she no longer takes reports.
+// lock-pick loses it for good, but she still takes the report (the task ticks).
 ~ notebook_mentioned = true
 ~ influence += 5
 # influence_increased
@@ -752,7 +752,12 @@ Val Okonkwo: Go on, then.
 - else:
     Narrator: You tell her what you know about the man ENTROPY had inside. She listens like she's logging every word.
 }
-Val Okonkwo: So it was never my corridor. Thank you for coming back.
+{val_caught_picking:
+    Val Okonkwo: So it was never my corridor. I haven't forgotten the door, but thank you for coming back.
+    Val Okonkwo: The notebook stays with me. Not after the door.
+- else:
+    Val Okonkwo: So it was never my corridor. Thank you for coming back.
+}
 -> give_notebook ->
 ~ hub_quiet = true
 -> hub
@@ -760,7 +765,7 @@ Val Okonkwo: So it was never my corridor. Thank you for coming back.
 === reeves_vindicated ===
 // Telling her this counts as telling her what you found: tick the optional task so the
 // two choices cannot leave it looking done when it is not.
-{cover_restored and not val_reported_back and not val_caught_picking:
+{cover_restored and not val_reported_back:
     ~ val_reported_back = true
     #set_global:val_reported_back:true
     #complete_task:tell_val_findings
