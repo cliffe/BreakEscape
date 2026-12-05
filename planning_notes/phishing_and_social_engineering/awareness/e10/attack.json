@@ -110,7 +110,7 @@
       "pageType": "fakeCheck",
       "tellCounter": true,
       "targets": {
-        "order_colleague": { "linkThreshold": 70 }
+        "order_colleague": { "linkThreshold": 85 }
       },
       "check": {
         "host": "orders.fernside.example",
