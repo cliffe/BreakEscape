@@ -47,7 +47,7 @@ try {
     console.log('throttle', JSON.stringify(thr), 'fps', JSON.stringify(fps));
     const shot = async name => page.screenshot({ path: `${outDir}/${name}.png` });
     const alerts = [];
-    await page.exposeFunction('__rec', m => alerts.push(m));
+    await page.exposeFunction('__rec', m => { if (/reach that seat/i.test(m)) alerts.push(m); });   // objective toasts are not seat alerts
     await page.evaluate(() => { const ga = window.gameAlert; window.gameAlert = (m, ...r) => { window.__rec(String(m)); return ga?.(m, ...r); }; });
     const seats = await page.evaluate(() => {
         const room = window.rooms?.[window.currentPlayerRoom];
