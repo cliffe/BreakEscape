@@ -147,7 +147,56 @@ test('the world line goes quiet under a confirm dialog, an action menu or a mini
     window.MinigameFramework = { currentMinigame: null };
     delete document.querySelector;
     tick(300, 330);
+    assert.equal(shown(), null, 'latched off: still beside the object that opened the minigame');
+    tick(300, 420);                       // walk away
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'back once the player has left reach and returned');
+});
+
+test('after a minigame closes the caption stays off until the player leaves or re-targets', () => {
+    tick(300, 330);
     assert.equal(shown(), pcText);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), null, 'latched');
+    tick(300, 335);
+    assert.equal(shown(), null, 'still latched while beside the same object');
+    tick(600, 130);                       // re-target: the badge reader
+    assert.equal(shown(), 'The badge reader on the records door.');
+    tick(300, 330);                       // the PC again: the latch was cleared by moving off it
+    assert.equal(shown(), pcText);
+});
+
+test('a second minigame on the same object latches again', () => {
+    tick(300, 330);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), null);
+    window.MinigameFramework = { currentMinigame: {} };
+    tick(300, 330);
+    window.MinigameFramework = { currentMinigame: null };
+    tick(300, 330);
+    assert.equal(shown(), null);
+    tick(300, 420);
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+});
+
+test('the caption is not drawn over a world speech bubble', () => {
+    tick(300, 330);
+    assert.equal(shown(), pcText);
+    const box = { visible: true };
+    window.npcWorldBubbles = { bubbles: new Map([['npc1', { box }]]) };
+    tick(300, 330);
+    assert.equal(shown(), null, 'bubble up');
+    box.visible = false;
+    tick(300, 330);
+    assert.equal(shown(), pcText, 'back once the bubble is hidden');
+    delete window.npcWorldBubbles;
 });
 
 // ---- the object's name ahead of the line (docs/IDEAS_BACKLOG.md, "Tie the info line to the highlighted object")

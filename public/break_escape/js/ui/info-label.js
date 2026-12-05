@@ -90,6 +90,24 @@ export function worldCaptionCovered(w = typeof window !== 'undefined' ? window :
     return !!(doc && typeof doc.querySelector === 'function' && doc.querySelector('.game-confirm-overlay'));
 }
 
+/**
+ * True while an NPC speech bubble is on screen in the world (npcWorldBubbles keeps a
+ * visible box per speaker). The proximity caption sits under the same view and says nothing
+ * then, so it is not drawn over the bubble.
+ */
+export function worldSpeechUp(w = typeof window !== 'undefined' ? window : {}) {
+    const map = w.npcWorldBubbles && w.npcWorldBubbles.bubbles;
+    if (!map || typeof map.values !== 'function') return false;
+    for (const bb of map.values()) if (bb && bb.box && bb.box.visible) return true;
+    return false;
+}
+
+// After a minigame closes the player still stands beside the object that opened it, so the
+// caption would come straight back ("kiosk toast stays pinned"). The caption stays off for
+// that object until the player moves out of its reach or E would act on something else.
+let minigameWasOpen = false;
+let latchedTarget = null;
+
 export function createInfoLabel() {
     if (document.getElementById('hud-info-label')) return;
 
@@ -108,6 +126,8 @@ export function updateInfoLabel() {
 
     const player = window.player;
     const rooms  = window.rooms;
+    const minigameOpen = !!(window.MinigameFramework && window.MinigameFramework.currentMinigame);
+    if (minigameOpen) { minigameWasOpen = true; latchedTarget = null; }
     if (!player || !rooms || worldCaptionCovered()) {
         proximityText = null;
         proximityName = null;
@@ -118,8 +138,16 @@ export function updateInfoLabel() {
     // What E would act on: the same pick, from the one helper (interaction-reach.js pickInteractable), so the
     // label cannot name one thing while E opens another. The text is then read off that target.
     const pick = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
-    proximityText = pick ? targetText(pick) : null;
-    proximityName = pick && pick.kind === 'object' ? objectName(pick.target) : null;
+    if (minigameWasOpen) {
+        // the first look after a minigame: latch off whatever the player is standing beside
+        minigameWasOpen = false;
+        latchedTarget = pick ? pick.target : null;
+    } else if (latchedTarget && (!pick || pick.target !== latchedTarget)) {
+        latchedTarget = null;
+    }
+    const hidden = (pick && latchedTarget === pick.target) || worldSpeechUp();
+    proximityText = pick && !hidden ? targetText(pick) : null;
+    proximityName = pick && !hidden && pick.kind === 'object' ? objectName(pick.target) : null;
     if (!hoverText) _applyCurrent();
 }
 
