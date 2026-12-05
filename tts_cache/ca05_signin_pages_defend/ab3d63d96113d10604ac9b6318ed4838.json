@@ -1,0 +1,13 @@
+{
+  "key": "ab3d63d96113d10604ac9b6318ed4838",
+  "npc": "kit_darren_price",
+  "text": "Restarted, and the updates are in. I'm back at the sign-in screen.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages_defend",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T05:33:15Z"
+}
