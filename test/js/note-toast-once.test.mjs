@@ -227,3 +227,49 @@ test('readDisplay gameDisplay note: one Note Added toast element is drawn across
   assert.equal(drawn.length, 1, 'the toast element is drawn once, on close, got ' + drawn.length);
   document.querySelectorAll('.notification').forEach((e) => NT.removeNotification(e));
 });
+
+// The same draw, pull back and redraw happened on the two other routes that open the viewer
+// without readDisplay: observationDisplay "gameDisplay", and text too long for the toast.
+async function viewerRouteDrawn(obj) {
+  document.body.innerHTML = '<div id="notification-container"></div>';
+  const drawn = [];
+  const mo = new dom.window.MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => {
+    if (n.nodeType === 1 && n.classList?.contains('notification') && n.textContent.includes(obj.name)) drawn.push(n.textContent);
+  })));
+  mo.observe(document.body, { childList: true, subtree: true });
+  gs = { globalVariables: {}, notes: [] };
+  globalThis.window = {
+    player: { x: 0, y: 0 }, gameState: gs, addNote: realAddNote,
+    gameAlert: (...args) => NT.showNotification(...args),
+    expectPanelWithin: NT.expectPanelWithin,
+    announceNoteAdded: (n) => window.gameAlert(`Added "${n}" to your notes.`, 'info', 'Note Added', 3000, { kind: 'feedback' }),
+    gameDisplay: () => {
+      const o = document.createElement('div'); o.className = 'game-confirm-overlay'; document.body.appendChild(o);
+      NT.modalDialogOpened();
+      return Promise.resolve();
+    },
+  };
+  handleObjectInteraction({ name: obj.id, objectId: obj.id, scenarioData: { ...obj } });
+  await wait(30);
+  const whileOpen = drawn.length;
+  document.querySelector('.game-confirm-overlay').remove();
+  NT.modalDialogClosed();
+  await wait(1300);
+  mo.disconnect();
+  document.querySelectorAll('.notification').forEach((e) => NT.removeNotification(e));
+  return { whileOpen, total: drawn.length };
+}
+
+test('observationDisplay gameDisplay note: one Note Added toast element, drawn on close', async () => {
+  const r = await viewerRouteDrawn({ id: 'od_note', type: 'generic', name: 'OD Memo', readable: true, takeable: false,
+    observationDisplay: 'gameDisplay', observations: 'A memo.', text: 'Short memo text.' });
+  assert.equal(r.whileOpen, 0, 'nothing drawn while the viewer is open');
+  assert.equal(r.total, 1, 'one toast element per read, got ' + r.total);
+});
+
+test('long readable text note: one Note Added toast element, drawn on close', async () => {
+  const r = await viewerRouteDrawn({ id: 'long_note', type: 'generic', name: 'Long Memo', readable: true, takeable: false,
+    text: Array.from({ length: 40 }, (_, i) => `Line ${i} of a long memo that cannot fit a toast.`).join('\n') });
+  assert.equal(r.whileOpen, 0, 'nothing drawn while the viewer is open');
+  assert.equal(r.total, 1, 'one toast element per read, got ' + r.total);
+});

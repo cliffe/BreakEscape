@@ -2220,6 +2220,13 @@ export function handleObjectInteraction(sprite) {
             const addedNote = window.addNote(data.name, resolvedText, data.important || false);
             // addNote returns the existing note on a re-read (marked read): toast only a new note
             if (addedNote && addedNote.read !== true) {
+                // This object opens the viewer below (observationDisplay "gameDisplay", or text too
+                // long for the toast). Say so first so the toast is held for it and drawn once on
+                // close, not drawn, pulled back and redrawn (as readDisplay gameDisplay, above).
+                const displayMode = data.observationDisplay || data.onInteract?.display;
+                const opensViewer = displayMode === 'gameDisplay' ||
+                    (data.readDisplay !== 'toast' && isLongToastText(toastObs(resolvedObservations, resolvedText), resolvedText));
+                if (opensViewer && window.gameDisplay) window.expectPanelWithin?.(1000);
                 window.announceNoteAdded?.(data.name);
             }
         }
