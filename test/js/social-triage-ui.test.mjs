@@ -607,3 +607,17 @@ test('D254 m5: under the episode trims Trust locks with no tick step and the bri
     assert.equal($(pre, '.tri-brief-trust'), null);
     assert.equal($(open(makeSet()), '.tri-brief-trust'), null);
 });
+
+// CA fix (item 5a): a folded round never opens "4 Result", so the step strip must not promise it.
+test('step strip drops "4 Result" when foldResult is on, keeps it otherwise', () => {
+    const labels = (s) => $$(s, '.tri-step').map((n) => n.dataset.step);
+    const on = open(makeSet(), { episodeTrims: true, foldResult: true, debriefFollows: true });
+    assert.deepEqual(labels(on), ['brief', 'sort', 'review']);
+    const off = open(makeSet(), { episodeTrims: true, foldResult: false, debriefFollows: true });
+    assert.deepEqual(labels(off), ['brief', 'sort', 'review', 'result']);
+    const plain = open(makeSet());
+    assert.deepEqual(labels(plain), ['brief', 'sort', 'review', 'result']);
+    // foldResult without a following debrief does not fold, so the strip keeps the step
+    const noDebrief = open(makeSet(), { episodeTrims: true, foldResult: true, debriefFollows: false });
+    assert.deepEqual(labels(noDebrief), ['brief', 'sort', 'review', 'result']);
+});

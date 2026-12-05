@@ -746,6 +746,12 @@ export function caughtHow(result, kindOfId, verbOf = null) {
             denied = 0; refused = 0; deleted = residual;
         }
     }
+    // The bracket must add up to the headline's caught count: with deleteCountsAsCaught off a Delete
+    // is not a catch, so the loop above must not re-count it (residual is then 0). Cap in display order.
+    let room = residual;
+    refused = Math.min(refused, room); room -= refused;
+    denied = Math.min(denied, room); room -= denied;
+    deleted = Math.min(deleted, room);
     // The kind of the first caught phish handled with a verdict, so a relabel that varies by kind
     // (Report vs Escalate) is read against the right button. null when none / no kindOfId.
     const kindFor = (verdict) => {

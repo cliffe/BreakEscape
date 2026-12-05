@@ -246,3 +246,34 @@ test('R8: authored weakestUnnamed overrides the frame', () => {
     renderDebrief(h, { result, set: rset(), strings: { weakestUnnamed: 'Right call. Not named: {names} ({counts}).' }, variant: 'full', onFinish() {} });
     assert.equal(h.querySelector('.aw-weakest').textContent, 'Right call. Not named: Sender address (named 0 of 1).');
 });
+
+// ── CA fix (item 6): caughtHow must not re-count Deletes the score left out ─────
+test('caughtHow clamps to the residual when deleteCountsAsCaught is off', () => {
+    const answers = [
+        { id: 'a', isPhish: true, verdict: 'report' },
+        { id: 'b', isPhish: true, verdict: 'verify' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const result = { phishTotal: 4, phishCaught: 2, reportCount: 1, phishVerified: 1, answers };
+    assert.deepEqual(caughtHow(result, () => 'email'), ['1 reported', '1 checked by another route']);
+});
+test('caughtHow still shows deleted when Deletes count, and keeps push/call labels', () => {
+    const answers = [
+        { id: 'a', isPhish: true, verdict: 'report' },
+        { id: 'b', isPhish: true, verdict: 'delete' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const kind = (id) => (id === 'b' ? 'push' : 'call');
+    const result = { phishTotal: 3, phishCaught: 3, reportCount: 1, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(result, kind), ['1 reported', '1 turned away', '1 denied']);
+    const plain = { phishTotal: 3, phishCaught: 3, reportCount: 1, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(plain, () => 'email'), ['1 reported', '2 deleted']);
+});
+test('caughtHow clamps a partial residual (one of two deletes counted)', () => {
+    const answers = [
+        { id: 'b', isPhish: true, verdict: 'delete' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const result = { phishTotal: 2, phishCaught: 1, reportCount: 0, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(result, () => 'email'), ['1 deleted']);
+});
