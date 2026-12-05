@@ -565,7 +565,7 @@
             "elevation": 40
           },
           "revealOnGlobal": "kit_ca19_out",
-          "observations": "Pen and paper, till IT rebuild her machine."
+          "observations": "Pen and paper, while IT give her laptop its scheduled rebuild."
         }
       ],
       "timers": [
@@ -636,7 +636,7 @@
               "setGlobal": {
                 "kit_ca19_there": true
               },
-              "bark": "IT have taken mine offline while they rebuild it, so I'm on pen and paper for the afternoon."
+              "bark": "IT are rebuilding my laptop this afternoon, it was overdue a refresh, so I'm on pen and paper till it's back."
             },
             {
               "_kitKey": "chg_ca19_there",
