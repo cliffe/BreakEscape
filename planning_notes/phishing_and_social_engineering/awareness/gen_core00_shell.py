@@ -348,6 +348,7 @@ META = {
     'organiser_note': "place this as the opening mission so a learner meets it before their first episode.",
     'difficulty_level': 1,
     'scoring': 'completion',
+    'endingCheck': False,
     'secgen_scenario': None,
     'collection': 'training',
     'ui_theme': 'general',
@@ -378,7 +379,7 @@ def build(bare=False):
         ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],
         ('A touch-screen kiosk with a short brief for new learners, ready to read.',
-         'A touch-screen kiosk. The brief has been read.'),
+         "A touch-screen kiosk. The brief is read. Your first episode is waiting back in your episode list whenever you're ready."),
         ("You're set", "Start your first episode whenever you're ready."),
         tier=office_kit.tier_of(row), kit_row=row)
     # scenario() keys the kiosk's "done" variant on episode_<id>_defend_done; a brief has none, so use DONE.
@@ -391,6 +392,10 @@ def build(bare=False):
     # It is optional (a learner who goes straight to the kiosk is not held back) and is completed by
     # the host's own mappings when either seated colleague's conversation closes, or the host's own (00-1). Appended after the
     # existing mapping (the server keys eventMappings by index).
+    tasks = sc['objectives'][0]['tasks']
+    # Brief shows again on resume (key placed straight after 'version' so the output order is stable).
+    sc = {k2: v2 for k, v in sc.items() for k2, v2 in
+          ([(k, v), ('show_scenario_brief', 'on_resume')] if k == 'version' else [(k, v)])}
     tasks = sc['objectives'][0]['tasks']
     tasks.insert(0, {'taskId': 'say_hello', 'title': 'Say hello to a colleague', 'type': 'custom',
                      'status': 'active', 'optional': True})
