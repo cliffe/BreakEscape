@@ -1,0 +1,12 @@
+{
+ "globals": { "backdoor_fully_exploited": true, "ransom_decision_made": true, "paid_ransom": true, "ward_recovering": true },
+ "steps": [
+  { "note": "Ransom paid: Bay B line only." },
+  { "talk": "press", "picks": ["step away"] },
+  { "said": ["WARD STATUS · Bay B: 2 deteriorating, families called"], "notSaid": ["Renal", "Bed 4", "Bed 2", "SAFETYNET"] },
+  { "note": "Locked before the incident gate: no ward-status block." },
+  { "set": { "ransom_decision_made": false, "paid_ransom": false } },
+  { "talk": "press", "reload": "wipe", "picks": ["step away"] },
+  { "said": ["OUTGOING RELAY LOCKED"], "notSaid": ["WARD STATUS", "SAFETYNET"] }
+ ]
+}

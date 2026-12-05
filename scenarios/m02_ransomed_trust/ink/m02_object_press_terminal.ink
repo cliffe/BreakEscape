@@ -48,6 +48,27 @@ VAR awaiting_ambush = false
 // Playtest loop round 1 (B13)
 VAR ghost_deal_accepted = false
 
+// S10b: the ward-status block reads what the restore choice and the ward cost. All are synced
+// from globalVars when the terminal opens. The route is read from paid_ransom, ghost_keys_used
+// and slow_path_window_open (escrow alone); anything else past the decision is the combined restore.
+VAR paid_ransom = false
+VAR ghost_keys_used = false
+VAR slow_path_window_open = false
+VAR ward_recovering = false
+VAR bed4_manually_stabilised = false
+VAR patient_bed4_deceased = false
+VAR bed2_arrested = false
+VAR bed2_arrest_known_at_decision = false
+VAR bed2_warning_seen = false
+VAR patient_bed2_deceased = false
+
+// Bed 2's fate is settled (she will die, whatever the timer's global says) when she had arrested
+// before the choice, the console showed the escrow warning, and the choice was not a fast restore.
+// The debrief and the credits use the same test, so all three agree. ward_recovering is the
+// guard: a player who read the escrow tile and then chose a faster route is not counted.
+=== function bed2_settled_dead ===
+~ return patient_bed2_deceased or (bed2_arrest_known_at_decision and bed2_warning_seen and not ward_recovering)
+
 === start ===
 #speaker:computer
 
@@ -65,24 +86,63 @@ VAR ghost_deal_accepted = false
     -> relay_locked_incident
 }
 
-HOSPITAL COMMUNICATIONS TERMINAL
+HOSPITAL COMMUNICATIONS TERMINAL: secure press relay, 14 media recipients, 3 national health correspondents.
 
-Secure outgoing relay -- St. Catherine's regional press network.
-14 media recipients. 3 national health correspondents. SAFETYNET Evidence Archive.
-
-Evidence package -- transmits as one bundle, all of it or none:
+Evidence package, sent as one bundle, all of it or none:
 - Board liability email (cover-up plan, Gary Whitlock scapegoating)
 - FY2024 Budget Report (£85,000 security deferred, £3.2 million MRI approved)
 - Gary Whitlock security advisory archive (May-November 2024, 7 formal warnings)
-- SAFETYNET forensic record (ENTROPY backdoor, decryption keys recovered)
+- Forensic record of the attack (ENTROPY backdoor, recovery)
 
 Transmission is irreversible. Once sent, this evidence enters permanent public record.
+
+-> ward_status
+
+// What the restore choice cost, read when the terminal opens. Only reached once
+// ransom_decision_made (the incident gate above), so it never shows a half-made choice.
+// Stepping away returns to decision_menu, so a reopen does not reprint it.
+=== ward_status ===
+~ temp escrow = slow_path_window_open and not ward_recovering
+~ temp bed4 = ""
+~ temp bed2 = ""
+{escrow:
+    {patient_bed4_deceased:
+        ~ bed4 = "Ward 3 Bed 4: died"
+    - else:
+        {bed4_manually_stabilised:
+            ~ bed4 = "Ward 3 Bed 4: on manual ventilation"
+        - else:
+            ~ bed4 = "Ward 3 Bed 4: ventilator out of sync, nurse needed"
+        }
+    }
+}
+{bed2_settled_dead():
+    ~ bed2 = "Ward 3 Bed 2: died"
+- else:
+    {bed2_arrested:
+        ~ bed2 = "Ward 3 Bed 2: post-arrest, holding"
+    }
+}
+{ghost_keys_used:
+    WARD STATUS · Bay B: 1 deteriorating, family called · 1 stable on returned monitoring
+- else:
+    {escrow:
+        WARD STATUS · Bay B: 2 deteriorating, families called · Renal: one dialysis line failing, renal team called
+    - else:
+        WARD STATUS · Bay B: 2 deteriorating, families called
+    }
+}
+{bed4 != "" and bed2 != "":
+    {bed4} · {bed2}
+- else:
+    {bed4}{bed2}
+}
 
 -> decision_menu
 
 // ===========================================
 // GATES: the investigation must be complete AND the incident resolved
-// before the SAFETYNET evidence package will authenticate for release
+// before the evidence package will authenticate for release
 // ===========================================
 
 === relay_locked_investigation ===
@@ -94,7 +154,7 @@ HOSPITAL COMMUNICATIONS TERMINAL
 
 Evidence package FAILED AUTHENTICATION.
 
-The SAFETYNET forensic record is incomplete. A public release needs verified proof of the intrusion: the exploited backdoor and the recovered keys.
+The forensic record of the attack is incomplete. A public release needs verified proof of the intrusion: the exploited backdoor and the recovered keys.
 
 Nothing on file yet proves how ENTROPY got in.
 
@@ -125,7 +185,7 @@ HOSPITAL COMMUNICATIONS TERMINAL
 
 Evidence release held: incident still active.
 
-The forensic record checks out, but the emergency is still live.
+The forensic record of the attack checks out, but the emergency is still live.
 
 Recover the patient systems and log the ransom decision at the recovery console first. Then decide what the world gets to see.
 -> relay_locked_incident_choices
@@ -171,7 +231,8 @@ This is the last thing you do in this building. Anyone you still want to see, se
 + [Confirmed. Send it all. #ending_check]
     -> do_upload
 
-+ [Wait -- let me reconsider.]
++ [Not yet. I've people to see first.]
+    #exit_conversation
     -> decision_menu
 
 === do_upload ===
@@ -188,7 +249,7 @@ TRANSMITTING...
 
 TRANSMISSION COMPLETE.
 
-14 media recipients confirmed. SAFETYNET Evidence Archive: logged.
+14 media recipients confirmed. Evidence Archive: logged.
 
 St. Catherine's board will face a public inquiry within 48 hours.
 
@@ -232,7 +293,8 @@ The sector-wide vulnerability profile does not become public knowledge.
 + [Confirmed. Keep it internal. #ending_check]
     -> do_stay_quiet
 
-+ [Wait -- let me reconsider.]
++ [Not yet. I've people to see first.]
+    #exit_conversation
     -> decision_menu
 
 === do_stay_quiet ===
@@ -285,7 +347,7 @@ HOSPITAL COMMUNICATIONS TERMINAL
 Outgoing relay: CLOSED. The release decision is on record and cannot be changed.
 
 {exposed_hospital:
-    Status: TRANSMITTED. The board email, the FY2024 budget report, Gary Whitlock's advisory archive and the SAFETYNET forensic record are public.
+    Status: TRANSMITTED. The board email, the FY2024 budget report, Gary Whitlock's advisory archive and the forensic record of the attack are public.
 - else:
     Status: WITHHELD. Nothing was transmitted. The evidence stays internal, and the sector-wide risk profile stays unpublished.
 }
