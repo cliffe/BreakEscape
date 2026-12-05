@@ -3507,6 +3507,12 @@
     "lorna_easton"
    ]
   },
+  "test_ca_end_route": {
+   "hostile": {},
+   "defaultNpcs": [
+    "ep_host"
+   ]
+  },
   "test_ca_flip_by_global": {
    "hostile": {},
    "defaultNpcs": [
