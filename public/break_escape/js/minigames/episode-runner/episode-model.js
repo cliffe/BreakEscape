@@ -727,6 +727,10 @@ export function readState(episode, raw) {
     if (defendProgress) state.defendProgress = defendProgress;
     // EC1 (d): a step-away episode's debrief was closed (any route), so the success screen may open.
     if (src.debriefSeen === true && stepAwayOn(episode)) state.debriefSeen = true;
+    // r1205 m1: the furthest brief card reached, and whether the last one was seen. Kept so a reopen
+    // resumes at that card rather than card 1, and so closing on the last card still counts as read.
+    if (Number.isInteger(src.briefAt) && src.briefAt >= 0) state.briefAt = src.briefAt;
+    if (src.briefRead === true) state.briefRead = true;
     // The step-away prompt (Look up / Carry on) was answered; one boolean, written once.
     // E3: each beat's own picked flag (one boolean) and, for a resumeOnDone beat, its Via (one short string).
     for (const beat of stepAwayBeats(episode)) {
