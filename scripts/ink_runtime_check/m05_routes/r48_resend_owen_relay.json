@@ -1,0 +1,13 @@
+{"steps":[
+{"note":"S9: Owen is KO'd; HaX still holds a keycard and a note. The resend sends only what the player lacks: the badge and the password, then the office card once Torres is suspected, never the door log once read."},
+{"set":{"briefing_played":true,"owen_ko":true,"has_keycard":false,"has_notes":false}},
+{"talk":"phone","picks":["I'll get to work","Nothing right now"]},
+{"notSaid":["Owen's copies never reached my kit"]},
+{"set":{"has_keycard":true,"has_notes":true,"server_badge_obtained":true,"server_password_obtained":true,"found_door_log":true}},
+{"talk":"phone","picks":["Nothing right now"]},
+{"notSaid":["Owen's copies never reached my kit"]},
+{"set":{"server_badge_obtained":false,"server_password_obtained":false,"found_door_log":false,"torres_suspected":true}},
+{"talk":"phone","picks":["Owen's copies never reached my kit"]},
+{"said":["Sending what's missing","Owen's badge copy","The server-room password","The spare for Torres","The night badge log"]},
+{"maxRun":9}
+]}

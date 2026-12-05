@@ -1,0 +1,13 @@
+{
+  "key": "4a7d3d69d2ebc59aaf9e11085ac2e22c",
+  "npc": "narrator",
+  "text": "The crash team are working on her.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T07:44:09Z"
+}

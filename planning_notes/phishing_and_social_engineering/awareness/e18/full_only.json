@@ -39,8 +39,8 @@
     },
     "stuff": {
       "rows": [
-        { "label": "A work email account", "opens": true },
-        { "label": "A supplier portal login", "opens": true },
+        { "label": "Yasmin Chaudhry's work email account", "opens": true },
+        { "label": "Dani Fenwick's supplier portal login", "opens": true },
         { "label": "A staff wiki login, used nowhere else", "opens": false }
       ],
       "note": "A password leaked from another site was tried across many services; the ones that open are where someone reused that password at work."
@@ -64,9 +64,9 @@
   "stepLabels": { "guess": "Campaign", "flip": "Your inbox" },
 
   "conceptPanel": [
-    { "heading": "Password spraying", "text": "One likely password, tried just once against every account, so no single account locks. The accounts that open are the predictable ones: a company word, a project name, a season and a year." },
-    { "heading": "Credential stuffing", "text": "A list of address and password pairs stolen from one website, tried automatically across many others. Where someone reused that password at work, the attacker is straight in." },
-    { "heading": "The one habit", "text": "A different password for every account, not a word off the website, kept in a manager, breaks both: the spray has nothing predictable to try, and a stolen pair opens nothing else." },
-    { "heading": "What the practice does", "text": "On the practice's side: accounts lock after a run of bad sign-ins, MFA is on everything, the obvious words are blocked from passwords, and a monitoring partner watches the breach lists for the practice's addresses. These are set up for you; you don't have to switch them on." }
+    { "heading": "Password spraying", "text": "One likely password, tried just once against every account, so nothing locks. The accounts that open are the predictable ones, built from a company word, a project, a season and a year." },
+    { "heading": "Credential stuffing", "text": "Address-and-password pairs stolen from one site, tried automatically across many others. Where someone reused that password at work, the attacker is straight in." },
+    { "heading": "The one habit", "text": "A different password for every account, none of them a word off the website, kept in a manager, breaks both: the spray finds nothing predictable, and a stolen pair opens nothing else." },
+    { "heading": "What the practice does", "text": "The practice locks accounts after a run of bad sign-ins, keeps MFA on everything, blocks the obvious words from passwords, and has a partner watching the breach lists for its addresses. These are set up for you; you don't have to switch them on." }
   ]
 }

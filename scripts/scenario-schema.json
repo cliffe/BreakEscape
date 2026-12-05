@@ -19,6 +19,10 @@
       "type": "string",
       "description": "Optional end goal description"
     },
+    "closedToastOnSkip": {
+      "type": "boolean",
+      "description": "Opt-in (CA episodes). An aim that closes while a required task is skipped (skipTask / #skip_task) toasts 'Objective Closed' with no trophy or sound, instead of 'Objective Complete!'. A skipped optional task counts only when every task in the aim is optional (the same rule checkAimCompletion uses). Unset: every aim shows the trophy toast."
+    },
     "version": {
       "type": "string",
       "description": "Optional version string"
@@ -1248,6 +1252,19 @@
         "additionalProperties": false
       }
     },
+    "timerHud": {
+      "type": "object",
+      "description": "Optional on-screen timer countdown settings (scenario-timer.js). maxClocks 2 shows the two soonest pending visible timers; the default, 1, shows the first pending one in list order.",
+      "properties": {
+        "maxClocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "How many countdown clocks the HUD shows (1 or 2)."
+        }
+      },
+      "additionalProperties": false
+    },
     "timers": {
       "type": "array",
       "description": "Optional timer system configuration for the scenario (array of timer objects)",
@@ -1295,6 +1312,10 @@
           "countdownHours": {
             "type": "number",
             "description": "The countdown stands for this many hours in the story (scenario-timer.js)."
+          },
+          "waitUntilIdle": {
+            "type": "boolean",
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           }
         },
         "type": "object",
@@ -2059,6 +2080,7 @@
             "tileUnknown": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue is not found; <slot label> is the slot label"},
             "tileDestroyed": {"type": "string", "minLength": 1, "description": "Icon board: a tile's accessible name when its clue was destroyed; <slot label> is the slot label"},
             "fitsStamp": {"type": "string", "minLength": 1, "description": "Icon board: the Fits stamp word"},
+            "deducedStamp": {"type": "string", "minLength": 1, "description": "Icon board and debrief: the Deduced stamp word (a right call the count settled when no line held on the tiles found)"},
             "byCount": {"type": "string", "minLength": 1, "description": "Icon board: the badge on a key term that holds only by counting"},
             "noneFit": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line when no key line fit what the player had found"},
             "settledByCount": {"type": "string", "minLength": 1, "description": "Icon board: the result strip line for a call the count settled; <k> is the number to find"},
@@ -3502,6 +3524,12 @@
       "patternProperties": {"^_": {}},
       "additionalProperties": false
     },
+    "copyList": {
+      "type": "array",
+      "minItems": 1,
+      "description": "CA R5 E2: a conditional copy line. An array of { condition?, text }; the first entry whose global condition holds is shown (global-condition.js grammar), an entry with no condition always holds. End with an unconditional entry unless the line may be hidden (an optional line, or a default exists)",
+      "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}
+    },
     "socialConcernForm": {
       "type": "object",
       "description": "ENG-12 (also the config of an exercise-station with scene concern-form): a reusable 'raise a concern' form that runs inside the defend stage, after any sortDrill and before the triage set (concern-form-minigame.js). The learner builds a report from fact chips (what, when, where, who) and may add one conclusion chip; the feedback favours facts over a verdict. Teaching only: it is never scored. Linted by awareness.rb.",
@@ -3838,17 +3866,41 @@
       "required": ["landedGlobal"],
       "properties": {
         "mode": {"type": "string", "enum": ["target", "spray", "stuff"], "description": "Which render builds the guess list. Default 'target' (one colleague, E9). 'spray' (ENG-02b, E18) is the organisation-scale console: roster, wordList, spray, optional stuff and passphraseDemo. 'stuff' shows the stuff panel alone"},
-        "target": {"type": "string", "description": "A social.people id, display only"},
-        "commonList": {"type": "array", "maxItems": 8, "items": {"type": "string", "minLength": 1, "maxLength": 24}, "description": "The usual first guesses, shown struck through as already tried. Short and made up"},
+        "target": {"type": "string", "description": "A social.people id. The guesser draws a \"Target: <full name>\" line above the panels (the runner resolves the name through social.people)"},
+        "targetFactId": {"type": "string", "description": "A social.intelFacts id (bare) for a fact about the target's role. When it is held, targetLabel is added to the target line as 'from your note'; when it is not, nothing is added"},
+        "targetLabel": {"type": "string", "minLength": 1, "description": "The role shown after the target's name once targetFactId is held (for example \"warehouse manager\")"},
+        "commonList": {
+          "type": "array", "maxItems": 8,
+          "items": {
+            "anyOf": [
+              {"type": "string", "minLength": 1, "maxLength": 24},
+              {
+                "type": "object",
+                "required": ["text"],
+                "properties": {
+                  "text": {"type": "string", "minLength": 1, "maxLength": 24, "description": "The guess, as a plain string entry would be"},
+                  "note": {"type": "string", "minLength": 1, "description": "A line shown under the guess once it has been tried: why attackers try it first. Plain text, no real password, method or tool"}
+                },
+                "patternProperties": {"^_": {}},
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": "The usual first guesses, shown struck through as already tried. Short and made up. An entry is a string, or { text, note } to explain it once tried"
+        },
         "patternSlots": {
           "type": "array",
-          "description": "Guesses built from collected facts. Each reads ONE se_intel_<factId> global; an uncollected fact leaves the slot struck through as not found",
+          "description": "Guesses built from collected facts. Each reads the se_intel_<id> global of its factId, or of every id in factIds; a slot with an uncollected fact is not built and reads as not found",
           "items": {
             "type": "object",
-            "required": ["id", "factId", "word", "template"],
+            "required": ["id", "word", "template"],
+            "oneOf": [{"required": ["factId"]}, {"required": ["factIds"]}],
             "properties": {
               "id": {"type": "string", "description": "Also the one token the template may use, in braces"},
-              "factId": {"type": "string", "description": "A social.intelFacts id (bare, without the se_intel_ prefix)"},
+              "factId": {"type": "string", "description": "A social.intelFacts id (bare, without the se_intel_ prefix). Exactly one of factId and factIds"},
+              "factIds": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Several social.intelFacts ids (bare). The slot is built only when every one is held; list every fact the template uses. Exactly one of factId and factIds. Target mode only (the spray wordList stays single-fact)"},
+              "sourceLabel": {"type": "string", "minLength": 1, "description": "A small line under the built guess naming the notes it was made from (for example \"From your notes: his football team, the year the firm was founded\"). Describe exactly the facts the slot reads"},
+              "note": {"type": "string", "minLength": 1, "description": "A line shown under the guess once it has been tried (and only if it was built): how an attacker made this guess. Plain text, no real password, method or tool"},
               "word": {"type": "string", "description": "The made-up word the fact stands for; it replaces the {id} token"},
               "template": {"type": "string", "description": "The guess, with fixed characters and only this slot's own {id} token"},
               "label": {"type": "string", "description": "What the row says when the fact has not been collected (default: a generic line)"}
@@ -3863,7 +3915,9 @@
           "required": ["site", "factId"],
           "properties": {
             "site": {"type": "string"}, "domain": {"type": "string"},
-            "factId": {"type": "string"}, "landsOn": {"type": "string"}, "note": {"type": "string"}
+            "factId": {"type": "string"}, "landsOn": {"type": "string"}, "note": {"type": "string"},
+            "label": {"type": "string", "minLength": 1, "description": "What the row says when factId has not been collected (default: a generic line). Say how to get it: close the rig and go back to research"},
+            "sourceLabel": {"type": "string", "minLength": 1, "description": "A small line under the row naming the note it came from, shown when factId is held"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -4000,6 +4054,23 @@
         "oncePerLearner": {"type": "boolean", "description": "ENG-10: true shows the finished panel with strings.alreadySeen when doneGlobal is already true at open. Needs doneGlobal"},
         "durationTargetMin": {"type": "number", "minimum": 0},
         "scopeNote": {"type": "string"},
+        "flipHaul": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 Act, Watch, Haul, Trace: the attacker's take, drawn in the flip before the victim's seat. Each entry whose condition holds (none = always) is one row: label and value, then an optional next line. label, value and next may be conditional copy lists. Shown for a landed flip with something replayed; in a montage it shows whenever a row's condition holds, straight after the montage intro",
+          "items": {
+            "type": "object",
+            "required": ["label", "value"],
+            "properties": {
+              "condition": {"type": "string", "description": "A scenario condition over declared globals (globalVars.x, !globalVars.x, comparisons, && and ||). Leave out to always show the row"},
+              "label": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "What was taken, for example 'Sign-ins captured'"},
+              "value": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "The take, in attacker terms, with no operational detail"},
+              "next": {"anyOf": [{"type": "string", "minLength": 1}, {"$ref": "#/definitions/copyList"}], "description": "Optional: what the attacker would try next"}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
         "flipAftermath": {
           "type": "object",
           "description": "ENG-01: after a landed attack the flip shows the victim's seat. items are authored inline: an 'email' (one read-only sent-items row) or a non-email kind (sms, voicemail, qr, page, call, push). Shown only when the attack landed",
@@ -4074,7 +4145,7 @@
               "required": ["scene"],
               "properties": {
                 "scene": {"type": "string", "description": "A registered scene type (a registerScene line in minigames/index.js)"},
-                "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
+                "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params. sheet-marker (taker) also takes callerGlobals { <column|name|first>: globalName }: the row Payroll last heard is written to those declared string globals, and a later inbox message names the same person with the {global:name|fallback} token in its body or subject"},
                 "strings": {
                   "type": "object",
                   "description": "The launch panel lines shown before the scene opens; each replaces the engine's generic line",
@@ -4170,6 +4241,12 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "endAfter": {
+          "type": "array",
+          "minItems": 1,
+          "description": "CA R5 E2b: closing beats the \"Episode complete\" question names. Each entry's line is added to the question while its global is false (for example a word at a desk before you go). End is still allowed; the hold is unchanged",
+          "items": {"type": "object", "required": ["global", "line"], "properties": {"global": {"type": "string", "pattern": "^\\w+$"}, "line": {"type": "string", "minLength": 1}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
+        },
         "sortDrill": {"$ref": "#/definitions/socialSortDrill"},
         "privacyPanel": {"$ref": "#/definitions/socialPrivacyPanel"},
         "strings": {
@@ -4207,16 +4284,16 @@
             "sandboxTallyLine": {"type": "string", "description": "ca19: the debrief's afternoon count with {shut}, {partly} and {open}; only with mistake.reveal. When absent the debrief reads strings.sandbox.tally, so the sentence lives in one place"},
             "assistantRecapHeading": {"type": "string", "description": "batch-11: heading over the debrief recap of assistant-stage mistakes"},
             "assistantRecapMove": {"type": "string", "description": "batch-11: line per recapped assistant mistake; {chosen} and {right} placeholders"},
-            "flipHeading": {"type": "string"},
-            "flipIntro": {"type": "string"},
-            "flipDefenderLine": {"type": "string"},
-            "flipDefenderLineNoSpray": {"type": "string", "description": "The defender line instead of flipDefenderLine when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipDefenderLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "flipDefenderLineNoSpray": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The defender line instead of flipDefenderLine when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
             "flipDefenderLineByChoice": {
               "type": "object",
               "description": "aw2: the flip's defender line per chosen pretext, keyed by the template id the learner picked (state.sent.templateId). A matching entry replaces flipDefenderLine for that branch; any other branch falls back to flipDefenderLine. Keys are social.templates ids",
               "additionalProperties": {"type": "string"}
             },
-            "flipNoSend": {"type": "string"},
+            "flipNoSend": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "flipMontageByChoice": {
               "type": "object",
               "description": "ENG-04: the montage flip's line per beat and option, { <beatId>: { <optionId>: string } }. The learner's own option shows when it has a line, else the beat's unsafe option's. Keys are awarenessEpisode.mistake beat and option ids. Full consequence episodes only (the defend-only shell has no flip)",
@@ -4256,7 +4333,10 @@
                 "required": ["id", "options"]
               }
             },
-            "flipMontageIntro": {"type": "string", "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
+            "flipMontageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-04: the line above the montage; default 'Here is where each of those choices led.'"},
+            "flipMontageTagSafe": {"type": "string", "description": "The tag under a montage beat where the player took the safe route (default 'Your call: the safe route')"},
+            "flipMontageTagUnsafe": {"type": "string", "description": "The tag under a montage beat where the player took the unsafe route (default 'Your call: the risky route')"},
+            "flipMontageTagUnplayed": {"type": "string", "description": "The tag under a montage beat the player did not reach (default 'Not reached')"},
             "sandbox": {
               "type": "object",
               "description": "ENG-04: the consequence sandbox's own lines over its defaults (consequence-sandbox.js). progress may hold {n} and {total}",
@@ -4272,16 +4352,21 @@
               "patternProperties": {"^_": {}},
               "additionalProperties": false
             },
-            "noBlameLine": {"type": "string", "description": "The debrief's no-blame line. It shows only after a wrong verdict (a phish not caught, a real one deleted or complied with), never after missed ticks alone (P5-5/P5-15); after a critical miss noBlameLineCritical stands in for it"},
-            "noBlameLineCritical": {"type": "string", "description": "The no-blame line after a critical miss (the result has just said what it cost), so it must not claim nobody is marked down. Default: the engine's own line"},
-            "mondayCard": {"type": "string"},
-            "habitLine": {"type": "string", "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
-            "defendOnly": {"type": "string"},
-            "allRight": {"type": "string", "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
-            "allPhishRight": {"type": "string", "description": "The debrief line on a clean round where a real one was reported (default 'Every phish was caught, with every tell named.'). For a non-phishing set where 'phish' is wrong (batch-6 C2)"},
+            "noBlameLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief's no-blame line. It shows only after a wrong verdict (a phish not caught, a real one deleted or complied with), never after missed ticks alone (P5-5/P5-15); after a critical miss noBlameLineCritical stands in for it"},
+            "noBlameLineCritical": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The no-blame line after a critical miss (the result has just said what it cost), so it must not claim nobody is marked down. Default: the engine's own line"},
+            "mondayCard": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "habitLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
+            "debriefCardsFold": {"type": "boolean", "description": "ca19 m3 (opt-in): a debrief card whose verdict earned full points keeps its title, 'You chose' line, any route line and every missed 'Look for:' row, and folds the caught rows, the score and any why-right line into a closed details (debrief-view.js .aw-card-fold; no details when nothing is left to fold). Cards with a wrong or unknown verdict stay open. For an episode whose immediate feedback already showed the same text. Absent or false: cards are drawn in full"},
+            "debriefCardsFoldLabel": {"type": "string", "description": "The summary text of a folded debrief card (default 'Why'); only read with debriefCardsFold"},
+            "sandboxRecapReason": {"type": "boolean", "description": "ca19 m3 (opt-in): false leaves the 'where it led' line (flipMontageByChoice) out of the sandbox recap in the debrief, for an episode whose flip already showed it. Absent or true: the line is drawn"},
+            "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
+            "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
+            "allPhishRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a clean round where a real one was reported (default 'Every phish was caught, with every tell named.'). For a non-phishing set where 'phish' is wrong (batch-6 C2)"},
             "reportedPct": {"type": "string", "description": "The stored-reopen summary line 'Reported {pct}% of the phish' ({pct} is the percentage). Hidden when the set has no phish at all. For a non-phishing set (batch-6 C3). batch-8: the defend set's resultCopy.reportedPct wins over this and also covers the reopened result card; prefer setting it there so both read the same"},
             "weakestTell": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when one skill was missed most ({names} is the skill, {counts} is 'caught X of Y'; default 'The tell most often missed: {names} ({counts}).'). For a non-phishing set where 'tell' reads as phishing jargon"},
             "weakestTells": {"type": "string", "description": "batch-8: the debrief's weakest-skill line when skills tied ({names} is the joined list, {counts} is 'caught X of Y'; default 'The tells most often missed: {names} ({counts} each).'). For a non-phishing set where 'tells' reads as phishing jargon"},
+            "weakestUnnamed": {"type": "string", "description": "R8: the debrief's weakest-skill line when every miss was a tick skipped on an item whose call was right ({names}, {counts} is 'named X of Y'; default 'Your call was right, but you did not name this tell: {names} ({counts}).')"},
+            "weakestUnnameds": {"type": "string", "description": "R8: the plural form of weakestUnnamed when skills tie ({counts} each)"},
             "stepAway": {"type": "string", "description": "EC1: the step-away panel's line; default 'Go and see how a case like this plays out here. It takes about 20 seconds, and your place on the kiosk is saved.'"},
             "stepAwayHeading": {"type": "string", "description": "EC1: the step-away panel's heading; default 'Before the debrief'"},
             "stepAwayWaiting": {"type": "string", "description": "E3: the post-defend beat's line while its doneGlobal has not landed (default \"Still out there. Go back to it, or press I'm done out there when you've finished.\")"},
@@ -4307,16 +4392,17 @@
             "worldBeatCafeWaiting": {"type": "string", "description": "ca20: worldBeatCafeWaiting (a stepAways beat's `strings` prefix, read as <prefix>, <prefix>Heading and <prefix>Waiting)"},
             "defendIntro": {"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object", "required": ["text"], "properties": {"condition": {"type": "string"}, "text": {"type": "string", "minLength": 1}}, "additionalProperties": false}}], "description": "Replaces the runner's fixed defend-stage intro, which talks about an inbox (wrong for a page or call set). m-14: may be an array of {condition?, text}; the first entry whose global condition holds is shown"},
             "writeReloadNote": {"type": "string", "description": "batch-6 (E14 F11): the write-stage launch note that a close/reload starts the compose draft again (default 'If you close or reload before you send, your draft starts again.'). '' suppresses it"},
-            "flipMissed": {"type": "string", "description": "The flip's line after a send that did not land"},
+            "flipMissed": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's line after a send that did not land"},
             "flipRepeated": {"type": "string", "description": "ca03 Part C: one fixed row put before a call flip's lines when an earlier answer was repeated and replaced (attack.callMode openBook)"},
             "callAgain": {"type": "object", "description": "ca03 Part C: the kiosk panel after an open-book call that did not land (attack.callMode openBook); each key falls back to the built-in text", "additionalProperties": false, "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "again": {"type": "string", "description": "Label of the Ring again button"}, "carryOn": {"type": "string", "description": "Label of the Carry on button"}}},
             "teamLine": {"type": "string", "description": "aw-ux2: the debrief's team thank-you, with {n} for the count and optionally {team} for the team size (only used when a team size is set). Default: 'Your reports and checks this round kept N phish away from ...'. For sets whose reported items are not all phish"},
-            "flipLandedNoTells": {"type": "string", "description": "The flip's line after a send that landed but has nothing to replay (no tells); falls back to flipMissed"},
-            "flipMissedHeading": {"type": "string", "description": "The flip's heading when nothing is replayed (a miss, or a landing with no tells); default 'Nothing to replay this time'"},
-            "flipPageIntro": {"type": "string", "description": "The flip's intro when it shows a built landing page"},
-            "flipPageHeading": {"type": "string", "description": "E10 MA4: the heading over the page section when the flip shows both a message and a page; default 'The page it links to'. A no-link design (a fake check on the site's own address) overrides it, e.g. 'The page you built', so it does not claim a link"},
-            "flipCallIntro": {"type": "string", "description": "The flip's intro when it shows a pretext call"},
-            "flipGuessIntro": {"type": "string", "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
+            "flipLandedNoTells": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's line after a send that landed but has nothing to replay (no tells); falls back to flipMissed"},
+            "flipMissedHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's heading when nothing is replayed (a miss, or a landing with no tells); default 'Nothing to replay this time'"},
+            "flipPageIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a built landing page"},
+            "flipPageHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "E10 MA4: the heading over the page section when the flip shows both a message and a page; default 'The page it links to'. A no-link design (a fake check on the site's own address) overrides it, e.g. 'The page you built', so it does not claim a link"},
+            "flipCallIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip's intro when it shows a pretext call"},
+            "flipHaulHeading": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "CA R5: the heading over the haul block (default: What you walked away with)"},
+            "flipGuessIntro": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "ENG-02: the flip's intro after a landed password guess (the guess stage), before flipAftermath"},
             "flipPageIntroByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's page intro per chosen host option id (check.hosts[].id), used instead of flipPageIntro when the id matches; any other host keeps flipPageIntro"},
             "debriefHostLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "D286: one debrief line per chosen fake-check host option id (check.hosts[].id), drawn after the concept panels; no chosen host, or an id with no entry, draws nothing"},
             "flipDefenderLineByHost": {"type": "object", "additionalProperties": {"type": "string"}, "description": "A fake-check flip's defender line per chosen host option id (check.hosts[].id); any other host keeps flipDefenderLine"},
@@ -4335,7 +4421,7 @@
                 "additionalProperties": false
               }
             },
-            "flipGuessIntroNoSpray": {"type": "string", "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
+            "flipGuessIntroNoSpray": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The flip intro instead of flipGuessIntro when the guess landed but the spray never ran (guess.sprayedGlobal not set)"},
             "flipPlay": {
               "type": "object",
               "description": "caepfix: the flip's lead after a play stage that ran before it. landed is shown when play.landedGlobal is true, missed otherwise; both are required when play precedes the flip",
@@ -4373,13 +4459,14 @@
               "oneOf": [
                 {"type": "string"},
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false},
-                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. A global condition (globalVars.x, !globalVars.x, globalVars.x === literal; joined by && or ||, no parentheses). The entry is drawn only when it holds against the live globals when the debrief opens; a malformed condition hides it"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}
+                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. A global condition (globalVars.x, !globalVars.x, globalVars.x === literal; joined by && or ||, no parentheses). The entry is drawn only when it holds against the live globals when the debrief opens; a malformed condition hides it"}, "lines": {"type": "array", "minItems": 1, "description": "Optional. Extra paragraphs in the same panel, after its text: each line whose condition holds against the live globals is drawn (a line with no condition always is)", "items": {"type": "object", "required": ["text"], "properties": {"text": {"type": "string"}, "condition": {"type": "string", "description": "Optional. Same grammar as the entry's condition"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}}, "patternProperties": {"^_": {}}, "additionalProperties": false}}
               ]
             },
             "voicePanel": {
-              "description": "A short debrief panel on copied voices (E4, E7: concept level only). A string, or { heading, text }",
+              "description": "A short debrief panel on copied voices (E4, E7: concept level only). A string, or { heading, text }, or (CA R5 E2) an array of { heading?, text, condition? }: the first entry that holds is drawn, none drawn when none holds",
               "oneOf": [
                 {"type": "string"},
+                {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string", "minLength": 1}, "condition": {"type": "string"}}, "additionalProperties": false}},
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
               ]
             }
@@ -4404,7 +4491,7 @@
           "required": ["scene"],
           "properties": {
             "scene": {"type": "string", "description": "A registered scene type"},
-            "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params"},
+            "params": {"type": "object", "x-id-map": false, "description": "The scene's own configuration, handed over as its params. sheet-marker (taker) also takes callerGlobals { <column|name|first>: globalName }: the row Payroll last heard is written to those declared string globals, and a later inbox message names the same person with the {global:name|fallback} token in its body or subject"},
             "landedGlobal": {"type": "string", "description": "A declared global (default false) the scene sets true when the attempt lands, in the step that reports finished; the flip reads it"}
           },
           "patternProperties": {"^_": {}},
@@ -4623,7 +4710,9 @@
               "strings": {"type": "string", "minLength": 1, "description": "The strings prefix for this beat's copy (<prefix>, <prefix>Heading, <prefix>Waiting, <prefix>ReadyWait, <prefix>Go, <prefix>Skip, <prefix>Back, <prefix>Tag, <prefix>Time); default stepAway after defend, else worldBeat"},
               "facilitated": {"type": "boolean", "description": "Default true: a facilitated run shows Look up on the pause"},
               "role": {"type": "string", "enum": ["attack", "practice", "scene"], "description": "attack: the learner plays the attacker (tag \"Attacker's side\"); practice: a try-it-in-the-room moment (tag \"Try it in the room\"); scene: a world scene, no tag. Default practice after defend, else scene"},
-              "resumeOnDone": {"type": "boolean", "description": "true returns the learner when doneGlobal lands; needs a doneGlobal"}
+              "resumeOnDone": {"type": "boolean", "description": "true returns the learner when doneGlobal lands; needs a doneGlobal"},
+              "resumeGraceMs": {"type": "integer", "minimum": 2000, "maximum": 20000, "description": "resumeOnDone beats only: milliseconds the kiosk waits after doneGlobal lands (and no minigame is open) before it returns the learner. Default 4000. Raise it so an outcome toast or note stays on screen"},
+              "resumeAfterGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global that must also be true before the kiosk returns the learner (for example one an eventMapping sets when the outcome note is read). The grace then runs from that moment"}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -5320,6 +5409,11 @@
               "type": "array",
               "items": { "type": "string" },
               "description": "Global variables that must be true. Client-reported, so the weaker form -- use for story state, not for gating technical work."
+            },
+            "evidence": {
+              "type": ["object", "array"],
+              "x-id-map": false,
+              "description": "SERVER_TRUST_FIX_PLAN.md S1/S3, opt-in: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before it accepts the conclusion. Same grammar as a task's completeRequires: one kind key ({ \"roomUnlocked\": \"vault\" }), a list (all), or { \"anyOf\": [...] }. While unmet, POST /conclude refuses and the score is held at 99. Every listed record must be on every honest route."
             }
           },
           "additionalProperties": false
@@ -5406,6 +5500,7 @@
         "targetCount": { "type": "integer" },
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
+        "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
         "refuseWhenServerGlobal": { "type": "string", "description": "Opt-in. While this server-written global is true the task cannot be completed and an untrusted skip (POST skip_task) is refused; the server's own skip still runs. The global must be one a server list writes (DL33)." },
@@ -5500,14 +5595,18 @@
           "type": "string",
           "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
         },
+        "pickable": {
+          "type": "boolean",
+          "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
+        },
+        "wardedMessage": {
+          "type": "string",
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
+        },
         "npcUnlockRequires": {
           "x-id-map": false,
           "type": ["object", "array"],
           "description": "SERVER_TRUST_FIX_PLAN.md S4: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before an NPC (an unlockDoor mapping or `unlockable`) may open this room's door. One kind key ({ \"task\": \"submit_flag_1\" }, { \"roomReached\": \"blast_tunnel\" }, { \"serverGlobal\": { \"name\": n, \"equals\": v } }), a list (all), or { \"anyOf\": [...] }. Refused NPC unlocks answer 422 and the door stays shut and retryable. Needs locked: true."
-        },
-        "pickable": {
-          "type": "boolean",
-          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
         },
         "secondStep": {
           "type": "object",
@@ -5530,6 +5629,7 @@
         "showKeyboard": { "type": "boolean", "description": "Password locks: show the on-screen keyboard on the door pad." },
         "network": { "x-serverOnly": true, "type": "string", "x-ref": "network", "description": "Networks 3.2: the default network (a networks key) for this room's objects; an object's own network wins. Never sent to the browser (deleted from every room payload)." },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "requires": {
           "x-serverOnly": { "unlessLockType": ["biometric", "bluetooth", "rfid"] },
           "oneOf": [
@@ -5550,6 +5650,7 @@
         "dustable": { "type": "boolean", "description": "PIN door only: true lets a fingerprint kit dust this door's keypad (opt-in, default off)." },
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
+        "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]
@@ -6671,6 +6772,8 @@
         "id": { "type": "string", "description": "This object's own unique identity, distinct from opens_lock (which names the lock it opens). Used to target this specific object." },
         "name": { "type": "string" },
         "takeable": { "type": "boolean" },
+        "giveRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH), opt-in on an NPC itemsHeld entry: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before the NPC hands this item over, by a give or a pickpocket. One kind key ({ \"npcKo\": \"victoria_sterling\" }, { \"serverGlobal\": \"name\" }, { \"ops\": \"<hostId>.<service>.<weaknessId>\" }, { \"unlocked\": \"<room or object id>\" }), a list (all), or { \"anyOf\": [...] }. Until it is met POST /inventory answers exactly as for an item that is not there, and a KO does not drop the entry (unless koDrop). The client retries a refused give once after any pending KO sync. A takeable world copy of the same id bypasses it (validator ERROR)." },
+        "koDrop": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S8: on a gated NPC itemsHeld entry (giveRequires), true lets a KO drop the item (and the KO'd NPC hand it over) while the gate is unmet. Default false. Ignored without giveRequires." },
         "revealsFacts": { "type": "array", "items": { "type": "string" }, "description": "Bare social.intelFacts ids (no se_intel_ prefix) this item gives its holder as earned facts for the offline cracker." },
         "dispenses": { "type": "boolean", "description": "On a container (a badge printer): when the container is opened (any lock type), the contents go straight into the inventory (each item still checked by the server) instead of opening the container screen. Falls back to the container screen if the hand-over fails, and always for contents that are not takeable or are a notes-family item." },
         "blocksSight": { "type": "boolean", "description": "true: this prop blocks NPC sight like a wall; false: it never does. Unset: tall racks, shelving, cabinets, lockers and vending machines block (npc-sight-occlusion.js)" },
@@ -6805,7 +6908,11 @@
         },
         "pickable": {
           "type": "boolean",
-          "description": "On a key lock: false marks it as one only its key should open. Default true. The validator's DL46 pick-mode walk honours it. The server does not enforce it yet: that is engine item E-NP (planned, in PERSONAL_QUESTS_PLAN), so until it lands a lockpick still opens the lock in play."
+          "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
+        },
+        "wardedMessage": {
+          "type": "string",
+          "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
         },
         "secondStep": {
           "type": "object",
@@ -6837,6 +6944,7 @@
           "items": { "type": "integer" }
         },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
+        "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "card_id": { "type": "string" },
         "difficulty": {
           "type": "string",
@@ -6888,6 +6996,7 @@
           "description": "How many reference cards the Compare step shows (the lift's owner plus decoys); default from fingerprintDifficulty (easy 2, medium and hard 3)"
         },
         "biometricMatchThreshold": { "type": "number", "minimum": 0, "maximum": 1 },
+        "requiresSample": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S10, opt-in, biometric locks only: the server opens the lock only when its record holds a print of a `requires` owner at or above the threshold whose source node (fingerprintOwner, by its authored room) sits in a room the player has reached. The reader's accepted lift rides the unlock POST. A presence floor: the sample is a client claim the server bounds. Every `requires` owner needs a node with that fingerprintOwner (validator)." },
         "mac": { "type": "string" },
         "canScanBluetooth": { "type": "boolean" },
         "phoneId": { "type": "string" },

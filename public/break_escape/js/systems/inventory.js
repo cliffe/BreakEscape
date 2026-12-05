@@ -630,7 +630,7 @@ export function noteAlreadyText() {
  */
 export function announceNoteAdded(name) {
     if (!window.gameAlert) return false;
-    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000);
+    window.gameAlert(noteAddedText(name), 'info', 'Note Added', 3000, { kind: 'feedback' });
     return true;
 }
 
@@ -732,7 +732,8 @@ export function announcePickup(sprite, result) {
     if (!toast || !window.gameAlert) return false;
     const held = (window.inventory?.items || []).find(item => item?.scenarioData === data);
     if (held && trayStateOf(held).holderId) return false;
-    window.gameAlert(toast.message, toast.type, toast.title, toast.duration);
+    // Feedback on the player's own click: it skips the waiting line behind aim and task toasts
+    window.gameAlert(toast.message, toast.type, toast.title, toast.duration, { immediate: true });
     return true;
 }
 
@@ -835,7 +836,7 @@ export async function addToInventory(sprite) {
             
             // Show notification to player
             if (window.gameAlert) {
-                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000);
+                window.gameAlert('Already in inventory', 'info', itemData.name || 'Item', 2000, { kind: 'feedback' });
             }
 
             // The player holds it, so a caller that owns the source is safe to
@@ -896,7 +897,8 @@ export async function addToInventory(sprite) {
                 if (!result.success) {
                     // Server rejected - show error to player
                     console.warn('Server rejected inventory add:', result.message);
-                    if (window.gameAlert) {
+                    // _quietRefusal: the caller retries once and reports itself (NPCGameBridge.giveItem, server trust S8)
+                    if (window.gameAlert && !sprite._quietRefusal) {
                         window.gameAlert(result.message || 'Cannot collect this item', 'error', 'Invalid Action', 3000);
                     }
                     return { ok: false, reason: 'rejected', message: result.message };
@@ -905,6 +907,13 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // Server trust S8: a gated NPC item shipped without its text; the server returns the
+                // content fields once its gate is met. Merged into the item the caller holds (for a give,
+                // the NPC's own entry), so the note, tray file and pickpocket all read the text.
+                if (result.released && typeof result.released === 'object') {
+                    Object.assign(sprite.scenarioData, result.released);
+                    delete sprite.scenarioData.textWithheld;
+                }
                 if (inCase && (result.serverGlobals || result.serverCompletedTasks || result.serverMissionConcluded)) {
                     window.stateSync?.applyServerWrites?.(result, clientTs);
                 }
@@ -947,7 +956,11 @@ export async function addToInventory(sprite) {
                 // in case the player moved rooms after picking up the item.
                 if (window.RoomStateSync && !isDecor) {
                     const roomId = sprite.roomId || window.currentPlayerRoom;
-                    window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId).catch(err => {
+                    // A just-dropped copy: let its add_object land first so the remove follows it
+                    const afterDrop = typeof sprite._dropSync?.then === 'function'
+                        ? Promise.resolve(sprite._dropSync).catch(() => {})
+                        : Promise.resolve();
+                    afterDrop.then(() => window.RoomStateSync.removeItemFromRoom(roomId, sprite.objectId)).catch(err => {
                         console.error('Failed to sync object removal to server:', err);
                         // Don't fail the pickup - local state is already updated
                     });

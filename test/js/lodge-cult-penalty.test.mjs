@@ -129,7 +129,8 @@ test('(e) no lodge item heals (the finale has no consumable top-up)', () => {
 
 test('(f) cp_fed = false renders the pre-penalty data: vouch 27, right_call, backfire 40 HP / 3, no fed rows, stage, timers or LOST ending', () => {
     const old = renderLodge([['<% cp_fed = true %>', '<% cp_fed = false %>']]);
-    const text = JSON.stringify(old);
+    // the lodge_lost_property noticeboard prop (room dressing) is not the LOST-ending global
+    const text = JSON.stringify(old).replace(/lodge_lost_property/g, 'lodge_noticeboard_prop');
     for (const k of ['lodge_fed', 'lodge_lost', 'ded_l_manifest_fed', 'lodge_rite_lost', 'deferToMusic', 'refuseWhenServerGlobal', 'caseClosedLine']) assert.ok(!text.includes(k), k);
     assert.equal(old.timers, undefined);
     assert.equal(old.doom.sources.vouched.amount, 27);
@@ -242,7 +243,7 @@ test('cutscene ink: over every verdict and favour combination the cause lines ar
         }
         if (a) want.push("Narrator: Prof. Harriet Quayle's cane, fetched.");
         if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's done. Get out of there."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: Dagon has fed on every mistake tonight:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
@@ -411,8 +412,10 @@ test('fed clocks: a reload before the chat opened (10 s in) ends LOST at the 45 
 
 test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
     const tc = sc.rooms.lodge_foyer.npcs.concat(Object.values(sc.rooms).flatMap((r) => r.npcs || [])).find((n) => n.id === 'ded_l_handler').timedConversation;
-    assert.equal(tc.ring.ringWhile, '!globalVars.lodge_fed');
+    // Blind R1 5b: also stops once the briefing has been given as texts (opening the thread first), so it never plays twice
+    assert.equal(tc.ring.ringWhile, '!globalVars.eh_briefing_done && !globalVars.lodge_fed');
     assert.equal(sc.skip_brief_popup_if_global, 'lodge_fed_below');
-    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false }), 'non-fed: the call still rings');
-    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true }));
+    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: false }), 'non-fed: the call still rings');
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true, eh_briefing_done: false }));
+    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: true }), 'briefed by texts: no second briefing');
 });

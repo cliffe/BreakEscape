@@ -84,7 +84,9 @@ module ValidateSocial
       issues.concat(practice_checks(ctx, ep))
       issues.concat(guess_checks(ctx, ep))
       issues.concat(string_checks(ctx, ep))
+      issues.concat(end_after_checks(ctx, ep)) if ep.key?('endAfter')
       issues.concat(flip_aftermath_checks(ep)) if ep.key?('flipAftermath')
+      issues.concat(flip_haul_checks(ctx, ep)) if ep.key?('flipHaul')
       issues.concat(step_label_checks(ep)) if ep.key?('stepLabels')
       issues.concat(done_global_checks(ctx, ep))
       issues.concat(settings_checks(ctx, ep))
@@ -106,6 +108,7 @@ module ValidateSocial
       done = nil
       if set
         issues.concat(set_checks(ep, set))
+        issues.concat(global_token_checks(ctx, set))
         issues.concat(call_checks(ctx, ep, set))
         done = done_global(ep, set)
         issues.concat(result_global_checks(ctx, ep, set))
@@ -586,6 +589,37 @@ module ValidateSocial
       issues
     end
 
+    # CA R5: episode.flipHaul, [{ condition?, label, value, next? }]. A row without a label and a value is
+    # not drawn, so that is an error; a condition gets the engine's grammar check and must name declared globals.
+    def self.flip_haul_checks(ctx, ep)
+      list = ep['flipHaul']
+      return [err('flipHaul must be a non-empty list of { condition?, label, value, next? } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      if !full?(ep) || !Array(ep['stages']).include?('flip')
+        issues << warn_("flipHaul is set but this episode runs no flip stage (variant '#{ep['variant']}'); it would never show")
+      end
+      list.each_with_index do |e, i|
+        at = "flipHaul[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { condition?, label, value, next? }")
+          next
+        end
+        issues.concat(ValidateSocial::Triage.copy_condition_checks(ctx, at, e['condition'])) if e.key?('condition')
+        %w[label value next].each do |key|
+          next if key == 'next' && !e.key?(key)
+
+          v = e[key]
+          if v.is_a?(Array)
+            issues.concat(copy_array_checks(ctx, "#{at}.#{key}", v))
+          elsif !v.is_a?(String) || v.strip.empty?
+            issues << err("#{at}.#{key} is empty or missing; the row would not be drawn")
+          end
+        end
+      end
+      issues
+    end
+
     def self.step_label_checks(ep)
       labels = ep['stepLabels']
       return [err('stepLabels must be an object { <stageId>: string }')] unless labels.is_a?(Hash)
@@ -606,6 +640,32 @@ module ValidateSocial
     # Wording that claims the learner did something a write-stage episode does not guarantee (task 4, ca debrief).
     CONCEPT_YOU_DID_RE = /\byou (?:sent|handed|asked|typed|enabled|postponed)\b/i.freeze
 
+    # CA R5 E2b: episode.endAfter, a list of { global, line }. While a listed global is false, the
+    # "Episode complete" question names that line (a closing beat still to play). End stays allowed.
+    def self.end_after_checks(ctx, ep)
+      list = ep['endAfter']
+      return [err('endAfter must be a non-empty list of { global, line } objects')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      list.each_with_index do |e, i|
+        at = "endAfter[#{i}]"
+        unless e.is_a?(Hash)
+          issues << err("#{at} must be an object { global, line }")
+          next
+        end
+        issues << err("#{at}.line is empty or missing; the question would name nothing") if !e['line'].is_a?(String) || e['line'].strip.empty?
+        g = e['global']
+        if !g.is_a?(String) || !g.match?(/\A\w+\z/)
+          issues << err("#{at}.global must be a global variable name")
+        elsif !ctx.all_globals.key?(g)
+          issues << warn_("#{at}.global '#{g}' is not declared in globalVariables; nothing is known to set it, so the line would always show")
+        elsif !g.start_with?('episode_') && !server_owned_globals(ctx).include?(g) && !ValidateSocial::Pretext.sets_global?(ctx, g)
+          issues << warn_("#{at}.global '#{g}' is declared but nothing sets it (no setGlobal, set_global action, ink tag or ink assignment); the line would always show")
+        end
+      end
+      issues
+    end
+
     def self.string_checks(ctx, ep)
       strings = ep['strings']
       return [] unless strings.is_a?(Hash)
@@ -618,6 +678,7 @@ module ValidateSocial
       issues.concat(flip_by_global_checks(ctx, strings['flipDefenderLineByGlobal'])) if strings.key?('flipDefenderLineByGlobal')
       issues.concat(brief_card_checks(strings))
       issues.concat(copy_array_checks(ctx, 'strings.defendIntro', strings['defendIntro'])) if strings['defendIntro'].is_a?(Array)
+      issues.concat(conditional_copy_key_checks(ctx, strings))
       issues.concat(world_beat_key_checks(ep, strings))
       if strings.key?('teamLine')
         t = strings['teamLine']
@@ -629,7 +690,7 @@ module ValidateSocial
       end
       # batch-8: the weakest-skill line overrides carry the skill name and the catch count through
       # {names} and {counts}; a non-empty string with neither would drop both.
-      %w[weakestTell weakestTells].each do |key|
+      %w[weakestTell weakestTells weakestUnnamed weakestUnnameds].each do |key|
         next unless strings.key?(key)
 
         t = strings[key]
@@ -646,7 +707,9 @@ module ValidateSocial
         if key == 'conceptPanel' && v.is_a?(Array)
           # ENG-09b: several concept panels, drawn in order; each needs text.
           issues << err('strings.conceptPanel is an empty list; the debrief would show no panel') if v.empty?
+          pick_map = concept_pick_map(ep)
           v.each_with_index do |entry, i|
+            concept_lines_checks(entry, i, ep, pick_map, ctx, issues)
             t = entry.is_a?(Hash) ? entry['text'] : nil
             issues << err("strings.conceptPanel entry #{i + 1} has no text; the debrief would show an empty panel") if !t.is_a?(String) || t.strip.empty?
             # An unconditioned panel in a shell with a write stage is read by every learner, including
@@ -1044,12 +1107,101 @@ module ValidateSocial
       else
         play_landed_global_checks(ctx, name, issues)
       end
+      play_caller_globals_checks(ctx, play, issues)
       issues << err('awarenessEpisode.flip.mode is set on an episode that plays before the flip; the play flip has no montage') if ep['flip'].is_a?(Hash) && ep['flip'].key?('mode')
       fp = strings['flipPlay']
       %w[landed missed].each do |k|
         issues << err("strings.flipPlay.#{k} is missing; the flip after the play stage needs both leads") unless fp.is_a?(Hash) && !Mail.blank?(fp[k])
       end
       issues << warn_("strings.flipHeading is missing; the flip heading would default to 'Your message, from the other side'") if Mail.blank?(strings['flipHeading'])
+    end
+
+    # sheet-marker params.callerGlobals { <column|name|first>: globalName }: each target must be a declared
+    # string global, or the value is not saved and the later {global:name|fallback} token always falls back.
+    def self.play_caller_globals_checks(ctx, play, issues)
+      map = play.is_a?(Hash) && play['params'].is_a?(Hash) ? play['params']['callerGlobals'] : nil
+      return if map.nil?
+      return issues << err('awarenessEpisode.play.params.callerGlobals must be an object { column: globalName }') unless map.is_a?(Hash)
+
+      cols = caller_sheet_columns(play['params'])
+      map.each do |key, gname|
+        if cols && !(%w[name first].include?(key) || cols.include?(key))
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} is not 'name', 'first' or a sheet column key (#{cols.join(', ')}); the value would be empty and never saved")
+        end
+        if !gname.is_a?(String) || !ctx.all_globals.key?(gname)
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' is not a declared global; an undeclared name is not saved (declare it \"\")")
+        elsif !ctx.all_globals[gname].is_a?(String)
+          issues << err("awarenessEpisode.play.params.callerGlobals.#{key} '#{gname}' must be declared as a string (\"\"), not #{ctx.all_globals[gname].inspect}")
+        end
+      end
+    end
+
+    SHEET_DEFAULTS_JS = File.expand_path('../../public/break_escape/js/minigames/sheet-marker/sheet-marker-defaults.js', __dir__)
+
+    # The column keys a callerGlobals key may name: the play block's own sheet.columns, else the keys
+    # in the sheet-marker default sheet. nil when neither can be read (the check is then skipped).
+    def self.caller_sheet_columns(params)
+      own = params.is_a?(Hash) && params['sheet'].is_a?(Hash) ? params['sheet']['columns'] : nil
+      return Mail.hash_list(own).filter_map { |c| c['key'] } if own.is_a?(Array)
+
+      return nil unless File.file?(SHEET_DEFAULTS_JS)
+
+      block = File.read(SHEET_DEFAULTS_JS)[/columns:\s*\[(.*?)\]/m, 1]
+      keys = block.to_s.scan(/key:\s*'(\w+)'/).flatten
+      keys.empty? ? nil : keys
+    end
+
+    GLOBAL_TOKEN = /\{global:(\w+)(\|[^}]*)?\}/
+
+    # `{global:name|fallback}` is filled in a message's body only (the subject is filled in the list and
+    # reader but not in the result and debrief titles, so keep tokens out of it). Every other string in
+    # the message (preview, from, attachments, truth text) would show the token raw. An undeclared global with
+    # no fallback would show it raw too.
+    def self.global_token_checks(ctx, set)
+      issues = []
+      written = caller_global_targets(ctx)
+      Mail.hash_list(set['messages']).each do |m|
+        walk_strings(m) do |path, text|
+          text.scan(GLOBAL_TOKEN) do |gname, fallback|
+            where = "defend set '#{set['id']}' message '#{m['id']}' #{path}"
+            if path == 'body'
+              issues << err("#{where}: {global:#{gname}} names a global that is not declared in globalVariables and has no |fallback; it would show as written") if fallback.nil? && !ctx.all_globals.key?(gname)
+              if fallback.nil? && ctx.all_globals[gname] == '' && written && !written.include?(gname)
+                issues << err("#{where}: {global:#{gname}} is declared empty, no callerGlobals value in the scenario writes it and it has no |fallback; it would show as written")
+              end
+            else
+              issues << warn_("#{where}: {global:#{gname}} is only filled in body, so it would show as written here")
+            end
+          end
+        end
+      end
+      issues
+    end
+
+    # Every global named by a callerGlobals value anywhere in the scenario; nil when the scenario is not available.
+    def self.caller_global_targets(ctx)
+      return nil unless ctx.respond_to?(:json) && ctx.json.is_a?(Hash)
+
+      found = []
+      stack = [ctx.json]
+      until stack.empty?
+        node = stack.pop
+        case node
+        when Hash
+          found.concat(node['callerGlobals'].values.grep(String)) if node['callerGlobals'].is_a?(Hash)
+          stack.concat(node.values)
+        when Array then stack.concat(node)
+        end
+      end
+      found
+    end
+
+    def self.walk_strings(node, path = nil, &blk)
+      case node
+      when String then blk.call(path.to_s, node)
+      when Hash then node.each { |k, v| walk_strings(v, path ? "#{path}.#{k}" : k.to_s, &blk) }
+      when Array then node.each_with_index { |v, i| walk_strings(v, "#{path}[#{i}]", &blk) }
+      end
     end
 
     def self.play_landed_global_checks(ctx, name, issues)
@@ -1095,7 +1247,7 @@ module ValidateSocial
         return
       end
       issues << err("awarenessEpisode.defend.practice.scene '#{scene}' is not registered in minigames/index.js (registerScene)") unless registered_scenes.include?(scene)
-      shared_desk_week_checks(practice['params'], issues) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
+      shared_desk_week_checks(practice['params'], issues, ctx) if scene == SHARED_DESK_SCENE && practice['params'].is_a?(Hash)
       return unless scene == PLAY_TEST_SCENE && !ctx.json['scenario_id'].to_s.start_with?('test_')
 
       issues << err("awarenessEpisode.defend.practice.scene '#{PLAY_TEST_SCENE}' is the test stand-in; only a test_* scenario may use it")
@@ -1122,10 +1274,61 @@ module ValidateSocial
     # ---- the shared-desk scene's config (caepfix ca17: look-round in play, week in defend.practice) ----
 
     SHARED_DESK_SCENE = 'shared-desk'
+    # B3: { globalName => [option ids] } for the week's pickGlobals, or {} when the episode has none.
+    def self.concept_pick_map(ep)
+      params = ep.is_a?(Hash) ? ep.dig('defend', 'practice', 'params') : nil
+      return {} unless params.is_a?(Hash) && params['pickGlobals'].is_a?(Hash) && params['week'].is_a?(Array)
+
+      params['pickGlobals'].each_with_object({}) do |(call_id, name), out|
+        call = params['week'].find { |c| c.is_a?(Hash) && c['id'] == call_id }
+        next unless call && name.is_a?(String)
+
+        out[name] = Array(call['options']).select { |o| o.is_a?(Hash) }.map { |o| o['id'] }
+      end
+    end
+
+    # B3: a conceptPanel entry's `lines: [{ condition?, text }]`. Each line needs text and a readable condition
+    # over declared globals. A comparison of a pick global to a string that is not one of that call's option ids
+    # is a WARN (it can never hold), as is a line that reads an e17_pick_-style global the week does not write.
+    def self.concept_lines_checks(entry, idx, ep, pick_map, ctx, issues)
+      return unless entry.is_a?(Hash) && entry.key?('lines')
+
+      label = "strings.conceptPanel entry #{idx + 1} lines"
+      lines = entry['lines']
+      return issues << err("#{label} must be a non-empty array of { condition?, text }") unless lines.is_a?(Array) && !lines.empty?
+
+      lines.each_with_index do |line, j|
+        l = "#{label}[#{j}]"
+        next issues << err("#{l} must be an object") unless line.is_a?(Hash)
+
+        issues << err("#{l} has no text; the panel would draw an empty paragraph") unless sd_str?(line['text'])
+        next unless line.key?('condition')
+
+        cond = line['condition']
+        if respond_to?(:action_condition_problem, true) && (problem = send(:action_condition_problem, cond))
+          issues << err("#{l} condition #{problem}; the debrief reads the global-condition grammar " \
+                        '(globalVars.x, !globalVars.x, globalVars.x === literal, joined by && or ||, no parentheses) and hides a line it cannot read')
+        end
+        next unless cond.is_a?(String)
+
+        cond.scan(/globalVars\.(\w+)/).flatten.uniq.each do |g|
+          issues << warn_("#{l} condition reads globalVars.#{g}, which is not declared in globalVariables; nothing is known to set it") unless ctx.all_globals.key?(g)
+          issues << warn_("#{l} condition reads globalVars.#{g}, which looks like a pick global but is not a value of the week's pickGlobals; nothing writes it") if g =~ /\Ae\d+_pick_/ && !pick_map.key?(g)
+        end
+        cond.scan(/globalVars\.(\w+)\s*([!=])==\s*(?:'([^']*)'|"([^"]*)")/).each do |g, op, single, double|
+          val = single || double
+          next unless pick_map.key?(g) && !pick_map[g].include?(val)
+
+          effect = op == '=' ? 'it can never hold' : 'it always holds'
+          issues << warn_("#{l} condition compares globalVars.#{g} #{op}== '#{val}', which is not an option id of that call (#{pick_map[g].join(', ')}); #{effect}")
+        end
+      end
+    end
+
     SD_FIND_KINDS = %w[oneSlip bothStopped visitThrough].freeze
     SD_TEXT_KEYS = %w[heading intro unsetLabel stripLabel runLabel runHint carryLabel carryHint repliesLabel visitsLabel findsLabel
                       pointsLabel stillLabel earliestLabel stateOpen stateStopped statePassed].freeze
-    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points] + SD_TEXT_KEYS).freeze
+    SD_WEEK_KEYS = (%w[mode week visits finds minRuns points pickGlobals] + SD_TEXT_KEYS).freeze
     SD_MAX_CALLS = 10
 
     def self.sd_str?(value)
@@ -1174,7 +1377,7 @@ module ValidateSocial
     end
 
     # Week (defend.practice): schema, then the design invariants over every set of held calls.
-    def self.shared_desk_week_checks(params, issues)
+    def self.shared_desk_week_checks(params, issues, ctx = nil)
       w = 'awarenessEpisode.defend.practice.params'
       return issues << err("#{w}.mode must be 'week'; the practice step runs the week, not the look-round") unless params['mode'] == 'week'
 
@@ -1187,12 +1390,39 @@ module ValidateSocial
       calls = sd_calls_checks(params['week'], w, issues)
       return if calls.nil?
 
+      sd_pick_globals_checks(params['pickGlobals'], calls, w, issues, ctx) if params.key?('pickGlobals')
+
       layers = calls.map { |c| c['layer'] || c['id'] }
       visits = sd_visits_checks(params['visits'], layers, w, issues)
       return if visits.nil?
 
       sd_invariants(visits, layers, w, issues)
       sd_finds_checks(params['finds'], visits, layers, w, issues)
+    end
+
+    # B3: params.pickGlobals { callId => globalName }. The week scene writes the first Run's pick of each call to
+    # its global on Carry on, so each key is a call id, and each value a declared string global that is not a
+    # kit_ global (the kit splice replaces every kit_ key).
+    def self.sd_pick_globals_checks(map, calls, w, issues, ctx)
+      return issues << err("#{w}.pickGlobals must be an object of { callId: globalName }") unless map.is_a?(Hash)
+
+      ids = calls.map { |c| c['id'] }
+      map.values.select { |n| sd_str?(n) }.tally.each do |name, n|
+        issues << err("#{w}.pickGlobals maps #{n} calls to '#{name}'; each call needs its own global or a later pick overwrites an earlier one") if n > 1
+      end
+      map.each do |call_id, name|
+        issues << err("#{w}.pickGlobals.#{call_id} is not a call id in #{w}.week (#{ids.join(', ')})") unless ids.include?(call_id)
+        next issues << err("#{w}.pickGlobals.#{call_id} must be a global name") unless sd_str?(name)
+
+        issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', which starts with kit_; the kit splice replaces every kit_ global") if name.start_with?('kit_')
+        next if ctx.nil?
+
+        if !ctx.all_globals.key?(name)
+          issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', which is not declared in globalVariables")
+        elsif !ctx.all_globals[name].is_a?(String)
+          issues << err("#{w}.pickGlobals.#{call_id} names '#{name}', whose default must be a string (an option id)")
+        end
+      end
     end
 
     # Record an error and return false, so callers can write `ok = sd_bad(issues, msg)`.
@@ -1623,6 +1853,7 @@ module ValidateSocial
       issues.concat(step_away_checks(ep))
       issues.concat(step_aways_global_checks(ctx, ep))
       issues.concat(step_away_look_up_checks(ctx, ep))
+      issues.concat(step_away_cue_checks(ctx, ep))
       issues
     end
 
@@ -1691,6 +1922,18 @@ module ValidateSocial
         ev = b['event']
         issues << err("#{at}.event is episode_step_away on a beat that is not after defend; only the post-defend beat may emit it") if ev == 'episode_step_away' && !defend
         issues << err("#{at}.resumeOnDone is true with no doneGlobal; there is nothing to wait for") if b['resumeOnDone'] == true && Mail.blank?(b['doneGlobal'])
+        # E1b: a per-beat return grace and a hold-until global; both only act on a resumeOnDone beat
+        if b.key?('resumeGraceMs')
+          g = b['resumeGraceMs']
+          if !g.is_a?(Integer) || g < 2000 || g > 20_000
+            issues << err("#{at}.resumeGraceMs #{g.inspect} must be a whole number of milliseconds from 2000 to 20000")
+          end
+          issues << warn_("#{at}.resumeGraceMs is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
+        if b.key?('resumeAfterGlobal')
+          issues << err("#{at}.resumeAfterGlobal must be the name of a declared global") if !b['resumeAfterGlobal'].is_a?(String) || b['resumeAfterGlobal'].strip.empty?
+          issues << warn_("#{at}.resumeAfterGlobal is set but resumeOnDone is not true; nothing returns the learner, so it has no effect") unless b['resumeOnDone'] == true
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
@@ -1755,6 +1998,141 @@ module ValidateSocial
         if done.is_a?(String) && server_owned_globals(ctx).include?(done)
           issues << err("stepAways[#{i}].doneGlobal '#{done}' is a server-owned global (worn, imported or credit); the client write of it would be refused on sync")
         end
+        after = b['resumeAfterGlobal']
+        issues << err("stepAways[#{i}].resumeAfterGlobal '#{after}' is not declared in globalVariables; an undeclared name is never true") if after.is_a?(String) && !after.strip.empty? && !ctx.all_globals.key?(after)
+        if after.is_a?(String) && ctx.all_globals.key?(after) && !after.start_with?('episode_') && !server_owned_globals(ctx).include?(after) && !ValidateSocial::Pretext.sets_global?(ctx, after)
+          issues << warn_("stepAways[#{i}].resumeAfterGlobal '#{after}' is declared but nothing sets it (no setGlobal, set_global action or ink tag); the kiosk would hold the learner out for up to four hours")
+        end
+      end
+      issues
+    end
+
+    # E1 (CA R5): the step-away cue must tell the learner where to go and give the objective list
+    # something to show. WARN per beat when (1) the beat's copy (strings.<prefix> and its Go label)
+    # names no room (name, door_sign or id) and no NPC displayName (any word of three letters or more),
+    # or (2) no eventMapping on the beat's event has an unlockTask, or the task it unlocks is never
+    # completed by an eventMapping. The recipe is ca06 (9df016e9d8): an optional manual task, unlocked
+    # on the beat's event (unlockTask) and completed on global_variable_changed:<doneGlobal> (completeTask).
+    STEP_AWAY_NAME_STOP = %w[the and mr mrs ms dr miss mx sir].freeze
+
+    def self.step_away_beats_for_cue(ep)
+      return [] if check_mission?(ep) || ep['variant'] == 'brief'
+
+      if ep['stepAways'].is_a?(Array)
+        ep['stepAways'].select { |b| b.is_a?(Hash) }.map do |b|
+          defend = b['after'] == 'defend'
+          { id: b['id'], event: b['event'] || (defend ? 'episode_step_away' : 'episode_world_beat'),
+            prefix: b['strings'] || (defend ? 'stepAway' : 'worldBeat'), done: b['doneGlobal'] }
+        end
+      elsif ep['stepAway'] == true && %w[full defendOnly].include?(ep['variant'])
+        [{ id: 'found_stick', event: 'episode_step_away', prefix: 'stepAway', done: nil }]
+      else
+        []
+      end
+    end
+
+    def self.step_away_place_names(ctx)
+      names = []
+      ValidateSocial.rooms(ctx.json).each do |id, room|
+        names << id.to_s.tr('_', ' ')
+        %w[name door_sign roomName].each { |k| names << room[k] if room[k].is_a?(String) }
+      end
+      names.map { |n| n.downcase.strip }.reject { |n| n.length < 3 }.uniq
+    end
+
+    def self.step_away_person_words(ctx)
+      words = []
+      ValidateSocial.npc_records(ctx.json).each do |n|
+        [n['displayName'], n['name']].each do |full|
+          next unless full.is_a?(String)
+
+          full.downcase.scan(/[[:alpha:]][[:alpha:]'-]+/).each { |w| words << w if w.length >= 3 && !STEP_AWAY_NAME_STOP.include?(w) }
+        end
+      end
+      words.uniq
+    end
+
+    # Lower-case and strip accents, so "cafe" in a room id matches "Café" in the copy.
+    def self.cue_fold(text)
+      text.to_s.downcase.unicode_normalize(:nfd).gsub(/\p{Mn}/, '')
+    end
+
+    def self.cue_word_in?(copy, name)
+      copy.match?(/(?<![[:alnum:]])#{Regexp.escape(name)}(?![[:alnum:]])/)
+    end
+
+    # Task ids of an unlockTask / completeTask, which the engine accepts as a string or a list.
+    def self.cue_task_ids(value)
+      Array(value).select { |t| t.is_a?(String) && !t.strip.empty? }
+    end
+
+    def self.cue_global_of(map)
+      map['eventPattern'].to_s[/\Aglobal_variable_changed:(.+)\z/, 1]
+    end
+
+    # Does this mapping act for this beat? A condition naming data.beatId === '<x>' limits it to those
+    # beats; with no beatId condition it fires for every beat on the event.
+    def self.cue_mapping_for_beat?(map, beat)
+      return false unless map['eventPattern'] == beat[:event]
+
+      ids = map['condition'].to_s.scan(/data\.beatId\s*===?\s*['"]([^'"]+)['"]/).flatten
+      ids.empty? || ids.include?(beat[:id].to_s)
+    end
+
+    # Globals already true before the step-away begins: the defend-complete globals, kit_defend_done and
+    # any beat's readyGlobal. A task completed on one of these never ticks while the learner is out.
+    def self.cue_pre_beat_global?(name, ep)
+      return true if name == 'kit_defend_done' || name.match?(/\Aepisode_.+_defend_complete\z/)
+
+      Array(ep['stepAways']).any? { |b| b.is_a?(Hash) && b['readyGlobal'] == name }
+    end
+
+    def self.step_away_cue_checks(ctx, ep)
+      beats = step_away_beats_for_cue(ep)
+      return [] if beats.empty?
+
+      strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
+      places = step_away_place_names(ctx).map { |n| cue_fold(n) }
+      people = step_away_person_words(ctx).map { |n| cue_fold(n) }
+      maps = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          maps << node if node['eventPattern'].is_a?(String)
+          node.each_value { |v| walk.call(v) }
+        when Array
+          node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(ctx.json['rooms'])
+      %w[npcs phoneNPCs].each { |k| walk.call(ctx.json[k]) if ctx.json[k].is_a?(Array) }
+
+      issues = []
+      beats.each_with_index do |b, i|
+        at = "stepAway beat '#{b[:id] || i}'"
+        keys = [b[:prefix], "#{b[:prefix]}Go", "#{b[:prefix]}Waiting"]
+        copy = cue_fold(keys.map { |k| strings[k] }.select { |t| t.is_a?(String) }.join(' '))
+        named = (places + people).any? { |n| cue_word_in?(copy, n) }
+        issues << warn_("#{at}: strings.#{b[:prefix]} names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)") unless named
+        tasks = maps.select { |m| cue_mapping_for_beat?(m, b) }.flat_map { |m| cue_task_ids(m['unlockTask']) }.uniq
+        if tasks.empty?
+          issues << warn_("#{at}: no eventMapping on #{b[:event]} has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)")
+          next
+        end
+        # a completeTask on any event counts; only a completion on a global already true before the
+        # step-away is wrong (it never ticks while the learner is out)
+        open_tasks = []
+        stale = []
+        tasks.each do |t|
+          completers = maps.select { |m| cue_task_ids(m['completeTask']).include?(t) }
+          if completers.empty?
+            open_tasks << t
+          elsif completers.all? { |m| (g = cue_global_of(m)) && cue_pre_beat_global?(g, ep) }
+            stale << "#{t} (on #{completers.map { |m| cue_global_of(m) }.uniq.join(', ')})"
+          end
+        end
+        issues << warn_("#{at}: the task #{open_tasks.join(', ')} unlocked on #{b[:event]} is never completed by an eventMapping (completeTask)") unless open_tasks.empty?
+        issues << warn_("#{at}: the task #{stale.join(', ')} unlocked on #{b[:event]} completes on a global that is already true before the step-away; it would never tick while the learner is out") unless stale.empty?
       end
       issues
     end
@@ -2478,8 +2856,18 @@ module ValidateSocial
           issues << err('awarenessEpisode.guess.commonList must be a list of short made-up strings')
         else
           issues << err("awarenessEpisode.guess.commonList has #{list.length} entries; keep it to #{GUESS_COMMON_MAX} (it is the starting point of the demonstration, not a list of passwords)") if list.length > GUESS_COMMON_MAX
-          list.each_with_index do |w, i|
-            issues << err("awarenessEpisode.guess.commonList[#{i}] must be a short string (#{GUESS_WORD_MAX} characters at most)") if !w.is_a?(String) || w.strip.empty? || w.length > GUESS_WORD_MAX
+          list.each_with_index do |entry, i|
+            w = "awarenessEpisode.guess.commonList[#{i}]"
+            # An entry is a short string, or { text, note }: the text keeps the same cap, the note is plain copy.
+            if entry.is_a?(Hash)
+              text = entry['text']
+              issues << err("#{w}.text must be a short string (#{GUESS_WORD_MAX} characters at most)") if !text.is_a?(String) || text.strip.empty? || text.length > GUESS_WORD_MAX
+              issues << err("#{w}.note must be a non-empty string") if entry.key?('note') && (!entry['note'].is_a?(String) || entry['note'].strip.empty?)
+              odd = entry.keys - %w[text note]
+              issues << err("#{w} has #{odd.map { |k| "'#{k}'" }.join(', ')}; an entry is { text, note }") unless odd.reject { |k| k.to_s.start_with?('_') }.empty?
+            elsif !entry.is_a?(String) || entry.strip.empty? || entry.length > GUESS_WORD_MAX
+              issues << err("#{w} must be a short string (#{GUESS_WORD_MAX} characters at most) or { text, note }")
+            end
           end
         end
       end
@@ -2498,9 +2886,17 @@ module ValidateSocial
       if g.key?('target') && (Mail.blank?(g['target']) || !people.include?(g['target']))
         issues << warn_("awarenessEpisode.guess.target '#{g['target']}' is not a social.people id; it is shown as the colleague the guesser runs against")
       end
+      if g.key?('targetFactId') && (Mail.blank?(g['targetFactId']) || !facts.include?(g['targetFactId']))
+        issues << err("awarenessEpisode.guess.targetFactId '#{g['targetFactId']}' is not a social.intelFacts id; the role is added to the target line only once that fact is held")
+      end
+      if g.key?('targetLabel') && (!g['targetLabel'].is_a?(String) || g['targetLabel'].strip.empty?)
+        issues << err('awarenessEpisode.guess.targetLabel must be a non-empty string')
+      end
+      issues << warn_('awarenessEpisode.guess.targetLabel is set without targetFactId, so it is never shown') if g.key?('targetLabel') && !g.key?('targetFactId')
+      issues << warn_('awarenessEpisode.guess.targetFactId is set without targetLabel, so it adds nothing to the target line') if g.key?('targetFactId') && !g.key?('targetLabel')
       slots = g['patternSlots']
       if g.key?('patternSlots') && !slots.is_a?(Array)
-        issues << err('awarenessEpisode.guess.patternSlots must be a list of { id, factId, word, template }')
+        issues << err('awarenessEpisode.guess.patternSlots must be a list of { id, factId or factIds, word, template }')
         slots = nil
       end
       ids = []
@@ -2517,7 +2913,22 @@ module ValidateSocial
           issues << err("#{w}.id '#{sid}' is used by an earlier slot") if ids.include?(sid)
           ids << sid
         end
-        issues << err("#{w}.factId '#{slot['factId']}' is not a social.intelFacts id; the guess is built only from a fact the learner collected") if Mail.blank?(slot['factId']) || !facts.include?(slot['factId'])
+        has_one = slot.key?('factId')
+        has_many = slot.key?('factIds')
+        if has_one == has_many
+          issues << err("#{w} needs exactly one of factId and factIds (#{has_one ? 'it has both' : 'it has neither'}); the guess is built only from facts the learner collected")
+        elsif has_one
+          issues << err("#{w}.factId '#{slot['factId']}' is not a social.intelFacts id; the guess is built only from a fact the learner collected") if Mail.blank?(slot['factId']) || !facts.include?(slot['factId'])
+        elsif !slot['factIds'].is_a?(Array) || slot['factIds'].empty?
+          issues << err("#{w}.factIds must be a non-empty list of social.intelFacts ids")
+        else
+          slot['factIds'].each do |fid|
+            issues << err("#{w}.factIds entry '#{fid}' is not a social.intelFacts id; the guess is built only from facts the learner collected") if Mail.blank?(fid) || !facts.include?(fid)
+          end
+        end
+        %w[sourceLabel label note].each do |k|
+          issues << err("#{w}.#{k} must be a non-empty string") if slot.key?(k) && (!slot[k].is_a?(String) || slot[k].strip.empty?)
+        end
         issues << err("#{w}.word is missing; it is the made-up word the fact stands for, put in the template's {#{sid}} token") if Mail.blank?(slot['word'])
         tpl = slot['template']
         if Mail.blank?(tpl)
@@ -2526,6 +2937,7 @@ module ValidateSocial
           tokens = tpl.scan(/\{([^}]*)\}/).flatten.uniq
           issues << err("#{w}.template uses #{tokens.map { |t| "{#{t}}" }.join(', ')}; a slot's template may use only its own {#{sid}} (tokens never cross slots)") unless (tokens - [sid]).empty?
           issues << warn_("#{w}.template has no {#{sid}} token, so the fact does not change the guess") unless tokens.include?(sid)
+          issues.concat(guess_unlisted_fact_warnings(ctx, slot, w, tpl))
           issues << err("#{w}.template is longer than #{GUESS_WORD_MAX * 2} characters; a guess is a short made-up string") if tpl.length > GUESS_WORD_MAX * 2
         end
       end
@@ -2536,6 +2948,9 @@ module ValidateSocial
         else
           issues << err("awarenessEpisode.guess.reuseStep.factId '#{reuse['factId']}' is not a social.intelFacts id; the reused password opens the account only if the learner found where it was reused") if Mail.blank?(reuse['factId']) || !facts.include?(reuse['factId'])
           issues << err('awarenessEpisode.guess.reuseStep.site is missing; the step has to name the other site the password came from') if Mail.blank?(reuse['site'])
+          %w[label sourceLabel note].each do |k|
+            issues << err("awarenessEpisode.guess.reuseStep.#{k} must be a non-empty string") if reuse.key?(k) && (!reuse[k].is_a?(String) || reuse[k].strip.empty?)
+          end
         end
       else
         # An exercise-station has no flip to show, so a guesser that cannot land is fine there
@@ -2543,6 +2958,20 @@ module ValidateSocial
       end
       issues.concat(guess_passphrase_checks(g))
       issues
+    end
+
+    # A slot's template that spells out another fact's value (a year, a word) without listing that fact in
+    # factIds builds a guess from something the learner may not hold. Cheap string check: a fact is compared
+    # only when it carries a `value` (or provides[].value) of three or more characters.
+    def self.guess_unlisted_fact_warnings(ctx, slot, where, tpl)
+      listed = slot.key?('factIds') && slot['factIds'].is_a?(Array) ? slot['factIds'] : [slot['factId']]
+      Mail.facts(ctx).each_with_object([]) do |(fid, fact), out|
+        next if listed.include?(fid) || !fact.is_a?(Hash)
+
+        vals = [fact['value'], *Array(fact['provides']).map { |p| p.is_a?(Hash) ? p['value'] : nil }].select { |v| v.is_a?(String) && v.length >= 3 }
+        hit = vals.find { |v| tpl.include?(v) }
+        out << warn_("#{where}.template spells out '#{hit}', which is the value of fact '#{fid}', but the slot does not list it in factIds; the row would build without that fact") if hit
+      end
     end
 
     # The passphrase hold-out (target and spray): game words that are still being tried when the rig stops.
@@ -2900,6 +3329,31 @@ module ValidateSocial
         issues << err("concernForm runs inside the defend stage; this episode's stages #{stages.inspect} have none to host it")
       end
       issues.concat(concern_form_config_checks(f, ctx))
+    end
+
+    # CA R5 E2: the debrief and flip copy keys that may be a conditional array of { condition?, text }
+    # (utils/global-condition.js resolveCopyStrings). Optional lines (habitLine, voicePanel) may hide
+    # when no entry holds; every other key falls back to its default, so a missing fallback only warns.
+    CONDITIONAL_COPY_KEYS = %w[flipHeading flipIntro flipDefenderLine flipDefenderLineNoSpray flipNoSend noBlameLine noBlameLineCritical
+                               mondayCard habitLine defendOnly allRight allPhishRight flipMissed flipLandedNoTells flipMissedHeading
+                               flipPageIntro flipPageHeading flipCallIntro flipGuessIntro flipGuessIntroNoSpray flipMontageIntro flipHaulHeading voicePanel].freeze
+    HIDEABLE_COPY_KEYS = %w[habitLine voicePanel].freeze
+
+    def self.conditional_copy_key_checks(ctx, strings)
+      issues = []
+      CONDITIONAL_COPY_KEYS.each do |key|
+        list = strings[key]
+        next unless list.is_a?(Array)
+
+        label = "strings.#{key}"
+        issues.concat(copy_array_checks(ctx, label, list).reject { |i| HIDEABLE_COPY_KEYS.include?(key) && i.to_s.include?('would see no line') })
+        next unless HIDEABLE_COPY_KEYS.include?(key)
+
+        issues.concat(list.each_with_index.filter_map do |e, i|
+          warn_("#{label}[#{i}].heading must be a string") if e.is_a?(Hash) && e.key?('heading') && !e['heading'].is_a?(String)
+        end)
+      end
+      issues
     end
 
     # m-14: strings.defendIntro and concernForm.strings.launchText may be an array of { condition?, text };

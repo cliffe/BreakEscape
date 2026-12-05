@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: NPC give gates (S8)",
+  "description": "One office proving the S8 server-trust give gates: Gus holds a note gated on his own knockout (text withheld until the KO, then released with it), and Bea holds a gated briefcase with an inner note that she gives once the player holds the visitor slip on the desk.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "server_trust",
+  "test_objective": "Prove that a gated note's text is withheld from the client until its holder is knocked out and then reaches the Notepad on the first pickup without a reload, and that a gated briefcase carries no contents until its gate is met, is given by ink, and shows its inner note when opened from the tray, both once after a reload."
+}

@@ -9,6 +9,9 @@
    {"k": "defend_done", "h": "b4bf2bdc"},
    {"k": "caught", "h": "5dcc3a48"},
    {"k": "quiet_off_debrief", "h": "056f47fe"}
+  ],
+  "npc:kit_agnieszka_duda": [
+   {"k": "enter_room_agnieszka_ca01_cue", "h": "34f4738a"}
   ]
  }
 }

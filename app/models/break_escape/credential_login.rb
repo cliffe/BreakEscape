@@ -34,6 +34,16 @@ module BreakEscape
       info = find_login_pc(pc_id)
       return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } } unless info
 
+      # 1b. S4b R5 M1: a route that could never be honest (an undeclared foothold, a from= that is no
+      # sign-in PC) at a PC the player cannot reach answers as an invented id, as the typed route does
+      dishonest = if route.key?(:from) then !route_could_be_honest?({ from: route[:from] })
+      elsif route[:foothold] then !route_could_be_honest?({ foothold: route[:foothold] })
+      else false
+      end
+      if dishonest && !login_pc_reachable?(info)
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      end
+
       pc = info[:object]
       # 2. A held, proven credential of a built connecting kind
       entry = provable_connecting_credential(cred_id)

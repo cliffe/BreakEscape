@@ -1,5 +1,5 @@
 // t11_red_drop_run: beats 1, 7, 8, 9, 10 of the ca15 r3 trailer, one continuous run. After the four everyday picks (off camera) the kiosk shows the
-// "One from the red-team kit" panel; the take presses Look up, Nilesh gives the stick (line 87: "Leave it next door, somewhere people stop. Then watch
+// "One from the red-team kit" panel; the take presses "Drop the stick", Nilesh gives the stick (line 87: "Leave it next door, somewhere people stop. Then watch
 // who picks it up."), the learner picks "On it.", walks through the east door into the Tarrowby open-plan, drops the stick by the kettle where Joanne and
 // Niamh are using it, and watches Joanne find it (hook bark), carry it to her desk, say her line and plug it in. The session note toast arrives; the
 // learner then goes back to the kiosk.

@@ -2005,7 +2005,7 @@ Common event patterns:
 - `"door_unlock_attempt"` — fires on any door unlock attempt (`condition: "data.connectedRoom === 'room_id'"`)
 - `"door_unlocked"` — fires when the player unlocks a locked door (any lock type) or a flag reward's `unlock_door` action opens one. `data.connectedRoom` is the room unlocked (`condition: "data.connectedRoom === 'vault'"`); for a player unlock `data.roomId` is the room the player unlocked it from, and `data.lockType` and `data.direction` are set. No `:room_id` suffix form: filter with the condition
 - `"door_unlocked_by_npc"` — fires when an NPC's ink `#unlock_door:<room_id>` or an eventMapping's `unlockDoor` opens a door. `data.roomId` is the room unlocked, `data.npcId` who did it. It does not also fire `door_unlocked`
-- `"door_unlock_failed"` / `"door_unlock_failed:room_id"` — fires when a door refuses the player: no key (`reason: "no_key"`), a fingerprint reader refusal, an RFID reader refusing a card or clone (`"wrong_card"`, `"uid_only"`), or a card reader with nothing to present (no keycard, and no cloner or one with no saved cards: `"no_card"`), a wrong password at a password door (`"wrong_password"`, or `"wrong_password_case"` when the entry was right apart from letter case). `data.lockType` says which kind of lock
+- `"door_unlock_failed"` / `"door_unlock_failed:room_id"` — fires when a door refuses the player: no key (`reason: "no_key"`), no way to pick a warded lock (`pickable: false`, `reason: "not_pickable"`), a fingerprint reader refusal, an RFID reader refusing a card or clone (`"wrong_card"`, `"uid_only"`), or a card reader with nothing to present (no keycard, and no cloner or one with no saved cards: `"no_card"`), a wrong password at a password door (`"wrong_password"`, or `"wrong_password_case"` when the entry was right apart from letter case). `data.lockType` says which kind of lock
 - `"password_failed"` / `"password_failed:target_id"` — fires on every wrong password at a password keypad, door or object (`target_id` is the door's room id or the object's id). `data.caseMismatch` is true when the entry matched apart from letter case (the keypad then says passwords are case-sensitive); `data.attemptsRemaining`, `data.targetType`, `data.name`
 - `"object_interacted"` — fires when object interacted with (`condition: "data.objectType === 'vm-launcher'"`)
 - `"conversation_closed:npc_id"` — fires when a conversation closes
@@ -3033,6 +3033,9 @@ These are the mistakes that most often leave a mission unfinishable or silently 
 - **Timers need conditions.** The HUD clock ignores `cancelOnGlobal`, and on reload a timer whose start global is true resumes from its saved running time rather than restarting (`ui/scenario-timer-dispatcher.js:86-96`). Put `!globalVars.done && ...` as a `condition` on every timer and on its expiry action, and guard the arming mapping so it cannot re-arm after the win.
 - **Start finale clocks once the VM work is done.** Timers run on wall-clock time, VM time included.
 - **To show a toast from an event, use a timer with a `hint` action.** An event mapping has no toast action. Have the mapping set a global (`setGlobal`), start a timer on it (`startOnGlobal`, a short `delayMs`, no `showCountdown`) and give the timer a `hint` action. `lab_physical_pentest` does this for its pointers after each beat.
+
+- **`waitUntilIdle: true` holds a due timer while the player is busy.** Busy is the VM context (flag station, VM launcher, a popped-out console or blurred window), a `person-chat`, `phone-chat` or `notes` screen (the mission brief is `notes`), and a child minigame opened from one of those chats. The timer fires on the first idle frame, reading its `condition` then, and a reload resumes the hold. The `backup-recovery` console does not hold it. A visible timer held for about half a second reads `WAITING` in the HUD. Reader: `ui/scenario-timer-dispatcher.js` (`_playerBusy`).
+- **`"timerHud": { "maxClocks": 2 }` (top level) shows two clocks.** The default, 1, shows the first pending visible timer in list order, as it always did. With 2 the HUD shows the two soonest pending visible timers (soonest first), and timers with the same `label` collapse to one clock. Reader: `ui/scenario-timer.js`.
 - **Gate HaX timed messages near scripted conversations.** A timed message can open a phone chat over a conversation in progress.
 
 ### Ink
@@ -3608,6 +3611,8 @@ An opt-in line that tells the player how to get past a locked door, whatever its
 - biometric lock: the hint appears as its own "Locked" toast after each refused lift;
 - gate door (`door-gates.js`): "Access denied: this door only opens for authorised staff. <hint>", at the same moment `door_gate_denied` fires;
 - any other lock type that falls through to the generic "requires ... to unlock" line.
+
+`wrongPinHint` (PIN keypad objects only, opt-in) is separate from `lockedHint`: when set, it is shown on its own line under each "Incorrect PIN. N attempts remaining." message. `lockedHint` never appears there.
 
 A refusal that carries a hint stays up by the length of the whole line shown (the refusal sentence plus the hint): 300 ms per word, at least 6 s and at most 12 s. Keep the hint to about 30 words, so the line fits inside 12 s. A refusal with no hint keeps its usual short duration.
 

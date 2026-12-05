@@ -39,6 +39,12 @@
       "optional": false
     },
     {
+      "id": "grant_sc3_it_pass",
+      "label": "Temporary IT pass<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "sc3_floor",
       "label": "Open-plan floor",
       "kind": "room",
@@ -71,6 +77,12 @@
       "from": "sc3_floor",
       "to": "lock_sc3_corner_pedestal",
       "soft": false
+    },
+    {
+      "from": "sc3_floor",
+      "to": "grant_sc3_it_pass",
+      "soft": true,
+      "label": "sc3_cupboard_tried"
     },
     {
       "from": "sc3_floor",

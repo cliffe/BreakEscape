@@ -355,6 +355,69 @@ module BreakEscape
         !Array(player_state['unlockedRooms']).include?(room_id)
     end
 
+    # True when `target_id` names an object authored in a locked room the player has not opened
+    # (room_reached_durably? is false: not in unlockedRooms, not the start room, not a route room
+    # they slipped into, not an awareness world room). /unlock, GET /container and POST /inventory
+    # add refuse such an object as they do an invented id, with no PIN pips, letter-case hint,
+    # uid_only reason, room name or "not takeable", so a hand-built request cannot probe for
+    # hidden objects. Reach is the notion step_room_unreached? uses. Not counted as unreached: a
+    # door (callers key on target_type), an object under a sign-in PC, profile or resource (a
+    # session judges it: unlock_scope_refused?), an object not found in a room (runtime or
+    # NPC-held), and a takeable object the player holds by id, or has dropped in an open room, at
+    # or above the target (a give_item copy of a world object authored in another room).
+    #
+    # TODO(S11): only `locked: true` rooms are covered here. In a mission where
+    # `serverChecks.doorReach` (S11) is on, widen this guard to "room not reached" whatever the
+    # room's `locked` flag, through room_reached_durably?, so an unlocked room behind a locked one
+    # is covered too. Do not widen it globally when S11 merges: with doorReach off, an unlocked
+    # room the player has not walked into is still open to an honest remote take or unlock, and
+    # guarding it would break that route.
+    def object_room_unreached?(target_id)
+      info = login_scope_of(target_id)
+      return false unless info && info[:scope].nil? && info[:room_id].present?
+
+      objects_in_unreached_room?(info[:room_id], Array(info[:path]) + [info[:object]])
+    end
+
+    # True when `room_id` is a locked room the player has not reached and nothing in `chain` (an
+    # object and the containers above it, outermost first) is held or dropped within reach. The
+    # room half of object_room_unreached?, for a caller that already knows the room (POST
+    # /inventory add names the room its lookup found the item in).
+    def objects_in_unreached_room?(room_id, chain)
+      return false if room_id.blank?
+
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && room['locked']
+      return false if room_reached_durably?(room_id)
+
+      Array(chain).none? { |o| object_held_or_dropped_in_reach?(o) }
+    end
+
+    # The player holds this scenario object (an unforged inventory copy of the same type and id),
+    # or a dropped copy of it lies in a room they have opened. Only a takeable object can be held
+    # or dropped, and only an id match counts: ItemIdentity.held_in? falls back to type and name,
+    # which would let a held "Work Phone" stand for a different, id-less "Work Phone" in a room
+    # the player has not opened.
+    def object_held_or_dropped_in_reach?(obj)
+      return false unless obj.is_a?(Hash) && obj['takeable'] == true
+
+      id = obj['id']
+      return false unless id.is_a?(String) && !id.empty?
+
+      held = Array(player_state['inventory']).any? do |i|
+        i.is_a?(Hash) && !BreakEscape::ItemIdentity.client_forged?(i) && i['type'] == obj['type'] && i['id'] == id
+      end
+      return true if held
+
+      (player_state['room_states'] || {}).any? do |room_id, rs|
+        next false unless rs.is_a?(Hash) && room_unlocked?(room_id)
+
+        Array(rs['objects_added']).any? do |o|
+          o.is_a?(Hash) && o['id'] == id && !BreakEscape::ItemIdentity.client_forged?(o)
+        end
+      end
+    end
+
     # True when this object, or anything nested in its contents, is an rfid_cloner.
     def object_subtree_rfid_cloner?(obj)
       BreakEscape::ServerEvidence.object_subtree_rfid_cloner?(obj)
@@ -580,10 +643,55 @@ module BreakEscape
     # a hard secret gate (cheat policy).
     def player_reached_room?(room_id)
       return false if room_id.blank?
-      return true if room_unlocked?(room_id)
-      return true if awareness_world_room?(room_id)
-      return true if in_npc_route_room?(room_id)
+      return true if room_reached_durably?(room_id)
       player_state['currentRoom'] == room_id
+    end
+
+    # The durable half of player_reached_room?: unlockedRooms, the start room, an awareness world
+    # room and an NPC route room, all written by the server only. Object reach (the S4b
+    # unreached-room guard, step_room_unreached?) uses this rather than player_reached_room?
+    # because currentRoom is written by sync_state; the sync guard keeps it inside these same
+    # lists, so leaving it out loses no honest player, and one notion of reach keeps the three
+    # checks from drifting. clone_source_keycard keeps its own rule (an open room, or an unlocked
+    # one): a route room's objects stay gated there by the §3.6 refusal, which this would bypass.
+    def room_reached_durably?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
+    end
+
+    # The rooms on the other side of room_id's doors: every room it names in its connections and
+    # every room that names it (a connection may be declared on one side only).
+    def neighbour_room_ids(room_id)
+      rooms = scenario_data.is_a?(Hash) ? scenario_data['rooms'] : nil
+      return [] unless rooms.is_a?(Hash) && room_id.present?
+
+      exits = ->(room) { room.is_a?(Hash) && room['connections'].is_a?(Hash) ? room['connections'].values.flat_map { |v| Array(v) }.map(&:to_s) : [] }
+      named = exits.call(rooms[room_id])
+      naming = rooms.select { |id, room| id != room_id && exits.call(room).include?(room_id) }.keys
+      (named + naming).uniq - [room_id]
+    end
+
+    # Lockless door reach (gap D, the door half for a room with no lock). validate_unlock grants a
+    # door whose room has no lock whatever the method, and serving it adds the room to unlockedRooms
+    # and marks its NPCs met, so one hand-built POST used to open any such room on the map. True when
+    # a POST /unlock for this door must be refused: the room has no lock, the player has not reached
+    # it, no room next to it is reached (room_reached_durably?: unlockedRooms, the start room, an NPC
+    # route room, the awareness world room), and the request is not an NPC opening it under its own
+    # permission (an unlockDoor mapping or `unlockable`, the same check a locked door makes).
+    #
+    # Honest play is never refused: the client sends this POST only for a door sprite, and a door
+    # sprite exists only in a loaded room. GET /room serves only a reached room, so the room the
+    # player (or an NPC opening a doorway, openRoomForNpc) stands in is reached on the server. A
+    # locked door keeps its own checks (S11 in SERVER_TRUST_FIX_PLAN.md would add reach there too).
+    def lockless_door_unreachable?(room_id, method, attempt)
+      room = room_data(room_id)
+      return false unless room.is_a?(Hash) && !room['locked']
+      return false if room_reached_durably?(room_id)
+      return false if method.to_s == 'npc' && attempt.is_a?(String) &&
+                      (npc_mapping_unlocks_door?(attempt, room_id) || validate_npc_unlock(attempt, room_id))
+
+      neighbour_room_ids(room_id).none? { |id| room_reached_durably?(id) }
     end
 
     # True when a sync_state request may set the saved currentRoom to this room. The acceptance set
@@ -1066,9 +1174,23 @@ module BreakEscape
         owner = sample['owner']
         next unless owner.is_a?(String) && known_owners.include?(owner)
 
-        sample['quality'] = sample['quality'].to_f.clamp(0.0, 1.0)
+        # R3 MINOR 1: quality counts only as a number or a numeric string (true, an array or a hash
+        # would raise on to_f); anything else, or a non-finite number, drops the whole sample.
+        quality = biometric_quality_number(sample['quality'])
+        next if quality.nil?
+
+        sample['quality'] = quality.clamp(0.0, 1.0)
+        # collectedAt is an ISO string; any other type is dropped (a mixed-type pair would raise in the sort below).
+        sample.delete('collectedAt') unless sample['collectedAt'].nil? || sample['collectedAt'].is_a?(String)
         sample['identified'] = sample['identified'] == true
-        sample.each { |k, v| sample[k] = v.to_s[0, 200] if v.is_a?(String) }
+        # Keep scalars only (a nested hash or array is dropped), strings capped, so an entry stays small.
+        # Numbers: finite floats, or integers within +/-2**53 (a 20,000-digit integer is dropped).
+        sample.select! do |_k, v|
+          v.nil? || v == true || v == false || v.is_a?(String) ||
+            (v.is_a?(Integer) && v.abs <= MAX_BIOMETRIC_INTEGER) ||
+            (v.is_a?(Float) && v.finite?)
+        end
+        sample.each { |k, v| sample[k] = v[0, 200] if v.is_a?(String) }
         sample['owner'] = owner
 
         idx = merged.index { |m| m['owner'] == owner }
@@ -1076,16 +1198,102 @@ module BreakEscape
           merged << sample
         else
           existing = merged[idx]
-          best = sample['quality'] > existing['quality'].to_f ? sample : existing
+          # biometric_quality_number: a hand-edited non-numeric stored quality cannot raise here.
+          existing_quality = biometric_quality_number(existing['quality']) || 0.0
+          best = sample['quality'] > existing_quality ? sample : existing
           best = best.dup
           best['identified'] = existing['identified'] == true || sample['identified'] == true
-          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort
+          # sort_by(&:to_s): a bad value stored before the type check cannot raise here.
+          dates = [existing['collectedAt'], sample['collectedAt']].compact.sort_by(&:to_s)
           best['collectedAt'] = dates.first if dates.any?
           merged[idx] = best
         end
       end
 
       player_state['biometricSamples'] = merged.first(MAX_BIOMETRIC_SAMPLES)
+    end
+
+    # A finite Float from a Numeric or a numeric String, else nil.
+    def biometric_quality_number(value)
+      number =
+        case value
+        when Numeric then value.to_f
+        when String then Float(value.strip, exception: false)
+        end
+      number if number&.finite?
+    end
+
+    # Server trust S10 (SERVER_TRUST_FIX_PLAN.md): the reader's default minimum lift quality. Mirrors
+    # DEFAULT_BIOMETRIC_THRESHOLD in public/break_escape/js/systems/biometric-lock.js
+    # (test/models/break_escape/biometric_requires_sample_test.rb keeps the two equal).
+    DEFAULT_BIOMETRIC_THRESHOLD = 0.4
+    MAX_BIOMETRIC_INTEGER = 2**53
+    # The client accepts on quality + 1e-9 >= needed, so a lift at exactly the threshold
+    # (m09's 0.5) must not fail here on float noise.
+    BIOMETRIC_QUALITY_EPSILON = 1e-9
+
+    # The minimum quality a lift needs for this lock, by resolveBiometricThreshold's rule: the
+    # lock's biometricMatchThreshold written 0..1 or as a percent (85 means 0.85), capped at 1;
+    # missing, negative or not a number falls back to 0.4.
+    def self.biometric_threshold(lock)
+      value = lock.is_a?(Hash) ? lock['biometricMatchThreshold'] : nil
+      n = case value
+      when Numeric then value.to_f
+      when String then value.strip.empty? ? nil : Float(value, exception: false)
+      end
+      return DEFAULT_BIOMETRIC_THRESHOLD if n.nil? || !n.finite? || n.negative?
+
+      [n > 1 ? n / 100.0 : n, 1.0].min
+    end
+
+    # Server trust S10: a biometric lock with requiresSample: true opens only when the server's
+    # own record holds a print of one of its `requires` owners, lifted well enough, whose source
+    # (the node with that fingerprintOwner, by its authored room) sits in a room the player has
+    # reached. The sample and its quality are client claims the merge bounds (known owner,
+    # 0..1), so this is a presence floor, not a proof. A lock without the key passes as before.
+    def biometric_sample_passes?(lock)
+      return true unless lock.is_a?(Hash) && lock['requiresSample'] == true
+
+      owners = Array(lock['requires']).select { |o| o.is_a?(String) }
+      threshold = self.class.biometric_threshold(lock)
+      ok = Array(player_state['biometricSamples']).any? do |s|
+        s.is_a?(Hash) && owners.include?(s['owner']) &&
+          (biometric_quality_number(s['quality']) || 0.0) + BIOMETRIC_QUALITY_EPSILON >= threshold &&
+          fingerprint_source_reached?(s['owner'])
+      end
+      Rails.logger.info "[BreakEscape] requiresSample: no reached, matching sample for #{owners.inspect}" unless ok
+      ok
+    end
+
+    # True when some node naming this fingerprintOwner sits in a room the player has reached.
+    # The room is the node's authored room, never the sample's client-sent sourceRoomId. A node
+    # held by a room NPC counts in that NPC's room; one held by a top-level NPC, in the NPC's
+    # roomId; one in startItemsInInventory is carried from the start.
+    def fingerprint_source_reached?(owner)
+      fingerprint_source_rooms(owner).any? { |room_id| room_id == :carried || player_reached_room?(room_id) }
+    end
+
+    def fingerprint_source_rooms(owner)
+      rooms = []
+      return rooms unless owner.is_a?(String) && scenario_data.is_a?(Hash)
+
+      AuthorNotes.each_live(scenario_data, ScenarioSchema.root) do |node, _snode, keys|
+        next unless node.is_a?(Hash) && node['fingerprintOwner'] == owner
+
+        room = fingerprint_node_room(keys)
+        rooms << room if room
+      end
+      rooms.uniq
+    end
+
+    def fingerprint_node_room(keys)
+      case keys.first
+      when 'rooms' then keys[1]&.to_s
+      when 'startItemsInInventory' then :carried
+      when 'npcs'
+        npc = Array(scenario_data['npcs'])[keys[1].to_i] if keys[1].is_a?(Integer)
+        npc.is_a?(Hash) && npc['roomId'].is_a?(String) ? npc['roomId'] : nil
+      end
     end
 
     def add_bluetooth_device!(device)
@@ -1181,7 +1389,7 @@ module BreakEscape
         # No client texture: a reload draws the object from its sprite or type (rooms.js).
         item = held_item.deep_dup.except('texture').merge(
           item.slice('x', 'y', 'position')
-        ).merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
+        ).except('giveRequires', 'koDrop', 'textWithheld').merge('id' => npc_held_item_server_id(npc_data, held_item)).merge('takeable' => true, 'interactable' => true, 'active' => true, 'visible' => true)
       end
 
       # A player drop (item-drop.js): the item must be one the player holds and it must
@@ -2312,6 +2520,22 @@ module BreakEscape
       ids
     end
 
+    # S8 tail: drop already-delivered item ids from the itemsHeld of each KO'd NPC in the room payload.
+    # Copies the NPC hash (NPCs from npcs_added are shared with player_state). A live NPC is untouched.
+    def strip_delivered_from_ko_npcs!(room)
+      return unless room['npcs'].is_a?(Array)
+
+      delivered = nil
+      room['npcs'] = room['npcs'].map do |npc|
+        next npc unless npc.is_a?(Hash) && npc['itemsHeld'].is_a?(Array) && !npc['itemsHeld'].empty?
+        next npc unless npc['id'].is_a?(String) && npc_defeated?(npc['id'])
+
+        delivered ||= delivered_item_ids
+        kept = npc['itemsHeld'].reject { |i| i.is_a?(Hash) && i['id'].is_a?(String) && delivered.include?(i['id']) }
+        kept.size == npc['itemsHeld'].size ? npc : npc.merge('itemsHeld' => kept)
+      end
+    end
+
     # Review R3 m2: the ids of a KO'd NPC's held items that never reached a room or the player,
     # for the room payload (`koDropPending`), so the client drops them again after a reload.
     # Bounded by the NPC's itemsHeld (every room NPC's held item has an id from game creation,
@@ -2327,9 +2551,74 @@ module BreakEscape
       delivered ||= delivered_item_ids
       npc['itemsHeld'].filter_map do |i|
         id = i.is_a?(Hash) ? i['id'] : nil
-        id if id.is_a?(String) && !id.empty? && !delivered.include?(id)
+        i = scenario_held_entry(npc['id'], i)
+        # Server trust S8: a gated entry is not owed while its giveRequires is unmet (unless koDrop)
+        id if id.is_a?(String) && !id.empty? && !delivered.include?(id) && npc_held_item_ko_droppable?(i)
       end
     end
+
+    # The client copy of a gated entry carries `giveRequires: true`, not the spec (review R2 m5); the
+    # gate is read from the scenario's own entry for that NPC.
+    def scenario_held_entry(npc_id, entry)
+      return entry unless entry.is_a?(Hash) && entry['giveRequires'] == true
+
+      record = find_npc_in_scenario(npc_id)
+      (record && Array(record['itemsHeld']).find { |h| h.is_a?(Hash) && h['id'] == entry['id'] }) || entry
+    end
+
+    # Review R2 m3: right after a KO is recorded, the ids of this NPC's gated entries (no koDrop)
+    # whose gate is already met and that have not been delivered. The KO sync answer carries them
+    # so the client drops them without a room reload.
+    def npc_ko_gate_released_ids(npc_id)
+      npc = find_npc_in_scenario(npc_id)
+      return [] unless npc.is_a?(Hash) && npc_ko_record_present?(npc_id) && npc_ko_claimable?(npc_id)
+
+      delivered = delivered_item_ids
+      Array(npc['itemsHeld']).filter_map do |i|
+        next unless i.is_a?(Hash) && i.key?('giveRequires') && i['koDrop'] != true && i['id'].is_a?(String)
+
+        i['id'] if !delivered.include?(i['id']) && npc_give_requires_met?(i)
+      end
+    end
+    public :npc_ko_gate_released_ids
+
+    # Review R3 m2: the released ids of npc_ko_gate_released_ids with the text fields each one has
+    # (a note's text, a file's content), keyed by id. The gate is met, so this shows the player
+    # nothing the entry will not show on the next room load. Built as every item answer is: from a
+    # filtered copy, through item_for_answer. Ids with no text field are left out.
+    def npc_ko_gate_released_fields(npc_id, ids = npc_ko_gate_released_ids(npc_id))
+      npc = find_npc_in_scenario(npc_id)
+      return {} unless npc.is_a?(Hash)
+
+      Array(npc['itemsHeld']).each_with_object({}) do |i, fields|
+        next unless i.is_a?(Hash) && ids.include?(i['id'])
+
+        copy = i.deep_dup
+        filter_requires_and_contents_recursive(copy)
+        found = self.class.released_text_fields(item_for_answer(copy))
+        fields[i['id']] = found if found
+      end
+    end
+    public :npc_ko_gate_released_fields
+
+    # Server trust S8 (SERVER_TRUST_FIX_PLAN.md S8, Personal Quests E-GH): an itemsHeld entry's
+    # `giveRequires` is a ServerEvidence spec that must be met before the NPC hands the item over
+    # (a give or a pickpocket, the npc branch of GamesController#validate_item_collectible). An
+    # entry without the key is ungated. Reads records only.
+    def npc_give_requires_met?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      BreakEscape::ServerEvidence.met?(self, held_item['giveRequires'])
+    end
+    public :npc_give_requires_met?
+
+    # A KO releases a gated entry only once its gate is met, or when the entry says koDrop: true.
+    def npc_held_item_ko_droppable?(held_item)
+      return true unless held_item.is_a?(Hash) && held_item.key?('giveRequires')
+
+      held_item['koDrop'] == true || npc_give_requires_met?(held_item)
+    end
+    public :npc_held_item_ko_droppable?
 
     # The room NPC list with `koDropPending` on each KO'd NPC that still owes items (copies).
     # `only` limits it to those ids: the room action and a door unlock call it again for the NPCs
@@ -2353,11 +2642,13 @@ module BreakEscape
     # Review R2 M1 (FRIENDFACE_PHONE_ITEM_CODE_REVIEW_R2.md): an NPC-sourced room add is a KO drop,
     # or an item the NPC offers, from an NPC the player has met. Also asked of a stored drop
     # when it is picked up, for a save made before the rule.
+    # Server trust S8: an entry with an unmet giveRequires is refused either way, unless koDrop lets a KO
+    # release it.
     def npc_room_drop_allowed?(npc_id, held_item)
-      return true if npc_defeated?(npc_id)
+      return npc_held_item_ko_droppable?(held_item) if npc_defeated?(npc_id)
 
       Array(player_state['encounteredNPCs']).include?(npc_id) &&
-        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type'])
+        held_item.is_a?(Hash) && npc_offers_item?(npc_id, held_item['type']) && npc_give_requires_met?(held_item)
     end
     public :npc_room_drop_allowed?
 
@@ -2696,13 +2987,21 @@ module BreakEscape
           # (access model 4.1). They name roles and NPC ids, nothing secret.
           # dustable, dustHint: a PIN door's opt-in to fingerprint-kit dusting and its hint line
           # (neither is secret), so a door pad that opens before its room loads sees them (pin dust R1 M1).
+          # requiresSample (and, only when it is true, biometricMatchThreshold): a biometric door's S10
+          # flag and its match threshold (neither is secret), so the reader's refusal path and its
+          # threshold match the server's. Non-opted doors keep the client default threshold.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
-          %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint ambientSound ambientVolume
+          %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
              maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint].each do |field|
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
+          end
+          # The threshold travels only with an opted-in lock; every other biometric door keeps the
+          # client's 0.4 default exactly as before S10 (R2 MINOR 1).
+          if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
+            kept_fields['biometricMatchThreshold'] = room_data['biometricMatchThreshold']
           end
           strip_account_only_people!(kept_fields)
           # Second step (S8c): kind and owner only, as authored; and who opened a gated door.
@@ -3300,6 +3599,12 @@ module BreakEscape
       # then a reload) lists the held items still owed, and the client drops them again
       # (npc-sprites.js, npc-hostile.js redropPending). Copy, as above.
       room['npcs'] = with_ko_drop_pending(room['npcs']) if room['npcs'].is_a?(Array)
+
+      # S8 tail: a KO drop writes the item to objects_added, not to the give record above, so a KO'd
+      # native NPC would still list it in itemsHeld after a reload, beside the floor copy. Strip the ids
+      # that already left the NPC (as the cross-room injected body does). Runs after koDropPending, which
+      # already excludes delivered ids. Only removes entries; nothing is added to the payload or the state.
+      strip_delivered_from_ko_npcs!(room)
 
       # Serve a carried object in the carrying NPC's itemsHeld (NPC carried items).
       apply_npc_carry!(room, room_id)
@@ -3977,6 +4282,16 @@ module BreakEscape
     # credential is read, or nil when the route is open (same answers, same order).
     def typed_route_refusal(info, foothold:, from:, from_given:)
       unreachable = { status: :forbidden, body: { success: false, message: 'PC not reachable' } }
+      # S4b R4 m1: a route that could never be honest (an undeclared foothold, a from= that is no
+      # sign-in PC) at a PC the player cannot reach answers as an invented id
+      dishonest = if from_given && from.is_a?(String) then !route_could_be_honest?({ from: from })
+      elsif foothold && !from_given then !route_could_be_honest?({ foothold: foothold })
+      else false
+      end
+      if dishonest && !login_pc_reachable?(info)
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      end
+
       if from_given
         return credential_login_refusal if foothold || !credentials_declared?
 
@@ -4001,7 +4316,10 @@ module BreakEscape
           return { status: :unprocessable_entity,
                    body: { success: false, message: NetworkAccess::REMOTE_BLOCKED, remoteBlocked: true } }
         end
-      elsif NetworkModel.headless?(info[:object]) || !login_pc_reachable?(info)
+      elsif !login_pc_reachable?(info)
+        # S4b R2 N2: at the keyboard, a PC the player cannot reach answers as an invented id
+        return { status: :not_found, body: { success: false, message: 'Sign-in PC not found' } }
+      elsif NetworkModel.headless?(info[:object])
         return unreachable
       elsif host_service_off?(info[:object])
         # Off is off at its own keyboard too (q72): nothing is read, nothing counted
@@ -4721,6 +5039,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no uid_only reason for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no uid_only reason, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock.is_a?(Hash) && lock['lockType'] == 'rfid' && self.class.acl_lock?(lock)
@@ -5266,6 +5586,42 @@ module BreakEscape
       end
     end
 
+    # E-NP: a key lock authored `pickable: false` (a "warded" lock) refuses a lockpick; only
+    # its key opens it. A key lock is lockType 'key' or a locked entry with no lockType. Other
+    # lock types never take a lockpick, so the flag means nothing there.
+    WARDED_REFUSAL_MESSAGE = 'This lock is too fine to pick.'.freeze
+
+    def warded_key_lock?(lock)
+      return false unless lock.is_a?(Hash) && lock['pickable'] == false && lock['locked']
+
+      lock['lockType'].blank? || lock['lockType'] == 'key'
+    end
+
+    # The refusal to send when a lockpick unlock is refused because the lock is warded, else nil.
+    # Judged on the scenario's own data, and only for a lock in force, so an invented id still
+    # answers as any other bad attempt.
+    def warded_lockpick_refusal(target_type, target_id, method)
+      return nil unless method.to_s == 'lockpick'
+
+      lock = target_type.to_s == 'door' ? room_data(target_id) : find_scenario_object(target_id)
+      return nil unless warded_key_lock?(lock)
+      # Review R4 m1 (as pin_cracker_feedback): an object never shown to the player (under a sign-in
+      # PC or profile with no session, behind a locked container, in an unpromoted route room)
+      # answers as an invented id, or a reason here would confirm a guessed id exists
+      if target_type.to_s != 'door'
+        return nil if unlock_scope_refused?(target_id) || object_in_unpromoted_route_room?(target_id)
+
+        located = login_scope_of(target_id)
+        return nil if located && !path_unlocked?(located[:path])
+
+        # R2-m1: nor one in an ordinary locked room the player has not opened (never served)
+        room = located&.[](:room_id)
+        return nil if room.present? && room_data(room).is_a?(Hash) && room_data(room)['locked'] && !room_unlocked?(room)
+      end
+
+      { reason: 'not_pickable', message: lock['wardedMessage'].presence || WARDED_REFUSAL_MESSAGE }
+    end
+
     # Unlock validation
     # card_ids: every card id the client holds, sent for an rfid lock with an access list
     # (access model 4.1); nil when the client sent none.
@@ -5326,7 +5682,8 @@ module BreakEscape
             # Server validates player has lockpick in inventory
             # Lockpick can bypass any key-based lock (the lockType check above
             # has already confirmed this is a key lock)
-            is_valid = has_lockpick_in_inventory?
+            # E-NP: a warded key lock (pickable: false) takes only its key
+            is_valid = !warded_key_lock?(room) && has_lockpick_in_inventory?
             Rails.logger.info "[BreakEscape] Lockpick validation result: #{is_valid}"
             is_valid
           when 'rfid'
@@ -5337,10 +5694,15 @@ module BreakEscape
             is_valid = rfid_lock_passes?(room, card_ids)
             Rails.logger.info "[BreakEscape] rfid validation result: #{is_valid}"
             is_valid
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # The reader decided the match on the client; a room with requiresSample also needs
+            # a reached, matching sample on the server (server trust S10)
+            is_valid = biometric_sample_passes?(room)
+            Rails.logger.info "[BreakEscape] biometric validation result: #{is_valid}"
+            is_valid
+          when 'bluetooth', 'ble'
             # Client validated these - trust it, now that the method is known to
-            # match the door's lockType
-            # (player had fingerprint, had bluetooth device)
+            # match the door's lockType (player had the bluetooth device)
             Rails.logger.info "[BreakEscape] #{method} validation passed (trusted client)"
             true
           when 'pin', 'password'
@@ -5401,6 +5763,15 @@ module BreakEscape
           return true
         end
 
+        # An object in a locked room the player has not opened is refused as an invented id is
+        # (no feedback either: see the controller). A flag-station reward and an NPC unlock open
+        # objects remotely, each under its own server check, so they are not asked (the
+        # flag_reward branch below asks it itself, for an object with no lock in force).
+        if !%w[npc flag_reward].include?(method) && object_room_unreached?(target_id)
+          Rails.logger.warn "[BreakEscape] Refused unlock of #{target_id} (method=#{method}): its room is not open"
+          return false
+        end
+
         # Find object in all rooms - check id, name, or generated client ID, and recurse into
         # nested container contents (a locked archive sitting inside a pc/desktop container).
         object = resolved_object || find_scenario_object(target_id)
@@ -5434,7 +5805,11 @@ module BreakEscape
           # (in practice a flag lock with no requires), so it is checked against
           # the reward and the claimed flag rather than the lockType.
           if method == 'flag_reward'
-            result = !lock_in_force || flag_reward_unlocks_object?(object)
+            # S4b R1 B1: an unlocked object in a locked room the player has not opened is opened
+            # only by a reward that really targets it; otherwise this answered with its contents
+            # and wrote unlockedObjects for any id named (the remote reward in m07 still passes)
+            reward = flag_reward_unlocks_object?(object)
+            result = object_room_unreached?(target_id) ? reward : (!lock_in_force || reward)
             Rails.logger.info "[BreakEscape] Flag reward unlock validation: result=#{result}"
             return result
           end
@@ -5452,13 +5827,18 @@ module BreakEscape
             return result
           when 'lockpick'
             return true unless lock_in_force
-            result = has_lockpick_in_inventory?
+            # E-NP: a warded key lock (pickable: false) takes only its key
+            result = !warded_key_lock?(object) && has_lockpick_in_inventory?
             Rails.logger.info "[BreakEscape] Object lockpick validation result: #{result}"
             return result
           when 'rfid'
             return true unless lock_in_force
             return rfid_lock_passes?(object, card_ids)
-          when 'biometric', 'bluetooth', 'ble'
+          when 'biometric'
+            # As the door branch: requiresSample needs a reached, matching sample (server trust S10)
+            return true unless lock_in_force
+            return biometric_sample_passes?(object)
+          when 'bluetooth', 'ble'
             # Client validated the unlock - trust it, now that the method is
             # known to match the object's lockType
             return true
@@ -5503,6 +5883,8 @@ module BreakEscape
       return nil if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no pin pips for its objects.
       return nil if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no pips, as for an invented id
+      return nil if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return nil unless lock && lock['lockType'] == 'pin' && lock['requires'].present?
@@ -5517,6 +5899,8 @@ module BreakEscape
       return false if target_type != 'door' && unlock_scope_refused?(target_id)
       # Served-but-unearned route room (§3.6): leak no case hint for its objects.
       return false if target_type != 'door' && object_in_unpromoted_route_room?(target_id)
+      # A locked room not yet opened: no case hint, as for an invented id
+      return false if target_type != 'door' && object_room_unreached?(target_id)
 
       lock = target_type == 'door' ? room_data(target_id) : find_scenario_object(target_id)
       return false unless lock && lock['lockType'] == 'password'
@@ -5647,7 +6031,7 @@ module BreakEscape
 
       given = player_state.is_a?(Hash) ? player_state.dig('npc_given_items', npc['id']) : nil
       Array(given).any? { |g| g.is_a?(Hash) && BreakEscape::ItemIdentity.addressed_by?(item, g['type'], g['id'], g['name']) } ||
-        npc_defeated?(npc['id'])
+        (npc_defeated?(npc['id']) && npc_held_item_ko_droppable?(item))
     end
 
     # The scenario copy of every NPC-held container the player can have got: the NPC holds it
@@ -6108,10 +6492,36 @@ module BreakEscape
 
     # Get current objectives state
     def objectives_state
+      state = objectives_state_for_client
       {
-        'objectives' => strip_objective_notes(filter_target_flags(scenario_data['objectives']&.map(&:deep_dup))),
-        'state' => objectives_state_for_client
+        'objectives' => overlay_live_status(
+          strip_objective_notes(filter_target_flags(scenario_data['objectives']&.map(&:deep_dup))), state
+        ),
+        'state' => state
       }
+    end
+
+    # The scenario's authored aim and task status ("active" for every always-open aim) is the
+    # starting status. GET /objectives used to ship it unchanged beside the live state, so a
+    # finished aim still read "active" in the objectives list (ca20 and every episode whose aims
+    # are authored active). Copy the live status over each aim and task the state has settled.
+    def overlay_live_status(objectives, state)
+      return objectives unless objectives.is_a?(Array) && state.is_a?(Hash)
+
+      aim_states = state['aims'].is_a?(Hash) ? state['aims'] : {}
+      task_states = state['tasks'].is_a?(Hash) ? state['tasks'] : {}
+      objectives.each do |aim|
+        next unless aim.is_a?(Hash)
+
+        live = aim_states.dig(aim['aimId'], 'status')
+        aim['status'] = live if live.present?
+        Array(aim['tasks']).each do |task|
+          next unless task.is_a?(Hash)
+
+          t_live = task_states.dig(task['taskId'], 'status')
+          task['status'] = t_live if t_live.present?
+        end
+      end
     end
 
     # Step 2b review R1 (B1): GET /objectives deep_dups each objective straight out of scenario_data,
@@ -7978,6 +8388,52 @@ module BreakEscape
       obj.is_a?(Hash) && obj['id'].present? && second_step_ids.include?(obj['id'].to_s) && !step_object_open?(obj)
     end
 
+    # Server trust S8 (review R2 m2): every key a client reader shows as an item's content (a note's
+    # text, a file's content, their variants). One list drives the strip below, the add answer's
+    # `released` fields and the validator's warning (BreakEscape::ServerEvidence::GATED_TEXT_KEYS).
+    GATED_TEXT_KEYS = BreakEscape::ServerEvidence::GATED_TEXT_KEYS
+
+    # The released fields of a stored copy of a gated item (review R2 M1), or nil when it has none.
+    def self.released_text_fields(stored_item)
+      return nil unless stored_item.is_a?(Hash)
+
+      fields = stored_item.slice(*GATED_TEXT_KEYS)
+      fields.empty? ? nil : fields
+    end
+
+    # Server trust S8 (review R1 m6): an NPC itemsHeld note whose giveRequires is unmet ships without
+    # its text, or a forged client reads what the gate withholds. koDrop entries ship as authored (a
+    # KO releases them, on a holder that can be knocked out). The text comes with the entry once the evidence is on record and the room or
+    # NPC is served again. Copies only: this runs on the filtered client copy.
+    # Review R2 m5: the spec itself never ships; the client copy carries `giveRequires: true` (a
+    # filtered copy is filtered again harmlessly: true is left as it is).
+    # Review R4 m1: koDrop releases an entry only when its holder can be knocked out. A phone NPC, a
+    # koImmune NPC or a headless record never is, so a koDrop flag on one of their entries counts for
+    # nothing here: the client copy loses the flag and the entry is withheld as any gated entry is.
+    def npc_can_be_knocked_out?(holder)
+      holder.is_a?(Hash) && holder['npcType'] != 'phone' && holder['koImmune'] != true
+    end
+
+    def ignore_ko_drop_unless_ko_able!(item, ko_able:)
+      item.delete('koDrop') if !ko_able && item.is_a?(Hash) && item.key?('giveRequires')
+    end
+
+    def strip_gated_item_text!(obj)
+      return unless obj.key?('giveRequires') && obj['giveRequires'] != true
+
+      unmet = obj['koDrop'] != true && !npc_give_requires_met?(obj)
+      withheld = unmet ? GATED_TEXT_KEYS.select { |k| obj.key?(k) } : []
+      withheld.each { |k| obj.delete(k) }
+      obj['textWithheld'] = true unless withheld.empty?
+      # Review R3 m1: a gated container's contents carry their own text, so they stay home too. The
+      # honest open is GET /container (npc_container_released?), once the give has been recorded.
+      if unmet && obj.key?('contents')
+        obj.delete('contents')
+        obj['hasContents'] = true
+      end
+      obj['giveRequires'] = true
+    end
+
     def filter_requires_and_contents_recursive(obj)
       case obj
       when Hash
@@ -7990,6 +8446,7 @@ module BreakEscape
         # Every authored capture secret, at any depth (an object's triggerOnInteract, an NPC's
         # usePayload and eventMappings, a held item's actions): served by GET /capture_secrets
         strip_capture_secrets!(obj)
+        strip_gated_item_text!(obj)
 
         # Remove 'requires' for exploitable lock types (key/pin/password)
         # Keep it for biometric/bluetooth/rfid since they reference collectible items, not answers
@@ -8099,7 +8556,10 @@ module BreakEscape
           filter_requires_and_contents_recursive(n)
         end
         obj['tableItems']&.each { |t| filter_requires_and_contents_recursive(t) }
-        obj['itemsHeld']&.each { |i| filter_requires_and_contents_recursive(i) }
+        obj['itemsHeld']&.each do |i|
+          ignore_ko_drop_unless_ko_able!(i, ko_able: npc_can_be_knocked_out?(obj))
+          filter_requires_and_contents_recursive(i)
+        end
         # Unlocked containers keep their contents in the room payload.
         obj['contents'].each { |c| filter_requires_and_contents_recursive(c) } if obj['contents'].is_a?(Array)
 
@@ -8199,6 +8659,14 @@ module BreakEscape
 
         # `awareness` picks the preset prompt habit when none is authored (MfaModel.prompt_habit)
         record.delete('awareness')
+        # S8 review R3 M1: a held entry ships as a room NPC's does (gate spec out, withheld text
+        # out, lock answers out), by the same filter.
+        if record['itemsHeld'].is_a?(Array)
+          record['itemsHeld'].each do |i|
+            ignore_ko_drop_unless_ko_able!(i, ko_able: false) # a headless record has no body to knock out
+            filter_requires_and_contents_recursive(i)
+          end
+        end
         next unless record.key?('habits')
 
         habits = record['habits']

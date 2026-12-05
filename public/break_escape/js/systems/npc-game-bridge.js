@@ -33,6 +33,15 @@ export function findAllDoorSpritesForRoom(roomId) {
     return doors;
 }
 
+// NPC item entries whose give is awaiting the server (server trust S9 R3 m2: a second ask for the same
+// entry used to add a second copy, then splice the next item by a stale index).
+const _givesInFlight = new WeakSet();
+
+/** True while a give of this NPC entry is awaiting the server (the KO drop leaves such entries alone). */
+export function isGiveInFlight(item) {
+  return !!item && _givesInFlight.has(item);
+}
+
 export class NPCGameBridge {
   constructor() {
     this.actionLog = [];
@@ -222,6 +231,33 @@ export class NPCGameBridge {
     }
 
   /**
+   * The one retry of a refused give (server trust S8): after the KO POSTs in flight
+   * (npc-hostile.js pendingKoSyncs) and one state sync (the hostility record) settle.
+   * @private
+   */
+  async _retryGiveAfterKoSync(tempSprite) {
+    try {
+      const pending = window.npcHostileSystem?.pendingKoSyncs?.() || [];
+      if (pending.length) await Promise.allSettled(pending);
+    } catch (e) { /* nothing pending */ }
+    try {
+      await window.stateSync?.sync?.();
+    } catch (e) { /* the retry still runs */ }
+    // Quiet as well: the bridge's own "Try asking again" is the only alert (review R1 m3).
+    tempSprite._quietRefusal = true;
+    try {
+      return await window.addToInventory(tempSprite);
+    } finally {
+      delete tempSprite._quietRefusal;
+    }
+  }
+
+  /** Instance form of isGiveInFlight, for modules that reach the bridge through window.NPCGameBridge. */
+  isGiveInFlight(item) {
+    return isGiveInFlight(item);
+  }
+
+  /**
    * Give an item from NPC's inventory to the player immediately
    * @param {string} npcId - NPC identifier
    * @param {string} itemType - Type of item to give (optional - gives first if null)
@@ -253,6 +289,9 @@ export class NPCGameBridge {
     if (itemType) {
       // Find the first item matching type and, if provided, selector.
       itemIndex = npc.itemsHeld.findIndex(item => {
+        if (_givesInFlight.has(item)) {
+          return false; // already on its way to the player: a second ask must not hand out a copy
+        }
         if (item.type !== itemType) {
           return false;
         }
@@ -269,13 +308,23 @@ export class NPCGameBridge {
         );
       });
       if (itemIndex === -1) {
+        if (npc.itemsHeld.some(item => _givesInFlight.has(item) && item.type === itemType)) {
+          const result = { success: false, inFlight: true, error: `${itemType} from ${npcId} is already being given` };
+          this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
+          return result;
+        }
         const result = { success: false, error: `NPC ${npcId} doesn't have ${itemType}${itemSelector ? ` (${itemSelector})` : ''}` };
         this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
         return result;
       }
     } else {
-      // Give first item
-      itemIndex = 0;
+      // Give first item that is not already being given
+      itemIndex = npc.itemsHeld.findIndex(item => !_givesInFlight.has(item));
+      if (itemIndex === -1) {
+        const result = { success: false, inFlight: true, error: `Items from ${npcId} are already being given` };
+        this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
+        return result;
+      }
     }
 
     const item = npc.itemsHeld[itemIndex];
@@ -286,6 +335,11 @@ export class NPCGameBridge {
       return result;
     }
 
+    // Mark this entry as in flight until the server has answered (released in the finally below).
+    _givesInFlight.add(item);
+    let notDelivered = false;
+    let redropDone = false;
+    let delivered = false; // set once the server has accepted; a later throw (sound, toast, note) is not a failed give
     try {
       // Create sprite using container pattern
       const tempSprite = {
@@ -299,7 +353,18 @@ export class NPCGameBridge {
       // Await addToInventory so server inventory is confirmed before removing from NPC.
       // This prevents the race condition where validate_unlock is called before the
       // inventory POST /inventory request completes, causing a spurious 422.
-      const addResult = await window.addToInventory(tempSprite);
+      tempSprite._quietRefusal = true;
+      let addResult = await window.addToInventory(tempSprite);
+      delete tempSprite._quietRefusal;
+      // Server trust S8: a give gated on a KO (giveRequires) can reach the server before the KO
+      // record, because damageNPC does not await its KO POST before npc_ko fires the relay knot.
+      // Once refused, wait for every KO POST in flight and one state sync, then ask once more.
+      // A forged give fails twice and learns nothing new.
+      // Only a server refusal of a gated entry is worth a retry (review R1 m2): a network error, a
+      // failure after the server accepted, or an ungated item fails as it always did.
+      if (addResult && !addResult.ok && addResult.reason === 'rejected' && item.giveRequires) {
+        addResult = await this._retryGiveAfterKoSync(tempSprite);
+      }
 
       // Only the NPC still holds this item, so if it did not reach the
       // inventory it must stay with the NPC. Splicing regardless is what made
@@ -310,12 +375,24 @@ export class NPCGameBridge {
       if (!addResult || !addResult.ok) {
         const reason = addResult ? addResult.reason : 'no result';
         console.error(`[NPCGameBridge] ${item.type} from ${npcId} was not added (${reason}) - leaving it with the NPC so it can be given again`);
+        notDelivered = true;
+        // Settle the entry first: after a KO it goes to the floor, and the alert should not tell the
+        // player to ask again for an item that now lies by the body (review R1 n3).
+        let droppedToFloor = false;
+        _givesInFlight.delete(item); // the drop skips an entry whose give is still in flight
+        try { droppedToFloor = (window.npcHostileSystem?.redropAfterRefusedGive?.(npcId, item) || 0) > 0; } catch (e) { /* the entry stays held */ }
+        redropDone = true;
         if (window.gameAlert) {
-          window.gameAlert(`Could not take ${item.name || item.type}. Try asking again.`, 'error', 'Item Not Received');
+          window.gameAlert(droppedToFloor
+            ? `Could not take ${item.name || item.type}. It fell to the floor nearby.`
+            : `Could not take ${item.name || item.type}. Try asking again.`, 'error', 'Item Not Received');
         }
-        return { success: false, error: `${item.name || item.type} was not added (${reason})` };
+        // notDelivered: the player did not get it. A caller that wrote a line claiming the item was
+        // sent (a phone relay: "pushed you a copy") holds that line back (phone-chat-minigame.js).
+        return { success: false, notDelivered: true, error: `${item.name || item.type} was not added (${reason})` };
       }
 
+      delivered = true;
       // Play item pickup sound (same as picking up world items or taking from containers)
       if (window.playUISound) window.playUISound('item');
 
@@ -331,7 +408,12 @@ export class NPCGameBridge {
       }
 
       // Remove from NPC's inventory (after server confirms)
-      npc.itemsHeld.splice(itemIndex, 1);
+      // Find the entry by identity: the list may have changed while the server answered, so an index
+      // captured before the await can point at a different item.
+      const heldAt = npc.itemsHeld.indexOf(item);
+      if (heldAt !== -1) {
+        npc.itemsHeld.splice(heldAt, 1);
+      }
 
       // Emit event to update Ink variables
       if (window.eventDispatcher) {
@@ -342,9 +424,31 @@ export class NPCGameBridge {
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
     } catch (error) {
-      const result = { success: false, error: error.message };
+      notDelivered = !delivered;
+      // A throw after the server accepted but before the splice above (a cosmetic call) would leave the
+      // delivered entry in itemsHeld; remove it here, by identity, so a later KO cannot drop a ghost copy.
+      if (delivered) {
+        try {
+          const at = npc.itemsHeld.indexOf(item);
+          if (at !== -1) npc.itemsHeld.splice(at, 1);
+        } catch (e) { /* npc.itemsHeld is gone with its NPC */ }
+      }
+      const result = { success: delivered, error: error.message };
+      if (delivered) {
+        result.item = item;
+        result.npcId = npcId;
+      } else {
+        result.notDelivered = true;
+      }
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
+    } finally {
+      _givesInFlight.delete(item);
+      // A KO that landed while this give was awaiting the server left the entry out of its drop.
+      // Refused, it goes where the KO puts it: the floor, or it stays with its giver if still gated.
+      if (notDelivered && !redropDone) {
+        try { window.npcHostileSystem?.redropAfterRefusedGive?.(npcId, item); } catch (e) { /* the entry stays held */ }
+      }
     }
   }
 

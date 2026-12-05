@@ -40,6 +40,8 @@ VAR has_keycard = false
 
 Declare only the `has_*` variables you need for your NPC.
 
+A `has_*` that is a scenario global, or that the NPC's ink assigns itself anywhere (`~ has_keycard = false`), belongs to the scenario or the ink and is never synced from `itemsHeld`. Do not add a belt-and-braces assignment after `#give_item`: it switches the mirroring off for that variable.
+
 ## Usage Pattern 1: Immediate Single Item Transfer
 
 **Tag:** `#give_item:type`

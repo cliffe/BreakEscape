@@ -53,7 +53,7 @@ const phoneCloseLocked = noop, phoneEscapeAction = noop, FORCED_CALL_END_CLOSE_M
   confirmEndingBeforeChoice = async () => true, partitionSlowTags = () => ({}),
   classifyPhoneLine = (t, raw) => ({ type: 'npc', text: raw }),
   displayPhoneLine = () => ({}), phoneStepLines = (t) => String(t || '').split('|').filter(Boolean), choiceIndexFromKey = () => -1,
-  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false,
+  whenSessionOverlayClosed = () => Promise.resolve(), isVoicedCall = () => false, threadSpeaks = () => false,
   phoneLineVoice = noop, outcomeLineVoice = noop, stepDeliveries = () => [], voicedCallKnots = () => new Set(),
   callStartKnots = () => new Set(), callHomeKnot = () => 'start', deliveryFromTags = () => null, resolvePhoneApp = () => ({}),
   npcDmFields = () => ({}), profileLaunch = () => ({});

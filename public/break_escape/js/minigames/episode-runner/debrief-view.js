@@ -40,9 +40,9 @@
 // treated as a phish safe, the cost of a false alarm and why both halves matter (buildGenuine).
 // Every string goes in with textContent. The wording never blames the learner.
 
-import { evaluateActionCondition } from '../../utils/global-condition.js';
+import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, deletedNotReportedText } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -203,6 +203,41 @@ function wrongVerdict(answer, msg, profile, scoring = null) {
     }
 }
 
+/**
+ * For the card fold only: the verdict is a string the profile knows and it earned full verdict
+ * points. An unknown verdict string is not treated as right (wrongVerdict's catch says false).
+ */
+function rightVerdictKnown(answer, msg, scoring = null) {
+    if (!isStr(answer?.verdict)) return false;
+    const phish = answer.isPhish === true || (isObj(msg?.truth) && msg.truth.isPhish === true);
+    const kind = kindOf(msg);
+    try {
+        return verdictPoints('awareness', phish, answer.verdict, kind, verdictPointsOverride(msg?.truth, kind, scoring, phish)) >= FULL_VERDICT_POINTS;
+    } catch (e) {
+        return false;
+    }
+}
+
+/**
+ * Per skill, how many of its un-ticked tells sat on an item the learner handled right (the verdict
+ * earned full marks; only the tick was skipped). The weakest-skill line uses it so a correct
+ * "Deny and report" is not described as a miss ("caught 0 of 1", p_ca09 R8).
+ */
+function unnamedOnRightCalls(answers, set, profile, scoring) {
+    const out = {};
+    for (const a of answers) {
+        const msg = messageFor(set, a.id);
+        const truth = isObj(msg?.truth) ? msg.truth : null;
+        if (!truth || !Array.isArray(truth.flags)) continue;
+        if (!isStr(a.verdict) || wrongVerdict(a, msg, profile, scoring)) continue;
+        const picked = new Set(Array.isArray(a.flags) ? a.flags : []);
+        for (const u of flagUnits(truth.flags, truth.flagAlternatives)) {
+            if (!unitAccepts(u).some((m) => picked.has(m))) out[u.note] = (out[u.note] || 0) + 1;
+        }
+    }
+    return out;
+}
+
 function buildCard(answer, msg, set = null, routeName = null, showScore = true) {
     const truth = isObj(msg?.truth) ? msg.truth : { isPhish: false, flags: [] };
     const phish = truth.isPhish === true;
@@ -309,7 +344,7 @@ function buildCard(answer, msg, set = null, routeName = null, showScore = true) 
  * An optional plain-text panel (strings.conceptPanel, strings.voicePanel), or null. `raw` is the
  * panel's value when given (ENG-09b: one entry of a conceptPanel array), else strings[key].
  */
-function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null) {
+function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null, globals = null) {
     const text = typeof raw === 'string' ? raw : (isObj(raw) && typeof raw.text === 'string' ? raw.text : '');
     if (!text.trim()) return null;
     const heading = isObj(raw) && typeof raw.heading === 'string' && raw.heading.trim() ? raw.heading : PANEL_HEADINGS[key];
@@ -319,6 +354,14 @@ function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null) {
     panel.appendChild(el('h3', 'aw-panel-heading', heading));
     for (const para of text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)) {
         panel.appendChild(el('p', 'aw-panel-text', para));
+    }
+    // B3: an entry may carry `lines: [{ condition?, text }]`; each line whose condition holds against the
+    // live globals (a line without one always shows) is one more paragraph in the same panel.
+    if (isObj(raw) && Array.isArray(raw.lines)) {
+        for (const line of raw.lines) {
+            if (!isObj(line) || !isStr(line.text) || !line.text.trim() || !conceptEntryShown(line, globals)) continue;
+            panel.appendChild(el('p', 'aw-panel-text aw-panel-line', line.text.trim()));
+        }
     }
     return panel;
 }
@@ -454,9 +497,11 @@ function conceptEntryShown(entry, globals) {
     return evaluateActionCondition(entry.condition, globals) === true;
 }
 
-export function renderDebrief(container, { result, set, strings = {}, variant = 'full', onFinish,
+export function renderDebrief(container, { result, set, strings: rawStrings = {}, variant = 'full', onFinish,
     reportRoute = null, ruleOfThumb = null, teamSize = null, drillRecap = [], sandboxRecap = [], sandboxTally = null, assistantRecap = [],
     concernRecap = null, showScore = true, readOnly = false, globals = null, folded = false, bandHeadline = null, weakestNudge = null, hostId = null } = {}) {
+    // CA R5 E2: any copy key may be a conditional array of { condition?, text }; resolve it against the live globals first.
+    const strings = resolveCopyStrings(rawStrings, globals);
     const root = el('section', 'aw-debrief');
     const heading = el('h2', 'aw-heading', DEFAULTS.heading);
     heading.tabIndex = -1;
@@ -514,7 +559,10 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         // batch-5 (E17): the counter label follows the set's labels.phishCaughtLabel, as the result
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
-        bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${how.length ? ` (${how.join(', ')})` : ''}`);
+        // deleteCountsAsCaught: false leaves the deletes out of the count; name them so they do not vanish.
+        const noted = deletedNotReportedText(result, set?.scoring);
+        const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
+        bits.push(`${caughtLabel}: ${result.phishCaught} of ${total}${parts ? ` (${parts})` : ''}`);
         // resultCopy.stoppedNotReported (opt-in, {n}): the phish stopped but not reported or checked
         // (the deletes and denies worth fewer marks), so a "5 of 5" headline shows the gap.
         const reportedN = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -556,7 +604,44 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         }
     }
     const cards = el('div', 'aw-cards');
-    for (const a of reviewed) cards.appendChild(buildCard(a, messageFor(set, a.id), set, routeName, showScore));
+    // ca19 m3 (opt-in, strings.debriefCardsFold: true): a card the learner got right keeps its title,
+    // its "You chose ..." line, any "At work, that means" route line and every missed "Look for:" row,
+    // and folds the caught rows, the score and any why-right line into a closed <details>, so a
+    // debrief that already follows the same replies in immediate feedback stays short. A card with a
+    // wrong (or unknown) verdict stays fully open: its consequence and missed signs are the lesson.
+    // Absent, as before.
+    const foldCards = isObj(strings) && strings.debriefCardsFold === true;
+    const foldLabel = isStr(strings?.debriefCardsFoldLabel) && strings.debriefCardsFoldLabel.trim() ? strings.debriefCardsFoldLabel.trim() : 'Why';
+    for (const a of reviewed) {
+        const msg = messageFor(set, a.id);
+        const card = buildCard(a, msg, set, routeName, showScore);
+        if (foldCards && rightVerdictKnown(a, msg, set?.scoring)) {
+            // A right-verdict card is in the debrief only because a sign was missed or the score fell
+            // short, so the missed "Look for:" rows stay open under the verdict; the caught rows, the
+            // score and any "why it was right" line are what fold. Nothing left to fold: no fold.
+            const flagsList = card.querySelector(':scope > .aw-flags');
+            let missedList = null;
+            if (flagsList) {
+                const missed = Array.from(flagsList.children).filter((li) => li.classList.contains('aw-flag-missed'));
+                if (missed.length) {
+                    missedList = el('ul', 'aw-flags');
+                    for (const li of missed) missedList.appendChild(li);
+                    flagsList.before(missedList);
+                }
+                if (!flagsList.children.length) flagsList.remove();
+            }
+            const open = new Set([card.querySelector(':scope > .aw-card-title'), card.querySelector(':scope > .aw-card-verdict'),
+                card.querySelector(':scope > .aw-card-route'), missedList]);
+            const rest = Array.from(card.children).filter((child) => !open.has(child));
+            if (rest.length && !(rest.length === 1 && rest[0].classList.contains('aw-card-score'))) {
+                const fold = el('details', 'aw-card-fold');
+                fold.appendChild(el('summary', 'aw-card-fold-summary', foldLabel));
+                for (const child of rest) fold.appendChild(child);
+                card.appendChild(fold);
+            }
+        }
+        cards.appendChild(card);
+    }
     root.appendChild(cards);
 
     // batch-12 item 3: the "signs most often missed" line only makes sense once the learner named at
@@ -572,14 +657,22 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         const weak = weakestFactor(isObj(result?.perFactor) ? result.perFactor : {});
         if (weak && weak.missed > 0) {
             const ids = Array.isArray(weak.ties) && weak.ties.length ? weak.ties : [weak.id];
-            const counts = `spotted ${weak.caught} of ${weak.caught + weak.missed}`;
+            // Every miss in the weakest skill(s) was a tick skipped on an item whose call was right
+            // (denied and reported, reported the phish): say so, and say "named", not "spotted".
+            const unnamed = unnamedOnRightCalls(answers, set, set?.scoringProfile === 'analyst' ? 'analyst' : 'awareness', set?.scoring);
+            const onlyUnnamed = ids.every((id) => (unnamed[id] || 0) >= (result.perFactor[id]?.missed || 0));
+            const counts = `${onlyUnnamed ? 'named' : 'spotted'} ${weak.caught} of ${weak.caught + weak.missed}`;
             const names = ids.map((id) => skillName(id, set));
             // batch-8: the "tell(s) most often missed" frame is overridable (strings.weakestTell /
             // weakestTells, with {names} and {counts}) for a non-phishing set where "tell" reads as
             // phishing jargon; the skill names themselves already follow set.skillNames. Default unchanged.
             const one = names.length === 1;
             const joined = one ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-            const tmpl = one
+            const tmpl = onlyUnnamed
+                ? (one
+                    ? (isObj(strings) && isStr(strings.weakestUnnamed) ? strings.weakestUnnamed : 'Your call was right, but you did not name this tell: {names} ({counts}).')
+                    : (isObj(strings) && isStr(strings.weakestUnnameds) ? strings.weakestUnnameds : 'Your calls were right, but you did not name these tells: {names} ({counts} each).'))
+                : one
                 ? (isObj(strings) && isStr(strings.weakestTell) ? strings.weakestTell : 'The tell most often missed: {names} ({counts}).')
                 : (isObj(strings) && isStr(strings.weakestTells) ? strings.weakestTells : 'The tells most often missed: {names} ({counts} each).');
             // D227 A1: the folded card's next step for that skill, when the set authors one (set.nudges).
@@ -625,7 +718,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
     // Each list is { situation, chosen?, right?, reason? }; the move line and heading are
     // overridable, and an absent or empty list renders nothing (so defend-only, which runs
     // neither stage, is unaffected). `move` is a template with {chosen}/{right}.
-    const recapSection = (list, { cls, headingKey, headingDefault, moveKey, moveDefault }) => {
+    const recapSection = (list, { cls, headingKey, headingDefault, moveKey, moveDefault, noReason = null }) => {
         const items = Array.isArray(list) ? list.filter((r) => isObj(r) && isStr(r.situation)) : [];
         if (!items.length) return 0;
         const box = el('section', cls);
@@ -640,7 +733,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
             if (isStr(r.chosen) && r.chosen && isStr(r.right) && r.right) {
                 li.appendChild(el('p', `${cls}-move`, moveTmpl.split('{chosen}').join(r.chosen).split('{right}').join(r.right)));
             }
-            if (isStr(r.reason) && r.reason) li.appendChild(el('p', `${cls}-reason`, r.reason));
+            if (isStr(r.reason) && r.reason && !(noReason && isObj(strings) && strings[noReason] === false)) li.appendChild(el('p', `${cls}-reason`, r.reason));
             ul.appendChild(li);
         }
         box.appendChild(ul);
@@ -658,7 +751,9 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
     }
     const sandboxShown = recapSection(sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
-        moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });
+        moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.',
+        // ca19 m3 (opt-in): strings.sandboxRecapReason: false leaves out the "where it led" line the flip already showed.
+        noReason: 'sandboxRecapReason' });
     const assistantShown = recapSection(assistantRecap, {
         cls: 'aw-assistant-recap', headingKey: 'assistantRecapHeading', headingDefault: 'In the assistant window',
         moveKey: 'assistantRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.' });
@@ -672,7 +767,7 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
     // A string or one object draws one panel, exactly as before.
     const conceptRaw = isObj(strings) ? strings.conceptPanel : null;
     const conceptList = Array.isArray(conceptRaw)
-        ? conceptRaw.filter((r) => conceptEntryShown(r, globals)).map((r) => buildPanel(strings, 'conceptPanel', r)).filter(Boolean)
+        ? conceptRaw.filter((r) => conceptEntryShown(r, globals)).map((r) => buildPanel(strings, 'conceptPanel', r, globals)).filter(Boolean)
         : [buildPanel(strings, 'conceptPanel')].filter(Boolean);
     const concept = conceptList.length > 0;
     for (const panel of conceptList) root.appendChild(panel);
@@ -729,7 +824,10 @@ export function renderDebrief(container, { result, set, strings = {}, variant = 
         const finish = el('button', 'aw-button aw-finish', DEFAULTS.finish);
         finish.type = 'button';
         finish.addEventListener('click', () => { if (typeof onFinish === 'function') onFinish(); });
-        root.appendChild(finish);
+        // E2c: the button sits in a sticky footer row so it never ends up below the fold.
+        const finishRow = el('div', 'aw-finish-row');
+        finishRow.appendChild(finish);
+        root.appendChild(finishRow);
     }
     container.appendChild(root);
 

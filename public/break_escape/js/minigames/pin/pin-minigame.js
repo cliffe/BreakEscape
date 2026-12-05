@@ -101,6 +101,8 @@ export class PinMinigame extends MinigameScene {
         this.hasFingerprintKit = params.hasFingerprintKit || false;
         this.dustable = params.dustable === true;
         this.dustHint = typeof params.dustHint === 'string' ? params.dustHint : '';
+        // Authored lockedHint, a plain-text line inside the pad (textContent only)
+        this.lockedHint = typeof params.lockedHint === 'string' ? params.lockedHint.trim() : '';
         this.dustSet = null;
         this.dustPending = false;
         this.dustButtonElement = null;
@@ -176,6 +178,17 @@ export class PinMinigame extends MinigameScene {
         this.createPinInterface();
     }
     
+    /** The authored lockedHint as a plain-text line (textContent) under the title; none when absent. */
+    addLockedHintLine(parent) {
+        if (!this.lockedHint) return null;
+        const el = document.createElement('div');
+        el.className = 'pin-minigame-locked-hint';
+        el.textContent = this.lockedHint;
+        parent.appendChild(el);
+        this.lockedHintElement = el;
+        return el;
+    }
+
     createPinInterface() {
         // Create main interface container
         const interfaceContainer = document.createElement('div');
@@ -189,6 +202,8 @@ export class PinMinigame extends MinigameScene {
             titleElement.textContent = this.params.title.replace(/ -- /g, ' \u2013 ');
             interfaceContainer.appendChild(titleElement);
         }
+
+        this.addLockedHintLine(interfaceContainer);
 
         // Create digital display
         const displayContainer = document.createElement('div');
@@ -941,9 +956,12 @@ export class PinMinigame extends MinigameScene {
         } else {
             // Show temporary failure message
             const remainingAttempts = this.maxAttempts - this.attemptCount;
-            const message = Number.isFinite(remainingAttempts)
+            // An authored wrongPinHint on the keypad (opt-in, its own field; lockedHint is not used here) follows the line, on a line of its own (the message row keeps newlines), so a wrong PIN can point at where codes come from
+            const lk = this.params?.lockable;
+            const hint = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || '';
+            const message = (Number.isFinite(remainingAttempts)
                 ? `Incorrect PIN. ${remainingAttempts} attempt${remainingAttempts > 1 ? 's' : ''} remaining.`
-                : 'Incorrect PIN. Read the cracker\'s lights and try again.';
+                : 'Incorrect PIN. Read the cracker\'s lights and try again.') + (typeof hint === 'string' && hint ? `\n${hint}` : '');
             // Stays until the next key press, so the player can read it while typing again
             this.showPinMessage(message, 'wrong');
         }

@@ -5,6 +5,7 @@
   "scenario_brief": "You're on a training day at Quayholt Insurance. First you play the attacker: research the company, build a look-alike sign-in page from ready-made parts, and send one email carrying its link. Then you swap seats and check the pages that land behind links in a Quayholt inbox. Only the inbox check is scored.",
   "endGoal": "Build the page and send the link, then check the sign-in pages at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -61,6 +62,21 @@
           "title": "Check the sign-in pages",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "see_darren_desk_aim",
+      "title": "See Darren at his desk",
+      "description": "Optional: before the debrief, go and see Darren Price at his workstation. He may ask you something.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_darren_desk",
+          "title": "See Darren at his workstation",
+          "type": "manual",
+          "status": "locked"
         }
       ]
     }
@@ -157,7 +173,7 @@
       {
         "id": "e5_links_inbox",
         "title": "Quayholt sign-in pages",
-        "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Quayholt's own sites all end in .quayholt.example, such as sso.quayholt.example. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "Five pages are open in your browser, each one reached from a link in your Quayholt inbox this morning. For each one, choose Trust (you'd sign in), Report or Delete (you'd close it), then tick what you noticed. Press the address bar, the padlock and the certificate to look closer. Read the site name in the address bar, up to the first single /: the name it ends in is what tells you whether a page is Quayholt's own, so check it before you decide. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
@@ -399,8 +415,8 @@
         "stage": null
       },
       "strings": {
-        "stepAway": "Go and see a colleague at their workstation for a minute. They may ask you something. Your place on the kiosk is saved.",
-        "stepAwayGo": "Check the sign-in page",
+        "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something. Your place on the kiosk is saved.",
+        "stepAwayGo": "See Darren at his desk",
         "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
@@ -417,7 +433,7 @@
         "conceptPanel": [
           {
             "heading": "What the address bar settles",
-            "text": "To a real attacker, the password you captured on the lookalike page is the member of staff's real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
+            "text": "To a real attacker, the password a member of staff types into the lookalike page is their real account, one that reaches claimant data and makes a base for mailbox rules and phishing sent from the inside. Reading the address bar, the check you just practised, is what breaks that chain, because the password is never typed into the copy.\n\nWhen a password is typed into a lookalike page, the real account is taken, and IT spend the day on a forced reset, a mailbox-rule review and a check of which claimant records were reached. A claims account holds health and other special-category data, so under UK GDPR the organisation assesses the breach without undue delay and, where it has to report, tells the ICO within 72 hours; claimants are told where the risk to them is high."
           },
           {
             "heading": "Saying no to the prompt",
@@ -465,7 +481,7 @@
     ],
     "intelFacts": {
       "quayholt_sso_portal": {
-        "text": "Quayholt staff sign in to every system once, through a single sign-on page at quayholt.example. Staff call it the Quayholt SSO.",
+        "text": "Quayholt staff sign in to every system once, through a single sign-on page at sso.quayholt.example. Staff call it the Quayholt SSO.",
         "subject": "hana",
         "source": "blk_sso",
         "provides": [
@@ -681,7 +697,7 @@
                 {
                   "id": "blk_sso",
                   "kind": "p",
-                  "text": "All Quayholt systems use single sign-on. Staff sign in once at the Quayholt SSO on quayholt.example.",
+                  "text": "All Quayholt systems use single sign-on. Staff sign in once at the Quayholt SSO on sso.quayholt.example.",
                   "fact": "quayholt_sso_portal"
                 },
                 {
@@ -1159,6 +1175,24 @@
               "setGlobal": {
                 "kit_ca05_out": true
               }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "unlockTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true",
+              "onceOnly": true,
+              "completeTask": "see_darren_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e5_signin_pages_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca05_done !== true",
+              "onceOnly": true,
+              "skipTask": "see_darren_desk"
             }
           ]
         },
@@ -1232,10 +1266,10 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop'",
               "onceOnly": true,
               "delayMs": 8000,
-              "bark": "Darren, have you just sent me a sign-in link? It's gone to the whole claims team."
+              "bark": "Darren, that sign-in you just approved? A link's gone out from your account to the whole claims team."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_done",
@@ -1337,7 +1371,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_prompt_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'stop' && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice !== 'stop'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {

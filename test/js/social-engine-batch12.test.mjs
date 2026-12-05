@@ -53,7 +53,7 @@ window.gameState = { globalVariables: {} };
 const mod = (rel) => import(pathToFileURL(join(dir, rel)));
 const { InboxTriageMinigame } = await mod('minigames/inbox-triage/inbox-triage-minigame.js');
 const { renderDebrief } = await mod('minigames/episode-runner/debrief-view.js');
-const { caughtHow } = await mod('minigames/inbox-triage/triage-scoring.js');
+const { caughtHow, scoreTriage, deletedNotReportedText } = await mod('minigames/inbox-triage/triage-scoring.js');
 const { verdictVerbOverride } = await mod('minigames/inbox-triage/triage-kinds.js');
 
 let current = null;
@@ -213,4 +213,97 @@ test('item 3: a named flag brings the weakest-skill line back', () => {
         answers: [{ id: 'm1', verdict: 'trust', flags: ['linkCredible'], isPhish: true, score: 0 }] };
     renderDebrief(h, { result, set: dset(), strings: {}, variant: 'full', onFinish() {} });
     assert.ok(h.querySelector('.aw-weakest'), 'the weakest line returns once a flag was named');
+});
+
+// ── p_ca09 R8: a right call with the tick skipped is "not named", not "missed / spotted 0" ──
+const rset = () => ({ id: 'r', messages: [
+    { id: 'm1', kind: 'email', truth: { isPhish: true, flags: ['senderTrust'] } },
+    { id: 'm2', kind: 'email', truth: { isPhish: true, flags: ['linkCredible'] } }],
+    skillNames: { senderTrust: 'Sender address', linkCredible: 'Link' } });
+test('R8: report with no tick reads "named 0 of 1", with the right-call frame', () => {
+    const h = host();
+    const result = { percent: 60, phishTotal: 1, phishCaught: 1, reportCount: 1, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
+    renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
+    const t = h.querySelector('.aw-weakest').textContent;
+    assert.match(t, /Your call was right, but you did not name this tell: Sender address \(named 0 of 1\)/);
+    assert.doesNotMatch(t, /missed|spotted/);
+});
+test('R8: a wrong verdict keeps the "most often missed" frame', () => {
+    const h = host();
+    const result = { percent: 0, phishTotal: 1, phishCaught: 0, reportCount: 0, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'trust', flags: [], isPhish: true, score: 0 }] };
+    renderDebrief(h, { result, set: rset(), strings: {}, variant: 'full', onFinish() {} });
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'The tell most often missed: Sender address (spotted 0 of 1).');
+});
+test('R8: authored weakestUnnamed overrides the frame', () => {
+    const h = host();
+    const result = { percent: 60, phishTotal: 1, phishCaught: 1, reportCount: 1, phishVerified: 0,
+        perFactor: { senderTrust: { caught: 0, missed: 1 } }, flagRecall: { caught: 1, total: 2 },
+        answers: [{ id: 'm1', verdict: 'report', flags: [], isPhish: true, score: 60 }] };
+    renderDebrief(h, { result, set: rset(), strings: { weakestUnnamed: 'Right call. Not named: {names} ({counts}).' }, variant: 'full', onFinish() {} });
+    assert.equal(h.querySelector('.aw-weakest').textContent, 'Right call. Not named: Sender address (named 0 of 1).');
+});
+
+// ── CA fix (item 6): caughtHow must not re-count Deletes the score left out ─────
+test('caughtHow clamps to the residual when deleteCountsAsCaught is off', () => {
+    const answers = [
+        { id: 'a', isPhish: true, verdict: 'report' },
+        { id: 'b', isPhish: true, verdict: 'verify' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const result = { phishTotal: 4, phishCaught: 2, reportCount: 1, phishVerified: 1, answers };
+    assert.deepEqual(caughtHow(result, () => 'email'), ['1 reported', '1 checked by another route']);
+});
+test('caughtHow still shows deleted when Deletes count, and keeps push/call labels', () => {
+    const answers = [
+        { id: 'a', isPhish: true, verdict: 'report' },
+        { id: 'b', isPhish: true, verdict: 'delete' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const kind = (id) => (id === 'b' ? 'push' : 'call');
+    const result = { phishTotal: 3, phishCaught: 3, reportCount: 1, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(result, kind), ['1 reported', '1 turned away', '1 denied']);
+    const plain = { phishTotal: 3, phishCaught: 3, reportCount: 1, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(plain, () => 'email'), ['1 reported', '2 deleted']);
+});
+test('caughtHow clamps a partial residual (one of two deletes counted)', () => {
+    const answers = [
+        { id: 'b', isPhish: true, verdict: 'delete' },
+        { id: 'c', isPhish: true, verdict: 'delete' }
+    ];
+    const result = { phishTotal: 2, phishCaught: 1, reportCount: 0, phishVerified: 0, answers };
+    assert.deepEqual(caughtHow(result, () => 'email'), ['1 deleted']);
+});
+
+// -- CA fix (m2/m3): a real scoreTriage round trip, and the plain "deleted without reporting" fragment --
+const rtMessages = ['a', 'b', 'c', 'd'].map((id) => ({ id, kind: 'email', truth: { isPhish: true, flags: [] } }));
+const rtAnswers = [['a', 'report'], ['b', 'verify'], ['c', 'delete'], ['d', 'delete']].map(([id, verdict]) => ({ id, verdict, flags: [] }));
+// The minigame stores perMessage as the result's answers (inbox-triage-minigame.js, result build).
+const withAnswers = (r) => ({ ...r, answers: r.perMessage });
+test('scoreTriage with deleteCountsAsCaught false feeds caughtHow: headline equals bracket sum', () => {
+    const result = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers, scoring: { deleteCountsAsCaught: false } }));
+    assert.equal(result.phishCaught, 2);
+    const how = caughtHow(result, () => 'email');
+    assert.deepEqual(how, ['1 reported', '1 checked by another route']);
+    assert.equal(how.reduce((n, t) => n + Number.parseInt(t, 10), 0), result.phishCaught);
+    assert.equal(deletedNotReportedText(result, { deleteCountsAsCaught: false }), '2 deleted without reporting');
+    assert.equal(deletedNotReportedText(result, null), '');
+    assert.equal(deletedNotReportedText(result, { deleteCountsAsCaught: true }), '');
+    const counted = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers }));
+    assert.equal(counted.phishCaught, 4);
+    assert.deepEqual(caughtHow(counted, () => 'email'), ['1 reported', '1 checked by another route', '2 deleted']);
+});
+test('debrief summary names the deleted phish when deleteCountsAsCaught is false', () => {
+    const h = host();
+    const set = { ...dset(), messages: rtMessages, scoring: { deleteCountsAsCaught: false } };
+    const result = withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers, scoring: set.scoring }));
+    renderDebrief(h, { result, set, strings: {}, variant: 'full', onFinish() {} });
+    assert.match(h.querySelector('.aw-summary').textContent,
+        /Phish caught: 2 of 4 \(1 reported, 1 checked by another route; 2 deleted without reporting\)/);
+    const h2 = host();
+    renderDebrief(h2, { result: withAnswers(scoreTriage({ messages: rtMessages, answers: rtAnswers })), set: { ...dset(), messages: rtMessages }, strings: {}, variant: 'full', onFinish() {} });
+    assert.doesNotMatch(h2.querySelector('.aw-summary').textContent, /without reporting/);
 });

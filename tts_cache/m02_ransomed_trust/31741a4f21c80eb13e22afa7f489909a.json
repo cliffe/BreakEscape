@@ -1,0 +1,21 @@
+{
+  "key": "31741a4f21c80eb13e22afa7f489909a",
+  "npc": "ghost",
+  "text": "Justify. That's a word for people who think this is an argument they can win on the phone.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:11:46Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/31741a4f21c80eb13e22afa7f489909a.mp3",
+    "clean_md5": "f7bb5a016fdd251182e939f09d219c16",
+    "baked_md5": "33f649e542dfd020e919320d6f83bebd",
+    "baked": "2026-12-05"
+  }
+}

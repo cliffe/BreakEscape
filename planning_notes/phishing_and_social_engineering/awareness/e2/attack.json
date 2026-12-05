@@ -67,8 +67,8 @@
     "pretext_application": { "part": "pretext",
       "text": "I'd like to apply for {vacancy}, which I understand {hiring_manager} is recruiting for. My CV is attached for your review.",
       "slots": [
-        { "id": "vacancy", "type": "reference", "label": "which vacancy" },
-        { "id": "hiring_manager", "type": "name", "label": "the hiring manager" }
+        { "id": "vacancy", "type": "reference", "label": "which vacancy", "stuck": "Tarrowby's own Careers page lists the open roles and the reference each one carries." },
+        { "id": "hiring_manager", "type": "name", "label": "the hiring manager", "stuck": "The 'Our people' page on Tarrowby's site names the manager for each role." }
       ],
       "urgency": "low" },
     "pretext_general": { "part": "pretext",

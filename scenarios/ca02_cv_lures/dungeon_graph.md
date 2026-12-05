@@ -8,20 +8,20 @@ You're on a training day at Tarrowby Logistics. First you play the attacker: res
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Story aims | 4 |
+| Total tasks | 4 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
 | Rooms | 0 |
 | Puzzle graph nodes / edges | 0 / 0 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 5 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode step away → Chidi's blocked CV**
 
 ## How to Read These Diagrams
 
@@ -100,9 +100,14 @@ flowchart TD
 
   aim_red_team_aim{{"Send the application email"}}
   aim_recruitment_inbox_aim{{"Cover the recruitment inbox"}}
+  aim_colleague_cv_aim{{"Chidi's blocked CV"}}
+  aim_debrief_aim{{"Go through the debrief"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_colleague_cv_aim
 
-  class aim_red_team_aim,aim_recruitment_inbox_aim aim
+  class aim_red_team_aim,aim_recruitment_inbox_aim,aim_debrief_aim aim
+  class aim_colleague_cv_aim,story_episode_step_away critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -132,10 +137,15 @@ flowchart TD
 
   aim_red_team_aim{{"Send the application email"}}
   aim_recruitment_inbox_aim{{"Cover the recruitment inbox"}}
+  aim_colleague_cv_aim{{"Chidi's blocked CV"}}
+  aim_debrief_aim{{"Go through the debrief"}}
+  story_episode_step_away>"episode step away"]
   training_room("Training Room")
 
+  story_episode_step_away -.->|unlockAim| aim_colleague_cv_aim
 
-  class aim_red_team_aim,aim_recruitment_inbox_aim aim
+  class aim_red_team_aim,aim_recruitment_inbox_aim,aim_debrief_aim aim
+  class aim_colleague_cv_aim,story_episode_step_away critical
   class training_room room
   class node_start start
 ```

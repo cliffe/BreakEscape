@@ -198,7 +198,7 @@ test('a forced end on the compare screen after the peel records the lift with on
     g.cleanup();
     assert.equal(toasts.length, 1, JSON.stringify(toasts));
     assert.equal(toasts[0][3], 'Print Logged');
-    assert.deepEqual(toasts[0][5], { html: false });
+    assert.deepEqual(toasts[0][5], { html: false, kind: 'feedback' });
     assert.equal(window.gameState.biometricSamples.length, 1);
     g.cleanup(); // cleanup twice must not record twice
     assert.equal(toasts.length, 1);

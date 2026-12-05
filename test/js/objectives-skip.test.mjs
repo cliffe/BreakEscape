@@ -153,3 +153,99 @@ test('the server records the skip; a refusal leaves the task open', async () => 
     assert.equal(m.getTask('david_signoff').status, 'active', 'not shown as skipped if the server did not record it');
     delete globalThis.fetch;
 });
+
+// Toast wording: the "closed" toast is an opt-in (scenario closedToastOnSkip, CA episodes) and
+// only a skipped REQUIRED task triggers it. Everything else keeps the trophy toast and sound.
+const sounds = [];
+const alertCalls = [];
+function withToastSpies(fn) {
+    return async () => {
+        sounds.length = 0; alertCalls.length = 0;
+        window.playUISound = (n) => { if (n === 'objective_complete') sounds.push(n); };
+        const orig = window.gameAlert;
+        window.gameAlert = (msg, kind, title, ms, opts) => { alerts.push(`${title}: ${msg}`); alertCalls.push({ msg, kind, title, opts }); };
+        try { await fn(); } finally {
+            window.gameAlert = orig; delete window.playUISound; delete window.gameScenario; delete window.objectivesPanel;
+        }
+    };
+}
+async function closeIsolateWithSkip(m) {
+    await m.completeTask('ravi_signoff');
+    await m.completeTask('confirm_panel');
+    await m.skipTask('david_signoff');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('isolate').status, 'completed', 'the aim still closes, with a gap');
+}
+
+test('(a) opted-in scenario, required task skipped: "Objective Closed", no trophy, no sound', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    await closeIsolateWithSkip(manager());
+    assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), `no complete toast: ${JSON.stringify(alerts)}`);
+    assert.ok(alerts.some((a) => /^Objective Closed: Authorise Network Isolation \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 2, 'only the two task completions chime, the aim adds none');
+    assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
+}));
+
+test('(a2) opted-in scenario, every task completed: still the trophy toast and sound', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    const m = manager();
+    await m.completeTask('ravi_signoff');
+    await m.completeTask('david_signoff');
+    await m.completeTask('confirm_panel');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 4, 'three task chimes plus the aim chime');
+}));
+
+test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!"', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = {};
+    alerts.length = 0;
+    const m = new ObjectivesManager(dispatcher());
+    m.initialize([{ aimId: 'opt', title: 'Optional Console', status: 'active', order: 0,
+                    tasks: [task('main_a'), task('side_b', { optional: true })] }]);
+    await m.completeTask('main_a');
+    await m.skipTask('side_b');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('opt').status, 'completed');
+    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
+    assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 2, 'one task chime plus the aim chime');
+}));
+
+test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a skip: "Objective Closed"', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    window.gameState = { globalVariables: {}, objectives: null };
+    window.breakEscapeConfig = {};
+    alerts.length = 0;
+    const m = new ObjectivesManager(dispatcher());
+    m.initialize([{ aimId: 'photo', title: 'Team photo', status: 'active', order: 0,
+                    tasks: [task('look', { optional: true })] }]);
+    await m.skipTask('look');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(m.getAim('photo').status, 'completed');
+    assert.ok(alerts.some((a) => /^Objective Closed: Team photo \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 0);
+}));
+
+test('(c) scenario without the opt-in, required task skipped: "Objective Complete!"', withToastSpies(async () => {
+    window.gameScenario = {};
+    await closeIsolateWithSkip(manager());
+    assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
+    assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
+    assert.equal(sounds.length, 3, 'two task chimes plus the aim chime');
+}));
+
+test('(d) phone path: opted-in skip shows "Aim closed: <title>", info style, no sound', withToastSpies(async () => {
+    window.gameScenario = { closedToastOnSkip: true };
+    const folded = [];
+    window.objectivesPanel = { foldToast: (t, msg) => { folded.push([t, msg]); return true; } };
+    await closeIsolateWithSkip(manager());
+    assert.ok(folded.some(([t]) => t === 'Aim closed'), JSON.stringify(folded));
+    const line = alertCalls.find((c) => /Aim closed: Authorise Network Isolation/.test(c.msg));
+    assert.ok(line, JSON.stringify(alertCalls));
+    assert.equal(line.kind, 'info');
+    assert.ok(alertCalls.every((c) => !/🏆/.test(c.msg)), 'no trophy line');
+    assert.equal(sounds.length, 2, 'task chimes only');
+}));

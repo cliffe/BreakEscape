@@ -1,0 +1,13 @@
+{
+  "key": "35894b7d74ee607a59da6f2aa7f484ac",
+  "npc": "patient_bed2",
+  "text": "Can't get me breath right, love. Is it back yet?",
+  "voice": "Sulafat",
+  "style": "Woman in her seventies on ECMO life support. Consistent Lancashire accent -- flat, warm, entirely matter-of-fact about her own situation. Speaks in fragments and only just above a whisper, because the machine is doing the work of her heart and lungs and she has no breath spare for anything decorative.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:13Z"
+}

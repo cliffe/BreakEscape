@@ -521,7 +521,7 @@
         "conceptPanel": [
           {
             "heading": "Where the fakes came from",
-            "text": "The voice and the faces were built from public material, a keynote, a webinar, holiday videos. That's all public, and that's all it takes. You can't reliably spot a fake, so the answer is always to check another way."
+            "text": "The voice and the faces were built from public material, a keynote, a webinar, holiday videos. That's all public, and that's all it takes. You can't reliably spot a fake, so when a message asks you to move money, send data or sign in, check another way."
           },
           {
             "heading": "What it's allowed to do",
@@ -560,7 +560,7 @@
       },
       "assistant": {
         "title": "Brightwell Assist",
-        "intro": "Try each task below, in any order. The window closes once you've checked or sent the draft.",
+        "intro": "Try each task below, in any order. Once you've checked or sent the draft, close the window with the X.",
         "reloadNote": "If you reload, these tasks start again.",
         "outcomeGlobals": {
           "draft": "e13_draft_outcome"
@@ -1201,7 +1201,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Graham, that supplier's replied already, thanking you for the list. Now they want each buyer's direct line."
@@ -1307,7 +1307,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_send_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done",
+              "condition": "value !== '' && value !== 'asked' && value !== 'ring' && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice !== 'ring'",
               "onceOnly": true,
               "delayMs": 8000,
               "setGlobal": {

@@ -358,4 +358,80 @@ test('a config that cannot run shows a plain line and closes with finished false
     scene.requestClose();
     assert.equal(results[0][1].finished, false);
 });
+// ---- B3: Carry on writes the first Run's picks ----------------------------------------------------
+const PICKS = { protection: 'e17_pick_protection', converter: 'e17_pick_converter', signin: 'e17_pick_signin', file: 'e17_pick_file', screen: 'e17_pick_screen' };
+const FRESH = () => ({ e17_pick_protection: '', e17_pick_converter: '', e17_pick_signin: '', e17_pick_file: '', e17_pick_screen: '' });
+const emitted = [];
+window.eventDispatcher = { emit(name, data) { emitted.push([name, data]); } };
+test('Carry on writes the FIRST Run picks to pickGlobals, not the second Run picks', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    emitted.length = 0;
+    const { scene, results } = await open({ pickGlobals: PICKS });
+    setUi(['converter']);                                   // first Run: portal, and the other four slip
+    click('.shd-run');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'a Run alone writes nothing');
+    setUi(['converter', 'screen', 'file']);                 // second Run, changed strip
+    click('.shd-run');
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'nor does the second Run');
+    click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, { e17_pick_protection: 'pause', e17_pick_converter: 'portal', e17_pick_signin: 'hers', e17_pick_file: 'desktop', e17_pick_screen: 'leave' });
+    assert.equal(emitted.filter(([n]) => n.startsWith('global_variable_changed:e17_pick_')).length, 5, 'one change event per pick');
+    assert.deepEqual(results[0][1], { finished: true }, 'closeResult is unchanged');
+    scene.cleanup?.();
+});
+test('a pick already equal is not rewritten', async () => {
+    window.gameState = { globalVariables: { ...FRESH(), e17_pick_protection: 'pause', e17_pick_screen: 'leave' } };
+    emitted.length = 0;
+    const { scene } = await open({ pickGlobals: PICKS });
+    setUi([]);
+    click('.shd-run');
+    setUi(['screen']);
+    click('.shd-run');
+    click('.shd-carry');
+    const names = emitted.filter(([n]) => n.startsWith('global_variable_changed:e17_pick_')).map(([n]) => n.replace('global_variable_changed:', ''));
+    assert.deepEqual(names.sort(), ['e17_pick_converter', 'e17_pick_file', 'e17_pick_signin']);
+    scene.cleanup?.();
+});
+test('X after a Run, or after two, writes no pick', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const a = await open({ pickGlobals: PICKS });
+    setUi(ALL);
+    click('.shd-run');
+    a.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH());
+    const b = await open({ pickGlobals: PICKS });
+    setUi(ALL); click('.shd-run'); pick('screen', 'leave'); click('.shd-run');
+    assert.ok(q('.shd-carry'));
+    b.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH());
+    assert.equal(b.results[0][1].finished, false);
+});
+test('close with X then reopen: Carry on writes the first Run of the later sitting', async () => {
+    window.gameState = { globalVariables: FRESH() };
+    const a = await open({ pickGlobals: PICKS });
+    setUi([]);                                              // careless first Run: nothing held
+    click('.shd-run');
+    a.scene.requestClose();
+    assert.deepEqual(window.gameState.globalVariables, FRESH(), 'X writes nothing');
+    const b = await open({ pickGlobals: PICKS });
+    setUi(ALL);                                             // first Run of the new sitting: everything safe
+    click('.shd-run');
+    pick('screen', 'leave');
+    click('.shd-run');
+    click('.shd-carry');
+    assert.equal(window.gameState.globalVariables.e17_pick_protection, 'keep', 'the pre-X Run is not remembered');
+    assert.equal(window.gameState.globalVariables.e17_pick_converter, 'portal');
+    b.scene.cleanup?.();
+});
+test('no pickGlobals, no writes; an unknown call id or a non-string name is skipped', async () => {
+    window.gameState = { globalVariables: {} };
+    emitted.length = 0;
+    const a = await open();
+    setUi(ALL); click('.shd-run'); pick('screen', 'leave'); click('.shd-run'); click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, {});
+    assert.equal(emitted.filter(([n]) => /e17_pick_|_pick/.test(n)).length, 0);
+    const b = await open({ pickGlobals: { nocall: 'x_pick', screen: 7, file: 'f_pick' } });
+    setUi([]); click('.shd-run'); pick('screen', 'lock'); click('.shd-run'); click('.shd-carry');
+    assert.deepEqual(window.gameState.globalVariables, { f_pick: 'desktop' });
+});
 test('the harness saw no console errors', () => { assert.deepEqual(errors, []); });

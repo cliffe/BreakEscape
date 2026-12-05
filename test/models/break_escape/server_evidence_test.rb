@@ -286,7 +286,7 @@ module BreakEscape
       state = { 'unlockedRooms' => %w[lobby vault], 'encounteredNPCs' => ['guard'] }
       [nil, '', 'vault', 42, {}, [], { 'anyOf' => [] }, { 'anyOf' => 'x' }, { 'bogus' => 'vault' },
        { 'roomUnlocked' => 'vault', 'npcMet' => 'guard' }, { 'roomUnlocked' => [] }, { 'roomUnlocked' => '' },
-       { 'roomUnlocked' => 5 }, { 'roomUnlocked' => ['vault', nil] }, { 'serverGlobal' => 'rival_met_before' },
+       { 'roomUnlocked' => 5 }, { 'roomUnlocked' => ['vault', nil] }, { 'serverGlobal' => 5 },
        { 'serverGlobal' => { 'name' => 'rival_met_before', 'extra' => 1 } }, { 'serverGlobal' => [] },
        [{ 'roomUnlocked' => 'vault' }, { 'bogus' => 1 }], [{ 'roomUnlocked' => 'vault' }, nil]].each do |spec|
         refute met?(state, spec), "#{spec.inspect} must not be met"
@@ -369,6 +369,22 @@ module BreakEscape
       out = check({ 'roomUnlocked' => 'vault' }, scenario: s)
       assert_empty errors(out)
       assert(warnings(out).any? { |m| m.include?('startItemsInInventory') })
+    end
+
+    test 'validate: an rfid keycard identified only by card_id is a free-key warning' do
+      s = SCENARIO.deep_dup
+      s['rooms']['lobby']['objects'].reject! { |o| o['id'] == 'vault_key' }
+      s['rooms']['lobby']['objects'] << { 'type' => 'keycard', 'name' => 'Card', 'card_id' => 'vault_card', 'takeable' => true }
+      s['rooms']['vault']['lockType'] = 'rfid'
+      s['rooms']['vault']['requires'] = 'vault_card'
+      out = check({ 'roomUnlocked' => 'vault' }, scenario: s)
+      assert_empty errors(out)
+      assert(warnings(out).any? { |m| m.include?('takeable in lobby') })
+    end
+
+    test 'item_ids includes card_id and leaves other items unchanged' do
+      assert_equal ['c1'], SE.send(:item_ids, { 'type' => 'keycard', 'card_id' => 'c1' })
+      assert_equal %w[a b], SE.send(:item_ids, { 'id' => 'a', 'key_id' => 'b' })
     end
 
     test 'validate: roomUnlocked on an unlocked room is an ERROR' do
@@ -600,6 +616,77 @@ module BreakEscape
       assert(errors(check({ 'bogus' => 'x' })).first.include?('malformed'))
       out = check([{ 'roomUnlocked' => 'vault' }, { 'anyOf' => [{ 'roomUnlocked' => 'open_room' }, { 'task' => 't_custom' }] }])
       assert_equal 2, errors(out).size
+    end
+
+    # ---- server trust S8: `unlocked`, `ops` and the bare-string serverGlobal ----------------------
+
+    OPS_SCENARIO = SCENARIO.deep_merge(
+      'networks' => { 'lan' => {} },
+      'hosts' => { 'srv' => { 'network' => 'lan', 'services' => [
+        { 'name' => 'web', 'port' => 80,
+          'weaknesses' => [
+            { 'id' => 'creds', 'class' => 'default_creds', 'severity' => 'high',
+              'grants' => { 'session' => { 'account' => 'sam', 'access' => 'user' } } },
+            { 'id' => 'nogrant', 'class' => 'default_creds', 'severity' => 'low' }
+          ],
+          'decoys' => [{ 'id' => 'banner' }] }
+      ] } }
+    ).freeze
+
+    test 'unlocked: a room id reads as roomUnlocked' do
+      refute met?({}, { 'unlocked' => 'vault' })
+      assert met?({ 'unlockedRooms' => %w[lobby vault] }, { 'unlocked' => 'vault' })
+      refute met?({ 'unlockedObjects' => ['vault'] }, { 'unlocked' => 'vault' }), 'an object record does not open a room'
+    end
+
+    test 'unlocked: an object id reads as objectUnlocked' do
+      refute met?({}, { 'unlocked' => 'safe' })
+      assert met?({ 'unlockedObjects' => ['safe'] }, { 'unlocked' => 'safe' })
+      refute met?({ 'unlockedRooms' => %w[lobby safe] }, { 'unlocked' => 'safe' }), 'a room record does not open an object'
+    end
+
+    test 'unlocked: an id with no record is unmet, and a list needs all of them' do
+      refute met?({}, { 'unlocked' => 'nope' }), 'the validator rejects an unknown id; at runtime no record means unmet'
+      assert met?({ 'unlockedRooms' => %w[lobby vault], 'unlockedObjects' => ['safe'] }, { 'unlocked' => %w[vault safe] })
+      refute met?({ 'unlockedRooms' => %w[lobby vault] }, { 'unlocked' => %w[vault safe] })
+    end
+
+    test 'ops: met only once opsUsed holds the finding id' do
+      spec = { 'ops' => 'srv.web.creds' }
+      refute SE.met?(game({}, scenario: OPS_SCENARIO), spec)
+      refute SE.met?(game({ 'opsUsed' => ['srv.web.other'] }, scenario: OPS_SCENARIO), spec)
+      assert SE.met?(game({ 'opsUsed' => ['srv.web.creds'] }, scenario: OPS_SCENARIO), spec)
+      assert SE.met?(game({ 'opsUsed' => ['srv.web.creds'] }, scenario: OPS_SCENARIO), { 'ops' => ['srv.web.creds'] })
+      refute SE.met?(game({ 'opsUsed' => ['srv.web.creds'] }, scenario: OPS_SCENARIO), { 'ops' => %w[srv.web.creds srv.web.nogrant] })
+    end
+
+    test 'serverGlobal: a bare name string is the same as { name }' do
+      assert met?({ 'globalVariables' => { 'tailgated_credit' => true } }, { 'serverGlobal' => 'tailgated_credit' })
+      assert met?({ 'globalVariables' => { 'se_captures' => 2 } }, { 'serverGlobal' => 'se_captures' })
+      refute met?({}, { 'serverGlobal' => 'tailgated_credit' })
+      refute met?({ 'globalVariables' => { 'plain_flag' => true } }, { 'serverGlobal' => 'plain_flag' }), 'a plain global is still never met'
+      assert met?({ 'globalVariables' => { 'tailgated_credit' => true } }, { 'serverGlobal' => ['tailgated_credit'] })
+      refute met?({ 'globalVariables' => { 'tailgated_credit' => true } }, { 'serverGlobal' => ['tailgated_credit', 'plain_flag'] })
+    end
+
+    test 'validate: the bare-string serverGlobal passes for a server-owned global and fails for a plain one' do
+      assert_empty errors(check({ 'serverGlobal' => 'tailgated_credit' }))
+      assert(errors(check({ 'serverGlobal' => 'plain_flag' })).any? { |m| m.include?('not server-owned') })
+    end
+
+    test 'validate: unlocked is checked as a room or an object, an unknown id is an ERROR' do
+      assert_empty errors(check({ 'unlocked' => 'vault' }))
+      assert_empty errors(check({ 'unlocked' => 'safe' }))
+      assert(errors(check({ 'unlocked' => 'open_room' })).any?, 'a room unlocked outright is no evidence')
+      assert(errors(check({ 'unlocked' => 'nope' })).any? { |m| m.include?('no room or object with that id') })
+    end
+
+    test 'validate: ops needs a weakness with grants; unknown and decoy ids are ERRORs' do
+      assert_empty errors(check({ 'ops' => 'srv.web.creds' }, scenario: OPS_SCENARIO))
+      assert(errors(check({ 'ops' => 'srv.web.nogrant' }, scenario: OPS_SCENARIO)).any? { |m| m.include?('no grants') })
+      assert(errors(check({ 'ops' => 'srv.web.banner' }, scenario: OPS_SCENARIO)).any? { |m| m.include?('decoy') })
+      assert(errors(check({ 'ops' => 'srv.web.zzz' }, scenario: OPS_SCENARIO)).any? { |m| m.include?('no ops finding') })
+      assert(errors(check({ 'ops' => 'srv.web.creds' })).any?, 'a scenario with no hosts has no such finding')
     end
   end
 end

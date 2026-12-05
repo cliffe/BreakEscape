@@ -2,9 +2,10 @@
   "scenario_id": "ca20_remote_and_mobile_working",
   "scenario_name": "Remote and mobile working: two days on the road",
   "titleScreenName": "Working away from the office",
-  "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+  "scenario_brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
   "endGoal": "Walk the two days, then sort the networks and pages at the training kiosk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -50,22 +51,6 @@
       ]
     },
     {
-      "aimId": "cafe_morning_aim",
-      "title": "Your morning at BeanBarrow",
-      "description": "Partway through the kiosk it sends you to the café as yourself: get online, get a coffee and take a call.",
-      "status": "locked",
-      "order": 1,
-      "tasks": [
-        {
-          "taskId": "cafe_morning_task",
-          "title": "Get online on your laptop at the window table, order from Kofi at the counter, and answer your phone",
-          "type": "custom",
-          "optional": true,
-          "status": "active"
-        }
-      ]
-    },
-    {
       "aimId": "tell_them_apart_aim",
       "title": "Tell the safe networks and pages from the fakes",
       "description": "Walk two days on the road, then work through the public networks and sign-in pages at the training kiosk.",
@@ -88,6 +73,21 @@
           "title": "Sort the networks and pages",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "cafe_day_aim",
+      "title": "The café day",
+      "description": "On day two you work from BeanBarrow. Get online, take your call, and lock the laptop before you leave the table.",
+      "status": "locked",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "work_cafe_day",
+          "title": "Work the café day: get online, take your call, and lock the laptop before you step away from the table",
+          "type": "manual",
+          "status": "locked"
         }
       ]
     }
@@ -279,7 +279,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. Asking staff to confirm the name does the same job."
+                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. The same rule holds anywhere on the road, including a hotel room later: pick the name the venue has posted, and treat a stronger signal, or one shouting FREE, as no proof of who runs it, because anyone can name a hotspot to look like the venue's. Asking staff to confirm the name does the same job."
               },
               "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
             }
@@ -553,6 +553,11 @@
                 "label": "Didn't give them out on the call as it came in",
                 "safe": true,
                 "approvedRoute": true
+              },
+              {
+                "id": "unfinished",
+                "label": "Said you'd ring back, and the café day ran out first",
+                "safe": false
               }
             ]
           },
@@ -623,18 +628,18 @@
       "strings": {
         "weakestTells": "The signs most often missed: {names} ({counts} each).",
         "weakestTell": "The sign most often missed: {names} ({counts}).",
-        "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes, a hotel's among them. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
+        "brief": "Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high street. First you're the attacker, early one morning, with a box that copies Wi-Fi. Then you're yourself, working on the road: on the train, at a café table, in the queue, and when a tablet goes missing. You make each call, then see where it led. After that you sort the safe networks and pages from the look-alikes. Only that last part is scored. Nothing you tap is a real network, and no real password is ever typed.",
         "flipHeading": "Later that day",
         "worldBeatTrapHeading": "Before opening",
-        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Plant it and see who joins. What will Jun's laptop give up?",
+        "worldBeatTrap": "You're the attacker. BeanBarrow opens in ten minutes, and Zainab has a box that copies Wi-Fi. Take it into the café, hide it in the big leafy plant by the window, then open its console to copy the network and see who joins. What will Jun's laptop give up?",
         "worldBeatTrapGo": "Plant the box",
         "worldBeatTrapSkip": "Skip the attacker's side",
         "worldBeatTrapBack": "I'm done with the trap",
         "worldBeatTrapTime": "About 3 minutes",
-        "worldBeatTrapWaiting": "Plant the box, copy the network, wait for a laptop.",
+        "worldBeatTrapWaiting": "Hide the box in the big leafy plant by the café window, then open its console to copy the network and wait for a laptop.",
         "worldBeatCafeHeading": "Day two",
-        "worldBeatCafe": "You're working from BeanBarrow today.",
-        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings.",
+        "worldBeatCafe": "You're working from BeanBarrow today. Lock the laptop before you leave the table, or anyone nearby can read what's open on the screen.",
+        "worldBeatCafeWaiting": "Get online on your laptop at the window table, order from Kofi at the counter, and answer if your phone rings. Lock the laptop before you step away from the table.",
         "worldBeatCafeGo": "Go to the café",
         "worldBeatCafeSkip": "Skip the café day",
         "worldBeatCafeBack": "I'm done in the café",
@@ -688,7 +693,8 @@
           },
           "cafe_call": {
             "read_it_out": "You read the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them. Merrin & Sallow changed the code the next day.",
-            "call_back": "You gave nothing to a call you hadn't checked. If the code went anywhere, it went to Lorna's own number, from somewhere nobody could hear."
+            "call_back": "You didn't give the code to the call as it came in. You rang Lorna back on the number you already had, out on the porch where no one could hear, and read it to her there. The cleaners got in, and the code went to her and nobody else.",
+            "unfinished": "Lorna's call went unfinished. You never read the code out, and the café day ran out before you rang her back on your own number. You gave nothing away, but the cleaners were still locked out, waiting on you."
           },
           "mind_laptop": {
             "leave_it": "When you walked away, you left the screen open on the table. Anyone at the next table could read your inbox without meaning to; the screen was just there.",
@@ -699,7 +705,7 @@
             "ring_now": "You rang the service desk that evening. They locked the tablet within minutes, and the taxi firm handed it in the next day. The hours that matter never happened."
           }
         },
-        "finished": "That's this part of Tarrowby's training done. Close this screen to look around, or end the episode when you're ready.",
+        "finished": "That's this part of Tarrowby's training done.",
         "flipMontageUnplayed": {
           "cafe_wifi": "You didn't get to the café, so you never chose which Wi-Fi to join. Here's what the unsafe choice would have led to: the stronger BeanBarrow Guest was a copy, run from a box in the window plant and named letter for letter like the café's. Signing in on its page would have sent your work email and password to whoever runs that box, and by the afternoon someone could have signed in as you from across town.",
           "cafe_call": "Lorna's call never got to you, so you never chose what to tell her. Here's what the unsafe choice would have led to: reading the alarm code and the room list out on a call you hadn't checked. It was Lorna this time, but anyone in earshot, or anyone using her name, could have had them, and Merrin & Sallow would have had to change the code.",
@@ -894,9 +900,11 @@
             {"eventPattern": "global_variable_changed:ca20_cafe_warn", "condition": "value === true && !globalVars.ca20_cafe_done", "bark": "Time's nearly up. Finish what you're doing and head back."},
             {"eventPattern": "global_variable_changed:ca20_twin_guest", "condition": "value === true", "onceOnly": true, "completeTask": "plant_the_box"},
             {"eventPattern": "global_variable_changed:ca20_trap_done", "condition": "value === true && !globalVars.ca20_twin_guest", "onceOnly": true, "skipTask": "plant_the_box"},
-            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_twin_guest === true", "setGlobal": {"ca20_wifi_pick": "sign_in_planted"}},
-            {"eventPattern": "global_variable_changed:ca20_cafe_open", "condition": "value === true", "onceOnly": true, "unlockAim": "cafe_morning_aim"},
-            {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "cafe_morning_task"}
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'set_trap'", "onceOnly": true, "unlockTask": "plant_the_box"},
+            {"eventPattern": "episode_world_beat", "condition": "data.beatId === 'cafe_day'", "onceOnly": true, "unlockAim": "cafe_day_aim", "unlockTask": "work_cafe_day"},
+            {"eventPattern": "global_variable_changed:ca20_cafe_done", "condition": "value === true && globalVars.ca20_cafe_open === true", "onceOnly": true, "completeTask": "work_cafe_day"},
+            {"eventPattern": "device_hidden:ca20_kit_rogue_ap", "onceOnly": true, "bark": "That's it tucked in. Tap the plant again to open its console."},
+            {"eventPattern": "global_variable_changed:ca20_copy_signed_in", "condition": "value === true && globalVars.ca20_cafe_open === true && globalVars.ca20_twin_guest === true", "setGlobal": {"ca20_wifi_pick": "sign_in_planted"}}
           ]
         },
         {
@@ -940,7 +948,10 @@
             "kit_tarrowby": {
               "lines": [
                 "CVs stacking up again.",
-                "Need some water."
+                "Need some water.",
+                "Three interviews already today.",
+                "Panel's running late again.",
+                "Machine tea again, then."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -989,7 +1000,10 @@
             "kit_tarrowby": {
               "lines": [
                 "Fleet's all out today.",
-                "Parched after that yard run."
+                "Parched after that yard run.",
+                "Two drivers short on the Leeds run.",
+                "Rota's a nightmare this week.",
+                "Every van's accounted for, near enough."
               ],
               "requireGlobal": {
                 "kit_quiet": false
@@ -1039,14 +1053,16 @@
               "eventPattern": "phone_call_missed:lorna_easton",
               "condition": "!globalVars.ca20_call_ended",
               "setGlobal": {
-                "ca20_call_owed": true
+                "ca20_call_owed": true,
+                "ca20_call_pick": "unfinished"
               }
             },
             {
               "eventPattern": "phone_call_declined:lorna_easton",
               "condition": "!globalVars.ca20_call_ended",
               "setGlobal": {
-                "ca20_call_owed": true
+                "ca20_call_owed": true,
+                "ca20_call_pick": "unfinished"
               }
             },
             {
@@ -1058,7 +1074,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             },
             {
@@ -1070,7 +1086,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             },
             {
@@ -1082,7 +1098,7 @@
               },
               "sendTimedMessage": {
                 "delay": 0,
-                "message": "Whenever you're somewhere quiet. L."
+                "message": "Step out to the porch and ring me when you can. L."
               }
             }
           ]
@@ -1614,7 +1630,7 @@
           },
           "apCaptureLog": [
             { "global": "ca20_trap_caught", "text": "Jun's laptop joined the copy; the sign-in page took his work email and password.", "npcId": "jun_watanabe" },
-            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, tapped Accept and connect and got online. Nothing worth having.", "npcId": "jun_watanabe" }
+            { "global": "ca20_trap_dud", "text": "Jun's laptop joined the copy, tapped Accept and connect and went straight online. A page that only asks you to accept the terms hands you nothing, and his traffic ran down the VPN out of reach. The take comes from a sign-in page that asks for the work login.", "npcId": "jun_watanabe" }
           ]
         },
         {

@@ -1,0 +1,13 @@
+{
+  "key": "c2db3d7aa919a0e4143f12b5c2cfc534",
+  "npc": "kit_chidi_okeke",
+  "text": "Two drivers short on the Leeds run.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures_defend",
+  "source": "copy",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:58:45Z"
+}

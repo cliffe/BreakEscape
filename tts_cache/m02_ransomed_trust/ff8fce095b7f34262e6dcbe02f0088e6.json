@@ -1,0 +1,21 @@
+{
+  "key": "ff8fce095b7f34262e6dcbe02f0088e6",
+  "npc": "ghost",
+  "text": "It does, rather. Although you're the one who keeps picking the phone up.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:13:52Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ff8fce095b7f34262e6dcbe02f0088e6.mp3",
+    "clean_md5": "dce4c9b6150d10597bfbce54f856c95a",
+    "baked_md5": "c5002046f51ff3bb0d82f9019ec12180",
+    "baked": "2026-12-05"
+  }
+}

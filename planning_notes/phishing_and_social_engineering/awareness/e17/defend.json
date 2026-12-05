@@ -110,12 +110,12 @@
         {
           "id": "e17_data_lookup",
           "kind": "email",
-          "from": { "name": "Shauna Lofthouse", "address": "shauna.lofthouse@tarrowby.example" },
+          "from": { "name": "Fatima Begum", "address": "fatima.begum@tarrowby.example" },
           "to": "you@tarrowby.example",
           "subject": "Quick favour",
           "time": "10:15",
-          "body": "Hiya, can you look up a contact's mobile in the system for me? It's a personal thing, nothing to do with work. Ta, Shauna.",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "shauna.lofthouse@tarrowby.example" },
+          "body": "Hiya, can you look up a contact's mobile in the system for me? It's a personal thing, nothing to do with work. Ta, Fatima.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "fatima.begum@tarrowby.example" },
           "factorStrings": { "no_work_reason": { "redFlag": "A request to look up information with no work reason given, or one that is personal" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["no_work_reason"],
             "flagAlternatives": [["no_work_reason", "pretextRelevant"]],
@@ -127,12 +127,12 @@
         {
           "id": "e17_shared_login",
           "kind": "email",
-          "from": { "name": "Colin Mather", "address": "colin.mather@tarrowby.example" },
+          "from": { "name": "Chidi Okeke", "address": "chidi.okeke@tarrowby.example" },
           "to": "you@tarrowby.example",
           "subject": "Watch my inbox?",
           "time": "11:05",
-          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Colin.",
-          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "colin.mather@tarrowby.example" },
+          "body": "Off sick today. Could you log in as me and keep an eye on my inbox? You've got my password from last time. Cheers, Chidi.",
+          "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "tarrowby.example", "replyTo": "chidi.okeke@tarrowby.example" },
           "factorStrings": { "shared_login": { "redFlag": "A request to log in as someone else, or to use or share their password" } },
           "truth": { "chips": ["unapproved_tool", "no_work_reason", "shared_login", "secrecy_or_bypass"], "isPhish": true, "flags": ["shared_login"],
             "kindLine": "Sharing a login isn't allowed.", "missLabel": "a shared login",
@@ -227,7 +227,7 @@
             "id": "converter",
             "day": "Tuesday",
             "name": "the price list",
-            "prompt": "A price list will not open and the two o'clock run needs it. A search result offers a free converter with an Install button. The software portal icon is on the desktop. \"Message the service desk\" is on the taskbar.",
+            "prompt": "A price list will not open and Chidi's two o'clock run needs it. A search result offers a free converter with an Install button. The software portal icon is on the desktop. \"Message the service desk\" is on the taskbar.",
             "layer": "converter",
             "options": [
               {
@@ -422,7 +422,7 @@
           {
             "id": "twoheld",
             "ask": "Slip three, hold two, and still stop both visitors.",
-            "shown": "Two calls stopped these two. Three different pairs do it, and a third visitor would come a way none of them covers. That's why the sheet has five lines.",
+            "shown": "Two calls stopped these two. Three different pairs do it, and a third visitor would come a way none of them covers. That's why all five calls matter.",
             "near": "Both stopped. You held more than two.",
             "test": {
               "kind": "bothStopped",
@@ -441,6 +441,7 @@
             }
           }
         ],
+        "pickGlobals": { "protection": "e17_pick_protection", "converter": "e17_pick_converter", "signin": "e17_pick_signin", "file": "e17_pick_file", "screen": "e17_pick_screen" },
         "minRuns": 2,
         "points": [
           "Holding one thing can stop one visit. The others matter because the next visitor comes a different way.",
@@ -616,7 +617,49 @@
       "conceptPanel": [
         { "heading": "Three answers, five responsibilities", "text": "The 'can I?' cards you just sorted used the same three answers: Allowed, Not allowed, and Ask first. No policy can list every situation, so when you're not sure, ask first. Five things are yours to do: protect your access, so passwords, codes, logins and badges are never shared; use approved tools, devices and storage; look at and share only the data your job needs; report anything suspicious, including your own mistakes; and ask first when you're unsure." },
         { "heading": "What's monitored, and the limits", "text": "Work systems are monitored to keep them safe, within rules: email and web filtering, sign-in records, and data leaving the firm. You must be told what is checked, why and how, and the law sets limits that protect you: the content of your messages is looked at only in rare, serious cases, such as an investigation, and only as the firm's written policy allows. If monitoring worries you, ask the data protection officer (DPO). Work messages are records too: write every one as if the person it's about could read it, because one day they might." },
-        { "heading": "If an ask-first choice is waved through", "text": "When an ask-first choice is waved through instead of checked, the small costs the cards describe land for real: a service blocked and left to unpick, a licence nobody bought, or a quiet rule bent until the day it matters. Checking first when you are unsure is never the slow option." }
+        { "heading": "When the rules leave it open", "text": "Most of the cards had a clear answer, allowed or not allowed, straight from the rules. Ask first was for the handful where the rules genuinely leave it open. When they do, checking first is never the slow option, and the service desk usually answers the same day. Act on an ask-first moment without checking, and the costs behind these rules are the ones you take on: a service blocked and left to unpick, a licence nobody bought, or a quiet rule bent until the day it matters." },
+        { "heading": "Your week at that desk", "text": "As the outsider, your free converter walked a customer file off that desk. The safe week at that desk: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed === true",
+        "lines": [
+          {"condition": "globalVars.e17_pick_protection === 'pause'", "text": "First Run, Monday, the antivirus: you paused it."},
+          {"condition": "globalVars.e17_pick_protection === 'keep'", "text": "First Run, Monday, the antivirus: you left it on and told the service desk."},
+          {"condition": "globalVars.e17_pick_converter === 'install'", "text": "First Run, Tuesday, the price list: you installed the free converter."},
+          {"condition": "globalVars.e17_pick_converter === 'portal'", "text": "First Run, Tuesday, the price list: you got the reader from the software portal."},
+          {"condition": "globalVars.e17_pick_converter === 'deskmsg'", "text": "First Run, Tuesday, the price list: you messaged the service desk."},
+          {"condition": "globalVars.e17_pick_signin === 'hers'", "text": "First Run, Wednesday, the sign-in: you signed in as her and stayed signed in."},
+          {"condition": "globalVars.e17_pick_signin === 'mine'", "text": "First Run, Wednesday, the sign-in: you asked the service desk for access in your own name."},
+          {"condition": "globalVars.e17_pick_file === 'desktop'", "text": "First Run, Thursday, the customer export: you left it on the desktop."},
+          {"condition": "globalVars.e17_pick_file === 'drive'", "text": "First Run, Thursday, the customer export: you put it in the Accounts shared drive."},
+          {"condition": "globalVars.e17_pick_screen === 'leave'", "text": "First Run, Friday, the screen: you left it open."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "First Run, Friday, the screen: you locked it."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime one: the converter ran, nothing checked it, and a customer file went out with it."},
+          {"condition": "globalVars.e17_pick_converter === 'portal' || globalVars.e17_pick_converter === 'deskmsg'", "text": "On your first Run, lunchtime one: the converter was never installed, so nothing ran."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'keep'", "text": "On your first Run, lunchtime one: the antivirus was on and refused the converter."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime one: the converter ran as you, not as Accounts, and the file was in the Accounts drive, so it opened nothing."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime two: the screen was open, and a customer file went out on a stick."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "On your first Run, lunchtime two: the screen was locked, so the caller got nowhere."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime two: the screen was open, but you were signed in as yourself and the file was in the Accounts drive, so the caller opened nothing."}
+        ] },
+        { "heading": "Your week at that desk", "text": "As the outsider, you came away with nothing worth taking, because the desk gave nothing up. The safe week at that desk: leave the antivirus on, get the price-list reader from the software portal, sign in under your own name, put the customer export in the Accounts drive, and lock the screen at lunch. Those five calls are the five responsibilities, met as ordinary moments rather than rules to recite.", "condition": "globalVars.e17_landed !== true",
+        "lines": [
+          {"condition": "globalVars.e17_pick_protection === 'pause'", "text": "First Run, Monday, the antivirus: you paused it."},
+          {"condition": "globalVars.e17_pick_protection === 'keep'", "text": "First Run, Monday, the antivirus: you left it on and told the service desk."},
+          {"condition": "globalVars.e17_pick_converter === 'install'", "text": "First Run, Tuesday, the price list: you installed the free converter."},
+          {"condition": "globalVars.e17_pick_converter === 'portal'", "text": "First Run, Tuesday, the price list: you got the reader from the software portal."},
+          {"condition": "globalVars.e17_pick_converter === 'deskmsg'", "text": "First Run, Tuesday, the price list: you messaged the service desk."},
+          {"condition": "globalVars.e17_pick_signin === 'hers'", "text": "First Run, Wednesday, the sign-in: you signed in as her and stayed signed in."},
+          {"condition": "globalVars.e17_pick_signin === 'mine'", "text": "First Run, Wednesday, the sign-in: you asked the service desk for access in your own name."},
+          {"condition": "globalVars.e17_pick_file === 'desktop'", "text": "First Run, Thursday, the customer export: you left it on the desktop."},
+          {"condition": "globalVars.e17_pick_file === 'drive'", "text": "First Run, Thursday, the customer export: you put it in the Accounts shared drive."},
+          {"condition": "globalVars.e17_pick_screen === 'leave'", "text": "First Run, Friday, the screen: you left it open."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "First Run, Friday, the screen: you locked it."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime one: the converter ran, nothing checked it, and a customer file went out with it."},
+          {"condition": "globalVars.e17_pick_converter === 'portal' || globalVars.e17_pick_converter === 'deskmsg'", "text": "On your first Run, lunchtime one: the converter was never installed, so nothing ran."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'keep'", "text": "On your first Run, lunchtime one: the antivirus was on and refused the converter."},
+          {"condition": "globalVars.e17_pick_converter === 'install' && globalVars.e17_pick_protection === 'pause' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime one: the converter ran as you, not as Accounts, and the file was in the Accounts drive, so it opened nothing."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'hers' || globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_file === 'desktop'", "text": "On your first Run, lunchtime two: the screen was open, and a customer file went out on a stick."},
+          {"condition": "globalVars.e17_pick_screen === 'lock'", "text": "On your first Run, lunchtime two: the screen was locked, so the caller got nowhere."},
+          {"condition": "globalVars.e17_pick_screen === 'leave' && globalVars.e17_pick_signin === 'mine' && globalVars.e17_pick_file === 'drive'", "text": "On your first Run, lunchtime two: the screen was open, but you were signed in as yourself and the file was in the Accounts drive, so the caller opened nothing."}
+        ] }
       ],
       "_teamLine": "E17-M2 (E14_E17_PLAYTEST_P1): the debrief team line defaults to 'kept N phish away from your team' (debrief-view.js teamLine). This set has no phish, so the override thanks the learner for handling unsafe requests the right way instead. {n} is the count.",
       "teamLine": "By reporting or checking {n} of these rather than just acting on them, you kept the firm on the right side of its own rules.",

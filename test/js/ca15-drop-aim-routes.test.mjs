@@ -35,12 +35,37 @@ test('red_stick beat is attack with the attacker labels', { skip }, () => {
     assert.doesNotMatch(JSON.stringify(ep.strings), /red team/i);
 });
 
-test('the new skip mapping is last on Nilesh', { skip }, () => {
+test('the skip mapping keeps its place; the debrief_aim mappings and the debrief skip come after it on Nilesh', { skip }, () => {
     const n = npcsOf(scenario).find((x) => x.id === 'nilesh_solanki').eventMappings;
-    const last = n[n.length - 1];
-    assert.equal(last.eventPattern, 'global_variable_changed:ca15_drop_done');
-    assert.deepEqual(last.skipTask, tasks);
-    assert.match(last.condition, /!globalVars\.ca15_drop_given/);
+    const [unlock, done, debriefSkip, finishSkip] = n.slice(-4);
+    assert.equal(unlock.eventPattern, 'global_variable_changed:episode_e15_shadow_it_defend_complete');
+    assert.equal(unlock.unlockAim, 'debrief_aim');
+    assert.equal(done.completeTask, 'go_through_debrief');
+    // appended last (the server keys eventMappings by index): skips the drop tasks once the debrief stage is reached
+    assert.equal(debriefSkip.eventPattern, 'global_variable_changed:episode_e15_shadow_it_state');
+    assert.equal(debriefSkip.condition, "data.value.stage === 'debrief'");
+    // the engine evaluates only &&-joined terms, so the Finish/reload route is its own row
+    assert.equal(finishSkip.condition, "data.value.done.includes('debrief')");
+    assert.equal(finishSkip.onceOnly, true);
+    assert.deepEqual(finishSkip.skipTask, tasks);
+    assert.equal(debriefSkip.onceOnly, true);
+    assert.deepEqual(debriefSkip.skipTask, tasks);
+    const skipMap = n[n.length - 5];
+    assert.equal(skipMap.eventPattern, 'global_variable_changed:ca15_drop_done');
+    assert.deepEqual(skipMap.skipTask, tasks);
+    assert.match(skipMap.condition, /!globalVars\.ca15_drop_given/);
+});
+
+test('drop-skipped path: entering the debrief stage (before Finish) skips both drop tasks, so debrief_aim is the only open aim', { skip }, async () => {
+    const sim = await makeSim(scenario);
+    // the player never went to Nilesh: both drop tasks are still open when the debrief stage is reached
+    assert.deepEqual(sim.open().sort(), [...tasks].sort());
+    await sim.set('episode_e15_shadow_it_state', { stage: 'debrief', done: ['defend'] });
+    assert.deepEqual(tasks.map((t) => sim.status(t)), ['skipped', 'skipped']);
+    assert.deepEqual(sim.open(), [], 'no drop task left to out-rank the debrief aim');
+    const late = await makeSim(scenario);
+    await late.set('episode_e15_shadow_it_state', { done: ['debrief'] });
+    assert.deepEqual(tasks.map((t) => late.status(t)), ['skipped', 'skipped'], 'Finish or reload without the stage still skips');
 });
 
 const dropEvent = (s) => s.fire('item_dropped:ca15_red_stick', { roomId: 'open_plan' });

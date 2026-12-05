@@ -22,7 +22,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/lab_physical_pentest';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { dev: 'dev', debrief: 'ruth_debrief', ruth: 'ruth', phone: 'ruth_phone' };
+const FILES = { dev: 'dev', debrief: 'ruth_debrief', ruth: 'ruth', phone: 'ruth_phone', len: 'len' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

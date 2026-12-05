@@ -1,0 +1,20 @@
+{"steps":[
+{"note":"S9 review M1+M2 (recheck): Relay is KO'd, HaX holds the card (has_keycard true, as it does while the give is in flight). Straight after the relay the hub does not offer the re-ask; reopening WITHOUT a knot (as the engine does) keeps it hidden while the synced relay_card_sent latch is set. The room_entered mapping clears the latch (set by hand here); the re-ask then returns, and sending sets the latch again. It stays hidden once the pickup global lands, and when HaX holds nothing."},
+{"set":{"briefing_played":true,"guard_admitted":true,"vance_met":true,"vance_spoken":true,"greeted":true,"operative_relay_defeated":true,"has_keycard":true,"relay_card_received":false,"relay_card_sent":false}},
+{"talk":"phone","knot":"on_relay_ko_card","picks":["Where do I stand"]},
+{"said":["pushed you a copy"],"notSaid":["[choice] Relay's card never reached my kit"]},
+{"expect":{"relay_card_sent":true}},
+{"talk":"phone","picks":["Where do I stand"]},
+{"notSaid":["[choice] Relay's card never reached my kit"]},
+{"set":{"relay_card_sent":false}},
+{"talk":"phone","picks":["never reached my kit"]},
+{"said":["[choice] Relay's card never reached my kit","Sending the copy again"]},
+{"expect":{"relay_card_sent":true}},
+{"set":{"relay_card_received":true,"relay_card_sent":false}},
+{"talk":"phone","picks":["Where do I stand"]},
+{"notSaid":["[choice] Relay's card never reached my kit"]},
+{"set":{"has_keycard":false,"relay_card_received":false}},
+{"talk":"phone","picks":["Where do I stand"]},
+{"notSaid":["[choice] Relay's card never reached my kit"]},
+{"maxRun":9}
+]}

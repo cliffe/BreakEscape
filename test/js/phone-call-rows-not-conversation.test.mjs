@@ -96,6 +96,7 @@ async function openWith(history) {
         params: {}, gameState: { isActive: true }, phoneId: 'player_phone',
         npcManager: { getNPC: () => npc }, inkEngine: {},
         ui: { showConversation() {}, addMessages() {}, showNotification() {} },
+        _drawOpenedHistory(h) { mg.ui.addMessages(h, {}); mg.history.markAllRead(); },
         _refreshCallButton() {}, _beginSocialRun() {}, _showRestoredThread() {}, saveStoryState() {},
         continueStory() { seen.continued += 1; },
     };

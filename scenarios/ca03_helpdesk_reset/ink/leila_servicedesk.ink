@@ -99,7 +99,7 @@ Of course, I'll wait. # lookup:team\|Which team are you in?
 -> team_menu
 
 === team_menu ===
-+ [One second…]
++ [One second… (open the research pages)]
     -> hold_team
 + { pretext_team_name != "" } [I'm in {pretext_team_name}.]
     -> say_team
@@ -127,7 +127,7 @@ Your own manager? Go on, I'll wait. # lookup:manager\|Who's your line manager?
 -> manager_menu
 
 === manager_menu ===
-+ [One second…]
++ [One second… (open the research pages)]
     -> hold_manager
 + { pretext_manager_name != "" } [My manager's {pretext_manager_name}, she'll vouch for me.]
     -> say_manager
@@ -155,7 +155,7 @@ No rush, I'll wait. # lookup:staffId\|And your staff reference?
 -> staff_menu
 
 === staff_menu ===
-+ [One second…]
++ [One second… (open the research pages)]
     -> hold_staff
 + { pretext_staffId_name != "" } [My staff reference is {pretext_staffId_name}.]
     -> say_staff

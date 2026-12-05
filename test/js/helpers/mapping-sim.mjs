@@ -2,7 +2,7 @@
 // replay the globals and events a kiosk run writes and read back task states. It covers the
 // mapping features the Look-up routes use: pattern match, onceOnly, conditions made of
 // value / data.* / globalVars.* terms joined by &&, setGlobal (which re-fires
-// global_variable_changed), completeTask and skipTask. Anything else in a condition throws.
+// global_variable_changed), completeTask, skipTask, unlockAim and unlockTask. Anything else in a condition throws.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -44,7 +44,9 @@ function term(t, ctx) {
         for (const p of parts.slice(1)) v = v == null ? undefined : v[p];
         return v;
     };
-    let m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
+    let m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)\.includes\('([^']*)'\)$/);
+    if (m) { const v = read(m[1]); return Array.isArray(v) || typeof v === 'string' ? v.includes(m[2]) : false; }
+    m = t.match(/^!\s*((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !read(m[1]);
     m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)$/);
     if (m) return !!read(m[1]);
@@ -52,6 +54,11 @@ function term(t, ctx) {
     if (m) {
         const rhs = /^(?:data|globalVars)\./.test(m[3].trim()) ? read(m[3].trim()) : lit(m[3]);
         return m[2] === '===' ? read(m[1]) === rhs : read(m[1]) !== rhs;
+    }
+    m = t.match(/^((?:value|data|globalVars)(?:\.\w+)*)\s*(>=|<=|>|<)\s*(-?\d+(?:\.\d+)?)$/);
+    if (m) {
+        const l = Number(read(m[1])), r = Number(m[3]);
+        return m[2] === '>=' ? l >= r : m[2] === '<=' ? l <= r : m[2] === '>' ? l > r : l < r;
     }
     throw new Error(`mapping-sim: unsupported condition term "${t}"`);
 }
@@ -105,6 +112,9 @@ export async function makeSim(scenario) {
                     if (m.onceOnly || m.once) used.add(id);
                     sim.fired.push(id);
                     for (const [k, v] of Object.entries(m.setGlobal || {})) await sim.set(k, v);
+                    // The engine reveals the task before the aim (npc-manager), so the aim is not announced twice.
+                    for (const t of [].concat(m.unlockTask || [])) mgr.unlockTask(t);
+                    for (const a of [].concat(m.unlockAim || [])) mgr.unlockAim(a);
                     for (const t of [].concat(m.completeTask || [])) await mgr.completeTask(t);
                     for (const t of [].concat(m.skipTask || [])) await mgr.skipTask(t);
                 }

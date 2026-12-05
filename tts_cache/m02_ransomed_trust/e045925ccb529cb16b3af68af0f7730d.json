@@ -1,0 +1,21 @@
+{
+  "key": "e045925ccb529cb16b3af68af0f7730d",
+  "npc": "ghost",
+  "text": "You've already been in the ward store. Eight hours to the wards with those keys.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:10:21Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e045925ccb529cb16b3af68af0f7730d.mp3",
+    "clean_md5": "ed6040bd63472177f4c2fdb201ed7360",
+    "baked_md5": "0dc9399823df147812099e3bb5345baa",
+    "baked": "2026-12-05"
+  }
+}

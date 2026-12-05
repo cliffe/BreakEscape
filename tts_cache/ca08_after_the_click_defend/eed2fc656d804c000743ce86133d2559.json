@@ -1,0 +1,14 @@
+{
+  "key": "eed2fc656d804c000743ce86133d2559",
+  "npc": "kit_darren_price",
+  "text": "Lovely. Monday it is.",
+  "delivery": "relieved",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click_defend",
+  "source": "generate",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T05:33:30Z"
+}

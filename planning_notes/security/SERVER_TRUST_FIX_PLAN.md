@@ -601,6 +601,22 @@ player: 403.
 
 **Live proof:** with S9.
 
+**Known engine gap (S8 client follow-ups R2, m5; 4 Dec 2026).** A gated `#give_item` shows its line only after the
+server answers when it sits in a choice reply or an event knot (the phone's `giveItem` path waits for the answer and
+holds the line back on a refusal). A gated tag in a knot's leading output can instead run as a preloaded opening
+(`_presentOutput(tagsApplied: false)`, the preload `deferredTags`) or a hub's leading output, where the engine types the
+line before the server answers, so a refusal leaves "Here it is" on screen with no item. No shipped knot does this. The
+fix would make those two paths run per-line gated tags and re-order typing; not built. Guard instead: the validator
+(`npc_gated_give_knot_issues` in scripts/validate_scenario.rb, next to the S8 `giveRequires` block) warns on a gated
+`#give_item` in the leading output of (a) the start knot or a knot it diverts into, unless an eventMapping targets that
+knot, (b) any knot that owns choices of its own (a reopen after a global changes re-runs it, with the line typed before
+the server answers), or (c) a top-level eventMapping `targetKnot` knot when neither the start knot nor the knots it
+diverts into show text first (the preload can land on the event knot). Shipped m03 to m06 relay knots own no choices and
+sit behind a visible opening, so they stay quiet. Parser limits: only the first divert on a line is followed, stitches
+count as their parent knot, and `sendTimedMessage.targetKnot` knots are not treated as event knots. The check also runs
+for person NPCs, but the line-hold it reasons about is phone-only; person-chat behaviour on a refused gated give is
+unchecked. Build the engine fix only if a mission needs it.
+
 ### S9. Opt in m03 to m06 relays. Sonnet.
 
 Holder ids differ by mission; put the key on the right NPC's itemsHeld.
@@ -682,6 +698,18 @@ sent in the unlock POST body by `notifyServerUnlock` (`biometricSamples: [sample
 added to an engine module, add it to each JS test harness copy list. **Live proof:** a Haiku run of the m09
 cabinet (dust the stamp in restricted_stacks, reload, reach the cage, open plan_cabinet).
 
+### Gap D after the lockless door reach gate (4 Dec 2026)
+
+Branch `be0/lockless-door-gate` closes the single forged POST: `Game#lockless_door_unreachable?` refuses a door
+with no lock (422 `not_reachable`, writes nothing) unless the player has reached that room or a room next to it, or
+a met NPC opens it under its own permission. What remains of gap D is graph reach, not physical reach (R1 review m1):
+a forger can chain POSTs one hop at a time across the lockless component next to any reached room without walking.
+That matches what an honest walker could reach, except for lockless rooms whose only barrier is a client-side gate,
+which stay served to a forger standing next to them (best effort under the cheat policy): `test_side_door_gate` and
+`test_side_door_gate_east_start` east_room (openFor opener), one-way gates `eh_lodge` lodge_porch,
+`test_one_way_door` porch, `test_resume_foyer` quay, and `test_needs_open_room` pantry. No campaign mission (m01-m10)
+has a lockless gated room; eh_lodge's porch is the one game scenario affected. S11 below stays the optional full fix.
+
 ### S11. Door reachability (optional). Opus 5.5.
 
 **Decision.** Refuse a door unlock when none of the room's connected rooms is `player_reached_room?`. This closes
@@ -703,6 +731,9 @@ again", not an error.
 NPC door from a reached neighbour: 200; another player: 403. **Live proof:** sis01, sis02 and lab playtests with the
 flag on. After S11 is on in a mission, the section 3 room rule could accept unlocked rooms there; leave that to a
 later plan.
+
+S4b's unreached-room guard covers only `locked: true` rooms. Where `serverChecks.doorReach` is on, widen it to
+`!room_reached_durably?` for that mission only; never globally.
 
 ### S12. `grantRequires` on declared grants (optional). Sonnet.
 

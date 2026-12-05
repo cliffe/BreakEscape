@@ -1,0 +1,13 @@
+{
+  "key": "b80f8549d525f07f82c5d58e2161da54",
+  "npc": "kit_fatima_begum",
+  "text": "Machine tea again, then.",
+  "voice": "Vindemiatrix",
+  "style": "Tarrowby's recruitment lead and owner of the recruitment inbox, in her 30s, friendly and organised. Speak with a consistent Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca15_shadow_it",
+  "source": "copy",
+  "generated": "2026-12-04",
+  "recorded_at": "2026-12-04T23:57:43Z"
+}

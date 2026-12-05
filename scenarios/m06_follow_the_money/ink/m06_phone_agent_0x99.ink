@@ -28,11 +28,11 @@
 VAR password_hint_given = false
 VAR blockchain_hint_given = false
 VAR first_contact = true
-// Same-conversation latches for the relayed copies (the synced globals come
-// from the pickup mappings and may land a moment after the give).
-VAR relay_wordlist_sent = false
-VAR relay_cto_badge_sent = false
-VAR relay_exec_badge_sent = false
+// Server trust S9: the engine sets has_<item type> true while HaX still holds an item of that type
+// (phone-chat-conversation.js syncItemsToInk), so the relay choices retire as soon as the give lands, and stay on
+// offer when the server refused it. (The old relay_*_sent latches were set before the give and blocked a re-ask.)
+VAR has_keycard = false
+VAR has_text_file = false
 VAR fund_hint_level = 0     // PASS 4 fix 1: graded nudges for the slot puzzle
 
 // External variables
@@ -173,7 +173,7 @@ Everything after that is joining up the cells' money.
 + {fund_debrief_available and not reacted_fund} [I've found The Architect's Fund.]
     #place_call:on_architects_fund_discovered
     -> DONE
-+ {(irina_ko or irina_taken) and found_architects_fund and not irina_exec_badge_given and not relay_exec_badge_sent} [I need the executive badge she signed out.]
++ {(irina_ko or irina_taken) and found_architects_fund and not irina_exec_badge_given and has_keycard} [I need the executive badge she signed out.]
     -> relay_exec_badge
 
 // PASS 4 fix 1: sticky, graded nudges for the custody-console puzzle.
@@ -191,9 +191,9 @@ Everything after that is joining up the cells' money.
     -> on_password_lists_found
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
-+ {(irina_ko or irina_taken) and not irina_badge_obtained and not irina_badge_cloned and not relay_cto_badge_sent} [I need her office badge.]
++ {(irina_ko or irina_taken) and not irina_badge_obtained and not irina_badge_cloned and has_keycard} [I need her office badge.]
     -> relay_cto_badge
-+ {(irina_ko or irina_taken) and not found_password_lists and not relay_wordlist_sent} [Send me Volkova's wordlist.]
++ {(irina_ko or irina_taken) and not found_password_lists and has_text_file} [Send me Volkova's wordlist.]
     -> relay_wordlist
 
 // Field guides (Pass 5 minor): one choice, offered while any guide the player
@@ -548,22 +548,36 @@ That's the vault account, and the recovery keys are in your kit.
 // her items drop beside her; the hub offers copies on request.
 
 === relay_wordlist ===
-~ relay_wordlist_sent = true
+{not has_text_file:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:text_file:relayed_password_dictionary
 Pulled off her workstation. Sent.
--> hub
+-> relay_done
 
 === relay_cto_badge ===
-~ relay_cto_badge_sent = true
+{irina_badge_obtained or irina_badge_cloned or not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:keycard:relayed_cto_badge
 Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
--> hub
+-> relay_done
 
 === relay_exec_badge ===
-~ relay_exec_badge_sent = true
+{irina_exec_badge_given or not has_keycard:
+    I've nothing left to send. It's all in your kit.
+    -> relay_done
+}
 #give_item:keycard:relayed_executive_badge
 Rebuilt from the reader logs. Sent. The wing's east of the data centre.
--> hub
+-> relay_done
+
+=== relay_done ===
++ [Thanks.]
+    #exit_conversation
+    -> hub
 
 // npc_ko:satoshi_nakamoto. The asset decision comes to the player by phone.
 === on_satoshi_ko ===

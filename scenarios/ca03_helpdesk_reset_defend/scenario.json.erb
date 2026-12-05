@@ -93,8 +93,18 @@
           "vish_callback_pressure",
           "borrowed_authority",
           "secrecy_or_bypass",
-          "unrequested_mfa_push"
+          "unrequested_mfa_push",
+          "remote_access_request"
         ],
+        "flagChips": {
+          "remote_access_request": "A caller wants me to install software or allow a remote session"
+        },
+        "skillNames": {
+          "remote_access_request": "Remote-access asks"
+        },
+        "tellStrings": {
+          "remote_access_request": "A cold caller who needs software installed or a remote session approved is asking for control of the machine. Real support and suppliers arrange that through a channel you already have, not on a call that cannot wait."
+        },
         "outcome": {
           "setGlobalPrefix": "episode_e3_helpdesk_reset_defend_defend_",
           "passPercent": 0,
@@ -188,15 +198,15 @@
             ],
             "transcript": [
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport."
               },
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten."
               },
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must."
               }
             ],
@@ -325,7 +335,9 @@
             "claims": [],
             "tells": [
               "vish_callback_pressure",
-              "borrowed_authority"
+              "borrowed_authority",
+              "secrecy_or_bypass",
+              "remote_access_request"
             ],
             "transcript": [
               {
@@ -344,7 +356,9 @@
             "notes": {
               "perFlagNote": {
                 "vish_callback_pressure": "He talks you off ringing the supplier back on the number you hold on file: he's 'on site' and the 'window closes at ten'. A callback on a number you already hold is the check.",
-                "borrowed_authority": "'Your IT manager asked us' is there to push you past that check."
+                "borrowed_authority": "'Your IT manager asked us' is there to push you past that check.",
+                "secrecy_or_bypass": "'You don't need to raise a ticket' pushes you past the normal route; the ticket and the supplier-contact check are exactly what catch a cold call like this.",
+                "remote_access_request": "Installing the tool or approving the session hands the caller remote control of a Quayholt system, which is the whole point of the call. A real supplier books maintenance through your supplier contact, not a cold call that needs doing in the next few minutes."
               },
               "ifTrusted": "Installing the tool or approving the session hands the caller remote control of a Quayholt system. Genuine support and suppliers never need a cold-call remote session or a one-time code to do their job.",
               "reportReply": "Thanks. We rang the supplier back on the number on file and they had made no such call, and there's no fault on that server. Nothing was installed."
@@ -385,6 +399,8 @@
         "noBlameLine": "These callers rehearse sounding right, and a service desk that tries to help them is doing its job under pressure. A miss just shows which call to slow down next time.",
         "noBlameLineCritical": "This was built to catch you when you're under pressure. The points only show where to look next time.",
         "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
+        "weakestUnnamed": "On a call you handled right, a tell still slipped past: {names} ({counts}).",
+        "weakestUnnameds": "On calls you handled right, some tells still slipped past: {names} ({counts} each).",
         "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "defendIntro": "You're in Leila's seat. Three calls are waiting and a sign-in prompt from overnight is still on your phone. Take them one at a time.",
         "conceptPanel": [

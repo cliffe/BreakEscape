@@ -332,6 +332,12 @@ export default class PhoneChatConversation {
         }
     }
 
+    /** Names of the has_<item> VARs the story declares. */
+    _declaredHasVars(story) {
+        const defaults = story?.variablesState?._defaultGlobalVariables;
+        return defaults ? Array.from(defaults.keys()).filter(n => n.startsWith('has_')) : [];
+    }
+
     /**
      * Sync NPC's held items to Ink variables
      * Sets has_<type> based on itemsHeld array
@@ -341,6 +347,7 @@ export default class PhoneChatConversation {
         if (!this.engine || !this.engine.story) return;
         
         const npc = this.npcManager.getNPC(this.npcId);
+        // A contact with no itemsHeld holds nothing to mirror: leave every has_* as the ink has it
         if (!npc || !npc.itemsHeld) return;
         
         const varState = this.engine.story.variablesState;
@@ -356,19 +363,35 @@ export default class PhoneChatConversation {
         const declaredVars = Array.from(varState._defaultGlobalVariables.keys());
         const hasItemVars = declaredVars.filter(varName => varName.startsWith('has_'));
         
-        // Sync all has_* variables - set to true if NPC has item, false if not
-        hasItemVars.forEach(varName => {
-            // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
-            const itemType = varName.replace(/^has_/, '');
-            const hasItem = (itemCounts[itemType] || 0) > 0;
-            
-            try {
-                this.engine.setVariable(varName, hasItem);
-                console.log(`✅ Synced ${varName} = ${hasItem} for NPC ${npc.id} (${itemCounts[itemType] || 0} items)`);
-            } catch (err) {
-                console.warn(`⚠️ Could not sync ${varName}:`, err.message);
-            }
-        });
+        // Sync the has_* variables that mirror items: true if NPC has the item, false if not.
+        // Left alone: a scenario global (the scenario owns it, e.g. m01 has_lockpick means the
+        // player holds the lockpick; HaX never does) and a VAR the ink assigns itself
+        // (helper-npc's has_greeted). The global observer is detached while writing, so a
+        // resync never reaches gameState or the server.
+        const manager = window.npcConversationStateManager;
+        const inkAssigned = this.engine.getInkAssignedVarNames?.() || new Set();
+        const vs = this.engine.story.variablesState;
+        const hadOwn = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent');
+        const observer = hadOwn ? vs.variableChangedEvent : undefined;
+        vs.variableChangedEvent = null;
+        try {
+            hasItemVars.forEach(varName => {
+                if (inkAssigned.has(varName) || manager?.isGlobalVariable?.(varName)) return;
+                // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
+                const itemType = varName.replace(/^has_/, '');
+                const hasItem = (itemCounts[itemType] || 0) > 0;
+
+                try {
+                    this.engine.setVariable(varName, hasItem);
+                    console.log(`✅ Synced ${varName} = ${hasItem} for NPC ${npc.id} (${itemCounts[itemType] || 0} items)`);
+                } catch (err) {
+                    console.warn(`⚠️ Could not sync ${varName}:`, err.message);
+                }
+            });
+        } finally {
+            if (hadOwn) vs.variableChangedEvent = observer;
+            else delete vs.variableChangedEvent;
+        }
     }
     
     /**
@@ -739,9 +762,21 @@ export default class PhoneChatConversation {
                 globalsBefore[name] = story.variablesState[name];
             }
         });
+        // The has_<item> VARs mirror what the NPC holds (the room payload's itemsHeld, which the
+        // server filters on npc_given_items). A save from before the ink declared them, or taken
+        // before a give landed, holds them stale, and the load-time sync was overwritten by the
+        // restore. Bring them up to date and count a change like a global's, so the choices
+        // that read them are re-evaluated (m06 relay asks after a reload). The values are
+        // derived from itemsHeld, but recordInkVariables does save them, so a flip is one
+        // npcInkVariables value delta on the next sync (the key already exists: no growth).
+        // Scenario globals and ink-assigned VARs are skipped inside syncItemsToInk.
+        const hasBefore = {};
+        for (const name of this._declaredHasVars(story)) hasBefore[name] = story.variablesState[name];
+        this.syncItemsToInk();
         if (typeof syncGlobals === 'function') syncGlobals(story);
         const globalsChanged = Object.keys(globalsBefore)
-            .some(name => story.variablesState[name] !== globalsBefore[name]);
+            .some(name => story.variablesState[name] !== globalsBefore[name]) ||
+            Object.keys(hasBefore).some(name => story.variablesState[name] !== hasBefore[name]);
         if ((!globalsChanged && !force) || !(story.currentChoices?.length > 0)) {
             return { renavigated: false };
         }

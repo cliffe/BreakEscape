@@ -21,6 +21,23 @@ test('aim is active first, one optional task, says when it starts', { skip }, as
     assert.deepEqual(sim.open(), ['plant_the_box']);
 });
 
+test('cafe day task is its own locked aim until the cafe beat, then completes on ca20_cafe_done', { skip }, async () => {
+    const aim = scenario.objectives.find((a) => a.aimId === 'cafe_day_aim');
+    assert.equal(aim.status, 'locked');
+    assert.equal(aim.tasks.length, 1);
+    assert.equal(aim.tasks[0].taskId, 'work_cafe_day');
+    assert.equal(aim.tasks[0].status, 'locked');
+    const sim = await makeSim(scenario);
+    assert.equal(sim.status('work_cafe_day'), 'locked');
+    // The sim applies only setGlobal/completeTask/skipTask; apply the beat mapping's unlocks by hand.
+    sim.mgr.unlockAim('cafe_day_aim');
+    sim.mgr.unlockTask('work_cafe_day');
+    assert.equal(sim.status('work_cafe_day'), 'active');
+    await sim.set('ca20_cafe_open', true);
+    await sim.set('ca20_cafe_done', true);
+    assert.equal(sim.status('work_cafe_day'), 'completed');
+});
+
 test('beat data: trap is attack, cafe is scene, labels and the skip label are set', { skip }, () => {
     const trap = ep.stepAways.find((b) => b.id === 'set_trap');
     const cafe = ep.stepAways.find((b) => b.id === 'cafe_day');
@@ -44,14 +61,22 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
     const st = z.find((m) => m.targetKnot === 'set_trap');
     assert.deepEqual(st.setGlobal, { ca20_trap_on: true });
-    const ci = z.findIndex((m) => m.completeTask === 'plant_the_box');
-    assert.equal(ci, 31, 'the plant mappings are appended after the 31 that were there');
-    assert.equal(z[ci + 1].skipTask, 'plant_the_box');
-    // regate2: three more appended after them (sign_in_planted pick, café aim unlock, café task complete)
-    assert.equal(z[ci + 2].setGlobal.ca20_wifi_pick, 'sign_in_planted');
-    assert.equal(z[ci + 3].unlockAim, 'cafe_morning_aim');
-    assert.equal(z[ci + 4].completeTask, 'cafe_morning_task');
-    assert.equal(z.length, ci + 5);
+    const n = 31;
+    assert.equal(z[n].completeTask, 'plant_the_box');
+    assert.equal(z[n + 1].skipTask, 'plant_the_box');
+    assert.equal(z[n + 2].unlockTask, 'plant_the_box', 'the trap beat re-opens the task');
+    assert.match(z[n + 2].condition, /set_trap/);
+    assert.equal(z[n + 3].unlockTask, 'work_cafe_day');
+    assert.equal(z[n + 3].unlockAim, 'cafe_day_aim');
+    assert.match(z[n + 3].condition, /cafe_day/);
+    assert.equal(z[n + 4].completeTask, 'work_cafe_day');
+    assert.match(z[n + 4].eventPattern, /ca20_cafe_done$/);
+    assert.equal(z[36].eventPattern, 'device_hidden:ca20_kit_rogue_ap');
+    assert.match(z[36].bark, /tucked in/);
+    // regate2: the planted-copy wifi pick mapping is appended last
+    assert.equal(z[37].setGlobal.ca20_wifi_pick, 'sign_in_planted');
+    assert.match(z[37].condition, /ca20_twin_guest/);
+    assert.equal(z.length, 38, 'five C7 mappings, the C12 plant-hide bark, then the regate2 planted-pick mapping last');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }

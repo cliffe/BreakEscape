@@ -94,10 +94,10 @@ module BreakEscape
       refute_includes room.to_json, OMAR_PASSWORD
     end
 
-    test "with omar_pc's room locked the route answers 403 and no password" do
+    test "with omar_pc's room locked the route answers as an invented id and no password" do
       build(office_locked: true)
       accounts('omar_pc')
-      assert_response :forbidden
+      assert_response :not_found # S4b R3 m2
       assert_no_store
       refute_includes response.body, OMAR_PASSWORD
     end

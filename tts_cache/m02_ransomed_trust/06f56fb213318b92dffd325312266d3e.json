@@ -1,0 +1,13 @@
+{
+  "key": "06f56fb213318b92dffd325312266d3e",
+  "npc": "ward_nurse",
+  "text": "The offline decryption keys are in the store at the far end of this ward, through the door at the back.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:06:44Z"
+}

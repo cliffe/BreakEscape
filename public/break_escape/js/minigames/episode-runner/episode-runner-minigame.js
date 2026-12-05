@@ -85,7 +85,7 @@ import {
     callModeOf, openBookBlanks, openBookLaunch, callPanelState, callSessionOf,
     awarenessSettings, reportRouteFor, flipAftermathFor, isMontage, montageProps, worldSandboxRecap, guessLanded, playLanded, unsafeBeatsOf, sandboxRecap, sandboxTallyOf,
     practicePending, practiceLaunchCopy, practiceLaunchParams, practiceRecord,
-    drillPending, drillLaunchCopy, drillLaunchParams, drillRecord,
+    drillPending, drillLaunchCopy, drillLaunchParams, drillRecord, drillGlobals, privacyGlobals,
     concernPending, concernLaunchCopy, pickCopyText, concernLaunchParams, concernRecord, concernRecap,
     privacyPending, privacyLaunchCopy, privacyLaunchParams, privacyRecord,
     stepAwayOn, STEP_AWAY_READY_GLOBAL, STEP_AWAY_EVENT, defendPrefix,
@@ -142,7 +142,9 @@ const PHONE_KINDS = new Set(['sms', 'qr', 'push']);
 const FINISHED_TEXT = 'You have finished this training. You can close this window.';
 // X1: the same card inside a Cyber Aware game world (breakEscapeConfig.missionTitleStyle 'ca'): closing it
 // opens the "Episode complete" question, so the card says what comes next.
-const CA_FINISHED_TEXT = "That's the episode done. Close this screen to look around, or end the episode when you're ready.";
+// The default shows on the reopened "Episode finished" card. The two-button end-episode modal leads with the
+// send-off unless strings.finished is authored, and carries its own instructions, so this is a plain statement.
+const CA_FINISHED_TEXT = "That's the episode done.";
 // batch-13 item 4 (E17 C4 N1): a short send-off under the "Episode finished" panel, shown only
 // straight after the debrief's Finish (not on a reopen). strings.sendOff replaces it; '' drops it.
 const SEND_OFF_TEXT = 'Thanks for working through this one. Take the habit with you: if something seems off, stop and check before you act.';
@@ -449,6 +451,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.alreadySeen = this._seenAlready();
         this._settleCall();
         this._settleWorld();
+        this._settleResearchNext();
         this._settleStepAwayWatch();
         // A pause carried back by a child's return or the triage reopen; only for a stage
         // that is done, and never once the episode has finished.
@@ -494,7 +497,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // X1: a Cyber Aware episode asks whether to end once the debrief has closed (systems/ending-check.js).
         // Not on a facilitated run (no game world there) and not on a re-read of the debrief.
         if (debriefDone && !this.facilitated && !this.rereading) {
-            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig }); } catch (e) { console.error('[episode] ending question failed:', e); }
+            try { win().endingCheck?.confirmCaEnd?.({ config: win().breakEscapeConfig, lines: this._caSendOff || [], finished: isStr(this.strings.finished) ? this.strings.finished : undefined, ignore: this, reask: true }); } catch (e) { console.error('[episode] ending question failed:', e); }
         }
         if (rewatch) {
             try { this._startResumeWatch(rewatch); } catch (e) { console.error('[episode] could not restart the step-away watch:', e); }
@@ -1018,7 +1021,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         // browser without noting a contact or a fact the message needs is otherwise stuck with
         // Send disabled and no route back — the one restart-or-nothing dead end (P1 B1 blocker,
         // E5-2). Research reopens as a child; closing it leaves the write stage where it was.
-        if (stage === 'write' && stagesFor(this.episode).includes('osint')) {
+        // The guess launch panel gets the same way back (A1): a learner who has not pinned a fact the
+        // list needs can go and find it, and the next open rebuilds the list from the current notes.
+        if ((stage === 'write' || stage === 'guess') && stagesFor(this.episode).includes('osint')) {
             // It opens on the first site, where a fresh visit starts, not on the last page seen:
             // a learner coming back for something they missed needs every source in reach
             // (E1-E4 P4-10: index-based clicks landed on Friendface or Events after a return).
@@ -1080,6 +1085,13 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
      * tells, or a call that did not land.
      */
     _flipProps() {
+        const props = this._flipPropsBase();
+        // CA R5: the attacker's haul (episode.flipHaul); the flip draws the rows whose condition holds.
+        if (Array.isArray(this.episode?.flipHaul)) props.haul = this.episode.flipHaul;
+        return props;
+    }
+
+    _flipPropsBase() {
         // flip.mode "montage" (ENG-04): every beat, with where the learner's choice led.
         if (isMontage(this.episode)) return montageProps(this.episode, this.state.mistakeChoices ?? null, { globals: this.globals || {}, evaluate: evaluateActionCondition });
         const sent = this.state.sent;
@@ -1317,12 +1329,35 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // E15/E17 B2 finding: Finish must not drop the learner straight back to the world
                 // (two toasts and a narration line were the only end signal). Completing the last
                 // stage renders the clear "Episode finished" panel; the bar's Close then closes it.
+                // CA R5 E2b: in a Cyber Aware game world Finish closes the kiosk and the "Episode complete"
+                // question opens at once (its body carries the send-off), so there are two end surfaces, not three.
+                if (this._caWorld()) {
+                    this._caSendOff = this._sendOffLines();
+                    this._saveState(completeStage(this.episode, this._readState(), 'debrief'));
+                    this.pauseAfter = null;
+                    this.close();
+                    return;
+                }
                 this._sendOffDue = true; // the send-off shows under this fresh finish only
                 this._complete('debrief');
                 if (!this.gameState.isActive) this.close();
             }
         });
         this._prependPrompt('debrief');
+    }
+
+    /** CA R5 E2b: a Cyber Aware game world run (not facilitated, not a re-read of the debrief). */
+    _caWorld() {
+        return win().breakEscapeConfig?.missionTitleStyle === 'ca' && !this.facilitated && !this.rereading;
+    }
+
+    /** The send-off line and the optional replay line, as the Episode complete question shows them. */
+    _sendOffLines() {
+        const sendOff = typeof this.strings.sendOff === 'string' ? this.strings.sendOff : SEND_OFF_TEXT;
+        const lines = [];
+        if (sendOff.trim()) lines.push(sendOff);
+        if (isStr(this.strings.replayLine) && this.strings.replayLine.trim()) lines.push(this.strings.replayLine);
+        return lines;
     }
 
     /** X1: the in-world card in a Cyber Aware game, the plain "close this window" where there is no world. */
@@ -1360,6 +1395,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
     }
 
+    /** { targetName } for the guesser's target line: the person's full (else first) name, or {} when unknown. */
+    _guessTargetParams(id) {
+        const people = Array.isArray(this.social?.people) ? this.social.people : [];
+        const p = isStr(id) ? people.find((x) => x?.id === id) : null;
+        const name = p?.forms?.full || p?.forms?.first || p?.name;
+        return isStr(name) ? { targetName: name } : {};
+    }
+
     _complete(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
         this.pauseAfter = this.facilitated && this.state.stage ? stageId : null;
@@ -1389,6 +1432,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             const target = this.episode.attack?.target ?? null;
             child = this.launchChild(spec.sceneType, {
                 ...spec.params,
+                // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
+                // runner sees this mark and opens research on its first site.
+                // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return; // aborted: stay on write
                     // An episode child now closes normally even with nothing sent, so returnTo
@@ -1420,6 +1467,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         } else if (spec.kind === 'guess') {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
+                // The "Target: <name>" line: guess.target is a social.people id.
+                ...this._guessTargetParams(spec.params?.config?.target),
                 onComplete: (success, result) => {
                     // Advance only once the rig has been switched off after every guess; closing
                     // part-way stays on the stage. The scene has already written the landed global.
@@ -1479,7 +1528,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild('sort-drill', socialOverlayParams(drillLaunchParams(this.episode, this._drillOverrides(), {
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return;
-                    this._saveState({ ...this._readState(), drill: drillRecord(result) });
+                    const record = drillRecord(result);
+                    this._saveState({ ...this._readState(), drill: record });
+                    this._writeRecordGlobals(drillGlobals(this.episode.id, record));
                 }
             })));
         } else if (spec.kind === 'triage' && stage === 'defend' && concernPending(this.episode, this._readState())) {
@@ -1499,7 +1550,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 globals: this.globals,
                 onComplete: (success, result) => {
                     if (!isNormal(success, result)) return;
-                    this._saveState({ ...this._readState(), privacy: privacyRecord(result) });
+                    const record = privacyRecord(result);
+                    this._saveState({ ...this._readState(), privacy: record });
+                    this._writeRecordGlobals(privacyGlobals(this.episode.id, record));
                 }
             })));
         } else if (spec.kind === 'triage') {
@@ -1692,6 +1745,23 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         Promise.resolve(this.deps.leaveWorld(world)).catch((e) => console.error('[episode] world hand-back failed:', e));
     }
 
+    /** 2b: mail's "Back to research" closed mail; open research once this reopened runner is up. */
+    _settleResearchNext() {
+        const id = this.episode?.id;
+        if (!researchNext.has(id)) return;
+        researchNext.delete(id);
+        if (this.state.stage !== 'write') return;
+        this.deps.schedule(() => { if (this.gameState?.isActive) this._launch('osint', { home: true }); }, 0);
+    }
+
+    /** Write a finished drill or panel's fixed-name globals (name -> value), once each. */
+    _writeRecordGlobals(map) {
+        for (const [name, value] of Object.entries(map)) {
+            try { this.deps.write(name, value, { openChat: false }); } catch (e) { console.error('[episode] could not write a record global:', e); }
+        }
+        win().stateSync?.sync?.();
+    }
+
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */
     _completeWhileAway(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
@@ -1816,6 +1886,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 // ── the call watcher (module level: the runner is closed while the call runs) ─────
 
 const callWatches = new Map(); // episode id -> { stop }
+const researchNext = new Set(); // 2b: episode ids whose mail asked to go back to research
 const worldAway = new Set();   // episode ids whose learner this module has moved into the world room (ENG-05a)
 const stepAwayWatches = new Map(); // E3: episode id -> { stop }, the resumeOnDone watcher
 const spotHeld = new Set();        // E3: episode ids with a step-away spot recorded in world-play
@@ -1931,7 +2002,8 @@ export function stopStepAwayWatch(episodeId) {
 /**
  * E3 (resumeOnDone): after Look up on a beat with a done global, wait for that global to turn
  * true. Then, once no minigame is open for the grace (RESUME_GRACE_MS, so a closing bark finishes;
- * a chat that opens restarts the grace), move the learner to the recorded spot (`returnToSpot`,
+ * a chat that opens restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
+ * resumeAfterGlobal holds the whole return until that global is true), move the learner to the recorded spot (`returnToSpot`,
  * which also forgets it) and reopen the runner at the next stage. Another open of the runner
  * (anything but `opener`, which is still closing) ends the watch with no move. Started by Look up
  * and, on a reload, by systems/episode-starter.js from the saved state. Gives up after four hours.
@@ -1959,10 +2031,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
             return;
         }
         const g = globals() || {};
-        const done = g[beat.doneGlobal] === true;
+        const done = g[beat.doneGlobal] === true && (!beat.resumeAfterGlobal || g[beat.resumeAfterGlobal] === true);
         if (done && !current) {
             if (graceAt === null) graceAt = now();
-            if (now() - graceAt >= graceMs) {
+            if (now() - graceAt >= (Number.isFinite(beat.resumeGraceMs) ? beat.resumeGraceMs : graceMs)) {
                 end();
                 const reopenNow = () => { fw?.startMinigame?.('episode-runner', null, { ...reopen }); };
                 Promise.resolve().then(() => (typeof returnToSpot === 'function' ? returnToSpot() : null))

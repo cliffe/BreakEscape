@@ -34,7 +34,9 @@ before(() => {
     root = realpathSync(mkdtempSync(join(tmpdir(), 'train-tier-')));
     repo = join(root, 'repo');
     mkdirSync(repo);
-    git(repo, 'init', '-q', '-b', 'main');
+    // git init -b needs git 2.28+; init + symbolic-ref works on older git (2.25 on some dev boxes).
+    git(repo, 'init', '-q');
+    git(repo, 'symbolic-ref', 'HEAD', 'refs/heads/main');
     for (const s of ['train-tier.sh', 'train-check.sh']) put(repo, `tools/playtest/${s}`, readFileSync(join(tools, s), 'utf8'));
     put(repo, 'test/unit/reads_doc_test.rb', "File.read('docs/read_by_test.md')\nFile.join(ROOT, 'docs', 'deep', 'UNIQUE_PLAN.md')\n# see SKILL.md\n");
     for (const f of ['docs/notes.md', 'docs/read_by_test.md', 'docs/deep/UNIQUE_PLAN.md', 'docs/a/SKILL.md', 'docs/b/SKILL.md']) put(repo, f);

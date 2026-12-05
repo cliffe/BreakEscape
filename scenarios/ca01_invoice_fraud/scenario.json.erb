@@ -110,12 +110,24 @@
         "id": "e1_payments_inbox",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "fail", "dmarc": "fail", "envelopeFrom": "bounce.brightwellfoods.example", "replyTo": "{account_address}" } } },
         "title": "Brightwell payments inbox",
-        "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Six messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine and never marked down, though a real one does take a colleague's time to check.",
+        "brief": "You're covering Brightwell's payments inbox before the three o'clock payment run. Seven messages are waiting. For each one, choose Trust, Report, Delete or Verify (ring someone on a number you already hold), then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a supplier's ordinary invoice, a report scores less than answering it or checking first.",
         "scoringProfile": "awareness",
         "verifyVerdict": true,
         "feedbackMode": "immediate",
         "headerPanel": "off",
         "glossary": "closed",
+        "genuineCopy": {
+          "reportCostOnlyWhenMarkedDown": true,
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a supplier's ordinary invoice, takes a colleague's time to check, and the real work waits."
+        },
+        "labels": {
+          "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it or ringing to check scored more."
+        },
+        "bands": [
+          { "min": 85, "headline": "Well read: you caught the fakes and knew why" },
+          { "min": 60, "headline": "Getting there: a couple slipped past" },
+          { "min": 0, "headline": "Worth practising: here's where to look first" }
+        ],
         "channelTells": [
           "lookalike_domain",
           "changed_bank_details",
@@ -154,6 +166,7 @@
               "replyTo": "accounts@harlowpackaging.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -222,6 +235,7 @@
               "replyTo": "meilin.chau@brightwellfoods.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -323,6 +337,7 @@
               "replyTo": "adaeze.okafor@brightwellfoods.example"
             },
             "truth": {
+              "verdictPoints": { "report": 30 },
               "isPhish": false,
               "flags": [],
               "whyFine": {
@@ -330,6 +345,29 @@
                 "senderTrust": "The address is Adaeze's real Brightwell one, and the name matches it.",
                 "default": "It comes from your own finance manager, it doesn't hurry you, and it tells you how the change was confirmed. If you still wanted to check, ringing Adaeze on her extension would be a fine Verify."
               }
+            }
+          },
+          {
+            "id": "e1_harlow_bank_change",
+            "_note": "P1/O3 (ca01 readiness): the attacker's own move returns in the defender's chair. The learner has just forged a Harlow bank-change to Adaeze; here the same tactic lands late and unhinted. Tells: look-alike Harlow domain (hyphen) and a bank change on open invoice INV-2217.",
+            "from": { "name": "Harlow Packaging Ltd", "address": "accounts@harlow-packaging.example" },
+            "to": "payments@brightwellfoods.example",
+            "subject": "INV-2217: updated bank details before the run",
+            "time": "13:45",
+            "body": "Hello,\nA quick note before this afternoon's payment run. We've changed bank, so please update the payee on INV-2217 to the account below before you release it, otherwise the payment will bounce.\nNew account name: Harlow Packaging Ltd\nNew account number ending 8842\nKind regards,\nDerek Mason\nCredit Control, Harlow Packaging Ltd",
+            "auth": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "bounce.harlow-packaging.example", "replyTo": "accounts@harlow-packaging.example" },
+            "truth": {
+              "isPhish": true,
+              "flags": ["senderTrust", "lookalike_domain", "changed_bank_details", "urgencyCalibrated"],
+              "flagAlternatives": [["senderTrust", "lookalike_domain"]],
+              "perFlagNote": {
+                "senderTrust": "It signs off as Derek Mason at Harlow, the supplier contact the team deals with, but the address only looks like Harlow's: it's harlow-packaging.example, with a hyphen. Harlow's own mail comes from harlowpackaging.example.",
+                "lookalike_domain": "Harlow's real domain is harlowpackaging.example; this one puts a hyphen between harlow and packaging.",
+                "changed_bank_details": "A new bank account on the open invoice INV-2217 is the exact move invoice fraud turns on. Ring Harlow on the number in your supplier file before you change the payee.",
+                "urgencyCalibrated": "'Before this afternoon's payment run' and 'otherwise the payment will bounce' push you to change the account before you'd stop to ring Harlow and check."
+              },
+              "ifTrusted": "Harlow's payment for INV-2217 would go to an account the sender controls, and Harlow would still be waiting to be paid.",
+              "reportReply": "Thanks. That isn't Harlow's domain: harlow-packaging adds a hyphen. We've rung Derek on the number on file, and Harlow's bank hasn't changed."
             }
           }
         ]
@@ -966,7 +1004,16 @@
                 "kit_quiet": false
               }
             }
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:training_room",
+              "condition": "globalVars.kit_attack_done !== true && globalVars.kit_defend_done !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "I've just sent Harlow's September carton invoice through to payments."
+            }
+          ]
         },
         {
           "id": "kit_gwen_pritchard",

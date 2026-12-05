@@ -180,3 +180,36 @@ test('existing counts are unchanged: the PIN scene still gives 2 titles and 6 co
   assert.deepEqual(m.frame, { left: 78, top: 20, right: 838, bottom: 390 });
   r.win.close();
 });
+
+// The phone thread's message bubbles are text to read (toast layout R2 M1/m2)
+function threadScene(r, { phone = true } = {}) {
+  const mg = r.add('<div class="minigame-container"></div>', [78, 20, 838, 380]);
+  const frame = r.add('<div class="minigame-game-container"></div>', [78, 20, 838, 380], mg);
+  const thread = r.add(`<div class="${phone ? 'phone-messages-container' : 'other-list'}"></div>`, [98, 100, 818, 300], frame);
+  r.scroller(thread, 200, 600);
+  const bubbles = [
+    [108, 40, 808, 90],     // scrolled out above the thread
+    [108, 80, 808, 140],    // half in: clipped to the thread's top (100)
+    [108, 150, 808, 210],   // inside
+  ].map(b => r.add('<div class="message-bubble">hi</div>', b, thread));
+  return { mg, thread, bubbles };
+}
+
+test('phone thread: bubbles scrolled out are dropped, a half-visible one is clipped, the newest is marked', () => {
+  const r = rig();
+  threadScene(r);
+  const m = measureMinigame(r.doc, r.win);
+  assert.equal(m.texts.length, 2);
+  assert.ok(find(m.texts, [108, 100, 808, 140]), 'clipped to the scroller top');
+  assert.ok(find(m.texts, [108, 150, 808, 210]), 'whole bubble kept');
+  assert.equal(m.texts[0].newest, undefined);
+  assert.equal(m.texts[1].newest, true, 'the last bubble in DOM order');
+  r.win.close();
+});
+
+test('other minigames give no thread text', () => {
+  const r = rig();
+  threadScene(r, { phone: false });
+  assert.deepEqual(measureMinigame(r.doc, r.win).texts, []);
+  r.win.close();
+});

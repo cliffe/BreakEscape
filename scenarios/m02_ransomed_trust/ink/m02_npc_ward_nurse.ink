@@ -31,12 +31,40 @@ VAR hub_quiet = false
 VAR cover_burned = false
 VAR cover_restored = false
 VAR offline_keys_recovered = false
+// Ward 3 strike (S7a): synced scenario globals. While the pump crisis is live she works Bed 2 and
+// says one line; during the arrest window (arrested, not yet back) she says another.
+VAR bed2_crisis_live = false
+VAR bed2_arrested = false
+VAR bed2_back = false
+// Set when port 17 is pulled: Ghost loses the ward, so the lights come back up (S7d).
+VAR ghost_clinical_cut = false
 
 // ===========================================
 // ENTRY
 // ===========================================
 
 === start ===
+-> strike_gate
+
+=== strike_gate ===
+{bed2_crisis_live and not ghost_clinical_cut:
+    Sister Doyle: Leave the lights. Mrs Hargreaves is dropping and I can't see why.
+    #exit_conversation
+    -> DONE
+}
+{bed2_crisis_live and ghost_clinical_cut:
+    Sister Doyle: Not now. Mrs Hargreaves is dropping and I can't see why.
+    #exit_conversation
+    -> DONE
+}
+{bed2_arrested and not bed2_back:
+    Sister Doyle: Not now. We're working on her.
+    #exit_conversation
+    -> DONE
+}
+-> start_main
+
+=== start_main ===
 {cover_burned and not cover_restored and not gave_lanyard and spoke_about_patients:
     -> burned_entry
 }
@@ -65,6 +93,7 @@ Sister Doyle: I've had four people through here tonight who weren't, and every o
     -> ward_tour
 
 * [No. Tell me to go and I'll go.]
+    ~ showed_empathy = true
     ~ influence += 2
     # influence_increased
     Sister Doyle: ...No. Stay.
@@ -89,7 +118,7 @@ Sister Doyle: If that alarms and nobody's stood next to it, she has about four m
 
 Sister Doyle: Bed five's Ms Chen. Seventy-one, post-op, and she's been doing my obs for me with her eyes.
 
-Sister Doyle: Six beds in this bay. Two more bays down the corridor. Forty-seven altogether.
+Sister Doyle: Six beds in this bay. Two more bays down the corridor.
 
 * [Four minutes. And no alarm.]
     ~ showed_empathy = true
@@ -140,7 +169,7 @@ Sister Doyle: I've been good at this for twenty years. I'm not good enough to be
 ~ spoke_about_patients = true
 #complete_task:talk_to_ward_nurse
 
-Sister Doyle: Forty-seven across three wards. Ventilators, ECMO, dialysis, all fed into a monitoring system that died at ten to three.
+Sister Doyle: Ventilators, ECMO, dialysis, all fed into a monitoring system that died at quarter to three.
 
 Sister Doyle: The machines still run. Nobody's watching them.
 
@@ -157,6 +186,9 @@ Sister Doyle: Two of us, manual obs every fifteen minutes, and a biro.
 // ===========================================
 
 === hub ===
+{bed2_crisis_live or (bed2_arrested and not bed2_back):
+    -> strike_gate
+}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -192,7 +224,7 @@ Sister Doyle: Drug rounds off a paper chart we printed at two, before the printe
 
 Sister Doyle: If a doctor changes a dose tonight, it changes on my bit of paper and nowhere else. God help whoever's on at seven.
 
-Sister Doyle: We're managing. And managing is what you do instead of the actual standard.
+Sister Doyle: We're managing.
 
 + [You shouldn't have to be doing this at all.]
     ~ influence += 2
@@ -215,27 +247,26 @@ Sister Doyle: We're managing. And managing is what you do instead of the actual 
 === timeline ===
 ~ spoke_about_timeline = true
 
-Sister Doyle: Generators are good for twelve hours from lockdown. We're four in.
+Sister Doyle: Fuel's good till this afternoon. That's not what worries me. Every hour on paper obs I'm guessing, and Bay B has two who were critical before any of this started.
 
-Sister Doyle: Eight hours, then. And the last two will be very bad ones, whatever anybody decides in a boardroom.
+Sister Doyle: And the last hours before it does will be very bad ones, whatever anybody decides in a boardroom.
 
-Sister Doyle: The registrar worked out a risk per hour. Came and told me it at half two, like it was helpful.
+Sister Doyle: The registrar worked out a risk per hour. Came and told me it at three, like it was helpful.
 
 Sister Doyle: I asked him not to say it again on my ward.
 
-Sister Doyle: If it's the emergency kit you're after: far end of this ward, through the door at the back. Backup gear's in there.
+Sister Doyle: The offline decryption keys are in the store at the far end of this ward, through the door at the back.
 
 {showed_empathy:
     #complete_task:gather_pin_clues
-    Sister Doyle: There's a PIN safe on it. The override's the year this place was founded. It's on the plaque in the lobby.
+    Sister Doyle: There's a PIN safe in there. The override's the year this place was founded. It's on the plaque in the lobby.
     Sister Doyle: Twenty years and nobody's changed it. If knowing that gets those monitors back a minute sooner, I don't care who I'm not supposed to tell.
 - else:
-    Sister Doyle: There's a PIN safe on it. Old institutional code. It's written up in half a dozen places in this building, if you stop and look.
-    Sister Doyle: I haven't the time to walk you round it. I've patients to watch.
+    Sister Doyle: There's a PIN safe in there. The code's on Estates' snag list in the handover room. Go and read it. I've got patients.
 }
 
 + [I'll be as fast as I can.]
-    Sister Doyle: Fast and right. If you can only have one, have the second.
+    Sister Doyle: Fast and right.
     ~ hub_quiet = true
     -> hub
 

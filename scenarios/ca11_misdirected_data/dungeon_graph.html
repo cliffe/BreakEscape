@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>ca11_misdirected_data — dependency graph</h1>
-  <p class="sub">You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a customer, and an email meant for someone else is open in front of…</p>
+  <p class="sub">You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">1</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 1</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">3</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">0</td></tr>
       <tr><th>Rooms</th><td class="val">0</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">0 / 0</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">1 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">3 / 0</td></tr>
     </table>
   </div>
 
@@ -194,9 +194,11 @@
   classDef start     fill:#003322,stroke:#00ffaa,color:#00ffaa
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
+  aim_debrief_aim{{"Go through the debrief"}}
 
 
-  class aim_desk_inbox_aim aim`,
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim,aim_debrief_aim aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -218,10 +220,12 @@
   node_start --> training_room
 
   aim_desk_inbox_aim{{"Clear the Care Laundry desk inbox"}}
+  aim_see_printer_tray_aim{{"Check the printer tray"}}
+  aim_debrief_aim{{"Go through the debrief"}}
   training_room("Training Room")
 
 
-  class aim_desk_inbox_aim aim
+  class aim_desk_inbox_aim,aim_see_printer_tray_aim,aim_debrief_aim aim
   class training_room room
   class node_start start`,
       rooms:      `flowchart TD

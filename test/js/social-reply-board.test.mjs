@@ -167,7 +167,11 @@ test('advance goes quiet -> reveal -> last and stops', () => {
     assert.equal(m.advance(), 'reveal');
     const views = m.rowViews();
     assert.equal(views.find((v) => v.slot === 5).label, 'Reported');
-    assert.equal(views.filter((v) => v.label === 'Warned').length, 7);
+    // the reveal agrees with the summary counts: 5 warned (did nothing), 2 replies kept, 1 reported
+    assert.equal(views.filter((v) => v.label === 'Warned').length, 5);
+    assert.equal(views.filter((v) => v.tone === 'reply').length, 2);
+    assert.equal(views.find((v) => v.slot === 3).label, 'No thanks.');
+    assert.equal(views.filter((v) => v.tone === 'warned').length, m.summaryCounts().quiet);
     assert.equal(m.advance(), 'last');
     assert.equal(m.advance(), 'last');
 });
@@ -234,6 +238,10 @@ test('view: full run, counter, pips, reveal, finish writes the global', () => {
     assert.equal(document.querySelectorAll('.rb-pip-used').length, 0);
     assert.equal(q('.rb-submit').disabled, true);
     assert.equal(q('.rb-submit').textContent, 'Send message 1 of 2');
+    // the pinned bar wraps the hint (above) and the button, and is the last child of the body
+    assert.equal(q('.rb-actions').lastElementChild, q('.rb-submit'));
+    assert.equal(q('.rb-actions .rb-hint').nextElementSibling, q('.rb-submit'));
+    assert.equal(q('.rb-body').lastElementChild, q('.rb-actions'));
     pick('.rb-option[data-slot="3"] input');
     pick('.rb-ask[data-ask="name"] input');
     assert.equal(q('.rb-submit').disabled, false);
@@ -242,11 +250,15 @@ test('view: full run, counter, pips, reveal, finish writes the global', () => {
     assert.match(q('.rb-log').textContent, /I am reporting this\./);
     assert.match(q('.rb-log').textContent, /A name lets you pick/);
     assert.equal(q('.rb-submit').textContent, 'Send message 2 of 2');
+    // the reply sits before the rows and the pinned bar, so it is not left below it
+    assert.ok(q('.rb-log').compareDocumentPosition(q('.rb-actions')) & window.Node.DOCUMENT_POSITION_FOLLOWING);
+    assert.ok(q('.rb-log').compareDocumentPosition(q('.rb-set')) & window.Node.DOCUMENT_POSITION_FOLLOWING);
     pick('.rb-option[data-slot="4"] input');
     pick('.rb-ask[data-ask="role"] input');
     click(q('.rb-submit'));
     assert.equal(q('.rb-body').dataset.stage, 'quiet');
     assert.equal(q('.rb-quiet').textContent, 'The board goes quiet.');
+    assert.equal(q('.rb-actions').lastElementChild, q('.rb-see'));
     click(q('.rb-see'));
     assert.equal(q('.rb-body').dataset.stage, 'reveal');
     assert.equal(q('.rb-chip[data-slot="5"] .rb-chip-label').textContent, 'Reported');
@@ -329,4 +341,11 @@ test('last card summary counts come from the board rows, not typed numbers', () 
     assert.equal(m4.summaryText(), 'Two replied.');
     // plain text with no token is unchanged
     assert.equal(make().summaryText(), 'Two of eight wrote back.');
+});
+
+test('view: submit button is described by the pick hint', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/minigames/reply-board/reply-board-minigame.js', import.meta.url), 'utf8');
+    assert.match(src, /setAttribute\('aria-describedby', 'rb-hint'\)/);
+    assert.match(src, /this\.hint\.id = 'rb-hint'/);
+    assert.doesNotMatch(src, /card\.scrollIntoView/);
 });

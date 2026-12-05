@@ -89,6 +89,8 @@ def mission_name(ep_id):
 AWARENESS_RULE_OF_THUMB_OVERRIDES = {
     'e15_shadow_it': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
     'e15_shadow_it_defend': "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do.",
+    'e19_malware_and_updates': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
+    'e19_malware_and_updates_defend': "Install updates and restart the same day your device or IT asks: a restart put off leaves a known hole open. Don't enable content, allow a blocked app or take an update from a web page. If anything looks off, report it straight away.",
 }
 
 

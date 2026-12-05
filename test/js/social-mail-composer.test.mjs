@@ -531,3 +531,23 @@ test('isAddressValue is true only for a value that is wholly an address', () => 
     assert.equal(mod.isAddressValue(''), false);
     assert.equal(mod.isAddressValue(null), false);
 });
+
+// ── CA engine 2b: the empty-Compose dead end ─────────────────────────────────
+test('2b: with no contacts and a callback, the composer shows Back to research and the gate says why', () => {
+    let called = 0;
+    const { composer, host } = makeComposer({}, { contacts: [], onBackToResearch: () => { called++; } });
+    const btn = host.querySelector('.mail-compose-back-research');
+    assert.ok(btn, 'the button is drawn');
+    assert.equal(btn.textContent, 'Back to research');
+    btn.click();
+    assert.equal(called, 1);
+    assert.match(composer.evaluateGate().line, /research/);
+});
+
+test('2b: no button with contacts, or without the callback', () => {
+    const { host } = makeComposer({}, { onBackToResearch: () => {} });
+    assert.ok(host.querySelector('.mail-compose-to'));
+    assert.equal(host.querySelector('.mail-compose-back-research'), null);
+    const none = makeComposer({}, { contacts: [] });
+    assert.equal(none.host.querySelector('.mail-compose-back-research'), null);
+});

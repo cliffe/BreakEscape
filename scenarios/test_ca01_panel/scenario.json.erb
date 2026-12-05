@@ -1,6 +1,7 @@
 {
   "scenario_id": "test_ca01_panel",
   "scenario_name": "Test: CA01 invoice fraud (panel)",
+  "_note": "Frozen panel test fixture. Its e1_payments_inbox set is a snapshot and is deliberately NOT kept in step with the ca01 R5 edits (seven-message brief, verdictPoints report:30 on the genuine items, genuineCopy/labels/bands, the e1_harlow_bank_change late phish). Mirror those into ca01_invoice_fraud and ca01_invoice_fraud_defend only; leave this fixture as-is unless the office-kit test needs it.",
   "titleScreenName": "Invoice fraud",
   "scenario_brief": "You're on an authorised exercise at Brightwell Foods. First you're on the red team: research the company and its supplier, then write one email to Adaeze, the finance manager, that looks as if it came from the supplier. Then you swap seats and cover the payments inbox the same kind of email lands in. Only the inbox is scored.",
   "endGoal": "Send the email in Derek's name, then sort the payments inbox at the training kiosk.",

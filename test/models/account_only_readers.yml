@@ -135,6 +135,10 @@ app/models/break_escape/game.rb#find_npc_in_scenario:
   action: keep
   why: reads the authored scenario for tooling, models or the server's own checks,
     never an answer; an account keeps its place
+app/models/break_escape/game.rb#fingerprint_node_room:
+  action: keep
+  why: maps a fingerprint node path to its authored room (a top-level NPC's roomId
+    for a print it holds); an account holds no print a player can lift
 app/models/break_escape/game.rb#flag_reward_stations_targeting:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
@@ -230,6 +234,11 @@ app/models/break_escape/game.rb#stamp_scenario_object_ids!:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
     can reach
+app/models/break_escape/game.rb#strip_delivered_from_ko_npcs!:
+  action: keep
+  why: only removes held entries from the NPCs in a room answer, which runs before an
+    account-only NPC is dropped whole from that answer; it adds nothing and reads no scenario
+    record
 app/models/break_escape/helpdesk_access.rb#helpdesk_keyring_entries:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

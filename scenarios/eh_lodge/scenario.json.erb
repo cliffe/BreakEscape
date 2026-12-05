@@ -116,10 +116,10 @@
   },
   <%# LODGE_REDRESS_PLAN T0: a reload resumes in the foyer once the player is inside (lodge_inside, set on entering the foyer through the one-way porch
       door), in the vestry once they have gone below; a KO respawns at the same two places (E-SP: the last entry whose global holds wins). The foyer
-      point is two tiles in from the S door, clear of the lane and Gwen's frame; the vestry point is the old checkpoint. %>
+      point is the brass medallion on the open floor mid-room (5.0, 4.8): clear of the raffle drum and Quayle's stand point (2.5, 5.95), which the old point (2.0, 6.0) sat 0.5 tile from, of the S door lane and of Gwen's frame; the vestry point is the old checkpoint. %>
   "resumeSpawn": [
-    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
-    { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
+    { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
   ],
 <% if fb_regen %>  "playerRegen": { <%= fb_regen.map { |k, v| %Q("#{k}": #{v}) }.join(', ') %> },
 <% end %>  "player": {
@@ -220,7 +220,7 @@
             "delay": 1500,
             "waitForEvent": "game_loaded",
             "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback"<% if cp_fed %>, "ringWhile": "!globalVars.lodge_fed"<% end %> },
+            "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
             "callLabel": "Lodge desk, secure",
             "skipIfGlobal": "eh_briefing_done"
           },
@@ -231,7 +231,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Bags, then. Old luggage locks keep older secrets. Here's how it's done.",
+                "message": "Bags, then. Picks work, but not with the owner watching. Leave a thing of theirs well inside their room. The kit menu has more.",
                 "targetKnot": "tool_bags"
               }
             },
@@ -241,7 +241,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Locked screens. People guard their phones more closely than their souls. Here's the way in.",
+                "message": "Locked screens. People guard phones more closely than souls. A PIN is usually a date, day then month. The kit menu has more.",
                 "targetKnot": "tool_devices"
               }
             },
@@ -251,7 +251,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle, not even the damned. Here's how to use one.",
+                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room, and they'll scan it at the drum. The kit menu has more.",
                 "targetKnot": "tool_raffle"
               }
             },
@@ -261,7 +261,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The vestry wants a fingerprint. A door that asks for part of you is rarely good news. Here's how.",
+                "message": "The vestry wants a fingerprint. Lift one from a glass or a cup; someone enrolled must have touched it. The kit menu has more.",
                 "targetKnot": "tool_vestry"
               }
             },
@@ -271,7 +271,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "The secretary's office is locked. Paperwork guards itself better than most temples. Here's how in.",
+                "message": "The office is locked, and a spare card sits in the key safe. Siobhan set its code. People tell callers things. Try the notice board.",
                 "targetKnot": "tool_office"
               }
             },
@@ -318,6 +318,56 @@
               "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_quayle",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_menon",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_oduya",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_wrona",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
+            },
+            {
+              "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
+              "eventPattern": "global_variable_changed:deduction_outcome_ded_l_hargreaves",
+              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\"",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 12000,
+                "message": "That one landed. Somewhere under that chapel, a hymn just went flat. Keep going."
+              }
             }
           ]
         },
@@ -328,6 +378,7 @@
           "phoneId": "lodge_phone",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
+          "livePreview": true,
           "call": {
             "knot": "desk_call",
             "when": "!globalVars.lodge_desk_wary",
@@ -367,9 +418,18 @@
           "id": "lodge_quay_dottle",
           "name": "Pipe dottle",
           "takeable": false,
-          "position": { "x": 16.5, "y": 4.5 },
-          "sprite": "notes",
+          "position": "as-type:lodge_gb_dottle",
+          "sprite": "lodge_gb_dottle1",
           "observations": "Pipe dottle, knocked out on the cobbles under the lodge's terrace wall. Still warm, with a sweet cherry-tobacco smell. Somebody up there smokes a pipe."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_quay_tidepost",
+          "name": "Harbour tide post",
+          "takeable": false,
+          "position": "as-type:lodge_gb_tidepost",
+          "sprite": "lodge_gb_tidepost1",
+          "observations": "The harbour's tide post: feet painted in white bars up the weathered timber, the high-water mark in red. The weed on it is already above the second bar, and the water is still coming up the steps below the quay."
         }
       ]
     },
@@ -402,6 +462,15 @@
           "readDisplay": "gameDisplay",
           "addToNotes": false,
           "text": "SALTGATE SOCIETY. MEMBERS' NIGHT.\n\nGuest lecture at nine: \"The Harbour and Its Dead\". Visitors by invitation.\n\nThe great door closes behind members at the bell, and does not open outward."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_porch_bellpull",
+          "name": "Bell-pull",
+          "takeable": false,
+          "position": "as-type:lodge_gb_bellpull",
+          "sprite": "lodge_gb_bellpull1",
+          "observations": "A braided bell-pull beside the great door, its brass grip worn bright by hands. Somewhere inside a bell answers when it is pulled; nobody comes to this door."
         }
       ]
     },
@@ -656,6 +725,7 @@
             "y": 5.4
           },
           "observations": "A small key safe on the wall.",
+          "wrongPinHint": "Siobhan set this code. The notice board says who she'd read it to.",
           "locked": true,
           "lockType": "pin",
           "requires": "3917",
@@ -2070,7 +2140,7 @@
               "id": "lodge_keepsake_quayle",
               "name": "Society badge",
               "takeable": true,
-              "observations": "An enamel Society badge, a wave on a blue ground. A gift from the chair."
+              "observations": "An enamel Society badge, a ship's bell on a blue ground. A gift from the chair."
             }
           ],
           "needsHome": "lodge_quayle_handbag",
@@ -2307,7 +2377,7 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal.",
+          "observations": "The library's catalogue terminal. Tidings is where members post their special dates.",
           "minigameData": {}
         },
         {
@@ -2734,9 +2804,24 @@
       ]
     },
     "lodge_cloakroom": {
-      "type": "room_archive_1x2gu",
+      <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
+          the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
+      "type": "room_lodge_cloakroom",
+      <%# Lighting (lodge-light): one bare bulb on a motion sensor. Dark through the door; walking in switches it on with no tube strike
+          (panels off). The bulb's pool comes in by variant on lodge_cloak_bulb (t_lodge_cloak_bulb, room_entered), because an extra light
+          shows at 60% in a room that is off, and an unlit cloakroom with a glowing bulb would read wrong. %>
       "lighting": {
-        "mode": "motion"
+        "mode": "motion",
+        "panels": false,
+        "ambient": "#a89c8c",
+        "variants": [
+          {
+            "condition": "globalVars.lodge_cloak_bulb === true",
+            "lights": [
+              { "x": 5.2, "y": 2.8, "color": "#ffdca0", "radius": 150, "intensity": 0.7 }
+            ]
+          }
+        ]
       },
       "door_sign": "Cloakroom",
       "locked": true,
@@ -2757,15 +2842,35 @@
         {
           "type": "notes",
           "id": "lodge_coat_rail",
-          "name": "Coat rail",
+          "name": "Coat tree",
           "takeable": false,
-          "position": "as-type:filing_cabinet",
+          "position": "as-type:coat_stand",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
           "observations": "Members' coats on numbered hooks.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_got_cane === true && globalVars.lodge_got_cable === true && globalVars.lodge_got_umbrella === true && globalVars.lodge_got_tin === true && globalVars.lodge_got_notebook === true", "value": "Members' coats on numbered hooks. The pockets are lighter than they were." }
+          ],
           "sprite": "coat_stand1"
+        },
+        {
+          "type": "notes",
+          "id": "lodge_lost_property",
+          "name": "Lost property",
+          "takeable": false,
+          "position": "as-type:lodge_lost_property",
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Odd gloves, a child's mitten, three umbrellas nobody wants. The ticket book stops in 1987.",
+          "sprite": "lodge_lost_property1"
         },
         {
           "type": "cable",
           "id": "lodge_fav_cane",
+          "sprite": "lodge_gb_cane1",
           "onPickup": {
             "setVariable": {
               "lodge_got_cane": true
@@ -2773,12 +2878,13 @@
           },
           "name": "Cane",
           "takeable": true,
-          "position": "as-type:filing_cabinet",
+          "position": "as-type:lodge_gb_cane",
           "observations": "A walking cane with a brass head."
         },
         {
           "type": "cable",
           "id": "lodge_fav_cable",
+          "sprite": "lodge_cable1",
           "onPickup": {
             "setVariable": {
               "lodge_got_cable": true
@@ -2786,13 +2892,13 @@
           },
           "name": "Projector cable",
           "takeable": true,
-          "position": "as-type:office-misc-cup",
+          "position": "as-type:cable",
           "observations": "A spare projector cable, left in a coat pocket."
         },
         {
           "type": "bag",
           "id": "lodge_fav_umbrella",
-          "sprite": "bag2",
+          "sprite": "lodge_gb_umbrella1",
           "onPickup": {
             "setVariable": {
               "lodge_got_umbrella": true
@@ -2800,8 +2906,8 @@
           },
           "name": "Umbrella",
           "takeable": true,
-          "position": "as-type:filing_cabinet",
-          "observations": "A furled umbrella with something tucked in the folds."
+          "position": "as-type:lodge_gb_umbrella",
+          "observations": "A furled black umbrella with a bone handle."
         },
         {
           "type": "bag",
@@ -2815,7 +2921,7 @@
           },
           "name": "Tobacco tin",
           "takeable": true,
-          "position": "as-type:office-misc-lamp",
+          "position": "as-type:qdc_collection_tin",
           "observations": "A dented tobacco tin."
         },
         {
@@ -2829,50 +2935,42 @@
           },
           "name": "Notebook",
           "takeable": true,
-          "position": "as-type:notes",
+          "position": "as-type:notes_notebook",
           "observations": "A notebook of handwritten transcriptions."
         }
       ]
     },
     "lodge_vestry": {
-      "type": "room_closet",
+      <%# T0: room_lodge_vestry (10x10, cold flags). The Robing chest and the Codex lectern have their own slots (lodge_robing_chest1, lodge_codex_lectern1), the reader display sits on the west wall. %>
+      "type": "room_lodge_vestry",
+      <%# Lighting (lodge-light): lit only by its candles ("Candles, lit, in a locked room"), so it is on from the start and has no ceiling
+          panels: a warm pool round the candle stand and the wall torch, the reader desk lit by its own screen, and the pews and corners left dim.
+          When the tide reaches the robes (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
       "lighting": {
-        "mode": "motion",
-        "ambient": "#a8b0c0",
-        "flicker": {
-          "dips": 2,
-          "dipMs": [
-            120,
-            180
-          ],
-          "gapMs": [
-            4000,
-            9000
-          ],
-          "depth": 0.4
-        },
+        "mode": "on",
+        "panels": false,
+        "ambient": "#8c7c74",
+        "lights": [
+          { "x": 7.4, "y": 2.4, "color": "#ffb066", "radius": 120, "intensity": 0.6 },
+          { "x": 4.7, "y": 2.0, "color": "#ffa860", "radius": 70, "intensity": 0.35 }
+        ],
         "emitters": {
-          "spooky-candles": [
-            {
-              "color": "#ffb066",
-              "radius": 38,
-              "intensity": 0.6,
-              "effect": "fire",
-              "flames": 4,
-              "above": true,
-              "floorTint": 0.1
+          "spooky-candles": [ { "color": "#ffb066", "radius": 46, "intensity": 0.7, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.15 } ],
+          "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
+        },
+        "variants": [
+          {
+            "condition": "globalVars.lodge_codex_margin >= 2",
+            "ambient": "#76707c",
+            "lights": [
+              { "x": 7.4, "y": 2.4, "color": "#ff9a50", "radius": 90, "intensity": 0.4 },
+              { "x": 4.7, "y": 2.0, "color": "#ff9a50", "radius": 60, "intensity": 0.25 }
+            ],
+            "emitters": {
+              "spooky-candles": [ { "color": "#ff9a50", "radius": 34, "intensity": 0.45, "effect": "fire", "flames": 2, "above": true, "floorTint": 0.08 } ]
             }
-          ],
-          "torch-": [
-            {
-              "color": "#ffb066",
-              "radius": 40,
-              "intensity": 0.5,
-              "effect": "fire",
-              "flames": 3
-            }
-          ]
-        }
+          }
+        ]
       },
       "door_sign": "Vestry. Enrolled members only.",
       "locked": true,
@@ -2892,6 +2990,7 @@
           "takeable": false,
           "position": "as-type:pc",
           "observations": "The vestry reader's log panel.",
+          "sprite": "lodge_log_terminal1",
           "minigameData": {
             "logSource": "vestry_reader",
             "anomaly": {"rowId": "s2"},
@@ -2913,8 +3012,8 @@
           "name": "Reader display",
           "takeable": false,
           "position": {
-            "x": 2.6,
-            "y": 5.4
+            "x": 0.6,
+            "y": 2.7
           },
           "observations": "The reader's small display.",
           "observationVariants": [
@@ -2931,16 +3030,16 @@
               "value": "Last print accepted: S. Doyle."
             }
           ],
-          "sprite": "hq_badge_reader1"
+          "sprite": "lodge_reader_panel1"
         },
         {
           "type": "safe",
           "id": "lodge_robing_chest",
           "name": "Robing chest",
           "takeable": false,
-          "position": "as-type:safe",
+          "position": "as-type:lodge_robing_chest",
           "observations": "A chest of officers' robes.",
-          "sprite": "safe4",
+          "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [
             {
@@ -2958,9 +3057,9 @@
           "id": "lodge_codex_lectern",
           "name": "Codex lectern",
           "takeable": false,
-          "position": "as-type:spooky-candles",
+          "position": "as-type:lodge_codex_lectern",
           "observations": "A lectern holding the Codex, the chapel's old book of Dagon.",
-          "sprite": "lectern1",
+          "sprite": "lodge_codex_lectern1",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -2974,48 +3073,31 @@
       ]
     },
     "lodge_sea_steps": {
-      <%# L7: a room_closet (10x10), not the 5x6 small room, so the loop terrace - sea steps - undercroft - vestry - hall - bar - terrace lays out with every door pair aligned (check_door_alignment.py); the BFS places the undercroft above the bar. %>
-      "type": "room_closet",
+      <%# T0: room_lodge_sea_steps (10x10): a narrow wet stair down to a landing at the sea's edge, no objects. The sea route is terrace (E door) - sea steps (W door in, N door out)
+          - culvert - undercroft (E door); the old loop through the undercroft's west edge is gone, and S0c proved this layout with every door pair aligned (check_door_alignment.py). %>
+      "type": "room_lodge_sea_steps",
+      <%# Lighting (lodge-light): outdoors at night in a flat calm with fog on the water, so no ceiling panels and no motion sensor. The two wall
+          torches throw small warm pools on the wet landing; the sea to the east gives off a pale, cold fog-and-moon glow, brightest in a band
+          across the open water. %>
       "lighting": {
-        "mode": "motion",
+        "mode": "on",
         "panels": false,
-        "ambient": "#7e8aa8",
-        "darkAmbient": "#0c1424",
+        "ambient": "#626e8c",
         "lights": [
-          {
-            "x": 5,
-            "y": 5,
-            "color": "#6fa8c8",
-            "radius": 90,
-            "intensity": 0.45
-          }
+          { "x": 3.6, "y": 2.6, "color": "#ffb066", "radius": 80, "intensity": 0.45 },
+          { "x": 7.1, "y": 2.6, "color": "#ffb066", "radius": 80, "intensity": 0.45 },
+          { "x": 6.6, "y": 5.6, "color": "#9ab8d8", "radius": 190, "intensity": 0.5 },
+          { "x": 8.0, "y": 4.4, "color": "#c8d8f0", "radius": 90, "intensity": 0.35 }
         ],
         "emitters": {
-          "spooky-candles": [
-            {
-              "color": "#ffb066",
-              "radius": 30,
-              "intensity": 0.45,
-              "effect": "fire",
-              "flames": 3
-            }
-          ],
-          "torch-": [
-            {
-              "color": "#ffb066",
-              "radius": 36,
-              "intensity": 0.4,
-              "effect": "fire",
-              "flames": 3
-            }
-          ]
+          "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
         }
       },
       "door_sign": "Sea steps",
       "locked": true,
       "lockType": "rfid",
       "requires": "lodge_sea_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockedHint": "Barred from the far side. Whoever uses these steps comes up from the water.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -3113,7 +3195,7 @@
         "east": "lodge_culvert"
       },
       <%# L7 (plan 3, 10.2). Ten hidden hostiles, named by role (DL32(b)), every one `initiallyHidden` and revealed only by a `stakes.onClose` row at Finish.
-          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands in the far corner, (7.0, 7.6), at least 4 tiles from the hooks, the font and the gate (live run 3: reading hook B woke it), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
+          The player arrives at about tile (1, 2.5) from the vestry stair (the door row); every hostile stands at least 4 tiles from that spot (the doormen 3.8, just outside their own wake; L7 follow-ups S2: with fb_sea_hold they hold the south-west stair foot, 4 or more tiles from the tide gate and the Dreamer fight, so a sea-door player never wakes them; S3: the circle's figures and the backfire figures stand 3 or more tiles from where the player is when they are revealed, and 3.5 or more from the Dreamer), and all of them are leashed to this room (a player who steps out is not followed or hit, live run 2). The finale is staged (fb_staged, plan 10.2 "Worst-case fallbacks"): the doormen (aggro 3.5 tiles) hold the stair foot and are met first; the circle's figures and then the backfire figures are revealed by the t_lodge_stage_* triggers and come for the player (aggro 6 tiles, chaseSpeed fb_crowd_speed, slower than the player); the Dreamer stands at the room's centre, dagon_post (10, 6), on the font (every tier's tier_post), at least 7 tiles from the hooks and the gate (live run 3: reading hook B woke it, in the old 10x10 room), and wakes only within fb_dreamer_aggro (3 tiles). Doormen stand west of the circle, robed figures in it; two backfire
           figures for the favours that went wrong (eh_end_a, eh_end_b). The Dreamer is four pre-placed variants (dim, waking, risen, stands), one revealed
           per run; EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen and figures (A3), and
           male_spy_v2 for the Dreamer (A1), tinted and made see-through by spriteStyle, until the art lands. blockedBy is lodge_ward_up, a client-writable mirror
@@ -3304,7 +3386,7 @@
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 4.0 },
-          "sprite": "m10_coat_hooks1",
+          "sprite": "lodge_gb_robe1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
             { "condition": "globalVars.deduction_outcome_ded_l_quayle === \"right_guilty\"", "value": "A robe hangs unworn on the hook, still creased from the cupboard. Whoever owned it is not here." }
@@ -3316,7 +3398,7 @@
           "name": "Robe hook",
           "takeable": false,
           "position": { "x": 0.5, "y": 6.0 },
-          "sprite": "m10_coat_hooks1",
+          "sprite": "lodge_gb_robe1",
           "observations": "A hook for a robe, in the circle's row. It is worn smooth.",
           "observationVariants": [
             { "condition": "globalVars.deduction_outcome_ded_l_oduya === \"right_guilty\"", "value": "A robe hangs unworn on the hook, still creased from the cupboard. Whoever owned it is not here." }
@@ -3692,7 +3774,8 @@ CREDITS
                 {
                   "id": "lodge_tid_a",
                   "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                  "date": "9 June"
+                  "date": "9 June",
+                  "fact": "lodge_oduya_date"
                 }
               ]
             },
@@ -3705,7 +3788,8 @@ CREDITS
                 {
                   "id": "lodge_tid_b",
                   "text": "Biscuit is three today!! Tuna for everyone.",
-                  "date": "14 March"
+                  "date": "14 March",
+                  "fact": "lodge_hargreaves_date"
                 }
               ]
             }
@@ -4224,6 +4308,18 @@ CREDITS
         ]
         }
       },
+      "lodge_oduya_date": {
+        "text": "Delphine Oduya posts a special date on Tidings: 9 June.",
+        "label": "Oduya: a date on Tidings",
+        "subject": "ded_l_oduya",
+        "source": "lodge_tid_a"
+      },
+      "lodge_hargreaves_date": {
+        "text": "Mei Lin Hargreaves posts a special date on Tidings: 14 March.",
+        "label": "Hargreaves: a date on Tidings",
+        "subject": "ded_l_hargreaves",
+        "source": "lodge_tid_b"
+      },
       "oduya_address": {
         "text": "Delphine Oduya's private address is on the membership roll.",
         "label": "Oduya: her private address",
@@ -4259,7 +4355,7 @@ CREDITS
         ]
       },
       "lodge_gate_tip": {
-        "text": "Prof. Quayle says the tide gate panel is behind the font in the undercroft.",
+        "text": "Prof. Quayle says the tide gate panel is in the undercroft's back wall, east of the font.",
         "label": "The tide gate panel",
         "subject": "ded_l_quayle",
         "source": "ded_l_quayle"
@@ -4609,7 +4705,7 @@ CREDITS
                   "lodge_oduya_where",
                   "lodge_quayle_where"
                 ],
-                "text": "They know someone is asking. A door's history has been wiped, and things have been moved.",
+                "text": "Someone's been tidying up. Evidence you hadn't found yet is gone.",
                 "emptyText": "They know someone is asking, but there was nothing left of yours to move."
               }
             ]
@@ -4631,8 +4727,8 @@ CREDITS
           { "type": "unlock_door", "room_id": "lodge_undercroft" },
           { "type": "unlock_door", "room_id": "lodge_sea_steps", "condition": "globalVars.eh_sea_door_known" },
           { "type": "hint", "title": "The way down", "message": "Somewhere below the hall, a bolt draws back. The vestry stair is open." },
-          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door swings on its chain.", "condition": "globalVars.eh_sea_door_known" },
-          { "type": "hint", "title": "The sea door", "message": "The sea door stays chained. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
+          { "type": "hint", "title": "The sea door", "message": "And on the terrace, the sea door stands unbarred.", "condition": "globalVars.eh_sea_door_known" },
+          { "type": "hint", "title": "The sea door", "message": "The sea door stays barred. Someone upstairs could have shown you the way in from the water.", "condition": "globalVars.eh_sea_door_known !== true && globalVars.deduction_outcome_ded_l_wrona === 'right_clear'" },
 
 <% if cp_fed %><% fed_rows.each do |c| %>          { "type": "set_global", "key": "lodge_fed", "value": true, "condition": "<%= c %>" },
 <% end %><% end %>          { "type": "reveal_hostiles", "npcs": ["ded_l_manifest_dim"], "condition": "<%= fedgate.call('globalVars.deduction_solved === true') %>" },
@@ -4771,6 +4867,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
+        "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, name that person: it's stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
         "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
@@ -5186,8 +5283,8 @@ CREDITS
     ]
   },
   "combat": { "punchKnockbackPx": 24, "holdWhileConfirm": true, "respawnCheckpoint": [
-    { "room": "lodge_foyer", "x": 2.0, "y": 6.0, "whenGlobal": "lodge_inside" },
-    { "room": "lodge_vestry", "x": 8.0, "y": 2.5, "whenGlobal": "lodge_gone_below" }
+    { "room": "lodge_foyer", "x": 5.0, "y": 4.8, "whenGlobal": "lodge_inside" },
+    { "room": "lodge_vestry", "x": 7.6, "y": 3.0, "whenGlobal": "lodge_gone_below" }
   ] },
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
@@ -5213,17 +5310,17 @@ CREDITS
     "thresholds": [
       {
         "id": "stirs", "at": 50, "label": "Wave: the circle stirs (Dagon wakes stronger)", "icon": "wave",
-        "toast": "Your handler: \"Past the wave on your gauge. The tide's turned early: Dagon wakes stronger.\"",
+        "toast": "Your handler: \"Past the wave. The tide's turned early, and Dagon wakes stronger. I've stopped finding the weather funny.\"",
         "actions": []
       },
       {
         "id": "robes", "at": 70, "label": "Eye: robes on the stair", "icon": "eye",
-        "toast": "Your handler: \"Past the eye: robes on the vestry stairs now.\"",
+        "toast": "Your handler: \"Past the eye. Robes on the vestry stairs now, and somebody's ironed them.\"",
         "actions": []
       },
       {
         "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
-        "toast": "Your handler: \"The skull: the rite has begun.\"",
+        "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
         "actions": [
           {
             "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
@@ -5250,6 +5347,7 @@ CREDITS
     "doom_threshold_robes": false,
     "doom_threshold_rite": false,
     "lodge_codex_margin": 0,
+    "lodge_cloak_bulb": false,
     "deduction_solved": false,
     "lodge_gone_below": false,
     "lodge_inside": false,
@@ -5296,6 +5394,8 @@ CREDITS
     "se_intel_lodge_hargreaves_online": false,
     "se_intel_lodge_hargreaves_have_1": false,
     "se_intel_oduya_address": false,
+    "se_intel_lodge_oduya_date": false,
+    "se_intel_lodge_hargreaves_date": false,
     "se_intel_lodge_forum_host": false,
     "se_intel_lodge_oduya_trade": false,
     "se_intel_lodge_gate_tip": false,
@@ -5658,7 +5758,8 @@ CREDITS
       "_why": "The browser emits doom_threshold with the mark's id in its data, and since 75ed20f14 also doom_threshold:<id> (doom-bar.js, emit pair); this trigger keeps the first form with the id in where (the sim reads either). Silent after the close (checklist 18). The lighting_dip does nothing until the lodge has a lighting block (the lodge lighting pass, a later stage; plan 10.1).",
       "actions": [
         { "type": "lighting_dip", "level": 0.6, "ms": 2500 },
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 1 },
+        { "type": "hint", "title": "The vestry", "message": "Somewhere in the vestry, a pen scratches. Nobody is holding it." }
       ]
     },
     {
@@ -5668,7 +5769,8 @@ CREDITS
       "once": true,
       "condition": "globalVars.deduction_closed !== true",
       "actions": [
-        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 }
+        { "type": "set_global", "key": "lodge_codex_margin", "value": 2 },
+        { "type": "hint", "title": "The vestry", "message": "The vestry candles gutter all at once." }
       ]
     },
     {
@@ -6710,6 +6812,20 @@ CREDITS
     },
 <% end %>
     {
+      "id": "t_lodge_cloak_bulb",
+      "on": "room_entered:lodge_cloakroom",
+      "once": true,
+      "_why": "lodge-light: the cloakroom's motion-sensor bulb. Sets the global its lighting variant keys on, so the bulb's pool shows only once someone has walked in. Grants nothing.",
+      "actions": [ { "type": "set_global", "key": "lodge_cloak_bulb", "value": true } ]
+    },
+    {
+      "id": "t_lodge_vestry_hint",
+      "on": "room_entered:lodge_vestry",
+      "once": true,
+      "_why": "c3r1 J2: the vestry had no entry flavour. Once-only, grants nothing.",
+      "actions": [ { "type": "hint", "title": "The vestry", "message": "Candles, lit, in a locked room. Somebody's expecting company." } ]
+    },
+    {
       "id": "t_lodge_not_by_sea",
       "on": "room_entered:lodge_vestry",
       "once": false,
@@ -6845,7 +6961,7 @@ CREDITS
       "on": "global_variable_changed:lodge_dreamer_down",
       "where": { "value": true },
       "once": true,
-      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. The gate's yours." } ]
+      "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
     }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.

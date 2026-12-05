@@ -30,17 +30,20 @@ class FakeTTS {
 test('a note reaches TTSManager.play as { delivery }', async () => {
     const tts = new FakeTTS();
     await new PhoneCallVoice(tts).speak('agent_0x99', 'Hello.', null, { delivery: 'quietly' });
-    assert.deepEqual(tts.calls, [['agent_0x99', 'Hello.', { delivery: 'quietly' }]]);
+    const [[id, text, opts]] = tts.calls;
+    assert.deepEqual([id, text, opts.delivery, typeof opts.cancelled], ['agent_0x99', 'Hello.', 'quietly', 'function']);
 });
 
-test('no note: the request is exactly play(speakerId, text)', async () => {
+test('no note: the options carry only the cancelled check (no delivery)', async () => {
     const tts = new FakeTTS();
     const v = new PhoneCallVoice(tts);
     await v.speak('agent_0x99', 'Hello.');
     await v.speak('agent_0x99', 'Hello.', null, { delivery: null });
     await v.speak('agent_0x99', 'Hello.', null, {});
-    assert.deepEqual(tts.calls, [['agent_0x99', 'Hello.', undefined], ['agent_0x99', 'Hello.', undefined], ['agent_0x99', 'Hello.', undefined]]);
-    assert.equal(tts.calls[0].length, 3);
+    assert.equal(tts.calls.length, 3);
+    for (const [id, text, opts] of tts.calls) {
+        assert.deepEqual([id, text, Object.keys(opts)], ['agent_0x99', 'Hello.', ['cancelled']]);
+    }
 });
 
 test('two lines and one tag in a step: the note goes to the last line', () => {
@@ -63,5 +66,5 @@ test('wiring: both story paths pass each step note down to the speaker', () => {
     assert.match(src, /_presentOutput\(accumulatedMessages, accumulatedTags, lastResult, \{ tagsApplied: true, deliveries: accumulatedDeliveries \}\)/);
     assert.match(src, /_showStoryLine\(message, this\._scaledPause\(TYPING_DELAY_MS\), deliveries\?\.\[i\] \|\| null\)/);
     assert.match(src, /_showStoryLine\(message, this\._scaledPause\(TYPING_DELAY_MS\), accumulatedDeliveries\[i\] \|\| null\)/);
-    assert.match(src, /await this\._callVoice\?\.speak\(voice\.speakerId, voice\.text, [^\n]*\{ delivery \}\)/);
+    assert.match(src, /await this\._callVoice\?\.speak\(voice\.speakerId, voice\.text, [^\n]*\n\s*\{ delivery, onStart/);
 });

@@ -22,8 +22,11 @@ import { unlockWithRouteRoomRetry } from '../utils/lock-scope-refusal.js';
 import { afterContainerUnlock } from '../utils/dispense-on-unlock.js';
 import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../utils/remote-host-text.js';
 
-// Helper function to notify server of unlock and get room/container data
-export async function notifyServerUnlock(lockable, type, method) {
+// Helper function to notify server of unlock and get room/container data.
+// sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
+// server keeps (sampleForServer); it rides the POST as biometricSamples: [sample], so a lock with
+// requiresSample is checked against it even before the next sync. Omitted, the sample is simply not sent (the POST otherwise carries the same fields).
+export async function notifyServerUnlock(lockable, type, method, sample) {
     let serverResponse;
     const apiClient = window.ApiClient || window.APIClient;
     const gameId = window.breakEscapeConfig?.gameId;
@@ -36,7 +39,9 @@ export async function notifyServerUnlock(lockable, type, method) {
             console.log(`Notifying server of ${method} unlock:`, { type, targetId });
             // Shared object-unlock POST with the GATED_DOOR §3.6 route-room retry (one sync, one
             // re-post on a room_not_reachable retryable body; never for a door).
-            serverResponse = await unlockWithRouteRoomRetry(type, targetId, null, method);
+            serverResponse = sample
+                ? await unlockWithRouteRoomRetry(type, targetId, null, method, { biometricSamples: [sample] })
+                : await unlockWithRouteRoomRetry(type, targetId, null, method);
 
             // Populate container contents if returned
             if (serverResponse && serverResponse.hasContents && serverResponse.contents && lockable.scenarioData) {
@@ -53,7 +58,19 @@ export async function notifyServerUnlock(lockable, type, method) {
                 try { window.lockStep?.cancelFeedback?.(error); } catch (e) { /* feedback must not break the unlock */ }
                 return { success: false, secondStepCancelled: true };
             }
+            // E-NP: the server refused a lockpick at a warded lock that was offered anyway (a stale
+            // bundle): show its line and open nothing locally
+            if (error?.status === 403 && error?.body?.reason === 'not_pickable') {
+                const line = error.body.message || WARDED_DEFAULT_MESSAGE;
+                window.gameAlert?.(appendLockedHint(line, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, line));
+                return { success: false, notPickable: true };
+            }
             console.error(`Failed to notify server of ${method} unlock:`, error);
+            // S10 R2 n4: a request that never got an HTTP answer (no status) on a lock that needs the
+            // server's word (or a 5xx, which a retry will not change) is a reader/network problem, not a rejected print; say so apart from a 422.
+            if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
+                return { success: false, networkError: true };
+            }
         }
     }
 
@@ -74,6 +91,13 @@ function isSecondStepCancel(error) {
 function lockHasSecondStep(lockable) {
     return !!(lockable?.scenarioData?.secondStep || lockable?.doorProperties?.secondStep
         || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
+}
+
+// Server trust S10: a biometric lock the server checks against a reached, matching sample. Read
+// from the same places as lockHasSecondStep.
+function lockRequiresSample(lockable) {
+    return !!(lockable?.scenarioData?.requiresSample || lockable?.doorProperties?.requiresSample
+        || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.requiresSample);
 }
 
 // The id the server knows a lock by: a door's connected room, or the object's id.
@@ -1237,7 +1261,9 @@ export function handleUnlock(lockable, type, opts = {}) {
             }
             
             // Check for lockpick kit
-            const hasLockpick = window.inventory.items.some(item => 
+            // E-NP: a warded lock (pickable: false) is never offered the pick
+            const wardedLine = wardedLockMessage(lockable);
+            const hasLockpick = !wardedLine && window.inventory.items.some(item => 
                 item && item.scenarioData && 
                 item.scenarioData.type === 'lockpick'
             );
@@ -1267,7 +1293,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
-                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification);
+                startKeySelectionMinigame(lockable, type, playerKeys, requiredKey, unlockWithServerNotification, { noPick: !!wardedLine });
             } else if (hasLockpick) {
                 // Only lockpick available (or no held key fits) - launch lockpicking minigame directly
                 console.log('LOCKPICK AVAILABLE - STARTING LOCKPICKING MINIGAME');
@@ -1307,9 +1333,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                         if (serverResponse?.success && lockHasSecondStep(lockable)) {
                             window.expectContainerAfterUnlock?.(lockable);
                             if (method === 'key') {
-                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000);
+                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
                             } else {
-                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000);
+                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback' });
                             }
                         }
                         setTimeout(() => {
@@ -1327,10 +1353,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }, keyPins);  // Pass keyPins to minigame starter
             } else {
                 console.log('NO KEYS OR LOCKPICK AVAILABLE');
-                emitDoorUnlockFailed('no_key');
+                emitDoorUnlockFailed(wardedLine ? 'not_pickable' : 'no_key');
                 // Opt-in hint: a scenario may author `lockedHint` on the door/room to tell the
                 // player where the key comes from (SE lab F17). Doors without it keep the plain
                 // "Requires key" line unchanged, so shipped missions behave exactly as before.
+                if (wardedLine) {  // E-NP: say why no pick is offered, in place of 'Requires key'
+                    window.gameAlert(appendLockedHint(wardedLine, lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, wardedLine));
+                    break;
+                }
                 window.gameAlert(appendLockedHint('Requires key', lockable), 'error', 'Locked', lockedHintDuration(lockable, 4000, 'Requires key'));
             }
             break;
@@ -1360,6 +1390,8 @@ export function handleUnlock(lockable, type, opts = {}) {
 
         case 'pin':
             console.log('PIN CODE REQUESTED (server-side validation)');
+            // An authored lockedHint is shown inside the pad (startPinMinigame reads it from the
+            // lockable); the pad's refusal toasts never repeat it.
             // Pass null for required code - will be validated server-side
             startPinMinigame(lockable, type, null, (success, result) => {
                 if (success) {
@@ -1387,6 +1419,8 @@ export function handleUnlock(lockable, type, opts = {}) {
                 onRefused: emitDoorUnlockFailed
             };
 
+            // An authored lockedHint is shown inside the pad (startPasswordMinigame reads it from
+            // the lockable); the pad's refusal toasts never repeat it.
             // Pass null for required password - will be validated server-side
             startPasswordMinigame(lockable, type, null, (success, result) => {
                 if (success) {
@@ -1451,11 +1485,23 @@ export function handleUnlock(lockable, type, opts = {}) {
         case 'biometric':
             // The reader overlay owns the whole check: pick a lift, then accepted / partial read /
             // no match / no prints (systems/biometric-lock.js, minigames/biometrics/).
-            startFingerprintReader(lockable, type, lockRequirements, () => {
-                notifyServerUnlock(lockable, type, 'biometric').then(serverResponse => {
-                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now
-                    if (serverResponse?.success && lockHasSecondStep(lockable)) {
-                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000);
+            startFingerprintReader(lockable, type, lockRequirements, (sample) => {
+                notifyServerUnlock(lockable, type, 'biometric', sample).then(serverResponse => {
+                    if (serverResponse?.secondStepCancelled) return;
+                    // S10: the server found no reached, matching print. Nothing opens; the player
+                    // can dust the print again and retry (an honest lift always passes).
+                    if (!serverResponse?.success && lockRequiresSample(lockable)) {
+                        window.gameAlert(serverResponse?.networkError
+                            ? "Couldn't reach the reader. Try again."
+                            : 'The reader rejected the print. Try again.',
+                            'error', 'Fingerprint Reader', 5000);
+                        refusedWithHint('biometric_missing');
+                        return;
+                    }
+                    // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
+                    // S10 too: a requiresSample lock says nothing until the server agrees.
+                    if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
+                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback' });
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
                 });
@@ -1613,7 +1659,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000);
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback' });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.
@@ -1649,7 +1695,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         setTimeout(() => {
                             playRfidUnlockSound();
                             unlockTarget(lockable, type, lockable.layer, serverResponse);
-                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000);
+                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000, { kind: 'feedback' });
                         }, 100);
                     }
                 };
@@ -1698,7 +1744,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000);
+                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback' });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
@@ -1765,6 +1811,20 @@ export function handleUnlock(lockable, type, opts = {}) {
             window.gameAlert(appendLockedHint(`This ${type} requires ${lockRequirements.lockType} to unlock.`, lockable), 'info', 'Locked', lockedHintDuration(lockable, 4000, `This ${type} requires ${lockRequirements.lockType} to unlock.`));
             break;
     }
+}
+
+// E-NP: a key lock authored `pickable: false` (warded) takes only its key. The server refuses the
+// pick (reason not_pickable); the client offers none and shows this line instead. Other lock types
+// and unlocked locks ignore the flag. Not the needs layer's runtime `pickable` (npc-needs.js).
+export const WARDED_DEFAULT_MESSAGE = 'This lock is too fine to pick.';
+export function wardedLockMessage(lockable) {
+    if (!lockable || typeof lockable !== 'object') return null;
+    for (const src of [lockable.doorProperties, lockable.scenarioData, lockable.properties]) {
+        if (!src || src.pickable !== false || src.locked === false) continue;
+        if (src.lockType && src.lockType !== 'key') continue;
+        return (typeof src.wardedMessage === 'string' && src.wardedMessage.trim()) ? src.wardedMessage : WARDED_DEFAULT_MESSAGE;
+    }
+    return null;
 }
 
 export function getLockRequirementsForDoor(doorSprite) {
@@ -1881,6 +1941,7 @@ export function getLockRequirementsForItem(item) {
 export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method } = {}) {
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)
     if (serverResponse && serverResponse.secondStepCancelled) return;
+    if (serverResponse && serverResponse.notPickable) return;  // E-NP: a warded lock refused the pick
     console.log('🔓 unlockTarget called:', { type, lockable, serverResponse });
 
     if (type === 'door') {

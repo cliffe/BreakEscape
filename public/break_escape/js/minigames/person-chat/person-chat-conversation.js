@@ -173,19 +173,35 @@ export default class PersonChatConversation {
         const declaredVars = Array.from(varState._defaultGlobalVariables.keys());
         const hasItemVars = declaredVars.filter(varName => varName.startsWith('has_'));
 
-        // Sync all has_* variables - set to true if NPC has item, false if not
-        hasItemVars.forEach(varName => {
-            // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
-            const itemType = varName.replace(/^has_/, '');
-            const hasItem = (itemCounts[itemType] || 0) > 0;
+        // Sync the has_* variables that mirror items: true if NPC has the item, false if not.
+        // Left alone: a scenario global (the scenario owns it, e.g. m01 has_lockpick means the
+        // player holds the lockpick; HaX never does) and a VAR the ink assigns itself
+        // (helper-npc's has_greeted). The global observer is detached while writing, so a
+        // resync never reaches gameState or the server.
+        const manager = window.npcConversationStateManager;
+        const inkAssigned = this.inkEngine.getInkAssignedVarNames?.() || new Set();
+        const vs = this.inkEngine.story.variablesState;
+        const hadOwn = Object.prototype.hasOwnProperty.call(vs, 'variableChangedEvent');
+        const observer = hadOwn ? vs.variableChangedEvent : undefined;
+        vs.variableChangedEvent = null;
+        try {
+            hasItemVars.forEach(varName => {
+                if (inkAssigned.has(varName) || manager?.isGlobalVariable?.(varName)) return;
+                // Extract item type from variable name (e.g., "has_lockpick" -> "lockpick")
+                const itemType = varName.replace(/^has_/, '');
+                const hasItem = (itemCounts[itemType] || 0) > 0;
 
-            try {
-                this.inkEngine.setVariable(varName, hasItem);
-                console.log(`✅ Synced ${varName} = ${hasItem} for NPC ${npc.id} (${itemCounts[itemType] || 0} items)`);
-            } catch (err) {
-                console.warn(`⚠️ Could not sync ${varName}:`, err.message);
-            }
-        });
+                try {
+                    this.inkEngine.setVariable(varName, hasItem);
+                    console.log(`✅ Synced ${varName} = ${hasItem} for NPC ${npc.id} (${itemCounts[itemType] || 0} items)`);
+                } catch (err) {
+                    console.warn(`⚠️ Could not sync ${varName}:`, err.message);
+                }
+            });
+        } finally {
+            if (hadOwn) vs.variableChangedEvent = observer;
+            else delete vs.variableChangedEvent;
+        }
 
         // Also sync card protocol information
         this.syncCardProtocolsToInk();

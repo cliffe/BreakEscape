@@ -1,0 +1,13 @@
+{
+  "key": "f279bab5e33b9bf22cb69faaa0ed6da8",
+  "npc": "hodan_warsame",
+  "text": "Then the radio started about a visitor.",
+  "voice": "Laomedeia",
+  "style": "Night domestic, early twenties, British-Somali, Birmingham accent. Quick, wry and chatty, tired but sharp; drops her voice for gossip.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:26:33Z"
+}

@@ -18,7 +18,9 @@ module BreakEscape
   # A spec is a Hash with exactly one kind key, an Array of specs (all must be met), or
   # { "anyOf" => [spec, ...] } (at least one). A kind's value is one id or a list (all of them,
   # except signedIn, where a list means any). serverGlobal takes { "name" => n } or
-  # { "name" => n, "equals" => v }, or a list of those.
+  # { "name" => n, "equals" => v }, a bare name string (the same as { "name" => n }), or a list of
+  # those. `unlocked` (server trust S8, the Personal Quests E-GH form) names a room or an object and
+  # is met as roomUnlocked or objectUnlocked; `ops` names an ops finding id met once opsUsed holds it.
   #
   # Anything malformed, an unknown kind or an id the scenario lacks is not met (fail closed) and
   # a validator ERROR.
@@ -29,7 +31,11 @@ module BreakEscape
   module ServerEvidence
     module_function
 
-    KINDS = %w[task flag roomUnlocked roomReached objectUnlocked signedIn foothold npcKo npcMet serverGlobal holding].freeze
+    # Server trust S8 (review R2 m2): every key a client reader shows as an item's content. One list drives
+    # Game#strip_gated_item_text!, the add answer's `released` fields and the validator's warning.
+    GATED_TEXT_KEYS = %w[text observations textVariants observationVariants noteContent fileContent content].freeze
+
+    KINDS = %w[task flag roomUnlocked roomReached objectUnlocked unlocked signedIn foothold npcKo npcMet serverGlobal holding ops].freeze
     # Locks whose unlock the server takes on the client's word (S10 lowers this only to a presence floor).
     CLIENT_TRUSTED_LOCK_TYPES = %w[biometric bluetooth ble].freeze
     # Task types that are never evidence: the client completes them on its own say.
@@ -68,7 +74,7 @@ module BreakEscape
     # The value list for one kind, or nil when malformed.
     def leaf_values(kind, value)
       if kind == 'serverGlobal'
-        list = value.is_a?(Array) ? value : [value]
+        list = (value.is_a?(Array) ? value : [value]).map { |g| text?(g) ? { 'name' => g } : g }
         return nil if list.empty?
         return nil unless list.all? { |g| g.is_a?(Hash) && text?(g['name']) && (g.keys - %w[name equals]).empty? }
 
@@ -141,6 +147,16 @@ module BreakEscape
         room?(scenario, value) && !awareness_world_room?(scenario, value) && game.player_reached_room?(value) ? true : false
       when 'objectUnlocked'
         game.object_unlocked?(value) ? true : false
+      when 'unlocked'
+        # A room id reads as roomUnlocked, anything else as objectUnlocked (room ids win, as in the validator)
+        if room?(scenario, value)
+          !awareness_world_room?(scenario, value) && Array(state['unlockedRooms']).include?(value)
+        else
+          game.object_unlocked?(value) ? true : false
+        end
+      when 'ops'
+        # opsUsed is written only by use_technique! (network_ops.rb, ops_technique_grant!)
+        Array(state['opsUsed']).map(&:to_s).include?(value)
       when 'foothold'
         game.gained_footholds.map(&:to_s).include?(value)
       when 'npcKo'
@@ -494,7 +510,7 @@ module BreakEscape
     end
 
     def item_ids(item)
-      %w[id opens_lock key_id keyId].map { |k| item[k] }.select { |v| text?(v) }.map(&:to_s)
+      %w[id opens_lock key_id keyId card_id].map { |k| item[k] }.select { |v| text?(v) }.map(&:to_s)
     end
 
     # The free source of a key, card or lockpick this lock accepts, or nil.
@@ -564,12 +580,19 @@ module BreakEscape
         errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
         room_free_key_warning(out, tag, scenario, value) if errors.empty?
       when 'objectUnlocked'
-        errors = object_rule_errors(scenario, value)
-        errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
-        if errors.empty?
-          src = free_key_source(scenario, find_object(scenario, value)[:object])
-          add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
+        validate_object_leaf(out, tag, scenario, value)
+      when 'unlocked'
+        if room?(scenario, value)
+          errors = room_rule_errors(scenario, value, 'roomUnlocked', owned)
+          errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
+          room_free_key_warning(out, tag, scenario, value) if errors.empty?
+        elsif find_object(scenario, value)
+          validate_object_leaf(out, tag, scenario, value)
+        else
+          add_error(out, "#{tag}: no room or object with that id")
         end
+      when 'ops'
+        validate_ops(out, tag, scenario, value)
       when 'signedIn'
         add_error(out, "#{tag}: not a sign-in PC (lockType login)") unless sign_in_pc?(scenario, value)
       when 'foothold'
@@ -591,6 +614,30 @@ module BreakEscape
       when 'holding'
         validate_holding(out, tag, scenario, value)
       end
+    end
+
+    def validate_object_leaf(out, tag, scenario, object_id)
+      errors = object_rule_errors(scenario, object_id)
+      errors.each { |e| add_error(out, "#{tag}: #{e}; not server evidence") }
+      return unless errors.empty?
+
+      src = free_key_source(scenario, find_object(scenario, object_id)[:object])
+      add_warning(out, "#{tag}: evidence costs one POST plus taking the key (#{src})") if src
+    end
+
+    # An ops finding is evidence once a technique grant was given for it (opsUsed). Only a weakness
+    # with a `grants` entry is ever granted; a decoy or a weakness with no grant never is.
+    def validate_ops(out, tag, scenario, finding_id)
+      weakness = BreakEscape::NetworkModel.weaknesses(scenario).find { |rec| rec[:finding_id] == finding_id }
+      unless weakness
+        decoy = BreakEscape::NetworkModel.decoys(scenario).any? { |rec| rec[:finding_id] == finding_id }
+        return add_error(out, "#{tag}: a decoy finding is never used, so this is never met") if decoy
+
+        return add_error(out, "#{tag}: no ops finding with that id (<hostId>.<serviceName>.<weaknessId>)")
+      end
+      return if weakness[:entry]['grants'].is_a?(Hash)
+
+      add_error(out, "#{tag}: the weakness has no grants, so no technique is ever used on it and this is never met")
     end
 
     def room_free_key_warning(out, tag, scenario, room_id)

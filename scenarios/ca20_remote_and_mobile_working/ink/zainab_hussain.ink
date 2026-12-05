@@ -129,6 +129,7 @@ Zainab Hussain: The big leafy plant by the window, on the east side past the tab
     -> hub
 
 === trap_reasoning ===
+Zainab Hussain: His laptop joined your copy, not the café's own. Why do you reckon it picked yours? #delivery: stepping back into the attacker host role, curious
 // Her reply starts from the player's own answer
 + [The stronger signal.]
     Zainab Hussain: Stronger signal, and the same name he already knew. Nobody checks who runs a network. #delivery: explaining the attacker's thinking, plain and unhurried

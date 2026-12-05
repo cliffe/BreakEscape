@@ -1,0 +1,13 @@
+{
+  "key": "7af1930d37d89e315d50bd86865211fd",
+  "npc": "kit_darren_price",
+  "text": "My screen's locked me out. If someone's in my account, I'm reporting it now.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca08_after_the_click",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T00:52:46Z"
+}

@@ -1781,14 +1781,17 @@ export class ObjectivesManager {
     }
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
-    if (window.objectivesPanel?.foldToast?.('Done', task.title)) {
-      window.gameAlert?.(`✓ ${task.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
+    // A task can carry its own completion line (completionText) so the toast says what was done,
+    // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
+    const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
+    if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+      window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
     if (window.gameAlert) {
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      window.gameAlert(`✓ ${task.title}`, 'success', 'Task Complete', 5000, { overEpisode: true });
+      window.gameAlert(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
     }
   }
   
@@ -1834,20 +1837,44 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
-      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated');
+      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => !tasks.some(t => t.status === 'active'),
+      });
     }
   }
 
+  // The three unlock toasts wait behind an open panel (the episode kiosk included) and carry staleIf:
+  // a held unlock whose task or aim has moved on by the time the panel closes (the debrief task ticked
+  // by Finish) is dropped, not shown late beside "Episode complete".
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated');
+      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
+        staleIf: () => task.status !== 'active',
+      });
     }
   }
   
   showAimCompleteNotification(aim) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
+    // Opt-in (scenario `closedToastOnSkip`, set in the CA episodes): an aim that closed with a
+    // required task skipped is closed with a gap, not completed. No trophy, no sound, no
+    // "complete" wording for work the player did not do. A skipped optional task does not count
+    // while the aim has a required one (checkAimCompletion ignores it too); an aim whose tasks
+    // are all optional (ca14's photo aim) counts them all. Every other mission keeps the trophy.
+    const skippedGap = Array.isArray(aim?.tasks) && (() => {
+      const hasRequired = aim.tasks.some(t => !t.optional);
+      return aim.tasks.some(t => t.status === 'skipped' && (!hasRequired || !t.optional));
+    })();
+    if (window.gameScenario?.closedToastOnSkip === true && skippedGap) {
+      if (window.objectivesPanel?.foldToast?.('Aim closed', aim.title)) {
+        window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
+        return;
+      }
+      window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true });
+      return;
+    }
     if (window.playUISound) {
       window.playUISound('objective_complete');
     }
@@ -1866,7 +1893,13 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated');
+      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
+        // Stale once the aim is done, or while its last open task is completing: the aim
+        // stays active for one server round trip after that task leaves 'active'. An aim
+        // with no active task for another reason (later tasks still locked) stays fresh.
+        staleIf: () => aim.status !== 'active'
+          || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
+      });
     }
   }
   
