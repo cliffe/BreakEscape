@@ -933,7 +933,9 @@ const W5 = {
     partner: 'kit_delphine_arvanitis', partnerStub: 'delphine_arvanitis', partnerGuard: 'kit_ca14_moved', hostId: 'julian_sallow', hostSpeaks: false,
     there: 'kit_ca14_there', choice: 'kit_ca14_photo_choice', silent: 'silent', knot: 'ca14_photo', right: 'crop', wrong: 'post', values: ['crop', 'post', 'silent'],
     staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3.9, y: 6 }, pcPos: { x: 3.28125, y: 6.96875, elevation: 24.2 },
-    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500 },
+    pcName: "Lorna's PC", pron: 'hers', movedSprite: 'pc1', requestDelay: 5500,
+    // CA lost-bark fix (Merrin Sallow): as ca05, the follow-through pair drops !done and reads the live choice.
+    followThroughNoDone: true },
   ca05_signin_pages: { ep: 'ca05', company: 'quayholt_insurance', setPiece: 'ca05_signin_prompt', colleague: 'kit_darren_price', stub: 'darren_price',
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
@@ -1884,6 +1886,25 @@ test('wave 5: follow-through pairing: rows 8 and 9 share trigger, delay and cond
     assert.ok(r11 && r11.onceOnly === true, `${name}: row 11 exists`);
     assert.deepEqual([r11.condition, r11.delayMs], [c.v, 5000], `${name}: row 11 on moved, 5000`);
   });
+});
+
+test('ca14 and ca18 lost-bark guard (Merrin Sallow): follow-through bark and moved row drop !done and read the live choice', () => {
+  for (const [name, ep, choice, right] of [['ca14_social_media', 'ca14', 'kit_ca14_photo_choice', 'crop'], ['ca18_credential_attacks_at_scale', 'ca18', 'kit_ca18_reset_choice', 'words']]) {
+    const sc = w4Shell(name);
+    const all = sc.rooms.training_room.npcs.flatMap((n) => w3Maps(n));
+    const onChoice = all.filter((m) => m.eventPattern === `global_variable_changed:${choice}` && (m.bark || (m.setGlobal && m.setGlobal[`kit_${ep}_moved`])) && !(m.condition || '').includes(`value === '${right}'`));
+    assert.equal(onChoice.length, 2, `${name}: the wrong-answer follow-through bark and the moved row`);
+    for (const m of onChoice) {
+      assert.ok(m.onceOnly === true, `${name}: onceOnly`);
+      assert.ok(!m.condition.includes(`kit_${ep}_done`), `${name}: no !done (a held bark is re-checked when released, by which time done is true)`);
+      assert.ok(m.condition.includes(`globalVars.${choice} !== '${right}'`) && m.condition.includes(`globalVars.kit_${ep}_out === true`), `${name}: reads out and the live choice`);
+      assert.ok(!m.condition.includes('||'), `${name}: no ||`);
+    }
+  }
+  // the moved row still feeds done 5 s later, so the bark's 8 s delay can land after done: the case that used to lose it
+  const sc14 = w4Shell('ca14_social_media');
+  const dn = w3Maps(w3Npc(sc14, 'kit_lorna_easton')).find((m) => m.eventPattern === 'global_variable_changed:kit_ca14_moved' && m.setGlobal && m.setGlobal.kit_ca14_done === true);
+  assert.equal(dn.delayMs, 5000);
 });
 
 test('wave 5: replacement for the fallback-timer case: no mapping reads npc_arrived, the only timers are t_there, t_tail, t_done, t_done_out (and ca14 t_unseen)', () => {
