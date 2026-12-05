@@ -888,7 +888,7 @@ test('the jump off a chair moves the body at walking pace or less, with the pose
 test('a slow but moving approach (20 fps loop, frames that run no physics step) still mounts and steps off', async () => {
     const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 236 }, statics: [] });
     const savedGame = window.game;
-    window.game = { ...(savedGame || {}), loop: { delta: 50 }, physics: savedGame?.physics };
+    rig.player.scene = { game: { loop: { delta: 50 } } };   // the live path: player.scene.game.loop (window.game is the Scene)
     // a frame: seating decides; physics moves the body 7 px on one frame in seven and none on the rest (an average
     // of 1 px, a fifth of the 4.5 px free step at 20 fps, but moving). The flat check saw six still frames in a row.
     let k = 0;
@@ -911,6 +911,112 @@ test('a slow but moving approach (20 fps loop, frames that run no physics step) 
         const after = rig.feet();
         assert.ok(Math.hypot(after.x - before.x, after.y - before.y) > 8, 'the step off kept moving past the old flat check');
     } finally { window.game = savedGame; rig.restore(); }
+});
+
+// Frame-time rigs for the player's mount and step off. `frame(rig, k)` moves the body k * (free step) along its
+// velocity (k = 0 pins it), `delta` is what the loop reports. Free step = speed * dt.
+function timedFrame(rig, delta, k) {
+    seating.afterPlayerMovement();
+    const b = rig.player.body, v = Math.hypot(b.velocity.x, b.velocity.y);
+    if (v > 0 && k > 0) {
+        const px = k * v * delta / 1000;
+        rig.player.x += b.velocity.x / v * px; rig.player.y += b.velocity.y / v * px; b.updateFromGameObject();
+    }
+    seating.place();
+}
+function playLog(rig) {
+    const plays = [];
+    rig.player.anims = { isPlaying: false, currentAnim: null, stop() { this.currentAnim = null; },
+        play(k) { plays.push(k); this.currentAnim = { key: k }; }, animationManager: { exists: () => true } };
+    return plays;
+}
+
+test('a mount pinned against something idles (idle animation, not moving) before the "Can\'t reach" alert', async () => {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 200 }, statics: [] });
+    rig.player.scene = { game: { loop: { delta: 1000 / 60 } } };
+    const plays = playLog(rig);
+    try {
+        assert.equal(seating.trySit(rig.chair), true);
+        let n = 0, idleAt = -1;
+        while (seating.isMounting() && n < 40) {
+            timedFrame(rig, 1000 / 60, 0); n++;
+            if (idleAt < 0 && plays.includes('idle-down')) idleAt = n;
+        }
+        assert.ok(idleAt > 0 && idleAt <= 6, `idle played while still pinned (frame ${idleAt})`);
+        assert.equal(rig.player.isMoving, false);
+        assert.deepEqual(plays.slice(0, 2), ['walk-down', 'idle-down']);
+        assert.equal(rig.alerts.length, 1, 'the alert fired');
+        assert.ok(n <= 12, `promptly (${n} frames)`);
+    } finally { rig.restore(); }
+});
+
+test('dt from the loop decides a stall: 0.4 px a frame passes at 16.7 ms and stalls at 50 ms (live path scene.game.loop)', async () => {
+    const result = {};
+    for (const delta of [1000 / 60, 50]) {
+        const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 200 }, statics: [] });
+        rig.player.scene = { game: { loop: { delta } } };
+        try {
+            seating.trySit(rig.chair);
+            let n = 0;
+            while (seating.isMounting() && n < 30) {   // 0.4 px a frame whatever the dt
+                seating.afterPlayerMovement();
+                const b = rig.player.body, v = Math.hypot(b.velocity.x, b.velocity.y);
+                if (v > 0) { rig.player.x += b.velocity.x / v * 0.4; rig.player.y += b.velocity.y / v * 0.4; b.updateFromGameObject(); }
+                seating.place(); n++;
+            }
+            result[Math.round(delta)] = { n, alerts: rig.alerts.length };
+        } finally { rig.restore(); }
+    }
+    assert.deepEqual(result[17], { n: 30, alerts: 0 }, 'at 60 fps 0.4 px is enough (still mounting at frame 30)');
+    assert.equal(result[50].alerts, 1, 'at 20 fps the same 0.4 px is a stall');
+    assert.ok(result[50].n <= 12, `fast (${result[50].n} frames)`);
+});
+
+for (const fps of [20, 240]) {
+    test(`the mount time cap is 1.5 s of frame time at ${fps} fps, not 90 frames`, async () => {
+        const delta = 1000 / fps;
+        const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 150 }, statics: [] });
+        rig.player.scene = { game: { loop: { delta } } };
+        try {
+            assert.equal(seating.trySit(rig.chair), true);
+            let n = 0;
+            while (seating.isMounting() && n < 2000) { timedFrame(rig, delta, 0.25); n++; }   // a quarter of free pace: above the 15% bar, never arrives
+            assert.equal(rig.alerts.length, 1, 'gave up with the alert');
+            const secs = n * delta / 1000;
+            assert.ok(Math.abs(secs - 1.5) < 2 * delta / 1000 + 0.01, `gave up after ${secs.toFixed(3)} s (${n} frames)`);
+        } finally { rig.restore(); }
+    });
+
+    test(`the step off time cap is 1.0 s of frame time at ${fps} fps, not 60 frames`, async () => {
+        const delta = 1000 / fps;
+        const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 232 }, statics: [] });
+        rig.player.scene = { game: { loop: { delta } } };
+        try {
+            rig.sit();
+            seating.standUp();
+            const before = rig.feet();
+            let n = 0;
+            while (seating.drivesPlayer() && n < 3000) { timedFrame(rig, delta, 0.16); n++; }   // 16% of free pace: above the 15% bar
+            const after = rig.feet(), moved = Math.hypot(after.x - before.x, after.y - before.y);
+            const secs = n * delta / 1000;
+            assert.equal(seating.drivesPlayer(), false, 'the step off ended');
+            assert.ok(Math.abs(secs - 1.0) < 2 * delta / 1000 + 0.01, `ended after ${secs.toFixed(3)} s (${n} frames)`);
+            assert.ok(moved > 10, `walked the whole second (${moved.toFixed(1)} px), not 60 frames of it`);
+        } finally { rig.restore(); }
+    });
+}
+
+test('a step off pressed against a wall ends at once (stall), long before the time cap', async () => {
+    const rig = await standRig({ castor: { x: 87, y: 260 }, facing: 'south', approach: { x: 87, y: 232 }, statics: [] });
+    rig.player.scene = { game: { loop: { delta: 1000 / 60 } } };
+    try {
+        rig.sit();
+        seating.standUp();
+        let n = 0;
+        while (seating.drivesPlayer() && n < 200) { timedFrame(rig, 1000 / 60, 0); n++; }
+        assert.equal(seating.drivesPlayer(), false, 'the step off ended');
+        assert.ok(n >= 8 && n <= 14, `ended on the stall, not the 1 s cap (${n} frames)`);
+    } finally { rig.restore(); }
 });
 
 test('a swivel chair out of reach (blocked on the way): no sit, the walking body and the chair body come back', async () => {

@@ -414,9 +414,10 @@ const STEP_SPEED = WALK_SPEED * 0.6;
 const ARRIVE_PX = 2;             // this close to the seat or the landing spot counts as there (the rest is placed)
 const STUCK_WINDOW = 8;          // frames the player's progress check looks back over
 const STUCK_FRACTION = 0.15;     // the window must cover this share of the distance a free walk covers (was a flat 0.25 px a frame)
+const STILL_STEPS = 2;           // physics steps of stillness before the walk cycle drops to idle
 const MOVE_ANIM_PX = 0.2;        // the walk cycle plays only if the feet moved this far since the last frame
-const MOUNT_MAX_FRAMES = 90;     // 1.5 s at 60 fps
-const STEP_MAX_FRAMES = 60;
+const MOUNT_MAX_S = 1.5;         // seconds, not frames: a fast display must not cut a long walk short
+const STEP_MAX_S = 1.0;
 const SWIVEL_REACH_PX = 6;       // blocked this close to a swivel chair's castor: sit (the block was the chair's)
 const STATIC_REACH_PX = 28;      // blocked this close to a static seat's foot: sit (stopped by the seat itself)
 const CHAIR_PUSH = 70;           // px/s given to a swivel chair pushed back on standing; its drag (100) stops it in ~24 px
@@ -425,37 +426,47 @@ const JUMP_HEIGHT = 14;
 const FRAME_S = 1 / 60;
 
 /**
- * Windowed progress check for the player's seat mount and step off (the NPC walk's counterpart).
- * `rec` is { hist: [] }; call once a frame with the distance left `d`, the frame time `dt` (s) and
- * the commanded `speed` (px/s). Returns true when a full window covered under STUCK_FRACTION of what a
- * free walk covers in it. A flat per frame floor misread slow frames (a throttled 20 fps loop, a frame
- * that ran no physics step, a body grinding past the player) as stuck; a window averages them out.
+ * Windowed progress check shared by the player's seat mount and step off and the NPC walk.
+ * `rec` is { hist: [] }; call once a tick with the distance left `d`, the tick time `dt` (s) and the
+ * commanded `speed` (px/s). Returns true when a full `window` of ticks covered under `fraction` of what
+ * a free walk covers in it. A flat per tick floor misread slow ticks (a throttled 20 fps loop, a frame
+ * that ran no physics step, a body grinding past the walker) as stuck; a window averages them out.
  */
-export function playerWalkStalled(rec, d, dt, speed) {
+export function walkStalled(rec, d, dt, speed, window, fraction) {
     const hist = rec.hist || (rec.hist = []);
     hist.push(d);
-    if (hist.length > STUCK_WINDOW + 1) hist.shift();
-    if (hist.length <= STUCK_WINDOW) return false;
+    if (hist.length > window + 1) hist.shift();
+    if (hist.length <= window) return false;
     const expected = Math.min(speed * dt, d);
-    return hist[0] - d < STUCK_WINDOW * expected * STUCK_FRACTION;
+    return hist[0] - d < window * expected * fraction;
+}
+
+/** The player's progress check: walkStalled with the player's window and fraction. */
+export function playerWalkStalled(rec, d, dt, speed) {
+    return walkStalled(rec, d, dt, speed, STUCK_WINDOW, STUCK_FRACTION);
 }
 
 /** Seconds this frame lasted (the loop's delta, else one physics step). */
-function frameSeconds(player) {
-    const ms = player?.scene?.game?.loop?.delta ?? window.game?.loop?.delta;
+export function frameSeconds(player) {
+    // window.game is the Scene (core/game.js reassigns it), so the loop is on the Phaser.Game: scene.game / scene.sys.game
+    const loop = player?.scene?.game?.loop ?? player?.scene?.sys?.game?.loop
+        ?? window.game?.sys?.game?.loop ?? window.game?.game?.loop;
+    const ms = loop?.delta;
     return ms > 0 ? Math.min(ms, 250) / 1000 : 1 / physicsFps(player);
 }
 
 /**
  * Play the walk cycle only while the feet really move; idle (once, not restarted each frame) when pushed
  * against something. Velocity set in one frame shows as movement in the next, so the first still frame of
- * a walk is not enough to drop to idle: it takes two in a row.
+ * a walk is not enough to drop to idle: the feet must be still for about two physics steps of time. Judged
+ * by elapsed time, not frame count: a 144 Hz display has frames with no physics step in a row, and idling
+ * on those restarted the walk cycle each time.
  */
-function walkOrIdle(rec, player, f, dx, dy) {
+export function walkOrIdle(rec, player, f, dx, dy, dt) {
     const moved = !rec.pf || Math.hypot(f.x - rec.pf.x, f.y - rec.pf.y) >= MOVE_ANIM_PX;
     rec.pf = { x: f.x, y: f.y };
-    rec.noMove = moved ? 0 : (rec.noMove || 0) + 1;
-    if (rec.noMove < 2) playWalk(player, dx, dy);
+    rec.stillS = moved ? 0 : (rec.stillS || 0) + dt;
+    if (rec.stillS < STILL_STEPS / physicsFps(player) - 1e-6) playWalk(player, dx, dy);
     else if (player.isMoving) { player.isMoving = false; playIdle(player); }
 }
 
@@ -501,7 +512,7 @@ function sitOn(chair, seat, pose) {
     player.body.setOffset(cx - block.w / 2, cy - block.h / 2);
 
     state = { chair, seat, facing, pose, sprite: null, overlays: [], approach, footOffset, savedBody,
-              chairBodyWasEnabled, phase: 'mount', mount: { frames: 0, hist: [], pf: null },
+              chairBodyWasEnabled, phase: 'mount', mount: { frames: 0, elapsed: 0, hist: [], pf: null },
               shownAnim: null, place: placeIdx };
     advanceMount();
     return true;
@@ -525,9 +536,11 @@ function advanceMount() {
         finishSit();
         return;
     }
-    const stalled = playerWalkStalled(m, d, frameSeconds(player), MOUNT_SPEED);
+    const dt = frameSeconds(player);
+    const stalled = playerWalkStalled(m, d, dt, MOUNT_SPEED);
     m.frames++;
-    if (stalled || m.frames > MOUNT_MAX_FRAMES) {
+    m.elapsed += dt;
+    if (stalled || m.elapsed > MOUNT_MAX_S) {
         if (d <= (swivel ? SWIVEL_REACH_PX : STATIC_REACH_PX)) {
             // A swivel driver goes the last few px onto the chair's own spot (the chair stood
             // there); a static one sits where the seat stopped it, the pose drawn on the seat.
@@ -541,7 +554,7 @@ function advanceMount() {
     }
     const v = Math.min(MOUNT_SPEED, d * physicsFps(player));
     player.body.setVelocity(dx / d * v, dy / d * v);
-    walkOrIdle(m, player, f, dx, dy);
+    walkOrIdle(m, player, f, dx, dy, dt);
     window.updatePlayerDepth?.(player.x, player.y);
 }
 
@@ -683,7 +696,7 @@ export function standUp(spot = null, opts = {}) {
     player.isMoving = false;
     stepOff = null;
     if (jump) {
-        stepOff = { target: spot, frames: 0, hist: [], pf: null, arrived: !spot || dist <= ARRIVE_PX,
+        stepOff = { target: spot, frames: 0, elapsed: 0, hist: [], pf: null, arrived: !spot || dist <= ARRIVE_PX,
                     proxy: sprite, lift: jump.lift, off: jump.off, jumpFrames: JUMP_FRAMES, baseDepth: sprite.depth,
                     speed: Math.max(STEP_SPEED, dist / (JUMP_FRAMES * FRAME_S)) };
         player.setVisible(false);
@@ -692,7 +705,7 @@ export function standUp(spot = null, opts = {}) {
         player.setVisible(true);
         playIdle(player);
         if (step && spot && dist > ARRIVE_PX) {
-            stepOff = { target: spot, frames: 0, hist: [], pf: null, arrived: false, proxy: null, speed: STEP_SPEED };
+            stepOff = { target: spot, frames: 0, elapsed: 0, hist: [], pf: null, arrived: false, proxy: null, speed: STEP_SPEED };
         }
     }
     window.eventDispatcher?.emit?.('player_stood', { objectId: chair.objectId });
@@ -711,16 +724,18 @@ function advanceStep() {
     if (!s.arrived) {
         const f = playerFeet(player);
         const dx = s.target.x - f.x, dy = s.target.y - f.y, d = Math.hypot(dx, dy);
-        const stalled = playerWalkStalled(s, d, frameSeconds(player), s.speed);
+        const dt = frameSeconds(player);
+        const stalled = playerWalkStalled(s, d, dt, s.speed);
+        s.elapsed += dt;
         if (d <= ARRIVE_PX) {
             moveFeetTo(player, s.target.x, s.target.y);
             s.arrived = true;
-        } else if (stalled || s.frames > STEP_MAX_FRAMES) {
+        } else if (stalled || s.elapsed > STEP_MAX_S) {
             s.arrived = true; // blocked: stay where physics stopped the player
         } else {
             const v = Math.min(s.speed, d * physicsFps(player));
             player.body.setVelocity(dx / d * v, dy / d * v);
-            if (!s.proxy) walkOrIdle(s, player, f, dx, dy);
+            if (!s.proxy) walkOrIdle(s, player, f, dx, dy, dt);
             window.updatePlayerDepth?.(player.x, player.y);
         }
     }
@@ -1443,12 +1458,8 @@ export function npcWalkTick(behavior, m, target) {
         idle();
         return 'moving';
     }
-    const hist = m.hist || (m.hist = []);
-    hist.push(d);
-    if (hist.length > NPC_STUCK_WINDOW + 1) hist.shift();
-    const expected = Math.min(NPC_SEAT_SPEED * dt, d);
-    const full = hist.length > NPC_STUCK_WINDOW;
-    const stalled = full && hist[0] - d < NPC_STUCK_WINDOW * expected * NPC_STUCK_FRACTION;
+    const stalled = walkStalled(m, d, dt, NPC_SEAT_SPEED, NPC_STUCK_WINDOW, NPC_STUCK_FRACTION);
+    const full = m.hist.length > NPC_STUCK_WINDOW;
     if (full && !stalled) m.still = 0;
     if (stalled) m.still++;
     if ((stalled && m.still >= NPC_STUCK_STALLS) || m.ticks > NPC_MOVE_MAX_TICKS) { idle(); return 'stuck'; }
