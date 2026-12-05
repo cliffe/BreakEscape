@@ -9,7 +9,7 @@ One of Quayholt Insurance's claims managers is away at a conference. First you t
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 2 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |

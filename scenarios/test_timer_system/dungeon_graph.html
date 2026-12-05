@@ -276,14 +276,20 @@ TEST PROCEDURE:
 
   test_room_1("Timer Test Chamber")
   rc_obj1_1{"Test Instructions"}
-  rc_npc_test_monitor_2("Test Monitor")
+  rc_obj2_2{"Second Note"}
+  rc_hospital_recovery_console_3{"Hospital Recovery Console"}
+  rc_npc_test_monitor_4("Test Monitor")
+  rc_npc_agent_hax_5("Agent HaX")
 
   test_room_1 --> rc_obj1_1
-  test_room_1 --> rc_npc_test_monitor_2
+  test_room_1 --> rc_obj2_2
+  test_room_1 --> rc_hospital_recovery_console_3
+  test_room_1 --> rc_npc_test_monitor_4
+  test_room_1 --> rc_npc_agent_hax_5
 
   class test_room_1 room
-  class rc_obj1_1 item
-  class rc_npc_test_monitor_2 npc
+  class rc_obj1_1,rc_obj2_2,rc_hospital_recovery_console_3 item
+  class rc_npc_test_monitor_4,rc_npc_agent_hax_5 npc
   class node_start start`
     };
     const rendered = {};

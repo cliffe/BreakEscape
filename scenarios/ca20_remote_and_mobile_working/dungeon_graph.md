@@ -21,7 +21,7 @@ Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high stree
 
 1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**episode world beat → The cafe day**
+**episode world beat → The café day**
 
 ## How to Read These Diagrams
 
@@ -113,7 +113,7 @@ flowchart TD
 
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
-  aim_cafe_day_aim{{"The cafe day"}}
+  aim_cafe_day_aim{{"The café day"}}
   story_episode_world_beat>"episode world beat"]
 
   story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
@@ -156,7 +156,7 @@ flowchart TD
   cafe_porch("BeanBarrow porch")
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
-  aim_cafe_day_aim{{"The cafe day"}}
+  aim_cafe_day_aim{{"The café day"}}
   story_episode_world_beat>"episode world beat"]
 
   cafe --> wifiap_cafe_guest_ap

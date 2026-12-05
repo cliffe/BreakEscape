@@ -80,14 +80,14 @@ test('ca18: the brief asks for the staff list and address pattern; the debrief a
   assert.match(t, /"guess_e18_sprayed": false/);
   assert.match(t, /"flipGuessIntroNoSpray": "The spray needs both the staff names/);
   assert.match(t, /"flipDefenderLineNoSpray"/);
-  // the "you built and sprayed" claim sits only under the sprayed condition
+  // the spray claim ("The spray and the stolen list hand a real attacker ...") sits only under the sprayed condition
   const panels = [...t.matchAll(/\{\s*"heading": "([^"]+)",\s*"text": "((?:[^"\\]|\\.)*)"(?:,\s*"condition": "([^"]*)")?/g)];
-  const claim = panels.filter((m) => /you built and sprayed/.test(m[2]));
+  const claim = panels.filter((m) => /the spray and the stolen list hand over/.test(m[2]));
   assert.equal(claim.length, 1);
   assert.equal(claim[0][3], 'globalVars.guess_e18_sprayed');
   const noSpray = panels.find((m) => m[1] === 'What a spray would have needed');
   assert.equal(noSpray[3], 'globalVars.guess_e18_landed && !globalVars.guess_e18_sprayed');
-  assert.match(noSpray[2], /needs both the staff names and the address pattern, and you did not note both, so it never ran/);
+  assert.match(noSpray[2], /needs both the staff list and the address pattern to aim at anyone, and you did not note both, so it never ran/);
   assert.equal(panels.find((m) => m[1] === 'What the campaign would have needed')[3], '!globalVars.guess_e18_landed');
   assert.ok(!/sprayed and stuffed from its public pages/.test(t));
 });

@@ -1248,6 +1248,19 @@
         "additionalProperties": false
       }
     },
+    "timerHud": {
+      "type": "object",
+      "description": "Optional on-screen timer countdown settings (scenario-timer.js). maxClocks 2 shows the two soonest pending visible timers; the default, 1, shows the first pending one in list order.",
+      "properties": {
+        "maxClocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2,
+          "description": "How many countdown clocks the HUD shows (1 or 2)."
+        }
+      },
+      "additionalProperties": false
+    },
     "timers": {
       "type": "array",
       "description": "Optional timer system configuration for the scenario (array of timer objects)",
@@ -1295,6 +1308,10 @@
           "countdownHours": {
             "type": "number",
             "description": "The countdown stands for this many hours in the story (scenario-timer.js)."
+          },
+          "waitUntilIdle": {
+            "type": "boolean",
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
           }
         },
         "type": "object",

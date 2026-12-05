@@ -77,7 +77,7 @@ for (let i = 0; i < 40; i++) {
   let d = await page.evaluate(() => window.__test.dismissBlockingUi('Resume'));
   if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('figure it out'));
   if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi('ready'));
-  if (miss(d)) d = await page.evaluate(() => window.__test.dismissBlockingUi());
+  if (miss(d)) d = (await page.evaluate(() => window.__test.getState?.()?.activeMinigame?.id) === 'person-chat') ? await page.evaluate(() => window.__test.minigame.chooseIndex(2)) : await page.evaluate(() => window.__test.dismissBlockingUi()); // an open intro chat: pick, never the X
   if (d?.reason === 'ambiguous-blocking-ui') d = await page.evaluate(() => window.__test.minigame.chooseIndex(2));
   if (d?.reason === 'blocking-ui-has-no-buttons') await page.keyboard.press('Space');
   await page.waitForTimeout(1200);

@@ -546,6 +546,19 @@ html .game-display-dialog {
     letter-spacing: 2px;
 }
 
+/* WAITING (a due waitUntilIdle timer held while the player is busy) is wider than mm:ss,
+   so it uses a smaller pixel font that fits the same box as the digits (7 glyphs ~ 5). */
+.scenario-timer-clock.scenario-timer-clock--held {
+    font-size: 12px;
+    letter-spacing: 1px;
+    line-height: 18px;
+}
+
+.scenario-timer-row2 .scenario-timer-clock.scenario-timer-clock--held {
+    font-size: 10px;
+    line-height: 14px;
+}
+
 /* Urgency state: < 5 minutes (amber) */
 #scenario-timer-display.scenario-timer--amber {
     background: rgba(255, 180, 0, 0.2);
@@ -717,4 +730,32 @@ html .game-display-dialog {
     width: 100%;
     border: none;
     background: #ffffff;
+}
+
+/* Two-clock HUD: the second pending timer sits under the first, with its own urgency colour */
+.scenario-timer-row2 {
+    display: none;
+    text-align: left;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 2px solid rgba(255, 255, 255, 0.35);
+}
+
+.scenario-timer-row2 .scenario-timer-clock {
+    font-size: 14px;
+}
+
+#scenario-timer-display .scenario-timer-row2 .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2 .scenario-timer-clock {
+    color: #ffffff;
+}
+
+#scenario-timer-display .scenario-timer-row2.scenario-timer--amber .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2.scenario-timer--amber .scenario-timer-clock {
+    color: #ffb400;
+}
+
+#scenario-timer-display .scenario-timer-row2.scenario-timer--red .scenario-timer-label,
+#scenario-timer-display .scenario-timer-row2.scenario-timer--red .scenario-timer-clock {
+    color: #ff0000;
 }

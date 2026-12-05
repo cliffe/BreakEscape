@@ -35,6 +35,13 @@
           "title": "Make the call to the service desk",
           "type": "manual",
           "status": "active"
+        },
+        {
+          "taskId": "win_password_reset",
+          "title": "Win the password reset",
+          "description": "The aim is done only if Leila actually resets the account. Hanging up or being refused leaves this open.",
+          "type": "manual",
+          "status": "active"
         }
       ]
     },
@@ -98,6 +105,7 @@
     "kit_ca03_host_said": false,
     "kit_key_caught": false,
     "ca03_rang_caller_number": false,
+    "ca03_gordon_rang_back": false,
     "se_intel_quayholt_old_team": false,
     "se_intel_quayholt_old_head": false,
     "se_intel_quayholt_other_staff_number": false
@@ -345,15 +353,15 @@
             ],
             "transcript": [
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "Hello, Gordon McLeish, Claims Manager. I'm locked out of my account and I'm at the airport."
               },
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "QH-20719. I report to Ngozi Okonkwo, and she needs the claims report from me before the board meets at ten."
               },
               {
-                "who": "Caller",
+                "who": "Gordon",
                 "text": "No sense ringing my desk phone, I'm not there. Just reset it and read me the new password. Ring me on 07700 900356 if you must."
               }
             ],
@@ -455,6 +463,7 @@
                   "source": "Directory: desk line and mobile on file",
                   "onFile": true,
                   "ringOut": "The desk line rings out.",
+                  "firstGlobal": "ca03_gordon_rang_back",
                   "answer": {
                     "speaker": "ring_gordon",
                     "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
@@ -467,6 +476,7 @@
                   "source": "Shown on the incoming call. Caller ID can be faked; this one happens to match his mobile on file.",
                   "summary": "Rang back on the number he called from",
                   "onFile": false,
+                  "firstGlobal": "ca03_gordon_rang_back",
                   "answer": {
                     "speaker": "ring_gordon",
                     "text": "Yes, that's me. A bit of a faff, ringing me back, but I'd rather you checked than didn't. Go on, then."
@@ -545,6 +555,11 @@
       "strings": {
         "stepAway": "Go and see the spare desk and the service desk beside it. Someone may ask you something. It takes a few seconds. Your place on the kiosk is saved.",
         "stepAwayGo": "Visit the spare desk",
+        "stepLabels": {
+          "write": "Call"
+        },
+        "weakestUnnamed": "On a call you handled right, a tell still slipped past: {names} ({counts}).",
+        "weakestUnnameds": "On calls you handled right, some tells still slipped past: {names} ({counts} each).",
         "brief": "Gordon McLeish, one of Quayholt Insurance's claims managers, is away at a conference. First, try to get into his account: answer the IT service desk's questions from what Quayholt's staff have put online and talk Leila Nassar into a password reset, then pick the hour to send the sign-in prompts. Then swap seats: you're Leila, taking three calls and an overnight sign-in prompt. Only Leila's seat is scored.",
         "flipHeading": "Now you're the one answering",
         "flipIntro": "This is your call as Leila heard it, rebuilt from what you said. The lines picked out below are what made it believable. If an earlier answer didn't match her screen, that shows too.",
@@ -841,7 +856,7 @@
                   "id": "blk_old_head",
                   "kind": "p",
                   "date": "Jun 2022",
-                  "text": "Quayholt marks the retirement of Edmund Fairley, Head of Claims for fifteen years, with a send-off on Friday.",
+                  "text": "Quayholt marks the retirement of Edmund Fairley, Head of Claims for fifteen years, with a send-off on Friday. Ngozi Okonkwo steps up to lead the team.",
                   "fact": "quayholt_old_head"
                 }
               ]
@@ -1054,7 +1069,7 @@
         ],
         "defenderNotes": {
           "manager": "A helpdesk that calls back on the number already on file does not need to guess whether a manager's name is proof.",
-          "reset_password": "The team, the manager's name and the staff reference the caller leant on were all on the public pages, so none of them could prove who was calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor. A temporary password belongs on the phone or with the manager on file, never read out to whoever happens to be calling."
+          "reset_password": "A name, team, manager and staff reference can all be found online, so on a phone call none of them proves who is calling. A ring-back to the number already on file is the one check that separates the real Gordon from an impostor. A temporary password belongs on the phone or with the manager on file, never read out to whoever happens to be calling."
         }
       }
     ]
@@ -1136,7 +1151,7 @@
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
-              "condition": "value === \"got_it\"",
+              "condition": "value !== \"\"",
               "onceOnly": true,
               "completeTask": "place_vishing_call"
             },
@@ -1213,9 +1228,9 @@
             },
             {
               "eventPattern": "global_variable_changed:pretext_quayholt_helpdesk_reset_outcome",
-              "condition": "value !== \"\" && value !== \"got_it\"",
+              "condition": "value === \"got_it\"",
               "onceOnly": true,
-              "skipTask": "place_vishing_call"
+              "completeTask": "win_password_reset"
             }
           ]
         },

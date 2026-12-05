@@ -32,7 +32,7 @@
         "verdict": {
           "trust": { "hint": "This one's safe. I'd act on it." },
           "report": { "hint": "This looks wrong. Tell IT." },
-          "delete": { "hint": "This is junk. I'd just delete it." },
+          "delete": { "hint": "This is junk. I'd just bin it." },
           "verify": { "hint": "I'd check first: ring the sender, or ask IT on a number I already hold." }
         },
         "verdictFeedback": {"delete": {"real": "That one was real, and deleting it left a colleague or a useful tool unseen. Acting on it, or checking it first, was the right call here."}},
@@ -290,16 +290,16 @@
       "strings": {
         "title": "Swap Shop",
         "heading": "Match each shortcut to the approved way",
-        "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. Nothing here is marked.",
+        "intro": "Each card is a shortcut someone might reach for under a deadline. Pick the approved way that does the same job safely, and the reason shows straight after. This part isn't scored.",
         "pickLabel": "Which approved way?",
         "teach": "Approved way: {bin}.",
         "teachFits": "That's the one.",
         "summaryHeading": "The approved swaps",
         "doneLine": "You matched all {total} shortcuts to their approved way.",
         "launchHeading": "Swap Shop",
-        "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. Nothing here is marked.",
+        "launchText": "First, match each shortcut someone might reach for under a deadline to the approved way that does the same job safely. This part isn't scored.",
         "launchButton": "Open the Swap Shop",
-        "doneMissLine": "You went through {total} cards and {fit} matched the approved way. Nothing here is marked."
+        "doneMissLine": "You went through {total} cards and {fit} matched the approved way. This part isn't scored."
       }
     },
     "strings": {
@@ -318,7 +318,7 @@
       "_teamLine": "F-E15-2 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set is found sticks and shortcuts, not phish, so the override names what was actually kept away. {n} is the count.",
       "teamLine": "By reporting or checking {n} of the risky ones rather than acting on them, you kept an unknown USB stick or a risky shortcut away from the rest of your team.",
       "conceptPanel": [
-        { "heading": "Shadow IT, and those USB sticks", "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Sending client files through a free transfer site or a free PDF editor is shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found, posted in or given away at a stand. The stick that came in the post was not from the client, who had posted nothing. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged." },
+        { "heading": "Shadow IT, and those USB sticks", "text": "Shadow IT is staff using devices, apps, accounts or services that IT doesn't know about or hasn't approved, usually as a shortcut under a deadline. Sending client files through a free transfer site or a free PDF editor is shadow IT. So is any device IT hasn't checked, down to a USB stick.\n\nAn unknown USB stick can run code the moment it's plugged in, before anyone opens a file. That holds whether it was found, posted in or given away at a stand. A note and a phone number sent with a stick prove nothing, since anyone can write them, so a posted stick is a found stick too. Most people who plug a found stick in are being kind, trying to find the owner, or just curious, so the kind move is to hand it to IT unplugged." },
         { "heading": "If the quick route is taken", "text": "Six months on it surfaces: a service nobody can reach still holds the client files with no contract behind it, or a machine has to be wiped and rebuilt, and the clean-up means finding every copy, proving deletion and answering the client." }
       ]
     },
