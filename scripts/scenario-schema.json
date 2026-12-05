@@ -4714,6 +4714,7 @@
               "resumeOnDone": {"type": "boolean", "description": "true returns the learner when doneGlobal lands; needs a doneGlobal"},
               "resumeGraceMs": {"type": "integer", "minimum": 2000, "maximum": 20000, "description": "resumeOnDone beats only: milliseconds the kiosk waits after doneGlobal lands (and no minigame is open) before it returns the learner. Default 4000. Raise it so an outcome toast or note stays on screen"},
               "outcomeGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global the world sets when the outcome has happened but doneGlobal has not landed yet. While it is true the waiting card shows strings.<prefix>WaitingOutcome (if given) instead of <prefix>Waiting, so a learner camping at the kiosk learns the outcome"},
+              "holdDebrief": {"type": "boolean", "description": "Post-defend resumeOnDone beats only, default false: while Look up was picked and doneGlobal is not yet true, reopening the kiosk shows a waiting card (with an I'm done out there button) instead of the debrief. Opt-in; ca07 sets it"},
               "resumeAfterGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global that must also be true before the kiosk returns the learner (for example one an eventMapping sets when the outcome note is read). The grace then runs from that moment"}
             },
             "patternProperties": {"^_": {}},

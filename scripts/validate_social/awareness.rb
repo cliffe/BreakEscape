@@ -1939,11 +1939,19 @@ module ValidateSocial
           issues << err("#{at}.outcomeGlobal must be the name of a declared global") if !og.is_a?(String) || og.strip.empty?
           issues << warn_("#{at}.outcomeGlobal is set but resumeOnDone is not true; the waiting card only shows on a resumeOnDone beat, so it has no effect") unless b['resumeOnDone'] == true
         end
+        if b.key?('holdDebrief')
+          issues << err("#{at}.holdDebrief must be true or false") unless [true, false].include?(b['holdDebrief'])
+          issues << warn_("#{at}.holdDebrief is set but #{defend ? 'resumeOnDone is not true' : 'the beat is not after defend'}; the debrief hold only applies to a post-defend resumeOnDone beat, so it has no effect") if b['holdDebrief'] == true && !(defend && b['resumeOnDone'] == true)
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         # the post-defend beat has built-in copy (STEP_AWAY_COPY), so only the other beats warn
         issues << warn_("#{at}: strings.#{pre} has no text; the engine falls back to its generic step-away copy") unless defend || (strings[pre].is_a?(String) && !strings[pre].strip.empty?)
         issues.concat(attack_beat_checks(at, b, pre, strings, defend))
+        og = b['outcomeGlobal']
+        if og.is_a?(String) && !og.strip.empty? && !(strings["#{pre}WaitingOutcome"].is_a?(String) && !strings["#{pre}WaitingOutcome"].strip.empty?)
+          issues << warn_("#{at}.outcomeGlobal is set but strings.#{pre}WaitingOutcome is missing; the engine ignores the outcome and watches only doneGlobal, so the option does nothing")
+        end
         issues << warn_("#{at}: the episode is facilitated and this beat has facilitated: false; its done global is never written in a facilitated run") if ep['facilitated'] == true && b['facilitated'] == false
       end
       issues

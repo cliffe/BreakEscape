@@ -213,7 +213,7 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
         pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice',
-        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null
+        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');
@@ -1107,10 +1107,17 @@ test('E3: no console errors across the cases', () => {
 
 // ── the debrief hold (ca07 R1205): a manual reopen never skips the post-defend scene ────
 
+// The hold is opt-in per beat (holdDebrief: true; ca07 sets it, ca16 does not).
+const holdEpisode = () => {
+    const ep = twinResumeEpisode();
+    ep.stepAways = [{ ...ep.stepAways[0], holdDebrief: true }];
+    return ep;
+};
+
 const HELD_STATE = (via) => ({ v: 1, done: ['brief', 'defend'], stage: 'debrief', stepAwayPicked: true, stepAwayPickedVia: via });
 
 test('debrief hold: a reopen after Look up shows the waiting card, not the debrief, until the done global lands', () => {
-    const ep = twinResumeEpisode();
+    const ep = holdEpisode();
     setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
     open(ep);
     assert.equal(scene(), 'episode-runner');
@@ -1121,7 +1128,7 @@ test('debrief hold: a reopen after Look up shows the waiting card, not the debri
 });
 
 test('debrief hold: once the done global is set, a reopen renders the debrief', () => {
-    const ep = twinResumeEpisode();
+    const ep = holdEpisode();
     setup(ep, { kit_defend_done: true, kit_ca16_done: true }, HELD_STATE('lookup'));
     open(ep);
     assert.equal(q('.epr-debrief-hold'), null, 'no waiting card');
@@ -1130,7 +1137,7 @@ test('debrief hold: once the done global is set, a reopen renders the debrief', 
 });
 
 test('debrief hold: the open waiting card turns into the debrief when the done global lands', () => {
-    const ep = twinResumeEpisode();
+    const ep = holdEpisode();
     setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
     open(ep);
     assert.ok(q('.epr-debrief-hold'));
@@ -1140,8 +1147,63 @@ test('debrief hold: the open waiting card turns into the debrief when the done g
     assert.equal(calls.debrief.length, 1, 'the debrief rendered');
 });
 
-test('debrief hold control: "Straight to the debrief" (Carry on) is not held', () => {
+test('debrief hold opt-in: a ca16-shaped beat (no holdDebrief) is never held; a reopen after Look up shows the debrief', () => {
+    assert.equal(M.stepAwayBeats(twinResumeEpisode())[0].holdDebrief, false);
+    assert.equal(M.stepAwayBeats(holdEpisode())[0].holdDebrief, true);
+    assert.equal(M.stepAwayBeats({ ...twinResumeEpisode(), stepAways: [{ ...POST_RESUME, holdDebrief: 'yes' }] })[0].holdDebrief, false, 'only true opts in');
     const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-debrief-hold'), null, 'no waiting card');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered, as before the hold existed');
+});
+
+test('debrief hold opt-in: the ca16-shaped step-away card (before Look up) is the normal card with Look up and Carry on', () => {
+    const ep = twinResumeEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, structuredClone(TWIN_AT_DEFEND));
+    open(ep);
+    click('.epr-launch');
+    cur().gameResult = { setId: 'fixture_inbox', percent: 50, reportRate: 0.5, verifyCount: 0, answers: ANSWERS.map((a) => ({ ...a })) };
+    cur().complete(true);
+    assert.ok(q('.epr-look-up'), 'Look up is offered');
+    assert.ok(q('.epr-carry-on'), 'the skip button is offered');
+    assert.equal(q('.epr-debrief-hold'), null);
+});
+
+test('debrief hold way out: the card has an "I\'m done out there" button; it lifts the hold, writes the done global and shows the debrief', () => {
+    const ep = holdEpisode();
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.ok(q('.epr-debrief-hold'));
+    const btn = q('.epr-debrief-hold .epr-carry-on') || q('.epr-carry-on');
+    assert.ok(btn, 'the way-out button is on the card');
+    assert.equal(btn.textContent, "I'm done out there");
+    assert.equal(calls.debrief.length, 0);
+    btn.click();
+    assert.equal(q('.epr-debrief-hold'), null, 'the hold is lifted');
+    assert.equal(calls.debrief.length, 1, 'the debrief rendered');
+    assert.deepEqual(calls.writes.filter(([n]) => n === 'kit_ca16_done'), [['kit_ca16_done', true]]);
+    assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'carry');
+});
+
+test('debrief hold way out: stepAwayBack renames the button; the default text names a button that exists', () => {
+    const ep = holdEpisode();
+    ep.strings = { ...ep.strings, stepAwayBack: 'Back to the kiosk' };
+    delete ep.strings.stepAwayWaiting;
+    setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(ep);
+    assert.equal(q('.epr-carry-on').textContent, 'Back to the kiosk');
+    const plain = holdEpisode();
+    setup(plain, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('lookup'));
+    open(plain);
+    const text = q('.epr-debrief-hold .epr-text')?.textContent || q('.epr-text').textContent;
+    assert.match(text, /I'm done out there/);
+    assert.doesNotMatch(text, /Still out there/, 'the hold card has its own default, not the generic waiting line');
+    assert.ok(q('.epr-carry-on'), 'so the button it names is there');
+});
+
+test('debrief hold control: "Straight to the debrief" (Carry on) is not held', () => {
+    const ep = holdEpisode();
     setup(ep, { kit_defend_done: true, kit_ca16_done: false }, HELD_STATE('carry'));
     open(ep);
     assert.equal(q('.epr-debrief-hold'), null, 'a carry never holds');
@@ -1152,7 +1214,7 @@ test('debrief hold control: "Straight to the debrief" (Carry on) is not held', (
 
 const OUTCOME_COPY = 'The payment has gone through. The kiosk will bring you back for the debrief.';
 const outcomeEpisode = (withOutcome = true) => {
-    const ep = twinResumeEpisode();
+    const ep = holdEpisode();
     ep.strings = { ...ep.strings, stepAwayWaiting: 'The call is still playing out.', stepAwayWaitingOutcome: OUTCOME_COPY };
     if (withOutcome) ep.stepAways = [{ ...ep.stepAways[0], outcomeGlobal: 'kit_ca16_moved' }];
     return ep;
@@ -1164,7 +1226,7 @@ const setGlobal = (name, value) => {
 
 test('outcome hold: the model carries outcomeGlobal (null when absent)', () => {
     assert.equal(M.stepAwayBeats(outcomeEpisode())[0].outcomeGlobal, 'kit_ca16_moved');
-    assert.equal(M.stepAwayBeats(twinResumeEpisode())[0].outcomeGlobal, null);
+    assert.equal(M.stepAwayBeats(holdEpisode())[0].outcomeGlobal, null);
 });
 
 test('outcome hold: the open waiting card swaps to the outcome line, then releases to the debrief on done', () => {

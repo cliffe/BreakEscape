@@ -172,6 +172,10 @@ const STEP_AWAY_COPY = Object.freeze({
 });
 // E3: copy for a beat that is not the post-defend one (strings.<prefix>, <prefix>Heading and <prefix>Waiting replace
 // it; <prefix>Go, <prefix>Skip (choose mode) and <prefix>Back (waiting mode) replace the labels).
+// The held-debrief card (a beat with holdDebrief: true) has its own default text: it names the I'm done button it shows.
+const HOLD_COPY = Object.freeze({
+    waiting: "The scene is still playing out in the room. The kiosk will bring you back for the debrief when it is over, or press I'm done out there if you would rather carry on now."
+});
 const BEAT_COPY = Object.freeze({
     heading: 'Out in the room',
     text: "There's something to do out in the room. Go there to play it, or skip this part. Your place on the kiosk is saved.",
@@ -598,8 +602,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     /**
-     * EC1/E3: whether the debrief must stay held behind the post-defend scene. True when that beat is
-     * resumeOnDone with a done global, Look up was picked (via is not "carry", so not skipped), and the
+     * EC1/E3: whether the debrief must stay held behind the post-defend scene. Opt-in per beat
+     * (holdDebrief: true; ca07 only). True when that beat is resumeOnDone with a done global, Look up was picked (via is not "carry", so not skipped), and the
      * done global is not yet true: the outcome is still playing out in the room, so a manual reopen of
      * the kiosk lands on the waiting card, never the debrief, until the scene finishes (and the watcher
      * brings the learner back). The scenario's backstop timers guarantee the done global eventually, so
@@ -608,7 +612,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _debriefHeld() {
         if (this.facilitated || this.alreadySeen) return false;
         const beat = this._defendBeat();
-        if (!beat || !beat.resumeOnDone || !beat.doneGlobal) return false;
+        if (!beat || !beat.holdDebrief || !beat.resumeOnDone || !beat.doneGlobal) return false;
         const s = this.state;
         if (s[beat.pickedKey] !== true || s[`${beat.pickedKey}Via`] === 'carry') return false;
         return this.globals?.[beat.doneGlobal] !== true;
@@ -627,7 +631,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         const outcomeText = s[`${p}WaitingOutcome`];
         const outcomeSeen = !!beat.outcomeGlobal && isStr(outcomeText) && this.globals?.[beat.outcomeGlobal] === true;
         const text = outcomeSeen ? outcomeText
-            : (isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : BEAT_COPY.waiting);
+            : (isStr(s[`${p}Waiting`]) ? s[`${p}Waiting`] : HOLD_COPY.waiting);
         const panel = this._panel(heading, text);
         panel.classList.add('epr-step-away', 'epr-world-beat', 'epr-debrief-hold');
         if (outcomeSeen) panel.classList.add('epr-hold-outcome');
@@ -643,6 +647,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             if (this.globals?.[beat.doneGlobal] === true
                 || (beat.outcomeGlobal && this.globals?.[beat.outcomeGlobal] === true)) rerender();
         }, watched);
+        // The way out, so a learner who stays at the kiosk is never stuck: the same "I'm done out there" as the
+        // normal waiting card. It stores the beat as carried on (which lifts the hold) and writes the done global.
+        const own = s[`${p}Back`];
+        this._button(panel, isStr(own) ? own : BEAT_COPY.back, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
     }
 
     /**
