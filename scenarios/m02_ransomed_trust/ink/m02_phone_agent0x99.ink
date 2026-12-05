@@ -78,6 +78,9 @@ VAR keycard_held = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
+// Ward 3 strike (S7a): synced global, true while Ghost's pump change is live. The nudge level is local.
+VAR bed2_crisis_live = false
+VAR crisis_nudge_level = 0
 VAR found_boardroom_code = false
 
 // Local
@@ -105,10 +108,7 @@ EXTERNAL player_name()
 
 {player_name()}. You're in. Good.
 
-Forty-seven on generators, twelve hours of fuel, and a board vote in four.
-
-Front desk first. Get into their paper log, because the electronic one no longer exists.
-Then Dr. Kim. Past the ward, up through the handover room. She called us in.
+Front desk first. Then Gary in IT.
 -> first_call_choices
 
 // Playtest round: the opening menu rests in its own choices-only knot. After a reload
@@ -122,9 +122,7 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
     -> support_hub
 
 + [What should I know going in?]
-    One thing above all. Nobody in that building can grant you access to anything.
-    Their access control server is encrypted with the rest of it. Kim can authorise you until she's hoarse and no reader will care.
-    Every door in there is a person, a mechanical key, or your picks. Assume a badge saves you and you'll waste an hour.
+    If a door needs a key, ask reception. Anything else, ask whoever's next to it.
     -> support_hub
 
 + [Anything I should be careful of?]
@@ -146,6 +144,9 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 // choices ("Remind me where we are", exit) sit last. Bed 4 stays on top because its
 // window is timed and a patient's breathing depends on it. Follow-ups that go stale
 // sit in choices-only knots that re-check their own state (PASS3 phone rule).
+
++ {bed2_crisis_live} [Ghost says one of the Ward 3 pumps is theirs. Where do I look?]
+    -> crisis_nudge
 
 + {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased} [Bed 4. What do I do?]
     -> bed4_help
@@ -189,7 +190,7 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 + {ghost_contacted_player and not ghost_reaction_discussed} [Ghost just reached out to me]
     -> ghost_contact_reaction
 
-+ {seen_wall_safe and not reeves_safe_opened and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
++ {seen_wall_safe and not reeves_safe_opened and not flag_ghost_log_submitted and not insider_identified and not hint_wall_safe_given} [There's a keypad safe in Val's office. No code anywhere.]
     -> hint_wall_safe
 
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
@@ -235,6 +236,22 @@ Then Dr. Kim. Past the ward, up through the handover room. She called us in.
 + [Not now.]
     -> support_hub
 
+=== crisis_nudge ===
+#speaker:agent_0x99
+~ crisis_nudge_level = crisis_nudge_level + 1
+{
+- crisis_nudge_level == 1:
+    Ghost says it's a pump on Ward 3. Look at which patient is getting worse, and which pump is still on the network.
+- crisis_nudge_level == 2:
+    The ward keeps a device register at the nurses' station. It says what each drug is for.
+- else:
+    Off the network, a pump shows its real rate. Pull that pump's lead, or find where they get in. Their box was in IT.
+}
+{crisis_nudge_level > 3:
+    ~ crisis_nudge_level = 3
+}
+-> support_hub
+
 === bed4_help ===
 #speaker:agent_0x99
 Patient ward, Bed 4, Mr Pryce. His ventilator's out of sync and nothing carries the alarm to the desk.
@@ -255,10 +272,9 @@ Nurse Raval will be heading to him too. If she's there first, take the bag from 
 
 Right. This is recoverable.
 
-You haven't lost access. You never had any. You've lost the benefit of the doubt.
-Everything you've opened tonight, you opened because somebody chose to believe you.
+Staff opened doors tonight because they believed your booking, and now they don't.
 
-So go and get that back from somebody who has a reason to give it.
+Get a member of staff to vouch for you, or a real hospital lanyard.
 -> cover_burned_advice_choices
 
 === cover_burned_advice_choices ===
@@ -290,7 +306,7 @@ So go and get that back from somebody who has a reason to give it.
 #speaker:agent_0x99
 ~ insider_advice_given = true
 
-Somebody who knew exactly which lever to pull.
+That call came from inside the building.
 
 Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
 
@@ -300,12 +316,12 @@ This is somebody standing in the building with a telephone and a working knowled
 {insider_evidence_partial:
     And you've already found that an ENTROPY affiliate is embedded in that staff. Stop treating those as two problems. They're one.
 - else:
-    Which means when Ghost tells you they had help inside -- and they will -- take it seriously.
+    Which means somebody on the staff is helping them. Don't rule anyone out because they've been helpful.
 }
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    Whoever burned you did it because you were about to reach something. Work out what, and you will have worked out who.
+    They did it because you were about to reach something. Ask who knew where you were going.
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -328,7 +344,7 @@ That's pressure, nothing more. They can't stop you from there.
 + [Ghost seems to think they're justified]
     They do. ENTROPY cells are ideological -- they've convinced themselves that calculated harm is acceptable if it changes the system.
     Ghost's right about St. Catherine's. Ghost also costed the dead first.
-    Their logic is their problem. Your job is those 47 patients.
+    Their logic is their problem. Your job is the patients.
     -> support_hub
 
 + [Ghost cut my SAFETYNET connection briefly]
@@ -397,16 +413,13 @@ That email will matter at the press terminal.
 
 Front desk, then through the ward to the offices.
 
-The night coordinator on reception has every mechanical override key on a hook behind her. Estates dumped them on her this morning.
-That includes IT. The first lock tonight is a person.
-
-Then Dr. Kim, the CTO. She called us in and she is out of options, which makes her useful and slightly unpredictable.
+Dr Kim's office is north of the handover room if you need her backing.
 
 + [What about Gary Whitlock?]
     IT administrator. Off the night handover room, behind that override lock.
     He warned them about this exact weakness seven times and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
-    Desk first, Kim second, Gary third. The order buys you goodwill you will want later.
+    Desk first, then Gary.
     -> support_hub
 
 + [Understood]
@@ -750,14 +763,14 @@ The answer's somewhere in the building. Check plaques, framed documents, adminis
     You have both key sets. Independent recovery is genuinely on the table, which it wasn't an hour ago.
 - else:
     {offline_keys_recovered:
-        You have the escrow set. That's twelve hours on its own. Ghost's key material out of the staging cache would make it four.
+        You have the escrow set. That's eight hours to the wards on its own. Ghost's key material from the staging cache would make it four.
     - else:
         Right now the console takes a restore manifest and a ransom payment, and that's all.
     The escrow keys in the storage safe are what give you a choice.
     }
 }
 
-Ghost will have given you deaths per hour, one figure for paying and a worse one for not. Put them down.
+Ghost keeps their casualty figures on their own machine, and they chose what to count. Don't take their sums as yours.
 
 Nobody can tell you how many a six-hour delay kills on a specific ward on a specific night.
 The person offering to is selling something.
@@ -904,6 +917,10 @@ That's the last decision of this mission.
 === general_advice ===
 #speaker:agent_0x99
 
+{bed2_crisis_live:
+    Ward 3 first. Ghost has a pump live there and the clock is running. Pull it off the network.
+    -> support_hub
+}
 {slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased:
     Bed 4 is alarming and nobody's coming for him. Patient ward, now -- talk to Mr Pryce and bag him by hand.
     -> support_hub
@@ -938,7 +955,7 @@ That's the last decision of this mission.
     -> support_hub
 }
 {not dr_kim_met:
-    Reception first, then Kim. You want the override key and you want somebody who has met you willing to say so.
+    Reception first, then Gary. You want the override key.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
@@ -952,14 +969,15 @@ That's the last decision of this mission.
 }
 {restore_manifest_obtained and not ransom_decision_made and not offline_keys_recovered:
     The console has its restore point. The escrow keys in the emergency storage safe are what stop the ransom being your only way through it.
+    {flag_ssh_submitted and flag_proftpd_submitted and flag_database_submitted and not flag_ghost_log_submitted: Next task is Ghost's operational log. It's the last flag, and it names the badge and opens their staging cache.}
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and not flag_ghost_log_submitted:
-    Escrow plus manifest is twelve hours. Ghost's key material makes it four. It's in the locked rack cache. Ghost's log flag opens it.
+    Escrow plus manifest: eight hours to the wards. Ghost's key material makes it four. It's in the locked staging cache. Ghost's log flag opens it.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered and not ghost_key_material_obtained and flag_ghost_log_submitted:
-    Escrow keys and a restore point is twelve hours. Ghost's key material is in the staging cache. Take it and you've got four.
+    Escrow keys and a restore point: eight hours to the wards. Ghost's key material is in the staging cache. Take it and you've got four.
     -> support_hub
 }
 {restore_manifest_obtained and not ransom_decision_made and offline_keys_recovered:

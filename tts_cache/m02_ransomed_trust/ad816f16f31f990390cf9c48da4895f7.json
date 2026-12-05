@@ -1,0 +1,21 @@
+{
+  "key": "ad816f16f31f990390cf9c48da4895f7",
+  "npc": "ghost",
+  "text": "Nothing. You're not who this is addressed to.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:17:35Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ad816f16f31f990390cf9c48da4895f7.mp3",
+    "clean_md5": "a8043a077f03136aeea7b9757535babb",
+    "baked_md5": "8340510385b4048c541adf4d4a64f670",
+    "baked": "2026-12-05"
+  }
+}

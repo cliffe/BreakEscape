@@ -1,0 +1,13 @@
+{
+  "key": "280860432591e50dd9345d2ca37928ad",
+  "npc": "narrator",
+  "text": "At the head of the table, a tall man in a creased suit you know only by name.",
+  "voice": "Algenib",
+  "style": "Cinematic, tense clinical thriller narrator. Measured and grave -- a hospital in crisis.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T07:11:27Z"
+}

@@ -34,6 +34,8 @@ VAR lockpick_confrontations = 0
 VAR talked_about_reeves = false
 VAR asked_about_drill = false
 VAR val_notebook_given = false   // her notebook is offered once she trusts you (influence 10+, or she cleared you after the burn), and handed over once
+VAR notebook_mentioned = false   // local, saved: she has said she keeps a notebook (the mention is heard once)
+VAR kim_no_answer = false        // local, saved: the radio call to Dr Kim got static, so the exit is gone for good
 VAR val_reported_back = false    // the player came back and told her what they found (blind playtest fix)
 VAR talked_about_attack = false
 VAR cleared_after_burn = false
@@ -50,6 +52,9 @@ VAR gary_lanyard_issued = false   // Synced: the pass came from Gary
 VAR holds_contractor_pass = false // Synced: the player has picked up a contractor pass
 VAR holds_agency_pass = false     // Synced: the player has picked up Doyle's agency pass
 VAR ward_nurse_ko = false         // Synced
+VAR dr_kim_ko = false             // Synced: Dr Kim was knocked out, so a radio call to her gets static
+VAR has_countersigned_badge = false // Synced: the player has picked up Dr Kim's countersigned badge (a held-item read, never reset)
+VAR val_vouched = false           // Set when Val puts her own name against the clearance (earn_it); the debrief pays it off
 VAR gary_ko = false               // Synced
 VAR seen_wall_safe = false        // Synced: the player has been in the security office
 VAR agency_pass_refused = false   // local, saved with the NPC's variables: after a refusal the lanyard option stays hidden on re-talk and after a reload, until a contractor pass or an issued pass arrives
@@ -121,14 +126,14 @@ Val Okonkwo: That door behind me is restricted. And yes, I know the readers are 
 
 Val Okonkwo: So. Who are you and who says you're allowed?
 
-* [Emergency security consultant. Dr. Kim called me in at one this morning.]
+* [Emergency security consultant. Dr. Kim called me in after three.]
     ~ warned_player = true
     #set_global:val_met:true
     ~ influence += 15
     # influence_increased
     -> claim_consultant
 
-* [I'm working the incident. There are forty-seven people on generators.]
+* [I'm working the incident. There are patients on generators.]
     ~ warned_player = true
     #set_global:val_met:true
     ~ influence += 5
@@ -212,6 +217,9 @@ Val Okonkwo: Reception's paper log's been amended, and there's nothing on the sy
 
 + {bernie_trusts_player and not bernie_vouched} [Ring Bernie on reception. She signed me in. She'll vouch for me.]
     -> bernie_backs_you
+
++ {has_countersigned_badge and not kim_no_answer} [Ring Dr Kim. She signed this badge herself.]
+    -> kim_backs_you
 
 + {influence >= 20} [Val, you've watched me for an hour. Do I look like the problem tonight?]
     -> earn_it
@@ -314,6 +322,35 @@ Val Okonkwo: Away from my door.
 #exit_conversation
 -> DONE
 
+=== kim_backs_you ===
+Narrator: She reads the signature on the badge and thumbs her radio.
+Val Okonkwo: Dr Kim, it's Val on the security channel. Did you countersign a badge for a consultant?
+{dr_kim_ko:
+    Narrator: Static. Nobody answers.
+    Val Okonkwo: Nothing from Dr Kim's office. I can't clear you on a name nobody will confirm.
+    ~ kim_no_answer = true
+    -> cover_challenge_options
+}
+Narrator: A tired voice crackles back. It's a yes.
+~ cleared_after_burn = true
+~ cover_restored = true
+#set_global:cover_restored:true
+Val Okonkwo: Her own signature, and she's just said so herself. That's good enough for me.
+Val Okonkwo: Go on. Quick.
+-> val_opens_office ->
+
+* [Thank you.]
+    ~ influence += 10
+    # influence_increased
+    Val Okonkwo: Thank Dr Kim. And don't make her regret it.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+
+* [Whoever rang control, can you find out which extension?]
+    Val Okonkwo: Control won't say. Somebody with a control line, and there aren't many of those.
+    -> discuss_reeves
+
 === bernie_backs_you ===
 ~ cleared_after_burn = true
 ~ cover_restored = true
@@ -347,7 +384,7 @@ Val Okonkwo: Go on. Quick.
     -> hub
 
 * [Whoever rang control, can you find out which extension?]
-    Val Okonkwo: Now that's a very good question. And I don't like the answer I'm already thinking of.
+    Val Okonkwo: Control won't say. Somebody with a control line, and there aren't many of those.
     -> discuss_reeves
 
 === earn_it ===
@@ -364,6 +401,8 @@ Val Okonkwo: I've stood in a lot of corridors. That counts for something.
 Val Okonkwo: And the fella I reckon rang that in has never once stopped when I've asked.
 
 Val Okonkwo: I'm putting my own name against this in my notebook. If you make a fool of me I'll find you myself.
+#set_global:val_vouched:true
+~ val_vouched = true
 
 -> val_opens_office ->
 
@@ -558,7 +597,7 @@ Val Okonkwo: I'm going to ask you once more, properly, and then I'm going to sto
 + {not talked_about_reeves} [Is there anyone in this building tonight who shouldn't be?]
     -> discuss_reeves
 
-+ {talked_about_reeves and not val_notebook_given} [About Reeves. Have you got any of that written down?]
++ {talked_about_reeves and not val_notebook_given and not notebook_mentioned} [About Reeves. Have you got any of that written down?]
     -> reeves_notebook
 
 + {seen_wall_safe and not asked_wall_safe} [The keypad safe in your office. Whose is it?]
@@ -604,7 +643,7 @@ Val Okonkwo: What I've worked out myself: somebody's locked up every computer in
 
 Val Okonkwo: And the lad in IT's been shouting about exactly this since May. Gary. Nice lad. Bit intense.
 
-Val Okonkwo: Been right for six months, which round here is basically a disciplinary offence.
+Val Okonkwo: He's been right for six months, and they've told him off for it.
 
 + [Nobody listens to the people who tell them things they don't want to hear.]
     ~ influence += 8
@@ -659,7 +698,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     Val Okonkwo: Six weeks that's itched at me. Two men walking the wrong way through a fire.
     -> reeves_questions
 
-+ {not val_notebook_given} [You've got all this written down?]
++ {not val_notebook_given and not notebook_mentioned} [You've got all this written down?]
     -> reeves_notebook
 
 + [Keep it to yourself for now. Don't let him know you've told me.]
@@ -671,25 +710,34 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     -> hub
 
 === reeves_notebook ===
-{influence < 10 and not cleared_after_burn and not cover_restored and not bernie_vouched:
-    Val Okonkwo: I have. And it stays in my pocket for now.
-    Val Okonkwo: When I know what you are, you can have it.
-    ~ hub_quiet = true
-    -> hub
-}
-~ val_notebook_given = true
+// She keeps the notebook until the player comes back with something (report_back). A caught
+// lock-pick loses it for good, but she still takes the report (the task ticks).
+~ notebook_mentioned = true
 ~ influence += 5
 # influence_increased
-#give_item:notes:val_notebook
 #set_global:insider_evidence_partial:true
-#set_global:val_notebook_given:true
 Narrator: She taps her breast pocket.
 
-Val Okonkwo: Every shift. Dates, times, who told me to drop it.
-Val Okonkwo: Here. Take the whole thing. I've been waiting six weeks for somebody to want it.
-Narrator: She tears the used pages out and folds them into your hand.
+Val Okonkwo: I've got it written down. Every shift, dates, times, who told me to drop it.
+{val_caught_picking:
+    Val Okonkwo: Not for you. Not after you picked my door.
+- else:
+    Val Okonkwo: When you know something, come and tell me, and you can have it.
+}
 ~ hub_quiet = true
 -> hub
+
+// The hand-over, only after a report (report_back, reeves_vindicated). Never for a caught picker.
+=== give_notebook ===
+{val_notebook_given or val_caught_picking or not cover_restored:
+    ->->
+}
+~ val_notebook_given = true
+#give_item:notes:val_notebook
+#set_global:val_notebook_given:true
+Val Okonkwo: Here. Take the whole thing. I've been waiting six weeks for somebody to want it.
+Narrator: She tears the used pages out and folds them into your hand.
+->->
 
 // Blind playtest: she asks to be told on the way out (show_lanyard), so there is a way to do it.
 === report_back ===
@@ -704,7 +752,13 @@ Val Okonkwo: Go on, then.
 - else:
     Narrator: You tell her what you know about the man ENTROPY had inside. She listens like she's logging every word.
 }
-Val Okonkwo: So it was never my corridor. Thank you for coming back.
+{val_caught_picking:
+    Val Okonkwo: So it was never my patch. I haven't forgotten the door, but thank you for coming back.
+    Val Okonkwo: The notebook stays with me. You picked my door.
+- else:
+    Val Okonkwo: So it was never my corridor. Thank you for coming back.
+}
+-> give_notebook ->
 ~ hub_quiet = true
 -> hub
 
@@ -724,6 +778,8 @@ Val Okonkwo: Six weeks.
 Val Okonkwo: Six weeks I've had that man in my notebook. Twice I was told to leave it. And now you're telling me he let them in.
 
 Val Okonkwo: I'll not be dramatic. But when they ask afterwards who knew, and they always ask, I want it said somebody knew and got told to drop it.
+
+-> give_notebook ->
 
 * [It'll be in the record. Your name, your dates, who told you to drop it.]
     ~ influence += 15

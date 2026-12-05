@@ -1,0 +1,21 @@
+{
+  "key": "43497dcc919191ec19a9af20b4e30b15",
+  "npc": "ghost",
+  "text": "Someone in this building confirmed our operational timing. An ENTROPY affiliate.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:18:33Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/43497dcc919191ec19a9af20b4e30b15.mp3",
+    "clean_md5": "e3bd9e7229ed2bf7c9989146f4a67da7",
+    "baked_md5": "b6c1e9e09c0c91811574a6c38a0c7a81",
+    "baked": "2026-12-05"
+  }
+}

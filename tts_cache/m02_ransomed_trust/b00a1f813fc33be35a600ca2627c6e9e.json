@@ -1,0 +1,13 @@
+{
+  "key": "b00a1f813fc33be35a600ca2627c6e9e",
+  "npc": "ward_nurse",
+  "text": "Fast and right.",
+  "voice": "Kore",
+  "style": "Ward sister, twenty years on the wards. Consistent Belfast / Northern Irish accent throughout. Exhausted, dry, absolutely unsentimental about everything except her patients. Quiet controlled urgency, never raises her voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:24:02Z"
+}

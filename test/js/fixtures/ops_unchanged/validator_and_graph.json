@@ -5686,7 +5686,7 @@
       "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "932f18074e0e70e91d9f5f78d218896f3322433e07837d41ab7c19f56a75e343",
+      "sourceHash": "50a83037886ffd7c8c3c91405d6f572f71f2cc99b13d2b5f10e55422828e2bfa",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5715,16 +5715,16 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 288, 290: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 429, 431: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 3 dialogue lint finding(s)",
         "  Totals by rule: not-x-but-y=2 you-after-choice=1",
         "  not-x-but-y (2):",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:255  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
-        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:577  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_npc_asset.ink:252  \"That's not a counter-argument. That\"  | That's not a counter-argument. That's my closing statement.",
+        "    WARN  <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:620  \"Not the money. The lesson.\"  | Not the money. The lesson. The money was only ever how I mad...",
         "  you-after-choice (1):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:68  choice looks non-verbal; allowed  | ...",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:94  choice looks non-verbal; allowed  | ...",
         "",
         "Checking objective task wiring...",
         "⚠️ Found 26 objective wiring warning(s):",
@@ -5735,7 +5735,7 @@
         "",
         "3. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'room_entered:hospital_ward' (indices 10, 22), of which onceOnly handler(s) at index 10, 22 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "4. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'room_entered:security_office' (indices 15, 46, 94), of which onceOnly handler(s) at index 15, 46, 94 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "4. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 4 eventMappings for 'room_entered:security_office' (indices 15, 46, 94, 104), of which onceOnly handler(s) at index 15, 46, 94, 104 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "5. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'global_variable_changed:cover_restored' (indices 41, 60, 61), of which onceOnly handler(s) at index 41 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -5747,9 +5747,9 @@
         "",
         "9. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'global_variable_changed:insider_identified' (indices 63, 64), of which onceOnly handler(s) at index 64 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "10. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'global_variable_changed:bed4_manually_stabilised' (indices 78, 81), of which onceOnly handler(s) at index 78, 81 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "10. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'global_variable_changed:bed4_manually_stabilised' (indices 78, 81, 106), of which onceOnly handler(s) at index 78, 81, 106 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
-        "11. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 2 eventMappings for 'global_variable_changed:patient_bed4_deceased' (indices 79, 82), of which onceOnly handler(s) at index 79, 82 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
+        "11. ⚠️ WARNING: NPC 'agent_0x99' (room 'reception_lobby') has 3 eventMappings for 'global_variable_changed:patient_bed4_deceased' (indices 79, 82, 107), of which onceOnly handler(s) at index 79, 82, 107 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
         "12. ⚠️ WARNING: NPC 'ghost' (room 'reception_lobby') has 2 eventMappings for 'objective_task_completed:submit_proftpd_flag' (indices 1, 2), of which onceOnly handler(s) at index 1, 2 can pass at the same time as another handler on the same pair (including two with identical conditions). Each onceOnly handler now fires independently the first time its own condition is met — if these are meant to be mutually exclusive alternatives, make their conditions disjoint; if they are kept apart by globals that can never be true together, declare those in the scenario's top-level \"mutuallyExclusiveGlobals\"; if firing together is intended, ignore this warning.",
         "",
@@ -6265,7 +6265,7 @@
           },
           {
             "id": "action_meet_dr_kim",
-            "label": "Get Kim's verbal authorisation",
+            "label": "Get Kim's countersignature",
             "kind": "action",
             "optional": false
           },
@@ -7145,8 +7145,8 @@
           }
         ]
       },
-      "graphMdHash": "2811970521601bea8eb7713eff5e306ffdf49f28f206e8ea7a2dcbf0118b479a",
-      "graphHtmlHash": "6350d72ebb86edd4f25aaba9d7b52ef587e7a0dd21359ed5a4e64221e638cbd5"
+      "graphMdHash": "4d8f42d2e040d96a59d2498877ebd5a27cf727392a5a8e8d69c6baed4b983541",
+      "graphHtmlHash": "b310d7faf985ba2cb05229d2f483c195d87fd0c04d435ee155e7ca03d53a09ea"
     }
   },
   "description": "Validator lines and dungeon graph JSON for the scenarios of ops core plan section 10 part 2, recorded before any ops-core edit. Re-record only as test/js/ops-unchanged-validator.test.mjs says.",
@@ -7208,6 +7208,41 @@
       ],
       "reason": "ca20 intended edits from CA R5 C9 merged with main",
       "date": "2026-12-04"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 S5 ghost ink",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 S7d: strike clock 180 s, texts and mappings (S7d commits)",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 run 5: Ghost offer re-offer twin mapping, ransom texts, confirmNote",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 impl R4: Ghost they/them debrief lines, flag-4 text, HaX pump line (729a95f643)",
+      "date": "2026-12-05"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 coherence R2 text edits (e55d807024)",
+      "date": "2026-12-05"
     }
   ]
 }

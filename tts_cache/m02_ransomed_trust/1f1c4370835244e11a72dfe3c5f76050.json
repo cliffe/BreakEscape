@@ -1,0 +1,21 @@
+{
+  "key": "1f1c4370835244e11a72dfe3c5f76050",
+  "npc": "ghost",
+  "text": "This board will triple their security budget inside a month. So will forty others, the moment they read about tonight.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T05:12:11Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/1f1c4370835244e11a72dfe3c5f76050.mp3",
+    "clean_md5": "c20127bc271090000d62ede0110c6a11",
+    "baked_md5": "9965e7acac5b9bacb5c3cfa980f15043",
+    "baked": "2026-12-05"
+  }
+}

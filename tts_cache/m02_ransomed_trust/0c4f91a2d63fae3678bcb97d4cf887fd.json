@@ -1,0 +1,13 @@
+{
+  "key": "0c4f91a2d63fae3678bcb97d4cf887fd",
+  "npc": "receptionist",
+  "text": "People upstairs on generators, and I've no way of checking who anybody is tonight.",
+  "voice": "Despina",
+  "style": "Night reception coordinator, eleven years on this desk. South London / Multicultural London English accent throughout -- warm, quick, dry. Unflappable on the surface, running on fumes underneath.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-05",
+  "recorded_at": "2026-12-05T09:06:20Z"
+}
